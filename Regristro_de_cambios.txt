@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1089
+Fecha: 03/12/2026
+Hora: 10:23:03 (UTC-6)
+Área: Interfaz / legibilidad y recuperación de reproducción
+Cambio:
+- Aumentados los tamaños de texto en categorías, submenús, tarjetas, indicadores, detalles y mensajes del dashboard.
+- Ampliados los indicadores pequeños y los iconos de navegación y Ajustes para mejorar su lectura a distancia.
+- Unificada la salida ante errores definitivos de VOD: detener el reproductor y las tareas de resolución antes de mostrar las opciones de recuperación.
+- Corregida la navegación del error para volver al detalle o al catálogo, incluso cuando la reproducción se inicia desde un acceso sin pantalla de detalle.
+- Ignorados callbacks de resolución tardíos después de presentar el error definitivo.
+Módulos: components/17c82.brs, components/HomeScreen.xml, components/SettingsScreen.xml, components/VideoPlayer.xml, manifest
+
 Versión: 6.0 build 1088
 Fecha: 03/12/2026
 Hora: 10:14:59 (UTC-6)

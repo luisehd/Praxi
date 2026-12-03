@@ -1108,7 +1108,7 @@ sub RenderCategories()
         return
     end if
     CHIP_H  = 58
-    FS      = 17
+    FS      = 20
     AVAIL_W = 1682
     widths = []
     for i = 0 to m.categories.Count() - 1
@@ -1144,7 +1144,7 @@ sub RenderCategories()
             badge.color = Tern(focused or selected, "0x147D91FF", "0x172B43FF")
             badgeLbl = chip.CreateChild("Label")
             badgeLbl.text = UCase(Left(label, 2))
-            badgeLbl.font = ThemeFont(15, true)
+            badgeLbl.font = ThemeFont(18, true)
             badgeLbl.color = "0xFFFFFFFF"
             badgeLbl.translation = [11, 11]
             badgeLbl.width = 36
@@ -1246,7 +1246,7 @@ sub RenderLiveCategories()
         if IsCatAdult(cat)
             badge = row.CreateChild("Label")
             badge.text = "+18"
-            badge.font = ThemeFont(15, true)
+            badge.font = ThemeFont(18, true)
             badge.color = THEME_ACCENT_LT()
             badge.translation = [370, 0]
             badge.width = 46
@@ -1309,7 +1309,7 @@ sub RenderFullLivePanel()
     accent.translation = [PANEL_X, PANEL_Y] : accent.width = 5 : accent.height = PANEL_H : accent.color = THEME_ACCENT()
     eyebrow = m.liveCatOverlay.CreateChild("Label")
     eyebrow.translation = [ROW_X, 98] : eyebrow.width = ROW_W : eyebrow.height = 26
-    eyebrow.font = ThemeFont(13, true) : eyebrow.color = THEME_ACCENT_LT()
+    eyebrow.font = ThemeFont(16, true) : eyebrow.color = THEME_ACCENT_LT()
     eyebrow.text = "PRAXI · TV EN VIVO"
     title = m.liveCatOverlay.CreateChild("Label")
     title.translation = [ROW_X, 126] : title.width = ROW_W : title.height = 44
@@ -1329,11 +1329,11 @@ sub RenderFullLivePanel()
     if source.Count() = 0
         emptyMsg = m.liveCatOverlay.CreateChild("Label")
         emptyMsg.translation = [ROW_X, 230] : emptyMsg.width = ROW_W : emptyMsg.height = 100
-        emptyMsg.wrap = true : emptyMsg.font = ThemeFont(17, false) : emptyMsg.color = THEME_MUTED()
+        emptyMsg.wrap = true : emptyMsg.font = ThemeFont(20, false) : emptyMsg.color = THEME_MUTED()
         emptyMsg.text = "No hay canales favoritos. En cualquier canal, pulsa Derecha y selecciona la estrella para guardarlo."
         helpEmpty = m.liveCatOverlay.CreateChild("Label")
         helpEmpty.translation = [ROW_X, 956] : helpEmpty.width = ROW_W : helpEmpty.height = 26
-        helpEmpty.font = ThemeFont(14, false) : helpEmpty.color = THEME_MUTED()
+        helpEmpty.font = ThemeFont(17, false) : helpEmpty.color = THEME_MUTED()
         helpEmpty.text = "Atrás · Cerrar"
         return
     end if
@@ -1391,12 +1391,12 @@ sub RenderFullLivePanel()
             label.text = SafeStr(entry.name) : label.translation = [xText, 0]
             label.maxWidth = textWidth : label.height = 64 : label.vertAlign = "center"
             label.scrollSpeed = 48 : label.repeatCount = -1
-            label.font = ThemeFont(17, true) : label.color = "0xFFFFFFFF"
+            label.font = ThemeFont(20, true) : label.color = "0xFFFFFFFF"
         else
             label = row.CreateChild("Label")
             label.text = SafeStr(entry.name) : label.translation = [xText, 0]
             label.width = textWidth : label.height = 64 : label.vertAlign = "center"
-            label.ellipsisText = "..." : label.font = ThemeFont(17, focusedRow or isFavCatRow)
+            label.ellipsisText = "..." : label.font = ThemeFont(20, focusedRow or isFavCatRow)
             if focusedRow and isFavCatRow
                 label.color = "0x180504FF"
             else if not focusedRow and isFavCatRow
@@ -1435,17 +1435,17 @@ sub RenderFullLivePanel()
             lockBadge = row.CreateChild("Label")
             lockBadge.text = "+18" : lockBadge.translation = [ROW_W - 54, 0] : lockBadge.width = 48 : lockBadge.height = 64
             lockBadge.vertAlign = "center" : lockBadge.horizAlign = "center"
-            lockBadge.font = ThemeFont(15, true) : lockBadge.color = THEME_GOLD()
+            lockBadge.font = ThemeFont(18, true) : lockBadge.color = THEME_GOLD()
         else if m.fullPanelMode = "categories"
             arrow = row.CreateChild("Label")
             arrow.text = ">" : arrow.translation = [ROW_W - 36, 0] : arrow.width = 28 : arrow.height = 64
             arrow.vertAlign = "center" : arrow.horizAlign = "center"
-            arrow.font = ThemeFont(18, true) : arrow.color = Tern(focusedRow, Tern(isFavCatRow, "0x180504FF", "0xFFFFFFFF"), THEME_MUTED())
+            arrow.font = ThemeFont(20, true) : arrow.color = Tern(focusedRow, Tern(isFavCatRow, "0x180504FF", "0xFFFFFFFF"), THEME_MUTED())
         end if
     end for
     help = m.liveCatOverlay.CreateChild("Label")
     help.translation = [ROW_X, 958] : help.width = ROW_W : help.height = 26
-    help.font = ThemeFont(14, false) : help.color = THEME_MUTED()
+    help.font = ThemeFont(17, false) : help.color = THEME_MUTED()
     backLbl = Tern(m.NAV[m.navIdx].id = "favs", "Atrás Cerrar", "Atrás Categorías")
     if m.fullPanelMode = "channels"
         help.text = Tern(m.fullPanelFavFocus, "OK Guardar/Quitar Favorito  ·  ◀ Canal", "OK Ver  ·  ▶ Favorito  ·  " + backLbl)
@@ -1571,7 +1571,7 @@ sub MakeLiveBrowser()
     livePill.color = Tern(isSelectedPlaying, THEME_LIVE(), "0x4A1513FF")
     livePillLbl = preview.CreateChild("Label")
     livePillLbl.text = Tern(isSelectedPlaying, "EN VIVO", "CANAL " + (m.gridIdx + 1).ToStr())
-    livePillLbl.font = ThemeFont(12, true)
+    livePillLbl.font = ThemeFont(15, true)
     livePillLbl.color = "0xFFFFFFFF"
     livePillLbl.translation = [28, 608]
     livePillLbl.width = 98
@@ -1587,7 +1587,7 @@ sub MakeLiveBrowser()
     end if
     catTag = preview.CreateChild("Label")
     catTag.text = catTagTxt
-    catTag.font = ThemeFont(14, true)
+    catTag.font = ThemeFont(17, true)
     catTag.color = THEME_ACCENT_LT()
     catTag.translation = [140, 608]
     catTag.width = 680
@@ -1607,7 +1607,7 @@ sub MakeLiveBrowser()
         favPillIc.loadDisplayMode = "scaleToFit"
         favPillLbl = preview.CreateChild("Label")
         favPillLbl.text = "EN FAVORITOS"
-        favPillLbl.font = ThemeFont(12, true)
+        favPillLbl.font = ThemeFont(15, true)
         favPillLbl.color = THEME_GOLD()
         favPillLbl.translation = [880, 608]
         favPillLbl.width = 130
@@ -1689,7 +1689,7 @@ sub MakeLiveBrowser()
         btxt.width = bw - 66
         btxt.height = 56
         btxt.text = btnTexts[b]
-        btxt.font = ThemeFont(17, true)
+        btxt.font = ThemeFont(20, true)
         if bfoc and b = 1 and isFav
             btxt.color = "0x180504FF"
         else if not bfoc and b = 1 and isFav
@@ -1708,7 +1708,7 @@ sub MakeLiveBrowser()
     if m.catIdx >= 0 and m.catIdx < m.categories.Count() then catName = SafeStr(m.categories[m.catIdx].name)
     title = list.CreateChild("Label")
     title.text = UCase(catName) + "  •  " + m.items.Count().ToStr() + Tern(m.items.Count() = 1, " CANAL", " CANALES")
-    title.font = ThemeFont(16, true)
+    title.font = ThemeFont(19, true)
     title.color = Tern(m.NAV[m.navIdx].id = "favs", THEME_GOLD(), THEME_ACCENT_LT())
     title.width = 396
     title.height = 36
@@ -1720,7 +1720,7 @@ sub MakeLiveBrowser()
     favHdrBg.color = Tern(m.region = "grid_fav", "0x362A10FF", "0x2B0C0AFF")
     favHdrLbl = list.CreateChild("Label")
     favHdrLbl.text = "FAV"
-    favHdrLbl.font = ThemeFont(13, true)
+    favHdrLbl.font = ThemeFont(16, true)
     favHdrLbl.color = Tern(m.region = "grid_fav", THEME_GOLD(), THEME_MUTED())
     favHdrLbl.translation = [406, 2]
     favHdrLbl.width = 62
@@ -1763,7 +1763,7 @@ sub MakeLiveBrowser()
         numStr = (i + 1).ToStr()
         if i + 1 < 10 then numStr = "0" + numStr
         numLbl.text = numStr
-        numLbl.font = ThemeFont(14, true)
+        numLbl.font = ThemeFont(17, true)
         numLbl.color = Tern(rowFocused, "0xFFFFFFFF", Tern(isPlayingNow, THEME_ACCENT_LT(), THEME_MUTED2()))
         numLbl.translation = [12, 0]
         numLbl.width = 28
@@ -1785,7 +1785,7 @@ sub MakeLiveBrowser()
 
         label = row.CreateChild("Label")
         label.text = SafeStr(channel.name)
-        label.font = ThemeFont(17, rowFocused or favFocused or isPlayingNow)
+        label.font = ThemeFont(20, rowFocused or favFocused or isPlayingNow)
         label.color = THEME_TEXT()
         label.translation = [108, 0]
         label.width = 282
@@ -1876,7 +1876,7 @@ sub MakeStatusLabel(msg as String)
     end for
     lbl = m.gridArea.CreateChild("Label")
     lbl.text = msg
-    lbl.font = ThemeFont(19, true)
+    lbl.font = ThemeFont(21, true)
     lbl.color = THEME_MUTED()
     lbl.translation = [0, 640]
     lbl.width = 1682
@@ -1913,7 +1913,7 @@ sub MakeLockedState()
     sub1.wrap = true
     sub2 = g.CreateChild("Label")
     sub2.text = "Pulsa OK e introduce tu PIN para continuar."
-    sub2.font = ThemeFont(19, false)
+    sub2.font = ThemeFont(21, false)
     sub2.color = THEME_MUTED()
     sub2.translation = [341, 214]
     sub2.width = 1000
@@ -1926,7 +1926,7 @@ sub MakeLockedState()
     btn.color = THEME_ACCENT()
     btnLbl = g.CreateChild("Label")
     btnLbl.text = "Desbloquear · OK"
-    btnLbl.font = ThemeFont(19, true)
+    btnLbl.font = ThemeFont(21, true)
     btnLbl.color = "0xFFFFFFFF"
     btnLbl.translation = [686, 276]
     btnLbl.width  = 310
@@ -1946,7 +1946,7 @@ sub MakeNoHevcState()
     title.horizAlign = "center"
     sub_ = g.CreateChild("Label")
     sub_.text = "No se pudo reproducir este título. Otros títulos pueden usar formatos compatibles."
-    sub_.font = ThemeFont(18, false)
+    sub_.font = ThemeFont(20, false)
     sub_.color = THEME_MUTED()
     sub_.translation = [431, 158]
     sub_.width = 820
@@ -1980,7 +1980,7 @@ sub MakeErrorState()
     title.horizAlign = "center"
     sub_ = g.CreateChild("Label")
     sub_.text = "Revisa tu conexión o inténtalo de nuevo. Aquí tienes el detalle del error."
-    sub_.font = ThemeFont(18, false)
+    sub_.font = ThemeFont(20, false)
     sub_.color = THEME_MUTED()
     sub_.translation = [431, 158]
     sub_.width = 820
@@ -1993,7 +1993,7 @@ sub MakeErrorState()
     detailBg.color = "0x240907FF"
     detail = g.CreateChild("Label")
     detail.text = m.errorDetail
-    detail.font = ThemeFont(16, false)
+    detail.font = ThemeFont(19, false)
     detail.color = "0xFF8B92FF"
     detail.translation = [365, 224]
     detail.width = 952
@@ -2007,7 +2007,7 @@ sub MakeErrorState()
     btn.color = THEME_ACCENT()
     btnLbl = g.CreateChild("Label")
     btnLbl.text = "Reintentar · OK"
-    btnLbl.font = ThemeFont(18, true)
+    btnLbl.font = ThemeFont(20, true)
     btnLbl.color = "0xFFFFFFFF"
     btnLbl.translation = [721, 334]
     btnLbl.width = 240
@@ -2055,7 +2055,7 @@ sub MakeEmptyState()
         title.text = Tern(nav.id = "history", "Aún no has visto contenido", "Todavía no hay contenido")
     end if
     sub_ = g.CreateChild("Label")
-    sub_.font = ThemeFont(18, false)
+    sub_.font = ThemeFont(20, false)
     sub_.color = THEME_MUTED()
     sub_.translation = [381, 166]
     sub_.width = 920
@@ -2104,49 +2104,49 @@ sub MakeTileGrid(isPoster as Boolean)
             codecText = VodCodecForItem(it)
             if codecText <> ""
                 codecBg = tile.CreateChild("Rectangle")
-                codecBg.width = 108
-                codecBg.height = 24
-                codecBg.translation = [TILE_W() - 116, 8]
+                codecBg.width = 120
+                codecBg.height = 30
+                codecBg.translation = [TILE_W() - 128, 8]
                 codecBg.color = "0x110908E8"
                 codecLbl = tile.CreateChild("Label")
                 codecLbl.text = codecText.Replace("H.264/", "").Replace("H.265/", "")
-                codecLbl.font = ThemeFont(12, true)
+                codecLbl.font = ThemeFont(15, true)
                 codecLbl.color = "0xE4E7EDFF"
-                codecLbl.translation = [TILE_W() - 116, 8]
-                codecLbl.width = 108
-                codecLbl.height = 24
+                codecLbl.translation = [TILE_W() - 128, 8]
+                codecLbl.width = 120
+                codecLbl.height = 30
                 codecLbl.horizAlign = "center"
                 codecLbl.vertAlign = "center"
             end if
         end if
         if not isPoster
             liveBg = tile.CreateChild("Rectangle")
-            liveBg.width = 58
-            liveBg.height = 17
-            liveBg.translation = [8, 8]
+            liveBg.width = 68
+            liveBg.height = 22
+            liveBg.translation = [8, 6]
             liveBg.color = THEME_LIVE()
             liveLbl = tile.CreateChild("Label")
             liveLbl.text = "EN VIVO"
-            liveLbl.font = ThemeFont(10, true)
+            liveLbl.font = ThemeFont(13, true)
             liveLbl.color = "0xFFFFFFFF"
-            liveLbl.translation = [8, 8]
-            liveLbl.width = 58
-            liveLbl.height = 17
+            liveLbl.translation = [8, 6]
+            liveLbl.width = 68
+            liveLbl.height = 22
             liveLbl.horizAlign = "center"
             liveLbl.vertAlign  = "center"
             if IsLocked(it)
                 lockBg = tile.CreateChild("Rectangle")
-                lockBg.width = 26
-                lockBg.height = 17
-                lockBg.translation = [TILE_W() - 34, 8]
+                lockBg.width = 34
+                lockBg.height = 22
+                lockBg.translation = [TILE_W() - 42, 6]
                 lockBg.color = "0x0C0808CC"
                 lockLbl = tile.CreateChild("Label")
                 lockLbl.text = "+18"
-                lockLbl.font = ThemeFont(10, true)
+                lockLbl.font = ThemeFont(13, true)
                 lockLbl.color = THEME_GOLD()
-                lockLbl.translation = [TILE_W() - 34, 8]
-                lockLbl.width = 26
-                lockLbl.height = 17
+                lockLbl.translation = [TILE_W() - 42, 6]
+                lockLbl.width = 34
+                lockLbl.height = 22
                 lockLbl.horizAlign = "center"
                 lockLbl.vertAlign  = "center"
             end if
@@ -2287,13 +2287,13 @@ function VodSecondaryLine(item as Object, data as Dynamic) as String
 end function
 function AddVodTag(root as Object, text as String, x as Integer, y as Integer) as Integer
     if text = "" then return x
-    width = TextW(text, 15) + 34
+    width = TextW(text, 18) + 34
     if width < 92 then width = 92
     bg = root.CreateChild("Rectangle")
     bg.translation = [x, y] : bg.width = width : bg.height = 38 : bg.color = "0x44100EFF"
     label = root.CreateChild("Label")
     label.translation = [x, y] : label.width = width : label.height = 38
-    label.text = text : label.font = ThemeFont(15, true) : label.color = "0xE8EAF0FF"
+    label.text = text : label.font = ThemeFont(18, true) : label.color = "0xE8EAF0FF"
     label.horizAlign = "center" : label.vertAlign = "center"
     return x + width + 12
 end function
@@ -2440,7 +2440,7 @@ end sub
 sub RenderVodDetail()
     g = m.vodDetailOverlay
     g.RemoveChildren(g.GetChildren(-1, 0))
-    if m.vodDetailMode = "" then g.visible = false : return
+    if m.vodDetailMode = "" and not m.vodErrorActive then g.visible = false : return
     g.visible = true
     bg = g.CreateChild("Rectangle")
     bg.width = 1920 : bg.height = 1080 : bg.color = "0x140302FF"
@@ -2448,7 +2448,7 @@ sub RenderVodDetail()
     card.translation = [64, 54] : card.width = 1792 : card.height = 972 : card.color = "0x260907FF"
     if m.vodDetailMode = "series"
         RenderVodSeriesDetail(g)
-    else
+    else if m.vodDetailMode <> ""
         RenderVodPlayableDetail(g)
     end if
     if m.vodErrorActive then RenderVodErrorPanel(g)
@@ -2486,14 +2486,14 @@ sub RenderVodErrorPanel(g as Object)
     message = g.CreateChild("Label")
     message.translation = [430, 374] : message.width = 1060 : message.height = 70
     message.text = SafeStr(help.description)
-    message.font = ThemeFont(18, false) : message.color = THEME_MUTED()
+    message.font = ThemeFont(20, false) : message.color = THEME_MUTED()
     message.wrap = true : message.maxLines = 2
     codeBg = g.CreateChild("Rectangle")
     codeBg.translation = [430, 454] : codeBg.width = 148 : codeBg.height = 36
     codeBg.color = "0x392929FF"
     codeLabel = g.CreateChild("Label")
     codeLabel.translation = [430, 454] : codeLabel.width = 148 : codeLabel.height = 36
-    codeLabel.text = SafeStr(help.code) : codeLabel.font = ThemeFont(16, true)
+    codeLabel.text = SafeStr(help.code) : codeLabel.font = ThemeFont(19, true)
     codeLabel.color = "0xFFFFFFFF" : codeLabel.horizAlign = "center" : codeLabel.vertAlign = "center"
     localHelpBg = g.CreateChild("Rectangle")
     localHelpBg.translation = [430, 510] : localHelpBg.width = 1060 : localHelpBg.height = 190
@@ -2501,20 +2501,20 @@ sub RenderVodErrorPanel(g as Object)
     causeTitle = g.CreateChild("Label")
     causeTitle.translation = [458, 524] : causeTitle.width = 1004 : causeTitle.height = 30
     causeTitle.text = "QUÉ OCURRIÓ"
-    causeTitle.font = ThemeFont(16, true) : causeTitle.color = THEME_ACCENT()
+    causeTitle.font = ThemeFont(19, true) : causeTitle.color = THEME_ACCENT()
     causeText = g.CreateChild("Label")
     causeText.translation = [458, 554] : causeText.width = 1004 : causeText.height = 48
     causeText.text = SafeStr(help.cause)
-    causeText.font = ThemeFont(17, false) : causeText.color = "0xCDD1DAFF"
+    causeText.font = ThemeFont(20, false) : causeText.color = "0xCDD1DAFF"
     causeText.wrap = true : causeText.maxLines = 2
     actionTitle = g.CreateChild("Label")
     actionTitle.translation = [458, 610] : actionTitle.width = 1004 : actionTitle.height = 30
     actionTitle.text = "CÓMO SOLUCIONARLO"
-    actionTitle.font = ThemeFont(16, true) : actionTitle.color = THEME_ACCENT()
+    actionTitle.font = ThemeFont(19, true) : actionTitle.color = THEME_ACCENT()
     actionText = g.CreateChild("Label")
     actionText.translation = [458, 640] : actionText.width = 1004 : actionText.height = 48
     actionText.text = SafeStr(help.action)
-    actionText.font = ThemeFont(17, false) : actionText.color = "0xCDD1DAFF"
+    actionText.font = ThemeFont(20, false) : actionText.color = "0xCDD1DAFF"
     actionText.wrap = true : actionText.maxLines = 2
     retryBg = g.CreateChild("Rectangle")
     retryBg.translation = [430, 754] : retryBg.width = 350 : retryBg.height = 68
@@ -2533,7 +2533,7 @@ sub RenderVodErrorPanel(g as Object)
     hint = g.CreateChild("Label")
     hint.translation = [430, 844] : hint.width = 1060 : hint.height = 30
     hint.text = "◀ / ▶ Elegir   ·   OK Confirmar   ·   Atrás Volver"
-    hint.font = ThemeFont(16, false) : hint.color = THEME_MUTED()
+    hint.font = ThemeFont(19, false) : hint.color = THEME_MUTED()
 end sub
 sub RenderVodPlayableDetail(g as Object)
     item = m.vodDetailItem
@@ -2547,7 +2547,7 @@ sub RenderVodPlayableDetail(g as Object)
     title.ellipsisText = "..."
     meta = g.CreateChild("Label")
     meta.translation = [560, 180] : meta.width = 1190 : meta.height = 38
-    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(19, false) : meta.color = THEME_MUTED()
+    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(21, false) : meta.color = THEME_MUTED()
     synopsis = g.CreateChild("Label")
     synopsis.translation = [560, 238] : synopsis.width = 1190 : synopsis.height = 300
     synopsis.text = VodSynopsis(item, data)
@@ -2576,7 +2576,7 @@ sub RenderVodPlayableDetail(g as Object)
     play.horizAlign = "center" : play.vertAlign = "center"
     hint = g.CreateChild("Label")
     hint.translation = [560, 928] : hint.width = 900 : hint.height = 34
-    hint.text = "OK Reproducir   ·   Atrás Volver" : hint.font = ThemeFont(16, false) : hint.color = THEME_MUTED()
+    hint.text = "OK Reproducir   ·   Atrás Volver" : hint.font = ThemeFont(19, false) : hint.color = THEME_MUTED()
 end sub
 sub RenderVodSeriesDetail(g as Object)
     item = m.vodDetailSeries
@@ -2589,12 +2589,12 @@ sub RenderVodSeriesDetail(g as Object)
     title.text = SafeStr(item.name) : title.font = ThemeFont(38, true) : title.color = THEME_TEXT()
     meta = g.CreateChild("Label")
     meta.translation = [410, 164] : meta.width = 1340 : meta.height = 34
-    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(18, false) : meta.color = THEME_MUTED()
+    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(20, false) : meta.color = THEME_MUTED()
     synopsis = g.CreateChild("Label")
     synopsis.translation = [410, 212] : synopsis.width = 1340 : synopsis.height = 190
     synopsis.text = VodSynopsis(item, data)
     if synopsis.text = "" then synopsis.text = "Sinopsis no disponible."
-    synopsis.font = ThemeFont(19, false) : synopsis.color = "0xD5D8E0FF"
+    synopsis.font = ThemeFont(21, false) : synopsis.color = "0xD5D8E0FF"
     synopsis.wrap = true : synopsis.maxLines = 6
     AddVodTechnicalTags(g, item, data, 410, 420)
     seasonsTitle = g.CreateChild("Label")
@@ -2626,7 +2626,7 @@ sub RenderVodSeriesDetail(g as Object)
         row.color = Tern(focused, THEME_ACCENT(), Tern(i = m.vodDetailSeasonIdx, "0x5C0D0BFF", "0x340C0AFF"))
         label = g.CreateChild("Label")
         label.translation = [122, 570 + (i - firstSeason) * 58] : label.width = 282 : label.height = 50
-        label.text = SafeStr(m.vodDetailSeasons[i].name) : label.font = ThemeFont(17, focused) : label.color = "0xFFFFFFFF"
+        label.text = SafeStr(m.vodDetailSeasons[i].name) : label.font = ThemeFont(20, focused) : label.color = "0xFFFFFFFF"
         label.vertAlign = "center" : label.ellipsisText = "..."
     end for
     eps = m.vodDetailSeasons[m.vodDetailSeasonIdx].episodes
@@ -2650,13 +2650,13 @@ sub RenderVodSeriesDetail(g as Object)
         if epNo <> "" then epName = "E" + epNo + "  ·  " + epName
         label = g.CreateChild("Label")
         label.translation = [586, y] : label.width = 820 : label.height = 62
-        label.text = epName : label.font = ThemeFont(17, focused) : label.color = "0xFFFFFFFF"
+        label.text = epName : label.font = ThemeFont(20, focused) : label.color = "0xFFFFFFFF"
         label.vertAlign = "center" : label.ellipsisText = "..."
         codec = VodCodecForItem(ep)
         if codec <> ""
             tag = g.CreateChild("Label")
             tag.translation = [1430, y] : tag.width = 250 : tag.height = 62
-            tag.text = codec : tag.font = ThemeFont(14, true) : tag.color = "0xD8DBE4FF"
+            tag.text = codec : tag.font = ThemeFont(17, true) : tag.color = "0xD8DBE4FF"
             tag.horizAlign = "right" : tag.vertAlign = "center"
         end if
     end for
@@ -2745,16 +2745,32 @@ function HandleVodErrorKey(key as String) as Boolean
         m.vodErrorChoice = 1 - m.vodErrorChoice
         RenderVodDetail()
     else if key = "OK" or key = "play"
-        if m.vodErrorChoice = 0
+        if m.vodErrorChoice = 0 and m.lastVodPlaybackItem <> invalid
             m.vodErrorActive = false
             StartVodPlayback(m.lastVodPlaybackItem, m.lastVodPlaybackSeriesMode, m.lastVodPlaybackSeriesId)
         else
             m.vodErrorActive = false
-            CloseVodDetail()
+            if m.vodDetailMode <> ""
+                CloseVodDetail()
+            else
+                m.vodDetailOverlay.visible = false
+                m.vodDetailOverlay.RemoveChildren(m.vodDetailOverlay.GetChildren(-1, 0))
+                m.content.visible = true
+                m.rail.visible = true
+                RenderGrid()
+            end if
         end if
     else if key = "back"
         m.vodErrorActive = false
-        RenderVodDetail()
+        if m.vodDetailMode <> ""
+            RenderVodDetail()
+        else
+            m.vodDetailOverlay.visible = false
+            m.vodDetailOverlay.RemoveChildren(m.vodDetailOverlay.GetChildren(-1, 0))
+            m.content.visible = true
+            m.rail.visible = true
+            RenderGrid()
+        end if
         m.top.SetFocus(true)
     end if
     return true
@@ -3166,8 +3182,6 @@ sub OnPlayerState(event as Object)
         end if
         if TryAutoBridgeVodOnError() then return
         if m.vodErrorActive then return
-        m.vodErrorActive = true
-        ClosePlayer()
         ShowVodPlaybackError(true)
     else if state = "error"
         m.switchingLive = false
@@ -3181,8 +3195,6 @@ sub OnPlayerState(event as Object)
         end if
         if TryAutoBridgeVodOnError() then return
         if m.vodErrorActive then return
-        m.vodErrorActive = true
-        ClosePlayer()
         ShowVodPlaybackError(false)
     else if (state = "stopped" or state = "closed" or state = "finished") and m.player.visible
         if liveFull and not m.switchingLive and m.recoveryState <> "FAILED"
@@ -3193,19 +3205,28 @@ sub OnPlayerState(event as Object)
     end if
 end sub
 sub ShowVodPlaybackError(formatError as Boolean)
+    ' Every definitive VOD failure closes playback and cancels pending resolvers.
+    m.vodErrorActive = true
     m.vodErrorFormat = formatError
     m.vodErrorCode = Tern(formatError, "VOD-005", "VOD-002")
     m.vodErrorChoice = 0
-    if m.vodDetailMode <> ""
-        m.vodDetailOverlay.visible = true
-        m.content.visible = false
-        m.rail.visible = false
-        RenderVodDetail()
+    if m.player.visible
+        ClosePlayer()
     else
-        m.content.visible = true
-        m.rail.visible = true
-        RenderGrid()
+        RecoveryCancel()
+        if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP" : m.hdResolveTask = invalid
+        if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP" : m.lacResolveTask = invalid
+        if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP" : m.portalFbTask = invalid
+        if m.portalFbEpTask <> invalid then m.portalFbEpTask.control = "STOP" : m.portalFbEpTask = invalid
+        m.player.statusMessage = ""
+        m.player.control = "stop"
+        m.player.visible = false
     end if
+    ' Render the error overlay even when playback began outside a detail screen.
+    m.vodDetailOverlay.visible = true
+    m.content.visible = false
+    m.rail.visible = false
+    RenderVodDetail()
     m.top.SetFocus(true)
 end sub
 sub ClosePlayer()
@@ -3216,8 +3237,10 @@ sub ClosePlayer()
     m.switchingLive = false
     m.pendingLiveSave = invalid
     m.startupPlayback = false
-        if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
-    if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP"
+        if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP" : m.hdResolveTask = invalid
+    if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP" : m.lacResolveTask = invalid
+    if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP" : m.portalFbTask = invalid
+    if m.portalFbEpTask <> invalid then m.portalFbEpTask.control = "STOP" : m.portalFbEpTask = invalid
     m.player.statusMessage = ""
     m.player.control = "stop"
     m.player.detectedVideoFormat = "" 
@@ -3899,8 +3922,7 @@ function HandleFullLiveKey(key as String) as Boolean
     return true
 end function
 function HandleRemoteKey(key as String) as Boolean
-    if key = "back"
-    end if
+    if m.vodErrorActive then return HandleVodErrorKey(key)
     if m.player.visible
         navId = m.NAV[m.navIdx].id
         isVod = IsVodSection(navId) or navId = "search"
@@ -4333,6 +4355,7 @@ function TryPortalVodFallback(it as Object) as Boolean
 end function
 
 sub OnPortalVodFallbackSearchResp(event as Object)
+    if m.vodErrorActive then return
     data = Api_ParseOp(event.GetData())
     hits = []
     if data <> invalid and data.assetList <> invalid then hits = data.assetList
@@ -4368,6 +4391,7 @@ sub OnPortalVodFallbackSearchResp(event as Object)
 end sub
 
 sub OnPortalVodFallbackEpResp(event as Object)
+    if m.vodErrorActive then return
     data = Api_ParseOp(event.GetData())
     eps = []
     if data <> invalid
@@ -4404,6 +4428,7 @@ sub OnPortalVodFallbackEpResp(event as Object)
 end sub
 
 sub OnPortalVodFallbackErr(event as Object)
+    if m.vodErrorActive then return
     ShowVodPlaybackError(false)
 end sub
 
@@ -4738,6 +4763,7 @@ sub StartLacartoonsEpPlayback(it as Object)
 end sub
 
 sub OnLacartoonsResolveResp(event as Object)
+    if m.vodErrorActive then return
     res = event.GetData()
     if res <> invalid and res.ok = true and SafeStr(res.url) <> ""
         refHdr = SafeStr(res.referer)
@@ -5035,6 +5061,7 @@ sub StartOnlineHdPlaybackWithAttempt(it as Object, attemptNum as Integer)
 end sub
 
 sub OnHdResolveResp(event as Object)
+    if m.vodErrorActive then return
     res = event.GetData()
     if res = invalid or res.ok <> true or SafeStr(res.url) = ""
         if TryAutoBridgeVodOnError() then return
