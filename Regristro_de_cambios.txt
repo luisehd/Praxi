@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1111
+Fecha: 03/12/2026
+Hora: 16:13:58 (UTC-6)
+Área: VOD
+Motivo: Las opciones de fuentes podían quedar incompletas y el indicador de búsqueda no reflejaba de forma fiable el ciclo de vida de las tareas.
+Cambio:
+- Lanzadas en paralelo las búsquedas de todos los proveedores distintos del proveedor de origen, sin filtrar por sourceOptions ya existentes; las respuestas duplicadas se siguen deduplicando por proveedor.
+- Preparadas todas las tareas antes de iniciarlas y añadidos contadores y logs de lanzamiento, respuesta, éxito y finalización.
+- Movido el indicador a RenderVodDetail para dibujarlo al final de la ficha mientras existan tareas pendientes; desaparece al terminar la última respuesta.
+- Ampliado a 60 segundos el límite exclusivo de cada búsqueda movie_option, sin modificar el límite de otras operaciones.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, manifest
+
 Versión: 6.0 build 1110
 Fecha: 03/12/2026
 Hora: 16:07:44 (UTC-6)
