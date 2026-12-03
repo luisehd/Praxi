@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1101
+Fecha: 03/12/2026
+Hora: 14:31:11 (UTC-6)
+Área: Arranque / diagnóstico
+Motivo / Contexto: La app no inicia después de incorporar el aviso del último paso de diagnóstico; el diálogo se intentaba abrir durante init, antes de garantizar que la escena estuviera disponible.
+Cambio:
+- Movida la lectura y presentación del diagnóstico desde init() hasta OnStart(), cuando la pantalla ya está incorporada a la escena.
+- Añadida una comprobación de escena válida antes de leer/consumir el diagnóstico y mostrar el diálogo.
+- El indicador se marca como OK después de asignar el diálogo; el cierre también comprueba que la escena siga disponible.
+Módulos: components/17c82.brs, manifest
+
 Versión: 6.0 build 1100
 Fecha: 03/12/2026
 Hora: 14:23:17 (UTC-6)
