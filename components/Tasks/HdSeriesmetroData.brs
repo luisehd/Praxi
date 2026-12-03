@@ -87,7 +87,10 @@ function rpHdSeriesmetroCatalog(html as dynamic, kind as string, page as integer
             if not seen.doesExist(id)
                 year = rpHdSeriesmetroText(rpHdSeriesmetroMatch(block,"<span[^>]*class="+chr(34)+"year"+chr(34)+"[^>]*>(.*?)</span>"),4)
                 poster = rpHdSeriesmetroArt(rpHdSeriesmetroMatch(block,"<img[^>]+src="+chr(34)+"([^"+chr(34)+"]+)"))
-                answer.items.push({id:id,imdbId:"",kind:kind,library:"hd-online",provider:"seriesmetro",providerId:number,providerSlug:path,title:title,poster:poster,background:poster,description:"",year:year,runtime:0,language:"",seasons:[]})
+                audioLabel = rpHdSeriesmetroMatch(block,"data-audio-language[ ]*=[ ]*"+chr(34)+"([^"+chr(34)+"]{1,80})"+chr(34))
+                if audioLabel = "" then audioLabel = rpHdSeriesmetroMatch(block,"data-audio-lang[ ]*=[ ]*"+chr(34)+"([^"+chr(34)+"]{1,80})"+chr(34))
+                if audioLabel = "" then audioLabel = rpHdSeriesmetroMatch(block,"data-audio[ ]*=[ ]*"+chr(34)+"([^"+chr(34)+"]{1,80})"+chr(34))
+                answer.items.push({id:id,imdbId:"",kind:kind,library:"hd-online",provider:"seriesmetro",providerId:number,providerSlug:path,title:title,poster:poster,background:poster,description:"",year:year,runtime:0,language:"",audioLanguage:audioLabel,seasons:[]})
                 seen[id] = true
             end if
         end if

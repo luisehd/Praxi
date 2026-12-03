@@ -105,6 +105,59 @@ function rpHdOnlineArt(raw as dynamic, provider as string) as string
     return ""
 end function
 
+function rpHdOnlineAudioLanguage(raw as dynamic) as string
+    if type(raw) <> "roAssociativeArray" then return ""
+    output = ""
+    for each key in ["audio_language","audioLanguage","audio_languages","audioLanguages","audio_tracks","audioTracks","dubbed_language","dubbedLanguage","dubbed_languages","dubbedLanguages","dubbing"]
+        value = raw[key]
+        if value <> invalid
+            if type(value) = "roArray"
+                for each row in value
+                    label = ""
+                    if type(row) = "roAssociativeArray"
+                        for each member in ["language","Language","name","Name","label","Label","code","Code"]
+                            if label = "" then label = orbitText(row[member],80)
+                        end for
+                    else
+                        label = orbitText(row,80)
+                    end if
+                    if label <> ""
+                        if output <> "" then output += " · "
+                        output += label
+                    end if
+                end for
+            else if type(value) = "roAssociativeArray"
+                for each member in value
+                    label = orbitText(value[member],80)
+                    if label <> ""
+                        if output <> "" then output += " · "
+                        output += label
+                    end if
+                end for
+            else
+                label = orbitText(value,160)
+                if label <> ""
+                    if output <> "" then output += " · "
+                    output += label
+                end if
+            end if
+        end if
+    end for
+    return left(output,320)
+end function
+function rpHdOnlineIsSpanishAudio(value as dynamic) as boolean
+    label = lcase(orbitText(value,320)).replace("_","-").trim()
+    if label = "es" or label = "spa" or label = "es-419" or label = "es-mx" or label = "es-es" then return true
+    for each token in ["español","espanol","spanish","latino","castellano"]
+        if instr(1,label,token) > 0 then return true
+    end for
+    return false
+end function
+function rpHdOnlineHasSpanishAudio(item as dynamic) as boolean
+    if type(item) <> "roAssociativeArray" then return false
+    return rpHdOnlineIsSpanishAudio(item.audioLanguage)
+end function
+
 function rpHdOnlineItem(raw as dynamic, provider as string, kind as string) as dynamic
     provider = rpHdOnlineProvider(provider)
     if provider = "" or provider = "all" or provider = "cinehax" or provider = "seriesmetro" or provider = "cinecalidad" or type(raw) <> "roAssociativeArray" then return invalid
@@ -124,7 +177,7 @@ function rpHdOnlineItem(raw as dynamic, provider as string, kind as string) as d
         provider: provider, providerId: number, providerSlug: orbitText(raw.slug,200)
         library: "hd-online", title: title, description: orbitText(raw.overview)
         poster: rpHdOnlineArt(images.poster,provider), background: rpHdOnlineArt(images.backdrop,provider)
-        year: left(orbitText(raw.release_date,32),4), runtime: int(runtime*60), language: "", seasons: []
+        year: left(orbitText(raw.release_date,32),4), runtime: int(runtime*60), language: "", audioLanguage: rpHdOnlineAudioLanguage(raw), seasons: []
     }
 end function
 

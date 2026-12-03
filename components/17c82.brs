@@ -405,10 +405,21 @@ sub OnVodPageResp(event as Object)
     newItems = []
     if data <> invalid and data.assetList <> invalid then newItems = data.assetList
     if data <> invalid and data.totalSize <> invalid then m.vodTotal = data.totalSize
+    accepted = 0
     for each a in newItems
-        m.items.Push(a)
+        if HasSpanishAudioMetadata(a)
+            m.items.Push(a)
+            accepted++
+        end if
     end for
     m.vodLoadingMore = false
+    if accepted = 0 and m.items.Count() = 0 and m.vodPage < 5
+        m.vodLoadingMore = true
+        m.vodPage = m.vodPage + 1
+        LoadVodPage(m.vodPage)
+        return
+    end if
+    m.audioFilterNoMatches = (m.items.Count() = 0)
     m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
     RenderHeader() : RenderGrid()
     MaybeEnterPending()
@@ -982,11 +993,15 @@ sub RenderRail()
             lbl.color = "0xEAF2FFFF"
         end if
         lbl.visible = true
+        lbl.font = ThemeFont(33, focused or active)
         bg.width = 324
     end for
 end sub
 sub RenderHeader()
     nav = m.NAV[m.navIdx]
+    m.eyebrow.font = ThemeFont(30, true)
+    m.sectionTitle.font = ThemeFont(42, true)
+    m.sectionSub.font = ThemeFont(25, false)
     m.hardwareLabel.visible = false
     m.hardwareSummary.visible = IsLiveSection(nav.id)
     m.eyebrow.text = UCase(nav.label)
@@ -1228,7 +1243,7 @@ sub RenderLiveCategories()
         end if
         label = row.CreateChild("Label")
         label.text = SafeStr(cat.name)
-        label.font = ThemeFont(22, focused or selected or isFavEntry)
+        label.font = ThemeFont(25, focused or selected or isFavEntry)
         if focused and isFavEntry
             label.color = "0x180504FF"
         else if focused or selected
@@ -1876,7 +1891,7 @@ sub MakeStatusLabel(msg as String)
     end for
     lbl = m.gridArea.CreateChild("Label")
     lbl.text = msg
-    lbl.font = ThemeFont(21, true)
+    lbl.font = ThemeFont(24, true)
     lbl.color = THEME_MUTED()
     lbl.translation = [0, 640]
     lbl.width = 1682
@@ -1946,7 +1961,7 @@ sub MakeNoHevcState()
     title.horizAlign = "center"
     sub_ = g.CreateChild("Label")
     sub_.text = "No se pudo reproducir este título. Otros títulos pueden usar formatos compatibles."
-    sub_.font = ThemeFont(20, false)
+    sub_.font = ThemeFont(23, false)
     sub_.color = THEME_MUTED()
     sub_.translation = [431, 158]
     sub_.width = 820
@@ -1980,7 +1995,7 @@ sub MakeErrorState()
     title.horizAlign = "center"
     sub_ = g.CreateChild("Label")
     sub_.text = "Revisa tu conexión o inténtalo de nuevo. Aquí tienes el detalle del error."
-    sub_.font = ThemeFont(20, false)
+    sub_.font = ThemeFont(23, false)
     sub_.color = THEME_MUTED()
     sub_.translation = [431, 158]
     sub_.width = 820
@@ -2051,11 +2066,13 @@ sub MakeEmptyState()
     title.horizAlign = "center"
     if isFavEmpty
         title.text = "Todavía no tienes favoritos"
+    else if m.audioFilterNoMatches = true and (IsVodSection(nav.id) or nav.id = "search")
+        title.text = "No hay títulos con audio español confirmado"
     else
         title.text = Tern(nav.id = "history", "Aún no has visto contenido", "Todavía no hay contenido")
     end if
     sub_ = g.CreateChild("Label")
-    sub_.font = ThemeFont(20, false)
+    sub_.font = ThemeFont(23, false)
     sub_.color = THEME_MUTED()
     sub_.translation = [381, 166]
     sub_.width = 920
@@ -2063,6 +2080,8 @@ sub MakeEmptyState()
     sub_.wrap = true
     if isFavEmpty
         sub_.text = "En TV en vivo, selecciona un canal y pulsa Derecha para elegir Agregar a favoritos."
+    else if m.audioFilterNoMatches = true and (IsVodSection(nav.id) or nav.id = "search")
+        sub_.text = "Praxi solo muestra títulos con audio declarado en español, latino o español latino. Esta fuente no informó pistas de audio compatibles en las páginas consultadas."
     else
         sub_.text = Tern(nav.id = "history", "Aquí aparecerá lo que reproduzcas para que puedas retomarlo.", "Prueba con otra categoría.")
     end if
@@ -2096,10 +2115,19 @@ sub MakeTileGrid(isPoster as Boolean)
         wrap.loadDisplayMode = "scaleToFill"
         wrap.uri = Tern(isPoster, "pkg:/images/ui/glass_tile_poster.png", "pkg:/images/ui/glass_tile_land.png")
         img = tile.CreateChild("Poster")
-        img.uri = FirstImageUrl(it)
-        img.width = TILE_W()
-        img.height = tileH
-        img.loadDisplayMode = Tern(isPoster, "scaleToFill", "scaleToFit")
+        SetRemotePoster(img, TILE_W(), tileH, PosterImageUrl(it, TILE_W()))
+        if isPoster and SafeStr(it.audioLanguage) <> ""
+            audioBg = tile.CreateChild("Rectangle")
+            audioBg.width = 122 : audioBg.height = 30 : audioBg.translation = [8, 8]
+            audioBg.color = "0x092A32EE"
+            audioLbl = tile.CreateChild("Label")
+            audioLbl.text = "AUDIO ESPAÑOL"
+            audioLbl.font = ThemeFont(14, true) : audioLbl.color = "0xE8FFFFFF"
+            audioLbl.translation = [8, 8] : audioLbl.width = 122 : audioLbl.height = 30
+            audioLbl.horizAlign = "center" : audioLbl.vertAlign = "center"
+        end if
+        if isPoster
+            codecText = VodCodecForItem(it)
         if isPoster
             codecText = VodCodecForItem(it)
             if codecText <> ""
@@ -2155,7 +2183,7 @@ sub MakeTileGrid(isPoster as Boolean)
         isFav = (code <> "" and m.favs[code] <> invalid)
         name = tile.CreateChild("Label")
         name.text = SafeStr(it.name)
-        name.font = ThemeFont(22, true)
+        name.font = ThemeFont(26, true)
         name.color = THEME_TEXT()
         name.translation = [11, tileH]
         name.width  = TILE_W() - Tern(isFav, 40, 22)
@@ -2172,6 +2200,64 @@ sub MakeTileGrid(isPoster as Boolean)
         end if
     end for
 end sub
+function IsSpanishAudioLabel(value as Dynamic) as Boolean
+    label = LCase(SafeStr(value)).Replace("_", "-").Trim()
+    if label = "es" or label = "spa" or label = "es-419" or label = "es-mx" or label = "es-es" then return true
+    for each token in ["español", "espanol", "spanish", "latino", "castellano"]
+        if Instr(1, label, token) > 0 then return true
+    end for
+    return false
+end function
+function HasSpanishAudioMetadata(item as Dynamic) as Boolean
+    if item = invalid then return false
+    for each key in ["audioLanguage", "audioLanguages", "audio_language", "audio_languages", "audioTrackLanguages", "audio_track_languages", "dubbedLanguage", "dubbed_language", "audioTracks", "audio_tracks", "dubbing"]
+        value = item[key]
+        if value <> invalid
+            if GetInterface(value, "ifArray") <> invalid
+                for each row in value
+                    if type(row) = "roAssociativeArray"
+                        for each field in ["language", "Language", "name", "Name", "label", "Label", "code", "Code"]
+                            if IsSpanishAudioLabel(row[field]) then return true
+                        end for
+                    else if IsSpanishAudioLabel(row)
+                        return true
+                    end if
+                end for
+            else if type(value) = "roAssociativeArray"
+                for each field in value
+                    if IsSpanishAudioLabel(value[field]) then return true
+                end for
+            else if IsSpanishAudioLabel(value)
+                return true
+            end if
+        end if
+    end for
+    return false
+end function
+function IsVodSearchResult(item as Dynamic) as Boolean
+    if item = invalid then return false
+    kind = LCase(SafeStr(item.kind))
+    programType = LCase(SafeStr(item.programType))
+    return kind = "movie" or kind = "series" or programType = "movie" or programType = "teleplay" or programType = "vod"
+end function
+function PosterImageUrl(item as Dynamic, targetWidth as Integer) as String
+    url = FirstImageUrl(item)
+    prefix = "https://image.tmdb.org/t/p/w500/"
+    if Left(url, Len(prefix)) = prefix
+        if targetWidth <= 130 then return "https://image.tmdb.org/t/p/w185/" + Mid(url, Len(prefix)+1)
+        if targetWidth <= 360 then return "https://image.tmdb.org/t/p/w342/" + Mid(url, Len(prefix)+1)
+    end if
+    return url
+end function
+sub SetRemotePoster(poster as Object, width as Integer, height as Integer, uri as String)
+    poster.width = width
+    poster.height = height
+    poster.loadWidth = width
+    poster.loadHeight = height
+    poster.loadDisplayMode = "limitSize"
+    poster.uri = uri
+end sub
+
 function FirstImageUrl(it as Object) as String
     if it = invalid then return ""
     for each field in ["showIconUrl", "posterUrl", "showPosterUrl", "poster", "image", "logo", "icon", "background"]
@@ -2287,13 +2373,13 @@ function VodSecondaryLine(item as Object, data as Dynamic) as String
 end function
 function AddVodTag(root as Object, text as String, x as Integer, y as Integer) as Integer
     if text = "" then return x
-    width = TextW(text, 18) + 34
-    if width < 92 then width = 92
+    width = TextW(text, 21) + 38
+    if width < 104 then width = 104
     bg = root.CreateChild("Rectangle")
-    bg.translation = [x, y] : bg.width = width : bg.height = 38 : bg.color = "0x44100EFF"
+    bg.translation = [x, y] : bg.width = width : bg.height = 44 : bg.color = "0x092A32EE"
     label = root.CreateChild("Label")
-    label.translation = [x, y] : label.width = width : label.height = 38
-    label.text = text : label.font = ThemeFont(18, true) : label.color = "0xE8EAF0FF"
+    label.translation = [x, y] : label.width = width : label.height = 44
+    label.text = text : label.font = ThemeFont(21, true) : label.color = "0xE8EAF0FF"
     label.horizAlign = "center" : label.vertAlign = "center"
     return x + width + 12
 end function
@@ -2302,9 +2388,11 @@ sub AddVodTechnicalTags(root as Object, item as Object, data as Dynamic, x as In
     if codec = "" then codec = VodCodecForItem(item)
     resolution = VodTextValue(data, item, ["resolution", "videoResolution", "definition", "quality"])
     audio = VodAudioForItem(item, data)
+    audioLanguage = VodTextValue(data, item, ["audioLanguage", "audioLanguages", "audio_language", "audio_languages", "dubbedLanguage", "dubbed_language"])
     duration = VodTextValue(data, item, ["duration", "timeLen", "totalTime", "playTime", "length"])
     x = AddVodTag(root, codec, x, y)
     x = AddVodTag(root, resolution, x, y)
+    if audioLanguage <> "" then x = AddVodTag(root, "AUDIO: " + audioLanguage, x, y)
     x = AddVodTag(root, audio, x, y)
     x = AddVodTag(root, duration, x, y)
 end sub
@@ -2539,22 +2627,22 @@ sub RenderVodPlayableDetail(g as Object)
     item = m.vodDetailItem
     data = m.vodDetailData
     poster = g.CreateChild("Poster")
-    poster.translation = [104, 92] : poster.width = 400 : poster.height = 600
-    poster.uri = FirstImageUrl(item) : poster.loadDisplayMode = "scaleToFill"
+    poster.translation = [104, 92]
+    SetRemotePoster(poster, 420, 630, PosterImageUrl(item, 420))
     title = g.CreateChild("Label")
-    title.translation = [560, 104] : title.width = 1190 : title.height = 76
-    title.text = SafeStr(item.name) : title.font = ThemeFont(42, true) : title.color = THEME_TEXT()
+    title.translation = [580, 104] : title.width = 1160 : title.height = 84
+    title.text = SafeStr(item.name) : title.font = ThemeFont(46, true) : title.color = THEME_TEXT()
     title.ellipsisText = "..."
     meta = g.CreateChild("Label")
-    meta.translation = [560, 180] : meta.width = 1190 : meta.height = 38
-    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(21, false) : meta.color = THEME_MUTED()
+    meta.translation = [580, 194] : meta.width = 1160 : meta.height = 46
+    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(25, false) : meta.color = THEME_MUTED()
     synopsis = g.CreateChild("Label")
-    synopsis.translation = [560, 238] : synopsis.width = 1190 : synopsis.height = 300
+    synopsis.translation = [580, 258] : synopsis.width = 1160 : synopsis.height = 270
     synopsis.text = VodSynopsis(item, data)
     if synopsis.text = "" then synopsis.text = "Sinopsis no disponible."
-    synopsis.font = ThemeFont(20, false) : synopsis.color = "0xD5D8E0FF"
+    synopsis.font = ThemeFont(25, false) : synopsis.color = "0xF0F2F7FF"
     synopsis.wrap = true : synopsis.maxLines = 10
-    AddVodTechnicalTags(g, item, data, 560, 570)
+    AddVodTechnicalTags(g, item, data, 580, 566)
     if m.vodDetailMode = "episode"
         ep = EpisodeNumberText(item) : season = EpisodeSeasonKey(item)
         episodeLine = ""
@@ -2564,55 +2652,55 @@ sub RenderVodPlayableDetail(g as Object)
             episodeLine = episodeLine + "Episodio " + ep
         end if
         info = g.CreateChild("Label")
-        info.translation = [560, 650] : info.width = 1000 : info.height = 42
-        info.text = episodeLine : info.font = ThemeFont(20, true) : info.color = THEME_MUTED()
+        info.translation = [580, 650] : info.width = 1100 : info.height = 46
+        info.text = episodeLine : info.font = ThemeFont(24, true) : info.color = THEME_MUTED()
     end if
     playBg = g.CreateChild("Rectangle")
-    playBg.translation = [560, 820] : playBg.width = 360 : playBg.height = 76
+    playBg.translation = [580, 812] : playBg.width = 420 : playBg.height = 88
     playBg.color = Tern(m.vodDetailRegion = "play", THEME_ACCENT(), "0x441210FF")
     play = g.CreateChild("Label")
-    play.translation = [560, 820] : play.width = 360 : play.height = 76
-    play.text = ">  Reproducir" : play.font = ThemeFont(24, true) : play.color = "0xFFFFFFFF"
+    play.translation = [580, 812] : play.width = 420 : play.height = 88
+    play.text = ">  REPRODUCIR" : play.font = ThemeFont(30, true) : play.color = "0xFFFFFFFF"
     play.horizAlign = "center" : play.vertAlign = "center"
     hint = g.CreateChild("Label")
-    hint.translation = [560, 928] : hint.width = 900 : hint.height = 34
-    hint.text = "OK Reproducir   ·   Atrás Volver" : hint.font = ThemeFont(19, false) : hint.color = THEME_MUTED()
+    hint.translation = [580, 930] : hint.width = 1100 : hint.height = 40
+    hint.text = "OK  REPRODUCIR     ·     ATRÁS  VOLVER" : hint.font = ThemeFont(22, false) : hint.color = THEME_MUTED()
 end sub
 sub RenderVodSeriesDetail(g as Object)
     item = m.vodDetailSeries
     data = m.vodDetailData
     poster = g.CreateChild("Poster")
-    poster.translation = [104, 92] : poster.width = 260 : poster.height = 390
-    poster.uri = FirstImageUrl(item) : poster.loadDisplayMode = "scaleToFill"
+    poster.translation = [104, 92]
+    SetRemotePoster(poster, 300, 450, PosterImageUrl(item, 300))
     title = g.CreateChild("Label")
-    title.translation = [410, 96] : title.width = 1340 : title.height = 68
-    title.text = SafeStr(item.name) : title.font = ThemeFont(38, true) : title.color = THEME_TEXT()
+    title.translation = [440, 96] : title.width = 1310 : title.height = 78
+    title.text = SafeStr(item.name) : title.font = ThemeFont(44, true) : title.color = THEME_TEXT()
     meta = g.CreateChild("Label")
-    meta.translation = [410, 164] : meta.width = 1340 : meta.height = 34
-    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(20, false) : meta.color = THEME_MUTED()
+    meta.translation = [440, 176] : meta.width = 1310 : meta.height = 44
+    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(24, false) : meta.color = THEME_MUTED()
     synopsis = g.CreateChild("Label")
-    synopsis.translation = [410, 212] : synopsis.width = 1340 : synopsis.height = 190
+    synopsis.translation = [440, 228] : synopsis.width = 1310 : synopsis.height = 184
     synopsis.text = VodSynopsis(item, data)
     if synopsis.text = "" then synopsis.text = "Sinopsis no disponible."
-    synopsis.font = ThemeFont(21, false) : synopsis.color = "0xD5D8E0FF"
+    synopsis.font = ThemeFont(24, false) : synopsis.color = "0xF0F2F7FF"
     synopsis.wrap = true : synopsis.maxLines = 6
-    AddVodTechnicalTags(g, item, data, 410, 420)
+    AddVodTechnicalTags(g, item, data, 440, 420)
     seasonsTitle = g.CreateChild("Label")
-    seasonsTitle.translation = [104, 520] : seasonsTitle.width = 330 : seasonsTitle.height = 40
-    seasonsTitle.text = "TEMPORADAS" : seasonsTitle.font = ThemeFont(20, true) : seasonsTitle.color = THEME_TEXT()
+    seasonsTitle.translation = [104, 500] : seasonsTitle.width = 330 : seasonsTitle.height = 46
+    seasonsTitle.text = "TEMPORADAS" : seasonsTitle.font = ThemeFont(24, true) : seasonsTitle.color = THEME_TEXT()
     episodesTitle = g.CreateChild("Label")
-    episodesTitle.translation = [470, 520] : episodesTitle.width = 1240 : episodesTitle.height = 40
-    episodesTitle.text = "EPISODIOS" : episodesTitle.font = ThemeFont(20, true) : episodesTitle.color = THEME_TEXT()
+    episodesTitle.translation = [470, 500] : episodesTitle.width = 1240 : episodesTitle.height = 46
+    episodesTitle.text = "EPISODIOS" : episodesTitle.font = ThemeFont(24, true) : episodesTitle.color = THEME_TEXT()
     if m.vodDetailLoading
         loading = g.CreateChild("Label")
         loading.translation = [104, 590] : loading.width = 900 : loading.height = 48
-        loading.text = "Cargando detalles…" : loading.font = ThemeFont(20, false) : loading.color = THEME_MUTED()
+        loading.text = "Cargando detalles…" : loading.font = ThemeFont(24, false) : loading.color = THEME_MUTED()
         return
     end if
     if m.vodDetailSeasons.Count() = 0
         empty = g.CreateChild("Label")
         empty.translation = [104, 590] : empty.width = 1100 : empty.height = 48
-        empty.text = "No hay episodios disponibles." : empty.font = ThemeFont(20, false) : empty.color = THEME_MUTED()
+        empty.text = "No hay episodios disponibles." : empty.font = ThemeFont(24, false) : empty.color = THEME_MUTED()
         return
     end if
     firstSeason = m.vodDetailSeasonIdx - 3
@@ -2621,12 +2709,12 @@ sub RenderVodSeriesDetail(g as Object)
     if lastSeason >= m.vodDetailSeasons.Count() then lastSeason = m.vodDetailSeasons.Count() - 1
     for i = firstSeason to lastSeason
         row = g.CreateChild("Rectangle")
-        row.translation = [104, 570 + (i - firstSeason) * 58] : row.width = 320 : row.height = 50
+        row.translation = [104, 550 + (i - firstSeason) * 60] : row.width = 320 : row.height = 54
         focused = (m.vodDetailRegion = "seasons" and i = m.vodDetailSeasonIdx)
         row.color = Tern(focused, THEME_ACCENT(), Tern(i = m.vodDetailSeasonIdx, "0x5C0D0BFF", "0x340C0AFF"))
         label = g.CreateChild("Label")
-        label.translation = [122, 570 + (i - firstSeason) * 58] : label.width = 282 : label.height = 50
-        label.text = SafeStr(m.vodDetailSeasons[i].name) : label.font = ThemeFont(20, focused) : label.color = "0xFFFFFFFF"
+        label.translation = [122, 550 + (i - firstSeason) * 60] : label.width = 282 : label.height = 54
+        label.text = SafeStr(m.vodDetailSeasons[i].name) : label.font = ThemeFont(23, focused) : label.color = "0xFFFFFFFF"
         label.vertAlign = "center" : label.ellipsisText = "..."
     end for
     eps = m.vodDetailSeasons[m.vodDetailSeasonIdx].episodes
@@ -2637,20 +2725,20 @@ sub RenderVodSeriesDetail(g as Object)
     if lastEp >= eps.Count() then lastEp = eps.Count() - 1
     for i = firstEp to lastEp
         ep = eps[i]
-        y = 570 + (i - firstEp) * 70
+        y = 550 + (i - firstEp) * 76
         row = g.CreateChild("Rectangle")
-        row.translation = [470, y] : row.width = 1240 : row.height = 62
+        row.translation = [470, y] : row.width = 1240 : row.height = 68
         focused = (m.vodDetailRegion = "episodes" and i = m.vodDetailEpisodeIdx)
         row.color = Tern(focused, THEME_ACCENT(), "0x340C0AFF")
         thumb = g.CreateChild("Poster")
-        thumb.translation = [482, y + 6] : thumb.width = 86 : thumb.height = 50
-        thumb.uri = FirstImageUrl(ep) : thumb.loadDisplayMode = "scaleToFill"
+        thumb.translation = [482, y + 8]
+        SetRemotePoster(thumb, 96, 52, PosterImageUrl(ep, 96))
         epNo = EpisodeNumberText(ep)
         epName = SafeStr(ep.name)
         if epNo <> "" then epName = "E" + epNo + "  ·  " + epName
         label = g.CreateChild("Label")
-        label.translation = [586, y] : label.width = 820 : label.height = 62
-        label.text = epName : label.font = ThemeFont(20, focused) : label.color = "0xFFFFFFFF"
+        label.translation = [600, y] : label.width = 810 : label.height = 68
+        label.text = epName : label.font = ThemeFont(23, focused) : label.color = "0xFFFFFFFF"
         label.vertAlign = "center" : label.ellipsisText = "..."
         codec = VodCodecForItem(ep)
         if codec <> ""
@@ -3707,7 +3795,13 @@ sub OnSearchResp(event as Object)
     end if
     safeItems = []
     for each result in items
-        if not IsLocked(result) then safeItems.Push(result)
+        if not IsLocked(result)
+            if IsVodSearchResult(result)
+                if HasSpanishAudioMetadata(result) then safeItems.Push(result)
+            else
+                safeItems.Push(result)
+            end if
+        end if
     end for
     MergeSearchItems(safeItems)
 end sub
@@ -4934,8 +5028,10 @@ function ConvertHdOnlineItem(raw as Object) as Object
         contentId: SafeStr(raw.id),
         tmdbId: tId,
         jkSlug: SafeStr(raw.jkSlug),
-        name: SafeStr(raw.title) + " [" + badge + "]",
+        name: SafeStr(raw.title),
         cleanTitle: SafeStr(raw.title),
+        sourceBadge: badge,
+        audioLanguage: SafeStr(raw.audioLanguage),
         originalTitle: SafeStr(raw.originalTitle),
         posterUrl: SafeStr(raw.poster),
         showPosterUrl: SafeStr(raw.poster),
@@ -4955,23 +5051,23 @@ sub OnOnlineHdCatalogResp(event as Object)
     res = event.GetData()
     m.vodLoadingMore = false
     if res = invalid or res.ok <> true or res.items = invalid or res.items.Count() = 0
-        if m.items.Count() = 0
-            nav = m.NAV[m.navIdx]
-            if m.itemTask <> invalid then m.itemTask.control = "STOP"
-            m.itemTask = Api_OpTask("filter", { columnId: Tern(nav.vodCol > 0, nav.vodCol, 76177), tag: "", page: 1 })
-            if m.itemTask <> invalid
-                m.itemTask.ObserveField("rawResp", "OnVodPageResp")
-                m.itemTask.ObserveField("error",   "OnVodPageError")
-                m.itemTask.control = "RUN"
-                return
-            end if
-            LoadStaticHdCatalog(nav.vodCol = 76178, "")
-        end if
+        m.items = []
+        m.audioFilterNoMatches = true
+        m.vodLoadingMore = false
+        m.gridState = "empty"
+        RenderHeader() : RenderGrid()
+        MaybeEnterPending()
         return
     end if
     for each raw in res.items
-        m.items.Push(ConvertHdOnlineItem(raw))
+        if HasSpanishAudioMetadata(raw) then m.items.Push(ConvertHdOnlineItem(raw))
     end for
+    m.audioFilterNoMatches = (m.items.Count() = 0)
+    if m.items.Count() = 0
+        m.gridState = "empty"
+        RenderHeader() : RenderGrid()
+        return
+    end if
     if res.hasMore = true
         m.vodTotal = m.items.Count() + 20
     else
@@ -4991,7 +5087,7 @@ sub OnHdDetailResp(event as Object)
             releaseYear: SafeStr(it.year),
             videoCodec: "H.264/AVC",
             resolution: "1080p FHD · Sin Anuncios",
-            audioCodec: "AAC Español Latino"
+            audioLanguage: SafeStr(it.audioLanguage)
         }
         if m.vodDetailMode = "series" and it.seasons <> invalid
             m.vodDetailSeriesData = m.vodDetailData

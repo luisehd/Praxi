@@ -148,18 +148,7 @@ function rpHdTaskResolveEmbeds(embeds as object, provider as string, answer as o
                     for each variant in master.variants
                         if rpHdTaskSpanishAudio(master,variant) then candidates.variants.push(variant)
                     end for
-                    if candidates.variants.count() = 0 then candidates.variants = master.variants
                     choices = rpHdTaskStableVariants(candidates,decoderAccept)
-                    if choices.count() = 0 and masterUrl <> ""
-                        answer.url = masterUrl
-                        answer.streamFormat = "hls"
-                        answer.mediaHeaders = {Referer:mediaReferer, "User-Agent":rpHdTaskUserAgent()}
-                        answer.description = "Español · H.264 · 1080p"
-                        answer.ok = true
-                        answer.message = ""
-                        m.hdProviderDeadline = 0
-                        return answer
-                    end if
                     variantOffset = 0
                     if choices.count() > 0 then variantOffset = (retry \ count) mod choices.count()
                     for qualityAttempt = 0 to choices.count()-1
@@ -262,6 +251,7 @@ function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as
     totalKnown = true
     more = false
     rows = 0
+    nextSkip = page*20
     count = sources.count()
     if count > 8 then count = 8
     for i = 0 to count-1
@@ -273,6 +263,7 @@ function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as
             if response.cancelled then return rpHdTaskFailure(answer,response)
             if response.ok
                 catalog = response
+                if response.nextSkip > nextSkip then nextSkip = response.nextSkip
                 pages.push(catalog.items)
                 if catalog.items.count() > rows then rows = catalog.items.count()
                 successes.push(source)
@@ -307,7 +298,7 @@ function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as
     answer.total = 0
     if totalKnown then answer.total = total
     answer.hasMore = more
-    answer.nextSkip = page*20
+    answer.nextSkip = nextSkip
     answer.ok = successes.count() > 0
     if answer.ok
         answer.message = ""
@@ -318,32 +309,45 @@ function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as
     return answer
 end function
 
+function rpHdTaskSpanishCatalogItems(items as dynamic) as object
+    result = []
+    if type(items) <> "roArray" then return result
+    for each item in items
+        if rpHdOnlineHasSpanishAudio(item) then result.push(item)
+    end for
+    return result
+end function
+
 function rpHdTaskCatalogPage(provider as string, kind as string, page as integer, query as string, fetcher as dynamic) as object
-    if provider = "seriesmetro"
-        response = rpHdSeriesmetroCatalogRequest({operation:"catalog",provider:provider,kind:kind,skip:(page-1)*20,query:query},fetcher)
-        response.totalKnown = false
-        if response.ok then response.totalKnown = response.items.count() = 0 and not response.hasMore
-        return response
-    end if
-    if provider = "cinecalidad"
-        response = rpHdCinecalidadCatalogRequest({operation:"catalog",provider:provider,kind:kind,skip:(page-1)*20,query:query},fetcher)
-        response.totalKnown = false
-        if response.ok then response.totalKnown = response.items.count() = 0 and not response.hasMore
-        return response
-    end if
-    action = "catalog"
-    if query <> "" then action = "search"
-    endpoint = rpHdOnlineEndpoint(provider,action,{kind:kind,page:page,query:query})
-    response = rpHdTaskFetchCatalog(endpoint,provider,fetcher)
-    if not response.ok then return response
-    catalog = rpHdOnlineCatalog(response.data,provider,kind,page)
-    totalKnown = true
-    if catalog.total = 0 and (catalog.items.count() > 0 or catalog.hasMore) then totalKnown = false
-    ' CineHax search paginates a mixed movie/series response before filtering.
-    if provider = "cinehax" and query <> "" then totalKnown = false
-    total = 0
-    if totalKnown then total = catalog.total
-    return {ok:true,cancelled:false,message:"",items:catalog.items,hasMore:catalog.hasMore,nextSkip:(catalog.nextPage-1)*20,total:total,totalKnown:totalKnown}
+    currentPage = page
+    catalog = {items:[],hasMore:false,nextPage:page+1,total:0}
+    filtered = []
+    for scan = 1 to 2
+        if provider = "seriesmetro"
+            response = rpHdSeriesmetroCatalogRequest({operation:"catalog",provider:provider,kind:kind,skip:(currentPage-1)*20,query:query},fetcher)
+            if not response.ok then return response
+            catalog = response
+        else if provider = "cinecalidad"
+            response = rpHdCinecalidadCatalogRequest({operation:"catalog",provider:provider,kind:kind,skip:(currentPage-1)*20,query:query},fetcher)
+            if not response.ok then return response
+            catalog = response
+        else
+            action = "catalog"
+            if query <> "" then action = "search"
+            endpoint = rpHdOnlineEndpoint(provider,action,{kind:kind,page:currentPage,query:query})
+            response = rpHdTaskFetchCatalog(endpoint,provider,fetcher)
+            if not response.ok then return response
+            catalog = rpHdOnlineCatalog(response.data,provider,kind,currentPage)
+        end if
+        filtered = rpHdTaskSpanishCatalogItems(catalog.items)
+        if filtered.count() > 0 or not catalog.hasMore then exit for
+        nextPage = orbitInteger(catalog.nextPage,100000,currentPage+1)
+        if nextPage <= currentPage then exit for
+        currentPage = nextPage
+    end for
+    nextPage = orbitInteger(catalog.nextPage,100000,currentPage+1)
+    if nextPage <= currentPage then nextPage = currentPage+1
+    return {ok:true,cancelled:false,message:"",items:filtered,hasMore:catalog.hasMore,nextSkip:(nextPage-1)*20,total:0,totalKnown:false}
 end function
 
 ' Reserve a fair share of the remaining operation deadline for each source.
@@ -503,15 +507,13 @@ end function
 ' The sampled Vimeos variants mux Spanish AAC; when external audio is declared,
 ' require a Spanish default for the selected group as an additional guard.
 function rpHdTaskSpanishAudio(master as object, variant as object) as boolean
-    if variant.audioGroup = "" then return true
+    if variant.audioGroup = "" then return false
     for each track in master.audioTracks
         if track.group = variant.audioGroup
-            if track.default
-                language = lcase(track.language)
-                name = lcase(track.name)
-                if language <> "" then return language = "es" or language = "spa" or left(language,3) = "es-"
-                return instr(1,name,"español") > 0 or instr(1,name,"spanish") > 0 or instr(1,name,"latino") > 0 or instr(1,name,"castellano") > 0
-            end if
+            language = lcase(orbitText(track.language,20)).replace("_","-")
+            name = lcase(orbitText(track.name,120))
+            if language = "es" or language = "spa" or left(language,3) = "es-" then return true
+            if instr(1,name,"español") > 0 or instr(1,name,"espanol") > 0 or instr(1,name,"spanish") > 0 or instr(1,name,"latino") > 0 or instr(1,name,"castellano") > 0 then return true
         end if
     end for
     return false
