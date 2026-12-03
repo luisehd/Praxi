@@ -2601,6 +2601,14 @@ sub RenderVodDetail()
     else if m.vodDetailMode <> ""
         RenderVodPlayableDetail(g)
     end if
+    ' Dibujar el indicador al final para mantenerlo por encima del contenido de la ficha.
+    if m.vodDetailMode = "movie" and m.hdOptionTasks <> invalid and m.hdOptionTasks.Count() > 0
+        searching = g.CreateChild("Label")
+        searching.translation = [570, 786] : searching.width = 1120 : searching.height = 36
+        searching.text = "Estamos buscando en múltiples fuentes..."
+        searching.font = ThemeFont(23, true) : searching.color = THEME_ACCENT()
+        searching.vertAlign = "center"
+    end if
     if m.vodErrorActive then RenderVodErrorPanel(g)
 end sub
 sub RenderVodErrorPanel(g as Object)
@@ -2739,12 +2747,6 @@ sub RenderVodPlayableDetail(g as Object)
             sourceState.font = ThemeFont(21, true) : sourceState.color = "0xF0F5FFFF"
             sourceState.vertAlign = "center"
         end for
-    end if
-    if m.vodDetailMode = "movie" and m.hdOptionTasks <> invalid and m.hdOptionTasks.Count() > 0
-        searching = g.CreateChild("Label")
-        searching.translation = [570, 786] : searching.width = 1120 : searching.height = 32
-        searching.text = "Estamos buscando en múltiples fuentes..."
-        searching.font = ThemeFont(23, true) : searching.color = THEME_ACCENT()
     end if
     if m.vodDetailMode = "episode"
         ep = EpisodeNumberText(item) : season = EpisodeSeasonKey(item)
@@ -5276,9 +5278,15 @@ sub StartHdMovieOptionSearch(item as Object)
     m.hdOptionKey = key
     m.hdOptionRequestId = seq.ToStr()
     m.hdOptionTasks = []
+    m.hdOptionExpectedCount = 0
+    m.hdOptionRespondedCount = 0
+    m.hdOptionSuccessCount = 0
     raw = item._hdRawItem
+
+    ' Preparar todas las tareas antes de iniciarlas para que el indicador
+    ' refleje el conjunto completo de proveedores pendientes.
     for each prov in ["lamovie", "allcalidad", "pelixia", "cinecalidad", "seriesmetro", "cinehax"]
-        if prov <> SafeStr(raw.provider) and not HasSourceOption(item, prov)
+        if prov <> SafeStr(raw.provider)
             t = CreateObject("roSGNode", "HdCatalogTask")
             if t <> invalid
                 t.operation = "movie_option"
@@ -5288,11 +5296,19 @@ sub StartHdMovieOptionSearch(item as Object)
                 t.requestId = m.hdOptionRequestId
                 t.ObserveField("result", "OnHdOptionResp")
                 m.hdOptionTasks.Push(t)
-                t.control = "RUN"
+            else
+                print "[Praxi][VOD] No se pudo crear tarea para: " + prov
             end if
         end if
     end for
+
+    m.hdOptionExpectedCount = m.hdOptionTasks.Count()
+    print "[Praxi][VOD] Tareas de búsqueda lanzadas: " + m.hdOptionExpectedCount.ToStr() + " de 5 posibles"
     if m.hdOptionTasks.Count() > 0 then RenderVodDetail()
+    for each optionTask in m.hdOptionTasks
+        print "[Praxi][VOD] Buscando en: " + SafeStr(optionTask.provider)
+        optionTask.control = "RUN"
+    end for
 end sub
 
 function HasSourceOption(item as Object, prov as String) as Boolean
@@ -5329,6 +5345,18 @@ sub OnHdOptionResp(event as Object)
     end if
     res = event.GetData()
     if not wasActive then return
+
+    m.hdOptionRespondedCount = m.hdOptionRespondedCount + 1
+    taskProvider = ""
+    if taskNode <> invalid then taskProvider = SafeStr(taskNode.provider)
+    responseOk = false
+    if res <> invalid
+        if SafeStr(res.provider) <> "" then taskProvider = SafeStr(res.provider)
+        responseOk = (res.ok = true)
+    end if
+    if responseOk then m.hdOptionSuccessCount = m.hdOptionSuccessCount + 1
+    print "[Praxi][VOD] Respuesta " + taskProvider + " ok=" + responseOk.ToStr() + " (" + m.hdOptionRespondedCount.ToStr() + "/" + m.hdOptionExpectedCount.ToStr() + ")"
+
     if res = invalid or SafeStr(res.requestId) <> SafeStr(m.hdOptionRequestId)
         if m.vodDetailMode = "movie" then RenderVodDetail()
         return
@@ -5341,6 +5369,9 @@ sub OnHdOptionResp(event as Object)
         end for
         if not alreadyExists then m.vodDetailSources.Push(opt)
         SortVodDetailSources()
+    end if
+    if m.hdOptionTasks.Count() = 0
+        print "[Praxi][VOD] Búsqueda finalizada: " + m.hdOptionSuccessCount.ToStr() + " respuestas ok de " + m.hdOptionExpectedCount.ToStr() + " tareas"
     end if
     if m.vodDetailMode = "movie" then RenderVodDetail()
 end sub
