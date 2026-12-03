@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1105
+Fecha: 03/12/2026
+Hora: 15:23:37 (UTC-6)
+Área: Reproducción VOD / selección de fuente y límite de resolución
+Motivo / Contexto: Al cambiar entre opciones, la ficha reiniciaba sus tareas y la resolución podía permanecer indefinidamente en «Buscando fuentes».
+Cambio:
+- El cambio de opción conserva la ficha y la lista de fuentes; solo actualiza los detalles del proveedor elegido.
+- Se descartan respuestas tardías de tareas de detalle que ya fueron reemplazadas.
+- Aplicado un plazo global real de 40 segundos a toda la resolución waterfall, sin reiniciarlo entre proveedores o peticiones.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, manifest
+
 Versión: 6.0 build 1104
 Fecha: 03/12/2026
 Hora: 15:12:41 (UTC-6)

@@ -2513,14 +2513,36 @@ sub SelectVodDetailSource(index as Integer)
     if m.vodDetailSources = invalid or m.vodDetailSources.Count() < 2 then return
     if index < 0 then index = m.vodDetailSources.Count()-1
     if index >= m.vodDetailSources.Count() then index = 0
-    sources = m.vodDetailSources
-    selected = sources[index]
-    m.vodDetailSwitching = true
-    OpenVodDetail(selected)
-    m.vodDetailSwitching = false
-    m.vodDetailSources = sources
+
+    ' Cambiar de proveedor no debe reconstruir la ficha ni perder las opciones.
+    selected = m.vodDetailSources[index]
     m.vodDetailSourceIdx = index
-    if m.vodDetailMode = "series" then m.vodDetailRegion = "sources"
+    m.vodDetailItem = selected
+    m.vodDetailData = invalid
+    m.vodDetailLoading = true
+    if m.vodDetailMode = "series"
+        m.vodDetailSeries = selected
+        m.vodDetailSeriesData = invalid
+        m.vodDetailSeasons = []
+        m.vodDetailEpisodes = []
+        m.vodDetailRegion = "sources"
+    end if
+
+    if m.detailTask <> invalid then m.detailTask.control = "STOP"
+    m.detailTask = invalid
+    hdTask = CreateObject("roSGNode", "HdCatalogTask")
+    if hdTask = invalid
+        m.vodDetailLoading = false
+        RenderVodDetail()
+        return
+    end if
+    hdTask.operation = Tern(SafeStr(selected.provider) = "pelixia", "meta", "tmdb_meta")
+    hdTask.kind = SafeStr(selected.kind)
+    hdTask.provider = SafeStr(selected.provider)
+    hdTask.item = selected._hdRawItem
+    m.detailTask = hdTask
+    m.detailTask.ObserveField("result", "OnHdDetailResp")
+    m.detailTask.control = "RUN"
     RenderVodDetail()
 end sub
 
@@ -5259,6 +5281,9 @@ sub OnHdOptionResp(event as Object)
 end sub
 
 sub OnHdDetailResp(event as Object)
+    taskNode = event.GetRoSGNode()
+    if taskNode = invalid or m.detailTask = invalid then return
+    if not taskNode.isSameNode(m.detailTask) then return
     res = event.GetData()
     if res <> invalid and res.ok = true and res.item <> invalid
         it = res.item

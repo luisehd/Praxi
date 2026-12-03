@@ -1419,6 +1419,9 @@ function rpResolveJkAnimeSlugEp(slug as string, epNum as integer, fetcher as dyn
 end function
 
 function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoderAccept as dynamic) as object
+    ' Un solo plazo para toda la resolución, aunque cambie de proveedor o URL.
+    m.hdOverallElapsed = CreateObject("roTimespan")
+    m.hdOverallElapsed.mark()
     rpResetTimerBudget()
     answer = { ok: false, cancelled: false, message: "Buscando en repositorios de respaldo...", url: "", mediaHeaders: {} }
     rawItem = request.item
