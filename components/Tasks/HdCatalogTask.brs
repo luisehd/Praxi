@@ -33,6 +33,7 @@ function rpHdTaskExecute(request as object, fetcher = invalid as dynamic, decode
         answer.message = "Elige una fuente HD válida."
         return answer
     end if
+    if operation = "movie_option" then return rpHdTaskMovieOption(request,answer,fetcher)
     if operation = "catalog"
         if kind <> "movie" and kind <> "series" then return answer
         if provider = "all" then return rpHdTaskCombinedCatalog(request,answer,fetcher,catalogSources)
@@ -250,6 +251,80 @@ function rpHdTaskCopyCatalogItem(item as object) as object
     return copy
 end function
 
+
+' Busca una copia de la película en un proveedor concreto.
+function rpHdTaskMovieOption(request as object, answer as object, fetcher as dynamic) as object
+    m.hdOverallElapsed = CreateObject("roTimespan")
+    m.hdOverallElapsed.mark()
+    rawItem = request.item
+    provider = orbitText(answer.provider,30)
+    if type(rawItem) <> "roAssociativeArray" or provider = "" or provider = "all" then return answer
+    if orbitText(rawItem.kind,10) <> "movie" then return answer
+    queries = []
+    cleanT = rpHdTaskCleanTitle(orbitText(rawItem.title,200))
+    if cleanT <> "" then queries.push(cleanT)
+    origT = rpHdTaskCleanTitle(orbitText(rawItem.originalTitle,200))
+    if origT <> "" and lcase(origT) <> lcase(cleanT) then queries.push(origT)
+    for each qTerm in queries
+        if rpHdTaskSliceExpired() then exit for
+        catPage = rpHdTaskCatalogPage(provider,"movie",1,qTerm,fetcher)
+        if catPage.ok and type(catPage.items) = "roArray"
+            for each cand in catPage.items
+                if type(cand) = "roAssociativeArray" and rpHdTaskSameMovie(rawItem,cand)
+                    answer.ok = true
+                    answer.item = cand
+                    answer.message = ""
+                    return answer
+                end if
+            end for
+        end if
+    end for
+    answer.message = "Esta fuente no tiene esta película."
+    return answer
+end function
+
+function rpHdTaskSameMovie(card as object, cand as object) as boolean
+    cardTmdb = orbitText(card.tmdbId,20)
+    if cardTmdb = "" then cardTmdb = orbitText(card.providerTmdbId,20)
+    candTmdb = orbitText(cand.tmdbId,20)
+    if candTmdb = "" then candTmdb = orbitText(cand.providerTmdbId,20)
+    if cardTmdb <> "" and candTmdb <> "" then return cardTmdb = candTmdb
+    cardYear = rpHdTaskMovieYear(card)
+    candYear = rpHdTaskMovieYear(cand)
+    if cardYear <> "" and candYear <> "" and cardYear <> candYear then return false
+    cardKey = rpHdTaskTitleKey(orbitText(card.title,200))
+    if cardKey = "" then return false
+    candKey = rpHdTaskTitleKey(orbitText(cand.title,200))
+    candOrig = rpHdTaskTitleKey(orbitText(cand.originalTitle,200))
+    cardOrig = rpHdTaskTitleKey(orbitText(card.originalTitle,200))
+    if cardKey = candKey then return true
+    if candOrig <> "" and candOrig = cardKey then return true
+    if cardOrig <> "" and cardOrig = candKey then return true
+    return false
+end function
+
+function rpHdTaskMovieYear(item as object) as string
+    year = orbitText(item.year,4)
+    if year <> "" then return year
+    title = orbitText(item.title,200)
+    match = CreateObject("roRegex","\\(([0-9]{4})\\)","").Match(title)
+    if match.Count() > 1 then return match[1]
+    return ""
+end function
+
+function rpHdTaskCleanTitle(text as string) as string
+    clean = CreateObject("roRegex","\\s*[\\(\\[][^\\)\\]]*[\\)\\]]","").replaceAll(text,"")
+    return clean.trim()
+end function
+
+function rpHdTaskTitleKey(text as string) as string
+    key = lcase(rpHdTaskCleanTitle(text))
+    for each pair in [["á","a"],["é","e"],["í","i"],["ó","o"],["ú","u"],["ü","u"],["ñ","n"]]
+        key = key.replace(pair[0],pair[1])
+    end for
+    return CreateObject("roRegex","[^a-z0-9]","").replaceAll(key,"")
+end function
+
 function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as dynamic, sources = invalid as dynamic) as object
     skip = orbitInteger(request.skip,200000)
     page = (skip \ 20)+1
@@ -399,6 +474,8 @@ sub rpHdTaskBeginSlice(remaining as integer)
 end sub
 
 function rpHdTaskSliceExpired() as boolean
+    ' El límite global no se reinicia al iniciar otra petición HTTP.
+    if m.hdOverallElapsed <> invalid and m.hdOverallElapsed.totalMilliseconds() >= 40000 then return true
     if m.hdElapsed = invalid then return false
     now = m.hdElapsed.totalMilliseconds()
     if now >= 40000 then return true
@@ -1065,6 +1142,8 @@ end function
 
 function rpHdTmdbMetaTask(request as object, fetcher as dynamic) as object
     rpResetTimerBudget()
+    m.hdOverallElapsed = CreateObject("roTimespan")
+    m.hdOverallElapsed.mark()
     answer = { ok: false, cancelled: false, message: "No se pudieron cargar los detalles." }
     rawItem = request.item
     if type(rawItem) <> "roAssociativeArray" then return answer
