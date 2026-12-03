@@ -3986,7 +3986,7 @@ end sub
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press
         if m.player <> invalid and m.player.visible and (key = "left" or key = "right")
-            StopVodSeekHold()
+            if m.seekHoldKey = key then StopVodSeekHold()
             return true
         end if
         return false
@@ -3995,6 +3995,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
 end function
 
 sub StartVodSeekHold(key as String)
+    if m.seekHoldKey = key and m.seekHoldLong then return
     if m.seekHoldTimer <> invalid and m.seekHoldKey = key then return
     StopVodSeekHold()
     m.seekHoldKey = key

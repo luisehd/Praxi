@@ -1,5 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1114
+Fecha: 03/12/2026
+Hora: 16:40:01 (UTC-6)
+Área: VOD/Player
+Motivo / Contexto: Asegurar que las repeticiones de la flecha mantengan el salto de cinco minutos después de alcanzar el umbral de pulsación prolongada.
+Cambio:
+- Conservado el modo de salto de 300 segundos mientras la misma flecha siga presionada, aunque el temporizador inicial ya haya vencido.
+- El evento de liberación solo reinicia el temporizador de la dirección correspondiente, evitando cancelar una pulsación opuesta simultánea.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1113
 Fecha: 03/12/2026
 Hora: 16:38:50 (UTC-6)
