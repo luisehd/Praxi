@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1112
+Fecha: 03/12/2026
+Hora: 16:23:00 (UTC-6)
+Área: VOD
+Motivo: La búsqueda de fuentes necesitaba un indicador animado superpuesto y se debía precisar el diagnóstico de las tres tarjetas visibles.
+Cambio:
+- Sustituido el Label estático por un popup superpuesto con BusySpinner animado y el mensaje «Estamos buscando en múltiples fuentes...».
+- El popup se muestra mientras existan tareas movie_option pendientes y desaparece al recibirse la última respuesta.
+- Confirmado que la ficha muestra hasta tres tarjetas simultáneas como ventana visual; el resto de opciones se recorren con ↑/↓. El total se conserva en m.vodDetailSources y los logs de v6.0.1111 registran cada proveedor y sus respuestas ok.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1111
 Fecha: 03/12/2026
 Hora: 16:13:58 (UTC-6)
