@@ -1,14 +1,13 @@
 sub init()
     m.rail        = m.top.FindNode("rail")
     m.content     = m.top.FindNode("content")
-    m.navRows     = [m.top.FindNode("navRow0"), m.top.FindNode("navRow1"), m.top.FindNode("navRow2"), m.top.FindNode("navRow3"), m.top.FindNode("navRow4"), m.top.FindNode("navRow5"), m.top.FindNode("navRow6"), m.top.FindNode("navRow7"), m.top.FindNode("navRow8"), m.top.FindNode("navRow9")]
-    m.navBgs      = [m.top.FindNode("navBg0"),  m.top.FindNode("navBg1"),  m.top.FindNode("navBg2"),  m.top.FindNode("navBg3"),  m.top.FindNode("navBg4"),  m.top.FindNode("navBg5"),  m.top.FindNode("navBg6"),  m.top.FindNode("navBg7"),  m.top.FindNode("navBg8"),  m.top.FindNode("navBg9")]
-    m.navFocus    = [m.top.FindNode("navFocus0"), m.top.FindNode("navFocus1"), m.top.FindNode("navFocus2"), m.top.FindNode("navFocus3"), m.top.FindNode("navFocus4"), m.top.FindNode("navFocus5"), m.top.FindNode("navFocus6"), m.top.FindNode("navFocus7"), m.top.FindNode("navFocus8"), m.top.FindNode("navFocus9")]
-    m.navIcons    = [m.top.FindNode("navIcon0"),m.top.FindNode("navIcon1"),m.top.FindNode("navIcon2"),m.top.FindNode("navIcon3"),m.top.FindNode("navIcon4"),m.top.FindNode("navIcon5"),m.top.FindNode("navIcon6"),m.top.FindNode("navIcon7"),m.top.FindNode("navIcon8"),m.top.FindNode("navIcon9")]
-    m.navLabels   = [m.top.FindNode("navLabel0"),m.top.FindNode("navLabel1"),m.top.FindNode("navLabel2"),m.top.FindNode("navLabel3"),m.top.FindNode("navLabel4"),m.top.FindNode("navLabel5"),m.top.FindNode("navLabel6"),m.top.FindNode("navLabel7"),m.top.FindNode("navLabel8"),m.top.FindNode("navLabel9")]
+    m.navRows     = [m.top.FindNode("navRow0"), m.top.FindNode("navRow1"), m.top.FindNode("navRow2"), m.top.FindNode("navRow4"), m.top.FindNode("navRow8"), m.top.FindNode("navRow9"), m.top.FindNode("navRow3")]
+    m.navBgs      = [m.top.FindNode("navBg0"),  m.top.FindNode("navBg1"),  m.top.FindNode("navBg2"),  m.top.FindNode("navBg4"),  m.top.FindNode("navBg8"),  m.top.FindNode("navBg9"),  m.top.FindNode("navBg3")]
+    m.navFocus    = [m.top.FindNode("navFocus0"), m.top.FindNode("navFocus1"), m.top.FindNode("navFocus2"), m.top.FindNode("navFocus4"), m.top.FindNode("navFocus8"), m.top.FindNode("navFocus9"), m.top.FindNode("navFocus3")]
+    m.navIcons    = [m.top.FindNode("navIcon0"),m.top.FindNode("navIcon1"),m.top.FindNode("navIcon2"),m.top.FindNode("navIcon4"),m.top.FindNode("navIcon8"),m.top.FindNode("navIcon9"),m.top.FindNode("navIcon3")]
+    m.navLabels   = [m.top.FindNode("navLabel0"),m.top.FindNode("navLabel1"),m.top.FindNode("navLabel2"),m.top.FindNode("navLabel4"),m.top.FindNode("navLabel8"),m.top.FindNode("navLabel9"),m.top.FindNode("navLabel3")]
     m.brandGroup  = m.top.FindNode("brandGroup")
     m.eyebrow      = m.top.FindNode("eyebrow")
-    m.header       = m.top.FindNode("header")
     m.sectionTitle = m.top.FindNode("sectionTitle")
     m.sectionSub   = m.top.FindNode("sectionSub")
     m.clockLabel   = m.top.FindNode("clockLabel")
@@ -21,46 +20,19 @@ sub init()
     m.hardwareCompat2 = m.top.FindNode("hardwareCompat2")
     m.catRow    = m.top.FindNode("catRow")
     m.liveCatOverlay = m.top.FindNode("liveCatOverlay")
-    m.m3uPreview = m.top.FindNode("m3uPreview")
-    m.m3uPrevOpen = false
-    m.m3uPrevBtn = 0
-    m.synCache = {}
     m.fullPanelSlide = m.top.FindNode("fullPanelSlide")
     m.vodDetailOverlay = m.top.FindNode("vodDetailOverlay")
     m.gridArea  = m.top.FindNode("gridArea")
     m.player    = m.top.FindNode("player")
-    m.tabRow = m.top.FindNode("tabRow")
     m.NAV = [
-        { id: "vivo",       label: "TV",            rootCol: 76175, vodCol: 0 }
-        { id: "favs",       label: "Destacados",    rootCol: 0,     vodCol: 0 }
-        { id: "peliculas",  label: "Películas",     rootCol: 0,     vodCol: 76177 }
-        { id: "series",     label: "Series",        rootCol: 0,     vodCol: 76178 }
+        { id: "vivo",       label: "TV en vivo",    rootCol: 76175, vodCol: 0 }
         { id: "lacartoons", label: "Kids",          rootCol: 0,     vodCol: 76180 }
-        { id: "anime",      label: "Anime",         rootCol: 0,     vodCol: 76178 }
+        { id: "framextv",   label: "FrameXTV",      rootCol: 0,     vodCol: 76177 }
+        { id: "search",     label: "Buscar",        rootCol: 0,     vodCol: 0 }
         { id: "history",    label: "Historial",     rootCol: 0,     vodCol: 0 }
-        { id: "settings",   label: "Configuración", rootCol: 0,     vodCol: 0 }
-        { id: "framextv",   label: "Series y más",  rootCol: 0,     vodCol: 0 }
+        { id: "favs",       label: "Favoritos",     rootCol: 0,     vodCol: 0 }
+        { id: "settings",   label: "Ajustes",       rootCol: 0,     vodCol: 0 }
     ]
-    ' Barra superior (mismo orden que el diseño de referencia)
-    m.TABS = [
-        { label: "TV",         nav: 0, bucket: "",       w: 100 }
-        { label: "ULTRATV 3",  nav: 0, m3u: true,         w: 160 }
-        { label: "DESTACADOS", nav: 1, bucket: "",       w: 190 }
-        { label: "PELICULA",   nav: 2, bucket: "",       w: 160 }
-        { label: "SERIES Y MAS", nav: 8, bucket: "",     w: 190 }
-        { label: "KIDS",       nav: 4, bucket: "",       w: 110 }
-        { label: "m3u",        action: "m3u",            w: 100 }
-        { icon: "pkg:/images/nav/search.png",     action: "search" }
-        { icon: "pkg:/images/ui/icon_filter.png", action: "filter" }
-        { icon: "pkg:/images/nav/history.png",    nav: 6, bucket: "" }
-        { icon: "pkg:/images/ui/icon_user.png",   action: "settings" }
-        { icon: "pkg:/images/ui/icon_bell.png",   nav: 0, bucket: "novedades" }
-    ]
-    m.tabIdx = 0
-    m.tabCursor = 0
-    m.forceLiveBucket = ""
-    m.forceM3U = false
-    m.suppressLiveSave = false
     m.VOD_GENRES = [
         { name: "Modo Multi-Repositorio", tag: "" }
         { name: "Buscar por Nombre",      tag: "__SEARCH_VOD__", isSectionSearchCat: true, searchKind: "movie" }
@@ -80,6 +52,7 @@ sub init()
     ]
     m.LACARTOONS_GENRES = [
         { name: "LACartoons Directo (Todas)",   tag: "__LAC_ALL__",    isLacartoons: true, lacCat: "all" }
+        { name: "Buscar Caricatura por Nombre", tag: "__SEARCH_LAC__", isSectionSearchCat: true, searchKind: "lacartoons" }
         { name: "Cartoon Network",              tag: "__LAC_CN__",     isLacartoons: true, lacCat: "cn" }
         { name: "Nickelodeon",                  tag: "__LAC_NICK__",   isLacartoons: true, lacCat: "nick" }
         { name: "Fox Kids & Jetix",             tag: "__LAC_FOX__",    isLacartoons: true, lacCat: "fox" }
@@ -87,22 +60,9 @@ sub init()
         { name: "Disney Clásico",               tag: "__LAC_DISNEY__", isLacartoons: true, lacCat: "disney" }
         { name: "Warner Channel",               tag: "__LAC_WARNER__", isLacartoons: true, lacCat: "warner" }
         { name: "Marvel & DC",                  tag: "__LAC_MARVEL__", isLacartoons: true, lacCat: "marvel" }
-        { name: "Buscar Caricatura por Nombre", tag: "__SEARCH_LAC__", isSectionSearchCat: true, searchKind: "lacartoons" }
-    ]
-    m.PELIS_GENRES = [
-        { name: "Películas",              tag: "__FX_MOV__",   isTmdbDiscover: true, tmdbMode: "framextv_movies", tmdbGenre: "", forceKind: "movie" }
-        { name: "Buscar Película",        tag: "__SEARCH_FX__", isSectionSearchCat: true, searchKind: "framextv" }
-    ]
-    m.SERIES_FX_GENRES = [
-        { name: "Series",                 tag: "__FX_SER__",   isTmdbDiscover: true, tmdbMode: "framextv_series", tmdbGenre: "", forceKind: "series" }
-        { name: "Buscar Serie",           tag: "__SEARCH_FX__", isSectionSearchCat: true, searchKind: "framextv" }
-    ]
-    m.ANIME_FX_GENRES = [
-        { name: "Anime",                  tag: "__FX_ANIME__", isTmdbDiscover: true, tmdbMode: "framextv_anime",  tmdbGenre: "", forceKind: "series" }
-        { name: "JKAnime Completo",       tag: "__AN_JK__",    isTmdbDiscover: true, tmdbMode: "anime_jkanime",   tmdbGenre: "", forceKind: "series" }
-        { name: "Buscar Anime",           tag: "__SEARCH_ANIME__", isSectionSearchCat: true, searchKind: "anime" }
     ]
     m.FRAMEXTV_GENRES = [
+        { name: "FrameXTV: Películas (Sin Ads)",          tag: "__FX_MOV__",   isTmdbDiscover: true, tmdbMode: "framextv_movies", tmdbGenre: "", forceKind: "movie" }
         { name: "FrameXTV: Series & The Flash (Sin Ads)", tag: "__FX_SER__",   isTmdbDiscover: true, tmdbMode: "framextv_series", tmdbGenre: "", forceKind: "series" }
         { name: "FrameXTV: Anime (Sin Ads)",              tag: "__FX_ANIME__", isTmdbDiscover: true, tmdbMode: "framextv_anime",  tmdbGenre: "", forceKind: "series" }
         { name: "Buscar en FrameXTV por Nombre",          tag: "__SEARCH_FX__", isSectionSearchCat: true, searchKind: "framextv" }
@@ -172,7 +132,6 @@ sub init()
     m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
     m.closingPlayer = false
     m.liveFullscreen = false
-    m.directVodPlaying = false
     m.fullPanelMode = ""
     m.fullPanelCursor = 0
     m.fullPanelWaiting = false
@@ -259,13 +218,13 @@ sub OnHalt(event as Object)
     ClosePlayer()
 end sub
 function IsVodSection(id as String) as Boolean
-    return id = "home" or id = "vod" or id = "anime" or id = "lacartoons" or id = "framextv" or id = "peliculas" or id = "series"
+    return id = "home" or id = "vod" or id = "anime" or id = "lacartoons" or id = "framextv"
 end function
 function IsLiveSection(id as String) as Boolean
     return id = "vivo" or id = "favs"
 end function
 function PreviewBtnCount() as Integer
-    if m.NAV[m.navIdx].id = "vivo" then return 3
+    if m.NAV[m.navIdx].id = "vivo" then return 4
     return 2
 end function
 sub SetGridError(context as String, detail as Dynamic)
@@ -331,10 +290,6 @@ sub LoadCategoriesForSection()
             m.categories = m.FRAMEXTV_GENRES
         else if nav.id = "anime"
             m.categories = m.ANIME_GENRES
-        else if nav.id = "peliculas"
-            m.categories = m.MOVIES_GENRES
-        else if nav.id = "series"
-            m.categories = m.SERIES_GENRES
         else if nav.vodCol = 76178
             m.categories = m.SERIES_GENRES
         else
@@ -353,7 +308,7 @@ sub LoadCategoriesForSection()
             return
         end if
         if nav.id = "vivo"
-            m.catIdx = PreferredLiveCatIdx(m.categories)
+            m.catIdx = m.savedLiveCatIdx
             if m.catIdx < 0 or m.catIdx >= m.categories.Count() then m.catIdx = Tern(m.categories.Count() > 1, 1, 0)
             if (IsFavCat(m.categories[m.catIdx]) or m.categories[m.catIdx].isLiveSearchCat = true) and m.categories.Count() > 2 then m.catIdx = 2
         else
@@ -396,44 +351,13 @@ sub OnCategoriesResp(event as Object)
         BeginLiveStartup()
         return
     end if
-    m.catIdx = Tern(nav.id = "vivo", PreferredLiveCatIdx(cats), 0)
+    m.catIdx = Tern(nav.id = "vivo", m.savedLiveCatIdx, 0)
     if m.catIdx < 0 or m.catIdx >= cats.Count() then m.catIdx = Tern(nav.id = "vivo" and cats.Count() > 1, 1, 0)
     if nav.id = "vivo" and cats.Count() > 2 and (IsFavCat(cats[m.catIdx]) or cats[m.catIdx].isLiveSearchCat = true) and m.favList.Count() = 0 then m.catIdx = 2
     m.liveCatCursor = m.catIdx
     RenderHeader() : RenderCategories()
     LoadItemsForCurrentCategory()
 end sub
-sub RememberLiveCat(idx as Integer)
-    ' Las listas M3U del usuario nunca se recuerdan como categoría de TV
-    if idx >= 0 and idx < m.categories.Count()
-        if m.categories[idx].isM3U = true then return
-    end if
-    m.savedLiveCatIdx = idx
-end sub
-function PreferredLiveCatIdx(cats as Object) as Integer
-    if cats = invalid then return m.savedLiveCatIdx
-    if m.forceM3U
-        for i = 0 to cats.Count() - 1
-            if cats[i].isM3U = true then return i
-        end for
-    end if
-    if m.forceLiveBucket <> ""
-        for i = 0 to cats.Count() - 1
-            if SafeStr(cats[i].portalBucket) = m.forceLiveBucket then return i
-        end for
-    end if
-    idx = m.savedLiveCatIdx
-    if idx >= 0 and idx < cats.Count()
-        c = cats[idx]
-        if c.isM3U <> true and c.isLiveSearchCat <> true and not IsFavCat(c) and not IsCatAdult(c) then return idx
-    end if
-    ' Respaldo: primera categoría normal de TV (ignora listas, favoritos, buscar y adultos)
-    for i = 0 to cats.Count() - 1
-        c = cats[i]
-        if c.isM3U <> true and c.isLiveSearchCat <> true and not IsFavCat(c) and not IsCatAdult(c) then return i
-    end for
-    return 0
-end function
 sub OnCategoriesError(event as Object)
     if Api_LicenseGone(event.GetData()) then return
     SetGridError("columns", event.GetData())
@@ -523,10 +447,6 @@ sub LoadItemsForCurrentCategory()
     end if
     if cat.isPortalBucket = true
         LoadPortalBucketCategory(SafeStr(cat.portalBucket))
-        return
-    end if
-    if cat.isM3U = true
-        LoadM3UCategory(cat)
         return
     end if
     if IsFavCat(cat)
@@ -728,7 +648,7 @@ sub BeginLiveStartup()
     end if
     if idx < 0 or (idx >= 0 and idx < m.categories.Count() and (m.categories[idx].isLiveSearchCat = true or m.categories[idx].isPortalBucket = true))
         for i = 0 to m.categories.Count() - 1
-            if not IsCatAdult(m.categories[i]) and not IsFavCat(m.categories[i]) and m.categories[i].isLiveSearchCat <> true and m.categories[i].isPortalBucket <> true and m.categories[i].isM3U <> true
+            if not IsCatAdult(m.categories[i]) and not IsFavCat(m.categories[i]) and m.categories[i].isLiveSearchCat <> true and m.categories[i].isPortalBucket <> true
                 idx = i
                 exit for
             end if
@@ -820,7 +740,7 @@ sub SavePendingLive()
     sig = SafeStr(data.provider) + "|" + SafeStr(data.categoryId) + "|" + SafeStr(data.channelId)
     m.liveSessionChannelId = SafeStr(data.channelId)
     m.liveSessionCatId = SafeStr(data.categoryId)
-    if m.forceLiveBucket = "" then RememberLiveCat(m.catIdx)
+    m.savedLiveCatIdx = m.catIdx
     if sig = m.lastSavedSignature then return
     reg = CreateObject("roRegistrySection", "jglcustoms")
     existing = ""
@@ -917,7 +837,6 @@ function InjectFavCategory(cats as Object) as Object
     for each rc in remainingPortal
         out.Push(rc)
     end for
-    AppendM3UCats(out)
     return out
 end function
 sub RefreshFavCategoryLabel()
@@ -935,10 +854,9 @@ end sub
 sub ShowUiNotice(msg as String)
     m.uiNotice = msg
     RenderHeader()
-    if IsLiveSection(m.NAV[m.navIdx].id) and m.gridState = "ready" then RenderGrid()
     if m.uiNoticeTimer <> invalid then m.uiNoticeTimer.control = "stop"
     t = CreateObject("roSGNode", "Timer")
-    t.duration = Tern(Len(msg) > 30, 5.0, 2.6)
+    t.duration = 2.6
     t.repeat = false
     t.ObserveField("fire", "OnUiNoticeHide")
     m.uiNoticeTimer = t
@@ -947,7 +865,6 @@ end sub
 sub OnUiNoticeHide(event as Object)
     m.uiNotice = ""
     RenderHeader()
-    if IsLiveSection(m.NAV[m.navIdx].id) and m.gridState = "ready" and m.vodDetailMode = "" then RenderGrid()
 end sub
 sub ShowFavToast(msg as String)
     m.player.statusMessage = msg
@@ -1032,61 +949,39 @@ sub HistoryAdd(it as Object, kind as String)
     reg.Flush()
 end sub
 sub RenderRail()
-    RefreshFavCategoryLabel()
-    if m.tabRow = invalid then return
-    m.tabRow.RemoveChildren(m.tabRow.GetChildren(-1, 0))
     railOn = (m.region = "nav")
-    x = 250
-    iconX = 1350
-    for i = 0 to m.TABS.Count() - 1
-        tb = m.TABS[i]
-        active  = (i = m.tabIdx)
-        focused = railOn and (i = m.tabCursor)
-        if tb.icon <> invalid
-            g = m.tabRow.CreateChild("Group")
-            g.translation = [iconX, 25]
-            if focused or active
-                ring = g.CreateChild("Poster")
-                ring.uri = Tern(focused, "pkg:/images/ui/icon_ring_focus.png", "pkg:/images/ui/icon_ring_active.png")
-                ring.width = 58
-                ring.height = 58
-                ring.loadDisplayMode = "scaleToFill"
-            end if
-            ic = g.CreateChild("Poster")
-            ic.uri = tb.icon
-            ic.width = 32
-            ic.height = 32
-            ic.translation = [13, 13]
-            ic.loadDisplayMode = "scaleToFit"
-            ic.opacity = Tern(focused or active, 1.0, 0.82)
-            iconX = iconX + 72
+    w = RAIL_W_EXPANDED()
+    m.top.FindNode("railBg").width  = w
+    m.top.FindNode("railLine").translation = [w - 2, 0]
+    shadow = m.top.FindNode("railShadow")
+    shadow.translation = [w, 0]
+    shadow.visible = true
+    m.brandGroup.visible = true
+    m.top.FindNode("brandMini").visible = false
+    RefreshFavCategoryLabel()
+    for i = 0 to m.NAV.Count() - 1
+        active  = (i = m.navIdx)
+        focused = railOn and (i = m.navCursor)
+        bg = m.navBgs[i]
+        focus = m.navFocus[i]
+        icon = m.navIcons[i]
+        lbl = m.navLabels[i]
+        focus.visible = false
+        if focused
+            bg.uri = "pkg:/images/ui/nexora_nav_focus.png"
+            icon.opacity = 1.0
+            lbl.color = "0xFFFFFFFF"
+        else if active
+            bg.uri = "pkg:/images/ui/nexora_nav_active.png"
+            icon.opacity = 0.95
+            lbl.color = "0x35D5DEFF"
         else
-            w = tb.w
-            g = m.tabRow.CreateChild("Group")
-            g.translation = [x, 28]
-            if focused or active
-                bg = g.CreateChild("Poster")
-                bg.uri = Tern(focused, "pkg:/images/ui/tab_focus_", "pkg:/images/ui/tab_active_") + w.ToStr() + ".png"
-                bg.width = w
-                bg.height = 52
-                bg.loadDisplayMode = "scaleToFill"
-            end if
-            lbl = g.CreateChild("Label")
-            lbl.text = tb.label
-            lbl.font = ThemeFont(24, true)
-            lbl.width = w
-            lbl.height = 52
-            lbl.horizAlign = "center"
-            lbl.vertAlign = "center"
-            if focused
-                lbl.color = "0xFFFFFFFF"
-            else if active
-                lbl.color = THEME_GOLD()
-            else
-                lbl.color = "0xE2E8F0FF"
-            end if
-            x = x + w + 12
+            bg.uri = "pkg:/images/ui/nexora_nav_idle.png"
+            icon.opacity = 0.78
+            lbl.color = "0xCBD5E1FF"
         end if
+        lbl.visible = true
+        bg.width = 324
     end for
 end sub
 sub RenderHeader()
@@ -1096,32 +991,31 @@ sub RenderHeader()
     m.eyebrow.text = UCase(nav.label)
     m.eyebrow.color = Tern(nav.id = "favs", THEME_GOLD(), THEME_ACCENT_LT())
     m.sectionTitle.visible = true
-    m.titleAccent.visible = false
+    m.titleAccent.visible = true
     m.sectionSub.visible = true
-    m.content.translation = [0, 0]
-    m.header.visible = not IsLiveSection(nav.id)
-    m.header.translation = [171, 112]
-    m.eyebrow.visible = false
-    m.sectionTitle.translation = [0, 0]
-    m.sectionTitle.width = 740
-    m.sectionSub.translation = [760, 12]
-    m.catRow.translation = [171, 176]
-    m.gridArea.translation = [211, 250]
+    m.sectionSub.translation = [0, 98]
+    m.catRow.translation = [40, 160]
+    m.gridArea.translation = [40, 250]
     if nav.id = "home"
-        m.eyebrow.text = "GABO PREMIUM TV v6.0"
+        m.eyebrow.text = "PRAXI"
         m.sectionTitle.text = "Recomendados"
         m.sectionTitle.visible = true
-        m.titleAccent.visible = false
-        m.gridArea.translation = [211, 200]
+        m.titleAccent.visible = true
+        m.sectionSub.translation = [0, 98]
+        m.gridArea.translation = [40, 142]
     else if IsLiveSection(nav.id)
-        m.eyebrow.text = Tern(nav.id = "favs", "MIS CANALES FAVORITOS", "GABO PREMIUM TV · EN VIVO")
+        m.eyebrow.text = Tern(nav.id = "favs", "MIS CANALES FAVORITOS", "PRAXI · EN VIVO")
         m.sectionTitle.visible = false
         m.titleAccent.visible = false
+        m.sectionSub.translation = [0, 40]
+        m.catRow.translation = [20, 110]
         m.gridArea.translation = [0, 0]
     else if nav.id = "history"
         m.sectionTitle.text = "Vistos recientemente"
     else if nav.id = "settings"
         m.sectionTitle.text = "Configuración"
+    else if nav.id = "search"
+        m.sectionTitle.text = Tern(m.lastSearch <> invalid and SafeStr(m.lastSearch) <> "", "Buscar: " + SafeStr(m.lastSearch), "Buscar contenido")
     else if m.categories.Count() > 0 and not m.seriesMode
         m.sectionTitle.text = SafeStr(m.categories[m.catIdx].name)
     else if not m.seriesMode
@@ -1139,7 +1033,7 @@ sub RenderHeader()
     else if m.gridState = "error"
         m.sectionSub.text = "Error de señal"
     else if count = 0
-        m.sectionSub.text = Tern(nav.id = "favs", "Usa el botón Destacar canal para guardarlo aquí", "Sin contenido")
+        m.sectionSub.text = Tern(nav.id = "favs", "Usa la flecha Derecha + OK en cualquier canal para guardarlo aquí", "Sin contenido")
     else if IsLiveSection(nav.id)
         catTxt = ""
         if nav.id = "vivo" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
@@ -1185,15 +1079,15 @@ sub RenderHardwareSummary()
         m.hardwareCompat1.color = "0x5BD68AFF"
         m.hardwareCompat1.text = "Esta TV puede reproducir películas y series H.264/H.265 compatibles."
         else if info.avc = true and info.hevc = false
-        m.hardwareCompat1.color = "0x3DF0A2FF"
-        m.hardwareCompat1.text = "Gabo Premium TV crystal Nexora v6.0 · 1080p Full HD Multi-Repositorio"
+        m.hardwareCompat1.color = "0xEA5069FF"
+        m.hardwareCompat1.text = "Praxi · Entretenimiento · 1080p Full HD Multi-Repositorio"
         m.hardwareCompat2.color = "0x94A3B8FF"
         m.hardwareCompat2.text = "1083 Canales en Vivo Clasificados · JKAnime · FrameXTV · LACartoons" 
     else if info.avc = invalid or info.hevc = invalid
         m.hardwareCompat1.color = "0x999DA8FF"
         m.hardwareCompat1.text = "No se pudo determinar la compatibilidad de video."
     else
-        m.hardwareCompat1.color = "0x1AC54BFF"
+        m.hardwareCompat1.color = "0xE96A72FF"
         m.hardwareCompat1.text = "Los perfiles H.264 y HEVC probados no son compatibles con este Roku."
     end if
 end sub
@@ -1246,7 +1140,7 @@ sub RenderCategories()
             badge.width = 34
             badge.height = 34
             badge.translation = [12, 12]
-            badge.color = Tern(focused or selected, "0x0FA866FF", "0x053610FF")
+            badge.color = Tern(focused or selected, "0x147D91FF", "0x172B43FF")
             badgeLbl = chip.CreateChild("Label")
             badgeLbl.text = UCase(Left(label, 2))
             badgeLbl.font = ThemeFont(15, true)
@@ -1270,7 +1164,7 @@ end sub
 sub RenderLiveCategories()
     m.liveCatOverlay.visible = true
     VISIBLE = 12
-    ROW_H = 70
+    ROW_H = 68
     startI = m.liveCatCursor - Int(VISIBLE / 2)
     if startI < 0 then startI = 0
     maxStart = m.categories.Count() - VISIBLE
@@ -1279,39 +1173,39 @@ sub RenderLiveCategories()
     lastI = startI + VISIBLE - 1
     if lastI > m.categories.Count() - 1 then lastI = m.categories.Count() - 1
     overlayShade = m.liveCatOverlay.CreateChild("Rectangle")
-    overlayShade.width = 1920
-    overlayShade.height = 970
-    overlayShade.translation = [0, 110]
+    overlayShade.width = 1620
+    overlayShade.height = 1080
+    overlayShade.translation = [300, 0]
     overlayShade.color = "0x00000099"
         panel = m.liveCatOverlay.CreateChild("Poster")
     panel.uri = "pkg:/images/ui/nexora_control_panel.png"
     panel.width = 476
-    panel.height = 950
-    panel.translation = [30, 116]
+    panel.height = 1040
+    panel.translation = [306, 20]
     panel.loadDisplayMode = "scaleToFill"
     heading = m.liveCatOverlay.CreateChild("Label")
-    heading.text = "GABO PREMIUM TV  ·  CENTRO DE CONTROL"
+    heading.text = "PRAXI  ·  CENTRO DE CONTROL"
     heading.font = ThemeFont(21, true)
-    heading.color = "0x3DF0A2FF"
-    heading.translation = [58, 136]
+    heading.color = "0x35D5DEFF"
+    heading.translation = [334, 48]
     heading.width = 420
     heading.height = 36
     help = m.liveCatOverlay.CreateChild("Label")
-    help.text = "Categorías  ·  OK Abrir  ·  Atrás Volver"
+    help.text = "1083 Canales Clasificados  ·  OK Abrir" 
     help.font = ThemeFont(15, false)
     help.color = THEME_MUTED()
-    help.translation = [58, 176]
+    help.translation = [330, 112]
     help.width = 420
     help.height = 32
     if lastI < startI then return
     for i = startI to lastI
         cat = m.categories[i]
         isFavEntry = IsFavCat(cat)
-        y = 222 + (i - startI) * ROW_H
+        y = 172 + (i - startI) * ROW_H
         selected = (i = m.catIdx)
         focused = (i = m.liveCatCursor) and m.region = "cats"
         row = m.liveCatOverlay.CreateChild("Group")
-        row.translation = [46, y]
+        row.translation = [322, y]
         bg = row.CreateChild("Poster")
         bg.width = 430
         bg.height = 60
@@ -1335,7 +1229,7 @@ sub RenderLiveCategories()
         label.text = SafeStr(cat.name)
         label.font = ThemeFont(19, focused or selected or isFavEntry)
         if focused and isFavEntry
-            label.color = "0x021D06FF"
+            label.color = "0x180504FF"
         else if focused or selected
             label.color = "0xFFFFFFFF"
         else if isFavEntry
@@ -1407,15 +1301,15 @@ sub RenderFullLivePanel()
     shade = m.liveCatOverlay.CreateChild("Rectangle")
     shade.width = 1920 : shade.height = 1080 : shade.color = "0x00000066"
     panel = m.liveCatOverlay.CreateChild("Rectangle")
-    panel.translation = [PANEL_X, PANEL_Y] : panel.width = PANEL_W : panel.height = PANEL_H : panel.color = "0x021E06F2"
+    panel.translation = [PANEL_X, PANEL_Y] : panel.width = PANEL_W : panel.height = PANEL_H : panel.color = "0x1B0504F2"
     borderTop = m.liveCatOverlay.CreateChild("Rectangle")
-    borderTop.translation = [PANEL_X, PANEL_Y] : borderTop.width = PANEL_W : borderTop.height = 2 : borderTop.color = "0x094D19FF"
+    borderTop.translation = [PANEL_X, PANEL_Y] : borderTop.width = PANEL_W : borderTop.height = 2 : borderTop.color = "0x6A1916FF"
     accent = m.liveCatOverlay.CreateChild("Rectangle")
     accent.translation = [PANEL_X, PANEL_Y] : accent.width = 5 : accent.height = PANEL_H : accent.color = THEME_ACCENT()
     eyebrow = m.liveCatOverlay.CreateChild("Label")
     eyebrow.translation = [ROW_X, 98] : eyebrow.width = ROW_W : eyebrow.height = 26
     eyebrow.font = ThemeFont(13, true) : eyebrow.color = THEME_ACCENT_LT()
-    eyebrow.text = "GABO PREMIUM TV · CENTRO DE CONTROL"
+    eyebrow.text = "PRAXI · CENTRO DE CONTROL"
     title = m.liveCatOverlay.CreateChild("Label")
     title.translation = [ROW_X, 126] : title.width = ROW_W : title.height = 44
     title.font = ThemeFont(25, true) : title.color = THEME_TEXT()
@@ -1462,11 +1356,11 @@ sub RenderFullLivePanel()
         active = (m.fullPanelMode = "channels" and i = m.gridIdx)
         isFavCatRow = (m.fullPanelMode = "categories" and IsFavCat(entry))
         if focusedRow and not (m.fullPanelMode = "channels" and m.fullPanelFavFocus)
-            bg.color = THEME_GOLD()
+            bg.color = Tern(isFavCatRow, THEME_GOLD(), THEME_ACCENT())
         else if active
-            bg.color = "0x063710FF"
+            bg.color = "0x4E0B0AFF"
         else
-            bg.color = "0x042B0BEB"
+            bg.color = "0x2E0B0AEB"
         end if
         marker = row.CreateChild("Rectangle")
         marker.width = 4 : marker.height = 64
@@ -1485,7 +1379,7 @@ sub RenderFullLivePanel()
         else
             dot = row.CreateChild("Rectangle")
             dot.translation = [18, 27] : dot.width = 8 : dot.height = 8
-            dot.color = Tern(focusedRow, "0x111803FF", THEME_ACCENT())
+            dot.color = Tern(focusedRow, "0xFFFFFFFF", THEME_ACCENT())
             xText = 46
         end if
         textWidth = mainW - xText - 14
@@ -1496,15 +1390,15 @@ sub RenderFullLivePanel()
             label.text = SafeStr(entry.name) : label.translation = [xText, 0]
             label.maxWidth = textWidth : label.height = 64 : label.vertAlign = "center"
             label.scrollSpeed = 48 : label.repeatCount = -1
-            label.font = ThemeFont(17, true) : label.color = "0x111803FF"
+            label.font = ThemeFont(17, true) : label.color = "0xFFFFFFFF"
         else
             label = row.CreateChild("Label")
             label.text = SafeStr(entry.name) : label.translation = [xText, 0]
             label.width = textWidth : label.height = 64 : label.vertAlign = "center"
             label.ellipsisText = "..." : label.font = ThemeFont(17, focusedRow or isFavCatRow)
-            if focusedRow
-                label.color = "0x111803FF"
-            else if isFavCatRow
+            if focusedRow and isFavCatRow
+                label.color = "0x180504FF"
+            else if not focusedRow and isFavCatRow
                 label.color = THEME_GOLD()
             else
                 label.color = "0xFFFFFFFF"
@@ -1521,7 +1415,7 @@ sub RenderFullLivePanel()
             else if chFav
                 favBg.color = "0x2E2410EB"
             else
-                favBg.color = "0x042B0BEB"
+                favBg.color = "0x2E0B0AEB"
             end if
             favIcon = row.CreateChild("Poster")
             if favCellFocused and chFav
@@ -1545,7 +1439,7 @@ sub RenderFullLivePanel()
             arrow = row.CreateChild("Label")
             arrow.text = ">" : arrow.translation = [ROW_W - 36, 0] : arrow.width = 28 : arrow.height = 64
             arrow.vertAlign = "center" : arrow.horizAlign = "center"
-            arrow.font = ThemeFont(18, true) : arrow.color = Tern(focusedRow, "0x111803FF", THEME_MUTED())
+            arrow.font = ThemeFont(18, true) : arrow.color = Tern(focusedRow, Tern(isFavCatRow, "0x180504FF", "0xFFFFFFFF"), THEME_MUTED())
         end if
     end for
     help = m.liveCatOverlay.CreateChild("Label")
@@ -1595,13 +1489,6 @@ end sub
 sub RenderGrid()
     m.gridArea.RemoveChildren(m.gridArea.GetChildren(-1, 0))
     RenderHeader()
-    if m.gridState <> "ready"
-        if IsLiveSection(m.NAV[m.navIdx].id)
-            m.gridArea.translation = [119, 150]
-        else
-            m.gridArea.translation = Tern(m.gridState = "loading", [211, 250], [119, 230])
-        end if
-    end if
     if m.gridState = "loading"
         MakeStatusLabel("Cargando...")
         return
@@ -1637,43 +1524,210 @@ sub MakeLiveBrowser()
     isFav = IsChannelFav(it)
     playingCode = SafeStr(m.player.channelCode)
     isSelectedPlaying = (m.player.visible and playingCode <> "" and SafeStr(it.channelCode) = playingCode)
-    isFavsNav = (m.NAV[m.navIdx].id = "favs")
 
-    ' ---------- Lista de canales (izquierda) ----------
-    list = m.gridArea.CreateChild("Group")
-    list.translation = [30, 120]
-    panel = list.CreateChild("Poster")
-    panel.uri = "pkg:/images/ui/list_panel.png"
-    panel.width = 540
-    panel.height = 930
-    panel.loadDisplayMode = "scaleToFill"
+    preview = m.gridArea.CreateChild("Group")
+    preview.translation = [40, 146]
+    previewBorder = preview.CreateChild("Rectangle")
+    previewBorder.width = 1052
+    previewBorder.height = 804
+    previewBorder.translation = [-4, -4]
+    previewBorder.color = Tern(m.region = "preview", THEME_ACCENT(), "0x481311FF")
 
-    catName = "Lista de canales"
-    if isFavsNav
-        catName = "Destacados"
+        previewBg = preview.CreateChild("Poster")
+    previewBg.uri = "pkg:/images/ui/glass_preview_frame.png"
+    previewBg.width = 1044
+    previewBg.height = 796
+    previewBg.loadDisplayMode = "scaleToFill" 
+
+    frame = preview.CreateChild("Rectangle")
+    frame.width = 1044
+    frame.height = 588
+    frame.color = "0x0D0302FF"
+
+    art = preview.CreateChild("Poster")
+    art.uri = FirstImageUrl(it)
+    art.width = 430
+    art.height = 290
+    art.translation = [307, 149]
+    art.loadDisplayMode = "scaleToFit"
+
+    shade = preview.CreateChild("Rectangle")
+    shade.width = 1044
+    shade.height = 208
+    shade.translation = [0, 588]
+    shade.color = "0x2A0908FF"
+
+    divider = preview.CreateChild("Rectangle")
+    divider.width = 1044
+    divider.height = 2
+    divider.translation = [0, 588]
+    divider.color = "0x5E1714FF"
+
+    livePill = preview.CreateChild("Rectangle")
+    livePill.width = 98
+    livePill.height = 26
+    livePill.translation = [28, 608]
+    livePill.color = Tern(isSelectedPlaying, THEME_LIVE(), "0x4A1513FF")
+    livePillLbl = preview.CreateChild("Label")
+    livePillLbl.text = Tern(isSelectedPlaying, "EN VIVO", "CANAL " + (m.gridIdx + 1).ToStr())
+    livePillLbl.font = ThemeFont(12, true)
+    livePillLbl.color = "0xFFFFFFFF"
+    livePillLbl.translation = [28, 608]
+    livePillLbl.width = 98
+    livePillLbl.height = 26
+    livePillLbl.horizAlign = "center"
+    livePillLbl.vertAlign = "center"
+
+    catTagTxt = "PRAXI"
+    if IsValidStr(SafeStr(it._favCategoryName)) and (m.NAV[m.navIdx].id = "favs" or (m.catIdx >= 0 and m.catIdx < m.categories.Count() and IsFavCat(m.categories[m.catIdx])))
+        catTagTxt = UCase(SafeStr(it._favCategoryName))
     else if m.catIdx >= 0 and m.catIdx < m.categories.Count()
-        catName = SafeStr(m.categories[m.catIdx].name)
+        catTagTxt = UCase(SafeStr(m.categories[m.catIdx].name))
     end if
+    catTag = preview.CreateChild("Label")
+    catTag.text = catTagTxt
+    catTag.font = ThemeFont(14, true)
+    catTag.color = THEME_ACCENT_LT()
+    catTag.translation = [140, 608]
+    catTag.width = 680
+    catTag.height = 26
+    catTag.vertAlign = "center"
+
+    if isFav
+        favPillBg = preview.CreateChild("Rectangle")
+        favPillBg.width = 168
+        favPillBg.height = 26
+        favPillBg.translation = [848, 608]
+        favPillBg.color = "0x382B0FFF"
+        favPillIc = preview.CreateChild("Poster")
+        favPillIc.uri = "pkg:/images/ui/star_gold.png"
+        favPillIc.width = 16 : favPillIc.height = 16
+        favPillIc.translation = [858, 613]
+        favPillIc.loadDisplayMode = "scaleToFit"
+        favPillLbl = preview.CreateChild("Label")
+        favPillLbl.text = "EN FAVORITOS"
+        favPillLbl.font = ThemeFont(12, true)
+        favPillLbl.color = THEME_GOLD()
+        favPillLbl.translation = [880, 608]
+        favPillLbl.width = 130
+        favPillLbl.height = 26
+        favPillLbl.vertAlign = "center"
+    end if
+
+    name = preview.CreateChild("Label")
+    name.text = SafeStr(it.name)
+    name.font = ThemeFont(29, true)
+    name.color = THEME_TEXT()
+    name.translation = [28, 646]
+    name.width = 988
+    name.height = 44
+    name.ellipsisText = "..."
+
+    btnCount = PreviewBtnCount()
+    if m.previewBtnIdx >= btnCount then m.previewBtnIdx = btnCount - 1
+    if m.previewBtnIdx < 0 then m.previewBtnIdx = 0
+
+    btnTexts = [
+        Tern(isSelectedPlaying, "Pantalla completa", "Sintonizar canal"),
+        Tern(isFav, "Quitar favorito", "Agregar favorito")
+    ]
+    btnIcons = [
+        Tern(isSelectedPlaying, "pkg:/images/ui/fullscreen.png", "pkg:/images/ui/play.png"),
+        Tern(isFav, "pkg:/images/ui/star_gold.png", "pkg:/images/ui/star_outline.png")
+    ]
+    btnWidths = [264, 256]
+    if btnCount >= 3
+        btnTexts.Push("Categorías")
+        btnIcons.Push("pkg:/images/ui/categories.png")
+        btnWidths.Push(210)
+    end if
+    if btnCount >= 4
+        btnTexts.Push("Buscar")
+        btnIcons.Push("pkg:/images/ui/search_icon.png")
+        btnWidths.Push(210)
+    end if
+
+    bx = 28
+    for b = 0 to btnCount - 1
+        bfoc = (m.region = "preview" and m.previewBtnIdx = b)
+        bw = btnWidths[b]
+        if bfoc
+            ring = preview.CreateChild("Rectangle")
+            ring.translation = [bx - 2, 708]
+            ring.width = bw + 4
+            ring.height = 60
+            ring.color = "0xFFFFFFFF"
+        end if
+        bbg = preview.CreateChild("Rectangle")
+        bbg.translation = [bx, 710]
+        bbg.width = bw
+        bbg.height = 56
+        if bfoc
+            bbg.color = Tern(b = 1 and isFav, THEME_GOLD(), THEME_ACCENT())
+        else if b = 1 and isFav
+            bbg.color = "0x2E2410FF"
+        else
+            bbg.color = "0x40110EFF"
+        end if
+
+        bic = preview.CreateChild("Poster")
+        iconUri = btnIcons[b]
+        if b = 1 and bfoc and isFav
+            iconUri = "pkg:/images/ui/star_dark.png"
+        else if b = 1 and bfoc and not isFav
+            iconUri = "pkg:/images/ui/star_white.png"
+        end if
+        bic.uri = iconUri
+        bic.width = 24
+        bic.height = 24
+        bic.translation = [bx + 20, 726]
+        bic.loadDisplayMode = "scaleToFit"
+
+        btxt = preview.CreateChild("Label")
+        btxt.translation = [bx + 54, 710]
+        btxt.width = bw - 66
+        btxt.height = 56
+        btxt.text = btnTexts[b]
+        btxt.font = ThemeFont(17, true)
+        if bfoc and b = 1 and isFav
+            btxt.color = "0x180504FF"
+        else if not bfoc and b = 1 and isFav
+            btxt.color = THEME_GOLD()
+        else
+            btxt.color = "0xFFFFFFFF"
+        end if
+        btxt.vertAlign = "center"
+        bx = bx + bw + 16
+    end for
+
+    list = m.gridArea.CreateChild("Group")
+    list.translation = [1108, 122]
+
+    catName = "TV"
+    if m.catIdx >= 0 and m.catIdx < m.categories.Count() then catName = SafeStr(m.categories[m.catIdx].name)
     title = list.CreateChild("Label")
-    title.text = "Lista de canales"
-    title.font = ThemeFont(24, true)
-    title.color = THEME_TEXT()
-    title.translation = [0, 14]
-    title.width = 540
+    title.text = UCase(catName) + "  •  " + m.items.Count().ToStr() + Tern(m.items.Count() = 1, " CANAL", " CANALES")
+    title.font = ThemeFont(16, true)
+    title.color = Tern(m.NAV[m.navIdx].id = "favs", THEME_GOLD(), THEME_ACCENT_LT())
+    title.width = 396
     title.height = 36
-    title.horizAlign = "center"
-    sub2 = list.CreateChild("Label")
-    sub2.text = UCase(catName) + "  •  " + m.items.Count().ToStr() + Tern(m.items.Count() = 1, " canal", " canales")
-    sub2.font = ThemeFont(15, true)
-    sub2.color = Tern(isFavsNav, THEME_GOLD(), THEME_ACCENT_LT())
-    sub2.translation = [20, 50]
-    sub2.width = 500
-    sub2.height = 26
-    sub2.horizAlign = "center"
-    sub2.ellipsisText = "..."
+
+    favHdrBg = list.CreateChild("Rectangle")
+    favHdrBg.translation = [406, 2]
+    favHdrBg.width = 62
+    favHdrBg.height = 28
+    favHdrBg.color = Tern(m.region = "grid_fav", "0x362A10FF", "0x2B0C0AFF")
+    favHdrLbl = list.CreateChild("Label")
+    favHdrLbl.text = "FAV"
+    favHdrLbl.font = ThemeFont(13, true)
+    favHdrLbl.color = Tern(m.region = "grid_fav", THEME_GOLD(), THEME_MUTED())
+    favHdrLbl.translation = [406, 2]
+    favHdrLbl.width = 62
+    favHdrLbl.height = 28
+    favHdrLbl.horizAlign = "center"
+    favHdrLbl.vertAlign = "center"
 
     VISIBLE = 11
-    ROW_STEP = 70
     startI = m.rowOffset
     if startI < 0 then startI = 0
     maxStart = m.items.Count() - VISIBLE
@@ -1684,253 +1738,116 @@ sub MakeLiveBrowser()
 
     for i = startI to lastI
         channel = m.items[i]
-        y = 88 + (i - startI) * ROW_STEP
-        rowFocused = (m.region = "grid" or m.region = "grid_fav") and (i = m.gridIdx)
+        y = 44 + (i - startI) * 72
+        rowFocused = (m.region = "grid") and (i = m.gridIdx)
+        favFocused = (m.region = "grid_fav") and (i = m.gridIdx)
         isPlayingNow = (m.player.visible and playingCode <> "" and SafeStr(channel.channelCode) = playingCode)
         chFav = IsChannelFav(channel)
 
         row = list.CreateChild("Group")
-        row.translation = [14, y]
-        if rowFocused
-            ring = row.CreateChild("Rectangle")
-            ring.translation = [-3, -3]
-            ring.width = 504
-            ring.height = 68
-            ring.color = THEME_ACCENT_LT()
-        end if
+        row.translation = [0, y]
+
         bg = row.CreateChild("Poster")
-        bg.width = 498
-        bg.height = 62
+        bg.width = 400
+        bg.height = 64
         bg.loadDisplayMode = "scaleToFill"
         bg.uri = Tern(rowFocused or isPlayingNow, "pkg:/images/ui/glass_row_selected.png", "pkg:/images/ui/glass_row.png")
 
-        logoBg = row.CreateChild("Rectangle")
-        logoBg.width = 76
-        logoBg.height = 48
-        logoBg.translation = [10, 7]
-        logoBg.color = "0x021B05CC"
-        logo = row.CreateChild("Poster")
-        logo.uri = FirstImageUrl(channel)
-        logo.width = 72
-        logo.height = 44
-        logo.translation = [12, 9]
-        logo.loadDisplayMode = "scaleToFit"
+        bar = row.CreateChild("Rectangle")
+        bar.width = 4
+        bar.height = 64
+        bar.color = Tern(rowFocused, "0xFFFFFFFF", Tern(isPlayingNow, THEME_ACCENT_LT(), "0x00000000"))
 
         numLbl = row.CreateChild("Label")
-        numLbl.text = (i + 1).ToStr()
-        numLbl.font = ThemeFont(20, true)
-        numLbl.color = Tern(rowFocused, "0xFFFFFFFF", Tern(isPlayingNow, THEME_ACCENT_LT(), THEME_MUTED()))
-        numLbl.translation = [94, 0]
-        numLbl.width = 54
-        numLbl.height = 62
-        numLbl.horizAlign = "center"
+        numStr = (i + 1).ToStr()
+        if i + 1 < 10 then numStr = "0" + numStr
+        numLbl.text = numStr
+        numLbl.font = ThemeFont(14, true)
+        numLbl.color = Tern(rowFocused, "0xFFFFFFFF", Tern(isPlayingNow, THEME_ACCENT_LT(), THEME_MUTED2()))
+        numLbl.translation = [12, 0]
+        numLbl.width = 28
+        numLbl.height = 64
         numLbl.vertAlign = "center"
+
+        logoBg = row.CreateChild("Rectangle")
+        logoBg.width = 54
+        logoBg.height = 46
+        logoBg.translation = [44, 9]
+        logoBg.color = "0x140403CC"
+
+        logo = row.CreateChild("Poster")
+        logo.uri = FirstImageUrl(channel)
+        logo.width = 50
+        logo.height = 42
+        logo.translation = [46, 11]
+        logo.loadDisplayMode = "scaleToFit"
 
         label = row.CreateChild("Label")
         label.text = SafeStr(channel.name)
-        label.font = ThemeFont(21, rowFocused or isPlayingNow)
+        label.font = ThemeFont(17, rowFocused or favFocused or isPlayingNow)
         label.color = THEME_TEXT()
-        label.translation = [152, 0]
-        label.width = Tern(chFav or isPlayingNow, 290, 334)
-        label.height = 62
+        label.translation = [108, 0]
+        label.width = 282
+        label.height = 64
         label.vertAlign = "center"
         label.ellipsisText = "..."
 
-        if isPlayingNow
-            dot = row.CreateChild("Rectangle")
-            dot.width = 12
-            dot.height = 12
-            dot.translation = Tern(chFav, [440, 25], [470, 25])
-            dot.color = THEME_LIVE()
+        if favFocused
+            favRing = row.CreateChild("Rectangle")
+            favRing.translation = [404, -2]
+            favRing.width = 66
+            favRing.height = 68
+            favRing.color = "0xFFFFFFFF"
         end if
-        if chFav
-            favStar = row.CreateChild("Poster")
+
+        favBtnBg = row.CreateChild("Rectangle")
+        favBtnBg.translation = [406, 0]
+        favBtnBg.width = 62
+        favBtnBg.height = 64
+        if favFocused
+            favBtnBg.color = Tern(chFav, THEME_GOLD(), THEME_ACCENT())
+        else if chFav
+            favBtnBg.color = "0x2E2410FF"
+        else
+            favBtnBg.color = "0x270A08FF"
+        end if
+
+        favStar = row.CreateChild("Poster")
+        if favFocused and chFav
+            favStar.uri = "pkg:/images/ui/star_dark.png"
+        else if favFocused
+            favStar.uri = "pkg:/images/ui/star_white.png"
+        else if chFav
             favStar.uri = "pkg:/images/ui/star_gold.png"
-            favStar.width = 24
-            favStar.height = 24
-            favStar.translation = [462, 19]
-            favStar.loadDisplayMode = "scaleToFit"
+        else
+            favStar.uri = "pkg:/images/ui/star_outline.png"
         end if
+        favStar.width = 28
+        favStar.height = 28
+        favStar.translation = [423, 18]
+        favStar.loadDisplayMode = "scaleToFit"
     end for
 
     if m.items.Count() > VISIBLE
-        trackH = VISIBLE * ROW_STEP - 8
+        trackH = VISIBLE * 72 - 8
         track = list.CreateChild("Rectangle")
-        track.translation = [522, 88]
+        track.translation = [476, 44]
         track.width = 4
         track.height = trackH
-        track.color = "0x063810FF"
+        track.color = "0x3E1311FF"
         thumbH = Int(trackH * VISIBLE / m.items.Count())
         if thumbH < 36 then thumbH = 36
         maxScroll = m.items.Count() - VISIBLE
-        thumbY = 88
-        if maxScroll > 0 then thumbY = 88 + Int((trackH - thumbH) * startI / maxScroll)
+        thumbY = 44
+        if maxScroll > 0
+            thumbY = 44 + Int((trackH - thumbH) * startI / maxScroll)
+        end if
         thumb = list.CreateChild("Rectangle")
-        thumb.translation = [522, thumbY]
+        thumb.translation = [476, thumbY]
         thumb.width = 4
         thumb.height = thumbH
-        thumb.color = THEME_ACCENT_LT()
+        thumb.color = THEME_ACCENT()
     end if
-
-    hint = list.CreateChild("Label")
-    if m.uiNotice <> ""
-        hint.text = m.uiNotice
-        hint.color = THEME_GOLD()
-    else if isFavsNav
-        hint.text = "Presione * para quitar de Destacados"
-        hint.color = THEME_MUTED()
-    else
-        hint.text = "Presione * para buscar"
-        hint.color = THEME_MUTED()
-    end if
-    hint.font = ThemeFont(Tern(m.uiNotice <> "", 17, 20), true)
-    hint.translation = [20, 862]
-    hint.width = 500
-    hint.height = 58
-    hint.wrap = true
-    hint.maxLines = 2
-    hint.horizAlign = "center"
-    hint.vertAlign = "center"
-    hint.ellipsisText = "..."
-
-    ' ---------- Vista previa (derecha) ----------
-    PX = 590
-    PY = 126
-    PW = 1296
-    PH = 729
-    border = m.gridArea.CreateChild("Rectangle")
-    border.translation = [PX - 4, PY - 4]
-    border.width = PW + 8
-    border.height = PH + 8
-    border.color = Tern(m.region = "preview", THEME_ACCENT_LT(), "0x084717FF")
-    frame = m.gridArea.CreateChild("Rectangle")
-    frame.translation = [PX, PY]
-    frame.width = PW
-    frame.height = PH
-    frame.color = "0x0D0302FF"
-    art = m.gridArea.CreateChild("Poster")
-    art.uri = FirstImageUrl(it)
-    art.width = 460
-    art.height = 300
-    art.translation = [PX + Int((PW - 460) / 2), PY + Int((PH - 300) / 2)]
-    art.loadDisplayMode = "scaleToFit"
-
-    info = m.gridArea.CreateChild("Group")
-    info.translation = [PX, 872]
-    strip = info.CreateChild("Poster")
-    strip.uri = "pkg:/images/ui/info_strip.png"
-    strip.width = PW
-    strip.height = 178
-    strip.loadDisplayMode = "scaleToFill"
-
-    livePill = info.CreateChild("Rectangle")
-    livePill.width = 110
-    livePill.height = 30
-    livePill.translation = [28, 22]
-    livePill.color = Tern(isSelectedPlaying, THEME_LIVE(), "0x073E13FF")
-    livePillLbl = info.CreateChild("Label")
-    livePillLbl.text = Tern(isSelectedPlaying, "EN VIVO", "CANAL " + (m.gridIdx + 1).ToStr())
-    livePillLbl.font = ThemeFont(14, true)
-    livePillLbl.color = "0xFFFFFFFF"
-    livePillLbl.translation = [28, 22]
-    livePillLbl.width = 110
-    livePillLbl.height = 30
-    livePillLbl.horizAlign = "center"
-    livePillLbl.vertAlign = "center"
-
-    catTagTxt = "GABO PREMIUM TV"
-    if IsValidStr(SafeStr(it._favCategoryName)) and (isFavsNav or (m.catIdx >= 0 and m.catIdx < m.categories.Count() and IsFavCat(m.categories[m.catIdx])))
-        catTagTxt = UCase(SafeStr(it._favCategoryName))
-    else if m.catIdx >= 0 and m.catIdx < m.categories.Count()
-        catTagTxt = UCase(SafeStr(m.categories[m.catIdx].name))
-    end if
-    catTag = info.CreateChild("Label")
-    catTag.text = catTagTxt
-    catTag.font = ThemeFont(16, true)
-    catTag.color = THEME_ACCENT_LT()
-    catTag.translation = [152, 22]
-    catTag.width = 560
-    catTag.height = 30
-    catTag.vertAlign = "center"
-    catTag.ellipsisText = "..."
-
-    name = info.CreateChild("Label")
-    name.text = SafeStr(it.name)
-    name.font = ThemeFont(34, true)
-    name.color = THEME_TEXT()
-    name.translation = [28, 66]
-    name.width = Tern(PreviewBtnCount() = 3, 470, 700)
-    name.height = 84
-    name.vertAlign = "center"
-    name.ellipsisText = "..."
-
-    btnTexts = [
-        Tern(isSelectedPlaying, "Pantalla completa", "Sintonizar canal"),
-        Tern(isFav, "Quitar destacado", "Destacar canal"),
-        "Categorías TV"
-    ]
-    btnIcons = [
-        Tern(isSelectedPlaying, "pkg:/images/ui/fullscreen.png", "pkg:/images/ui/play.png"),
-        Tern(isFav, "pkg:/images/ui/star_gold.png", "pkg:/images/ui/star_outline.png"),
-        "pkg:/images/ui/categories.png"
-    ]
-    btnWidths = [250, 250, 250]
-    btnCount = PreviewBtnCount()
-    if m.previewBtnIdx >= btnCount then m.previewBtnIdx = btnCount - 1
-    if m.previewBtnIdx < 0 then m.previewBtnIdx = 0
-    bx = PW - 28
-    for b = 0 to btnCount - 1
-        bx = bx - btnWidths[b] - Tern(b > 0, 16, 0)
-    end for
-    for b = 0 to btnCount - 1
-        bfoc = (m.region = "preview" and m.previewBtnIdx = b)
-        bw = btnWidths[b]
-        if bfoc
-            ring = info.CreateChild("Rectangle")
-            ring.translation = [bx - 3, 79]
-            ring.width = bw + 6
-            ring.height = 62
-            ring.color = "0xFFFFFFFF"
-        end if
-        bbg = info.CreateChild("Rectangle")
-        bbg.translation = [bx, 82]
-        bbg.width = bw
-        bbg.height = 56
-        if bfoc
-            bbg.color = Tern(b = 1 and isFav, THEME_GOLD(), THEME_ACCENT2())
-        else if b = 1 and isFav
-            bbg.color = "0x2E2410FF"
-        else
-            bbg.color = "0x063610FF"
-        end if
-        bic = info.CreateChild("Poster")
-        iconUri = btnIcons[b]
-        if b = 1 and bfoc and isFav
-            iconUri = "pkg:/images/ui/star_dark.png"
-        else if b = 1 and bfoc and not isFav
-            iconUri = "pkg:/images/ui/star_white.png"
-        end if
-        bic.uri = iconUri
-        bic.width = 24
-        bic.height = 24
-        bic.translation = [bx + 20, 98]
-        bic.loadDisplayMode = "scaleToFit"
-        btxt = info.CreateChild("Label")
-        btxt.translation = [bx + 54, 82]
-        btxt.width = bw - 62
-        btxt.height = 56
-        btxt.text = btnTexts[b]
-        btxt.font = ThemeFont(17, true)
-        if bfoc and b = 1 and isFav
-            btxt.color = "0x021D06FF"
-        else if not bfoc and b = 1 and isFav
-            btxt.color = THEME_GOLD()
-        else
-            btxt.color = "0xFFFFFFFF"
-        end if
-        btxt.vertAlign = "center"
-        bx = bx + bw + 16
-    end for
 end sub
 sub EnsureLiveChannelVisible()
     VISIBLE = 11
@@ -1945,9 +1862,7 @@ sub MakeStatusLabel(msg as String)
     tileH = Tern(IsVodSection(id) or id = "search" or id = "history", POSTER_TILE_H(), CH_TILE_H())
     stepX = TILE_W() + GRID_GAP()
     stepY = tileH + TILE_LABEL_H() + GRID_GAP()
-    skRows = VisRows() - 1
-    if IsLiveSection(id) then skRows = -1
-    for row = 0 to skRows
+    for row = 0 to VisRows() - 1
         for col = 0 to GRID_COLS() - 1
             sk = m.gridArea.CreateChild("Poster")
             sk.width  = TILE_W()
@@ -1962,7 +1877,7 @@ sub MakeStatusLabel(msg as String)
     lbl.text = msg
     lbl.font = ThemeFont(19, true)
     lbl.color = THEME_MUTED()
-    lbl.translation = Tern(IsLiveSection(id), [0, 380], [-92, 640])
+    lbl.translation = [0, 640]
     lbl.width = 1682
     lbl.horizAlign = "center"
 end sub
@@ -1973,7 +1888,7 @@ sub MakeLockedState()
     lockBg.width  = 104
     lockBg.height = 104
     lockBg.translation = [789, 0]
-    lockBg.color = "0x042C0CFF"
+    lockBg.color = "0x300C0BFF"
     lockPic = g.CreateChild("Poster")
     lockPic.uri = "pkg:/images/ui/lock.png"
     lockPic.width = 58
@@ -2074,11 +1989,11 @@ sub MakeErrorState()
     detailBg.width = 1000
     detailBg.height = 96
     detailBg.translation = [341, 210]
-    detailBg.color = "0x032509FF"
+    detailBg.color = "0x240907FF"
     detail = g.CreateChild("Label")
     detail.text = m.errorDetail
     detail.font = ThemeFont(16, false)
-    detail.color = "0x1FEA5BFF"
+    detail.color = "0xFF8B92FF"
     detail.translation = [365, 224]
     detail.width = 952
     detail.height = 70
@@ -2148,7 +2063,7 @@ sub MakeEmptyState()
     if isFavEmpty
         sub_.text = "En TV en vivo, mueve con la flecha Derecha hacia la estrella de cualquier canal (o al botón Agregar favorito debajo del video) y presiona OK."
     else
-        sub_.text = Tern(nav.id = "history", "Lo que veas en XuperTV aparecerá aquí para retomarlo rápidamente.", "No encontramos contenido en esta categoría. Prueba con otra.")
+        sub_.text = Tern(nav.id = "history", "Lo que veas en Praxi aparecerá aquí para retomarlo rápidamente.", "No encontramos contenido en esta categoría. Prueba con otra.")
     end if
 end sub
 sub MakeTileGrid(isPoster as Boolean)
@@ -2172,7 +2087,7 @@ sub MakeTileGrid(isPoster as Boolean)
             ring.width  = TILE_W() + 12
             ring.height = tileH + labelH + 12
             ring.translation = [-6, -6]
-            ring.color = THEME_GOLD()
+            ring.color = THEME_ACCENT()
         end if
         wrap = tile.CreateChild("Poster")
         wrap.width = TILE_W()
@@ -2374,7 +2289,7 @@ function AddVodTag(root as Object, text as String, x as Integer, y as Integer) a
     width = TextW(text, 15) + 34
     if width < 92 then width = 92
     bg = root.CreateChild("Rectangle")
-    bg.translation = [x, y] : bg.width = width : bg.height = 38 : bg.color = "0x063710FF"
+    bg.translation = [x, y] : bg.width = width : bg.height = 38 : bg.color = "0x44100EFF"
     label = root.CreateChild("Label")
     label.translation = [x, y] : label.width = width : label.height = 38
     label.text = text : label.font = ThemeFont(15, true) : label.color = "0xE8EAF0FF"
@@ -2527,9 +2442,9 @@ sub RenderVodDetail()
     if m.vodDetailMode = "" then g.visible = false : return
     g.visible = true
     bg = g.CreateChild("Rectangle")
-    bg.width = 1920 : bg.height = 1080 : bg.color = "0x011A04FF"
+    bg.width = 1920 : bg.height = 1080 : bg.color = "0x140302FF"
     card = g.CreateChild("Rectangle")
-    card.translation = [64, 54] : card.width = 1792 : card.height = 972 : card.color = "0x032609FF"
+    card.translation = [64, 54] : card.width = 1792 : card.height = 972 : card.color = "0x260907FF"
     if m.vodDetailMode = "series"
         RenderVodSeriesDetail(g)
     else
@@ -2543,7 +2458,7 @@ sub RenderVodErrorPanel(g as Object)
     shade.width = 1920 : shade.height = 1080 : shade.color = "0x00000099"
     panel = g.CreateChild("Rectangle")
     panel.translation = [350, 220] : panel.width = 1220 : panel.height = 680
-    panel.color = "0x03270AFF"
+    panel.color = "0x2A0908FF"
     accent = g.CreateChild("Rectangle")
     accent.translation = [350, 220] : accent.width = 8 : accent.height = 680
     accent.color = THEME_ACCENT()
@@ -2574,14 +2489,14 @@ sub RenderVodErrorPanel(g as Object)
     message.wrap = true : message.maxLines = 2
     codeBg = g.CreateChild("Rectangle")
     codeBg.translation = [430, 454] : codeBg.width = 148 : codeBg.height = 36
-    codeBg.color = "0x084918FF"
+    codeBg.color = "0x392929FF"
     codeLabel = g.CreateChild("Label")
     codeLabel.translation = [430, 454] : codeLabel.width = 148 : codeLabel.height = 36
     codeLabel.text = SafeStr(help.code) : codeLabel.font = ThemeFont(16, true)
     codeLabel.color = "0xFFFFFFFF" : codeLabel.horizAlign = "center" : codeLabel.vertAlign = "center"
     localHelpBg = g.CreateChild("Rectangle")
     localHelpBg.translation = [430, 510] : localHelpBg.width = 1060 : localHelpBg.height = 190
-    localHelpBg.color = "0x05310EFF"
+    localHelpBg.color = "0x380E0CFF"
     causeTitle = g.CreateChild("Label")
     causeTitle.translation = [458, 524] : causeTitle.width = 1004 : causeTitle.height = 30
     causeTitle.text = "POSIBLE CAUSA"
@@ -2602,14 +2517,14 @@ sub RenderVodErrorPanel(g as Object)
     actionText.wrap = true : actionText.maxLines = 2
     retryBg = g.CreateChild("Rectangle")
     retryBg.translation = [430, 754] : retryBg.width = 350 : retryBg.height = 68
-    retryBg.color = Tern(m.vodErrorChoice = 0, THEME_ACCENT(), "0x063911FF")
+    retryBg.color = Tern(m.vodErrorChoice = 0, THEME_ACCENT(), "0x441210FF")
     retry = g.CreateChild("Label")
     retry.translation = [430, 754] : retry.width = 350 : retry.height = 68
     retry.text = "Reintentar" : retry.font = ThemeFont(22, true) : retry.color = "0xFFFFFFFF"
     retry.horizAlign = "center" : retry.vertAlign = "center"
     backBg = g.CreateChild("Rectangle")
     backBg.translation = [810, 754] : backBg.width = 470 : backBg.height = 68
-    backBg.color = Tern(m.vodErrorChoice = 1, THEME_ACCENT(), "0x063911FF")
+    backBg.color = Tern(m.vodErrorChoice = 1, THEME_ACCENT(), "0x441210FF")
     back = g.CreateChild("Label")
     back.translation = [810, 754] : back.width = 470 : back.height = 68
     back.text = "Volver a detalles" : back.font = ThemeFont(22, true) : back.color = "0xFFFFFFFF"
@@ -2651,50 +2566,16 @@ sub RenderVodPlayableDetail(g as Object)
         info.translation = [560, 650] : info.width = 1000 : info.height = 42
         info.text = episodeLine : info.font = ThemeFont(20, true) : info.color = THEME_MUTED()
     end if
-    isDetFav = IsChannelFav(DetailFavItem())
     playBg = g.CreateChild("Rectangle")
-    playBg.translation = [560, 820] : playBg.width = 330 : playBg.height = 76
-    playBg.color = Tern(m.vodDetailRegion = "play", THEME_ACCENT(), "0x063911FF")
+    playBg.translation = [560, 820] : playBg.width = 360 : playBg.height = 76
+    playBg.color = Tern(m.vodDetailRegion = "play", THEME_ACCENT(), "0x441210FF")
     play = g.CreateChild("Label")
-    play.translation = [560, 820] : play.width = 330 : play.height = 76
+    play.translation = [560, 820] : play.width = 360 : play.height = 76
     play.text = ">  Reproducir" : play.font = ThemeFont(24, true) : play.color = "0xFFFFFFFF"
     play.horizAlign = "center" : play.vertAlign = "center"
-    favBg = g.CreateChild("Rectangle")
-    favBg.translation = [910, 820] : favBg.width = 430 : favBg.height = 76
-    if m.vodDetailRegion = "fav"
-        favBg.color = Tern(isDetFav, THEME_GOLD(), THEME_ACCENT2())
-    else if isDetFav
-        favBg.color = "0x2E2410FF"
-    else
-        favBg.color = "0x063911FF"
-    end if
-    favIc = g.CreateChild("Poster")
-    favIc.translation = [938, 843] : favIc.width = 30 : favIc.height = 30
-    favIc.loadDisplayMode = "scaleToFit"
-    if m.vodDetailRegion = "fav" and isDetFav
-        favIc.uri = "pkg:/images/ui/star_dark.png"
-    else if m.vodDetailRegion = "fav"
-        favIc.uri = "pkg:/images/ui/star_white.png"
-    else if isDetFav
-        favIc.uri = "pkg:/images/ui/star_gold.png"
-    else
-        favIc.uri = "pkg:/images/ui/star_outline.png"
-    end if
-    favLbl = g.CreateChild("Label")
-    favLbl.translation = [978, 820] : favLbl.width = 352 : favLbl.height = 76
-    favLbl.text = Tern(isDetFav, "Quitar de Favoritos", "Agregar a Favoritos")
-    favLbl.font = ThemeFont(22, true)
-    if m.vodDetailRegion = "fav" and isDetFav
-        favLbl.color = "0x021D06FF"
-    else if isDetFav
-        favLbl.color = THEME_GOLD()
-    else
-        favLbl.color = "0xFFFFFFFF"
-    end if
-    favLbl.vertAlign = "center"
     hint = g.CreateChild("Label")
-    hint.translation = [560, 928] : hint.width = 1100 : hint.height = 34
-    hint.text = "◀ ▶ Mover  ·  OK Elegir  ·  Atrás Regresar" : hint.font = ThemeFont(16, false) : hint.color = THEME_MUTED()
+    hint.translation = [560, 928] : hint.width = 900 : hint.height = 34
+    hint.text = "OK Reproducir  ·  Atrás Regresar" : hint.font = ThemeFont(16, false) : hint.color = THEME_MUTED()
 end sub
 sub RenderVodSeriesDetail(g as Object)
     item = m.vodDetailSeries
@@ -2715,40 +2596,6 @@ sub RenderVodSeriesDetail(g as Object)
     synopsis.font = ThemeFont(19, false) : synopsis.color = "0xD5D8E0FF"
     synopsis.wrap = true : synopsis.maxLines = 6
     AddVodTechnicalTags(g, item, data, 410, 420)
-    isDetFav = IsChannelFav(DetailFavItem())
-    favBg = g.CreateChild("Rectangle")
-    favBg.translation = [1452, 96] : favBg.width = 360 : favBg.height = 64
-    if m.vodDetailRegion = "fav"
-        favBg.color = Tern(isDetFav, THEME_GOLD(), THEME_ACCENT2())
-    else if isDetFav
-        favBg.color = "0x2E2410FF"
-    else
-        favBg.color = "0x063911FF"
-    end if
-    favIc = g.CreateChild("Poster")
-    favIc.translation = [1476, 113] : favIc.width = 30 : favIc.height = 30
-    favIc.loadDisplayMode = "scaleToFit"
-    if m.vodDetailRegion = "fav" and isDetFav
-        favIc.uri = "pkg:/images/ui/star_dark.png"
-    else if m.vodDetailRegion = "fav"
-        favIc.uri = "pkg:/images/ui/star_white.png"
-    else if isDetFav
-        favIc.uri = "pkg:/images/ui/star_gold.png"
-    else
-        favIc.uri = "pkg:/images/ui/star_outline.png"
-    end if
-    favLbl = g.CreateChild("Label")
-    favLbl.translation = [1514, 96] : favLbl.width = 290 : favLbl.height = 64
-    favLbl.text = Tern(isDetFav, "Quitar Favorito", "Favorito")
-    favLbl.font = ThemeFont(20, true)
-    if m.vodDetailRegion = "fav" and isDetFav
-        favLbl.color = "0x021D06FF"
-    else if isDetFav
-        favLbl.color = THEME_GOLD()
-    else
-        favLbl.color = "0xFFFFFFFF"
-    end if
-    favLbl.vertAlign = "center"
     seasonsTitle = g.CreateChild("Label")
     seasonsTitle.translation = [104, 520] : seasonsTitle.width = 330 : seasonsTitle.height = 40
     seasonsTitle.text = "TEMPORADAS" : seasonsTitle.font = ThemeFont(20, true) : seasonsTitle.color = THEME_TEXT()
@@ -2775,7 +2622,7 @@ sub RenderVodSeriesDetail(g as Object)
         row = g.CreateChild("Rectangle")
         row.translation = [104, 570 + (i - firstSeason) * 58] : row.width = 320 : row.height = 50
         focused = (m.vodDetailRegion = "seasons" and i = m.vodDetailSeasonIdx)
-        row.color = Tern(focused, THEME_ACCENT(), Tern(i = m.vodDetailSeasonIdx, "0x073E13FF", "0x042E0CFF"))
+        row.color = Tern(focused, THEME_ACCENT(), Tern(i = m.vodDetailSeasonIdx, "0x5C0D0BFF", "0x340C0AFF"))
         label = g.CreateChild("Label")
         label.translation = [122, 570 + (i - firstSeason) * 58] : label.width = 282 : label.height = 50
         label.text = SafeStr(m.vodDetailSeasons[i].name) : label.font = ThemeFont(17, focused) : label.color = "0xFFFFFFFF"
@@ -2793,7 +2640,7 @@ sub RenderVodSeriesDetail(g as Object)
         row = g.CreateChild("Rectangle")
         row.translation = [470, y] : row.width = 1240 : row.height = 62
         focused = (m.vodDetailRegion = "episodes" and i = m.vodDetailEpisodeIdx)
-        row.color = Tern(focused, THEME_ACCENT(), "0x042E0CFF")
+        row.color = Tern(focused, THEME_ACCENT(), "0x340C0AFF")
         thumb = g.CreateChild("Poster")
         thumb.translation = [482, y + 6] : thumb.width = 86 : thumb.height = 50
         thumb.uri = FirstImageUrl(ep) : thumb.loadDisplayMode = "scaleToFill"
@@ -2844,32 +2691,11 @@ sub OnVodDetailWarning(event as Object)
     if m.vodDetailWarning <> invalid then m.vodDetailWarning.UnobserveField("buttonSelected")
     m.vodDetailWarning = invalid
 end sub
-function DetailFavItem() as Object
-    if m.vodDetailMode = "series" and m.vodDetailSeries <> invalid then return m.vodDetailSeries
-    if m.vodDetailMode = "episode" and m.vodDetailSeries <> invalid then return m.vodDetailSeries
-    return m.vodDetailItem
-end function
-sub ToggleDetailFav()
-    it = DetailFavItem()
-    if it = invalid then return
-    it["_favKind"] = "vod"
-    it["_favSeries"] = (m.vodDetailMode = "series" or m.vodDetailMode = "episode")
-    added = ToggleFavItem(it)
-    RenderVodDetail()
-end sub
 function HandleVodDetailKey(key as String) as Boolean
     if m.vodErrorActive then return HandleVodErrorKey(key)
     if m.vodDetailMode = "movie" or m.vodDetailMode = "episode"
-        if key = "left"
-            m.vodDetailRegion = "play" : RenderVodDetail()
-        else if key = "right"
-            m.vodDetailRegion = "fav" : RenderVodDetail()
-        else if key = "OK" or key = "play"
-            if m.vodDetailRegion = "fav"
-                ToggleDetailFav()
-            else
-                PlayVodDetail()
-            end if
+        if key = "OK" or key = "play"
+            PlayVodDetail()
         else if key = "back"
             if m.vodDetailMode = "episode" then ReturnToVodSeriesDetail() else CloseVodDetail()
         end if
@@ -2880,22 +2706,7 @@ function HandleVodDetailKey(key as String) as Boolean
         CloseVodDetail()
         return true
     end if
-    if m.vodDetailRegion = "fav"
-        if key = "down"
-            m.vodDetailRegion = "seasons"
-        else if key = "OK" or key = "play"
-            ToggleDetailFav()
-            return true
-        end if
-        RenderVodDetail()
-        return true
-    end if
-    if m.vodDetailSeasons.Count() = 0
-        if key = "up" or key = "OK" or key = "play"
-            m.vodDetailRegion = "fav" : RenderVodDetail()
-        end if
-        return true
-    end if
+    if m.vodDetailSeasons.Count() = 0 then return true
     if key = "left"
         m.vodDetailRegion = "seasons"
     else if key = "right"
@@ -2905,8 +2716,6 @@ function HandleVodDetailKey(key as String) as Boolean
             m.vodDetailSeasonIdx = m.vodDetailSeasonIdx - 1 : m.vodDetailEpisodeIdx = 0
         else if m.vodDetailRegion = "episodes" and m.vodDetailEpisodeIdx > 0
             m.vodDetailEpisodeIdx = m.vodDetailEpisodeIdx - 1
-        else if m.vodDetailRegion = "seasons" or m.vodDetailRegion = "episodes"
-            m.vodDetailRegion = "fav"
         end if
     else if key = "down"
         if m.vodDetailRegion = "seasons" and m.vodDetailSeasonIdx < m.vodDetailSeasons.Count() - 1
@@ -3040,21 +2849,9 @@ sub DoOpenItem(idx as Integer)
     if idx < 0 or idx >= m.items.Count() then return
     it = m.items[idx]
     nav = m.NAV[m.navIdx]
-    if SafeStr(it._favKind) = "vod"
-        m.seriesMode = false
-        OpenVodDetail(it)
-        return
-    end if
         vodContext = IsVodSection(nav.id) or (nav.id = "search" and it._isLiveHit <> true)
     if nav.id = "history" then vodContext = SafeStr(it._historyKind) = "vod"
     if not vodContext
-        if IsLiveSection(nav.id) and Left(SafeStr(it.channelCode), 7) = "DIRECT:"
-            durl = Mid(SafeStr(it.channelCode), 8)
-            if IsM3UVodUrl(durl)
-                ShowM3UPreview(it, idx, durl)
-                return
-            end if
-        end if
         if not IsLiveSection(nav.id)
             PlayLiveItem(idx, true)
             return
@@ -3088,7 +2885,6 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP"
     m.player.control = "stop"
-    m.vodPlaying = true
     m.player.statusMessage = "Conectando servidor 1080p sin anuncios..."
     m.lastVodPlaybackItem = it
     m.lastVodPlaybackSeriesMode = seriesMode
@@ -3099,7 +2895,6 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     m.activeVodCodecKey = VodCodecKey(it)
     m.player.displayMode = "fullscreen"
     m.liveFullscreen = false
-    m.directVodPlaying = false
     m.content.visible = false
     m.rail.visible = false
     m.liveCatOverlay.visible = false
@@ -3111,7 +2906,6 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     m.player.channelNumber = ""
     m.vodWaterfallAttempt = 0
     if it._isLiveHit = true or Left(SafeStr(it.channelCode), 7) = "DIRECT:" or Left(SafeStr(it.channelCode), 13) = "DIRECT_MULTI:" or IsValidStr(SafeStr(it.channelCode))
-        m.vodPlaying = false
         PlayLiveItem(m.gridIdx, true)
         return
     end if
@@ -3189,295 +2983,7 @@ sub OnCodecWarningClosed(event as Object)
     m.codecPendingIdx = -1
     m.top.SetFocus(true)
 end sub
-function IsM3UVodUrl(u as String) as Boolean
-    low = LCase(u)
-    q = Instr(1, low, "?")
-    if q > 0 then low = Left(low, q - 1)
-    if Instr(1, low, "/movie/") > 0 then return true
-    if Instr(1, low, "/series/") > 0 then return true
-    if Right(low, 4) = ".mp4" then return true
-    if Right(low, 4) = ".mkv" then return true
-    if Right(low, 4) = ".avi" then return true
-    if Right(low, 4) = ".m4v" then return true
-    return false
-end function
-sub StartDirectVod(it as Object, url as String)
-    RecoveryCancel()
-    if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
-    if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP"
-    m.player.control = "stop"
-    m.directVodPlaying = true
-    m.vodPlaying = false
-    m.liveFullscreen = false
-    m.switchingLive = false
-    m.seriesMode = false
-    m.player.displayMode = "fullscreen"
-    m.content.visible = false
-    m.rail.visible = false
-    m.liveCatOverlay.visible = false
-    m.vodDetailOverlay.visible = false
-    m.player.visible = true
-    m.player.statusMessage = ""
-    m.player.channelCode = ""
-    m.player.channelName = SafeStr(it.name)
-    m.player.channelLogo = FirstImageUrl(it)
-    m.player.channelCategory = "Pelicula / Serie"
-    m.player.vodTitle = SafeStr(it.name)
-    HistoryAdd(it, "vod")
-    m.player.vodUrl = url
-end sub
-
-' ============ Ventana previa de Pelicula / Serie (listas M3U) ============
-function M3UKindLabel(it as Object, url as String) as String
-    low = LCase(url + " " + SafeStr(it.m3uGroup))
-    if Instr(1, low, "/series/") > 0 or Instr(1, low, "serie") > 0 then return "SERIE"
-    return "PELICULA"
-end function
-sub ShowM3UPreview(it as Object, idx as Integer, url as String)
-    m.m3uPrevItem = it
-    m.m3uPrevIdx = idx
-    m.m3uPrevUrl = url
-    m.m3uPrevBtn = 0
-    m.m3uPrevOpen = true
-    cleaned = CleanVodTitle(SafeStr(it.name))
-    m.m3uPrevQuery = cleaned
-    if m.synCache[cleaned] <> invalid
-        hit = m.synCache[cleaned]
-        m.m3uPrevSyn = SafeStr(hit.overview)
-        m.m3uPrevPoster = SafeStr(hit.poster)
-        m.m3uPrevSynState = Tern(m.m3uPrevSyn <> "", "done", "none")
-    else
-        m.m3uPrevSyn = ""
-        m.m3uPrevPoster = ""
-        m.m3uPrevSynState = "loading"
-        StartSynopsisLookup(cleaned)
-    end if
-    ' silenciar el canal que se veia en la vista previa de la lista
-    if m.player.visible and not m.liveFullscreen
-        m.player.control = "stop"
-        m.player.visible = false
-    end if
-    m.m3uPreview.visible = true
-    RenderM3UPreview()
-end sub
-sub RenderM3UPreview()
-    g = m.m3uPreview
-    g.RemoveChildren(g.GetChildren(-1, 0))
-    it = m.m3uPrevItem
-    if it = invalid then return
-    scrim = g.CreateChild("Rectangle")
-    scrim.width = 1920
-    scrim.height = 1080
-    scrim.color = "0x070202F7"
-    card = g.CreateChild("Poster")
-    card.uri = "pkg:/images/ui/info_strip.png"
-    card.width = 1480
-    card.height = 560
-    card.translation = [220, 250]
-    card.loadDisplayMode = "scaleToFill"
-    kind = M3UKindLabel(it, m.m3uPrevUrl)
-    tag = g.CreateChild("Label")
-    tag.text = kind
-    tag.font = ThemeFont(18, true)
-    tag.color = THEME_ACCENT_LT()
-    tag.translation = [270, 296]
-    tag.width = 400
-    tag.height = 30
-    title = g.CreateChild("Label")
-    title.text = SafeStr(it.name)
-    title.font = ThemeFont(40, true)
-    title.color = THEME_TEXT()
-    title.translation = [270, 330]
-    title.width = 980
-    title.height = 120
-    title.wrap = true
-    title.maxLines = 2
-    title.ellipsisText = "..."
-    poster = g.CreateChild("Poster")
-    posterUri = FirstImageUrl(it)
-    if m.m3uPrevPoster <> invalid and m.m3uPrevPoster <> "" then posterUri = m.m3uPrevPoster
-    poster.uri = posterUri
-    poster.width = 300
-    poster.height = 300
-    poster.translation = [1360, 350]
-    poster.loadDisplayMode = "scaleToFit"
-    grp = SafeStr(it.m3uGroup)
-    if grp <> ""
-        gl = g.CreateChild("Label")
-        gl.text = "Categoria: " + grp
-        gl.font = ThemeFont(18, true)
-        gl.color = THEME_ACCENT_LT()
-        gl.translation = [270, 440]
-        gl.width = 1030
-        gl.height = 28
-        gl.ellipsisText = "..."
-    end if
-    syn = g.CreateChild("Label")
-    if m.m3uPrevSynState = "loading"
-        txt = "Buscando sinopsis en linea..."
-    else if m.m3uPrevSyn <> ""
-        txt = m.m3uPrevSyn
-    else
-        txt = "No se encontro una sinopsis para este titulo. Pulsa Reproducir para verlo; usa OK para pausar y las flechas para adelantar o retroceder."
-    end if
-    syn.text = txt
-    syn.font = ThemeFont(22, false)
-    syn.color = Tern(m.m3uPrevSynState = "done", THEME_TEXT(), THEME_MUTED())
-    syn.translation = [270, 478]
-    syn.width = 1030
-    syn.height = 228
-    syn.wrap = true
-    syn.maxLines = 6
-    syn.lineSpacing = 8
-    syn.ellipsisText = "..."
-    isFav = IsChannelFav(it)
-    btnTexts = ["Reproducir", Tern(isFav, "Quitar de Favoritos", "Agregar a Favoritos")]
-    btnWidths = [300, 380]
-    bx = 270
-    by = 720
-    for b = 0 to 1
-        bfoc = (m.m3uPrevBtn = b)
-        bw = btnWidths[b]
-        if bfoc
-            ring = g.CreateChild("Rectangle")
-            ring.translation = [bx - 3, by - 3]
-            ring.width = bw + 6
-            ring.height = 68
-            ring.color = "0xFFFFFFFF"
-        end if
-        bgc = g.CreateChild("Rectangle")
-        bgc.translation = [bx, by]
-        bgc.width = bw
-        bgc.height = 62
-        if bfoc and b = 0
-            bgc.color = THEME_ACCENT2()
-        else if bfoc and b = 1
-            bgc.color = Tern(isFav, THEME_GOLD(), THEME_ACCENT2())
-        else if b = 1 and isFav
-            bgc.color = "0x2E2410FF"
-        else
-            bgc.color = "0x063610FF"
-        end if
-        ic = g.CreateChild("Poster")
-        icuri = Tern(b = 0, "pkg:/images/ui/play.png", "pkg:/images/ui/star_outline.png")
-        if b = 1 and isFav then icuri = "pkg:/images/ui/star_gold.png"
-        if b = 1 and bfoc then icuri = Tern(isFav, "pkg:/images/ui/star_dark.png", "pkg:/images/ui/star_white.png")
-        ic.uri = icuri
-        ic.width = 26
-        ic.height = 26
-        ic.translation = [bx + 22, by + 18]
-        ic.loadDisplayMode = "scaleToFit"
-        tl = g.CreateChild("Label")
-        tl.text = btnTexts[b]
-        tl.font = ThemeFont(20, true)
-        if bfoc and b = 1 and isFav
-            tl.color = "0x021D06FF"
-        else if not bfoc and b = 1 and isFav
-            tl.color = THEME_GOLD()
-        else
-            tl.color = "0xFFFFFFFF"
-        end if
-        tl.translation = [bx + 56, by]
-        tl.width = bw - 66
-        tl.height = 62
-        tl.vertAlign = "center"
-        bx = bx + bw + 24
-    end for
-    help = g.CreateChild("Label")
-    help.text = "OK Seleccionar   .   Atras Volver"
-    help.font = ThemeFont(18, true)
-    help.color = THEME_MUTED()
-    help.translation = [270, 806]
-    help.width = 900
-    help.height = 34
-end sub
-sub CloseM3UPreview()
-    m.m3uPrevOpen = false
-    m.m3uPreview.visible = false
-    m.m3uPreview.RemoveChildren(m.m3uPreview.GetChildren(-1, 0))
-    m.m3uPrevItem = invalid
-end sub
-function HandleM3UPrevKey(key as String) as Boolean
-    if key = "back"
-        CloseM3UPreview()
-        return true
-    else if key = "left"
-        if m.m3uPrevBtn > 0
-            m.m3uPrevBtn = m.m3uPrevBtn - 1
-            RenderM3UPreview()
-        end if
-        return true
-    else if key = "right"
-        if m.m3uPrevBtn < 1
-            m.m3uPrevBtn = m.m3uPrevBtn + 1
-            RenderM3UPreview()
-        end if
-        return true
-    else if key = "OK" or key = "play"
-        it = m.m3uPrevItem
-        url = m.m3uPrevUrl
-        if m.m3uPrevBtn = 0
-            CloseM3UPreview()
-            StartDirectVod(it, url)
-        else
-            added = ToggleFavItem(it)
-            ShowUiNotice(Tern(added, "Agregado a Favoritos: " + SafeStr(it.name), "Quitado de Favoritos: " + SafeStr(it.name)))
-            RenderM3UPreview()
-        end if
-        return true
-    else if key = "options"
-        it = m.m3uPrevItem
-        added = ToggleFavItem(it)
-        ShowUiNotice(Tern(added, "Agregado a Favoritos: " + SafeStr(it.name), "Quitado de Favoritos: " + SafeStr(it.name)))
-        RenderM3UPreview()
-        return true
-    end if
-    return true
-end function
-
-function CleanVodTitle(nm as String) as String
-    t = nm
-    t = CreateObject("roRegex", "\[[^\]]*\]", "").ReplaceAll(t, " ")
-    t = CreateObject("roRegex", "\{[^\}]*\}", "").ReplaceAll(t, " ")
-    t = CreateObject("roRegex", "^[^|:]{1,40}[|:]\s*", "").Replace(t, "")
-    t = t.Replace("|", " ")
-    t = t.Replace("_", " ")
-    t = t.Replace("(", " ")
-    t = t.Replace(")", " ")
-    t = CreateObject("roRegex", "\b(hd|fhd|uhd|4k|sd|1080p?|720p?|480p?|lat|latino|sub|subtitulado|castellano|esp|espanol|vose|vo|dual|vod|audio)\b", "i").ReplaceAll(t, " ")
-    t = CreateObject("roRegex", "\s+", "").ReplaceAll(t, " ")
-    return t.Trim()
-end function
-sub StartSynopsisLookup(query as String)
-    if query = "" then return
-    if m.synTask <> invalid then m.synTask.control = "STOP"
-    t = CreateObject("roSGNode", "M3UTask")
-    if t = invalid then return
-    t.synopsisQuery = query
-    t.ObserveField("result", "OnSynopsisResp")
-    m.synTask = t
-    t.control = "RUN"
-end sub
-sub OnSynopsisResp(event as Object)
-    res = event.GetData()
-    if res = invalid then return
-    q = SafeStr(res.query)
-    entry = { overview: SafeStr(res.overview), poster: SafeStr(res.poster) }
-    if q <> "" then m.synCache[q] = entry
-    if not m.m3uPrevOpen then return
-    if q <> SafeStr(m.m3uPrevQuery) then return
-    if res.ok = true and SafeStr(res.overview) <> ""
-        m.m3uPrevSyn = SafeStr(res.overview)
-        m.m3uPrevPoster = SafeStr(res.poster)
-        m.m3uPrevSynState = "done"
-    else
-        m.m3uPrevSyn = ""
-        m.m3uPrevSynState = "none"
-    end if
-    RenderM3UPreview()
-end sub
 sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
-    m.vodPlaying = false
     if idx < 0 or idx >= m.items.Count() then return
     if not m.recoveryInternal
         RecoveryCancel()
@@ -3704,8 +3210,6 @@ end sub
 sub ClosePlayer()
     if not m.player.visible or m.closingPlayer then return
     m.closingPlayer = true
-    m.directVodPlaying = false
-    m.vodPlaying = false
     RecoveryCancel()
     m.player.visible = false
     m.switchingLive = false
@@ -3721,7 +3225,6 @@ sub ClosePlayer()
     m.activeVodCodecKey = ""
     m.player.displayMode = "fullscreen"
     m.liveFullscreen = false
-    m.directVodPlaying = false
     m.fullPanelMode = ""
     m.fullPanelWaiting = false
     m.liveCatOverlay.visible = false
@@ -3903,7 +3406,7 @@ sub OnPinResetFire(event as Object)
     m.pinResetDlg = invalid
     if dlg = invalid or m.pinDlg = invalid or not dlg.isSameNode(m.pinDlg) then return
     dlg.message = m.pinResetMessage
-    dlg.messageColor = "0x1AC54BFF"
+    dlg.messageColor = "0xE96A72FF"
     dlg.pin = ""
     dlg.pinPadFocused = true
     if dlg.pinPad <> invalid then dlg.pinPad.SetFocus(true)
@@ -4042,15 +3545,14 @@ sub ToggleFav()
 end sub
 sub SetSection(i as Integer)
     leavingLive = (IsLiveSection(m.NAV[m.navIdx].id) and not IsLiveSection(m.NAV[i].id))
-    if m.NAV[m.navIdx].id = "vivo" and m.catIdx >= 0 and m.catIdx < m.categories.Count() and not m.suppressLiveSave
-        if not IsCatAdult(m.categories[m.catIdx]) then RememberLiveCat(m.catIdx)
+    if m.NAV[m.navIdx].id = "vivo" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
+        if not IsCatAdult(m.categories[m.catIdx]) then m.savedLiveCatIdx = m.catIdx
     end if
-    m.suppressLiveSave = false
     if leavingLive and m.player.visible then ClosePlayer()
     m.navIdx     = i
     m.navCursor  = i
     m.section    = m.NAV[i].id
-    m.catIdx     = Tern(m.NAV[i].id = "vivo", PreferredLiveCatIdx(m.categories), 0)
+    m.catIdx     = Tern(m.NAV[i].id = "vivo", m.savedLiveCatIdx, 0)
     m.liveCatCursor = m.catIdx
     if m.NAV[i].id = "vivo" and not m.player.visible and m.liveSessionChannelId <> "" then m.resumeLiveOnLoad = true
     m.gridIdx    = 0
@@ -4212,8 +3714,6 @@ sub ChooseCat(i as Integer)
         RenderGrid()
         return
     end if
-    ' Lista M3U del usuario: cerrar la TV que se está viendo para mostrar la lista
-    if cat.isM3U = true and m.player.visible and not m.liveFullscreen then ClosePlayer()
     m.catIdx = i
     RenderCategories()
     LoadItemsForCurrentCategory()
@@ -4276,7 +3776,6 @@ sub ExitLiveFullscreen()
     RecoveryCancel()
     CloseFullLivePanel()
     m.liveFullscreen = false
-    m.directVodPlaying = false
     m.player.displayMode = "embedded"
     m.content.visible = true
     m.rail.visible = true
@@ -4399,31 +3898,24 @@ function HandleFullLiveKey(key as String) as Boolean
     return true
 end function
 function HandleRemoteKey(key as String) as Boolean
-    if m.m3uPrevOpen then return HandleM3UPrevKey(key)
     if key = "back"
     end if
     if m.player.visible
         navId = m.NAV[m.navIdx].id
         isVod = IsVodSection(navId) or navId = "search"
-        if m.directVodPlaying = true then isVod = true
-        if m.vodPlaying = true then isVod = true
         if navId = "history" and m.gridIdx >= 0 and m.gridIdx < m.items.Count()
             isVod = SafeStr(m.items[m.gridIdx]._historyKind) = "vod"
         end if
-        if IsLiveSection(navId) and m.liveFullscreen and m.directVodPlaying <> true and m.vodPlaying <> true
+        if IsLiveSection(navId) and m.liveFullscreen
             return HandleFullLiveKey(key)
         end if
-        embeddedLive = (IsLiveSection(navId) and not m.liveFullscreen and m.directVodPlaying <> true and m.vodPlaying <> true)
+        embeddedLive = (IsLiveSection(navId) and not m.liveFullscreen)
         if embeddedLive
             keepNavigating = true
         else if key = "back"
             ClosePlayer()
         else if isVod and key = "options"
-            if SafeStr(m.player.statusMessage) <> ""
-                if TryAutoBridgeVodOnError() then return true
-            else
-                m.player.transport = "cycleaudio"
-            end if
+            if TryAutoBridgeVodOnError() then return true
         else if isVod and (key = "OK" or key = "play")
             if SafeStr(m.player.statusMessage) <> ""
                 if TryAutoBridgeVodOnError() then return true
@@ -4437,9 +3929,9 @@ function HandleRemoteKey(key as String) as Boolean
         else if isVod and (key = "up" or key = "down")
             m.player.transport = "cyclesub"
         else if isVod and key = "rewind"
-            m.player.transport = "audioprev"
+            m.player.transport = "subearlier"
         else if isVod and key = "fastforward"
-            m.player.transport = "cycleaudio"
+            m.player.transport = "sublater"
         else if key = "OK" or key = "play"
             m.player.poke = true
         end if
@@ -4449,8 +3941,6 @@ function HandleRemoteKey(key as String) as Boolean
     if key = "options"
         if m.region = "nav"
             if CountStarPress() then return true
-        else if m.NAV[m.navIdx].id = "vivo" and (m.region = "grid" or m.region = "preview")
-            ShowLiveChannelSearchDialog()
         else
             ToggleFav()
         end if
@@ -4477,7 +3967,13 @@ function HandleRemoteKey(key as String) as Boolean
 end function
 sub Select_()
     if m.region = "nav"
-        ActivateTab(m.tabCursor)
+        if m.NAV[m.navIdx].id = "vivo" and m.navCursor = m.navIdx and m.categories.Count() > 0
+            m.liveCatCursor = m.catIdx
+            m.region = "cats"
+            RenderRail() : RenderCategories() : RenderGrid()
+        else
+            EnterContent()
+        end if
     else if m.region = "cats"
         if m.NAV[m.navIdx].id = "vivo"
             target = m.liveCatCursor
@@ -4486,11 +3982,7 @@ sub Select_()
                 m.adultPendingCat = target
                 PinDispatch()
             else
-                RememberLiveCat(target)
-                m.forceLiveBucket = ""
-                m.forceM3U = false
-                m.tabIdx = 0
-                m.tabCursor = 0
+                m.savedLiveCatIdx = target
                 m.region = "grid"
                 m.gridIdx = 0
                 m.rowOffset = 0
@@ -4516,8 +4008,6 @@ sub Select_()
             RenderCategories()
             RenderGrid()
         end if
-    else if m.region = "m3ubtn"
-        ShowM3UDialog()
     else if m.region = "grid_fav"
         ToggleFav()
     else if m.region = "preview"
@@ -4528,6 +4018,8 @@ sub Select_()
                 m.liveCatCursor = m.catIdx
                 m.region = "cats"
                 RenderRail() : RenderCategories() : RenderGrid()
+            else if m.previewBtnIdx = 3 and m.NAV[m.navIdx].id = "vivo"
+                ShowLiveChannelSearchDialog()
             else if m.player.visible and m.gridIdx >= 0 and m.gridIdx < m.items.Count() and SafeStr(m.player.channelCode) <> "" and SafeStr(m.player.channelCode) = SafeStr(m.items[m.gridIdx].channelCode)
                 m.liveFullscreen = true
                 m.fullPanelMode = ""
@@ -4570,7 +4062,7 @@ sub PinDispatch()
     end if
 end sub
 function MoveBack() as Boolean
-    if m.region = "grid_fav" or m.region = "m3ubtn"
+    if m.region = "grid_fav"
         m.region = "grid"
         RenderGrid()
         return true
@@ -4606,19 +4098,24 @@ end function
 sub Move(d as String)
     r = m.region
     if r = "nav"
-        if d = "left"
-            if m.tabCursor > 0
-                m.tabCursor = m.tabCursor - 1
-                RenderRail()
-            end if
-        else if d = "right"
-            if m.tabCursor < m.TABS.Count() - 1
-                m.tabCursor = m.tabCursor + 1
+        if d = "up"
+            if m.navCursor > 0
+                m.navCursor = m.navCursor - 1
                 RenderRail()
             end if
         else if d = "down"
-            m.tabCursor = m.tabIdx
-            GoDownFromNav()
+            if m.navCursor < m.NAV.Count() - 1
+                m.navCursor = m.navCursor + 1
+                RenderRail()
+            end if
+        else if d = "right"
+            if IsLiveSection(m.NAV[m.navIdx].id) and m.navCursor = m.navIdx and m.gridState = "ready" and m.items.Count() > 0
+                m.region = "preview"
+                m.previewBtnIdx = 0
+                RenderRail() : RenderCategories() : RenderGrid()
+            else
+                EnterContent()
+            end if
         end if
         return
     end if
@@ -4633,14 +4130,8 @@ sub Move(d as String)
                 RenderCategories()
             else if d = "right"
                 Select_()
-            else if d = "left"
-                m.region = "nav"
-                RenderRail() : RenderCategories() : RenderGrid()
             end if
             return
-        else if d = "up"
-            m.region = "nav"
-            RenderRail() : RenderCategories() : RenderGrid()
         else if d = "left"
             if m.catIdx > 0
                 ChooseCat(m.catIdx - 1)
@@ -4681,7 +4172,7 @@ sub Move(d as String)
     end if
     if r = "grid"
         if m.gridState <> "ready"
-            if d = "up" or d = "left"
+            if d = "left"
                 m.region = "nav"
                 RenderRail()
                 RenderCategories()
@@ -4691,13 +4182,13 @@ sub Move(d as String)
         end if
         n = m.items.Count()
         if IsLiveSection(m.NAV[m.navIdx].id)
-            if d = "right"
+            if d = "left"
                 m.region = "preview"
-                m.previewBtnIdx = 0
+                m.previewBtnIdx = PreviewBtnCount() - 1
                 RenderRail() : RenderCategories() : RenderGrid()
-            else if d = "up" and m.gridIdx = 0
-                m.region = "nav"
-                RenderRail() : RenderCategories() : RenderGrid()
+            else if d = "right"
+                m.region = "grid_fav"
+                RenderGrid()
             else if d = "up" and m.gridIdx > 0
                 m.gridIdx = m.gridIdx - 1
                 EnsureLiveChannelVisible()
@@ -4731,12 +4222,6 @@ sub Move(d as String)
                 m.gridIdx = i - cols
                 EnsureRowVisible()
                 RenderGrid()
-            else if m.categories.Count() > 0 and IsVodSection(m.NAV[m.navIdx].id) and not m.seriesMode
-                m.region = "cats"
-                RenderRail() : RenderCategories() : RenderGrid()
-            else
-                m.region = "nav"
-                RenderRail() : RenderCategories() : RenderGrid()
             end if
         else if d = "down"
             if i + cols < n
@@ -4753,379 +4238,24 @@ sub Move(d as String)
             if m.previewBtnIdx > 0
                 m.previewBtnIdx = m.previewBtnIdx - 1
             else
-                m.region = "grid"
+                m.region = "nav"
             end if
         else if d = "right"
-            if m.previewBtnIdx < maxBtn then m.previewBtnIdx = m.previewBtnIdx + 1
-        else if d = "up"
-            m.region = "nav"
-        end if
-        RenderRail() : RenderCategories() : RenderGrid()
-        return
-    end if
-    if r = "m3ubtn"
-        if d = "up"
-            m.region = "grid"
-            if m.items.Count() > 0 then m.gridIdx = m.items.Count() - 1
-            EnsureLiveChannelVisible()
-        else if d = "right" and m.items.Count() > 0
-            m.region = "preview"
-            m.previewBtnIdx = 0
-        end if
-        RenderRail() : RenderCategories() : RenderGrid()
-        return
-    end if
-end sub
-sub GoDownFromNav()
-    id = m.NAV[m.navIdx].id
-    if IsLiveSection(id)
-        if m.gridState <> "ready" or m.items.Count() = 0 then return
-        m.region = "grid"
-        if m.gridIdx < 0 or m.gridIdx >= m.items.Count() then m.gridIdx = 0
-        EnsureLiveChannelVisible()
-    else if IsVodSection(id)
-        if m.categories.Count() > 0 and not m.seriesMode
-            m.region = "cats"
-        else if m.gridState = "ready" and m.items.Count() > 0
-            m.region = "grid"
-        else
-            return
-        end if
-    else if id = "history"
-        if m.gridState <> "ready" or m.items.Count() = 0 then return
-        m.region = "grid"
-        if m.gridIdx < 0 or m.gridIdx >= m.items.Count() then m.gridIdx = 0
-    else
-        return
-    end if
-    RenderRail() : RenderCategories() : RenderGrid()
-end sub
-sub ActivateTab(t as Integer)
-    if t < 0 or t >= m.TABS.Count() then return
-    tb = m.TABS[t]
-    action = SafeStr(tb.action)
-    if action = "search"
-        TopBarSearch()
-        return
-    else if action = "filter"
-        TopBarFilter()
-        return
-    else if action = "m3u"
-        ShowM3UDialog()
-        return
-    else if action = "settings"
-        m.tabCursor = t
-        RenderRail()
-        scene = m.top.GetScene()
-        if scene <> invalid then scene.showSettings = true
-        return
-    end if
-    navI = tb.nav
-    bucket = SafeStr(tb.bucket)
-    m.forceM3U = false
-    if tb.m3u <> invalid
-        if tb.m3u = true then m.forceM3U = true
-    end if
-    prevForced = m.forceLiveBucket
-    m.tabIdx = t
-    m.tabCursor = t
-    if navI = m.navIdx and m.NAV[navI].id = "vivo" and m.categories.Count() > 0
-        ' Cambiar entre TV / PARTIDOS / Novedades sin recargar la sección
-        if prevForced = "" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
-            if not IsCatAdult(m.categories[m.catIdx]) then RememberLiveCat(m.catIdx)
-        end if
-        m.forceLiveBucket = bucket
-        target = PreferredLiveCatIdx(m.categories)
-        if target < 0 or target >= m.categories.Count() then target = 0
-        m.liveCatCursor = target
-        m.gridIdx = 0
-        m.rowOffset = 0
-        if target = m.catIdx and m.gridState = "ready" and m.items.Count() > 0
-            m.region = "grid"
-            EnsureLiveChannelVisible()
-            RenderRail() : RenderCategories() : RenderGrid()
-            return
-        end if
-        m.region = "grid"
-        RenderRail()
-        ChooseCat(target)
-        return
-    end if
-    if navI = m.navIdx and m.gridState = "ready"
-        m.forceLiveBucket = bucket
-        RenderRail()
-        GoDownFromNav()
-        return
-    end if
-    m.suppressLiveSave = (prevForced <> "")
-    m.forceLiveBucket = bucket
-    m.pendingEnter = true
-    SetSection(navI)
-end sub
-sub TopBarSearch()
-    id = m.NAV[m.navIdx].id
-    if IsVodSection(id)
-        for i = 0 to m.categories.Count() - 1
-            if m.categories[i].isSectionSearchCat = true
-                m.catIdx = i
-                RenderHeader() : RenderCategories()
-                ShowSectionSearchDialog(SafeStr(m.categories[i].searchKind))
-                return
+            if m.previewBtnIdx < maxBtn
+                m.previewBtnIdx = m.previewBtnIdx + 1
+            else
+                m.region = "grid"
             end if
-        end for
-        return
-    end if
-    if id <> "vivo"
-        m.tabIdx = 0
-        m.tabCursor = 0
-        m.suppressLiveSave = (m.forceLiveBucket <> "")
-        m.forceLiveBucket = ""
-        m.forceM3U = false
-        SetSection(0)
-    end if
-    ShowLiveChannelSearchDialog()
-end sub
-sub TopBarFilter()
-    id = m.NAV[m.navIdx].id
-    if IsVodSection(id)
-        if m.categories.Count() > 0 and not m.seriesMode
-            m.region = "cats"
-            RenderRail() : RenderCategories() : RenderGrid()
+        else if d = "up" and m.gridIdx > 0
+            m.gridIdx = m.gridIdx - 1
+            EnsureLiveChannelVisible()
+        else if d = "down" and m.gridIdx < m.items.Count() - 1
+            m.gridIdx = m.gridIdx + 1
+            EnsureLiveChannelVisible()
         end if
+        RenderRail() : RenderCategories() : RenderGrid()
         return
     end if
-    if id <> "vivo"
-        m.tabIdx = 0
-        m.tabCursor = 0
-        m.suppressLiveSave = (m.forceLiveBucket <> "")
-        m.forceLiveBucket = ""
-        m.forceM3U = false
-        SetSection(0)
-    end if
-    if m.categories.Count() = 0 then return
-    m.liveCatCursor = m.catIdx
-    m.region = "cats"
-    RenderRail() : RenderCategories() : RenderGrid()
-end sub
-' ================= Listas M3U / M3U8 del usuario =================
-function M3ULoadLists() as Object
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    if not reg.Exists("m3uLists") then return []
-    data = ParseJson(reg.Read("m3uLists"))
-    if data = invalid or Type(data) <> "roArray" then return []
-    return data
-end function
-sub M3USaveLists(lists as Object)
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    if lists.Count() = 0
-        reg.Delete("m3uLists")
-    else
-        reg.Write("m3uLists", FormatJson(lists))
-    end if
-    reg.Flush()
-end sub
-function M3UNameFromUrl(url as String) as String
-    base = url
-    q = Instr(1, base, "?")
-    if q > 0 then base = Left(base, q - 1)
-    parts = base.Split("/")
-    nm = ""
-    for each pt in parts
-        if pt <> "" then nm = pt
-    end for
-    if nm = "" then nm = "Lista"
-    if Len(nm) > 28 then nm = Left(nm, 28)
-    return nm
-end function
-sub AppendM3UCats(cats as Object)
-    ' Listas fijas integradas en la app (data/fixed_lists.json) -> al INICIO del listado
-    if M3ULoadLists().Count() > 0 then M3USaveLists([])   ' limpiar listas de prueba viejas
-    raw = ReadAsciiFile("pkg:/data/fixed_lists.json")
-    if raw = "" then return
-    parsed = ParseJson(raw)
-    if parsed = invalid or parsed.lists = invalid then return
-    mine = []
-    i = 0
-    for each it in parsed.lists
-        url = SafeStr(it.url)
-        nm = SafeStr(it.name)
-        if url <> ""
-            if nm = "" then nm = "Lista " + (i + 1).ToStr()
-            mine.Push({ id: -300 - i, columnId: -300 - i, name: nm, isM3U: true, m3uUrl: url })
-            i = i + 1
-        end if
-    end for
-    ' Unshift en orden inverso para conservar el orden del archivo al frente
-    j = mine.Count() - 1
-    while j >= 0
-        cats.Unshift(mine[j])
-        j = j - 1
-    end while
-end sub
-function BuiltInLists() as Object
-    if m.builtInLists <> invalid then return m.builtInLists
-    out = []
-    raw = ReadAsciiFile("pkg:/data/mylists.json")
-    if raw <> ""
-        parsed = ParseJson(raw)
-        if parsed <> invalid and parsed.lists <> invalid then out = parsed.lists
-    end if
-    m.builtInLists = out
-    return out
-end function
-function RebuildLiveCatsWithM3U() as Object
-    oldCats = m.catCache["vivo"]
-    if oldCats = invalid then return invalid
-    newCats = []
-    for each c in oldCats
-        if c.isM3U <> true then newCats.Push(c)
-    end for
-    AppendM3UCats(newCats)
-    m.catCache["vivo"] = newCats
-    if m.NAV[m.navIdx].id = "vivo" then m.categories = newCats
-    return newCats
-end function
-sub ShowM3UDialog()
-    dlg = CreateObject("roSGNode", "KeyboardDialog")
-    dlg.title = "Escribe la URL de tu lista M3U / M3U8 y presiona Guardar"
-    dlg.buttons = ["Guardar", "Borrar listas guardadas", "Cancelar"]
-    startText = "http://"
-    if m.lastM3UUrl <> invalid and m.lastM3UUrl <> "" then startText = m.lastM3UUrl
-    dlg.text = startText
-    m.m3uDlgText = startText
-    m.m3uDlgAction = ""
-    m.m3uDlg = dlg
-    dlg.ObserveField("text", "OnM3UDlgText")
-    dlg.ObserveField("buttonSelected", "OnM3UDlgButton")
-    dlg.ObserveField("wasClosed", "OnM3UDlgClosed")
-    m.top.GetScene().dialog = dlg
-end sub
-sub OnM3UDlgText(event as Object)
-    m.m3uDlgText = SafeStr(event.GetData())
-end sub
-sub OnM3UDlgButton(event as Object)
-    b = event.GetData()
-    if b = 0
-        m.m3uDlgAction = "load"
-    else if b = 1
-        m.m3uDlgAction = "clear"
-    else
-        m.m3uDlgAction = "cancel"
-    end if
-    if m.m3uDlg <> invalid then m.m3uDlg.close = true
-end sub
-sub OnM3UDlgClosed(event as Object)
-    action = m.m3uDlgAction
-    url = SafeStr(m.m3uDlgText).Trim()
-    m.m3uDlg = invalid
-    m.m3uDlgAction = ""
-    m.top.SetFocus(true)
-    if action = "load"
-        low = LCase(url)
-        if (Left(low, 7) = "http://" and Len(url) > 10) or (Left(low, 8) = "https://" and Len(url) > 11)
-            AddM3UList(url)
-        else
-            ShowUiNotice("URL no válida: debe empezar con http:// o https://")
-        end if
-    else if action = "clear"
-        ClearM3ULists()
-    end if
-end sub
-sub AddM3UList(url as String)
-    m.lastM3UUrl = url
-    lists = M3ULoadLists()
-    found = -1
-    for i = 0 to lists.Count() - 1
-        if SafeStr(lists[i].url) = url then found = i
-    end for
-    if found < 0
-        if lists.Count() >= 10 then lists.Shift()
-        lists.Push({ url: url, name: M3UNameFromUrl(url) })
-        M3USaveLists(lists)
-    end if
-    m.itemCache.Delete("m3u:" + url)
-    ' Solo guarda: no cambia la lista de TV que se está viendo.
-    ' Las listas nuevas se agregan al final, así el canal/categoría actual no se mueve.
-    RebuildLiveCatsWithM3U()
-    if m.region = "cats" then RenderCategories()
-    if found >= 0
-        ShowUiNotice("Esa lista ya estaba guardada. Ábrela desde el embudo: M3U: " + M3UNameFromUrl(url))
-    else
-        ShowUiNotice("Lista guardada. Ábrela desde el embudo: M3U: " + M3UNameFromUrl(url))
-    end if
-end sub
-sub ClearM3ULists()
-    M3USaveLists([])
-    wasM3U = (m.catIdx >= 0 and m.catIdx < m.categories.Count() and m.categories[m.catIdx].isM3U = true)
-    cats = RebuildLiveCatsWithM3U()
-    ShowUiNotice("Listas M3U borradas")
-    if cats = invalid then return
-    if wasM3U
-        target = m.savedLiveCatIdx
-        if target < 0 or target >= cats.Count() then target = Tern(cats.Count() > 2, 2, 0)
-        m.liveCatCursor = target
-        m.region = "grid"
-        ChooseCat(target)
-    else
-        RenderGrid()
-    end if
-end sub
-sub LoadM3UCategory(cat as Object)
-    url = SafeStr(cat.m3uUrl)
-    key = "m3u:" + url
-    m.m3uActiveKey = key
-    if m.itemCache[key] <> invalid
-        m.items = m.itemCache[key]
-        m.gridIdx = 0
-        m.rowOffset = 0
-        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
-        RenderHeader() : RenderGrid()
-        MaybeEnterPending()
-        FullCategoryLoaded()
-        ContinueLiveStartup()
-        ContinueLiveResume()
-        return
-    end if
-    if m.itemTask <> invalid then m.itemTask.control = "STOP"
-    if m.m3uTask <> invalid then m.m3uTask.control = "STOP"
-    m.gridState = "loading"
-    RenderGrid()
-    t = CreateObject("roSGNode", "M3UTask")
-    if t = invalid
-        SetGridError("M3U", "no se pudo iniciar el lector de listas")
-        return
-    end if
-    t.playlistUrl = url
-    t.playlistName = M3UNameFromUrl(url)
-    t.ObserveField("result", "OnM3UListResp")
-    m.m3uTask = t
-    t.control = "RUN"
-end sub
-sub OnM3UListResp(event as Object)
-    res = event.GetData()
-    if m.catIdx < 0 or m.catIdx >= m.categories.Count() then return
-    cat = m.categories[m.catIdx]
-    if cat.isM3U <> true then return
-    key = "m3u:" + SafeStr(cat.m3uUrl)
-    if key <> m.m3uActiveKey then return
-    items = []
-    if res <> invalid and res.items <> invalid then items = res.items
-    if items.Count() = 0
-        SetGridError("Lista M3U", "No se pudo leer la lista o no tiene canales. Revisa la URL y presiona OK para reintentar.")
-        return
-    end if
-    m.itemCache[key] = items
-    m.items = items
-    m.gridIdx = 0
-    m.rowOffset = 0
-    m.gridState = "ready"
-    if m.region = "m3ubtn" then m.region = "grid"
-    RenderHeader() : RenderGrid()
-    ShowUiNotice("Lista cargada: " + items.Count().ToStr() + " canales")
-    MaybeEnterPending()
-    FullCategoryLoaded()
-    ContinueLiveStartup()
-    ContinueLiveResume()
 end sub
 function Max(a as Integer, b as Integer) as Integer
     if a > b then return a

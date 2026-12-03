@@ -1,0 +1,24 @@
+PRAXI — REGISTRO DE CAMBIOS
+
+Versión: 6.0 build 1082
+Fecha: 2026-12-03
+Hora: 13:33:14 UTC
+Área: Arranque / modo de prueba
+Cambios:
+- Añadido modo demo temporal para abrir la interfaz sin depender de la validación remota.
+- No se generan ni guardan tokens, userId o credenciales ficticias.
+- Añadido indicador visible de modo demo en la pantalla principal.
+- La activación real permanece en el código y puede reactivarse deshabilitando PraxiDemoMode().
+
+
+Versión: 6.0 build 1083
+Fecha: 2026-12-03
+Hora: 13:41:51 UTC
+Área: Interfaz de TV / navegación y arte
+Cambios:
+- Ampliado el rail lateral a 360 px y los botones a 324 × 76 px, con separación y áreas de foco mayores.
+- Aumentados iconos a 48 px y etiquetas a 31 px; reorganizadas las secciones Descubrir y Mi biblioteca.
+- Desplazado el contenido para respetar el nuevo ancho de navegación.
+- Sustituido el fondo y las pantallas de inicio por arte cinematográfico original de Praxi.
+- Redibujados los iconos de navegación con trazos gruesos, alto contraste y acento cian.
+- Conservado el modo demo temporal y la lógica de películas/TV existente.

@@ -49,3 +49,10 @@ end function
 function Api_LicenseGone(err as Dynamic) as Boolean
     return false
 end function
+
+
+' Activar solo mientras se prueba el arranque sin backend.
+' No crea tokens ni persiste una sesión falsa.
+function PraxiDemoMode() as Boolean
+    return true
+end function

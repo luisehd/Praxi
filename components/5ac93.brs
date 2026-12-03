@@ -73,7 +73,6 @@ sub init()
     m.video.ObserveField("position", "OnPosition")
     m.video.ObserveField("videoFormat", "OnVideoFormat")
     m.video.ObserveField("audioFormat", "OnAudioFormat")
-    m.video.ObserveField("availableAudioTracks", "OnAudioTracksAvail")
     m.top.ObserveField("channelCode",  "OnChannelCodeSet")
     m.top.ObserveField("vodContentId", "OnVodContentSet")
     m.top.ObserveField("vodUrl",       "OnVodUrlSet")
@@ -114,16 +113,16 @@ end sub
 sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
     if mode = "embedded"
-        m.playerBg.translation = [590, 126]
-        m.playerBg.width = 1296
-        m.playerBg.height = 729
-        m.video.translation = [590, 126]
-        m.video.width = 1296
-        m.video.height = 729
+        m.playerBg.translation = [340, 146]
+        m.playerBg.width = 1044
+        m.playerBg.height = 588
+        m.video.translation = [340, 146]
+        m.video.width = 1044
+        m.video.height = 588
         m.osd.visible = false
         m.liveOsd.visible = false
         m.liveStatus.visible = false
-        m.spinner.translation = [1208, 460]
+        m.spinner.translation = [832, 410]
     else
         m.playerBg.translation = [0, 0]
         m.playerBg.width = 1920
@@ -139,10 +138,6 @@ sub OnTransport(event as Object)
     cmd = event.GetData()
     if cmd = "cyclesub"
         CycleSub()
-    else if cmd = "cycleaudio"
-        CycleAudio(1)
-    else if cmd = "audioprev"
-        CycleAudio(-1)
     else if cmd = "playpause"
         if m.video.state = "paused"
             m.video.control = "resume"
@@ -174,9 +169,7 @@ sub SeekBy(secs as Integer)
     if posn = invalid then posn = 0
     target = posn + secs
     if target < 0 then target = 0
-    dur = m.vodDuration
-    if dur <= 0 and m.video.duration <> invalid then dur = m.video.duration
-    if dur > 0 and target > dur - 2 then target = dur - 2
+    if m.vodDuration > 0 and target > m.vodDuration - 2 then target = m.vodDuration - 2
     m.video.seek = target
     FlashAV(Tern(secs > 0, "Avance +", "Retroceso -") + Abs(secs).ToStr() + "s")
 end sub
@@ -205,7 +198,7 @@ sub OnVodContentSet(event as Object)
     m.directoLbl.visible = false
     m.progressFill.visible = false
     backHint = m.top.FindNode("backHint")
-    if backHint <> invalid then backHint.text = "OK Pausa   ◀▶ 15s (flechas)   ▲▼ Subtitulos   ⏪ ⏩ Cambiar idioma de audio   Atras Volver"
+    if backHint <> invalid then backHint.text = "OK Pausa/Saltar Ad   * Cambiar Servidor (Barbarian/Archer/Goblin/PEKKA)   <> Avanzar   Back Salir"
     m.vodUrls    = invalid
     m.slbDataVod = invalid
     m.vodLicense = invalid
@@ -685,7 +678,6 @@ sub OnVodUrlSet(event as Object)
     ClearPlaybackError()
     m.acceptLiveVideoEvents = false
     m.playingVod = true
-    if m.vodDuration = invalid then m.vodDuration = 0
     m.osdMode = "vod"
     m.liveOsd.visible = false
     m.spinner.visible = false
@@ -764,8 +756,7 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     end if
     if not isLive then SubOff()
     m.subLangIdx = -1      ' -1 = subtítulos apagados
-    m.audioIdx = -1
-    m.audioAutoDone = false
+    m.audioIdx = 0
     if not isLive and m.vodDuration > 0
         m.progressFill.width = 0
         m.progressFill.visible = true
@@ -777,66 +768,6 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     m.video.content = content
     m.video.control = "play"
     ShowOSD()
-end sub
-function IsSpanishTrack(tr as Object) as Boolean
-    if tr = invalid then return false
-    lang = LCase(SafeStr(tr.Language))
-    nm = LCase(SafeStr(tr.Name))
-    if lang = "spa" or lang = "es" or lang = "esp" or lang = "spanish" then return true
-    if Instr(1, nm, "span") > 0 or Instr(1, nm, "espa") > 0 or Instr(1, nm, "latino") > 0 or Instr(1, nm, "castell") > 0 then return true
-    return false
-end function
-sub OnAudioTracksAvail(event as Object)
-    if m.audioAutoDone then return
-    at = m.video.availableAudioTracks
-    if at = invalid or at.Count() = 0 then return
-    m.audioAutoDone = true
-    AutoSelectSpanishAudio()
-end sub
-sub AutoSelectSpanishAudio()
-    at = m.video.availableAudioTracks
-    if at = invalid or at.Count() <= 1 then return
-    ' ya hay español seleccionado?
-    cur = SafeStr(m.video.audioTrack)
-    for i = 0 to at.Count() - 1
-        if SafeStr(at[i].Track) = cur and cur <> "" and IsSpanishTrack(at[i]) then return
-    end for
-    for i = 0 to at.Count() - 1
-        if IsSpanishTrack(at[i])
-            m.video.audioTrack = SafeStr(at[i].Track)
-            m.audioIdx = i
-            FlashAV("Audio: Español")
-            return
-        end if
-    end for
-end sub
-sub CycleAudio(dir as Integer)
-    at = m.video.availableAudioTracks
-    n = 0
-    if at <> invalid then n = at.Count()
-    if n <= 1
-        FlashAV("Esta película solo trae 1 pista de audio (el proveedor no incluyó otro idioma)")
-        return
-    end if
-    start = m.audioIdx
-    if start < 0 or start >= n
-        cur = SafeStr(m.video.audioTrack)
-        start = 0
-        for i = 0 to n - 1
-            if SafeStr(at[i].Track) = cur then start = i
-        end for
-    end if
-    m.audioIdx = start + dir
-    if m.audioIdx >= n then m.audioIdx = 0
-    if m.audioIdx < 0 then m.audioIdx = n - 1
-    tr = at[m.audioIdx]
-    m.video.audioTrack = SafeStr(tr.Track)
-    nm = SafeStr(tr.Language)
-    label = LangName(nm)
-    if label = "Idioma" or label = UCase(nm)
-        if SafeStr(tr.Name) <> "" then label = SafeStr(tr.Name)
-    end if
-    FlashAV("Audio " + (m.audioIdx + 1).ToStr() + "/" + n.ToStr() + ": " + label)
 end sub
 sub CycleSub()
     n = 0
@@ -1019,9 +950,20 @@ sub OnVideoState(event as Object)
             SetVodPlaybackState("PLAYBACK_FINISHED")
         end if
     end if
-    if state = "playing" and not m.audioAutoDone
-        m.audioAutoDone = true
-        AutoSelectSpanishAudio()
+    if state = "playing"
+        at = m.video.availableAudioTracks
+        st = m.video.availableSubtitleTracks
+        na = 0 : ns = 0
+        if at <> invalid then na = at.Count()
+        if st <> invalid then ns = st.Count()
+        if at <> invalid
+            for each t in at
+            end for
+        end if
+        if st <> invalid
+            for each t in st
+            end for
+        end if
     end if
     m.top.stateGeneration = m.liveGen
     m.top.state = state

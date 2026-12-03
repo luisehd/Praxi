@@ -43,11 +43,6 @@ function ResolveTvPlusSlug(slug as String) as String
 end function
 
 sub RunM3UTask()
-    synQ = SafeText(m.top.synopsisQuery).Trim()
-    if synQ <> ""
-        m.top.result = LookupSynopsis(synQ)
-        return
-    end if
     tvpSlug = SafeText(m.top.tvplusSlug).Trim()
     if tvpSlug <> ""
         resolvedUrl = ResolveTvPlusSlug(tvpSlug)
@@ -156,15 +151,7 @@ sub RunM3UTask()
         cleanU = u.Trim()
         if cleanU <> ""
             body = FetchUrlText(cleanU)
-            isHlsStream = (Instr(1, body, "#EXT-X-STREAM-INF") > 0 or Instr(1, body, "#EXT-X-TARGETDURATION") > 0 or Instr(1, body, "#EXT-X-MEDIA-SEQUENCE") > 0)
-            if body <> "" and isHlsStream
-                if seenUrls[cleanU] = invalid
-                    seenUrls[cleanU] = true
-                    nmS = plName
-                    if nmS = "" then nmS = "Canal M3U8"
-                    allParsed.Push({ id: "url:" + cleanU, name: nmS, channelCode: "DIRECT:" + cleanU, streamUrl: cleanU, showIconUrl: "pkg:/images/cats/cat_pluto.png", posterUrl: "pkg:/images/cats/cat_pluto.png" })
-                end if
-            else if body <> "" and (Instr(1, body, "#EXTM3U") > 0 or Instr(1, body, "#EXTINF") > 0)
+            if body <> "" and (Instr(1, body, "#EXTM3U") > 0 or Instr(1, body, "#EXTINF") > 0)
                 part = ParseM3UText(body, plName)
                 for each pItem in part
                     sUrl = SafeText(pItem.streamUrl)
@@ -196,7 +183,7 @@ function FetchUrlTextWithRef(url as String, ref as String) as String
     if ref <> "" then http.AddHeader("Referer", ref)
     http.SetUrl(url)
     if not http.AsyncGetToString() then return ""
-    ev = wait(30000, port)
+    ev = wait(8000, port)
     if type(ev) = "roUrlEvent" and ev.GetResponseCode() >= 200 and ev.GetResponseCode() < 300
         return ev.GetString()
     end if
@@ -209,13 +196,11 @@ function ParseM3UText(raw as String, defaultGroup as String) as Object
     lines = raw.Split(Chr(10))
     curName = ""
     curLogo = ""
-    curGroup = ""
     idx = 0
     for each rawLine in lines
         line = rawLine.Replace(Chr(13), "").Trim()
         if Left(line, 7) = "#EXTINF"
             curLogo = ExtractAttr(line, "tvg-logo")
-            curGroup = ExtractAttr(line, "group-title")
             commaPos = Instr(1, line, ",")
             if commaPos > 0
                 curName = Mid(line, commaPos + 1).Trim()
@@ -232,19 +217,17 @@ function ParseM3UText(raw as String, defaultGroup as String) as Object
                     logo = "pkg:/images/cats/cat_pluto.png"
                 end if
                 items.Push({
-                    id: "url:" + line,
+                    id: "pluto_" + idx.ToStr(),
                     name: curName,
                     channelCode: "DIRECT:" + line,
                     streamUrl: line,
                     showIconUrl: logo,
-                    posterUrl: logo,
-                    m3uGroup: curGroup
+                    posterUrl: logo
                 })
             end if
             curName = ""
             curLogo = ""
-            curGroup = ""
-            if items.Count() >= 2000 then exit for
+            if items.Count() >= 300 then exit for
         end if
     end for
     return items
@@ -259,43 +242,4 @@ function ExtractAttr(line as String, attr as String) as String
     endPos = Instr(1, rest, Chr(34))
     if endPos <= 1 then return ""
     return Left(rest, endPos - 1)
-end function
-
-function WikiEscape(s as String) as String
-    out = CreateObject("roUrlTransfer").Escape(s)
-    return out
-end function
-function LookupSynopsis(query as String) as Object
-    res = { ok: false, query: query, overview: "", poster: "", title: "" }
-    ' 1) opensearch para encontrar el titulo de pagina mas cercano
-    searchUrl = "https://es.wikipedia.org/w/api.php?action=opensearch&limit=5&namespace=0&format=json&search=" + WikiEscape(query)
-    raw = FetchUrlTextWithRef(searchUrl, "https://es.wikipedia.org/")
-    if raw = "" then return res
-    arr = ParseJson(raw)
-    if arr = invalid or Type(arr) <> "roArray" or arr.Count() < 2 then return res
-    titles = arr[1]
-    if titles = invalid or titles.Count() = 0 then return res
-    best = SafeText(titles[0])
-    ' preferir resultados que parezcan pelicula o serie
-    for each cand in titles
-        lc = LCase(SafeText(cand))
-        if Instr(1, lc, "pelÃ­cula") > 0 or Instr(1, lc, "pelicula") > 0 or Instr(1, lc, "serie") > 0 or Instr(1, lc, "(film") > 0
-            best = SafeText(cand)
-            exit for
-        end if
-    end for
-    if best = "" then return res
-    ' 2) resumen REST
-    sumUrl = "https://es.wikipedia.org/api/rest_v1/page/summary/" + WikiEscape(best.Replace(" ", "_"))
-    sraw = FetchUrlTextWithRef(sumUrl, "https://es.wikipedia.org/")
-    if sraw = "" then return res
-    obj = ParseJson(sraw)
-    if obj = invalid then return res
-    extract = SafeText(obj.extract)
-    if extract = "" then return res
-    res.ok = true
-    res.overview = extract
-    res.title = SafeText(obj.title)
-    if obj.thumbnail <> invalid then res.poster = SafeText(obj.thumbnail.source)
-    return res
 end function

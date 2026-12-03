@@ -13,7 +13,7 @@
   <script type="text/brightscript" uri="pkg:/source/64be0.brs" />
   <script type="text/brightscript" uri="pkg:/components/29bd4.brs" />
   <children>
-    <Rectangle id="background" width="1920" height="1080" color="0x05140DFF" />
+    <Rectangle id="background" width="1920" height="1080" color="0x140302FF" />
     <SetupScreen    id="setupScreen"    visible="true" />
     <HomeScreen     id="homeScreen"     visible="false" />
     <DebugScreen    id="debugScreen"    visible="false" />

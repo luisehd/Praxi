@@ -1,20 +1,20 @@
-function THEME_BG()          as String : return "0x05140DFF" : end function
-function THEME_SURFACE()     as String : return "0x0B2A1DD9" : end function
-function THEME_SURFACE2()    as String : return "0x123B29EB" : end function
-function THEME_LINE()        as String : return "0xE6B43C99" : end function
-function THEME_RAIL()        as String : return "0x08190FE6" : end function
+function THEME_BG()          as String : return "0x080F1EFF" : end function
+function THEME_SURFACE()     as String : return "0x14233AE6" : end function
+function THEME_SURFACE2()    as String : return "0x20324DEB" : end function
+function THEME_LINE()        as String : return "0x31577899" : end function
+function THEME_RAIL()        as String : return "0x0B1729F0" : end function
 function THEME_TEXT()        as String : return "0xF8FAFCFF" : end function
 function THEME_MUTED()       as String : return "0x94A3B8FF" : end function
 function THEME_MUTED2()      as String : return "0x64748BFF" : end function
-function THEME_ACCENT()      as String : return "0x14C078FF" : end function
-function THEME_ACCENT_LT()   as String : return "0x58FFB4FF" : end function
-function THEME_ACCENT2()     as String : return "0x0FA866FF" : end function
-function THEME_LIVE()        as String : return "0x16D98AFF" : end function
-function THEME_GREEN()       as String : return "0x34D399FF" : end function
-function THEME_GOLD()        as String : return "0xFFC83DFF" : end function
-function THEME_ERR_BG()      as String : return "0x261219FF" : end function
-function THEME_ERR_LINE()    as String : return "0x4C1D2BFF" : end function
-function THEME_ERR_ICON()    as String : return "0xFF5A6EFF" : end function
+function THEME_ACCENT()      as String : return "0x147D91FF" : end function
+function THEME_ACCENT_LT()   as String : return "0x35D5DEFF" : end function
+function THEME_ACCENT2()     as String : return "0x765CE8FF" : end function
+function THEME_LIVE()        as String : return "0xFF4D78FF" : end function
+function THEME_GREEN()       as String : return "0x39D9A5FF" : end function
+function THEME_GOLD()        as String : return "0xFFC96BFF" : end function
+function THEME_ERR_BG()      as String : return "0x281624FF" : end function
+function THEME_ERR_LINE()    as String : return "0x63304CFF" : end function
+function THEME_ERR_ICON()    as String : return "0xFF668BFF" : end function
 function ThemeFont(size as Integer, bold as Boolean) as Object
     if m.fontCache = invalid then m.fontCache = {}
     key = size.ToStr() + Tern(bold, "b", "r")
@@ -32,8 +32,8 @@ end function
 function TextW(s as String, size as Integer) as Integer
     return Int(Len(s) * size * 0.56)
 end function
-function RAIL_W_COLLAPSED() as Integer : return 300 : end function
-function RAIL_W_EXPANDED()  as Integer : return 300 : end function
+function RAIL_W_COLLAPSED() as Integer : return 360 : end function
+function RAIL_W_EXPANDED()  as Integer : return 360 : end function
 function Tern(cond as Boolean, a as Dynamic, b as Dynamic) as Dynamic
     if cond then return a
     return b

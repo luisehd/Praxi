@@ -37,7 +37,7 @@ sub ShowSetup()
     m.homeScreen.visible  = false
     m.setupScreen.visible = true
     m.setupScreen.SetFocus(true)
-    m.setupScreen.status = "Conectando con Gabo Premium TV · Nexora 1080p..."
+    m.setupScreen.status = "Conectando con Praxi · Preparando tu entretenimiento..."
     m.renewing = false
     m.retryDelay = 0
     RegisterAccount()
@@ -80,6 +80,15 @@ sub OnSessionStale(event as Object)
     RegisterAccount()
 end sub
 sub RegisterAccount()
+    ' Modo de prueba temporal: permite revisar la interfaz sin simular
+    ' credenciales, tokens ni una identidad aceptada por el servidor.
+    if PraxiDemoMode()
+        m.renewing = false
+        if m.retryTimer <> invalid then m.retryTimer.control = "stop"
+        ShowHome()
+        return
+    end if
+
     m.renewing = true
     v4a27()
     m.fp = v4a34()
@@ -168,6 +177,6 @@ sub RenewFailed(why as String)
 end sub
 sub OnRetryTick(event as Object)
     if v4a26() then return
-    m.setupScreen.status = "Conectando con Gabo Premium TV · Nexora 1080p..."
+    m.setupScreen.status = "Conectando con Praxi · Preparando tu entretenimiento..."
     RegisterAccount()
 end sub

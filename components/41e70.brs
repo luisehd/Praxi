@@ -36,13 +36,13 @@ sub OnSettingsShown(event as Object)
     else if hw.avc = true and hw.hevc = false
         m.codec.color = "0x34D399FF"
         m.codec.text = "Esta TV puede reproducir películas y series H.264 compatibles."
-        m.codec2.color = "0x3DF0A2FF"
-        m.codec2.text = "Modo Nexora Multi-Repositorio H.264 1080p ACTIVO: salto automático entre 9 repositorios."
+        m.codec2.color = "0xEA5069FF"
+        m.codec2.text = "Modo Praxi Multi-Repositorio H.264 1080p ACTIVO: salto automático entre 9 repositorios."
     else if hw.avc = invalid or hw.hevc = invalid
         m.codec.color = "0x94A3B8FF"
         m.codec.text = "No se pudo determinar la compatibilidad de video."
     else
-        m.codec.color = "0x1AC14AFF"
+        m.codec.color = "0xFF5A6EFF"
         m.codec.text = "El Roku informó incompatibilidad con los perfiles H.264 y HEVC probados; otros formatos o perfiles pueden variar."
     end if
     m.labels[2].text = Tern(v4a10(), "   PIN +18 configurado", "   Configurar PIN +18")
@@ -55,12 +55,12 @@ end sub
 function CodecMarkColor(value as Dynamic) as String
     if value = invalid then return "0x94A3B8FF"
     if value = true then return "0x34D399FF"
-    return "0x1AC14AFF"
+    return "0xFF5A6EFF"
 end function
 sub HighlightSettings()
     for i = 0 to 3
         active = (i = m.idx and m.labels[i].visible)
-        m.bgs[i].color = Tern(active, THEME_ACCENT(), "0x042A0BFF")
+        m.bgs[i].color = Tern(active, THEME_ACCENT(), "0x2B0C0AFF")
         m.labels[i].color = Tern(active, "0xFFFFFFFF", "0xE2E8F0FF")
     end for
 end sub
@@ -136,7 +136,7 @@ sub ClearLocalHistory()
         m.status.text = "Historial eliminado correctamente. Tus canales favoritos se mantuvieron intactos."
         m.top.action = "historyCleared"
     else
-        m.status.color = "0x1AC14AFF" : m.status.text = "No se pudo eliminar el historial local."
+        m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudo eliminar el historial local."
     end if
 end sub
 sub ClearLocalFavorites()
@@ -147,13 +147,13 @@ sub ClearLocalFavorites()
         m.status.text = "Lista de canales favoritos vaciada correctamente."
         m.top.action = "favoritesCleared"
     else
-        m.status.color = "0x1AC14AFF" : m.status.text = "No se pudo vaciar la lista de favoritos."
+        m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudo vaciar la lista de favoritos."
     end if
 end sub
 sub OpenPin(stage as String, title as String, message as String)
     wait = v4a13()
     if wait > 0
-        m.status.color = "0x1AC14AFF" : m.status.text = "Demasiados intentos. Espera " + wait.ToStr() + " segundos."
+        m.status.color = "0xFF5A6EFF" : m.status.text = "Demasiados intentos. Espera " + wait.ToStr() + " segundos."
         return
     end if
     dlg = CreateObject("roSGNode", "PinDialog")
@@ -183,7 +183,7 @@ sub OnSettingsPinButton(event as Object)
             OpenPin("new1", "PIN nuevo", "Escribe el PIN nuevo de 4 dígitos.")
         else
             wait = v4a14()
-            m.status.color = "0x1AC14AFF"
+            m.status.color = "0xFF5A6EFF"
             if wait > 0
                 msg = "Demasiados intentos. Espera " + wait.ToStr() + " segundos."
                 m.status.text = msg
@@ -201,14 +201,14 @@ sub OnSettingsPinButton(event as Object)
         OpenPin(Tern(stage = "create1", "create2", "new2"), "Confirmar PIN +18", "Repite el PIN nuevo.")
     else if stage = "create2" or stage = "new2"
         if pin <> m.firstPin
-            m.firstPin = "" : m.status.color = "0x1AC14AFF" : m.status.text = "Los PIN no coinciden. Inténtalo nuevamente."
+            m.firstPin = "" : m.status.color = "0xFF5A6EFF" : m.status.text = "Los PIN no coinciden. Inténtalo nuevamente."
             OpenPin(Tern(stage = "create2", "create1", "new1"), "PIN +18", "Escribe nuevamente el PIN nuevo.")
         else if v4a11(pin)
             m.firstPin = "" : v4a15()
             m.status.color = "0x34D399FF" : m.status.text = "PIN +18 guardado correctamente."
             RefreshParentalOptions()
         else
-            m.status.color = "0x1AC14AFF" : m.status.text = "No se pudo guardar el PIN."
+            m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudo guardar el PIN."
         end if
     end if
 end sub
@@ -247,7 +247,7 @@ sub OnSettingsPinResetFire(event as Object)
     dlg = m.pinResetDlg : m.pinResetDlg = invalid
     if dlg = invalid or m.pinDlg = invalid or not dlg.isSameNode(m.pinDlg) then return
     dlg.message = m.pinResetMessage
-    dlg.messageColor = "0x1AC14AFF"
+    dlg.messageColor = "0xFF5A6EFF"
     dlg.pin = ""
     dlg.pinPadFocused = true
     if dlg.pinPad <> invalid then dlg.pinPad.SetFocus(true)

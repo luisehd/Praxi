@@ -6,7 +6,6 @@
         <field id="cableBucket" type="string" value="" />
         <field id="tvplusSlug" type="string" value="" />
         <field id="searchQuery" type="string" value="" />
-        <field id="synopsisQuery" type="string" value="" />
         <field id="portalItems" type="array" />
         <field id="result" type="assocarray" alwaysNotify="true" />
     </interface>

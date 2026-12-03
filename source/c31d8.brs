@@ -1,6 +1,6 @@
 function Brand_Author() as String
-    return "Gabo Premium TV"
+    return "Praxi"
 end function
 function Brand_Copyright() as String
-    return "Copyright 2026 Gabo Premium TV Nexora 1080p"
+    return "Copyright 2026 Praxi"
 end function
