@@ -260,13 +260,17 @@ function rpHdTaskMovieOption(request as object, answer as object, fetcher as dyn
     provider = orbitText(answer.provider,30)
     if type(rawItem) <> "roAssociativeArray" or provider = "" or provider = "all" then return answer
     if orbitText(rawItem.kind,10) <> "movie" then return answer
+    print "[Praxi][VOD] Tarea iniciada para: " + provider
     queries = []
     cleanT = rpHdTaskCleanTitle(orbitText(rawItem.title,200))
     if cleanT <> "" then queries.push(cleanT)
     origT = rpHdTaskCleanTitle(orbitText(rawItem.originalTitle,200))
     if origT <> "" and lcase(origT) <> lcase(cleanT) then queries.push(origT)
     for each qTerm in queries
-        if rpHdTaskSliceExpired() then exit for
+        if rpHdTaskMovieOptionExpired()
+            print "[Praxi][VOD] Tiempo agotado para: " + provider
+            exit for
+        end if
         catPage = rpHdTaskCatalogPage(provider,"movie",1,qTerm,fetcher)
         if catPage.ok and type(catPage.items) = "roArray"
             for each cand in catPage.items
@@ -274,6 +278,7 @@ function rpHdTaskMovieOption(request as object, answer as object, fetcher as dyn
                     answer.ok = true
                     answer.item = cand
                     answer.message = ""
+                    print "[Praxi][VOD] Coincidencia encontrada en: " + provider
                     return answer
                 end if
             end for
@@ -281,6 +286,14 @@ function rpHdTaskMovieOption(request as object, answer as object, fetcher as dyn
     end for
     answer.message = "Esta fuente no tiene esta película."
     return answer
+end function
+
+' La búsqueda de opciones es paralela por proveedor; concede hasta 60 s
+' a cada tarea, sin heredar el slice de 40 s de otras operaciones del catálogo.
+function rpHdTaskMovieOptionExpired() as boolean
+    if m.hdOverallElapsed <> invalid and m.hdOverallElapsed.totalMilliseconds() >= 60000 then return true
+    if m.hdElapsed <> invalid and m.hdElapsed.totalMilliseconds() >= 60000 then return true
+    return false
 end function
 
 function rpHdTaskSameMovie(card as object, cand as object) as boolean
