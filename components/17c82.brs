@@ -2791,6 +2791,12 @@ sub RenderVodPlayableDetail(g as Object)
     play.translation = [570, 824] : play.width = 500 : play.height = 96
     play.text = ">  REPRODUCIR" : play.font = ThemeFont(35, true) : play.color = "0xFFFFFFFF"
     play.horizAlign = "center" : play.vertAlign = "center"
+    if m.vodDetailMode = "movie"
+        audioHint = g.CreateChild("Label")
+        audioHint.translation = [570, 782] : audioHint.width = 1190 : audioHint.height = 34
+        audioHint.text = "PULSA * PARA CAMBIAR EL IDIOMA DEL AUDIO"
+        audioHint.font = ThemeFont(22, true) : audioHint.color = THEME_ACCENT()
+    end if
     hint = g.CreateChild("Label")
     hint.translation = [570, 950] : hint.width = 1190 : hint.height = 42
     hint.text = Tern(m.vodDetailMode = "movie" and m.vodDetailSources.Count() > 1, "↑ / ↓  ELEGIR OPCIÓN     ·     OK  REPRODUCIR     ·     ATRÁS  VOLVER", "OK  REPRODUCIR     ·     ATRÁS  VOLVER")
@@ -4256,7 +4262,7 @@ function HandleRemoteKey(key as String) as Boolean
             StopVodSeekHold()
             ClosePlayer()
         else if isVod and key = "options"
-            if TryAutoBridgeVodOnError() then return true
+            m.player.transport = "cycleaudio"
         else if isVod and (key = "OK" or key = "play")
             if SafeStr(m.player.statusMessage) <> ""
                 if TryAutoBridgeVodOnError() then return true

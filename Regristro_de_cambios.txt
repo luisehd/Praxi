@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1119
+Fecha: 03/12/2026
+Hora: 17:30:19 (UTC-6)
+Área: Reproducción VOD / selección de audio
+Motivo / Contexto: Priorizar el audio en español y permitir cambiar manualmente de pista durante la película.
+Cambio:
+- Configuradas las preferencias de audio del Video para priorizar es-419, es y spa antes de iniciar VOD, con selección fluida.
+- Añadido un respaldo al entrar en estado playing que detecta pistas en español por Language o Name y selecciona la opción latina cuando está disponible.
+- La tecla * recorre las pistas de audio disponibles y muestra el idioma seleccionado; la ficha de películas indica cómo utilizarla.
+Módulos: components/17c82.brs, components/5ac93.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1118
 Fecha: 03/12/2026
 Hora: 17:19:14 (UTC-6)
