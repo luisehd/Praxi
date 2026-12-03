@@ -2128,8 +2128,6 @@ sub MakeTileGrid(isPoster as Boolean)
         end if
         if isPoster
             codecText = VodCodecForItem(it)
-        if isPoster
-            codecText = VodCodecForItem(it)
             if codecText <> ""
                 codecBg = tile.CreateChild("Rectangle")
                 codecBg.width = 120
