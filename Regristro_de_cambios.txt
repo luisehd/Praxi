@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1106
+Fecha: 03/12/2026
+Hora: 15:31:14 (UTC-6)
+Área: Catálogo HD / selección y configuración de reproducción
+Motivo / Contexto: El catálogo inicial debía cargar contenido de varios proveedores y la ficha debía identificar alternativas aunque los IDs internos de los proveedores no coincidieran.
+Cambio:
+- Equilibrada la carga inicial entre proveedores HD y añadido Pelixia; Cinecalidad se consulta para películas y se omite para series.
+- La búsqueda al abrir una película acepta coincidencias por título y año cuando los identificadores de proveedor difieren, manteniendo la validación del año.
+- Declarado vodHeaders en la interfaz del reproductor, se reemplaza el agente HTTP en cada reproducción y se descartan respuestas tardías de resoluciones anteriores.
+Módulos: components/Tasks/HdCatalogTask.brs, components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest
+
 Versión: 6.0 build 1105
 Fecha: 03/12/2026
 Hora: 15:23:37 (UTC-6)

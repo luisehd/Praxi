@@ -288,7 +288,8 @@ function rpHdTaskSameMovie(card as object, cand as object) as boolean
     if cardTmdb = "" then cardTmdb = orbitText(card.providerTmdbId,20)
     candTmdb = orbitText(cand.tmdbId,20)
     if candTmdb = "" then candTmdb = orbitText(cand.providerTmdbId,20)
-    if cardTmdb <> "" and candTmdb <> "" then return cardTmdb = candTmdb
+    if cardTmdb <> "" and candTmdb <> "" and cardTmdb = candTmdb then return true
+    ' Los IDs pueden ser propios de cada proveedor; si difieren, validar título y año.
     cardYear = rpHdTaskMovieYear(card)
     candYear = rpHdTaskMovieYear(cand)
     if cardYear <> "" and candYear <> "" and cardYear <> candYear then return false
@@ -1073,26 +1074,35 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
                 rpScrapeJkAnimeHtml(jkResp.body, seen, items)
             end if
         else
-            for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "cinecalidad"]
+            ' Catálogo inicial equilibrado: contenido de varios proveedores, sin que uno solo
+            ' consuma el límite de tarjetas antes de consultar a los demás.
+            providerPages = []
+            for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "pelixia", "cinecalidad"]
                 if kind <> "series" or srcProv <> "cinecalidad"
                     rpResetTimerBudget()
                     catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
                     if catPage.ok and type(catPage.items) = "roArray"
-                        for each it in catPage.items
-                            if type(it) = "roAssociativeArray"
-                                it.isFramex = true
-                                if orbitText(it.providerTmdbId, 20) <> ""
-                                    it.tmdbId = orbitText(it.providerTmdbId, 20)
-                                end if
-                                if not seen.doesExist(it.id)
-                                    seen[it.id] = true
-                                    items.push(it)
-                                end if
-                            end if
-                        end for
+                        providerPages.push(catPage.items)
                     end if
-                    if items.count() >= 36 then exit for
                 end if
+            end for
+            for row = 0 to 19
+                for each entries in providerPages
+                    if row < entries.count()
+                        it = entries[row]
+                        if type(it) = "roAssociativeArray"
+                            it.isFramex = true
+                            if orbitText(it.providerTmdbId, 20) <> ""
+                                it.tmdbId = orbitText(it.providerTmdbId, 20)
+                            end if
+                            if not seen.doesExist(it.id)
+                                seen[it.id] = true
+                                items.push(it)
+                            end if
+                        end if
+                    end if
+                end for
+                if items.count() >= 36 then exit for
             end for
         end if
 
@@ -1111,17 +1121,26 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
         }
     end if
 
-    for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro"]
-        rpResetTimerBudget()
-        catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
-        if catPage.ok and type(catPage.items) = "roArray"
-            for each it in catPage.items
+    providerPages = []
+    for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "pelixia", "cinecalidad"]
+        if kind <> "series" or srcProv <> "cinecalidad"
+            rpResetTimerBudget()
+            catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
+            if catPage.ok and type(catPage.items) = "roArray"
+                providerPages.push(catPage.items)
+            end if
+        end if
+    end for
+    for row = 0 to 19
+        for each entries in providerPages
+            if row < entries.count()
+                it = entries[row]
                 if type(it) = "roAssociativeArray" and not seen.doesExist(it.id)
                     seen[it.id] = true
                     items.push(it)
                 end if
-            end for
-        end if
+            end if
+        end for
         if items.count() >= 30 then exit for
     end for
 

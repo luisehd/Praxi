@@ -778,11 +778,10 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     if m.video.state = "error" or m.video.state = "finished"
         m.video.control = "stop"
     end if
-    if headers <> invalid
-        agent = CreateObject("roHttpAgent")
-        agent.SetHeaders(headers)
-        m.video.SetHttpAgent(agent)
-    end if
+    ' Reemplazar siempre el agente evita reutilizar Referer/cookies de otra fuente.
+    agent = CreateObject("roHttpAgent")
+    if headers <> invalid then agent.SetHeaders(headers)
+    m.video.SetHttpAgent(agent)
     content = CreateObject("roSGNode", "ContentNode")
     content.url          = url
     content.streamformat = fmt      ' "hls" para live, "ts" para el _media.ts de VOD

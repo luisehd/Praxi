@@ -5347,6 +5347,7 @@ end sub
 
 sub StartOnlineHdPlaybackWithAttempt(it as Object, attemptNum as Integer)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
+    m.player.vodHeaders = invalid
     m.hdResolveTask = CreateObject("roSGNode", "HdCatalogTask")
     if m.hdResolveTask = invalid
         ShowVodPlaybackError(false)
@@ -5362,6 +5363,9 @@ sub StartOnlineHdPlaybackWithAttempt(it as Object, attemptNum as Integer)
 end sub
 
 sub OnHdResolveResp(event as Object)
+    taskNode = event.GetRoSGNode()
+    if taskNode = invalid or m.hdResolveTask = invalid then return
+    if not taskNode.isSameNode(m.hdResolveTask) then return
     if m.vodErrorActive then return
     res = event.GetData()
     if res = invalid or res.ok <> true or SafeStr(res.url) = ""
