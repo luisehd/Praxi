@@ -1,5 +1,14 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1109
+Fecha: 03/12/2026
+Hora: 16:06:59 (UTC-6)
+Área: VOD
+Motivo: El indicador de búsqueda múltiple debe aparecer desde que se lanzan las consultas, no esperar a la primera respuesta de un proveedor.
+Cambio:
+- Actualizada la ficha inmediatamente después de iniciar las tareas de búsqueda para mostrar «Estamos buscando en múltiples fuentes...» durante toda la consulta.
+Módulos: components/17c82.brs, manifest
+
 Versión: 6.0 build 1108
 Fecha: 03/12/2026
 Hora: 16:04:28 (UTC-6)

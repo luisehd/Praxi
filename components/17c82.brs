@@ -5292,6 +5292,7 @@ sub StartHdMovieOptionSearch(item as Object)
             end if
         end if
     end for
+    if m.hdOptionTasks.Count() > 0 then RenderVodDetail()
 end sub
 
 function HasSourceOption(item as Object, prov as String) as Boolean
