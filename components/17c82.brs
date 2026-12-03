@@ -2485,6 +2485,9 @@ sub OpenVodDetail(item as Object)
         RenderVodDetail()
         return
     end if
+    if item._isHdOnline = true and SafeStr(item.kind) = "movie" and m.vodDetailSwitching <> true
+        StartHdMovieOptionSearch(item)
+    end if
     if item._isHdOnline = true
         m.vodDetailData = item
         hdTask = CreateObject("roSGNode", "HdCatalogTask")
@@ -2515,7 +2518,9 @@ sub SelectVodDetailSource(index as Integer)
     if index >= m.vodDetailSources.Count() then index = 0
     sources = m.vodDetailSources
     selected = sources[index]
+    m.vodDetailSwitching = true
     OpenVodDetail(selected)
+    m.vodDetailSwitching = false
     m.vodDetailSources = sources
     m.vodDetailSourceIdx = index
     if m.vodDetailMode = "series" then m.vodDetailRegion = "sources"
@@ -2547,6 +2552,8 @@ end sub
 sub CloseVodDetail()
     if m.detailTask <> invalid then m.detailTask.control = "STOP"
     m.detailTask = invalid
+    StopHdOptionTasks()
+    m.hdOptionKey = ""
     m.vodDetailMode = ""
     m.vodDetailSources = []
     m.vodDetailSourceIdx = 0
@@ -5242,6 +5249,67 @@ sub OnOnlineHdCatalogResp(event as Object)
     m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
     RenderHeader() : RenderGrid()
     MaybeEnterPending()
+end sub
+
+' Looks the movie up in each other provider; every copy found becomes one option on the detail screen.
+sub StartHdMovieOptionSearch(item as Object)
+    key = HdOnlineCatalogIdentity(item)
+    if key = "" or item._hdRawItem = invalid then return
+    if m.hdOptionKey = key and m.hdOptionTasks <> invalid and m.hdOptionTasks.Count() > 0 then return
+    StopHdOptionTasks()
+    seq = 1
+    if m.hdOptionSeq <> invalid then seq = m.hdOptionSeq + 1
+    m.hdOptionSeq = seq
+    m.hdOptionKey = key
+    m.hdOptionRequestId = seq.ToStr()
+    m.hdOptionTasks = []
+    raw = item._hdRawItem
+    for each prov in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "cinecalidad", "pelixia"]
+        if prov <> SafeStr(raw.provider) and not HasSourceOption(item, prov)
+            t = CreateObject("roSGNode", "HdCatalogTask")
+            if t <> invalid
+                t.operation = "movie_option"
+                t.kind = "movie"
+                t.provider = prov
+                t.item = raw
+                t.requestId = m.hdOptionRequestId
+                t.ObserveField("result", "OnHdOptionResp")
+                m.hdOptionTasks.Push(t)
+                t.control = "RUN"
+            end if
+        end if
+    end for
+end sub
+
+function HasSourceOption(item as Object, prov as String) as Boolean
+    if item.sourceOptions = invalid then return false
+    for each opt in item.sourceOptions
+        if SafeStr(opt.provider) = prov then return true
+    end for
+    return false
+end function
+
+sub StopHdOptionTasks()
+    if m.hdOptionTasks <> invalid
+        for each t in m.hdOptionTasks
+            if t <> invalid then t.control = "STOP"
+        end for
+    end if
+    m.hdOptionTasks = []
+    m.hdOptionRequestId = ""
+end sub
+
+sub OnHdOptionResp(event as Object)
+    res = event.GetData()
+    if res = invalid or res.ok <> true or res.item = invalid then return
+    if SafeStr(res.requestId) <> SafeStr(m.hdOptionRequestId) then return
+    if m.vodDetailMode <> "movie" or m.vodDetailSources = invalid then return
+    opt = ConvertHdOnlineItem(res.item)
+    for each current in m.vodDetailSources
+        if SafeStr(current.provider) = SafeStr(opt.provider) then return
+    end for
+    m.vodDetailSources.Push(opt)
+    RenderVodDetail()
 end sub
 
 sub OnHdDetailResp(event as Object)

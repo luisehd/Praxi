@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1099
+Fecha: 03/12/2026
+Hora: 14:05:00 (UTC-6)
+Área: Detalle de películas VOD / opciones de fuente HD
+Motivo / Contexto: Al abrir una película solo aparecía una opción, porque el catálogo solo reunía las copias que estaban en las páginas cargadas.
+Cambio:
+- Al abrir una película se busca el mismo título en los seis proveedores; cada copia encontrada se agrega como Opción 1, Opción 2, etc.
+- La coincidencia usa el identificador TMDB cuando existe; si no, el título y el año.
+- La búsqueda de opciones y la carga de detalles tienen un límite total de 40 segundos.
+- Al cambiar de opción no se repite la búsqueda; al cerrar la ficha se cancela.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, manifest
+
 Versión: 6.0 build 1098
 Fecha: 03/12/2026
 Hora: 13:56:00 (UTC-6)

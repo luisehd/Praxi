@@ -33,6 +33,7 @@ function rpHdTaskExecute(request as object, fetcher = invalid as dynamic, decode
         answer.message = "Elige una fuente HD válida."
         return answer
     end if
+    if operation = "movie_option" then return rpHdTaskMovieOption(request,answer,fetcher)
     if operation = "catalog"
         if kind <> "movie" and kind <> "series" then return answer
         if provider = "all" then return rpHdTaskCombinedCatalog(request,answer,fetcher,catalogSources)
@@ -257,6 +258,69 @@ function rpHdTaskCopyCatalogItem(item as object) as object
         copy[key] = item[key]
     end for
     return copy
+end function
+
+' One provider's copy of a movie, for the detail screen. Accepted only when the TMDB id, or the title and year, match.
+function rpHdTaskMovieOption(request as object, answer as object, fetcher as dynamic) as object
+    m.hdOverallElapsed = CreateObject("roTimespan")
+    m.hdOverallElapsed.mark()
+    rawItem = request.item
+    provider = orbitText(answer.provider,30)
+    if type(rawItem) <> "roAssociativeArray" or provider = "" or provider = "all" then return answer
+    if orbitText(rawItem.kind,10) <> "movie" then return answer
+    queries = []
+    cleanT = rpHdTaskCleanTitle(orbitText(rawItem.title,200))
+    if cleanT <> "" then queries.push(cleanT)
+    origT = rpHdTaskCleanTitle(orbitText(rawItem.originalTitle,200))
+    if origT <> "" and lcase(origT) <> lcase(cleanT) then queries.push(origT)
+    for each qTerm in queries
+        catPage = rpHdTaskCatalogPage(provider,"movie",1,qTerm,fetcher)
+        if catPage.ok and type(catPage.items) = "roArray"
+            for each cand in catPage.items
+                if type(cand) = "roAssociativeArray" and rpHdTaskSameMovie(rawItem,cand)
+                    answer.ok = true
+                    answer.item = cand
+                    answer.message = ""
+                    return answer
+                end if
+            end for
+        end if
+    end for
+    answer.message = "Esta fuente no tiene esta película."
+    return answer
+end function
+
+function rpHdTaskSameMovie(card as object, cand as object) as boolean
+    cardTmdb = orbitText(card.tmdbId,20)
+    if cardTmdb = "" then cardTmdb = orbitText(card.providerTmdbId,20)
+    candTmdb = orbitText(cand.tmdbId,20)
+    if candTmdb = "" then candTmdb = orbitText(cand.providerTmdbId,20)
+    if cardTmdb <> "" and candTmdb <> "" then return cardTmdb = candTmdb
+    cardYear = orbitText(card.year,4)
+    candYear = orbitText(cand.year,4)
+    if cardYear <> "" and candYear <> "" and cardYear <> candYear then return false
+    cardKey = rpHdTaskTitleKey(orbitText(card.title,200))
+    if cardKey = "" then return false
+    candKey = rpHdTaskTitleKey(orbitText(cand.title,200))
+    candOrig = rpHdTaskTitleKey(orbitText(cand.originalTitle,200))
+    cardOrig = rpHdTaskTitleKey(orbitText(card.originalTitle,200))
+    if cardKey = candKey then return true
+    if candOrig <> "" and candOrig = cardKey then return true
+    if cardOrig <> "" and cardOrig = candKey then return true
+    return false
+end function
+
+function rpHdTaskCleanTitle(text as string) as string
+    clean = CreateObject("roRegex","\s*[\(\[][^\)\]]*[\)\]]","").replaceAll(text,"")
+    return clean.trim()
+end function
+
+function rpHdTaskTitleKey(text as string) as string
+    key = lcase(rpHdTaskCleanTitle(text))
+    for each pair in [["á","a"],["é","e"],["í","i"],["ó","o"],["ú","u"],["ü","u"],["ñ","n"]]
+        key = key.replace(pair[0],pair[1])
+    end for
+    return CreateObject("roRegex","[^a-z0-9]","").replaceAll(key,"")
 end function
 
 function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as dynamic, sources = invalid as dynamic) as object
@@ -1080,6 +1144,8 @@ end function
 
 function rpHdTmdbMetaTask(request as object, fetcher as dynamic) as object
     rpResetTimerBudget()
+    m.hdOverallElapsed = CreateObject("roTimespan")
+    m.hdOverallElapsed.mark()
     answer = { ok: false, cancelled: false, message: "No se pudieron cargar los detalles." }
     rawItem = request.item
     if type(rawItem) <> "roAssociativeArray" then return answer
