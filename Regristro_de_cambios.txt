@@ -1,5 +1,19 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1097
+Fecha: 03/12/2026
+Hora: 13:15:08 (UTC-6)
+Área: Reproducción VOD / inicio de video y gestión de carga
+Motivo / Contexto: Las películas permanecían en la pantalla de conexión y no completaban el inicio de reproducción.
+Cambio:
+- Declarado vodHeaders en la interfaz del componente VideoPlayer para que los encabezados HTTP de la fuente seleccionada lleguen al reproductor.
+- Reforzado PlayUrl: valida URL HTTP(S), libera el contenido anterior, reemplaza el agente HTTP y asigna URL, título y formato al ContentNode antes de ordenar la reproducción.
+- Evitado reutilizar encabezados HTTP de un proveedor anterior al cambiar de película o alternativa.
+- Ampliado el watchdog de resolución a 55 segundos, por encima del límite de 40 segundos de las tareas HD; el watchdog de buffering no se reinicia con cada notificación.
+- Añadidos logs temporales de estado, errorCode, errorMsg, host, formato y título para diagnóstico en Roku.
+- Actualizado el texto principal de carga para indicar preparación de reproducción.
+Módulos: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest
+
 Versión: 6.0 build 1096
 Fecha: 03/12/2026
 Hora: 12:58:00 (UTC-6)

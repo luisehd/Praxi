@@ -3094,7 +3094,11 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP"
     m.player.control = "stop"
-    m.player.statusMessage = "Conectando con una fuente disponible..."
+    m.player.vodUrl = ""
+    m.player.vodContentId = ""
+    m.player.vodHeaders = invalid
+    m.player.vodTitle = ""
+    m.player.statusMessage = "Buscando una fuente disponible..."
     m.lastVodPlaybackItem = it
     m.lastVodPlaybackSeriesMode = seriesMode
     m.lastVodPlaybackSeriesId = seriesId
@@ -3121,7 +3125,7 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
         return
     end if
     m.vodPlaybackActive = true
-    StartVodPlaybackWatchdog(30)
+    StartVodPlaybackWatchdog(55)
     if IsValidStr(SafeStr(it.directUrl))
         m.player.vodHeaders = invalid
         m.player.vodTitle = SafeStr(it.name)
@@ -3352,7 +3356,10 @@ sub OnRecoveryTransition(event as Object)
     m.player.statusMessage = "LIVE-003 · No hay canales disponibles · OK Opciones · Atrás Regresar"
 end sub
 sub StartVodPlaybackWatchdog(seconds = 45 as Integer)
-    if m.vodPlaybackWatchdog <> invalid then m.vodPlaybackWatchdog.control = "stop"
+    if m.vodPlaybackWatchdog <> invalid
+        m.vodPlaybackWatchdog.control = "stop"
+        m.vodPlaybackWatchdog.UnobserveField("fire")
+    end if
     timer = CreateObject("roSGNode", "Timer")
     if timer = invalid
         m.vodPlaybackWatchdog = invalid
@@ -3367,12 +3374,14 @@ end sub
 sub StopVodPlaybackWatchdog()
     if m.vodPlaybackWatchdog <> invalid
         m.vodPlaybackWatchdog.control = "stop"
+        m.vodPlaybackWatchdog.UnobserveField("fire")
         m.vodPlaybackWatchdog = invalid
     end if
 end sub
 sub OnVodPlaybackWatchdog(event as Object)
     src = event.GetRoSGNode()
     if src <> invalid and src <> m.vodPlaybackWatchdog then return
+    if src <> invalid then src.UnobserveField("fire")
     m.vodPlaybackWatchdog = invalid
     if not m.vodPlaybackActive or not m.player.visible or m.vodErrorActive then return
     if m.vodPlaybackStarted and m.player.state = "playing" then return
@@ -3399,7 +3408,8 @@ sub OnPlayerState(event as Object)
     else if state = "buffering" and liveFull
         if m.recoveryWasPlaying then RecoveryWatch("buffering", 20)
     else if state = "buffering" and m.vodPlaybackActive
-        StartVodPlaybackWatchdog(30)
+        if m.vodPlaybackWatchdog = invalid then StartVodPlaybackWatchdog(45)
+        if m.player.statusMessage = "" then m.player.statusMessage = "El servidor está preparando el video..."
     else if state = "nocodec"
         m.switchingLive = false
         if IsLiveSection(m.NAV[m.navIdx].id)
@@ -3427,6 +3437,8 @@ sub OnPlayerState(event as Object)
         if TryAutoBridgeVodOnError() then return
         if m.vodErrorActive then return
         ShowVodPlaybackError(false)
+    else if (state = "stopped" or state = "closed") and m.vodPlaybackActive and m.player.vodPlaybackState = "PLAYBACK_LOADING"
+        return
     else if (state = "stopped" or state = "closed" or state = "finished") and m.player.visible
         if liveFull and not m.switchingLive and m.recoveryState <> "FAILED"
             RecoveryQueue("interrupted")
@@ -4543,7 +4555,7 @@ function TryAutoBridgeVodOnError() as Boolean
         m.vodPlaybackStarted = false
         m.vodErrorActive = false
         m.player.statusMessage = "La fuente no respondió. Probando otra alternativa..."
-        StartVodPlaybackWatchdog(30)
+        StartVodPlaybackWatchdog(55)
         if m.lastVodPlaybackItem._isHdOnline = true or m.lastVodPlaybackItem._isLacartoonsEp = true
             if m.lastVodPlaybackItem._isLacartoonsEp = true and m.lastVodPlaybackItem._hdRawItem = invalid
                 it = m.lastVodPlaybackItem
@@ -4583,7 +4595,7 @@ end function
 
 function TryPortalVodFallback(it as Object) as Boolean
     if it = invalid then return false
-    StartVodPlaybackWatchdog(30)
+    StartVodPlaybackWatchdog(55)
     q = SafeStr(it.cleanTitle)
     if q = "" and it._hdRawItem <> invalid then q = SafeStr(it._hdRawItem.seriesTitle)
     if q = "" and it._hdRawItem <> invalid then q = SafeStr(it._hdRawItem.title)
@@ -5293,7 +5305,7 @@ sub StartOnlineHdPlayback(it as Object)
 end sub
 
 sub StartOnlineHdPlaybackWithAttempt(it as Object, attemptNum as Integer)
-    StartVodPlaybackWatchdog(30)
+    StartVodPlaybackWatchdog(55)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     m.hdResolveTask = CreateObject("roSGNode", "HdCatalogTask")
     if m.hdResolveTask = invalid
@@ -5320,7 +5332,7 @@ sub OnHdResolveResp(event as Object)
         ShowVodPlaybackError(false)
         return
     end if
-    StartVodPlaybackWatchdog(30)
+    StartVodPlaybackWatchdog(55)
     m.player.statusMessage = ""
     m.player.vodHeaders = res.mediaHeaders
     m.player.vodTitle = SafeStr(m.player.channelName)
