@@ -18,6 +18,7 @@
     <script type="text/brightscript" uri="pkg:/components/Tasks/HdCinehaxData.brs" />
     <script type="text/brightscript" uri="pkg:/components/Tasks/HdSeriesmetroData.brs" />
     <script type="text/brightscript" uri="pkg:/components/Tasks/HdCinecalidadData.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Tasks/HdPelixiaData.brs" />
     <script type="text/brightscript" uri="pkg:/components/Tasks/HdCinehaxTask.brs" />
     <script type="text/brightscript" uri="pkg:/components/Tasks/HdSeriesmetroTask.brs" />
     <script type="text/brightscript" uri="pkg:/components/Tasks/HdCinecalidadTask.brs" />

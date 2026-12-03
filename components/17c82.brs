@@ -148,6 +148,8 @@ sub init()
     m.vodDetailSeasonIdx = 0
     m.vodDetailEpisodeIdx = 0
     m.vodDetailRegion = "play"
+    m.vodDetailSources = []
+    m.vodDetailSourceIdx = 0
     m.vodDetailLoading = false
     m.detailTask = invalid
     m.vodErrorActive = false
@@ -407,10 +409,8 @@ sub OnVodPageResp(event as Object)
     if data <> invalid and data.totalSize <> invalid then m.vodTotal = data.totalSize
     accepted = 0
     for each a in newItems
-        if HasSpanishAudioMetadata(a)
-            m.items.Push(a)
-            accepted++
-        end if
+        m.items.Push(a)
+        accepted++
     end for
     m.vodLoadingMore = false
     if accepted = 0 and m.items.Count() = 0 and m.vodPage < 5
@@ -419,7 +419,6 @@ sub OnVodPageResp(event as Object)
         LoadVodPage(m.vodPage)
         return
     end if
-    m.audioFilterNoMatches = (m.items.Count() = 0)
     m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
     RenderHeader() : RenderGrid()
     MaybeEnterPending()
@@ -2066,8 +2065,6 @@ sub MakeEmptyState()
     title.horizAlign = "center"
     if isFavEmpty
         title.text = "Todavía no tienes favoritos"
-    else if m.audioFilterNoMatches = true and (IsVodSection(nav.id) or nav.id = "search")
-        title.text = "No hay títulos con audio español confirmado"
     else
         title.text = Tern(nav.id = "history", "Aún no has visto contenido", "Todavía no hay contenido")
     end if
@@ -2080,8 +2077,6 @@ sub MakeEmptyState()
     sub_.wrap = true
     if isFavEmpty
         sub_.text = "En TV en vivo, selecciona un canal y pulsa Derecha para elegir Agregar a favoritos."
-    else if m.audioFilterNoMatches = true and (IsVodSection(nav.id) or nav.id = "search")
-        sub_.text = "Praxi solo muestra títulos con audio declarado en español, latino o español latino. Esta fuente no informó pistas de audio compatibles en las páginas consultadas."
     else
         sub_.text = Tern(nav.id = "history", "Aquí aparecerá lo que reproduzcas para que puedas retomarlo.", "Prueba con otra categoría.")
     end if
@@ -2422,6 +2417,14 @@ sub BuildVodSeasons(episodes as Object)
     m.vodDetailEpisodeIdx = 0
 end sub
 sub OpenVodDetail(item as Object)
+    m.vodDetailSources = []
+    m.vodDetailSourceIdx = 0
+    if item.sourceOptions <> invalid and item.sourceOptions.Count() > 1
+        for each sourceOption in item.sourceOptions
+            m.vodDetailSources.Push(ConvertHdOnlineItem(sourceOption))
+        end for
+        if m.vodDetailSources.Count() > 0 then item = m.vodDetailSources[0]
+    end if
     m.vodDetailItem = item
     m.vodDetailData = invalid
     m.vodDetailSeries = invalid
@@ -2433,6 +2436,7 @@ sub OpenVodDetail(item as Object)
     m.vodDetailMode = Tern(IsSeries(item), "series", "movie")
     if m.vodDetailMode = "series" then m.vodDetailSeries = item
     m.vodDetailRegion = Tern(m.vodDetailMode = "series", "seasons", "play")
+    if m.vodDetailMode = "series" and m.vodDetailSources.Count() > 1 then m.vodDetailRegion = "sources"
     m.vodDetailLoading = true
     m.content.visible = false
     m.rail.visible = false
@@ -2469,7 +2473,7 @@ sub OpenVodDetail(item as Object)
         m.vodDetailData = item
         hdTask = CreateObject("roSGNode", "HdCatalogTask")
         if hdTask <> invalid
-            hdTask.operation = "tmdb_meta"
+            hdTask.operation = Tern(SafeStr(item.provider) = "pelixia", "meta", "tmdb_meta")
             hdTask.kind = SafeStr(item.kind)
             hdTask.provider = SafeStr(item.provider)
             hdTask.item = item._hdRawItem
@@ -2489,6 +2493,19 @@ sub OpenVodDetail(item as Object)
     m.detailTask.ObserveField("error", "OnVodDetailError")
     m.detailTask.control = "RUN"
 end sub
+sub SelectVodDetailSource(index as Integer)
+    if m.vodDetailSources = invalid or m.vodDetailSources.Count() < 2 then return
+    if index < 0 then index = m.vodDetailSources.Count()-1
+    if index >= m.vodDetailSources.Count() then index = 0
+    sources = m.vodDetailSources
+    selected = sources[index]
+    OpenVodDetail(selected)
+    m.vodDetailSources = sources
+    m.vodDetailSourceIdx = index
+    if m.vodDetailMode = "series" then m.vodDetailRegion = "sources"
+    RenderVodDetail()
+end sub
+
 sub OnVodDetailResp(event as Object)
     data = Api_ParseOp(event.GetData())
     if data <> invalid
@@ -2515,6 +2532,8 @@ sub CloseVodDetail()
     if m.detailTask <> invalid then m.detailTask.control = "STOP"
     m.detailTask = invalid
     m.vodDetailMode = ""
+    m.vodDetailSources = []
+    m.vodDetailSourceIdx = 0
     m.vodDetailOverlay.visible = false
     m.vodDetailOverlay.RemoveChildren(m.vodDetailOverlay.GetChildren(-1, 0))
     m.seriesMode = false
@@ -2641,6 +2660,12 @@ sub RenderVodPlayableDetail(g as Object)
     synopsis.font = ThemeFont(25, false) : synopsis.color = "0xF0F2F7FF"
     synopsis.wrap = true : synopsis.maxLines = 10
     AddVodTechnicalTags(g, item, data, 580, 566)
+    if m.vodDetailMode = "movie" and m.vodDetailSources.Count() > 1
+        sourceLabel = g.CreateChild("Label")
+        sourceLabel.translation = [580, 704] : sourceLabel.width = 1100 : sourceLabel.height = 38
+        sourceLabel.text = "FUENTE: OPCIÓN "+(m.vodDetailSourceIdx+1).ToStr()+" DE "+m.vodDetailSources.Count().ToStr()+"  ·  ↑/↓ CAMBIAR"
+        sourceLabel.font = ThemeFont(21, true) : sourceLabel.color = THEME_MUTED()
+    end if
     if m.vodDetailMode = "episode"
         ep = EpisodeNumberText(item) : season = EpisodeSeasonKey(item)
         episodeLine = ""
@@ -2683,6 +2708,12 @@ sub RenderVodSeriesDetail(g as Object)
     synopsis.font = ThemeFont(24, false) : synopsis.color = "0xF0F2F7FF"
     synopsis.wrap = true : synopsis.maxLines = 6
     AddVodTechnicalTags(g, item, data, 440, 420)
+    if m.vodDetailSources.Count() > 1
+        sourceLabel = g.CreateChild("Label")
+        sourceLabel.translation = [104, 462] : sourceLabel.width = 1580 : sourceLabel.height = 30
+        sourceLabel.text = "FUENTE: OPCIÓN "+(m.vodDetailSourceIdx+1).ToStr()+" DE "+m.vodDetailSources.Count().ToStr()+"  ·  ↑/↓ CAMBIAR  ·  OK CONTINUAR"
+        sourceLabel.font = ThemeFont(19, true) : sourceLabel.color = Tern(m.vodDetailRegion = "sources", THEME_ACCENT(), THEME_MUTED())
+    end if
     seasonsTitle = g.CreateChild("Label")
     seasonsTitle.translation = [104, 500] : seasonsTitle.width = 330 : seasonsTitle.height = 46
     seasonsTitle.text = "TEMPORADAS" : seasonsTitle.font = ThemeFont(24, true) : seasonsTitle.color = THEME_TEXT()
@@ -2781,7 +2812,11 @@ end sub
 function HandleVodDetailKey(key as String) as Boolean
     if m.vodErrorActive then return HandleVodErrorKey(key)
     if m.vodDetailMode = "movie" or m.vodDetailMode = "episode"
-        if key = "OK" or key = "play"
+        if m.vodDetailMode = "movie" and m.vodDetailSources.Count() > 1 and key = "up"
+            SelectVodDetailSource(m.vodDetailSourceIdx-1)
+        else if m.vodDetailMode = "movie" and m.vodDetailSources.Count() > 1 and key = "down"
+            SelectVodDetailSource(m.vodDetailSourceIdx+1)
+        else if key = "OK" or key = "play"
             PlayVodDetail()
         else if key = "back"
             if m.vodDetailMode = "episode" then ReturnToVodSeriesDetail() else CloseVodDetail()
@@ -2789,6 +2824,19 @@ function HandleVodDetailKey(key as String) as Boolean
         return true
     end if
     if m.vodDetailMode <> "series" then return false
+    if m.vodDetailRegion = "sources"
+        if key = "back"
+            CloseVodDetail()
+        else if key = "up"
+            SelectVodDetailSource(m.vodDetailSourceIdx-1)
+        else if key = "down"
+            SelectVodDetailSource(m.vodDetailSourceIdx+1)
+        else if key = "right" or key = "OK"
+            m.vodDetailRegion = "seasons"
+            RenderVodDetail()
+        end if
+        return true
+    end if
     if key = "back"
         CloseVodDetail()
         return true
@@ -5038,6 +5086,7 @@ function ConvertHdOnlineItem(raw as Object) as Object
         kind: knd,
         programType: Tern(knd = "series", "teleplay", "movie"),
         provider: SafeStr(raw.provider),
+        sourceOptions: raw.sourceOptions,
         videoCodec: "H.264/AVC",
         resolution: "1080p FHD",
         _isHdOnline: true,
@@ -5050,7 +5099,6 @@ sub OnOnlineHdCatalogResp(event as Object)
     m.vodLoadingMore = false
     if res = invalid or res.ok <> true or res.items = invalid or res.items.Count() = 0
         m.items = []
-        m.audioFilterNoMatches = true
         m.vodLoadingMore = false
         m.gridState = "empty"
         RenderHeader() : RenderGrid()
@@ -5058,9 +5106,8 @@ sub OnOnlineHdCatalogResp(event as Object)
         return
     end if
     for each raw in res.items
-        if HasSpanishAudioMetadata(raw) then m.items.Push(ConvertHdOnlineItem(raw))
+        m.items.Push(ConvertHdOnlineItem(raw))
     end for
-    m.audioFilterNoMatches = (m.items.Count() = 0)
     if m.items.Count() = 0
         m.gridState = "empty"
         RenderHeader() : RenderGrid()

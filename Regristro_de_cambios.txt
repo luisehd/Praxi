@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1092
+Fecha: 03/12/2026
+Hora: 12:05:54 (UTC-6)
+Área: Catálogo VOD / integración Pelixia
+Motivo / Contexto: Incorporar una fuente adicional de películas y series y eliminar la restricción obligatoria de audio español.
+Cambio:
+- Añadido adaptador Pelixia para catálogos de películas y series, fichas, temporadas, episodios y resolución DooPlay mediante admin-ajax.php.
+- Añadida extracción dinámica del reproductor paulinito.com y selección de variante HLS compatible con Roku.
+- Retirado el filtro obligatorio de audio español en los catálogos VOD y en la selección de variantes HLS.
+- Unificados títulos coincidentes del catálogo combinado y añadida selección de fuentes anónimas como Opción 1, Opción 2, etc.
+- Conservada la integración existente de CineHax y sus funciones de anime.
+Módulos: components/Tasks/HdPelixiaData.brs, components/Tasks/HdCatalogTask.brs, components/Tasks/HdOnlineData.brs, components/Tasks/HdCatalogTask.xml, components/17c82.brs, manifest
+
 
 Versión: 6.0 build 1091
 Fecha: 03/12/2026

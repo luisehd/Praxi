@@ -59,6 +59,7 @@ function rpHdTaskExecute(request as object, fetcher = invalid as dynamic, decode
     if provider = "cinehax" then return rpHdCinehaxTask(request,answer,fetcher,decoderAccept)
     if provider = "seriesmetro" then return rpHdSeriesmetroTask(request,answer,fetcher,decoderAccept)
     if provider = "cinecalidad" then return rpHdCinecalidadTask(request,answer,fetcher,decoderAccept)
+    if provider = "pelixia" then return rpHdPelixiaTask(request,answer,fetcher,decoderAccept)
     item = rpHdTaskInputItem(request.item,provider)
     if item = invalid
         answer.message = "El título HD no tiene un identificador válido."
@@ -146,7 +147,7 @@ function rpHdTaskResolveEmbeds(embeds as object, provider as string, answer as o
                     master = rpHdOnlineMaster(response.body,masterUrl)
                     candidates = {variants:[],audioTracks:master.audioTracks,encrypted:false}
                     for each variant in master.variants
-                        if rpHdTaskSpanishAudio(master,variant) then candidates.variants.push(variant)
+                        candidates.variants.push(variant)
                     end for
                     choices = rpHdTaskStableVariants(candidates,decoderAccept)
                     variantOffset = 0
@@ -163,7 +164,7 @@ function rpHdTaskResolveEmbeds(embeds as object, provider as string, answer as o
                             answer.url = selected.url
                             answer.streamFormat = "hls"
                             answer.mediaHeaders = {Referer:mediaReferer, "User-Agent":rpHdTaskUserAgent()}
-                            answer.description = "Español · H.264 · "+selected.height.toStr()+"p"
+                            answer.description = "H.264 · "+selected.height.toStr()+"p"
                             answer.language = embed.language
                             answer.width = selected.width
                             answer.height = selected.height
@@ -181,7 +182,7 @@ function rpHdTaskResolveEmbeds(embeds as object, provider as string, answer as o
         end if
     end for
     m.hdProviderDeadline = 0
-    answer.message = "No hay una fuente H.264 en español compatible disponible para este título. Prueba otra opción de la misma película."
+    answer.message = "No hay una fuente H.264 compatible disponible para este título. Prueba otra opción."
     return answer
 end function
 
@@ -230,6 +231,25 @@ end function
 ' skip encodes source-page rounds in steps of twenty, not displayed-card count.
 ' JSON providers request twenty records; SSR pages may contain more cards.
 ' Round-robin output preserves duplicate titles belonging to different sources.
+function rpHdTaskCatalogIdentity(item as dynamic) as string
+    if type(item) <> "roAssociativeArray" then return ""
+    title = lcase(orbitText(item.title,200).trim())
+    for each pair in [["á","a"],["é","e"],["í","i"],["ó","o"],["ú","u"],["ü","u"],["ñ","n"]]
+        title = title.replace(pair[0],pair[1])
+    end for
+    title = CreateObject("roRegex","[^a-z0-9]","").replaceAll(title,"")
+    if title = "" then return ""
+    return orbitText(item.kind,10)+"|"+title+"|"+orbitText(item.year,4)
+end function
+
+function rpHdTaskCopyCatalogItem(item as object) as object
+    copy = {}
+    for each key in item
+        copy[key] = item[key]
+    end for
+    return copy
+end function
+
 function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as dynamic, sources = invalid as dynamic) as object
     skip = orbitInteger(request.skip,200000)
     page = (skip \ 20)+1
@@ -283,9 +303,20 @@ function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as
         for each entries in pages
             if row < entries.count()
                 item = entries[row]
-                if not seen.doesExist(item.id)
-                    answer.items.push(item)
-                    seen[item.id] = true
+                identity = rpHdTaskCatalogIdentity(item)
+                if identity <> ""
+                    if not seen.doesExist(identity)
+                        item.sourceOptions = [rpHdTaskCopyCatalogItem(item)]
+                        answer.items.push(item)
+                        seen[identity] = answer.items.count()-1
+                    else
+                        existing = answer.items[seen[identity]]
+                        duplicate = true
+                        for each sourceOption in existing.sourceOptions
+                            if sourceOption.provider = item.provider then duplicate = false
+                        end for
+                        if duplicate then existing.sourceOptions.push(rpHdTaskCopyCatalogItem(item))
+                    end if
                 end if
             end if
         end for
@@ -331,6 +362,10 @@ function rpHdTaskCatalogPage(provider as string, kind as string, page as integer
             response = rpHdCinecalidadCatalogRequest({operation:"catalog",provider:provider,kind:kind,skip:(currentPage-1)*20,query:query},fetcher)
             if not response.ok then return response
             catalog = response
+        else if provider = "pelixia"
+            response = rpHdPelixiaCatalogRequest({operation:"catalog",provider:provider,kind:kind,page:currentPage,query:query},fetcher)
+            if not response.ok then return response
+            catalog = response
         else
             action = "catalog"
             if query <> "" then action = "search"
@@ -339,7 +374,7 @@ function rpHdTaskCatalogPage(provider as string, kind as string, page as integer
             if not response.ok then return response
             catalog = rpHdOnlineCatalog(response.data,provider,kind,currentPage)
         end if
-        filtered = rpHdTaskSpanishCatalogItems(catalog.items)
+        filtered = catalog.items
         if filtered.count() > 0 or not catalog.hasMore then exit for
         nextPage = orbitInteger(catalog.nextPage,100000,currentPage+1)
         if nextPage <= currentPage then exit for
@@ -638,9 +673,12 @@ function rpHdTaskDownloadText(endpoint as string, role as string, referer as str
     transfer.setMessagePort(port)
     transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.initClientCertificates()
-    transfer.addHeader("User-Agent",rpHdTaskUserAgent())
-    if role = "api"
+    userAgent = rpHdTaskUserAgent()
+    if left(referer,len("https://pelixia.com/")) = "https://pelixia.com/" or left(referer,len("https://paulinito.com/")) = "https://paulinito.com/" then userAgent = rpHdPelixiaUserAgent()
+    transfer.addHeader("User-Agent",userAgent)
+    if role = "api" or role = "pelixia-player"
         transfer.addHeader("Accept","application/json")
+        if role = "pelixia-player" then transfer.addHeader("X-Requested-With","XMLHttpRequest")
         if referer = "" and instr(1,endpoint,"https://cinehax.org/api/rest/v1/") = 1 then referer = "https://cinehax.org/"
     end if
     if referer <> "" then transfer.addHeader("Referer",referer)
@@ -654,8 +692,11 @@ function rpHdTaskDownloadText(endpoint as string, role as string, referer as str
     files = CreateObject("roFileSystem")
     filename = "tmp:/rokuplus-hd-"+CreateObject("roDeviceInfo").getRandomUUID()+".txt"
     requestFile = ""
-    if role = "seriesmetro-season"
-        post = rpHdTaskSeasonPost(endpoint)
+    if role = "seriesmetro-season" or role = "pelixia-player"
+        post = invalid
+        if role = "seriesmetro-season" then post = rpHdTaskSeasonPost(endpoint)
+        if role = "pelixia-player" then post = rpHdPelixiaPlayerPost(endpoint)
+        if post = invalid then return answer
         transfer.setUrl(post.url)
         transfer.addHeader("Content-Type","application/x-www-form-urlencoded")
         requestFile = filename+".request"
@@ -1340,7 +1381,7 @@ function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoder
         end if
     end if
 
-    if prov = "lamovie" or prov = "allcalidad" or prov = "cinehax" or prov = "seriesmetro" or prov = "cinecalidad"
+    if prov = "lamovie" or prov = "allcalidad" or prov = "cinehax" or prov = "seriesmetro" or prov = "cinecalidad" or prov = "pelixia"
         rpResetTimerBudget()
         nativeReq = { operation: "resolve", kind: kind, provider: prov, item: rawItem, attempt: retry, requestId: request.requestId }
         nativeAns = rpHdTaskExecute(nativeReq, fetcher, decoderAccept, invalid)
