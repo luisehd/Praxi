@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1087
+Fecha: 03/12/2026
+Hora: 09:44:32 (UTC-6)
+Área: Arranque / modo demo permanente
+Cambio:
+- Activado el modo demo permanente: Praxi inicia sin registrar ni validar cuentas mediante el backend.
+- El inicio y la recuperación de sesión omiten el flujo de alta y renovación de cuenta.
+- Añadido un indicador visible de modo demo en la pantalla principal.
+Módulos: source/a7f19.brs, components/29bd4.brs, components/HomeScreen.xml, manifest
+
+
 Versión: 6.0 build 1086
 Fecha: 03/12/2026
 Hora: 09:35:43 (UTC-6)

@@ -38,6 +38,10 @@
           <Font role="font" uri="font:BoldSystemFontFile" size="19" />
         </Label>
 
+        <Label id="demoModeLabel" text="MODO DEMO · ACCESO DE PRUEBA" translation="[840,4]" width="330" height="32" horizAlign="right" vertAlign="center" color="0xFFC96BFF">
+          <Font role="font" uri="font:BoldSystemFontFile" size="18" />
+        </Label>
+
         <Label id="hardwareLabel" text="" visible="false" color="0x94A3B899"
           translation="[650,4]" width="910" height="34" horizAlign="right" vertAlign="center">
           <Font role="font" uri="font:SystemFontFile" size="16" />
