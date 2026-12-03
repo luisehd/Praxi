@@ -28,6 +28,7 @@ sub init()
     m.seekHoldTimer10 = invalid
     m.seekHoldKey = ""
     m.seekHoldTier = 0
+    m.framextvMovieProviderStartIndex = 0
     m.NAV = [
         { id: "vivo",       label: "TV en vivo",    rootCol: 76175, vodCol: 0 }
         { id: "lacartoons", label: "Infantil",          rootCol: 0,     vodCol: 76180 }
@@ -488,6 +489,7 @@ sub LoadItemsForCurrentCategory()
         m.rowOffset = 0
         m.vodPage = 1
         if nav.id = "framextv" and SafeStr(cat.tmdbMode) = "framextv_movies" and cat.isSectionSearchCat <> true
+            m.framextvMovieProviderStartIndex = Rnd(6) - 1
             m.vodPage = Rnd(8)
             m.shuffleVodInitialPage = true
         end if
@@ -2794,7 +2796,7 @@ sub RenderVodPlayableDetail(g as Object)
     if m.vodDetailMode = "movie"
         audioHint = g.CreateChild("Label")
         audioHint.translation = [570, 782] : audioHint.width = 1190 : audioHint.height = 34
-        audioHint.text = "PULSA * PARA CAMBIAR EL IDIOMA DEL AUDIO"
+        audioHint.text = "↑ CAMBIAR AUDIO  ·  ↓ CAMBIAR SUBTÍTULOS"
         audioHint.font = ThemeFont(22, true) : audioHint.color = THEME_ACCENT()
     end if
     hint = g.CreateChild("Label")
@@ -4293,7 +4295,9 @@ function HandleRemoteKey(key as String) as Boolean
                     m.player.transport = "seekback"
                 end if
             end if
-        else if isVod and (key = "up" or key = "down")
+        else if isVod and key = "up"
+            m.player.transport = "cycleaudio"
+        else if isVod and key = "down"
             m.player.transport = "cyclesub"
         else if isVod and key = "rewind"
             m.player.transport = "subearlier"
@@ -5257,6 +5261,8 @@ sub LoadTmdbDiscoverCatalog(mode as String, isSeriesSection as Boolean, page as 
     m.hdCatTask.operation = "tmdb_discover"
     m.hdCatTask.kind = Tern(isSeriesSection, "series", "movie")
     m.hdCatTask.provider = mode
+    m.hdCatTask.providerStartIndex = 0
+    if mode = "framextv_movies" then m.hdCatTask.providerStartIndex = m.framextvMovieProviderStartIndex
     m.hdCatTask.query = genreId
     m.hdCatTask.skip = (page - 1) * 20
     m.hdCatTask.ObserveField("result", "OnOnlineHdCatalogResp")

@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1121
+Fecha: 03/12/2026
+Hora: 17:41:00 (UTC-6)
+Área: Reproducción VOD / audio, subtítulos y catálogo de películas
+Motivo / Contexto: Sustituir la selección automática de audio por controles explícitos y variar el proveedor inicial del catálogo combinado en cada apertura.
+Cambio:
+- Asignadas las flechas ↑ y ↓ al cambio cíclico de pistas de audio y subtítulos nativos del nodo Video; los rótulos muestran la pista seleccionada y los subtítulos activan globalCaptionMode.
+- Retirada la preferencia automática de idioma; activada seamlessAudioTrackSelection para HLS y añadidos registros PraxiLogs con el conteo, idioma, nombre e identificador de las pistas de audio al iniciar.
+- Aleatorizado en cada apertura el índice inicial de los seis proveedores del catálogo de películas FrameXTV; el orden round-robin rota desde ese índice y se conserva durante la paginación. Búsquedas y orden de opciones de reproducción permanecen intactos.
+Módulos: components/5ac93.brs, components/17c82.brs, components/Tasks/HdCatalogTask.brs, components/Tasks/HdCatalogTask.xml, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1120
 Fecha: 03/12/2026
 Hora: 17:31:23 (UTC-6)

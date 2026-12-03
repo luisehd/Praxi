@@ -9,6 +9,7 @@ sub runHdCatalogRequest()
     m.hdElapsed.mark()
     request = {
         operation:m.top.operation, kind:m.top.kind, provider:m.top.provider
+        providerStartIndex:m.top.providerStartIndex
         query:m.top.query, skip:m.top.skip, item:m.top.item, season:m.top.season
         requestId:m.top.requestId, attempt:m.top.attempt
     }
@@ -988,6 +989,13 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
     query = orbitText(request.query, 120).trim()
     isFramex = (instr(1, mode, "framextv") > 0)
     isAnime = (instr(1, mode, "anime") > 0)
+    providerIds = rpHdOnlineProviderIds()
+    startIndex = orbitInteger(request.providerStartIndex, 5)
+    if startIndex < 0 or startIndex >= providerIds.count() then startIndex = 0
+    providerOrder = []
+    for offset = 0 to providerIds.count() - 1
+        providerOrder.push(providerIds[(startIndex + offset) mod providerIds.count()])
+    end for
 
     items = []
     seen = {}
@@ -1092,7 +1100,7 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
             providerPages = []
             remainingProviders = 6
             if kind = "series" then remainingProviders = 5
-            for each srcProv in ["lamovie", "allcalidad", "pelixia", "cinecalidad", "seriesmetro", "cinehax"]
+            for each srcProv in providerOrder
                 if kind <> "series" or srcProv <> "cinecalidad"
                     rpHdTaskBeginSlice(remainingProviders)
                     catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
@@ -1140,7 +1148,7 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
     providerPages = []
     remainingProviders = 6
     if kind = "series" then remainingProviders = 5
-    for each srcProv in ["lamovie", "allcalidad", "pelixia", "cinecalidad", "seriesmetro", "cinehax"]
+    for each srcProv in providerOrder
         if kind <> "series" or srcProv <> "cinecalidad"
             rpHdTaskBeginSlice(remainingProviders)
             catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)

@@ -38,7 +38,8 @@ sub init()
     m.subCache    = {}
     m.subLangIdx  = -1        ' -1 = apagado
     m.audioTrackIdx = -1
-    m.audioAutoAttempted = false
+    m.subtitleTrackIdx = -1
+    m.audioTracksLoggedGeneration = -1
     m.subCueIdx   = 0         ' cursor: última cue mostrada
     m.subOffset   = 2.0
     m.srtTask     = invalid
@@ -168,7 +169,7 @@ end sub
 sub OnTransport(event as Object)
     cmd = event.GetData()
     if cmd = "cyclesub"
-        CycleSub()
+        CycleSubtitleTrack()
     else if cmd = "cycleaudio"
         CycleAudioTrack()
     else if cmd = "playpause"
@@ -218,6 +219,9 @@ sub OnVodContentSet(event as Object)
     contentId = event.GetData()
     if contentId = "" then return
     m.vodGen = m.vodGen + 1
+    m.audioTracksLoggedGeneration = -1
+    m.audioTrackIdx = -1
+    m.subtitleTrackIdx = -1
     m.video.control = "stop"
     m.video.content = invalid
     m.video.visible = false
@@ -503,67 +507,16 @@ function LangName(code as String) as String
     return UCase(code)
 end function
 
-function AudioTrackIsSpanish(track as Dynamic) as Boolean
-    if track = invalid then return false
-    lang = LCase(SafeStr(track.Language)).Replace("_", "-").Trim()
-    name = LCase(SafeStr(track.Name)).Trim()
-    if lang = "es" or lang = "spa" or Left(lang, 3) = "es-" then return true
-    for each token in ["latino", "español", "espanol", "spanish", "castellano"]
-        if Instr(1, name, token) > 0 then return true
-    end for
-    return false
-end function
-
-sub SelectPreferredSpanishAudio()
-    if m.audioAutoAttempted then return
-    m.audioAutoAttempted = true
-    tracks = m.video.availableAudioTracks
-    if tracks = invalid or tracks.Count() = 0 then return
-    currentTrack = SafeStr(m.video.audioTrack)
-    currentIsSpanish = false
-    for each track in tracks
-        if SafeStr(track.Track) = currentTrack and AudioTrackIsSpanish(track)
-            currentIsSpanish = true
-            exit for
-        end if
-    end for
-    if currentIsSpanish then return
-    bestTrack = invalid
-    bestScore = -1
-    for each track in tracks
-        if AudioTrackIsSpanish(track)
-            lang = LCase(SafeStr(track.Language)).Replace("_", "-")
-            name = LCase(SafeStr(track.Name))
-            score = 50
-            if lang = "es-419"
-                score = 100
-            else if Instr(1, name, "latino") > 0
-                score = 95
-            else if lang = "es" or lang = "spa"
-                score = 80
-            end if
-            if score > bestScore
-                bestScore = score
-                bestTrack = track
-            end if
-        end if
-    end for
-    if bestTrack <> invalid and bestTrack.Track <> invalid
-        m.video.audioTrack = bestTrack.Track
-        m.audioTrackIdx = -1
-    end if
-end sub
-
 sub CycleAudioTrack()
     tracks = m.video.availableAudioTracks
     if tracks = invalid or tracks.Count() = 0
-        FlashAV("No hay pistas de audio disponibles")
+        FlashAV("No hay pistas de audio alternativas")
         return
     end if
-    currentTrack = SafeStr(m.video.audioTrack)
+    currentTrack = SafeStr(m.video.currentAudioTrack)
     currentIdx = -1
     for i = 0 to tracks.Count() - 1
-        if SafeStr(tracks[i].Track) = currentTrack or i.ToStr() = currentTrack
+        if SafeStr(tracks[i].Track) = currentTrack
             currentIdx = i
             exit for
         end if
@@ -572,15 +525,75 @@ sub CycleAudioTrack()
     nextIdx = currentIdx + 1
     if nextIdx >= tracks.Count() then nextIdx = 0
     selected = tracks[nextIdx]
-    if selected.Track <> invalid
+    if selected <> invalid and SafeStr(selected.Track) <> ""
         m.video.audioTrack = selected.Track
         m.audioTrackIdx = nextIdx
         label = SafeStr(selected.Name)
-        if label = "" then label = LangName(SafeStr(selected.Language))
+        language = SafeStr(selected.Language)
+        if label = "" then label = LangName(language)
+        if language <> "" then label = label + " (" + language + ")"
         FlashAV("Audio: " + label)
     else
         FlashAV("No se pudo cambiar la pista de audio")
     end if
+end sub
+
+sub CycleSubtitleTrack()
+    tracks = m.video.availableSubtitleTracks
+    if tracks = invalid or tracks.Count() = 0
+        FlashAV("No hay pistas de subtítulos alternativas")
+        return
+    end if
+    currentTrack = SafeStr(m.video.subtitleTrack)
+    currentIdx = -1
+    for i = 0 to tracks.Count() - 1
+        if SafeStr(tracks[i].TrackName) = currentTrack
+            currentIdx = i
+            exit for
+        end if
+    end for
+    if currentIdx < 0 then currentIdx = m.subtitleTrackIdx
+    nextIdx = currentIdx + 1
+    if nextIdx >= tracks.Count() then nextIdx = 0
+    selected = tracks[nextIdx]
+    trackName = SafeStr(selected.TrackName)
+    if trackName <> ""
+        m.video.subtitleTrack = trackName
+        m.video.globalCaptionMode = "On"
+        m.subtitleTrackIdx = nextIdx
+        label = SafeStr(selected.Name)
+        language = SafeStr(selected.Language)
+        if label = "" then label = trackName
+        if language <> "" then label = label + " (" + language + ")"
+        FlashAV("Subtítulos: " + label)
+    else
+        FlashAV("No se pudo cambiar la pista de subtítulos")
+    end if
+end sub
+
+sub LogAvailableAudioTracks()
+    tracks = m.video.availableAudioTracks
+    trackCount = 0
+    if tracks <> invalid then trackCount = tracks.Count()
+    PraxiAudioTrackLog("availableAudioTracks count=" + trackCount.ToStr())
+    if trackCount = 0 then return
+    for i = 0 to trackCount - 1
+        track = tracks[i]
+        PraxiAudioTrackLog("Audio[" + i.ToStr() + "] Language=" + SafeStr(track.Language) + " Name=" + SafeStr(track.Name) + " Track=" + SafeStr(track.Track))
+    end for
+end sub
+
+sub PraxiAudioTrackLog(message as String)
+    line = "[Praxi][VOD][Audio] " + message
+    print line
+    reg = CreateObject("roRegistrySection", "PraxiLogs")
+    seqText = reg.Read("seq")
+    seq = 0
+    if seqText <> "" then seq = Val(seqText)
+    seq = seq + 1
+    reg.Write("entry" + (seq mod 30).ToStr(), line)
+    reg.Write("seq", seq.ToStr())
+    reg.Flush()
 end sub
 sub OnChannelCodeSet(event as Object)
     channelCode = event.GetData()
@@ -876,10 +889,9 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     if headers <> invalid then agent.SetHeaders(headers)
     m.video.SetHttpAgent(agent)
     if not isLive
-        m.video.audioSelectionPreferences = { values: [{ language: ["es-419", "es", "spa", "es-*"] }], overrideSystem: true }
-        m.video.seamlessAudioTrackSelection = true
-        m.audioAutoAttempted = false
+        m.video.seamlessAudioTrackSelection = (fmt = "hls")
         m.audioTrackIdx = -1
+        m.subtitleTrackIdx = -1
     end if
     content = CreateObject("roSGNode", "ContentNode")
     content.url          = url
@@ -1092,8 +1104,9 @@ sub OnVideoState(event as Object)
             SetVodPlaybackState("PLAYBACK_FINISHED")
         end if
     end if
-    if state = "playing"
-        if m.osdMode = "vod" then SelectPreferredSpanishAudio()
+    if state = "playing" and m.osdMode = "vod" and m.audioTracksLoggedGeneration <> m.vodGen
+        m.audioTracksLoggedGeneration = m.vodGen
+        LogAvailableAudioTracks()
     end if
     m.top.stateGeneration = m.liveGen
     m.top.state = state
