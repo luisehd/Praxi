@@ -1,5 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1107
+Fecha: 03/12/2026
+Hora: 15:34:00 (UTC-6)
+Área: Catálogo HD / tiempo de carga inicial
+Motivo / Contexto: La carga equilibrada entre proveedores no debía multiplicar el límite de espera por cada proveedor.
+Cambio:
+- Unificado el presupuesto de tiempo de 40 segundos para toda la consulta inicial entre proveedores HD.
+- Repartido el tiempo restante entre las fuentes consultadas, conservando la carga equilibrada y el límite de tarjetas.
+Módulos: components/Tasks/HdCatalogTask.brs, manifest
+
 Versión: 6.0 build 1106
 Fecha: 03/12/2026
 Hora: 15:31:14 (UTC-6)

@@ -1077,10 +1077,13 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
             ' Catálogo inicial equilibrado: contenido de varios proveedores, sin que uno solo
             ' consuma el límite de tarjetas antes de consultar a los demás.
             providerPages = []
+            remainingProviders = 6
+            if kind = "series" then remainingProviders = 5
             for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "pelixia", "cinecalidad"]
                 if kind <> "series" or srcProv <> "cinecalidad"
-                    rpResetTimerBudget()
+                    rpHdTaskBeginSlice(remainingProviders)
                     catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
+                    remainingProviders = remainingProviders - 1
                     if catPage.ok and type(catPage.items) = "roArray"
                         providerPages.push(catPage.items)
                     end if
@@ -1122,10 +1125,13 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
     end if
 
     providerPages = []
+    remainingProviders = 6
+    if kind = "series" then remainingProviders = 5
     for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "pelixia", "cinecalidad"]
         if kind <> "series" or srcProv <> "cinecalidad"
-            rpResetTimerBudget()
+            rpHdTaskBeginSlice(remainingProviders)
             catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
+            remainingProviders = remainingProviders - 1
             if catPage.ok and type(catPage.items) = "roArray"
                 providerPages.push(catPage.items)
             end if
