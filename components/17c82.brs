@@ -1,4 +1,5 @@
 sub init()
+    DiagShowLastStep()
     m.rail        = m.top.FindNode("rail")
     m.content     = m.top.FindNode("content")
     m.navRows     = [m.top.FindNode("navRow0"), m.top.FindNode("navRow1"), m.top.FindNode("navRow2"), m.top.FindNode("navRow4"), m.top.FindNode("navRow8"), m.top.FindNode("navRow9"), m.top.FindNode("navRow3")]
@@ -940,26 +941,54 @@ function HistoryItems() as Object
     end for
     return safe
 end function
+' Diagnóstico temporal (v1100): guarda el último paso en el registro, que sobrevive a un bloqueo.
+sub DiagStep(step as String)
+    reg = CreateObject("roRegistrySection", "jglcustoms")
+    reg.Write("diagLastStep", step + " · " + CreateObject("roDateTime").ToISOString())
+    reg.Flush()
+end sub
+sub DiagShowLastStep()
+    reg = CreateObject("roRegistrySection", "jglcustoms")
+    if not reg.Exists("diagLastStep") then return
+    last = reg.Read("diagLastStep")
+    reg.Write("diagLastStep", "OK")
+    reg.Flush()
+    if last = "" or Left(last, 2) = "OK" then return
+    dlg = CreateObject("roSGNode", "StandardMessageDialog")
+    dlg.title = "Diagnóstico Praxi"
+    dlg.message = "Último paso registrado antes del cierre: " + last
+    dlg.buttons = ["OK"]
+    dlg.ObserveField("buttonSelected", "OnDiagDialogButton")
+    m.top.GetScene().dialog = dlg
+end sub
+sub OnDiagDialogButton(event as Object)
+    m.top.GetScene().dialog = invalid
+end sub
 sub HistoryAdd(it as Object, kind as String)
+    DiagStep("HistoryAdd inicio")
     if IsLocked(it) then return
     if kind = "live" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
         if IsCatAdult(m.categories[m.catIdx]) then return
     end if
+    DiagStep("HistoryAdd serializar")
     copy = ParseJSON(FormatJson(it))
     if copy = invalid then return
     copy["_historyKind"] = kind
     key = ItemCode(copy)
     if key = "" then key = SafeStr(copy.contentId)
     out = [copy]
+    DiagStep("HistoryAdd leer historial")
     history = HistoryItems()
     for each old in history
         oldKey = ItemCode(old)
         if oldKey = "" then oldKey = SafeStr(old.contentId)
         if oldKey <> key and out.Count() < 10 then out.Push(old)
     end for
+    DiagStep("HistoryAdd escribir")
     reg = CreateObject("roRegistrySection", "jglcustoms")
     reg.Write("history", FormatJson(out))
     reg.Flush()
+    DiagStep("HistoryAdd fin")
 end sub
 sub RenderRail()
     railOn = (m.region = "nav")
@@ -3398,6 +3427,7 @@ end sub
 
 sub OnPlayerState(event as Object)
     state = event.GetData()
+    if state = "playing" then DiagStep("OK reproduciendo")
     liveFull = (IsLiveSection(m.NAV[m.navIdx].id) and m.liveFullscreen and m.player.visible)
     if liveFull and m.player.stateGeneration <> m.recoveryGeneration then return
     if state = "playing"
@@ -5375,6 +5405,7 @@ sub StartOnlineHdPlayback(it as Object)
 end sub
 
 sub StartOnlineHdPlaybackWithAttempt(it as Object, attemptNum as Integer)
+    DiagStep("HD tarea inicio")
     StartVodPlaybackWatchdog(55)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     m.hdResolveTask = CreateObject("roSGNode", "HdCatalogTask")
@@ -5389,9 +5420,11 @@ sub StartOnlineHdPlaybackWithAttempt(it as Object, attemptNum as Integer)
     m.hdResolveTask.attempt = attemptNum
     m.hdResolveTask.ObserveField("result", "OnHdResolveResp")
     m.hdResolveTask.control = "RUN"
+    DiagStep("HD tarea lanzada")
 end sub
 
 sub OnHdResolveResp(event as Object)
+    DiagStep("HD resultado recibido")
     src = event.GetRoSGNode()
     if src <> invalid and src <> m.hdResolveTask then return
     m.hdResolveTask = invalid

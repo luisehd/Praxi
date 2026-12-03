@@ -716,7 +716,14 @@ function HostOf(mainAddr as String) as String
     if sp > 0 then h = Left(h, sp - 1)
     return h
 end function
+' Diagnóstico temporal (v1100): mismo registro que en la escena principal.
+sub DiagStep(step as String)
+    reg = CreateObject("roRegistrySection", "jglcustoms")
+    reg.Write("diagLastStep", step + " · " + CreateObject("roDateTime").ToISOString())
+    reg.Flush()
+end sub
 sub OnVodUrlSet(event as Object)
+    DiagStep("VOD url recibida")
     url = event.GetData()
     if url = "" or url = invalid then return
     m.vodGen = m.vodGen + 1
@@ -833,6 +840,7 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     m.video.visible = true
     m.video.content = content
     print "[PRAXI][VOD] PlayUrl host=" + HostOf(url) + " format=" + content.streamFormat + " live=" + Tern(isLive, "true", "false") + " title=" + content.title
+    DiagStep("PlayUrl antes de play")
     m.video.control = "play"
     ShowOSD()
 end sub

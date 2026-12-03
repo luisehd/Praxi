@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1100
+Fecha: 03/12/2026
+Hora: 14:23:17 (UTC-6)
+Área: Reproducción VOD / diagnóstico de bloqueo al iniciar
+Motivo / Contexto: Al elegir una película, aparece «Buscando una fuente disponible» y la app se congela; no se puede retroceder y no hay audio.
+Cambio:
+- Registro de pasos temporales (diagLastStep) en el registro del sistema: inicio de HistoryAdd, lectura, escritura y fin; inicio de la búsqueda HD, lanzamiento y resultado; recepción de la URL VOD, antes de play y reproducción.
+- Al abrir la app, si el último paso registrado no fue «OK», se muestra un aviso con ese paso.
+- Sin cambios en la lógica de búsqueda, resolución ni reproducción.
+Módulos: components/17c82.brs, components/5ac93.brs, manifest
+
 Versión: 6.0 build 1099
 Fecha: 03/12/2026
 Hora: 14:05:00 (UTC-6)
