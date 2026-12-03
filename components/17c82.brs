@@ -2614,6 +2614,7 @@ sub RenderVodDetail()
         searchAccent.color = THEME_ACCENT()
         searchSpinner = g.CreateChild("BusySpinner")
         searchSpinner.translation = [918, 426]
+        searchSpinner.uri = "theme:ActionHudSpinner"
         searchSpinner.spinInterval = 1.4
         searchSpinner.control = "start"
         searching = g.CreateChild("Label")
