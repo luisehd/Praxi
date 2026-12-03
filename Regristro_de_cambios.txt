@@ -1,5 +1,20 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1095
+Fecha: 03/12/2026
+Hora: 12:53:16 (UTC-6)
+Área: Reproducción VOD / recuperación y errores
+Motivo / Contexto: Evitar que las pulsaciones del control remoto interrumpan la carga y corregir la recuperación cuando el video no inicia.
+Cambio:
+- Eliminado el cambio manual de intento al pulsar OK durante la carga; OK solo pausa o reanuda cuando el video ya está reproduciéndose.
+- Restringido el cambio manual de alternativa a reproducción activa.
+- Sustituidos los nombres internos de intentos y el mensaje incorrecto de salto de anuncios por estados de recuperación comprensibles.
+- Añadido watchdog de 45 segundos para resolver cargas o buffering VOD atascados; intenta alternativas automáticamente y muestra un error específico si no consigue iniciar.
+- Ignorados resultados tardíos de tareas HD reemplazadas para evitar que una respuesta antigua sobrescriba el intento vigente.
+- Rediseñado el popup de error con identidad visual Praxi, tipografía grande, causas y acciones en paneles y botones de foco claramente visibles.
+- Añadido el código VOD-006 para tiempos de espera agotados y estado dinámico en la pantalla de carga.
+Módulos: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, source/f08ac.brs, manifest
+
 Versión: 6.0 build 1094
 Fecha: 03/12/2026
 Hora: 12:37:38 (UTC-6)

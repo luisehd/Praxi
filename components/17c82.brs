@@ -156,6 +156,9 @@ sub init()
     m.vodErrorFormat = false
     m.vodErrorChoice = 0
     m.vodErrorCode = "VOD-002"
+    m.vodPlaybackWatchdog = invalid
+    m.vodPlaybackActive = false
+    m.vodPlaybackStarted = false
     m.lastVodPlaybackItem = invalid
     m.lastVodPlaybackSeriesMode = false
     m.lastVodPlaybackSeriesId = ""
@@ -2576,85 +2579,95 @@ end sub
 sub RenderVodErrorPanel(g as Object)
     help = Help_Get(m.vodErrorCode)
     shade = g.CreateChild("Rectangle")
-    shade.width = 1920 : shade.height = 1080 : shade.color = "0x00000099"
+    shade.width = 1920 : shade.height = 1080 : shade.color = "0x020817E8"
     panel = g.CreateChild("Rectangle")
-    panel.translation = [350, 220] : panel.width = 1220 : panel.height = 680
-    panel.color = "0x2A0908FF"
-    accent = g.CreateChild("Rectangle")
-    accent.translation = [350, 220] : accent.width = 8 : accent.height = 680
-    accent.color = THEME_ACCENT()
-    warningBg = g.CreateChild("Rectangle")
-    warningBg.translation = [410, 252] : warningBg.width = 46 : warningBg.height = 46
-    warningBg.color = THEME_ACCENT()
-    warning = g.CreateChild("Label")
-    warning.translation = [410, 252] : warning.width = 46 : warning.height = 46
-    warning.text = "!" : warning.font = ThemeFont(29, true) : warning.color = "0xFFFFFFFF"
-    warning.horizAlign = "center" : warning.vertAlign = "center"
-    brandIcon = g.CreateChild("Poster")
-    brandIcon.translation = [1408, 240]
-    brandIcon.width = 128 : brandIcon.height = 80
-    brandIcon.uri = "pkg:/images/brand_rail.png"
-    brandIcon.loadDisplayMode = "scaleToFit"
+    panel.translation = [280, 150] : panel.width = 1360 : panel.height = 780
+    panel.color = "0x101E31FF"
+    topRail = g.CreateChild("Rectangle")
+    topRail.translation = [280, 150] : topRail.width = 1360 : topRail.height = 8
+    topRail.color = "0x27D9E8FF"
+    brandBg = g.CreateChild("Rectangle")
+    brandBg.translation = [360, 198] : brandBg.width = 390 : brandBg.height = 44
+    brandBg.color = "0x1B354BFF"
+    brand = g.CreateChild("Label")
+    brand.translation = [378, 198] : brand.width = 354 : brand.height = 44
+    brand.text = "PRAXI  /  CENTRO DE REPRODUCCIÓN"
+    brand.font = ThemeFont(20, true) : brand.color = "0x55DCE8FF"
+    brand.vertAlign = "center"
+    iconBg = g.CreateChild("Rectangle")
+    iconBg.translation = [360, 282] : iconBg.width = 88 : iconBg.height = 88
+    iconBg.color = "0x24435AFF"
+    icon = g.CreateChild("Label")
+    icon.translation = [360, 282] : icon.width = 88 : icon.height = 88
+    icon.text = "!"
+    icon.font = ThemeFont(48, true) : icon.color = "0x66E3ECFF"
+    icon.horizAlign = "center" : icon.vertAlign = "center"
     title = g.CreateChild("Label")
-    title.translation = [480, 248] : title.width = 920 : title.height = 58
-    title.text = "No se pudo reproducir"
-    title.font = ThemeFont(31, true) : title.color = THEME_TEXT()
+    title.translation = [480, 278] : title.width = 1080 : title.height = 76
+    title.text = "No pudimos iniciar este título"
+    title.font = ThemeFont(43, true) : title.color = THEME_TEXT()
     errorName = g.CreateChild("Label")
-    errorName.translation = [430, 326] : errorName.width = 1060 : errorName.height = 42
+    errorName.translation = [480, 354] : errorName.width = 1080 : errorName.height = 48
     errorName.text = SafeStr(help.title)
-    errorName.font = ThemeFont(24, true) : errorName.color = THEME_TEXT()
+    errorName.font = ThemeFont(29, true) : errorName.color = "0x61DCE7FF"
     message = g.CreateChild("Label")
-    message.translation = [430, 374] : message.width = 1060 : message.height = 70
+    message.translation = [360, 432] : message.width = 1200 : message.height = 78
     message.text = SafeStr(help.description)
-    message.font = ThemeFont(20, false) : message.color = THEME_MUTED()
+    message.font = ThemeFont(27, false) : message.color = "0xE3EAF4FF"
     message.wrap = true : message.maxLines = 2
     codeBg = g.CreateChild("Rectangle")
-    codeBg.translation = [430, 454] : codeBg.width = 148 : codeBg.height = 36
-    codeBg.color = "0x392929FF"
+    codeBg.translation = [360, 520] : codeBg.width = 176 : codeBg.height = 42
+    codeBg.color = "0x1C344BFF"
     codeLabel = g.CreateChild("Label")
-    codeLabel.translation = [430, 454] : codeLabel.width = 148 : codeLabel.height = 36
-    codeLabel.text = SafeStr(help.code) : codeLabel.font = ThemeFont(19, true)
-    codeLabel.color = "0xFFFFFFFF" : codeLabel.horizAlign = "center" : codeLabel.vertAlign = "center"
-    localHelpBg = g.CreateChild("Rectangle")
-    localHelpBg.translation = [430, 510] : localHelpBg.width = 1060 : localHelpBg.height = 190
-    localHelpBg.color = "0x380E0CFF"
+    codeLabel.translation = [360, 520] : codeLabel.width = 176 : codeLabel.height = 42
+    codeLabel.text = SafeStr(help.code) : codeLabel.font = ThemeFont(21, true)
+    codeLabel.color = "0xB8D7E4FF" : codeLabel.horizAlign = "center" : codeLabel.vertAlign = "center"
+    causeBg = g.CreateChild("Rectangle")
+    causeBg.translation = [360, 584] : causeBg.width = 580 : causeBg.height = 136
+    causeBg.color = "0x172A40FF"
     causeTitle = g.CreateChild("Label")
-    causeTitle.translation = [458, 524] : causeTitle.width = 1004 : causeTitle.height = 30
+    causeTitle.translation = [388, 598] : causeTitle.width = 524 : causeTitle.height = 32
     causeTitle.text = "QUÉ OCURRIÓ"
-    causeTitle.font = ThemeFont(19, true) : causeTitle.color = THEME_ACCENT()
+    causeTitle.font = ThemeFont(21, true) : causeTitle.color = "0x55DCE8FF"
     causeText = g.CreateChild("Label")
-    causeText.translation = [458, 554] : causeText.width = 1004 : causeText.height = 48
+    causeText.translation = [388, 632] : causeText.width = 524 : causeText.height = 76
     causeText.text = SafeStr(help.cause)
-    causeText.font = ThemeFont(20, false) : causeText.color = "0xCDD1DAFF"
-    causeText.wrap = true : causeText.maxLines = 2
+    causeText.font = ThemeFont(22, false) : causeText.color = "0xD6E0ECFF"
+    causeText.wrap = true : causeText.maxLines = 3
+    actionBg = g.CreateChild("Rectangle")
+    actionBg.translation = [960, 584] : actionBg.width = 600 : actionBg.height = 136
+    actionBg.color = "0x172A40FF"
     actionTitle = g.CreateChild("Label")
-    actionTitle.translation = [458, 610] : actionTitle.width = 1004 : actionTitle.height = 30
-    actionTitle.text = "CÓMO SOLUCIONARLO"
-    actionTitle.font = ThemeFont(19, true) : actionTitle.color = THEME_ACCENT()
+    actionTitle.translation = [988, 598] : actionTitle.width = 544 : actionTitle.height = 32
+    actionTitle.text = "QUÉ PUEDES HACER"
+    actionTitle.font = ThemeFont(21, true) : actionTitle.color = "0x55DCE8FF"
     actionText = g.CreateChild("Label")
-    actionText.translation = [458, 640] : actionText.width = 1004 : actionText.height = 48
+    actionText.translation = [988, 632] : actionText.width = 544 : actionText.height = 76
     actionText.text = SafeStr(help.action)
-    actionText.font = ThemeFont(20, false) : actionText.color = "0xCDD1DAFF"
-    actionText.wrap = true : actionText.maxLines = 2
+    actionText.font = ThemeFont(22, false) : actionText.color = "0xD6E0ECFF"
+    actionText.wrap = true : actionText.maxLines = 3
     retryBg = g.CreateChild("Rectangle")
-    retryBg.translation = [430, 754] : retryBg.width = 350 : retryBg.height = 68
-    retryBg.color = Tern(m.vodErrorChoice = 0, THEME_ACCENT(), "0x441210FF")
+    retryBg.translation = [360, 754] : retryBg.width = 520 : retryBg.height = 76
+    retryBg.color = Tern(m.vodErrorChoice = 0, THEME_ACCENT(), "0x263A53FF")
     retry = g.CreateChild("Label")
-    retry.translation = [430, 754] : retry.width = 350 : retry.height = 68
-    retry.text = "Intentar de nuevo" : retry.font = ThemeFont(22, true) : retry.color = "0xFFFFFFFF"
+    retry.translation = [360, 754] : retry.width = 520 : retry.height = 76
+    retry.text = "REINTENTAR"
+    retry.font = ThemeFont(29, true) : retry.color = "0xFFFFFFFF"
     retry.horizAlign = "center" : retry.vertAlign = "center"
     backBg = g.CreateChild("Rectangle")
-    backBg.translation = [810, 754] : backBg.width = 470 : backBg.height = 68
-    backBg.color = Tern(m.vodErrorChoice = 1, THEME_ACCENT(), "0x441210FF")
+    backBg.translation = [920, 754] : backBg.width = 640 : backBg.height = 76
+    backBg.color = Tern(m.vodErrorChoice = 1, THEME_ACCENT(), "0x263A53FF")
     back = g.CreateChild("Label")
-    back.translation = [810, 754] : back.width = 470 : back.height = 68
-    back.text = "Volver al título" : back.font = ThemeFont(22, true) : back.color = "0xFFFFFFFF"
+    back.translation = [920, 754] : back.width = 640 : back.height = 76
+    back.text = "VOLVER AL TÍTULO"
+    back.font = ThemeFont(29, true) : back.color = "0xFFFFFFFF"
     back.horizAlign = "center" : back.vertAlign = "center"
     hint = g.CreateChild("Label")
-    hint.translation = [430, 844] : hint.width = 1060 : hint.height = 30
-    hint.text = "◀ / ▶ Elegir   ·   OK Confirmar   ·   Atrás Volver"
-    hint.font = ThemeFont(19, false) : hint.color = THEME_MUTED()
+    hint.translation = [360, 850] : hint.width = 1200 : hint.height = 38
+    hint.text = "◀ / ▶  ELEGIR     ·     OK  CONFIRMAR     ·     ATRÁS  VOLVER"
+    hint.font = ThemeFont(22, true) : hint.color = "0xAFC0D2FF"
 end sub
+
 sub RenderVodPlayableDetail(g as Object)
     item = m.vodDetailItem
     data = m.vodDetailData
@@ -3096,6 +3109,8 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     m.liveCatOverlay.visible = false
     m.vodDetailOverlay.visible = false
     m.player.visible = true
+    m.vodPlaybackActive = false
+    m.vodPlaybackStarted = false
     m.player.channelName = SafeStr(it.name)
     m.player.channelLogo = FirstImageUrl(it)
     m.player.channelCategory = m.sectionTitle.text
@@ -3105,6 +3120,8 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
         PlayLiveItem(m.gridIdx, true)
         return
     end if
+    m.vodPlaybackActive = true
+    StartVodPlaybackWatchdog(45)
     if IsValidStr(SafeStr(it.directUrl))
         m.player.vodHeaders = invalid
         m.player.vodTitle = SafeStr(it.name)
@@ -3334,11 +3351,42 @@ sub OnRecoveryTransition(event as Object)
     m.player.control = "stop"
     m.player.statusMessage = "LIVE-003 · No hay canales disponibles · OK Opciones · Atrás Regresar"
 end sub
+sub StartVodPlaybackWatchdog(seconds = 45 as Integer)
+    if m.vodPlaybackWatchdog <> invalid then m.vodPlaybackWatchdog.control = "stop"
+    timer = CreateObject("roSGNode", "Timer")
+    if timer = invalid
+        m.vodPlaybackWatchdog = invalid
+        return
+    end if
+    timer.duration = seconds
+    timer.repeat = false
+    timer.ObserveField("fire", "OnVodPlaybackWatchdog")
+    m.vodPlaybackWatchdog = timer
+    timer.control = "start"
+end sub
+sub StopVodPlaybackWatchdog()
+    if m.vodPlaybackWatchdog <> invalid
+        m.vodPlaybackWatchdog.control = "stop"
+        m.vodPlaybackWatchdog = invalid
+    end if
+end sub
+sub OnVodPlaybackWatchdog(event as Object)
+    src = event.GetRoSGNode()
+    if src <> invalid and src <> m.vodPlaybackWatchdog then return
+    m.vodPlaybackWatchdog = invalid
+    if not m.vodPlaybackActive or not m.player.visible or m.vodErrorActive then return
+    if m.vodPlaybackStarted and m.player.state = "playing" then return
+    if TryAutoBridgeVodOnError() then return
+    ShowVodPlaybackError(false, "VOD-006")
+end sub
+
 sub OnPlayerState(event as Object)
     state = event.GetData()
     liveFull = (IsLiveSection(m.NAV[m.navIdx].id) and m.liveFullscreen and m.player.visible)
     if liveFull and m.player.stateGeneration <> m.recoveryGeneration then return
     if state = "playing"
+        if m.vodPlaybackActive then m.vodPlaybackStarted = true
+        StopVodPlaybackWatchdog()
         if m.watchTimer <> invalid then m.watchTimer.control = "stop"
         m.watchTimer = invalid
         m.recoveryState = "PLAYING"
@@ -3350,6 +3398,8 @@ sub OnPlayerState(event as Object)
         m.startupPlayback = false
     else if state = "buffering" and liveFull
         if m.recoveryWasPlaying then RecoveryWatch("buffering", 20)
+    else if state = "buffering" and m.vodPlaybackActive
+        StartVodPlaybackWatchdog(45)
     else if state = "nocodec"
         m.switchingLive = false
         if IsLiveSection(m.NAV[m.navIdx].id)
@@ -3359,6 +3409,7 @@ sub OnPlayerState(event as Object)
             RenderGrid()
             return
         end if
+        StopVodPlaybackWatchdog()
         if TryAutoBridgeVodOnError() then return
         if m.vodErrorActive then return
         ShowVodPlaybackError(true)
@@ -3372,6 +3423,7 @@ sub OnPlayerState(event as Object)
             ClosePlayer()
             return
         end if
+        StopVodPlaybackWatchdog()
         if TryAutoBridgeVodOnError() then return
         if m.vodErrorActive then return
         ShowVodPlaybackError(false)
@@ -3383,11 +3435,12 @@ sub OnPlayerState(event as Object)
         if not m.switchingLive then ClosePlayer()
     end if
 end sub
-sub ShowVodPlaybackError(formatError as Boolean)
+sub ShowVodPlaybackError(formatError as Boolean, errorCode = "" as String)
     ' Every definitive VOD failure closes playback and cancels pending resolvers.
+    StopVodPlaybackWatchdog()
     m.vodErrorActive = true
     m.vodErrorFormat = formatError
-    m.vodErrorCode = Tern(formatError, "VOD-005", "VOD-002")
+    if errorCode <> "" then m.vodErrorCode = errorCode else m.vodErrorCode = Tern(formatError, "VOD-005", "VOD-002")
     m.vodErrorChoice = 0
     if m.player.visible
         ClosePlayer()
@@ -3411,6 +3464,9 @@ end sub
 sub ClosePlayer()
     if not m.player.visible or m.closingPlayer then return
     m.closingPlayer = true
+    StopVodPlaybackWatchdog()
+    m.vodPlaybackActive = false
+    m.vodPlaybackStarted = false
     RecoveryCancel()
     m.player.visible = false
     m.switchingLive = false
@@ -4123,12 +4179,14 @@ function HandleRemoteKey(key as String) as Boolean
         else if key = "back"
             ClosePlayer()
         else if isVod and key = "options"
-            if TryAutoBridgeVodOnError() then return true
-        else if isVod and (key = "OK" or key = "play")
-            if SafeStr(m.player.statusMessage) <> ""
+            if SafeStr(m.player.statusMessage) = "" and m.player.state = "playing"
                 if TryAutoBridgeVodOnError() then return true
-            else
-                m.player.transport = "playpause"
+            end if
+        else if isVod and (key = "OK" or key = "play")
+            if SafeStr(m.player.statusMessage) = ""
+                if m.player.state = "playing" or m.player.state = "paused"
+                    m.player.transport = "playpause"
+                end if
             end if
         else if isVod and key = "right"
             m.player.transport = "seekfwd"
@@ -4477,58 +4535,61 @@ end function
 
 
 function TryAutoBridgeVodOnError() as Boolean
-    if m.lastVodPlaybackItem <> invalid
-        if m.vodWaterfallAttempt = invalid then m.vodWaterfallAttempt = 0
-        if m.vodWaterfallAttempt < 2
-            m.vodWaterfallAttempt = m.vodWaterfallAttempt + 1
-            m.vodErrorActive = false
-            srvNames = ["Barbarian I (HLS)", "Archer II (Multi-Audio)", "Goblin III (Mirror)", "P.E.K.K.A IV (1080p)"]
-            srvLbl = srvNames[m.vodWaterfallAttempt mod 4]
-            m.player.statusMessage = "Saltando anuncio · Conectando " + srvLbl + "..."
-            if m.lastVodPlaybackItem._isHdOnline = true or m.lastVodPlaybackItem._isLacartoonsEp = true
-                if m.lastVodPlaybackItem._isLacartoonsEp = true and m.lastVodPlaybackItem._hdRawItem = invalid
-                    it = m.lastVodPlaybackItem
-                    epUse = AsInt(it.episodeNumber)
-                    if SafeStr(it.jkSlug) <> "" and AsInt(it.globalEpisode) > 0 then epUse = AsInt(it.globalEpisode)
-                    m.lastVodPlaybackItem["_hdRawItem"] = {
-                        kind: "episode",
-                        provider: "multirepo",
-                        tmdbId: SafeStr(it.tmdbId),
-                        providerTmdbId: SafeStr(it.tmdbId),
-                        jkSlug: SafeStr(it.jkSlug),
-                        title: SafeStr(it.name),
-                        seriesTitle: SafeStr(it.cleanTitle),
-                        originalTitle: SafeStr(it.originalTitle),
-                        season: AsInt(it.seasonNumber),
-                        episode: epUse
-                    }
-                    m.lastVodPlaybackItem["kind"] = "episode"
-                    m.lastVodPlaybackItem["provider"] = "multirepo"
-                end if
-                StartOnlineHdPlaybackWithAttempt(m.lastVodPlaybackItem, m.vodWaterfallAttempt)
-                return true
-            else if m.lastVodPlaybackItem._bridgedH264 <> true
-                m.lastVodPlaybackItem["_bridgedH264"] = true
-                BridgePortalItemToH264(m.lastVodPlaybackItem, m.lastVodPlaybackSeriesMode)
-                return true
+    if not m.vodPlaybackActive then return false
+    if m.lastVodPlaybackItem = invalid then return false
+    if m.vodWaterfallAttempt = invalid then m.vodWaterfallAttempt = 0
+    if m.vodWaterfallAttempt < 2
+        m.vodWaterfallAttempt = m.vodWaterfallAttempt + 1
+        m.vodPlaybackStarted = false
+        m.vodErrorActive = false
+        m.player.statusMessage = "La fuente no respondió. Probando otra alternativa..."
+        StartVodPlaybackWatchdog(45)
+        if m.lastVodPlaybackItem._isHdOnline = true or m.lastVodPlaybackItem._isLacartoonsEp = true
+            if m.lastVodPlaybackItem._isLacartoonsEp = true and m.lastVodPlaybackItem._hdRawItem = invalid
+                it = m.lastVodPlaybackItem
+                epUse = AsInt(it.episodeNumber)
+                if SafeStr(it.jkSlug) <> "" and AsInt(it.globalEpisode) > 0 then epUse = AsInt(it.globalEpisode)
+                m.lastVodPlaybackItem["_hdRawItem"] = {
+                    kind: "episode",
+                    provider: "multirepo",
+                    tmdbId: SafeStr(it.tmdbId),
+                    providerTmdbId: SafeStr(it.tmdbId),
+                    jkSlug: SafeStr(it.jkSlug),
+                    title: SafeStr(it.name),
+                    seriesTitle: SafeStr(it.cleanTitle),
+                    originalTitle: SafeStr(it.originalTitle),
+                    season: AsInt(it.seasonNumber),
+                    episode: epUse
+                }
+                m.lastVodPlaybackItem["kind"] = "episode"
+                m.lastVodPlaybackItem["provider"] = "multirepo"
             end if
-        else if m.vodWaterfallAttempt = 2
-            m.vodWaterfallAttempt = 3
-            m.vodErrorActive = false
-            if TryPortalVodFallback(m.lastVodPlaybackItem) then return true
+            StartOnlineHdPlaybackWithAttempt(m.lastVodPlaybackItem, m.vodWaterfallAttempt)
+            return true
+        else if m.lastVodPlaybackItem._bridgedH264 <> true
+            m.lastVodPlaybackItem["_bridgedH264"] = true
+            BridgePortalItemToH264(m.lastVodPlaybackItem, m.lastVodPlaybackSeriesMode)
+            return true
         end if
+    end if
+    if m.vodWaterfallAttempt = 2
+        m.vodWaterfallAttempt = 3
+        m.vodPlaybackStarted = false
+        m.vodErrorActive = false
+        if TryPortalVodFallback(m.lastVodPlaybackItem) then return true
     end if
     return false
 end function
 
 function TryPortalVodFallback(it as Object) as Boolean
     if it = invalid then return false
+    StartVodPlaybackWatchdog(45)
     q = SafeStr(it.cleanTitle)
     if q = "" and it._hdRawItem <> invalid then q = SafeStr(it._hdRawItem.seriesTitle)
     if q = "" and it._hdRawItem <> invalid then q = SafeStr(it._hdRawItem.title)
     if q = "" then q = CleanSearchTitleForBridge(SafeStr(it.name))
     if q = "" then return false
-    m.player.statusMessage = "Conectando servidor Portal Directo 1080p..."
+    m.player.statusMessage = "Buscando otra alternativa de reproducción..."
     m.portalFallbackTarget = it
     if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP"
     m.portalFbTask = Api_OpTask("search", { value: q, page: 1 })
@@ -5231,6 +5292,7 @@ sub StartOnlineHdPlayback(it as Object)
 end sub
 
 sub StartOnlineHdPlaybackWithAttempt(it as Object, attemptNum as Integer)
+    StartVodPlaybackWatchdog(45)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     m.hdResolveTask = CreateObject("roSGNode", "HdCatalogTask")
     if m.hdResolveTask = invalid
@@ -5247,6 +5309,9 @@ sub StartOnlineHdPlaybackWithAttempt(it as Object, attemptNum as Integer)
 end sub
 
 sub OnHdResolveResp(event as Object)
+    src = event.GetRoSGNode()
+    if src <> invalid and src <> m.hdResolveTask then return
+    m.hdResolveTask = invalid
     if m.vodErrorActive then return
     res = event.GetData()
     if res = invalid or res.ok <> true or SafeStr(res.url) = ""
@@ -5254,6 +5319,7 @@ sub OnHdResolveResp(event as Object)
         ShowVodPlaybackError(false)
         return
     end if
+    StartVodPlaybackWatchdog(45)
     m.player.statusMessage = ""
     m.player.vodHeaders = res.mediaHeaders
     m.player.vodTitle = SafeStr(m.player.channelName)

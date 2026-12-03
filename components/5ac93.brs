@@ -3,6 +3,7 @@ sub init()
     m.playerBg    = m.top.FindNode("playerBg")
     m.spinner     = m.top.FindNode("spinner")
     m.brandLoading = m.top.FindNode("brandLoading")
+    m.brandStatus = m.top.FindNode("loadingStatus")
     m.brandLoadingAnimations = [
         m.top.FindNode("brandParticleAnim0"), m.top.FindNode("brandParticleAnim1"),
         m.top.FindNode("brandParticleAnim2"), m.top.FindNode("brandParticleAnim3"),
@@ -107,11 +108,15 @@ sub OnStatusMessage(event as Object)
     msg = SafeStr(event.GetData())
     if msg = "Tú solo disfruta. Nosotros nos encargamos de todo."
         m.liveStatus.visible = false
+        if m.brandStatus <> invalid then m.brandStatus.text = "PREPARANDO TU PELÍCULA"
         SetBrandLoading(true)
         return
     end if
     if m.osdMode = "vod"
         m.liveStatus.visible = false
+        if m.brandStatus <> invalid
+            if msg = "" then m.brandStatus.text = "INICIANDO REPRODUCCIÓN" else m.brandStatus.text = msg
+        end if
         if msg <> "" then SetBrandLoading(true)
         return
     end if
@@ -214,6 +219,7 @@ sub OnVodContentSet(event as Object)
     ClearPlaybackError()
     m.acceptLiveVideoEvents = false
     m.osdMode = "vod"
+    if m.brandStatus <> invalid then m.brandStatus.text = "PREPARANDO TU PELÍCULA"
     m.top.detectedVideoCodec = ""
     m.liveOsd.visible = false
     m.spinner.visible = false
@@ -228,7 +234,7 @@ sub OnVodContentSet(event as Object)
     m.directoLbl.visible = false
     m.progressFill.visible = false
     backHint = m.top.FindNode("backHint")
-    if backHint <> invalid then backHint.text = "OK: Pausar / anuncio   ·   *: Servidor   ·   ◀/▶: Avanzar   ·   Atrás: Salir"
+    if backHint <> invalid then backHint.text = "OK: Pausar / reproducir   ·   *: Alternativa   ·   ◀/▶: Avanzar   ·   Atrás: Salir"
     m.vodUrls    = invalid
     m.slbDataVod = invalid
     m.vodLicense = invalid
@@ -719,6 +725,7 @@ sub OnVodUrlSet(event as Object)
     m.acceptLiveVideoEvents = false
     m.playingVod = true
     m.osdMode = "vod"
+    if m.brandStatus <> invalid then m.brandStatus.text = "INICIANDO REPRODUCCIÓN"
     SetBrandLoading(true)
     m.liveOsd.visible = false
     m.spinner.visible = false
@@ -1016,6 +1023,7 @@ sub OnVideoState(event as Object)
         SetBrandLoading(false)
     else if state = "buffering"
         if m.osdMode = "vod"
+            if m.brandStatus <> invalid then m.brandStatus.text = "ESPERANDO LA TRANSMISIÓN"
             m.spinner.visible = false
             SetBrandLoading(true)
         else
