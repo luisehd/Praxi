@@ -130,6 +130,7 @@ sub init()
     m.seriesMode      = false
     m.seriesContentId = ""
     m.seriesPoster    = ""
+    m.shuffleVodInitialPage = false
     m.savedGrid       = invalid
     m.player.ObserveField("state", "OnPlayerState")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
@@ -446,6 +447,7 @@ sub MaybeLoadMoreVod()
     end if
 end sub
 sub LoadItemsForCurrentCategory()
+    m.shuffleVodInitialPage = false
     nav = m.NAV[m.navIdx]
     if m.categories.Count() = 0
         m.items     = []
@@ -485,11 +487,15 @@ sub LoadItemsForCurrentCategory()
         m.gridIdx = 0
         m.rowOffset = 0
         m.vodPage = 1
+        if nav.id = "framextv" and SafeStr(cat.tmdbMode) = "framextv_movies" and cat.isSectionSearchCat <> true
+            m.vodPage = Rnd(8)
+            m.shuffleVodInitialPage = true
+        end if
         m.vodTotal = 0
         m.vodLoadingMore = false
         m.gridState = "loading"
         RenderGrid()
-        LoadVodPage(1)
+        LoadVodPage(m.vodPage)
         return
     end if
     cacheKey = nav.id + ":" + GetCatId(cat).ToStr()
@@ -5286,6 +5292,7 @@ sub OnOnlineHdCatalogResp(event as Object)
     res = event.GetData()
     m.vodLoadingMore = false
     if res = invalid or res.ok <> true or res.items = invalid or res.items.Count() = 0
+        m.shuffleVodInitialPage = false
         m.items = []
         m.vodLoadingMore = false
         m.gridState = "empty"
@@ -5293,7 +5300,12 @@ sub OnOnlineHdCatalogResp(event as Object)
         MaybeEnterPending()
         return
     end if
-    for each raw in res.items
+    catalogItems = res.items
+    if m.shuffleVodInitialPage = true
+        catalogItems = ShuffleHdCatalogItems(res.items)
+        m.shuffleVodInitialPage = false
+    end if
+    for each raw in catalogItems
         m.items.Push(ConvertHdOnlineItem(raw))
     end for
     if m.items.Count() = 0
@@ -5310,6 +5322,23 @@ sub OnOnlineHdCatalogResp(event as Object)
     RenderHeader() : RenderGrid()
     MaybeEnterPending()
 end sub
+
+
+function ShuffleHdCatalogItems(items as Object) as Object
+    shuffled = []
+    for each item in items
+        shuffled.Push(item)
+    end for
+    if shuffled.Count() > 1
+        for i = shuffled.Count() - 1 to 1 step -1
+            j = Rnd(i + 1) - 1
+            swapItem = shuffled[i]
+            shuffled[i] = shuffled[j]
+            shuffled[j] = swapItem
+        end for
+    end if
+    return shuffled
+end function
 
 
 ' Identidad estable de una película: TMDB primero; título y año como alternativa.

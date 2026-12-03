@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1118
+Fecha: 03/12/2026
+Hora: 17:19:14 (UTC-6)
+Área: Catálogo de películas
+Motivo / Contexto: Variar el contenido mostrado al entrar al catálogo sin alterar las búsquedas ni la continuidad de la paginación.
+Cambio:
+- La entrada inicial a Películas selecciona aleatoriamente una página entre la 1 y la 8.
+- Barajados los elementos de esa primera página con Fisher-Yates antes de convertirlos y renderizarlos.
+- La selección aleatoria y el barajado se limitan al catálogo inicial de películas; las búsquedas y las páginas siguientes conservan su flujo.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1117
 Fecha: 03/12/2026
 Hora: 17:06:06 (UTC-6)
