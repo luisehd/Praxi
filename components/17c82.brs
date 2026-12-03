@@ -2601,13 +2601,26 @@ sub RenderVodDetail()
     else if m.vodDetailMode <> ""
         RenderVodPlayableDetail(g)
     end if
-    ' Dibujar el indicador al final para mantenerlo por encima del contenido de la ficha.
+    ' Popup superpuesto: spinner animado y mensaje mientras queden proveedores pendientes.
     if m.vodDetailMode = "movie" and m.hdOptionTasks <> invalid and m.hdOptionTasks.Count() > 0
+        searchShade = g.CreateChild("Rectangle")
+        searchShade.width = 1920 : searchShade.height = 1080
+        searchShade.color = "0x07101F88"
+        searchPanel = g.CreateChild("Rectangle")
+        searchPanel.translation = [500, 398] : searchPanel.width = 920 : searchPanel.height = 252
+        searchPanel.color = "0x15243BFF"
+        searchAccent = g.CreateChild("Rectangle")
+        searchAccent.translation = [500, 398] : searchAccent.width = 8 : searchAccent.height = 252
+        searchAccent.color = THEME_ACCENT()
+        searchSpinner = g.CreateChild("BusySpinner")
+        searchSpinner.translation = [918, 426]
+        searchSpinner.spinInterval = 1.4
+        searchSpinner.control = "start"
         searching = g.CreateChild("Label")
-        searching.translation = [570, 786] : searching.width = 1120 : searching.height = 36
+        searching.translation = [550, 548] : searching.width = 820 : searching.height = 54
         searching.text = "Estamos buscando en múltiples fuentes..."
-        searching.font = ThemeFont(23, true) : searching.color = THEME_ACCENT()
-        searching.vertAlign = "center"
+        searching.font = ThemeFont(27, true) : searching.color = THEME_TEXT()
+        searching.horizAlign = "center" : searching.vertAlign = "center"
     end if
     if m.vodErrorActive then RenderVodErrorPanel(g)
 end sub
