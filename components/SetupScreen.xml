@@ -10,7 +10,7 @@
       translation="[700, 300]"
       loadDisplayMode="scaleToFit" />
     <Label id="setupHint"
-      text="Preparando Praxi..."
+      text="Iniciando Praxi…"
       color="0xC5D5E8FF"
       horizAlign="center"
       width="1200"

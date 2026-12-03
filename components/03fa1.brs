@@ -17,18 +17,18 @@ sub Fill()
     di = CreateObject("roDeviceInfo")
     ai = CreateObject("roAppInfo")
     s  = v4a25()
-    modo = "auto-activado (kit en el paquete)"
+    modo = "Automático (configuración incluida)"
     sn = SafeStr(s.sn)
     if Len(sn) > 12 then sn = Left(sn, 12) + "..."
     drm = SafeStr(s.drmId)
     if Len(drm) > 10 then drm = Left(drm, 10) + "..."
     t = ""
-    t = t + "Equipo (drmId):     " + drm + Chr(10)
-    t = t + "Version del canal:  " + ai.GetValue("major_version") + "." + ai.GetValue("minor_version") + "." + ai.GetValue("build_version") + Chr(10)
+    t = t + "Equipo (ID):          " + drm + Chr(10)
+    t = t + "Versión de Praxi:     " + ai.GetValue("major_version") + "." + ai.GetValue("minor_version") + "." + ai.GetValue("build_version") + Chr(10)
     t = t + "Modo:               " + modo + Chr(10)
-    t = t + "Cuenta (userId):    " + SafeStr(s.userId) + Chr(10)
-    t = t + "Serie (sn):         " + sn + Chr(10)
-    t = t + "Portal:             " + SafeStr(s.portalCode) + Chr(10)
+    t = t + "Cuenta:               " + SafeStr(s.userId) + Chr(10)
+    t = t + "Número de serie:      " + sn + Chr(10)
+    t = t + "Proveedor:            " + SafeStr(s.portalCode) + Chr(10)
     home = m.top.GetScene().FindNode("homeScreen")
     hw = invalid
     currentFormat = ""
@@ -69,10 +69,10 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
 end function
 sub Activate()
     if m.idx = 0
-        m.note.text = "Renovando cuenta..."
+        m.note.text = "Renovando acceso…"
         m.top.action = "renew"
     else if m.idx = 1
-        m.note.text = "Creando una cuenta nueva..."
+        m.note.text = "Creando cuenta…"
         m.top.action = "wipe"
     else
         m.top.action = "close"

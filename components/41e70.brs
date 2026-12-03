@@ -26,29 +26,29 @@ sub OnSettingsShown(event as Object)
     if mode = "" then mode = "No determinado"
     m.info.text = "Modelo: " + name + "   ·   Resolución: " + mode
     m.avcMark.text = "H.264 " + Hardware_Mark(hw.avc)
-    m.hevcMark.text = "HEVC/H.265 " + Hardware_Mark(hw.hevc)
+    m.hevcMark.text = "H.265 (HEVC) " + Hardware_Mark(hw.hevc)
     m.avcMark.color = CodecMarkColor(hw.avc)
     m.hevcMark.color = CodecMarkColor(hw.hevc)
     m.codec2.text = ""
     if hw.avc = true and hw.hevc = true
         m.codec.color = "0x34D399FF"
-        m.codec.text = "Esta TV puede reproducir películas y series H.264/H.265 compatibles."
+        m.codec.text = "Este Roku reproduce contenido compatible con H.264 y H.265."
     else if hw.avc = true and hw.hevc = false
         m.codec.color = "0x34D399FF"
-        m.codec.text = "Esta TV puede reproducir películas y series H.264 compatibles."
+        m.codec.text = "Este Roku reproduce contenido compatible con H.264."
         m.codec2.color = "0xEA5069FF"
-        m.codec2.text = "Modo Praxi Multi-Repositorio H.264 1080p ACTIVO: salto automático entre 9 repositorios."
+        m.codec2.text = "Modo H.264 activo: Praxi prueba automáticamente hasta 9 fuentes."
     else if hw.avc = invalid or hw.hevc = invalid
         m.codec.color = "0x94A3B8FF"
-        m.codec.text = "No se pudo determinar la compatibilidad de video."
+        m.codec.text = "No se pudo comprobar la compatibilidad de video."
     else
         m.codec.color = "0xFF5A6EFF"
-        m.codec.text = "El Roku informó incompatibilidad con los perfiles H.264 y HEVC probados; otros formatos o perfiles pueden variar."
+        m.codec.text = "Este Roku no confirmó compatibilidad con H.264 ni H.265. Otros formatos pueden funcionar."
     end if
-    m.labels[2].text = Tern(v4a10(), "   PIN +18 configurado", "   Configurar PIN +18")
-    m.labels[3].visible = v4a10()
-    m.bgs[3].visible = m.labels[3].visible
-    if not m.labels[3].visible and m.idx = 3 then m.idx = 2
+    m.labels[2].text = Tern(v4a10(), "Cambiar PIN parental", "Crear PIN parental (+18)")
+    m.labels[3].visible = false
+    m.bgs[3].visible = false
+    if m.idx = 3 then m.idx = 2
     m.status.text = ""
     HighlightSettings()
 end sub
@@ -81,8 +81,8 @@ sub ActivateSetting()
         m.confirmAction = "history"
         dlg = CreateObject("roSGNode", "StandardMessageDialog")
         dlg.title = "Borrar historial"
-        dlg.message = "¿Quieres eliminar todo el historial guardado en este dispositivo? (Tus canales favoritos se conservarán)."
-        dlg.buttons = ["Cancelar", "Sí, borrar historial"]
+        dlg.message = "¿Borrar el historial de reproducción de este Roku? Tus favoritos se conservarán."
+        dlg.buttons = ["Conservar", "Borrar historial"]
         m.confirmDlg = dlg
         dlg.ObserveField("buttonSelected", "OnConfirmChoice")
         dlg.ObserveField("wasClosed", "OnConfirmClosed")
@@ -90,17 +90,17 @@ sub ActivateSetting()
     else if m.idx = 1
         m.confirmAction = "favorites"
         dlg = CreateObject("roSGNode", "StandardMessageDialog")
-        dlg.title = "Vaciar canales favoritos"
-        dlg.message = "¿Quieres quitar todos los canales guardados en tu lista de Favoritos?"
-        dlg.buttons = ["Cancelar", "Sí, vaciar favoritos"]
+        dlg.title = "Eliminar favoritos"
+        dlg.message = "¿Eliminar todos los canales de tu lista de Favoritos?"
+        dlg.buttons = ["Cancelar", "Eliminar favoritos"]
         m.confirmDlg = dlg
         dlg.ObserveField("buttonSelected", "OnConfirmChoice")
         dlg.ObserveField("wasClosed", "OnConfirmClosed")
         m.top.GetScene().dialog = dlg
     else if m.idx = 2 and not v4a10()
-        OpenPin("create1", "Crear PIN +18", "Escribe un PIN numérico de 4 dígitos.")
+        OpenPin("create1", "Crear PIN parental (+18)", "Elige un PIN de 4 dígitos.")
     else
-        OpenPin("current", "Cambiar PIN +18", "Escribe el PIN actual.")
+        OpenPin("current", "Cambiar PIN parental", "Escribe tu PIN actual.")
     end if
 end sub
 sub OnConfirmChoice(event as Object)
@@ -133,10 +133,10 @@ sub ClearLocalHistory()
     end for
     if reg.Flush()
         m.status.color = "0x34D399FF"
-        m.status.text = "Historial eliminado correctamente. Tus canales favoritos se mantuvieron intactos."
+        m.status.text = "Historial borrado. Tus favoritos siguen intactos."
         m.top.action = "historyCleared"
     else
-        m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudo eliminar el historial local."
+        m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudo borrar el historial."
     end if
 end sub
 sub ClearLocalFavorites()
@@ -144,16 +144,16 @@ sub ClearLocalFavorites()
     if reg.Exists("favorites") then reg.Delete("favorites")
     if reg.Flush()
         m.status.color = "0x34D399FF"
-        m.status.text = "Lista de canales favoritos vaciada correctamente."
+        m.status.text = "Se eliminaron todos los favoritos."
         m.top.action = "favoritesCleared"
     else
-        m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudo vaciar la lista de favoritos."
+        m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudieron eliminar los favoritos."
     end if
 end sub
 sub OpenPin(stage as String, title as String, message as String)
     wait = v4a13()
     if wait > 0
-        m.status.color = "0xFF5A6EFF" : m.status.text = "Demasiados intentos. Espera " + wait.ToStr() + " segundos."
+        m.status.color = "0xFF5A6EFF" : m.status.text = "Demasiados intentos. Espera " + wait.ToStr() + " s."
         return
     end if
     dlg = CreateObject("roSGNode", "PinDialog")
@@ -180,15 +180,15 @@ sub OnSettingsPinButton(event as Object)
         if v4a12(pin)
             v4a15()
             CloseSettingsPin(dlg)
-            OpenPin("new1", "PIN nuevo", "Escribe el PIN nuevo de 4 dígitos.")
+            OpenPin("new1", "Nuevo PIN parental", "Elige un PIN nuevo de 4 dígitos.")
         else
             wait = v4a14()
             m.status.color = "0xFF5A6EFF"
             if wait > 0
-                msg = "Demasiados intentos. Espera " + wait.ToStr() + " segundos."
+                msg = "Demasiados intentos. Espera " + wait.ToStr() + " s."
                 m.status.text = msg
             else
-                msg = "PIN incorrecto. Inténtalo nuevamente."
+                msg = "PIN incorrecto. Inténtalo de nuevo."
                 m.status.text = msg
             end if
             SettingsPinScheduleReset(dlg, msg)
@@ -198,14 +198,14 @@ sub OnSettingsPinButton(event as Object)
     CloseSettingsPin(dlg)
     if stage = "create1" or stage = "new1"
         m.firstPin = pin
-        OpenPin(Tern(stage = "create1", "create2", "new2"), "Confirmar PIN +18", "Repite el PIN nuevo.")
+        OpenPin(Tern(stage = "create1", "create2", "new2"), "Confirmar PIN", "Escribe el PIN otra vez.")
     else if stage = "create2" or stage = "new2"
         if pin <> m.firstPin
-            m.firstPin = "" : m.status.color = "0xFF5A6EFF" : m.status.text = "Los PIN no coinciden. Inténtalo nuevamente."
-            OpenPin(Tern(stage = "create2", "create1", "new1"), "PIN +18", "Escribe nuevamente el PIN nuevo.")
+            m.firstPin = "" : m.status.color = "0xFF5A6EFF" : m.status.text = "Los PIN no coinciden. Inténtalo de nuevo."
+            OpenPin(Tern(stage = "create2", "create1", "new1"), "Nuevo PIN parental", "Elige un PIN nuevo de 4 dígitos.")
         else if v4a11(pin)
             m.firstPin = "" : v4a15()
-            m.status.color = "0x34D399FF" : m.status.text = "PIN +18 guardado correctamente."
+            m.status.color = "0x34D399FF" : m.status.text = "PIN parental guardado."
             RefreshParentalOptions()
         else
             m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudo guardar el PIN."
@@ -214,9 +214,9 @@ sub OnSettingsPinButton(event as Object)
 end sub
 sub RefreshParentalOptions()
     configured = v4a10()
-    m.labels[2].text = Tern(configured, "   PIN +18 configurado", "   Configurar PIN +18")
-    m.labels[3].visible = configured
-    m.bgs[3].visible = configured
+    m.labels[2].text = Tern(configured, "Cambiar PIN parental", "Crear PIN parental (+18)")
+    m.labels[3].visible = false
+    m.bgs[3].visible = false
     HighlightSettings()
 end sub
 sub OnSettingsPinClosed(event as Object)

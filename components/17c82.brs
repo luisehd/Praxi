@@ -26,46 +26,46 @@ sub init()
     m.player    = m.top.FindNode("player")
     m.NAV = [
         { id: "vivo",       label: "TV en vivo",    rootCol: 76175, vodCol: 0 }
-        { id: "lacartoons", label: "Kids",          rootCol: 0,     vodCol: 76180 }
-        { id: "framextv",   label: "FrameXTV",      rootCol: 0,     vodCol: 76177 }
+        { id: "lacartoons", label: "Infantil",          rootCol: 0,     vodCol: 76180 }
+        { id: "framextv",   label: "Cine y series",      rootCol: 0,     vodCol: 76177 }
         { id: "search",     label: "Buscar",        rootCol: 0,     vodCol: 0 }
         { id: "history",    label: "Historial",     rootCol: 0,     vodCol: 0 }
         { id: "favs",       label: "Favoritos",     rootCol: 0,     vodCol: 0 }
         { id: "settings",   label: "Ajustes",       rootCol: 0,     vodCol: 0 }
     ]
     m.VOD_GENRES = [
-        { name: "Modo Multi-Repositorio", tag: "" }
-        { name: "Buscar por Nombre",      tag: "__SEARCH_VOD__", isSectionSearchCat: true, searchKind: "movie" }
+        { name: "Catálogo completo", tag: "" }
+        { name: "Buscar por título",      tag: "__SEARCH_VOD__", isSectionSearchCat: true, searchKind: "movie" }
     ]
     m.MOVIES_GENRES = [
-        { name: "Modo Multi-Repositorio",       tag: "" }
-        { name: "Buscar Película por Nombre",   tag: "__SEARCH_MOV__", isSectionSearchCat: true, searchKind: "movie" }
+        { name: "Catálogo completo",       tag: "" }
+        { name: "Buscar películas",   tag: "__SEARCH_MOV__", isSectionSearchCat: true, searchKind: "movie" }
     ]
     m.SERIES_GENRES = [
-        { name: "Modo Multi-Repositorio",       tag: "" }
-        { name: "Buscar Serie por Nombre",      tag: "__SEARCH_SER__", isSectionSearchCat: true, searchKind: "series" }
+        { name: "Catálogo completo",       tag: "" }
+        { name: "Buscar series",      tag: "__SEARCH_SER__", isSectionSearchCat: true, searchKind: "series" }
     ]
     m.ANIME_GENRES = [
-        { name: "Modo Multi-Repositorio",       tag: "Animación" }
-        { name: "Repositorio Completo JKAnime", tag: "__AN_JK__",       isTmdbDiscover: true, tmdbMode: "anime_jkanime", tmdbGenre: "", forceKind: "series" }
-        { name: "Buscar Anime por Nombre",      tag: "__SEARCH_ANIME__", isSectionSearchCat: true, searchKind: "anime" }
+        { name: "Catálogo completo",       tag: "Animación" }
+        { name: "Catálogo de JKAnime", tag: "__AN_JK__",       isTmdbDiscover: true, tmdbMode: "anime_jkanime", tmdbGenre: "", forceKind: "series" }
+        { name: "Buscar anime",      tag: "__SEARCH_ANIME__", isSectionSearchCat: true, searchKind: "anime" }
     ]
     m.LACARTOONS_GENRES = [
-        { name: "LACartoons Directo (Todas)",   tag: "__LAC_ALL__",    isLacartoons: true, lacCat: "all" }
-        { name: "Buscar Caricatura por Nombre", tag: "__SEARCH_LAC__", isSectionSearchCat: true, searchKind: "lacartoons" }
+        { name: "Todas las caricaturas",   tag: "__LAC_ALL__",    isLacartoons: true, lacCat: "all" }
+        { name: "Buscar caricaturas", tag: "__SEARCH_LAC__", isSectionSearchCat: true, searchKind: "lacartoons" }
         { name: "Cartoon Network",              tag: "__LAC_CN__",     isLacartoons: true, lacCat: "cn" }
         { name: "Nickelodeon",                  tag: "__LAC_NICK__",   isLacartoons: true, lacCat: "nick" }
-        { name: "Fox Kids & Jetix",             tag: "__LAC_FOX__",    isLacartoons: true, lacCat: "fox" }
+        { name: "Fox Kids y Jetix",             tag: "__LAC_FOX__",    isLacartoons: true, lacCat: "fox" }
         { name: "Hanna-Barbera",                tag: "__LAC_HB__",     isLacartoons: true, lacCat: "hb" }
         { name: "Disney Clásico",               tag: "__LAC_DISNEY__", isLacartoons: true, lacCat: "disney" }
-        { name: "Warner Channel",               tag: "__LAC_WARNER__", isLacartoons: true, lacCat: "warner" }
-        { name: "Marvel & DC",                  tag: "__LAC_MARVEL__", isLacartoons: true, lacCat: "marvel" }
+        { name: "Warner",               tag: "__LAC_WARNER__", isLacartoons: true, lacCat: "warner" }
+        { name: "Marvel y DC",                  tag: "__LAC_MARVEL__", isLacartoons: true, lacCat: "marvel" }
     ]
     m.FRAMEXTV_GENRES = [
-        { name: "FrameXTV: Películas (Sin Ads)",          tag: "__FX_MOV__",   isTmdbDiscover: true, tmdbMode: "framextv_movies", tmdbGenre: "", forceKind: "movie" }
-        { name: "FrameXTV: Series & The Flash (Sin Ads)", tag: "__FX_SER__",   isTmdbDiscover: true, tmdbMode: "framextv_series", tmdbGenre: "", forceKind: "series" }
-        { name: "FrameXTV: Anime (Sin Ads)",              tag: "__FX_ANIME__", isTmdbDiscover: true, tmdbMode: "framextv_anime",  tmdbGenre: "", forceKind: "series" }
-        { name: "Buscar en FrameXTV por Nombre",          tag: "__SEARCH_FX__", isSectionSearchCat: true, searchKind: "framextv" }
+        { name: "Películas · FrameXTV",          tag: "__FX_MOV__",   isTmdbDiscover: true, tmdbMode: "framextv_movies", tmdbGenre: "", forceKind: "movie" }
+        { name: "Series · FrameXTV", tag: "__FX_SER__",   isTmdbDiscover: true, tmdbMode: "framextv_series", tmdbGenre: "", forceKind: "series" }
+        { name: "Anime · FrameXTV",              tag: "__FX_ANIME__", isTmdbDiscover: true, tmdbMode: "framextv_anime",  tmdbGenre: "", forceKind: "series" }
+        { name: "Buscar en FrameXTV",          tag: "__SEARCH_FX__", isSectionSearchCat: true, searchKind: "framextv" }
     ]
     m.section     = "vivo"
     m.navIdx      = 0
@@ -1004,18 +1004,18 @@ sub RenderHeader()
         m.sectionSub.translation = [0, 98]
         m.gridArea.translation = [40, 142]
     else if IsLiveSection(nav.id)
-        m.eyebrow.text = Tern(nav.id = "favs", "MIS CANALES FAVORITOS", "PRAXI · EN VIVO")
+        m.eyebrow.text = Tern(nav.id = "favs", "MIS FAVORITOS", "PRAXI · EN VIVO")
         m.sectionTitle.visible = false
         m.titleAccent.visible = false
         m.sectionSub.translation = [0, 40]
         m.catRow.translation = [20, 110]
         m.gridArea.translation = [0, 0]
     else if nav.id = "history"
-        m.sectionTitle.text = "Vistos recientemente"
+        m.sectionTitle.text = "Visto recientemente"
     else if nav.id = "settings"
-        m.sectionTitle.text = "Configuración"
+        m.sectionTitle.text = "Ajustes de Praxi"
     else if nav.id = "search"
-        m.sectionTitle.text = Tern(m.lastSearch <> invalid and SafeStr(m.lastSearch) <> "", "Buscar: " + SafeStr(m.lastSearch), "Buscar contenido")
+        m.sectionTitle.text = Tern(m.lastSearch <> invalid and SafeStr(m.lastSearch) <> "", "Resultados: " + SafeStr(m.lastSearch), "Buscar contenido")
     else if m.categories.Count() > 0 and not m.seriesMode
         m.sectionTitle.text = SafeStr(m.categories[m.catIdx].name)
     else if not m.seriesMode
@@ -1029,11 +1029,11 @@ sub RenderHeader()
     m.sectionSub.color = THEME_MUTED()
     count = m.items.Count()
     if m.gridState = "loading"
-        m.sectionSub.text = "Cargando contenido..."
+        m.sectionSub.text = "Cargando contenido…"
     else if m.gridState = "error"
-        m.sectionSub.text = "Error de señal"
+        m.sectionSub.text = "No se pudo cargar el contenido"
     else if count = 0
-        m.sectionSub.text = Tern(nav.id = "favs", "Usa la flecha Derecha + OK en cualquier canal para guardarlo aquí", "Sin contenido")
+        m.sectionSub.text = Tern(nav.id = "favs", "En un canal, pulsa Derecha y luego OK para guardarlo aquí", "No hay contenido disponible")
     else if IsLiveSection(nav.id)
         catTxt = ""
         if nav.id = "vivo" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
@@ -1077,18 +1077,18 @@ sub RenderHardwareSummary()
     m.hardwareCompat2.text = ""
     if info.avc = true and info.hevc = true
         m.hardwareCompat1.color = "0x5BD68AFF"
-        m.hardwareCompat1.text = "Esta TV puede reproducir películas y series H.264/H.265 compatibles."
+        m.hardwareCompat1.text = "Este Roku reproduce contenido compatible con H.264 y H.265."
         else if info.avc = true and info.hevc = false
         m.hardwareCompat1.color = "0xEA5069FF"
-        m.hardwareCompat1.text = "Praxi · Entretenimiento · 1080p Full HD Multi-Repositorio"
+        m.hardwareCompat1.text = "H.264 disponible · Modo de compatibilidad activo."
         m.hardwareCompat2.color = "0x94A3B8FF"
-        m.hardwareCompat2.text = "1083 Canales en Vivo Clasificados · JKAnime · FrameXTV · LACartoons" 
+        m.hardwareCompat2.text = "Praxi probará automáticamente fuentes alternativas compatibles." 
     else if info.avc = invalid or info.hevc = invalid
         m.hardwareCompat1.color = "0x999DA8FF"
-        m.hardwareCompat1.text = "No se pudo determinar la compatibilidad de video."
+        m.hardwareCompat1.text = "No se pudo comprobar la compatibilidad de video."
     else
         m.hardwareCompat1.color = "0xE96A72FF"
-        m.hardwareCompat1.text = "Los perfiles H.264 y HEVC probados no son compatibles con este Roku."
+        m.hardwareCompat1.text = "Este Roku no confirmó compatibilidad con H.264 ni H.265."
     end if
 end sub
 sub RenderCategories()
@@ -1184,15 +1184,15 @@ sub RenderLiveCategories()
     panel.translation = [306, 20]
     panel.loadDisplayMode = "scaleToFill"
     heading = m.liveCatOverlay.CreateChild("Label")
-    heading.text = "PRAXI  ·  CENTRO DE CONTROL"
+    heading.text = "PRAXI  ·  TV EN VIVO"
     heading.font = ThemeFont(21, true)
     heading.color = "0x35D5DEFF"
     heading.translation = [334, 48]
     heading.width = 420
     heading.height = 36
     help = m.liveCatOverlay.CreateChild("Label")
-    help.text = "1083 Canales Clasificados  ·  OK Abrir" 
-    help.font = ThemeFont(15, false)
+    help.text = "OK Abrir   ·   Atrás Volver" 
+    help.font = ThemeFont(17, false)
     help.color = THEME_MUTED()
     help.translation = [330, 112]
     help.width = 420
@@ -1309,7 +1309,7 @@ sub RenderFullLivePanel()
     eyebrow = m.liveCatOverlay.CreateChild("Label")
     eyebrow.translation = [ROW_X, 98] : eyebrow.width = ROW_W : eyebrow.height = 26
     eyebrow.font = ThemeFont(13, true) : eyebrow.color = THEME_ACCENT_LT()
-    eyebrow.text = "PRAXI · CENTRO DE CONTROL"
+    eyebrow.text = "PRAXI · TV EN VIVO"
     title = m.liveCatOverlay.CreateChild("Label")
     title.translation = [ROW_X, 126] : title.width = ROW_W : title.height = 44
     title.font = ThemeFont(25, true) : title.color = THEME_TEXT()
@@ -1320,7 +1320,7 @@ sub RenderFullLivePanel()
         title.text = "CATEGORÍAS"
     end if
     if m.fullPanelMode = "loading"
-        title.text = "CARGANDO CANALES..."
+        title.text = "Cargando canales…"
         return
     end if
     source = m.categories
@@ -1329,11 +1329,11 @@ sub RenderFullLivePanel()
         emptyMsg = m.liveCatOverlay.CreateChild("Label")
         emptyMsg.translation = [ROW_X, 230] : emptyMsg.width = ROW_W : emptyMsg.height = 100
         emptyMsg.wrap = true : emptyMsg.font = ThemeFont(17, false) : emptyMsg.color = THEME_MUTED()
-        emptyMsg.text = "Aún no tienes canales guardados en Favoritos. Usa Flecha Derecha + OK sobre cualquier canal para agregarlo."
+        emptyMsg.text = "No hay canales favoritos. En cualquier canal, pulsa Derecha y selecciona la estrella para guardarlo."
         helpEmpty = m.liveCatOverlay.CreateChild("Label")
         helpEmpty.translation = [ROW_X, 956] : helpEmpty.width = ROW_W : helpEmpty.height = 26
         helpEmpty.font = ThemeFont(14, false) : helpEmpty.color = THEME_MUTED()
-        helpEmpty.text = "Atrás Regresar"
+        helpEmpty.text = "Atrás · Cerrar"
         return
     end if
     VISIBLE = 9
@@ -1628,8 +1628,8 @@ sub MakeLiveBrowser()
     if m.previewBtnIdx < 0 then m.previewBtnIdx = 0
 
     btnTexts = [
-        Tern(isSelectedPlaying, "Pantalla completa", "Sintonizar canal"),
-        Tern(isFav, "Quitar favorito", "Agregar favorito")
+        Tern(isSelectedPlaying, "Pantalla completa", "Ver canal"),
+        Tern(isFav, "Quitar de favoritos", "Agregar a favoritos")
     ]
     btnIcons = [
         Tern(isSelectedPlaying, "pkg:/images/ui/fullscreen.png", "pkg:/images/ui/play.png"),
@@ -1637,7 +1637,7 @@ sub MakeLiveBrowser()
     ]
     btnWidths = [264, 256]
     if btnCount >= 3
-        btnTexts.Push("Categorías")
+        btnTexts.Push("Ver categorías")
         btnIcons.Push("pkg:/images/ui/categories.png")
         btnWidths.Push(210)
     end if
@@ -1896,14 +1896,14 @@ sub MakeLockedState()
     lockPic.translation = [812, 23]
     lockPic.loadDisplayMode = "scaleToFit"
     title = g.CreateChild("Label")
-    title.text = "Contenido protegido (+18)"
+    title.text = "Contenido para mayores de 18"
     title.font = ThemeFont(32, true)
     title.color = THEME_TEXT()
     title.translation = [0, 128]
     title.width = 1682
     title.horizAlign = "center"
     sub1 = g.CreateChild("Label")
-    sub1.text = "Esta sección requiere control parental para mayores de edad."
+    sub1.text = "Esta sección está protegida por el control parental."
     sub1.font = ThemeFont(20, false)
     sub1.color = THEME_MUTED()
     sub1.translation = [341, 178]
@@ -1911,7 +1911,7 @@ sub MakeLockedState()
     sub1.horizAlign = "center"
     sub1.wrap = true
     sub2 = g.CreateChild("Label")
-    sub2.text = "Presiona OK e ingresa tu PIN de 4 dígitos para desbloquear."
+    sub2.text = "Pulsa OK e introduce tu PIN para continuar."
     sub2.font = ThemeFont(19, false)
     sub2.color = THEME_MUTED()
     sub2.translation = [341, 214]
@@ -1924,7 +1924,7 @@ sub MakeLockedState()
     btn.translation = [686, 276]
     btn.color = THEME_ACCENT()
     btnLbl = g.CreateChild("Label")
-    btnLbl.text = "Desbloquear con PIN  ·  OK"
+    btnLbl.text = "Desbloquear · OK"
     btnLbl.font = ThemeFont(19, true)
     btnLbl.color = "0xFFFFFFFF"
     btnLbl.translation = [686, 276]
@@ -1937,14 +1937,14 @@ sub MakeNoHevcState()
     g = m.gridArea.CreateChild("Group")
     g.translation = [0, 150]
     title = g.CreateChild("Label")
-    title.text = "Este equipo no puede reproducir peliculas"
+    title.text = "Este Roku no puede reproducir este formato"
     title.font = ThemeFont(30, true)
     title.color = THEME_TEXT()
     title.translation = [0, 110]
     title.width = 1682
     title.horizAlign = "center"
     sub_ = g.CreateChild("Label")
-    sub_.text = "El Roku no pudo decodificar el formato de este título. Esto no significa que todas las películas o series utilicen el mismo códec."
+    sub_.text = "No se pudo reproducir este título. Otros títulos pueden usar formatos compatibles."
     sub_.font = ThemeFont(18, false)
     sub_.color = THEME_MUTED()
     sub_.translation = [431, 158]
@@ -1971,14 +1971,14 @@ sub MakeErrorState()
     icon.vertAlign  = "center"
     title = g.CreateChild("Label")
     nav = m.NAV[m.navIdx]
-    title.text = Tern(IsLiveSection(nav.id), "No pudimos cargar esta sección", "No pudimos cargar el contenido")
+    title.text = Tern(IsLiveSection(nav.id), "No se pudo cargar esta sección", "No se pudo cargar el contenido")
     title.font = ThemeFont(30, true)
     title.color = THEME_TEXT()
     title.translation = [0, 110]
     title.width = 1682
     title.horizAlign = "center"
     sub_ = g.CreateChild("Label")
-    sub_.text = "Revisa la red o vuelve a intentar. Debajo está el detalle técnico para diagnosticarlo."
+    sub_.text = "Revisa tu conexión o inténtalo de nuevo. Aquí tienes el detalle del error."
     sub_.font = ThemeFont(18, false)
     sub_.color = THEME_MUTED()
     sub_.translation = [431, 158]
@@ -2005,7 +2005,7 @@ sub MakeErrorState()
     btn.translation = [721, 334]
     btn.color = THEME_ACCENT()
     btnLbl = g.CreateChild("Label")
-    btnLbl.text = "Reintentar  .  OK"
+    btnLbl.text = "Reintentar · OK"
     btnLbl.font = ThemeFont(18, true)
     btnLbl.color = "0xFFFFFFFF"
     btnLbl.translation = [721, 334]
@@ -2049,9 +2049,9 @@ sub MakeEmptyState()
     title.width = 1682
     title.horizAlign = "center"
     if isFavEmpty
-        title.text = "Tu lista de Favoritos está vacía"
+        title.text = "Todavía no tienes favoritos"
     else
-        title.text = Tern(nav.id = "history", "Aún no has reproducido contenido", "Sin contenido por aquí")
+        title.text = Tern(nav.id = "history", "Aún no has visto contenido", "Todavía no hay contenido")
     end if
     sub_ = g.CreateChild("Label")
     sub_.font = ThemeFont(18, false)
@@ -2061,9 +2061,9 @@ sub MakeEmptyState()
     sub_.horizAlign = "center"
     sub_.wrap = true
     if isFavEmpty
-        sub_.text = "En TV en vivo, mueve con la flecha Derecha hacia la estrella de cualquier canal (o al botón Agregar favorito debajo del video) y presiona OK."
+        sub_.text = "En TV en vivo, selecciona un canal y pulsa Derecha para elegir Agregar a favoritos."
     else
-        sub_.text = Tern(nav.id = "history", "Lo que veas en Praxi aparecerá aquí para retomarlo rápidamente.", "No encontramos contenido en esta categoría. Prueba con otra.")
+        sub_.text = Tern(nav.id = "history", "Aquí aparecerá lo que reproduzcas para que puedas retomarlo.", "Prueba con otra categoría.")
     end if
 end sub
 sub MakeTileGrid(isPoster as Boolean)
@@ -2476,7 +2476,7 @@ sub RenderVodErrorPanel(g as Object)
     brandIcon.loadDisplayMode = "scaleToFit"
     title = g.CreateChild("Label")
     title.translation = [480, 248] : title.width = 920 : title.height = 58
-    title.text = "Error de reproducción"
+    title.text = "No se pudo reproducir"
     title.font = ThemeFont(31, true) : title.color = THEME_TEXT()
     errorName = g.CreateChild("Label")
     errorName.translation = [430, 326] : errorName.width = 1060 : errorName.height = 42
@@ -2499,7 +2499,7 @@ sub RenderVodErrorPanel(g as Object)
     localHelpBg.color = "0x380E0CFF"
     causeTitle = g.CreateChild("Label")
     causeTitle.translation = [458, 524] : causeTitle.width = 1004 : causeTitle.height = 30
-    causeTitle.text = "POSIBLE CAUSA"
+    causeTitle.text = "QUÉ OCURRIÓ"
     causeTitle.font = ThemeFont(16, true) : causeTitle.color = THEME_ACCENT()
     causeText = g.CreateChild("Label")
     causeText.translation = [458, 554] : causeText.width = 1004 : causeText.height = 48
@@ -2508,7 +2508,7 @@ sub RenderVodErrorPanel(g as Object)
     causeText.wrap = true : causeText.maxLines = 2
     actionTitle = g.CreateChild("Label")
     actionTitle.translation = [458, 610] : actionTitle.width = 1004 : actionTitle.height = 30
-    actionTitle.text = "QUÉ HACER"
+    actionTitle.text = "CÓMO SOLUCIONARLO"
     actionTitle.font = ThemeFont(16, true) : actionTitle.color = THEME_ACCENT()
     actionText = g.CreateChild("Label")
     actionText.translation = [458, 640] : actionText.width = 1004 : actionText.height = 48
@@ -2520,18 +2520,18 @@ sub RenderVodErrorPanel(g as Object)
     retryBg.color = Tern(m.vodErrorChoice = 0, THEME_ACCENT(), "0x441210FF")
     retry = g.CreateChild("Label")
     retry.translation = [430, 754] : retry.width = 350 : retry.height = 68
-    retry.text = "Reintentar" : retry.font = ThemeFont(22, true) : retry.color = "0xFFFFFFFF"
+    retry.text = "Intentar de nuevo" : retry.font = ThemeFont(22, true) : retry.color = "0xFFFFFFFF"
     retry.horizAlign = "center" : retry.vertAlign = "center"
     backBg = g.CreateChild("Rectangle")
     backBg.translation = [810, 754] : backBg.width = 470 : backBg.height = 68
     backBg.color = Tern(m.vodErrorChoice = 1, THEME_ACCENT(), "0x441210FF")
     back = g.CreateChild("Label")
     back.translation = [810, 754] : back.width = 470 : back.height = 68
-    back.text = "Volver a detalles" : back.font = ThemeFont(22, true) : back.color = "0xFFFFFFFF"
+    back.text = "Volver al título" : back.font = ThemeFont(22, true) : back.color = "0xFFFFFFFF"
     back.horizAlign = "center" : back.vertAlign = "center"
     hint = g.CreateChild("Label")
     hint.translation = [430, 844] : hint.width = 1060 : hint.height = 30
-    hint.text = "◀ ▶ Elegir  ·  OK Confirmar  ·  Atrás Volver a detalles"
+    hint.text = "◀ / ▶ Elegir   ·   OK Confirmar   ·   Atrás Volver"
     hint.font = ThemeFont(16, false) : hint.color = THEME_MUTED()
 end sub
 sub RenderVodPlayableDetail(g as Object)
@@ -2550,7 +2550,7 @@ sub RenderVodPlayableDetail(g as Object)
     synopsis = g.CreateChild("Label")
     synopsis.translation = [560, 238] : synopsis.width = 1190 : synopsis.height = 300
     synopsis.text = VodSynopsis(item, data)
-    if synopsis.text = "" then synopsis.text = "Sin sinopsis disponible."
+    if synopsis.text = "" then synopsis.text = "Sinopsis no disponible."
     synopsis.font = ThemeFont(20, false) : synopsis.color = "0xD5D8E0FF"
     synopsis.wrap = true : synopsis.maxLines = 10
     AddVodTechnicalTags(g, item, data, 560, 570)
@@ -2575,7 +2575,7 @@ sub RenderVodPlayableDetail(g as Object)
     play.horizAlign = "center" : play.vertAlign = "center"
     hint = g.CreateChild("Label")
     hint.translation = [560, 928] : hint.width = 900 : hint.height = 34
-    hint.text = "OK Reproducir  ·  Atrás Regresar" : hint.font = ThemeFont(16, false) : hint.color = THEME_MUTED()
+    hint.text = "OK Reproducir   ·   Atrás Volver" : hint.font = ThemeFont(16, false) : hint.color = THEME_MUTED()
 end sub
 sub RenderVodSeriesDetail(g as Object)
     item = m.vodDetailSeries
@@ -2592,7 +2592,7 @@ sub RenderVodSeriesDetail(g as Object)
     synopsis = g.CreateChild("Label")
     synopsis.translation = [410, 212] : synopsis.width = 1340 : synopsis.height = 190
     synopsis.text = VodSynopsis(item, data)
-    if synopsis.text = "" then synopsis.text = "Sin sinopsis disponible."
+    if synopsis.text = "" then synopsis.text = "Sinopsis no disponible."
     synopsis.font = ThemeFont(19, false) : synopsis.color = "0xD5D8E0FF"
     synopsis.wrap = true : synopsis.maxLines = 6
     AddVodTechnicalTags(g, item, data, 410, 420)
@@ -2605,13 +2605,13 @@ sub RenderVodSeriesDetail(g as Object)
     if m.vodDetailLoading
         loading = g.CreateChild("Label")
         loading.translation = [104, 590] : loading.width = 900 : loading.height = 48
-        loading.text = "Cargando información..." : loading.font = ThemeFont(20, false) : loading.color = THEME_MUTED()
+        loading.text = "Cargando detalles…" : loading.font = ThemeFont(20, false) : loading.color = THEME_MUTED()
         return
     end if
     if m.vodDetailSeasons.Count() = 0
         empty = g.CreateChild("Label")
         empty.translation = [104, 590] : empty.width = 1100 : empty.height = 48
-        empty.text = "No se recibieron episodios para esta serie." : empty.font = ThemeFont(20, false) : empty.color = THEME_MUTED()
+        empty.text = "No hay episodios disponibles." : empty.font = ThemeFont(20, false) : empty.color = THEME_MUTED()
         return
     end if
     firstSeason = m.vodDetailSeasonIdx - 3
@@ -2945,9 +2945,9 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
 end sub
 sub ShowCodecWarning(idx as Integer, codec as String, codecKey as String)
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
-    dlg.title = "Compatibilidad de video"
-    dlg.message = codec + " fue identificado para este contenido, pero este Roku informó que no puede decodificarlo."
-    dlg.buttons = ["Intentar reproducir", "Cancelar"]
+    dlg.title = "Formato de video no compatible"
+    dlg.message = "Este Roku no pudo reproducir el formato " + codec + " de este título. Puedes intentar continuar de todos modos."
+    dlg.buttons = ["Probar de todos modos", "Cancelar"]
     m.codecPendingIdx = idx
     m.codecPendingKey = codecKey
     m.codecWarningDlg = dlg
@@ -3253,8 +3253,8 @@ sub PinSave(pin as String)
 end sub
 sub PinShowCreate()
     dlg = CreateObject("roSGNode", "PinDialog")
-    dlg.title     = "Contenido +18 — Crear PIN"
-    dlg.message   = "Escribe un PIN de 4 digitos para proteger este canal."
+    dlg.title     = "Crear PIN para contenido +18"
+    dlg.message   = "Elige un PIN de 4 dígitos para proteger esta sección."
     dlg.buttons   = ["Aceptar", "Cancelar"]
     m.pinDlg      = dlg
     if m.pinMode <> "create_confirm" then m.pinMode = "create"
@@ -3280,8 +3280,8 @@ sub OnPinCreateButton(event as Object)
                 m.pinMode = "create_confirm"
                 PinShowCreate()
                 if m.pinDlg <> invalid
-                    m.pinDlg.title = "Contenido +18 — Confirmar PIN"
-                    m.pinDlg.message = "Repite el PIN de 4 dígitos."
+                    m.pinDlg.title = "Confirmar PIN parental"
+                    m.pinDlg.message = "Escribe el PIN otra vez."
                 end if
             else if pin = m.pinEntry1 and v4a11(pin)
                 dlg.UnobserveField("buttonSelected")
@@ -3293,7 +3293,7 @@ sub OnPinCreateButton(event as Object)
                 v4a15()
                 UnlockAndOpenPending()
             else
-                PinScheduleReset(dlg, "Los PIN no coinciden. Repite el PIN de confirmación.")
+                PinScheduleReset(dlg, "Los PIN no coinciden. Inténtalo de nuevo.")
             end if
         else
             PinScheduleReset(dlg, "El PIN debe tener 4 dígitos.")
@@ -3326,8 +3326,8 @@ sub PinShowVerify()
         return
     end if
     dlg = CreateObject("roSGNode", "PinDialog")
-    dlg.title     = "Contenido +18"
-    dlg.message   = "Ingresa tu PIN de 4 digitos."
+    dlg.title     = "Introduce tu PIN parental"
+    dlg.message   = "Escribe tu PIN de 4 dígitos para continuar."
     dlg.buttons   = ["Aceptar", "Cancelar"]
     m.pinDlg      = dlg
     m.pinMode     = "verify"
@@ -3477,9 +3477,9 @@ sub PinCancel()
 end sub
 sub PinShowError(msg as String)
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
-    dlg.title   = "PIN incorrecto"
+    dlg.title   = "No se pudo validar el PIN"
     dlg.message = msg
-    dlg.buttons = ["OK"]
+    dlg.buttons = ["Aceptar"]
     dlg.ObserveField("wasClosed", "OnErrorDlgClosed")
     dlg.ObserveField("buttonSelected", "OnErrorDlgClosed")
     m.top.GetScene().dialog = dlg
@@ -3617,7 +3617,7 @@ sub MaybeEnterPending()
 end sub
 sub ShowSearchDialog()
     dlg = CreateObject("roSGNode", "KeyboardDialog")
-    dlg.title = "Buscar pelicula o serie (escribe y pulsa Buscar o Back)"
+    dlg.title = "Buscar películas o series"
     dlg.buttons = ["Buscar", "Cancelar"]
     m.searchText = ""
     if m.lastSearch <> invalid
@@ -3653,7 +3653,7 @@ sub RunSearch(term as String)
     m.rowOffset = 0
     m.items = []
     m.gridState = "loading"
-    m.sectionTitle.text = "Buscar: " + term
+    m.sectionTitle.text = "Resultados: " + term
     RenderHeader() : RenderRail() : RenderGrid()
     StartMultiSourceSearch(term)
     if m.searchTask <> invalid then m.searchTask.control = "STOP"
@@ -4483,8 +4483,8 @@ end sub
 
 sub ShowLiveChannelSearchDialog()
     dlg = CreateObject("roSGNode", "KeyboardDialog")
-    dlg.title = "Buscar canal en los 1083 Canales (ej. Space, Cinecanal, TNT, ESPN, HBO)"
-    dlg.buttons = ["Buscar Canal", "Cancelar"]
+    dlg.title = "Buscar canales de TV"
+    dlg.buttons = ["Buscar", "Cancelar"]
     m.liveSearchText = ""
     if m.lastLiveSearch <> invalid
         dlg.text = m.lastLiveSearch
@@ -4550,17 +4550,17 @@ sub ShowSectionSearchDialog(searchKind as String)
     dlg = CreateObject("roSGNode", "KeyboardDialog")
     m.activeSectionSearchKind = searchKind
     if searchKind = "movie"
-        dlg.title = "Buscar Película por Nombre (Modo Multi-Repositorio 1080p)"
+        dlg.title = "Buscar películas"
     else if searchKind = "series"
-        dlg.title = "Buscar Serie por Nombre (Modo Multi-Repositorio 1080p)"
+        dlg.title = "Buscar series"
     else if searchKind = "anime"
-        dlg.title = "Buscar Anime en JKAnime y Multi-Repositorio"
+        dlg.title = "Buscar anime"
     else if searchKind = "lacartoons"
-        dlg.title = "Buscar Caricatura en LACartoons (ej. Dragon Ball, Caballeros, Chicas)"
+        dlg.title = "Buscar caricaturas"
     else if searchKind = "framextv"
-        dlg.title = "Buscar Película o Serie en FrameXTV (ej. Flash, Batman, Dune)"
+        dlg.title = "Buscar en Cine y series"
     else
-        dlg.title = "Buscar por Nombre"
+        dlg.title = "Buscar contenido"
     end if
     dlg.buttons = ["Buscar", "Cancelar"]
     m.secSearchText = ""

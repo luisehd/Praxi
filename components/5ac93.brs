@@ -198,7 +198,7 @@ sub OnVodContentSet(event as Object)
     m.directoLbl.visible = false
     m.progressFill.visible = false
     backHint = m.top.FindNode("backHint")
-    if backHint <> invalid then backHint.text = "OK Pausa/Saltar Ad   * Cambiar Servidor (Barbarian/Archer/Goblin/PEKKA)   <> Avanzar   Back Salir"
+    if backHint <> invalid then backHint.text = "OK: Pausar / anuncio   ·   *: Servidor   ·   ◀/▶: Avanzar   ·   Atrás: Salir"
     m.vodUrls    = invalid
     m.slbDataVod = invalid
     m.vodLicense = invalid

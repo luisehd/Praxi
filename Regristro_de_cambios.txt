@@ -22,3 +22,17 @@ Cambios:
 - Sustituido el fondo y las pantallas de inicio por arte cinematográfico original de Praxi.
 - Redibujados los iconos de navegación con trazos gruesos, alto contraste y acento cian.
 - Conservado el modo demo temporal y la lógica de películas/TV existente.
+
+
+Versión: 6.0 build 1084
+Fecha: 2026-12-03
+Hora: 14:39:41 UTC
+Área: Interfaz / textos, navegación y controles
+Cambios:
+- Unificados y simplificados los textos de navegación, categorías, búsquedas, estados vacíos, errores y reproducción en español.
+- Renombradas las entradas principales a Infantil y Cine y series; añadida la agrupación visual Preferencias para Ajustes.
+- Rediseñados los botones de Ajustes con iconos, áreas de foco consistentes y etiquetas más claras.
+- Eliminado el botón duplicado de cambio de PIN; la acción queda disponible en una única opción contextual.
+- Simplificadas las confirmaciones y mensajes del PIN parental, historial y favoritos.
+- Mejoradas las indicaciones del reproductor para el control remoto y la legibilidad de sus etiquetas.
+- Conservadas las funciones de reproducción, búsqueda, favoritos, historial y control parental.
