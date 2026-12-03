@@ -33,7 +33,6 @@ function rpHdTaskExecute(request as object, fetcher = invalid as dynamic, decode
         answer.message = "Elige una fuente HD válida."
         return answer
     end if
-    if operation = "movie_option" then return rpHdTaskMovieOption(request,answer,fetcher)
     if operation = "catalog"
         if kind <> "movie" and kind <> "series" then return answer
         if provider = "all" then return rpHdTaskCombinedCatalog(request,answer,fetcher,catalogSources)
@@ -234,22 +233,13 @@ end function
 ' Round-robin output preserves duplicate titles belonging to different sources.
 function rpHdTaskCatalogIdentity(item as dynamic) as string
     if type(item) <> "roAssociativeArray" then return ""
-    kind = orbitText(item.kind,10)
-    tmdbId = orbitText(item.tmdbId,64)
-    if tmdbId <> "" then return kind+"|tmdb|"+tmdbId
-    rawTitle = orbitText(item.title,200).trim()
-    year = orbitText(item.year,4)
-    ' Providers write the same title differently: "Título (2014)", "Título [Latino]".
-    yearMatch = CreateObject("roRegex","\(([0-9]{4})\)","").match(rawTitle)
-    if year = "" and yearMatch.count() > 1 then year = yearMatch[1]
-    title = CreateObject("roRegex","\s*[\(\[][^\)\]]*[\)\]]","").replaceAll(rawTitle,"")
-    title = lcase(title.trim())
+    title = lcase(orbitText(item.title,200).trim())
     for each pair in [["á","a"],["é","e"],["í","i"],["ó","o"],["ú","u"],["ü","u"],["ñ","n"]]
         title = title.replace(pair[0],pair[1])
     end for
     title = CreateObject("roRegex","[^a-z0-9]","").replaceAll(title,"")
     if title = "" then return ""
-    return kind+"|"+title+"|"+year
+    return orbitText(item.kind,10)+"|"+title+"|"+orbitText(item.year,4)
 end function
 
 function rpHdTaskCopyCatalogItem(item as object) as object
@@ -258,69 +248,6 @@ function rpHdTaskCopyCatalogItem(item as object) as object
         copy[key] = item[key]
     end for
     return copy
-end function
-
-' One provider's copy of a movie, for the detail screen. Accepted only when the TMDB id, or the title and year, match.
-function rpHdTaskMovieOption(request as object, answer as object, fetcher as dynamic) as object
-    m.hdOverallElapsed = CreateObject("roTimespan")
-    m.hdOverallElapsed.mark()
-    rawItem = request.item
-    provider = orbitText(answer.provider,30)
-    if type(rawItem) <> "roAssociativeArray" or provider = "" or provider = "all" then return answer
-    if orbitText(rawItem.kind,10) <> "movie" then return answer
-    queries = []
-    cleanT = rpHdTaskCleanTitle(orbitText(rawItem.title,200))
-    if cleanT <> "" then queries.push(cleanT)
-    origT = rpHdTaskCleanTitle(orbitText(rawItem.originalTitle,200))
-    if origT <> "" and lcase(origT) <> lcase(cleanT) then queries.push(origT)
-    for each qTerm in queries
-        catPage = rpHdTaskCatalogPage(provider,"movie",1,qTerm,fetcher)
-        if catPage.ok and type(catPage.items) = "roArray"
-            for each cand in catPage.items
-                if type(cand) = "roAssociativeArray" and rpHdTaskSameMovie(rawItem,cand)
-                    answer.ok = true
-                    answer.item = cand
-                    answer.message = ""
-                    return answer
-                end if
-            end for
-        end if
-    end for
-    answer.message = "Esta fuente no tiene esta película."
-    return answer
-end function
-
-function rpHdTaskSameMovie(card as object, cand as object) as boolean
-    cardTmdb = orbitText(card.tmdbId,20)
-    if cardTmdb = "" then cardTmdb = orbitText(card.providerTmdbId,20)
-    candTmdb = orbitText(cand.tmdbId,20)
-    if candTmdb = "" then candTmdb = orbitText(cand.providerTmdbId,20)
-    if cardTmdb <> "" and candTmdb <> "" then return cardTmdb = candTmdb
-    cardYear = orbitText(card.year,4)
-    candYear = orbitText(cand.year,4)
-    if cardYear <> "" and candYear <> "" and cardYear <> candYear then return false
-    cardKey = rpHdTaskTitleKey(orbitText(card.title,200))
-    if cardKey = "" then return false
-    candKey = rpHdTaskTitleKey(orbitText(cand.title,200))
-    candOrig = rpHdTaskTitleKey(orbitText(cand.originalTitle,200))
-    cardOrig = rpHdTaskTitleKey(orbitText(card.originalTitle,200))
-    if cardKey = candKey then return true
-    if candOrig <> "" and candOrig = cardKey then return true
-    if cardOrig <> "" and cardOrig = candKey then return true
-    return false
-end function
-
-function rpHdTaskCleanTitle(text as string) as string
-    clean = CreateObject("roRegex","\s*[\(\[][^\)\]]*[\)\]]","").replaceAll(text,"")
-    return clean.trim()
-end function
-
-function rpHdTaskTitleKey(text as string) as string
-    key = lcase(rpHdTaskCleanTitle(text))
-    for each pair in [["á","a"],["é","e"],["í","i"],["ó","o"],["ú","u"],["ü","u"],["ñ","n"]]
-        key = key.replace(pair[0],pair[1])
-    end for
-    return CreateObject("roRegex","[^a-z0-9]","").replaceAll(key,"")
 end function
 
 function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as dynamic, sources = invalid as dynamic) as object
@@ -472,8 +399,6 @@ sub rpHdTaskBeginSlice(remaining as integer)
 end sub
 
 function rpHdTaskSliceExpired() as boolean
-    ' Overall limit for a resolve: each step resets hdElapsed, so it cannot bound the whole search.
-    if m.hdOverallElapsed <> invalid and m.hdOverallElapsed.totalMilliseconds() >= 40000 then return true
     if m.hdElapsed = invalid then return false
     now = m.hdElapsed.totalMilliseconds()
     if now >= 40000 then return true
@@ -1071,15 +996,10 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
                 rpScrapeJkAnimeHtml(jkResp.body, seen, items)
             end if
         else
-            ' Every provider contributes to the page; the client merges the same title into one card.
-            ' Each provider gets a fair share of the remaining time, so one slow source cannot starve the others.
-            sourceIds = ["cinehax", "lamovie", "allcalidad", "seriesmetro", "cinecalidad", "pelixia"]
-            for i = 0 to sourceIds.count()-1
-                srcProv = sourceIds[i]
+            for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "cinecalidad"]
                 if kind <> "series" or srcProv <> "cinecalidad"
-                    rpHdTaskBeginSlice(sourceIds.count()-i)
+                    rpResetTimerBudget()
                     catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
-                    m.hdProviderDeadline = 0
                     if catPage.ok and type(catPage.items) = "roArray"
                         for each it in catPage.items
                             if type(it) = "roAssociativeArray"
@@ -1094,6 +1014,7 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
                             end if
                         end for
                     end if
+                    if items.count() >= 36 then exit for
                 end if
             end for
         end if
@@ -1144,8 +1065,6 @@ end function
 
 function rpHdTmdbMetaTask(request as object, fetcher as dynamic) as object
     rpResetTimerBudget()
-    m.hdOverallElapsed = CreateObject("roTimespan")
-    m.hdOverallElapsed.mark()
     answer = { ok: false, cancelled: false, message: "No se pudieron cargar los detalles." }
     rawItem = request.item
     if type(rawItem) <> "roAssociativeArray" then return answer
@@ -1422,8 +1341,6 @@ end function
 
 function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoderAccept as dynamic) as object
     rpResetTimerBudget()
-    m.hdOverallElapsed = CreateObject("roTimespan")
-    m.hdOverallElapsed.mark()
     answer = { ok: false, cancelled: false, message: "Buscando en repositorios de respaldo...", url: "", mediaHeaders: {} }
     rawItem = request.item
     if type(rawItem) <> "roAssociativeArray" then return answer
@@ -1470,15 +1387,6 @@ function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoder
         nativeAns = rpHdTaskExecute(nativeReq, fetcher, decoderAccept, invalid)
         if nativeAns.ok and orbitText(nativeAns.url, 4000) <> ""
             return nativeAns
-        end if
-        ' Each movie option is one provider: if it fails, the user picks another option instead of a silent switch.
-        if kind = "movie"
-            answer.message = "Esta fuente no respondió. Elige otra opción."
-            if nativeAns.cancelled = true
-                answer.cancelled = true
-                answer.message = "Consulta cancelada."
-            end if
-            return answer
         end if
     end if
 

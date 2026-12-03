@@ -3,7 +3,6 @@ sub init()
     m.playerBg    = m.top.FindNode("playerBg")
     m.spinner     = m.top.FindNode("spinner")
     m.brandLoading = m.top.FindNode("brandLoading")
-    m.brandStatus = m.top.FindNode("loadingStatus")
     m.brandLoadingAnimations = [
         m.top.FindNode("brandParticleAnim0"), m.top.FindNode("brandParticleAnim1"),
         m.top.FindNode("brandParticleAnim2"), m.top.FindNode("brandParticleAnim3"),
@@ -108,15 +107,11 @@ sub OnStatusMessage(event as Object)
     msg = SafeStr(event.GetData())
     if msg = "Tú solo disfruta. Nosotros nos encargamos de todo."
         m.liveStatus.visible = false
-        if m.brandStatus <> invalid then m.brandStatus.text = "PREPARANDO TU PELÍCULA"
         SetBrandLoading(true)
         return
     end if
     if m.osdMode = "vod"
         m.liveStatus.visible = false
-        if m.brandStatus <> invalid
-            if msg = "" then m.brandStatus.text = "INICIANDO REPRODUCCIÓN" else m.brandStatus.text = msg
-        end if
         if msg <> "" then SetBrandLoading(true)
         return
     end if
@@ -219,7 +214,6 @@ sub OnVodContentSet(event as Object)
     ClearPlaybackError()
     m.acceptLiveVideoEvents = false
     m.osdMode = "vod"
-    if m.brandStatus <> invalid then m.brandStatus.text = "PREPARANDO TU PELÍCULA"
     m.top.detectedVideoCodec = ""
     m.liveOsd.visible = false
     m.spinner.visible = false
@@ -234,7 +228,7 @@ sub OnVodContentSet(event as Object)
     m.directoLbl.visible = false
     m.progressFill.visible = false
     backHint = m.top.FindNode("backHint")
-    if backHint <> invalid then backHint.text = "OK: Pausar / reproducir   ·   *: Alternativa   ·   ◀/▶: Avanzar   ·   Atrás: Salir"
+    if backHint <> invalid then backHint.text = "OK: Pausar / anuncio   ·   *: Servidor   ·   ◀/▶: Avanzar   ·   Atrás: Salir"
     m.vodUrls    = invalid
     m.slbDataVod = invalid
     m.vodLicense = invalid
@@ -716,14 +710,7 @@ function HostOf(mainAddr as String) as String
     if sp > 0 then h = Left(h, sp - 1)
     return h
 end function
-' Diagnóstico temporal (v1100): mismo registro que en la escena principal.
-sub DiagStep(step as String)
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    reg.Write("diagLastStep", step + " · " + CreateObject("roDateTime").ToISOString())
-    reg.Flush()
-end sub
 sub OnVodUrlSet(event as Object)
-    DiagStep("VOD url recibida")
     url = event.GetData()
     if url = "" or url = invalid then return
     m.vodGen = m.vodGen + 1
@@ -732,8 +719,6 @@ sub OnVodUrlSet(event as Object)
     m.acceptLiveVideoEvents = false
     m.playingVod = true
     m.osdMode = "vod"
-    if SafeStr(m.top.vodTitle) = "" then m.top.vodTitle = SafeStr(m.top.channelName)
-    if m.brandStatus <> invalid then m.brandStatus.text = "INICIANDO REPRODUCCIÓN"
     SetBrandLoading(true)
     m.liveOsd.visible = false
     m.spinner.visible = false
@@ -790,34 +775,17 @@ sub OnTvPlusLiveResolved(event as Object)
     m.top.state = "error"
 end sub
 sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolean, fmt = "hls" as String)
-    url = url.trim()
-    if url = "" or (Left(LCase(url), 7) <> "http://" and Left(LCase(url), 8) <> "https://")
-        print "[PRAXI][VOD] URL inválida; se cancela el inicio de reproducción."
-        SetBrandLoading(false)
-        m.top.state = "error"
-        return
+    if m.video.state = "error" or m.video.state = "finished"
+        m.video.control = "stop"
     end if
-    ' Detach the previous content before assigning the next ContentNode.
-    m.video.content = invalid
-    ' Replace the HTTP agent so headers from another provider cannot leak.
-    agent = CreateObject("roHttpAgent")
-    if agent <> invalid
-        if type(headers) = "roAssociativeArray" then agent.SetHeaders(headers)
+    if headers <> invalid
+        agent = CreateObject("roHttpAgent")
+        agent.SetHeaders(headers)
         m.video.SetHttpAgent(agent)
     end if
     content = CreateObject("roSGNode", "ContentNode")
-    if content = invalid
-        print "[PRAXI][VOD] No se pudo crear ContentNode."
-        SetBrandLoading(false)
-        m.top.state = "error"
-        return
-    end if
-    content.url = url
-    content.title = SafeStr(m.top.vodTitle)
-    if content.title = "" then content.title = SafeStr(m.top.channelName)
-    if fmt = "" then fmt = StreamFormatForUrl(url)
-    if fmt = "" then fmt = "hls"
-    content.streamFormat = LCase(fmt)
+    content.url          = url
+    content.streamformat = fmt      ' "hls" para live, "ts" para el _media.ts de VOD
     content.live = isLive
     if isLive
         content.playStart = 0
@@ -828,7 +796,7 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
         if m.vodDuration > 0 then content.length = m.vodDuration
     end if
     if not isLive then SubOff()
-    m.subLangIdx = -1
+    m.subLangIdx = -1      ' -1 = subtítulos apagados
     m.audioIdx = 0
     if not isLive and m.vodDuration > 0
         m.progressFill.width = 0
@@ -839,8 +807,6 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     m.liveStatus.visible = false
     m.video.visible = true
     m.video.content = content
-    print "[PRAXI][VOD] PlayUrl host=" + HostOf(url) + " format=" + content.streamFormat + " live=" + Tern(isLive, "true", "false") + " title=" + content.title
-    DiagStep("PlayUrl antes de play")
     m.video.control = "play"
     ShowOSD()
 end sub
@@ -976,9 +942,6 @@ sub HideOSD(event as Object)
 end sub
 sub OnVideoState(event as Object)
     state = event.GetData()
-    if m.osdMode = "vod"
-        print "[PRAXI][VOD] state=" + SafeStr(state) + " errorCode=" + SafeStr(m.video.errorCode) + " errorMsg=" + SafeStr(m.video.errorMsg)
-    end if
     if m.osdMode = "live" and not m.acceptLiveVideoEvents then return
     elapsed = 0
     if m.playStartedAt > 0 then elapsed = CreateObject("roDateTime").AsSeconds() - m.playStartedAt
@@ -1046,14 +1009,13 @@ sub OnVideoState(event as Object)
             end for
         end if
     end if
-    m.top.stateGeneration = opGen
+    m.top.stateGeneration = m.liveGen
     m.top.state = state
     if state = "playing"
         m.spinner.visible = false
         SetBrandLoading(false)
     else if state = "buffering"
         if m.osdMode = "vod"
-            if m.brandStatus <> invalid then m.brandStatus.text = "ESPERANDO LA TRANSMISIÓN"
             m.spinner.visible = false
             SetBrandLoading(true)
         else

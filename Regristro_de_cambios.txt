@@ -1,5 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1103
+Fecha: 03/12/2026
+Hora: 14:40:00 (UTC-6)
+Área: Restauración integral
+Motivo / Contexto: Solicitud del usuario de regresar Praxi al estado funcional de 6.0.1094.
+Cambio:
+- Restaurado el árbol completo de archivos de la aplicación desde el commit 6.0.1094: código, componentes XML, recursos e imágenes.
+- Conservado el historial del registro de cambios y actualizado el número de compilación para no reutilizar una versión publicada.
+Módulos: repositorio completo, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1102
 Fecha: 03/12/2026
 Hora: 14:37:00 (UTC-6)
