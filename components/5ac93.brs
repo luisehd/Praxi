@@ -176,13 +176,17 @@ sub OnTransport(event as Object)
             FlashAV("Pausa")
         end if
     else if cmd = "seekfwd"
-        SeekBy(15)
+        SeekBy(60)
     else if cmd = "seekback"
-        SeekBy(-15)
+        SeekBy(-60)
     else if cmd = "seekfwdLong"
         SeekBy(300)
     else if cmd = "seekbackLong"
         SeekBy(-300)
+    else if cmd = "seekfwdLonger"
+        SeekBy(600)
+    else if cmd = "seekbackLonger"
+        SeekBy(-600)
     else if cmd = "sublater"
         NudgeSub(0.5)
     else if cmd = "subearlier"

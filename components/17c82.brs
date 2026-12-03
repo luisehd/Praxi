@@ -24,9 +24,10 @@ sub init()
     m.vodDetailOverlay = m.top.FindNode("vodDetailOverlay")
     m.gridArea  = m.top.FindNode("gridArea")
     m.player    = m.top.FindNode("player")
-    m.seekHoldTimer = invalid
+    m.seekHoldTimer5 = invalid
+    m.seekHoldTimer10 = invalid
     m.seekHoldKey = ""
-    m.seekHoldLong = false
+    m.seekHoldTier = 0
     m.NAV = [
         { id: "vivo",       label: "TV en vivo",    rootCol: 76175, vodCol: 0 }
         { id: "lacartoons", label: "Infantil",          rootCol: 0,     vodCol: 76180 }
@@ -3994,45 +3995,66 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     return HandleRemoteKey(key)
 end function
 
-sub StartVodSeekHold(key as String)
-    if m.seekHoldKey = key and m.seekHoldLong then return
-    if m.seekHoldTimer <> invalid and m.seekHoldKey = key then return
-    StopVodSeekHold()
+function StartVodSeekHold(key as String) as Boolean
+    if m.seekHoldKey <> ""
+        if m.seekHoldKey <> key then return false
+        return true
+    end if
     m.seekHoldKey = key
-    timer = CreateObject("roSGNode", "Timer")
-    timer.duration = 5.0
-    timer.repeat = false
-    timer.ObserveField("fire", "OnVodSeekHoldElapsed")
-    m.seekHoldTimer = timer
-    timer.control = "start"
-end sub
+    m.seekHoldTier = 0
+
+    m.seekHoldTimer5 = CreateObject("roSGNode", "Timer")
+    if m.seekHoldTimer5 <> invalid
+        m.seekHoldTimer5.duration = 5.0
+        m.seekHoldTimer5.repeat = false
+        m.seekHoldTimer5.ObserveField("fire", "OnVodSeekHold5Elapsed")
+        m.seekHoldTimer5.control = "start"
+    end if
+
+    m.seekHoldTimer10 = CreateObject("roSGNode", "Timer")
+    if m.seekHoldTimer10 <> invalid
+        m.seekHoldTimer10.duration = 10.0
+        m.seekHoldTimer10.repeat = false
+        m.seekHoldTimer10.ObserveField("fire", "OnVodSeekHold10Elapsed")
+        m.seekHoldTimer10.control = "start"
+    end if
+    return true
+end function
 
 sub StopVodSeekHold()
-    if m.seekHoldTimer <> invalid
-        m.seekHoldTimer.control = "stop"
-        m.seekHoldTimer.UnobserveField("fire")
+    if m.seekHoldTimer5 <> invalid
+        m.seekHoldTimer5.control = "stop"
+        m.seekHoldTimer5.UnobserveField("fire")
     end if
-    m.seekHoldTimer = invalid
+    if m.seekHoldTimer10 <> invalid
+        m.seekHoldTimer10.control = "stop"
+        m.seekHoldTimer10.UnobserveField("fire")
+    end if
+    m.seekHoldTimer5 = invalid
+    m.seekHoldTimer10 = invalid
     m.seekHoldKey = ""
-    m.seekHoldLong = false
+    m.seekHoldTier = 0
 end sub
 
-sub OnVodSeekHoldElapsed(event as Object)
+sub OnVodSeekHold5Elapsed(event as Object)
     timer = event.GetRoSGNode()
-    if timer = invalid or m.seekHoldTimer = invalid then return
-    if not timer.isSameNode(m.seekHoldTimer) then return
+    if timer = invalid or m.seekHoldTimer5 = invalid then return
+    if not timer.isSameNode(m.seekHoldTimer5) then return
     timer.UnobserveField("fire")
-    m.seekHoldTimer = invalid
-    if m.player = invalid or not m.player.visible
-        m.seekHoldKey = ""
-        m.seekHoldLong = false
-        return
+    m.seekHoldTimer5 = invalid
+    if m.seekHoldKey <> "" and m.player <> invalid and m.player.visible
+        m.seekHoldTier = 1
     end if
-    m.seekHoldLong = true
-    if m.seekHoldKey = "right"
-        m.player.transport = "seekfwdLong"
-    else if m.seekHoldKey = "left"
-        m.player.transport = "seekbackLong"
+end sub
+
+sub OnVodSeekHold10Elapsed(event as Object)
+    timer = event.GetRoSGNode()
+    if timer = invalid or m.seekHoldTimer10 = invalid then return
+    if not timer.isSameNode(m.seekHoldTimer10) then return
+    timer.UnobserveField("fire")
+    m.seekHoldTimer10 = invalid
+    if m.seekHoldKey <> "" and m.player <> invalid and m.player.visible
+        m.seekHoldTier = 2
     end if
 end sub
 sub RequestFullLiveChannel(idx as Integer)
@@ -4236,11 +4258,25 @@ function HandleRemoteKey(key as String) as Boolean
                 m.player.transport = "playpause"
             end if
         else if isVod and key = "right"
-            StartVodSeekHold("right")
-            m.player.transport = Tern(m.seekHoldLong, "seekfwdLong", "seekfwd")
+            if StartVodSeekHold("right")
+                if m.seekHoldTier >= 2
+                    m.player.transport = "seekfwdLonger"
+                else if m.seekHoldTier = 1
+                    m.player.transport = "seekfwdLong"
+                else
+                    m.player.transport = "seekfwd"
+                end if
+            end if
         else if isVod and key = "left"
-            StartVodSeekHold("left")
-            m.player.transport = Tern(m.seekHoldLong, "seekbackLong", "seekback")
+            if StartVodSeekHold("left")
+                if m.seekHoldTier >= 2
+                    m.player.transport = "seekbackLonger"
+                else if m.seekHoldTier = 1
+                    m.player.transport = "seekbackLong"
+                else
+                    m.player.transport = "seekback"
+                end if
+            end if
         else if isVod and (key = "up" or key = "down")
             m.player.transport = "cyclesub"
         else if isVod and key = "rewind"

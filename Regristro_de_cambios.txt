@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1117
+Fecha: 03/12/2026
+Hora: 17:06:06 (UTC-6)
+Área: Reproducción VOD / salto escalonado
+Motivo / Contexto: Ajustar la navegación temporal para que las pulsaciones repetidas de avance y retroceso aumenten progresivamente el intervalo.
+Cambio:
+- Cambiados los saltos iniciales de 15 a 60 segundos; conservados los saltos de 300 segundos y añadidos saltos de 600 segundos.
+- Incorporados temporizadores independientes de 5 y 10 segundos; el nivel pasa de 60 a 300 y después a 600 segundos mientras se mantiene la misma flecha.
+- Al soltar la flecha se detienen ambos temporizadores y se reinicia el nivel; se descarta la pulsación de la dirección opuesta mientras hay una pulsación activa.
+Módulos: components/5ac93.brs, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1116
 Fecha: 03/12/2026
 Hora: 16:50:40 (UTC-6)
