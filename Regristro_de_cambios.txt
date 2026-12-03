@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1093
+Fecha: 03/12/2026
+Hora: 12:24:27 (UTC-6)
+Área: Interfaz VOD / selección de servidores
+Motivo / Contexto: Hacer visible la selección de fuentes y mejorar la legibilidad de la ficha de reproducción.
+Cambio:
+- Rediseñada la ficha de películas con título, metadatos y sinopsis de mayor tamaño para lectura en televisión.
+- Añadidas tarjetas visibles de Opción 1, Opción 2, etc., con estado seleccionado e indicación de navegación mediante flechas.
+- La ficha conserva y muestra también la única fuente encontrada, sin simular alternativas.
+- Corregida la selección para que al cambiar de opción se cargue el proveedor elegido y no se reinicie a la primera fuente.
+- Se mantiene oculta la identidad de los proveedores dentro de la aplicación.
+Módulos: components/17c82.brs, manifest
+
 Versión: 6.0 build 1092
 Fecha: 03/12/2026
 Hora: 12:05:54 (UTC-6)
