@@ -1,5 +1,14 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1110
+Fecha: 03/12/2026
+Hora: 16:07:44 (UTC-6)
+Área: VOD
+Motivo: La lista central de proveedores también alimenta las consultas combinadas y debía respetar el orden solicitado.
+Cambio:
+- Alineado rpHdOnlineProviderIds con el orden lamovie, allcalidad, pelixia, cinecalidad, seriesmetro y cinehax.
+Módulos: components/Tasks/HdOnlineData.brs, manifest
+
 Versión: 6.0 build 1109
 Fecha: 03/12/2026
 Hora: 16:06:59 (UTC-6)

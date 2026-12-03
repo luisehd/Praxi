@@ -9,7 +9,7 @@ end function
 
 ' Concrete catalogs only. The aggregate selection is never a network host.
 function rpHdOnlineProviderIds() as object
-    return ["lamovie","allcalidad","cinehax","seriesmetro","cinecalidad","pelixia"]
+    return ["lamovie","allcalidad","pelixia","cinecalidad","seriesmetro","cinehax"]
 end function
 
 ' Common spelling must not hide all options in literal provider searches.
