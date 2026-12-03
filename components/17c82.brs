@@ -212,7 +212,6 @@ sub OnStart(event as Object)
     if event.GetData() <> true then return
     if m.started then return
     m.started = true
-    DiagShowLastStep()
     m.top.SetFocus(true)
     m.region = "grid"
     m.startupActive = true
@@ -946,30 +945,6 @@ sub DiagStep(step as String)
     reg = CreateObject("roRegistrySection", "jglcustoms")
     reg.Write("diagLastStep", step + " · " + CreateObject("roDateTime").ToISOString())
     reg.Flush()
-end sub
-sub DiagShowLastStep()
-    ' OnStart se ejecuta cuando HomeScreen ya está incorporada a MainScene.
-    scene = m.top.GetScene()
-    if scene = invalid then return
-
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    if not reg.Exists("diagLastStep") then return
-    last = reg.Read("diagLastStep")
-    if last = "" or Left(last, 2) = "OK" then return
-
-    dlg = CreateObject("roSGNode", "StandardMessageDialog")
-    dlg.title = "Diagnóstico Praxi"
-    dlg.message = "Último paso registrado antes del cierre: " + last
-    dlg.buttons = ["OK"]
-    dlg.ObserveField("buttonSelected", "OnDiagDialogButton")
-    scene.dialog = dlg
-
-    reg.Write("diagLastStep", "OK")
-    reg.Flush()
-end sub
-sub OnDiagDialogButton(event as Object)
-    scene = m.top.GetScene()
-    if scene <> invalid then scene.dialog = invalid
 end sub
 sub HistoryAdd(it as Object, kind as String)
     DiagStep("HistoryAdd inicio")

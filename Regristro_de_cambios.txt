@@ -1,5 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1102
+Fecha: 03/12/2026
+Hora: 14:37:00 (UTC-6)
+Área: Arranque / diagnóstico
+Motivo / Contexto: La versión 6.0.1101 sigue cerrándose al iniciar en el Roku donde 6.0.1097 funciona.
+Cambio:
+- Retirada la presentación automática del último paso de diagnóstico durante OnStart y eliminadas las rutinas del diálogo.
+- Conservado DiagStep() y sus registros persistentes para seguir identificando el último paso antes de un bloqueo.
+Módulos: components/17c82.brs, manifest
+
 Versión: 6.0 build 1101
 Fecha: 03/12/2026
 Hora: 14:31:11 (UTC-6)
