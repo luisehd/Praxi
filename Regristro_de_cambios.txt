@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1088
+Fecha: 03/12/2026
+Hora: 10:14:59 (UTC-6)
+Área: Interfaz / navegación, legibilidad y red
+Cambio:
+- Aumentado el tamaño de textos secundarios y categorías para mejorar la lectura en televisión.
+- Reforzado el indicador visual de foco y el contraste de opciones inactivas en el menú lateral.
+- Mejorada la legibilidad y el contraste de las opciones de Ajustes.
+- Añadida una nota informativa sobre la configuración externa de AdGuard DNS; Praxi no modifica la configuración DNS del Roku.
+Módulos: components/HomeScreen.xml, components/SettingsScreen.xml, components/17c82.brs, components/41e70.brs, manifest
+
 Versión: 6.0 build 1087
 Fecha: 03/12/2026
 Hora: 09:44:32 (UTC-6)

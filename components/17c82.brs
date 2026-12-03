@@ -966,7 +966,8 @@ sub RenderRail()
         focus = m.navFocus[i]
         icon = m.navIcons[i]
         lbl = m.navLabels[i]
-        focus.visible = false
+        focus.visible = focused
+        focus.color = THEME_ACCENT_LT()
         if focused
             bg.uri = "pkg:/images/ui/nexora_nav_focus.png"
             icon.opacity = 1.0
@@ -977,8 +978,8 @@ sub RenderRail()
             lbl.color = "0x35D5DEFF"
         else
             bg.uri = "pkg:/images/ui/nexora_nav_idle.png"
-            icon.opacity = 0.78
-            lbl.color = "0xCBD5E1FF"
+            icon.opacity = 0.92
+            lbl.color = "0xEAF2FFFF"
         end if
         lbl.visible = true
         bg.width = 324
@@ -1185,14 +1186,14 @@ sub RenderLiveCategories()
     panel.loadDisplayMode = "scaleToFill"
     heading = m.liveCatOverlay.CreateChild("Label")
     heading.text = "PRAXI  ·  TV EN VIVO"
-    heading.font = ThemeFont(21, true)
+    heading.font = ThemeFont(24, true)
     heading.color = "0x35D5DEFF"
     heading.translation = [334, 48]
     heading.width = 420
     heading.height = 36
     help = m.liveCatOverlay.CreateChild("Label")
     help.text = "OK Abrir   ·   Atrás Volver" 
-    help.font = ThemeFont(17, false)
+    help.font = ThemeFont(20, false)
     help.color = THEME_MUTED()
     help.translation = [330, 112]
     help.width = 420
@@ -1227,7 +1228,7 @@ sub RenderLiveCategories()
         end if
         label = row.CreateChild("Label")
         label.text = SafeStr(cat.name)
-        label.font = ThemeFont(19, focused or selected or isFavEntry)
+        label.font = ThemeFont(22, focused or selected or isFavEntry)
         if focused and isFavEntry
             label.color = "0x180504FF"
         else if focused or selected

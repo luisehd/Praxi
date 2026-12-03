@@ -29,7 +29,7 @@
           <Font role="font" uri="font:BoldSystemFontFile" size="38" />
         </Label>
         <Label id="sectionSub" text="" translation="[0,96]" width="840" height="28" color="0x94A3B8FF" visible="true">
-          <Font role="font" uri="font:SystemFontFile" size="16" />
+          <Font role="font" uri="font:SystemFontFile" size="22" />
         </Label>
 
         <Poster id="wifiPill" uri="pkg:/images/ui/nexora_wifi_pill.png" width="210" height="44" translation="[1180,-4]" loadDisplayMode="scaleToFit" />
@@ -106,7 +106,7 @@
 
       <Label text="EXPLORAR" translation="[30,126]" width="300" height="30" color="0x8EA8C8FF"><Font role="font" uri="font:BoldSystemFontFile" size="22" /></Label>
       <Group id="navRow0" translation="[16,160]">
-        <Rectangle id="navFocus0" width="6" height="70" translation="[0,3]" color="0x00000000" visible="false" />
+        <Rectangle id="navFocus0" width="8" height="76" translation="[0,0]" color="0x00000000" visible="false" />
         <Poster id="navBg0" uri="pkg:/images/ui/nexora_nav_focus.png" width="324" height="76" translation="[0,0]" loadDisplayMode="scaleToFill" />
         <Poster id="navIcon0" uri="pkg:/images/nav/live.png" width="48" height="48" translation="[24,14]" loadDisplayMode="scaleToFit" />
         <Label id="navLabel0" text="TV en vivo" translation="[92,17]" color="0xFFFFFFFF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>

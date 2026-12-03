@@ -15,10 +15,10 @@
       <Font role="font" uri="font:BoldSystemFontFile" size="40" />
     </Label>
     <Label text="INFORMACI&#x00D3;N DEL DISPOSITIVO" translation="[190,140]" color="0x35D5DEFF">
-      <Font role="font" uri="font:BoldSystemFontFile" size="21" />
+      <Font role="font" uri="font:BoldSystemFontFile" size="24" />
     </Label>
     <Label id="deviceInfo" translation="[190,178]" width="1540" height="60" color="0xF8FAFCFF" wrap="true">
-      <Font role="font" uri="font:SystemFontFile" size="22" />
+      <Font role="font" uri="font:SystemFontFile" size="24" />
     </Label>
     <Label id="avcMark" translation="[190,238]" width="280" height="36">
       <Font role="font" uri="font:BoldSystemFontFile" size="22" />
@@ -39,7 +39,7 @@
     <Rectangle id="optBg0" translation="[190,444]" width="1540" height="68" color="0x14233AE6" />
     <Poster uri="pkg:/images/nav/history.png" width="30" height="30" translation="[212,463]" loadDisplayMode="scaleToFit" />
     <Label id="opt0" text="Borrar historial y búsquedas" translation="[250,444]" width="1480" height="68" vertAlign="center" color="0xFFFFFFFF">
-      <Font role="font" uri="font:BoldSystemFontFile" size="27" />
+      <Font role="font" uri="font:BoldSystemFontFile" size="30" />
     </Label>
     <Rectangle id="optBg1" translation="[190,518]" width="1540" height="68" color="0x14233AE6" />
     <Poster uri="pkg:/images/ui/star_gold.png" width="30" height="30" translation="[212,537]" loadDisplayMode="scaleToFit" />
@@ -64,7 +64,7 @@
     <Label id="status" translation="[190,822]" width="1540" height="60" color="0x94A3B8FF" wrap="true">
       <Font role="font" uri="font:SystemFontFile" size="22" />
     </Label>
-    <Label text="↑ / ↓ Navegar   ·   OK Seleccionar   ·   Atrás Volver" translation="[190,965]" color="0x64748BFF">
+    <Label text="AdGuard DNS: dns.adguard-dns.com se configura en el router. Praxi no puede cambiar el DNS del Roku." translation="[190,900]" width="1540" height="48" color="0xFFC96BFF" wrap="true">\n      <Font role="font" uri="font:SystemFontFile" size="22" />\n    </Label>\n    <Label text="↑ / ↓ Navegar   ·   OK Seleccionar   ·   Atrás Volver" translation="[190,965]" color="0x64748BFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="21" />
     </Label>
   </children>

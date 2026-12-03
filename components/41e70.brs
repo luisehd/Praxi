@@ -60,8 +60,8 @@ end function
 sub HighlightSettings()
     for i = 0 to 3
         active = (i = m.idx and m.labels[i].visible)
-        m.bgs[i].color = Tern(active, THEME_ACCENT(), "0x2B0C0AFF")
-        m.labels[i].color = Tern(active, "0xFFFFFFFF", "0xE2E8F0FF")
+        m.bgs[i].color = Tern(active, "0x168DA2FF", THEME_SURFACE())
+        m.labels[i].color = Tern(active, "0xFFFFFFFF", "0xF1F5F9FF")
     end for
 end sub
 function onKeyEvent(key as String, press as Boolean) as Boolean
