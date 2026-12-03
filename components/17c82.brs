@@ -4262,7 +4262,11 @@ function HandleRemoteKey(key as String) as Boolean
             StopVodSeekHold()
             ClosePlayer()
         else if isVod and key = "options"
-            m.player.transport = "cycleaudio"
+            if SafeStr(m.player.statusMessage) <> ""
+                if TryAutoBridgeVodOnError() then return true
+            else
+                m.player.transport = "cycleaudio"
+            end if
         else if isVod and (key = "OK" or key = "play")
             if SafeStr(m.player.statusMessage) <> ""
                 if TryAutoBridgeVodOnError() then return true

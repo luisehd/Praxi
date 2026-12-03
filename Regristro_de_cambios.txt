@@ -1,5 +1,14 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1120
+Fecha: 03/12/2026
+Hora: 17:31:23 (UTC-6)
+Área: Reproducción VOD / controles de audio
+Motivo / Contexto: Integrar el cambio de audio sin interferir con la recuperación existente durante errores o cargas.
+Cambio:
+- Conservada la acción de recuperación VOD del botón * cuando hay un mensaje de estado; durante la reproducción activa, el mismo botón recorre las pistas de audio.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1119
 Fecha: 03/12/2026
 Hora: 17:30:19 (UTC-6)
