@@ -2427,8 +2427,17 @@ sub OpenVodDetail(item as Object)
                 m.vodDetailSourceIdx = m.vodDetailSources.Count()-1
             end if
         end for
-        if m.vodDetailSources.Count() > 0 then item = m.vodDetailSources[m.vodDetailSourceIdx]
     end if
+    ' Incluso cuando el catálogo entrega una sola fuente sin sourceOptions,
+    ' conservarla para mostrar la tarjeta OPCIÓN 1 en la ficha.
+    if m.vodDetailSources.Count() = 0
+        if item._isHdOnline = true and item._hdRawItem <> invalid
+            m.vodDetailSources.Push(ConvertHdOnlineItem(item._hdRawItem))
+        else
+            m.vodDetailSources.Push(item)
+        end if
+    end if
+    if m.vodDetailSources.Count() > 0 then item = m.vodDetailSources[m.vodDetailSourceIdx]
     m.vodDetailItem = item
     m.vodDetailData = invalid
     m.vodDetailSeries = invalid
@@ -2552,9 +2561,11 @@ sub RenderVodDetail()
     if m.vodDetailMode = "" and not m.vodErrorActive then g.visible = false : return
     g.visible = true
     bg = g.CreateChild("Rectangle")
-    bg.width = 1920 : bg.height = 1080 : bg.color = "0x140302FF"
+    bg.width = 1920 : bg.height = 1080 : bg.color = "0x07111FFF"
     card = g.CreateChild("Rectangle")
-    card.translation = [64, 54] : card.width = 1792 : card.height = 972 : card.color = "0x260907FF"
+    card.translation = [64, 54] : card.width = 1792 : card.height = 972 : card.color = "0x111D30FF"
+    accentRail = g.CreateChild("Rectangle")
+    accentRail.translation = [64, 54] : accentRail.width = 8 : accentRail.height = 972 : accentRail.color = THEME_ACCENT()
     if m.vodDetailMode = "series"
         RenderVodSeriesDetail(g)
     else if m.vodDetailMode <> ""
@@ -2648,31 +2659,31 @@ sub RenderVodPlayableDetail(g as Object)
     item = m.vodDetailItem
     data = m.vodDetailData
     poster = g.CreateChild("Poster")
-    poster.translation = [104, 108]
-    SetRemotePoster(poster, 390, 585, PosterImageUrl(item, 390))
+    poster.translation = [100, 112]
+    SetRemotePoster(poster, 420, 630, PosterImageUrl(item, 420))
     title = g.CreateChild("Label")
-    title.translation = [550, 104] : title.width = 1210 : title.height = 96
-    title.text = SafeStr(item.name) : title.font = ThemeFont(52, true) : title.color = THEME_TEXT()
+    title.translation = [570, 100] : title.width = 1190 : title.height = 112
+    title.text = SafeStr(item.name) : title.font = ThemeFont(60, true) : title.color = THEME_TEXT()
     title.ellipsisText = "..."
     meta = g.CreateChild("Label")
-    meta.translation = [550, 210] : meta.width = 1210 : meta.height = 48
-    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(29, false) : meta.color = THEME_MUTED()
+    meta.translation = [570, 220] : meta.width = 1190 : meta.height = 54
+    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(32, true) : meta.color = THEME_MUTED()
     synopsis = g.CreateChild("Label")
-    synopsis.translation = [550, 278] : synopsis.width = 1210 : synopsis.height = 238
+    synopsis.translation = [570, 296] : synopsis.width = 1190 : synopsis.height = 220
     synopsis.text = VodSynopsis(item, data)
     if synopsis.text = "" then synopsis.text = "Sinopsis no disponible."
-    synopsis.font = ThemeFont(30, false) : synopsis.color = "0xF0F2F7FF"
-    synopsis.wrap = true : synopsis.maxLines = 6
-    AddVodTechnicalTags(g, item, data, 550, 548)
+    synopsis.font = ThemeFont(33, false) : synopsis.color = "0xF3F6FCFF"
+    synopsis.wrap = true : synopsis.maxLines = 5
+    AddVodTechnicalTags(g, item, data, 570, 540)
     if m.vodDetailMode = "movie" and m.vodDetailSources.Count() > 0
         sourceTitle = g.CreateChild("Label")
-        sourceTitle.translation = [550, 624] : sourceTitle.width = 540 : sourceTitle.height = 42
-        sourceTitle.text = "SERVIDORES DISPONIBLES"
-        sourceTitle.font = ThemeFont(27, true) : sourceTitle.color = THEME_TEXT()
+        sourceTitle.translation = [570, 610] : sourceTitle.width = 560 : sourceTitle.height = 48
+        sourceTitle.text = "OPCIONES DE REPRODUCCIÓN"
+        sourceTitle.font = ThemeFont(29, true) : sourceTitle.color = THEME_TEXT()
         sourceHint = g.CreateChild("Label")
-        sourceHint.translation = [1120, 626] : sourceHint.width = 640 : sourceHint.height = 38
-        sourceHint.text = Tern(m.vodDetailSources.Count() > 1, "↑ / ↓  CAMBIAR  ·  "+m.vodDetailSources.Count().ToStr()+" OPCIONES", "1 FUENTE DISPONIBLE")
-        sourceHint.font = ThemeFont(21, true) : sourceHint.color = THEME_MUTED()
+        sourceHint.translation = [1160, 614] : sourceHint.width = 600 : sourceHint.height = 42
+        sourceHint.text = Tern(m.vodDetailSources.Count() > 1, "↑ / ↓  ELEGIR  ·  "+m.vodDetailSources.Count().ToStr()+" OPCIONES", "1 FUENTE DISPONIBLE")
+        sourceHint.font = ThemeFont(22, true) : sourceHint.color = THEME_MUTED()
         firstSource = 0
         if m.vodDetailSources.Count() > 3
             firstSource = m.vodDetailSourceIdx-1
@@ -2682,20 +2693,20 @@ sub RenderVodPlayableDetail(g as Object)
         lastSource = firstSource+2
         if lastSource >= m.vodDetailSources.Count() then lastSource = m.vodDetailSources.Count()-1
         for sourceIndex = firstSource to lastSource
-            cardX = 550+(sourceIndex-firstSource)*390
+            cardX = 570+(sourceIndex-firstSource)*390
             selectedSource = (sourceIndex = m.vodDetailSourceIdx)
             sourceBg = g.CreateChild("Rectangle")
-            sourceBg.translation = [cardX, 676] : sourceBg.width = 370 : sourceBg.height = 96
-            sourceBg.color = Tern(selectedSource, THEME_ACCENT(), "0x263447FF")
+            sourceBg.translation = [cardX, 666] : sourceBg.width = 370 : sourceBg.height = 112
+            sourceBg.color = Tern(selectedSource, THEME_ACCENT(), "0x263A55FF")
             sourceText = g.CreateChild("Label")
-            sourceText.translation = [cardX+16, 682] : sourceText.width = 338 : sourceText.height = 42
+            sourceText.translation = [cardX+18, 672] : sourceText.width = 334 : sourceText.height = 48
             sourceText.text = "OPCIÓN "+(sourceIndex+1).ToStr()
-            sourceText.font = ThemeFont(28, true) : sourceText.color = "0xFFFFFFFF"
+            sourceText.font = ThemeFont(31, true) : sourceText.color = "0xFFFFFFFF"
             sourceText.vertAlign = "center"
             sourceState = g.CreateChild("Label")
-            sourceState.translation = [cardX+16, 724] : sourceState.width = 338 : sourceState.height = 34
+            sourceState.translation = [cardX+18, 724] : sourceState.width = 334 : sourceState.height = 42
             sourceState.text = Tern(selectedSource, "SELECCIONADA", "PULSA ↑ / ↓ PARA ELEGIR")
-            sourceState.font = ThemeFont(18, true) : sourceState.color = "0xE5EDF7FF"
+            sourceState.font = ThemeFont(21, true) : sourceState.color = "0xF0F5FFFF"
             sourceState.vertAlign = "center"
         end for
     end if
@@ -2712,16 +2723,16 @@ sub RenderVodPlayableDetail(g as Object)
         info.text = episodeLine : info.font = ThemeFont(27, true) : info.color = THEME_MUTED()
     end if
     playBg = g.CreateChild("Rectangle")
-    playBg.translation = [550, 812] : playBg.width = 480 : playBg.height = 88
-    playBg.color = Tern(m.vodDetailRegion = "play", THEME_ACCENT(), "0x263447FF")
+    playBg.translation = [570, 824] : playBg.width = 500 : playBg.height = 96
+    playBg.color = Tern(m.vodDetailRegion = "play", THEME_ACCENT(), "0x263A55FF")
     play = g.CreateChild("Label")
-    play.translation = [550, 812] : play.width = 480 : play.height = 88
-    play.text = ">  REPRODUCIR" : play.font = ThemeFont(32, true) : play.color = "0xFFFFFFFF"
+    play.translation = [570, 824] : play.width = 500 : play.height = 96
+    play.text = ">  REPRODUCIR" : play.font = ThemeFont(35, true) : play.color = "0xFFFFFFFF"
     play.horizAlign = "center" : play.vertAlign = "center"
     hint = g.CreateChild("Label")
-    hint.translation = [550, 930] : hint.width = 1210 : hint.height = 40
-    hint.text = Tern(m.vodDetailMode = "movie" and m.vodDetailSources.Count() > 1, "↑ / ↓  CAMBIAR SERVIDOR     ·     OK  REPRODUCIR     ·     ATRÁS  VOLVER", "OK  REPRODUCIR     ·     ATRÁS  VOLVER")
-    hint.font = ThemeFont(22, true) : hint.color = THEME_MUTED()
+    hint.translation = [570, 950] : hint.width = 1190 : hint.height = 42
+    hint.text = Tern(m.vodDetailMode = "movie" and m.vodDetailSources.Count() > 1, "↑ / ↓  ELEGIR OPCIÓN     ·     OK  REPRODUCIR     ·     ATRÁS  VOLVER", "OK  REPRODUCIR     ·     ATRÁS  VOLVER")
+    hint.font = ThemeFont(23, true) : hint.color = THEME_MUTED()
 end sub
 sub RenderVodSeriesDetail(g as Object)
     item = m.vodDetailSeries
@@ -3070,7 +3081,7 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP"
     m.player.control = "stop"
-    m.player.statusMessage = "Conectando servidor 1080p sin anuncios..."
+    m.player.statusMessage = "Tú solo disfruta. Nosotros nos encargamos de todo."
     m.lastVodPlaybackItem = it
     m.lastVodPlaybackSeriesMode = seriesMode
     m.lastVodPlaybackSeriesId = seriesId

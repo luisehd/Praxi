@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1094
+Fecha: 03/12/2026
+Hora: 12:37:38 (UTC-6)
+Área: Interfaz VOD / identidad de carga
+Motivo / Contexto: Hacer visible la selección de fuentes y dar una experiencia de carga de marca con mejor legibilidad en televisión.
+Cambio:
+- Corregida la ficha para mostrar al menos una tarjeta de fuente cuando el catálogo entrega un título sin el arreglo sourceOptions.
+- Rediseñada la ficha VOD con fondo azul profundo, acento de marca, poster ampliado y tipografía de mayor tamaño.
+- Ampliadas las tarjetas anónimas de opciones y sus indicaciones de selección.
+- Sustituido el mensaje genérico de conexión por “Tú solo disfruta. Nosotros nos encargamos de todo.”
+- Añadida una pantalla de carga Praxi con partículas animadas y fundido del mensaje; se oculta al comenzar la reproducción y se conserva para estados de buffering VOD.
+Módulos: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest
+
 Versión: 6.0 build 1093
 Fecha: 03/12/2026
 Hora: 12:24:27 (UTC-6)

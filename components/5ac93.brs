@@ -2,6 +2,14 @@ sub init()
     m.video       = m.top.FindNode("video")
     m.playerBg    = m.top.FindNode("playerBg")
     m.spinner     = m.top.FindNode("spinner")
+    m.brandLoading = m.top.FindNode("brandLoading")
+    m.brandLoadingAnimations = [
+        m.top.FindNode("brandParticleAnim0"), m.top.FindNode("brandParticleAnim1"),
+        m.top.FindNode("brandParticleAnim2"), m.top.FindNode("brandParticleAnim3"),
+        m.top.FindNode("brandParticleAnim4"), m.top.FindNode("brandParticleAnim5"),
+        m.top.FindNode("brandParticleAnim6"), m.top.FindNode("brandParticleAnim7")
+    ]
+    m.brandMessageAnimation = m.top.FindNode("brandMessageAnimation")
     m.osd         = m.top.FindNode("osd")
     m.liveOsd     = m.top.FindNode("liveOsd")
     m.liveOsdLogo = m.top.FindNode("liveOsdLogo")
@@ -97,8 +105,29 @@ sub OnFavoriteChanged(event as Object)
 end sub
 sub OnStatusMessage(event as Object)
     msg = SafeStr(event.GetData())
+    if msg = "Tú solo disfruta. Nosotros nos encargamos de todo."
+        m.liveStatus.visible = false
+        SetBrandLoading(true)
+        return
+    end if
+    if m.osdMode = "vod"
+        m.liveStatus.visible = false
+        if msg <> "" then SetBrandLoading(true)
+        return
+    end if
     m.liveStatusLabel.text = msg
     m.liveStatus.visible = (msg <> "" and m.top.displayMode = "fullscreen")
+end sub
+sub SetBrandLoading(show as Boolean)
+    if m.brandLoading = invalid then return
+    if m.brandLoading.visible = show then return
+    m.brandLoading.visible = show
+    for each anim in m.brandLoadingAnimations
+        if anim <> invalid then anim.control = Tern(show, "start", "stop")
+    end for
+    if m.brandMessageAnimation <> invalid
+        m.brandMessageAnimation.control = Tern(show, "start", "stop")
+    end if
 end sub
 sub OnVideoFormat(event as Object)
     raw = SafeStr(event.GetData())
@@ -187,7 +216,8 @@ sub OnVodContentSet(event as Object)
     m.osdMode = "vod"
     m.top.detectedVideoCodec = ""
     m.liveOsd.visible = false
-    m.spinner.visible = true
+    m.spinner.visible = false
+    SetBrandLoading(true)
     m.osdTitle.text    = m.top.channelName
     m.osdCategory.text = SafeStr(m.top.channelCategory)
     m.osdChNumber.text = ""
@@ -214,6 +244,7 @@ sub OnVodContentSet(event as Object)
     slb = Api_OpTask("slbInfo", {})
     lic = Api_OpTask(op, args)
     if slb = invalid or lic = invalid
+        SetBrandLoading(false)
         m.top.state = "error"
         return
     end if
@@ -235,6 +266,7 @@ sub OnVodSlbResp(event as Object)
     if src = invalid or src.generation <> m.vodGen then return
     data = Api_ParseOp(event.GetData())
     if data = invalid or data.cdn_list = invalid
+        SetBrandLoading(false)
         m.top.state = "error"
         return
     end if
@@ -246,6 +278,7 @@ sub OnVodLicResp(event as Object)
     if src = invalid or src.generation <> m.vodGen then return
     lic = ExtractVodLicense(Api_ParseOp(event.GetData()))
     if lic = invalid
+        SetBrandLoading(false)
         m.top.state = "error"
         return
     end if
@@ -379,6 +412,7 @@ function StreamFormatForUrl(url as String) as String
 end function
 sub PlayVodUrl()
     if m.vodVariants = invalid or m.vodVariantIdx < 0 or m.vodVariantIdx >= m.vodVariants.Count()
+        SetBrandLoading(false)
         m.top.state = "error"
         return
     end if
@@ -402,6 +436,7 @@ sub OnVodHostPicked(event as Object)
     if src = invalid or src.generation <> m.vodGen or src.attempt <> m.vodProbeAttempt then return
     url = SafeStr(event.GetData())
     if url = ""
+        SetBrandLoading(false)
         m.top.state = "error"
         return
     end if
@@ -415,6 +450,7 @@ sub OnVodHostPicked(event as Object)
 end sub
 sub PlayVodUrlAt(idx as Integer)
     if m.vodUrls = invalid or idx < 0 or idx >= m.vodUrls.Count()
+        SetBrandLoading(false)
         m.top.state = "error"
         return
     end if
@@ -430,7 +466,8 @@ function TryNextVodVariant(reason as String) as Boolean
     m.vodIgnoreTerminal = true
     m.playingVod = false
     SetVodPlaybackState("PLAYBACK_LOADING")
-    m.spinner.visible = true
+    m.spinner.visible = false
+    SetBrandLoading(true)
     if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
     m.vodFallbackTimer = CreateObject("roSGNode", "Timer")
     m.vodFallbackTimer.duration = 0.25
@@ -473,6 +510,8 @@ sub OnChannelCodeSet(event as Object)
     m.playGeneration = m.playGeneration + 1
     m.playStartedAt = CreateObject("roDateTime").AsSeconds()
     m.osdMode = "live"
+    SetBrandLoading(false)
+    m.top.statusMessage = ""
     m.osd.visible = false
     m.spinner.visible = true
     m.liveOsdTitle.text = m.top.channelName
@@ -566,6 +605,7 @@ sub OnVodStreamError(event as Object)
     src = event.GetRoSGNode()
     if src = invalid or src.generation <> m.vodGen then return
     m.spinner.visible = false
+    SetBrandLoading(false)
     m.playingVod = false
     m.top.state = "error"
 end sub
@@ -679,6 +719,7 @@ sub OnVodUrlSet(event as Object)
     m.acceptLiveVideoEvents = false
     m.playingVod = true
     m.osdMode = "vod"
+    SetBrandLoading(true)
     m.liveOsd.visible = false
     m.spinner.visible = false
     m.osdTitle.text = m.top.vodTitle
@@ -927,13 +968,16 @@ sub OnVideoState(event as Object)
         m.playingVod = false
         if TryNextVodVariant("format") then return
         SetVodPlaybackState("PLAYBACK_FAILED")
+        SetBrandLoading(false)
+        m.spinner.visible = false
         m.top.state = "nocodec"
         return
     end if
     if state = "error" and m.playingVod = true and m.vodUrls <> invalid
         m.vodUrlIdx = m.vodUrlIdx + 1
         if m.vodUrlIdx < m.vodUrls.Count()
-            m.spinner.visible = true
+            m.spinner.visible = false
+            SetBrandLoading(true)
             PlayVodUrlAt(m.vodUrlIdx)
             return
         end if
@@ -969,8 +1013,16 @@ sub OnVideoState(event as Object)
     m.top.state = state
     if state = "playing"
         m.spinner.visible = false
+        SetBrandLoading(false)
     else if state = "buffering"
-        m.spinner.visible = true
+        if m.osdMode = "vod"
+            m.spinner.visible = false
+            SetBrandLoading(true)
+        else
+            m.spinner.visible = true
+        end if
+    else if state = "error" or state = "finished" or state = "closed"
+        SetBrandLoading(false)
     end if
 end sub
 sub OnPosition(event as Object)
@@ -1011,6 +1063,7 @@ sub OnControlChanged(event as Object)
         m.probeTask = invalid
         m.vodFallbackTimer = invalid
         m.vodIgnoreTerminal = false
+        SetBrandLoading(false)
         m.video.control = "stop"
         m.video.content = invalid
         SubOff()
