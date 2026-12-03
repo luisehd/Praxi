@@ -237,8 +237,9 @@ end sub
 sub RefreshParentalOptions()
     configured = v4a10()
     m.labels[2].text = Tern(configured, "Cambiar PIN parental", "Crear PIN parental (+18)")
-    m.labels[3].visible = false
-    m.bgs[3].visible = false
+    m.labels[3].text = "Ver Logs de proveedores"
+    m.labels[3].visible = true
+    m.bgs[3].visible = true
     HighlightSettings()
 end sub
 sub OnSettingsPinClosed(event as Object)

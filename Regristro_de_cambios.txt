@@ -1,5 +1,14 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1115
+Fecha: 03/12/2026
+Hora: 16:40:36 (UTC-6)
+Área: Ajustes
+Motivo / Contexto: La actualización de las opciones parentales no debe ocultar la nueva entrada de depuración.
+Cambio:
+- Conservada la opción «Ver Logs de proveedores» visible después de crear o cambiar el PIN parental.
+Módulos: components/41e70.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1114
 Fecha: 03/12/2026
 Hora: 16:40:01 (UTC-6)
