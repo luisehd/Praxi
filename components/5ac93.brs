@@ -162,7 +162,7 @@ sub NudgeSub(delta as Float)
     RenderSubAt(CurPos())
     sign = "+"
     if m.subOffset < 0 then sign = ""
-    FlashAV("Sub sync: " + sign + Str(m.subOffset).Trim() + "s")
+    FlashAV("Subtítulos: " + sign + Str(m.subOffset).Trim() + " s")
 end sub
 sub SeekBy(secs as Integer)
     posn = m.video.position

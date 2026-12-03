@@ -62,10 +62,10 @@ sub init()
         { name: "Marvel y DC",                  tag: "__LAC_MARVEL__", isLacartoons: true, lacCat: "marvel" }
     ]
     m.FRAMEXTV_GENRES = [
-        { name: "Películas · FrameXTV",          tag: "__FX_MOV__",   isTmdbDiscover: true, tmdbMode: "framextv_movies", tmdbGenre: "", forceKind: "movie" }
-        { name: "Series · FrameXTV", tag: "__FX_SER__",   isTmdbDiscover: true, tmdbMode: "framextv_series", tmdbGenre: "", forceKind: "series" }
-        { name: "Anime · FrameXTV",              tag: "__FX_ANIME__", isTmdbDiscover: true, tmdbMode: "framextv_anime",  tmdbGenre: "", forceKind: "series" }
-        { name: "Buscar en FrameXTV",          tag: "__SEARCH_FX__", isSectionSearchCat: true, searchKind: "framextv" }
+        { name: "Películas",          tag: "__FX_MOV__",   isTmdbDiscover: true, tmdbMode: "framextv_movies", tmdbGenre: "", forceKind: "movie" }
+        { name: "Series", tag: "__FX_SER__",   isTmdbDiscover: true, tmdbMode: "framextv_series", tmdbGenre: "", forceKind: "series" }
+        { name: "Anime",              tag: "__FX_ANIME__", isTmdbDiscover: true, tmdbMode: "framextv_anime",  tmdbGenre: "", forceKind: "series" }
+        { name: "Buscar en Cine y series",          tag: "__SEARCH_FX__", isSectionSearchCat: true, searchKind: "framextv" }
     ]
     m.section     = "vivo"
     m.navIdx      = 0
@@ -806,7 +806,7 @@ end function
 function InjectFavCategory(cats as Object) as Object
     out = [
         { id: -99, columnId: -99, name: "Favoritos (" + m.favList.Count().ToStr() + ")", isFavCat: true },
-        { id: -98, columnId: -98, name: "Buscar Canal por Nombre", isLiveSearchCat: true }
+        { id: -98, columnId: -98, name: "Buscar canales", isLiveSearchCat: true }
     ]
     firstPortalAdded = false
     remainingPortal = []
@@ -820,7 +820,7 @@ function InjectFavCategory(cats as Object) as Object
                     for each k in c
                         otrosCat[k] = c[k]
                     end for
-                    otrosCat["name"] = "Otros (1083 Canales)"
+                    otrosCat["name"] = "Otros canales"
                     otrosCat["isMasterPortal"] = true
                     out.Push(otrosCat)
                 else
@@ -829,10 +829,10 @@ function InjectFavCategory(cats as Object) as Object
             end if
         end for
     end if
-    out.Push({ id: -201, columnId: -201, name: "Cine y Series", isPortalBucket: true, portalBucket: "cine" })
+    out.Push({ id: -201, columnId: -201, name: "Cine y series", isPortalBucket: true, portalBucket: "cine" })
     out.Push({ id: -202, columnId: -202, name: "Deportes",      isPortalBucket: true, portalBucket: "sports" })
     out.Push({ id: -203, columnId: -203, name: "Infantil",      isPortalBucket: true, portalBucket: "kids" })
-    out.Push({ id: -204, columnId: -204, name: "Doc",           isPortalBucket: true, portalBucket: "doc" })
+    out.Push({ id: -204, columnId: -204, name: "Documentales",           isPortalBucket: true, portalBucket: "doc" })
     out.Push({ id: -205, columnId: -205, name: "Novedades",     isPortalBucket: true, portalBucket: "novedades" })
     for each rc in remainingPortal
         out.Push(rc)

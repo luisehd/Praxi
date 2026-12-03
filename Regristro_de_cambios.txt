@@ -36,3 +36,16 @@ Cambios:
 - Simplificadas las confirmaciones y mensajes del PIN parental, historial y favoritos.
 - Mejoradas las indicaciones del reproductor para el control remoto y la legibilidad de sus etiquetas.
 - Conservadas las funciones de reproducción, búsqueda, favoritos, historial y control parental.
+
+
+Versión: 6.0 build 1085
+Fecha: 2026-12-03
+Hora: 15:03:40 UTC
+Área: Interfaz / textos y controles
+Cambios:
+- Eliminadas referencias internas de FrameXTV en las categorías visibles; se usan nombres coherentes con Cine y series.
+- Sustituida la etiqueta obsoleta de 1083 canales por un nombre neutral y vigente.
+- Unificados nombres de categorías de TV en vivo, incluida la búsqueda de canales y Documentales.
+- Simplificados los mensajes de compatibilidad de video para el usuario.
+- Aclarado que la limpieza de historial también elimina búsquedas guardadas.
+- Traducido y mejorado el aviso de sincronización de subtítulos.

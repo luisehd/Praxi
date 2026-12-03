@@ -14,7 +14,7 @@
     <Label text="Ajustes de Praxi" translation="[190,64]" color="0xF8FAFCFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="40" />
     </Label>
-    <Label text="INFORMACI&#x00D3;N DEL ROKU" translation="[190,140]" color="0x35D5DEFF">
+    <Label text="INFORMACI&#x00D3;N DEL DISPOSITIVO" translation="[190,140]" color="0x35D5DEFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="21" />
     </Label>
     <Label id="deviceInfo" translation="[190,178]" width="1540" height="60" color="0xF8FAFCFF" wrap="true">
@@ -38,7 +38,7 @@
     </Label>
     <Rectangle id="optBg0" translation="[190,444]" width="1540" height="68" color="0x14233AE6" />
     <Poster uri="pkg:/images/nav/history.png" width="30" height="30" translation="[212,463]" loadDisplayMode="scaleToFit" />
-    <Label id="opt0" text="Borrar historial de reproducción" translation="[250,444]" width="1480" height="68" vertAlign="center" color="0xFFFFFFFF">
+    <Label id="opt0" text="Borrar historial y búsquedas" translation="[250,444]" width="1480" height="68" vertAlign="center" color="0xFFFFFFFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="27" />
     </Label>
     <Rectangle id="optBg1" translation="[190,518]" width="1540" height="68" color="0x14233AE6" />
