@@ -51,8 +51,8 @@ function Api_LicenseGone(err as Dynamic) as Boolean
 end function
 
 
-' Activar solo mientras se prueba el arranque sin backend.
-' No crea tokens ni persiste una sesión falsa.
+' Modo demo deshabilitado en la versión de distribución.
+' El arranque debe validar la cuenta mediante el backend.
 function PraxiDemoMode() as Boolean
-    return true
+    return false
 end function
