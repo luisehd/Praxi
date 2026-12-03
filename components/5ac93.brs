@@ -179,6 +179,10 @@ sub OnTransport(event as Object)
         SeekBy(15)
     else if cmd = "seekback"
         SeekBy(-15)
+    else if cmd = "seekfwdLong"
+        SeekBy(300)
+    else if cmd = "seekbackLong"
+        SeekBy(-300)
     else if cmd = "sublater"
         NudgeSub(0.5)
     else if cmd = "subearlier"

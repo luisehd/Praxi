@@ -24,6 +24,9 @@ sub init()
     m.vodDetailOverlay = m.top.FindNode("vodDetailOverlay")
     m.gridArea  = m.top.FindNode("gridArea")
     m.player    = m.top.FindNode("player")
+    m.seekHoldTimer = invalid
+    m.seekHoldKey = ""
+    m.seekHoldLong = false
     m.NAV = [
         { id: "vivo",       label: "TV en vivo",    rootCol: 76175, vodCol: 0 }
         { id: "lacartoons", label: "Infantil",          rootCol: 0,     vodCol: 76180 }
@@ -3981,9 +3984,56 @@ sub ChooseCat(i as Integer)
     LoadItemsForCurrentCategory()
 end sub
 function onKeyEvent(key as String, press as Boolean) as Boolean
-    if not press then return false
+    if not press
+        if m.player <> invalid and m.player.visible and (key = "left" or key = "right")
+            StopVodSeekHold()
+            return true
+        end if
+        return false
+    end if
     return HandleRemoteKey(key)
 end function
+
+sub StartVodSeekHold(key as String)
+    if m.seekHoldTimer <> invalid and m.seekHoldKey = key then return
+    StopVodSeekHold()
+    m.seekHoldKey = key
+    timer = CreateObject("roSGNode", "Timer")
+    timer.duration = 5.0
+    timer.repeat = false
+    timer.ObserveField("fire", "OnVodSeekHoldElapsed")
+    m.seekHoldTimer = timer
+    timer.control = "start"
+end sub
+
+sub StopVodSeekHold()
+    if m.seekHoldTimer <> invalid
+        m.seekHoldTimer.control = "stop"
+        m.seekHoldTimer.UnobserveField("fire")
+    end if
+    m.seekHoldTimer = invalid
+    m.seekHoldKey = ""
+    m.seekHoldLong = false
+end sub
+
+sub OnVodSeekHoldElapsed(event as Object)
+    timer = event.GetRoSGNode()
+    if timer = invalid or m.seekHoldTimer = invalid then return
+    if not timer.isSameNode(m.seekHoldTimer) then return
+    timer.UnobserveField("fire")
+    m.seekHoldTimer = invalid
+    if m.player = invalid or not m.player.visible
+        m.seekHoldKey = ""
+        m.seekHoldLong = false
+        return
+    end if
+    m.seekHoldLong = true
+    if m.seekHoldKey = "right"
+        m.player.transport = "seekfwdLong"
+    else if m.seekHoldKey = "left"
+        m.player.transport = "seekbackLong"
+    end if
+end sub
 sub RequestFullLiveChannel(idx as Integer)
     RecoveryCancel()
     if m.items.Count() = 0 then return
@@ -4174,6 +4224,7 @@ function HandleRemoteKey(key as String) as Boolean
         if embeddedLive
             keepNavigating = true
         else if key = "back"
+            StopVodSeekHold()
             ClosePlayer()
         else if isVod and key = "options"
             if TryAutoBridgeVodOnError() then return true
@@ -4184,9 +4235,11 @@ function HandleRemoteKey(key as String) as Boolean
                 m.player.transport = "playpause"
             end if
         else if isVod and key = "right"
-            m.player.transport = "seekfwd"
+            StartVodSeekHold("right")
+            m.player.transport = Tern(m.seekHoldLong, "seekfwdLong", "seekfwd")
         else if isVod and key = "left"
-            m.player.transport = "seekback"
+            StartVodSeekHold("left")
+            m.player.transport = Tern(m.seekHoldLong, "seekbackLong", "seekback")
         else if isVod and (key = "up" or key = "down")
             m.player.transport = "cyclesub"
         else if isVod and key = "rewind"
@@ -5311,16 +5364,16 @@ sub StartHdMovieOptionSearch(item as Object)
                 t.ObserveField("result", "OnHdOptionResp")
                 m.hdOptionTasks.Push(t)
             else
-                print "[Praxi][VOD] No se pudo crear tarea para: " + prov
+                PraxiProviderLog("No se pudo crear tarea para: " + prov)
             end if
         end if
     end for
 
     m.hdOptionExpectedCount = m.hdOptionTasks.Count()
-    print "[Praxi][VOD] Tareas de búsqueda lanzadas: " + m.hdOptionExpectedCount.ToStr() + " de 5 posibles"
+    PraxiProviderLog("Tareas de búsqueda lanzadas: " + m.hdOptionExpectedCount.ToStr() + " de 5 posibles")"
     if m.hdOptionTasks.Count() > 0 then RenderVodDetail()
     for each optionTask in m.hdOptionTasks
-        print "[Praxi][VOD] Buscando en: " + SafeStr(optionTask.provider)
+        PraxiProviderLog("Buscando en: " + SafeStr(optionTask.provider))
         optionTask.control = "RUN"
     end for
 end sub
@@ -5369,7 +5422,7 @@ sub OnHdOptionResp(event as Object)
         responseOk = (res.ok = true)
     end if
     if responseOk then m.hdOptionSuccessCount = m.hdOptionSuccessCount + 1
-    print "[Praxi][VOD] Respuesta " + taskProvider + " ok=" + responseOk.ToStr() + " (" + m.hdOptionRespondedCount.ToStr() + "/" + m.hdOptionExpectedCount.ToStr() + ")"
+    PraxiProviderLog("Respuesta " + taskProvider + " ok=" + responseOk.ToStr() + " (" + m.hdOptionRespondedCount.ToStr() + "/" + m.hdOptionExpectedCount.ToStr() + ")")"
 
     if res = invalid or SafeStr(res.requestId) <> SafeStr(m.hdOptionRequestId)
         if m.vodDetailMode = "movie" then RenderVodDetail()
@@ -5385,7 +5438,7 @@ sub OnHdOptionResp(event as Object)
         SortVodDetailSources()
     end if
     if m.hdOptionTasks.Count() = 0
-        print "[Praxi][VOD] Búsqueda finalizada: " + m.hdOptionSuccessCount.ToStr() + " respuestas ok de " + m.hdOptionExpectedCount.ToStr() + " tareas"
+        PraxiProviderLog("Búsqueda finalizada: " + m.hdOptionSuccessCount.ToStr() + " respuestas ok de " + m.hdOptionExpectedCount.ToStr() + " tareas")"
     end if
     if m.vodDetailMode = "movie" then RenderVodDetail()
 end sub
@@ -5582,4 +5635,17 @@ sub MergeSearchItems(newItems as Object)
     end for
     m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
     RenderHeader() : RenderGrid()
+end sub
+
+sub PraxiProviderLog(message as String)
+    line = "[Praxi][VOD] " + message
+    print line
+    reg = CreateObject("roRegistrySection", "PraxiLogs")
+    seqText = reg.Read("seq")
+    seq = 0
+    if seqText <> "" then seq = Val(seqText)
+    seq = seq + 1
+    reg.Write("entry" + (seq mod 30).ToStr(), line)
+    reg.Write("seq", seq.ToStr())
+    reg.Flush()
 end sub

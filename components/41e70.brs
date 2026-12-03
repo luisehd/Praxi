@@ -5,6 +5,9 @@ sub init()
     m.avcMark = m.top.FindNode("avcMark")
     m.hevcMark = m.top.FindNode("hevcMark")
     m.status = m.top.FindNode("status")
+    m.logsOverlay = m.top.FindNode("logsOverlay")
+    m.logsContent = m.top.FindNode("logsContent")
+    m.showingLogs = false
     m.labels = [m.top.FindNode("opt0"), m.top.FindNode("opt1"), m.top.FindNode("opt2"), m.top.FindNode("opt3")]
     m.bgs = [m.top.FindNode("optBg0"), m.top.FindNode("optBg1"), m.top.FindNode("optBg2"), m.top.FindNode("optBg3")]
     m.idx = 0
@@ -46,8 +49,11 @@ sub OnSettingsShown(event as Object)
         m.codec.text = "No se detectó compatibilidad con H.264 ni H.265. Algunos formatos aún podrían funcionar."
     end if
     m.labels[2].text = Tern(v4a10(), "Cambiar PIN parental", "Crear PIN parental (+18)")
-    m.labels[3].visible = false
-    m.bgs[3].visible = false
+    m.labels[3].text = "Ver Logs de proveedores"
+    m.labels[3].visible = true
+    m.bgs[3].visible = true
+    m.showingLogs = false
+    m.logsOverlay.visible = false
     if m.idx = 3 then m.idx = 2
     m.status.text = ""
     HighlightSettings()
@@ -66,6 +72,18 @@ sub HighlightSettings()
 end sub
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
+    if m.showingLogs
+        if key = "back"
+            m.showingLogs = false
+            m.logsOverlay.visible = false
+            m.top.SetFocus(true)
+            return true
+        else if key = "up" or key = "down"
+            RefreshProviderLogs()
+            return true
+        end if
+        return true
+    end if
     if key = "back" then m.top.action = "close" : return true
     if key = "up" and m.idx > 0 then m.idx = m.idx - 1 : HighlightSettings() : return true
     if key = "down"
@@ -99,6 +117,10 @@ sub ActivateSetting()
         m.top.GetScene().dialog = dlg
     else if m.idx = 2 and not v4a10()
         OpenPin("create1", "Crear PIN parental (+18)", "Elige un PIN de 4 dígitos.")
+    else if m.idx = 3
+        m.showingLogs = true
+        RefreshProviderLogs()
+        m.logsOverlay.visible = true
     else
         OpenPin("current", "Cambiar PIN parental", "Escribe tu PIN actual.")
     end if
@@ -251,4 +273,28 @@ sub OnSettingsPinResetFire(event as Object)
     dlg.pin = ""
     dlg.pinPadFocused = true
     if dlg.pinPad <> invalid then dlg.pinPad.SetFocus(true)
+end sub
+
+sub RefreshProviderLogs()
+    if m.logsContent = invalid then return
+    reg = CreateObject("roRegistrySection", "PraxiLogs")
+    seqText = reg.Read("seq")
+    seq = 0
+    if seqText <> "" then seq = Val(seqText)
+    if seq <= 0
+        m.logsContent.text = "Todavía no hay registros de proveedores. Abre una película para iniciar una búsqueda."
+        return
+    end if
+    first = seq - 13
+    if first < 1 then first = 1
+    output = ""
+    for n = first to seq
+        entry = reg.Read("entry" + (n mod 30).ToStr())
+        if entry <> ""
+            if output <> "" then output = output + Chr(10)
+            output = output + entry
+        end if
+    end for
+    if output = "" then output = "No hay registros disponibles."
+    m.logsContent.text = output
 end sub

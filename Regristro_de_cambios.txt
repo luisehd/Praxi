@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1113
+Fecha: 03/12/2026
+Hora: 16:38:50 (UTC-6)
+Área: VOD/Player
+Motivo / Contexto: Facilitar el diagnóstico de respuestas de proveedores y permitir búsquedas de reproducción más largas sin pulsaciones repetidas.
+Cambio:
+- Añadida la opción «Ver Logs de proveedores» en Ajustes; muestra los últimos 14 registros y permite refrescarlos desde la pantalla.
+- Persistidos en el registro PraxiLogs los eventos temporales de lanzamiento, respuesta, éxito y finalización de las búsquedas de proveedores, manteniendo también su salida print.
+- Añadido un temporizador de 5 segundos al mantener izquierda/derecha durante VOD; al alcanzar el umbral cambia el salto de 15 segundos a 300 segundos y se restablece al soltar la tecla.
+Módulos: components/SettingsScreen.xml, components/41e70.brs, components/17c82.brs, components/5ac93.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1112
 Fecha: 03/12/2026
 Hora: 16:23:00 (UTC-6)
