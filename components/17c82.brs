@@ -5371,7 +5371,7 @@ sub StartHdMovieOptionSearch(item as Object)
     end for
 
     m.hdOptionExpectedCount = m.hdOptionTasks.Count()
-    PraxiProviderLog("Tareas de búsqueda lanzadas: " + m.hdOptionExpectedCount.ToStr() + " de 5 posibles")"
+    PraxiProviderLog("Tareas de búsqueda lanzadas: " + m.hdOptionExpectedCount.ToStr() + " de 5 posibles")
     if m.hdOptionTasks.Count() > 0 then RenderVodDetail()
     for each optionTask in m.hdOptionTasks
         PraxiProviderLog("Buscando en: " + SafeStr(optionTask.provider))
@@ -5423,7 +5423,7 @@ sub OnHdOptionResp(event as Object)
         responseOk = (res.ok = true)
     end if
     if responseOk then m.hdOptionSuccessCount = m.hdOptionSuccessCount + 1
-    PraxiProviderLog("Respuesta " + taskProvider + " ok=" + responseOk.ToStr() + " (" + m.hdOptionRespondedCount.ToStr() + "/" + m.hdOptionExpectedCount.ToStr() + ")")"
+    PraxiProviderLog("Respuesta " + taskProvider + " ok=" + responseOk.ToStr() + " (" + m.hdOptionRespondedCount.ToStr() + "/" + m.hdOptionExpectedCount.ToStr() + ")")
 
     if res = invalid or SafeStr(res.requestId) <> SafeStr(m.hdOptionRequestId)
         if m.vodDetailMode = "movie" then RenderVodDetail()
@@ -5439,7 +5439,7 @@ sub OnHdOptionResp(event as Object)
         SortVodDetailSources()
     end if
     if m.hdOptionTasks.Count() = 0
-        PraxiProviderLog("Búsqueda finalizada: " + m.hdOptionSuccessCount.ToStr() + " respuestas ok de " + m.hdOptionExpectedCount.ToStr() + " tareas")"
+        PraxiProviderLog("Búsqueda finalizada: " + m.hdOptionSuccessCount.ToStr() + " respuestas ok de " + m.hdOptionExpectedCount.ToStr() + " tareas")
     end if
     if m.vodDetailMode = "movie" then RenderVodDetail()
 end sub

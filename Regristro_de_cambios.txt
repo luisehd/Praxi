@@ -1,5 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1116
+Fecha: 03/12/2026
+Hora: 16:50:40 (UTC-6)
+Área: Arranque
+Motivo / Contexto: Tres comillas dobles sobrantes en llamadas de registro provocaban un error de sintaxis y cerraban la app al iniciar.
+Cambio:
+- Eliminadas únicamente las comillas dobles finales de las tres llamadas PraxiProviderLog en StartHdMovieOptionSearch y OnHdOptionResp.
+- Revisado completo components/17c82.brs: no quedan comillas desbalanceadas ni llamadas PraxiProviderLog con caracteres después del paréntesis de cierre; el único print restante es la salida de la función central PraxiProviderLog.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1115
 Fecha: 03/12/2026
 Hora: 16:40:36 (UTC-6)
