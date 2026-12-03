@@ -3094,7 +3094,7 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP"
     m.player.control = "stop"
-    m.player.statusMessage = "Tú solo disfruta. Nosotros nos encargamos de todo."
+    m.player.statusMessage = "Conectando con una fuente disponible..."
     m.lastVodPlaybackItem = it
     m.lastVodPlaybackSeriesMode = seriesMode
     m.lastVodPlaybackSeriesId = seriesId
@@ -3121,7 +3121,7 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
         return
     end if
     m.vodPlaybackActive = true
-    StartVodPlaybackWatchdog(45)
+    StartVodPlaybackWatchdog(30)
     if IsValidStr(SafeStr(it.directUrl))
         m.player.vodHeaders = invalid
         m.player.vodTitle = SafeStr(it.name)
@@ -3399,7 +3399,7 @@ sub OnPlayerState(event as Object)
     else if state = "buffering" and liveFull
         if m.recoveryWasPlaying then RecoveryWatch("buffering", 20)
     else if state = "buffering" and m.vodPlaybackActive
-        StartVodPlaybackWatchdog(45)
+        StartVodPlaybackWatchdog(30)
     else if state = "nocodec"
         m.switchingLive = false
         if IsLiveSection(m.NAV[m.navIdx].id)
@@ -4543,7 +4543,7 @@ function TryAutoBridgeVodOnError() as Boolean
         m.vodPlaybackStarted = false
         m.vodErrorActive = false
         m.player.statusMessage = "La fuente no respondió. Probando otra alternativa..."
-        StartVodPlaybackWatchdog(45)
+        StartVodPlaybackWatchdog(30)
         if m.lastVodPlaybackItem._isHdOnline = true or m.lastVodPlaybackItem._isLacartoonsEp = true
             if m.lastVodPlaybackItem._isLacartoonsEp = true and m.lastVodPlaybackItem._hdRawItem = invalid
                 it = m.lastVodPlaybackItem
@@ -4583,7 +4583,7 @@ end function
 
 function TryPortalVodFallback(it as Object) as Boolean
     if it = invalid then return false
-    StartVodPlaybackWatchdog(45)
+    StartVodPlaybackWatchdog(30)
     q = SafeStr(it.cleanTitle)
     if q = "" and it._hdRawItem <> invalid then q = SafeStr(it._hdRawItem.seriesTitle)
     if q = "" and it._hdRawItem <> invalid then q = SafeStr(it._hdRawItem.title)
@@ -5211,8 +5211,9 @@ sub OnOnlineHdCatalogResp(event as Object)
         MaybeEnterPending()
         return
     end if
+    if m.items = invalid then m.items = []
     for each raw in res.items
-        m.items.Push(ConvertHdOnlineItem(raw))
+        MergeHdOnlineCatalogItem(ConvertHdOnlineItem(raw))
     end for
     if m.items.Count() = 0
         m.gridState = "empty"
@@ -5292,7 +5293,7 @@ sub StartOnlineHdPlayback(it as Object)
 end sub
 
 sub StartOnlineHdPlaybackWithAttempt(it as Object, attemptNum as Integer)
-    StartVodPlaybackWatchdog(45)
+    StartVodPlaybackWatchdog(30)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     m.hdResolveTask = CreateObject("roSGNode", "HdCatalogTask")
     if m.hdResolveTask = invalid
@@ -5319,7 +5320,7 @@ sub OnHdResolveResp(event as Object)
         ShowVodPlaybackError(false)
         return
     end if
-    StartVodPlaybackWatchdog(45)
+    StartVodPlaybackWatchdog(30)
     m.player.statusMessage = ""
     m.player.vodHeaders = res.mediaHeaders
     m.player.vodTitle = SafeStr(m.player.channelName)
@@ -5395,15 +5396,74 @@ sub OnSearchHdResp(event as Object)
     if hdHits.Count() > 0 then MergeSearchItems(hdHits)
 end sub
 
+function HdOnlineCatalogIdentity(it as Object) as String
+    raw = it._hdRawItem
+    if raw = invalid then return ""
+    kind = LCase(SafeStr(raw.kind))
+    tmdbId = SafeStr(raw.tmdbId)
+    if tmdbId = "" then tmdbId = SafeStr(raw.providerTmdbId)
+    if tmdbId <> "" then return kind+"|tmdb|"+tmdbId
+    title = LCase(SafeStr(raw.title).Trim())
+    for each pair in [["á","a"],["é","e"],["í","i"],["ó","o"],["ú","u"],["ü","u"],["ñ","n"]]
+        title = title.Replace(pair[0],pair[1])
+    end for
+    title = CreateObject("roRegex","[^a-z0-9]","").ReplaceAll(title,"")
+    if title = "" then return ""
+    return kind+"|"+title+"|"+SafeStr(raw.year)
+end function
+
+sub MergeHdOnlineSourceOptions(existing as Object, incoming as Object)
+    if existing.sourceOptions = invalid then existing.sourceOptions = []
+    if existing.sourceOptions.Count() = 0 and existing._hdRawItem <> invalid
+        existing.sourceOptions.Push(existing._hdRawItem)
+    end if
+    incomingOptions = []
+    if incoming.sourceOptions <> invalid and incoming.sourceOptions.Count() > 0
+        incomingOptions = incoming.sourceOptions
+    else if incoming._hdRawItem <> invalid
+        incomingOptions.Push(incoming._hdRawItem)
+    end if
+    for each candidate in incomingOptions
+        provider = SafeStr(candidate.provider)
+        found = false
+        for each current in existing.sourceOptions
+            if provider <> "" and SafeStr(current.provider) = provider then found = true
+        end for
+        if not found then existing.sourceOptions.Push(candidate)
+    end for
+end sub
+
+sub MergeHdOnlineCatalogItem(incoming as Object)
+    if incoming = invalid then return
+    identity = HdOnlineCatalogIdentity(incoming)
+    if identity <> ""
+        for each existing in m.items
+            if existing._isHdOnline = true and HdOnlineCatalogIdentity(existing) = identity
+                MergeHdOnlineSourceOptions(existing,incoming)
+                return
+            end if
+        end for
+    end if
+    if incoming.sourceOptions = invalid or incoming.sourceOptions.Count() = 0
+        incoming.sourceOptions = []
+        if incoming._hdRawItem <> invalid then incoming.sourceOptions.Push(incoming._hdRawItem)
+    end if
+    m.items.Push(incoming)
+end sub
+
 sub MergeSearchItems(newItems as Object)
     if m.searchSeenIds = invalid then m.searchSeenIds = {}
     if m.items = invalid then m.items = []
     for each it in newItems
-        key = ItemCode(it)
-        if key = "" then key = SafeStr(it.name)
-        if key <> "" and m.searchSeenIds[key] = invalid
-            m.searchSeenIds[key] = true
-            m.items.Push(it)
+        if it._isHdOnline = true
+            MergeHdOnlineCatalogItem(it)
+        else
+            key = ItemCode(it)
+            if key = "" then key = SafeStr(it.name)
+            if key <> "" and m.searchSeenIds[key] = invalid
+                m.searchSeenIds[key] = true
+                m.items.Push(it)
+            end if
         end if
     end for
     m.gridState = Tern(m.items.Count() > 0, "ready", "empty")

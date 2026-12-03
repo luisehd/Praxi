@@ -233,13 +233,16 @@ end function
 ' Round-robin output preserves duplicate titles belonging to different sources.
 function rpHdTaskCatalogIdentity(item as dynamic) as string
     if type(item) <> "roAssociativeArray" then return ""
+    kind = orbitText(item.kind,10)
+    tmdbId = orbitText(item.tmdbId,64)
+    if tmdbId <> "" then return kind+"|tmdb|"+tmdbId
     title = lcase(orbitText(item.title,200).trim())
     for each pair in [["á","a"],["é","e"],["í","i"],["ó","o"],["ú","u"],["ü","u"],["ñ","n"]]
         title = title.replace(pair[0],pair[1])
     end for
     title = CreateObject("roRegex","[^a-z0-9]","").replaceAll(title,"")
     if title = "" then return ""
-    return orbitText(item.kind,10)+"|"+title+"|"+orbitText(item.year,4)
+    return kind+"|"+title+"|"+orbitText(item.year,4)
 end function
 
 function rpHdTaskCopyCatalogItem(item as object) as object

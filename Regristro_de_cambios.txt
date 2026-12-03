@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1096
+Fecha: 03/12/2026
+Hora: 12:58:00 (UTC-6)
+Área: Catálogo VOD / fuentes y estabilidad de reproducción
+Motivo / Contexto: Evitar que un mismo título aparezca repetido por proveedor y que la pantalla de carga quede indefinidamente sin progreso.
+Cambio:
+- Unificadas las entradas HD del mismo título mediante identificador TMDB cuando está disponible, conservando las fuentes de cada proveedor dentro de una sola ficha.
+- Aplicada la misma consolidación a resultados HD recibidos desde búsquedas y catálogos, evitando duplicar carátulas por proveedor.
+- Conservadas las opciones de reproducción por proveedor y descartadas repeticiones de una misma fuente.
+- Reducido a 30 segundos el watchdog de inicio y recuperación VOD para que una resolución atascada avance antes a otra alternativa o termine en el error de reproducción.
+- Sustituido el mensaje estático de carga por “Conectando con una fuente disponible...” para reflejar el estado real.
+Módulos: components/Tasks/HdCatalogTask.brs, components/17c82.brs, components/VideoPlayer.xml, manifest
+
 Versión: 6.0 build 1095
 Fecha: 03/12/2026
 Hora: 12:53:16 (UTC-6)
