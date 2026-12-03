@@ -236,13 +236,19 @@ function rpHdTaskCatalogIdentity(item as dynamic) as string
     kind = orbitText(item.kind,10)
     tmdbId = orbitText(item.tmdbId,64)
     if tmdbId <> "" then return kind+"|tmdb|"+tmdbId
-    title = lcase(orbitText(item.title,200).trim())
+    rawTitle = orbitText(item.title,200).trim()
+    year = orbitText(item.year,4)
+    ' Providers write the same title differently: "Título (2014)", "Título [Latino]".
+    yearMatch = CreateObject("roRegex","\(([0-9]{4})\)","").match(rawTitle)
+    if year = "" and yearMatch.count() > 1 then year = yearMatch[1]
+    title = CreateObject("roRegex","\s*[\(\[][^\)\]]*[\)\]]","").replaceAll(rawTitle,"")
+    title = lcase(title.trim())
     for each pair in [["á","a"],["é","e"],["í","i"],["ó","o"],["ú","u"],["ü","u"],["ñ","n"]]
         title = title.replace(pair[0],pair[1])
     end for
     title = CreateObject("roRegex","[^a-z0-9]","").replaceAll(title,"")
     if title = "" then return ""
-    return kind+"|"+title+"|"+orbitText(item.year,4)
+    return kind+"|"+title+"|"+year
 end function
 
 function rpHdTaskCopyCatalogItem(item as object) as object
@@ -402,6 +408,8 @@ sub rpHdTaskBeginSlice(remaining as integer)
 end sub
 
 function rpHdTaskSliceExpired() as boolean
+    ' Overall limit for a resolve: each step resets hdElapsed, so it cannot bound the whole search.
+    if m.hdOverallElapsed <> invalid and m.hdOverallElapsed.totalMilliseconds() >= 40000 then return true
     if m.hdElapsed = invalid then return false
     now = m.hdElapsed.totalMilliseconds()
     if now >= 40000 then return true
@@ -999,10 +1007,15 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
                 rpScrapeJkAnimeHtml(jkResp.body, seen, items)
             end if
         else
-            for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "cinecalidad"]
+            ' Every provider contributes to the page; the client merges the same title into one card.
+            ' Each provider gets a fair share of the remaining time, so one slow source cannot starve the others.
+            sourceIds = ["cinehax", "lamovie", "allcalidad", "seriesmetro", "cinecalidad", "pelixia"]
+            for i = 0 to sourceIds.count()-1
+                srcProv = sourceIds[i]
                 if kind <> "series" or srcProv <> "cinecalidad"
-                    rpResetTimerBudget()
+                    rpHdTaskBeginSlice(sourceIds.count()-i)
                     catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
+                    m.hdProviderDeadline = 0
                     if catPage.ok and type(catPage.items) = "roArray"
                         for each it in catPage.items
                             if type(it) = "roAssociativeArray"
@@ -1017,7 +1030,6 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
                             end if
                         end for
                     end if
-                    if items.count() >= 36 then exit for
                 end if
             end for
         end if
@@ -1344,6 +1356,8 @@ end function
 
 function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoderAccept as dynamic) as object
     rpResetTimerBudget()
+    m.hdOverallElapsed = CreateObject("roTimespan")
+    m.hdOverallElapsed.mark()
     answer = { ok: false, cancelled: false, message: "Buscando en repositorios de respaldo...", url: "", mediaHeaders: {} }
     rawItem = request.item
     if type(rawItem) <> "roAssociativeArray" then return answer
@@ -1390,6 +1404,15 @@ function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoder
         nativeAns = rpHdTaskExecute(nativeReq, fetcher, decoderAccept, invalid)
         if nativeAns.ok and orbitText(nativeAns.url, 4000) <> ""
             return nativeAns
+        end if
+        ' Each movie option is one provider: if it fails, the user picks another option instead of a silent switch.
+        if kind = "movie"
+            answer.message = "Esta fuente no respondió. Elige otra opción."
+            if nativeAns.cancelled = true
+                answer.cancelled = true
+                answer.message = "Consulta cancelada."
+            end if
+            return answer
         end if
     end if
 

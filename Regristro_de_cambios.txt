@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1098
+Fecha: 03/12/2026
+Hora: 13:56:00 (UTC-6)
+Área: Catálogo VOD / fuentes HD y búsqueda de reproducción
+Motivo / Contexto: Solo se usaba una fuente, la lista podía repetir títulos y la búsqueda de fuente podía extenderse sin límite.
+Cambio:
+- El catálogo de películas y series consulta también Pelixia y ya no se corta al reunir 36 resultados; cada fuente recibe una parte justa del tiempo de 40 segundos.
+- Los títulos se unifican aunque un proveedor escriba el año o etiquetas distintas («Título (2014)», «Título [Latino]»).
+- Cada fuente de una película es una opción: si no responde se muestra el error y el usuario elige otra; ya no cambia de fuente en silencio ni reintenta automáticamente.
+- La búsqueda de una fuente HD tiene un límite total de 40 segundos; antes el límite se reiniciaba en cada paso.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, manifest
+
 Versión: 6.0 build 1097
 Fecha: 03/12/2026
 Hora: 13:15:08 (UTC-6)

@@ -4549,6 +4549,8 @@ end function
 function TryAutoBridgeVodOnError() as Boolean
     if not m.vodPlaybackActive then return false
     if m.lastVodPlaybackItem = invalid then return false
+    ' A movie option is one fixed source: a failure shows the error so the user can choose another option.
+    if m.lastVodPlaybackItem._isHdOnline = true and SafeStr(m.lastVodPlaybackItem.kind) = "movie" then return false
     if m.vodWaterfallAttempt = invalid then m.vodWaterfallAttempt = 0
     if m.vodWaterfallAttempt < 2
         m.vodWaterfallAttempt = m.vodWaterfallAttempt + 1
@@ -5415,13 +5417,19 @@ function HdOnlineCatalogIdentity(it as Object) as String
     tmdbId = SafeStr(raw.tmdbId)
     if tmdbId = "" then tmdbId = SafeStr(raw.providerTmdbId)
     if tmdbId <> "" then return kind+"|tmdb|"+tmdbId
-    title = LCase(SafeStr(raw.title).Trim())
+    ' Providers write the same title differently: "Título (2014)", "Título [Latino]".
+    rawTitle = SafeStr(raw.title).Trim()
+    year = SafeStr(raw.year)
+    yearMatch = CreateObject("roRegex","\(([0-9]{4})\)","").Match(rawTitle)
+    if year = "" and yearMatch.Count() > 1 then year = yearMatch[1]
+    title = CreateObject("roRegex","\s*[\(\[][^\)\]]*[\)\]]","").ReplaceAll(rawTitle,"")
+    title = LCase(title.Trim())
     for each pair in [["á","a"],["é","e"],["í","i"],["ó","o"],["ú","u"],["ü","u"],["ñ","n"]]
         title = title.Replace(pair[0],pair[1])
     end for
     title = CreateObject("roRegex","[^a-z0-9]","").ReplaceAll(title,"")
     if title = "" then return ""
-    return kind+"|"+title+"|"+SafeStr(raw.year)
+    return kind+"|"+title+"|"+year
 end function
 
 sub MergeHdOnlineSourceOptions(existing as Object, incoming as Object)
