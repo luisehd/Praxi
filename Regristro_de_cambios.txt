@@ -1,5 +1,26 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1087
+Fecha: 03/12/2026
+Hora: 09:44:32 (UTC-6)
+Área: Arranque / modo demo permanente
+Cambio:
+- Activado el modo demo permanente: Praxi inicia sin registrar ni validar cuentas mediante el backend.
+- El inicio y la recuperación de sesión omiten el flujo de alta y renovación de cuenta.
+- Añadido un indicador visible de modo demo en la pantalla principal.
+Módulos: source/a7f19.brs, components/29bd4.brs, components/HomeScreen.xml, manifest
+
+
+Versión: 6.0 build 1086
+Fecha: 03/12/2026
+Hora: 09:35:43 (UTC-6)
+Área: Arranque / autenticación
+Cambio:
+- Desactivado el modo demo temporal; el inicio vuelve a requerir la validación de cuenta mediante el backend.
+- Retirado el indicador de acceso de prueba de la pantalla principal.
+Módulos: source/a7f19.brs, components/HomeScreen.xml, manifest
+
+
 Versión: 6.0 build 1082
 Fecha: 2026-12-03
 Hora: 13:33:14 UTC
@@ -36,3 +57,16 @@ Cambios:
 - Simplificadas las confirmaciones y mensajes del PIN parental, historial y favoritos.
 - Mejoradas las indicaciones del reproductor para el control remoto y la legibilidad de sus etiquetas.
 - Conservadas las funciones de reproducción, búsqueda, favoritos, historial y control parental.
+
+
+Versión: 6.0 build 1085
+Fecha: 2026-12-03
+Hora: 15:03:40 UTC
+Área: Interfaz / textos y controles
+Cambios:
+- Eliminadas referencias internas de FrameXTV en las categorías visibles; se usan nombres coherentes con Cine y series.
+- Sustituida la etiqueta obsoleta de 1083 canales por un nombre neutral y vigente.
+- Unificados nombres de categorías de TV en vivo, incluida la búsqueda de canales y Documentales.
+- Simplificados los mensajes de compatibilidad de video para el usuario.
+- Aclarado que la limpieza de historial también elimina búsquedas guardadas.
+- Traducido y mejorado el aviso de sincronización de subtítulos.

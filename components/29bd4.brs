@@ -8,7 +8,7 @@ sub init()
     m.settingsScreen.ObserveField("action", "OnSettingsAction")
     m.top.ObserveField("showSettings", "OnShowSettings")
     m.top.ObserveField("sessionStale", "OnSessionStale")
-    if v4a26()
+    if PraxiDemoMode() or v4a26()
         ShowHome()
     else
         ShowSetup()
@@ -34,6 +34,10 @@ sub OnSettingsAction(event as Object)
     end if
 end sub
 sub ShowSetup()
+    if PraxiDemoMode()
+        ShowHome()
+        return
+    end if
     m.homeScreen.visible  = false
     m.setupScreen.visible = true
     m.setupScreen.SetFocus(true)
@@ -75,13 +79,14 @@ end sub
 sub OnSessionStale(event as Object)
     if event.GetData() <> true then return
     m.top.sessionStale = false
+    if PraxiDemoMode() then return
     if m.renewing = true then return
     if not v4a26() then return
     RegisterAccount()
 end sub
 sub RegisterAccount()
-    ' Modo de prueba temporal: permite revisar la interfaz sin simular
-    ' credenciales, tokens ni una identidad aceptada por el servidor.
+    ' Modo demo permanente: omite el alta y toda validación de cuenta.
+    ' No genera, guarda ni simula credenciales o tokens.
     if PraxiDemoMode()
         m.renewing = false
         if m.retryTimer <> invalid then m.retryTimer.control = "stop"

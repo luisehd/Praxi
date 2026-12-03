@@ -32,18 +32,18 @@ sub OnSettingsShown(event as Object)
     m.codec2.text = ""
     if hw.avc = true and hw.hevc = true
         m.codec.color = "0x34D399FF"
-        m.codec.text = "Este Roku reproduce contenido compatible con H.264 y H.265."
+        m.codec.text = "Tu Roku es compatible con H.264 y H.265."
     else if hw.avc = true and hw.hevc = false
         m.codec.color = "0x34D399FF"
-        m.codec.text = "Este Roku reproduce contenido compatible con H.264."
+        m.codec.text = "Tu Roku es compatible con H.264."
         m.codec2.color = "0xEA5069FF"
-        m.codec2.text = "Modo H.264 activo: Praxi prueba automáticamente hasta 9 fuentes."
+        m.codec2.text = "Compatibilidad H.264 activa. Praxi probará otras fuentes automáticamente."
     else if hw.avc = invalid or hw.hevc = invalid
         m.codec.color = "0x94A3B8FF"
-        m.codec.text = "No se pudo comprobar la compatibilidad de video."
+        m.codec.text = "No se pudo verificar la compatibilidad de video."
     else
         m.codec.color = "0xFF5A6EFF"
-        m.codec.text = "Este Roku no confirmó compatibilidad con H.264 ni H.265. Otros formatos pueden funcionar."
+        m.codec.text = "No se detectó compatibilidad con H.264 ni H.265. Algunos formatos aún podrían funcionar."
     end if
     m.labels[2].text = Tern(v4a10(), "Cambiar PIN parental", "Crear PIN parental (+18)")
     m.labels[3].visible = false
@@ -80,8 +80,8 @@ sub ActivateSetting()
     if m.idx = 0
         m.confirmAction = "history"
         dlg = CreateObject("roSGNode", "StandardMessageDialog")
-        dlg.title = "Borrar historial"
-        dlg.message = "¿Borrar el historial de reproducción de este Roku? Tus favoritos se conservarán."
+        dlg.title = "Borrar historial y búsquedas"
+        dlg.message = "¿Borrar el historial y las búsquedas guardadas en este Roku? Tus favoritos se conservarán."
         dlg.buttons = ["Conservar", "Borrar historial"]
         m.confirmDlg = dlg
         dlg.ObserveField("buttonSelected", "OnConfirmChoice")
@@ -133,7 +133,7 @@ sub ClearLocalHistory()
     end for
     if reg.Flush()
         m.status.color = "0x34D399FF"
-        m.status.text = "Historial borrado. Tus favoritos siguen intactos."
+        m.status.text = "Historial y búsquedas borrados. Tus favoritos siguen intactos."
         m.top.action = "historyCleared"
     else
         m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudo borrar el historial."
