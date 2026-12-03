@@ -1079,7 +1079,7 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
             providerPages = []
             remainingProviders = 6
             if kind = "series" then remainingProviders = 5
-            for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "pelixia", "cinecalidad"]
+            for each srcProv in ["lamovie", "allcalidad", "pelixia", "cinecalidad", "seriesmetro", "cinehax"]
                 if kind <> "series" or srcProv <> "cinecalidad"
                     rpHdTaskBeginSlice(remainingProviders)
                     catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
@@ -1127,7 +1127,7 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
     providerPages = []
     remainingProviders = 6
     if kind = "series" then remainingProviders = 5
-    for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "pelixia", "cinecalidad"]
+    for each srcProv in ["lamovie", "allcalidad", "pelixia", "cinecalidad", "seriesmetro", "cinehax"]
         if kind <> "series" or srcProv <> "cinecalidad"
             rpHdTaskBeginSlice(remainingProviders)
             catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
@@ -1541,8 +1541,8 @@ function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoder
     if searchMain <> "" then queries.push(searchMain)
     if origTitle <> "" and lcase(origTitle) <> lcase(searchMain) then queries.push(origTitle)
 
-    repoList = ["cinehax", "lamovie", "allcalidad", "seriesmetro", "cinecalidad"]
-    if kind = "episode" then repoList = ["cinehax", "lamovie", "allcalidad", "seriesmetro"]
+    repoList = ["lamovie", "allcalidad", "pelixia", "cinecalidad", "seriesmetro", "cinehax"]
+    if kind = "episode" then repoList = ["lamovie", "allcalidad", "pelixia", "seriesmetro", "cinehax"]
 
     for each qTerm in queries
         for each rProv in repoList

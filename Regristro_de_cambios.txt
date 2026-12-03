@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1108
+Fecha: 03/12/2026
+Hora: 16:04:28 (UTC-6)
+Área: VOD
+Motivo: Unificar el orden de búsqueda, hacer visible el estado de búsqueda múltiple y asegurar encabezados y formato HLS antes de iniciar el reproductor.
+Cambio:
+- Ordenados los proveedores como lamovie, allcalidad, pelixia, cinecalidad, seriesmetro y cinehax; Lamovie queda primero en el catálogo inicial y en las búsquedas de respaldo.
+- Ordenadas las opciones por prioridad interna y ocultada la identidad del proveedor; las etiquetas se mantienen como Opción 1, Opción 2, etc.
+- Añadido el mensaje de búsqueda múltiple mientras existan tareas activas y retiradas las tareas al recibir su respuesta, incluso si falla.
+- Inyectados User-Agent, encabezados disponibles del resolvedor y streamFormat HLS antes de asignar la URL; conservado el descarte de respuestas tardías.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest
+
 Versión: 6.0 build 1107
 Fecha: 03/12/2026
 Hora: 15:34:00 (UTC-6)

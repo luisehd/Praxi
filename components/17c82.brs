@@ -2437,6 +2437,7 @@ sub OpenVodDetail(item as Object)
             m.vodDetailSources.Push(item)
         end if
     end if
+    SortVodDetailSources()
     if m.vodDetailSources.Count() > 0 then item = m.vodDetailSources[m.vodDetailSourceIdx]
     m.vodDetailItem = item
     m.vodDetailData = invalid
@@ -2729,7 +2730,7 @@ sub RenderVodPlayableDetail(g as Object)
             sourceBg.color = Tern(selectedSource, THEME_ACCENT(), "0x263A55FF")
             sourceText = g.CreateChild("Label")
             sourceText.translation = [cardX+18, 672] : sourceText.width = 334 : sourceText.height = 48
-            sourceText.text = "OPCIÓN "+(sourceIndex+1).ToStr()
+            sourceText.text = "Opción "+(sourceIndex+1).ToStr()
             sourceText.font = ThemeFont(31, true) : sourceText.color = "0xFFFFFFFF"
             sourceText.vertAlign = "center"
             sourceState = g.CreateChild("Label")
@@ -2738,6 +2739,12 @@ sub RenderVodPlayableDetail(g as Object)
             sourceState.font = ThemeFont(21, true) : sourceState.color = "0xF0F5FFFF"
             sourceState.vertAlign = "center"
         end for
+    end if
+    if m.vodDetailMode = "movie" and m.hdOptionTasks <> invalid and m.hdOptionTasks.Count() > 0
+        searching = g.CreateChild("Label")
+        searching.translation = [570, 786] : searching.width = 1120 : searching.height = 32
+        searching.text = "Estamos buscando en múltiples fuentes..."
+        searching.font = ThemeFont(23, true) : searching.color = THEME_ACCENT()
     end if
     if m.vodDetailMode = "episode"
         ep = EpisodeNumberText(item) : season = EpisodeSeasonKey(item)
@@ -3110,6 +3117,7 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP"
     m.player.control = "stop"
+    m.player.streamFormat = ""
     m.player.statusMessage = "Tú solo disfruta. Nosotros nos encargamos de todo."
     m.lastVodPlaybackItem = it
     m.lastVodPlaybackSeriesMode = seriesMode
@@ -5220,6 +5228,43 @@ function HdOnlineCatalogIdentity(it as Object) as String
     return kind+"|"+title+"|"+year
 end function
 
+function HdProviderPriority(provider as String) as Integer
+    p = LCase(SafeStr(provider))
+    if p = "lamovie" then return 0
+    if p = "allcalidad" then return 1
+    if p = "pelixia" then return 2
+    if p = "cinecalidad" then return 3
+    if p = "seriesmetro" then return 4
+    if p = "cinehax" then return 5
+    return 99
+end function
+
+sub SortVodDetailSources()
+    if m.vodDetailSources = invalid or m.vodDetailSources.Count() < 2 then return
+    selectedProvider = ""
+    if m.vodDetailSourceIdx >= 0 and m.vodDetailSourceIdx < m.vodDetailSources.Count()
+        selectedProvider = SafeStr(m.vodDetailSources[m.vodDetailSourceIdx].provider)
+    end if
+    for i = 0 to m.vodDetailSources.Count()-2
+        for j = i+1 to m.vodDetailSources.Count()-1
+            if HdProviderPriority(SafeStr(m.vodDetailSources[j].provider)) < HdProviderPriority(SafeStr(m.vodDetailSources[i].provider))
+                swapItem = m.vodDetailSources[i]
+                m.vodDetailSources[i] = m.vodDetailSources[j]
+                m.vodDetailSources[j] = swapItem
+            end if
+        end for
+    end for
+    m.vodDetailSourceIdx = 0
+    if selectedProvider <> ""
+        for i = 0 to m.vodDetailSources.Count()-1
+            if SafeStr(m.vodDetailSources[i].provider) = selectedProvider
+                m.vodDetailSourceIdx = i
+                exit for
+            end if
+        end for
+    end if
+end sub
+
 sub StartHdMovieOptionSearch(item as Object)
     key = HdOnlineCatalogIdentity(item)
     if key = "" or item._hdRawItem = invalid then return
@@ -5232,7 +5277,7 @@ sub StartHdMovieOptionSearch(item as Object)
     m.hdOptionRequestId = seq.ToStr()
     m.hdOptionTasks = []
     raw = item._hdRawItem
-    for each prov in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "cinecalidad", "pelixia"]
+    for each prov in ["lamovie", "allcalidad", "pelixia", "cinecalidad", "seriesmetro", "cinehax"]
         if prov <> SafeStr(raw.provider) and not HasSourceOption(item, prov)
             t = CreateObject("roSGNode", "HdCatalogTask")
             if t <> invalid
@@ -5268,16 +5313,35 @@ sub StopHdOptionTasks()
 end sub
 
 sub OnHdOptionResp(event as Object)
+    taskNode = event.GetRoSGNode()
+    wasActive = false
+    if taskNode <> invalid and m.hdOptionTasks <> invalid
+        remainingTasks = []
+        for each activeTask in m.hdOptionTasks
+            if activeTask <> invalid and activeTask.isSameNode(taskNode)
+                wasActive = true
+            else if activeTask <> invalid
+                remainingTasks.Push(activeTask)
+            end if
+        end for
+        m.hdOptionTasks = remainingTasks
+    end if
     res = event.GetData()
-    if res = invalid or res.ok <> true or res.item = invalid then return
-    if SafeStr(res.requestId) <> SafeStr(m.hdOptionRequestId) then return
-    if m.vodDetailMode <> "movie" or m.vodDetailSources = invalid then return
-    opt = ConvertHdOnlineItem(res.item)
-    for each current in m.vodDetailSources
-        if SafeStr(current.provider) = SafeStr(opt.provider) then return
-    end for
-    m.vodDetailSources.Push(opt)
-    RenderVodDetail()
+    if not wasActive then return
+    if res = invalid or SafeStr(res.requestId) <> SafeStr(m.hdOptionRequestId)
+        if m.vodDetailMode = "movie" then RenderVodDetail()
+        return
+    end if
+    if res.ok = true and res.item <> invalid and m.vodDetailMode = "movie" and m.vodDetailSources <> invalid
+        opt = ConvertHdOnlineItem(res.item)
+        alreadyExists = false
+        for each current in m.vodDetailSources
+            if SafeStr(current.provider) = SafeStr(opt.provider) then alreadyExists = true : exit for
+        end for
+        if not alreadyExists then m.vodDetailSources.Push(opt)
+        SortVodDetailSources()
+    end if
+    if m.vodDetailMode = "movie" then RenderVodDetail()
 end sub
 
 sub OnHdDetailResp(event as Object)
@@ -5348,6 +5412,7 @@ end sub
 sub StartOnlineHdPlaybackWithAttempt(it as Object, attemptNum as Integer)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     m.player.vodHeaders = invalid
+    m.player.streamFormat = ""
     m.hdResolveTask = CreateObject("roSGNode", "HdCatalogTask")
     if m.hdResolveTask = invalid
         ShowVodPlaybackError(false)
@@ -5374,7 +5439,17 @@ sub OnHdResolveResp(event as Object)
         return
     end if
     m.player.statusMessage = ""
-    m.player.vodHeaders = res.mediaHeaders
+    playbackHeaders = {}
+    if type(res.mediaHeaders) = "roAssociativeArray"
+        for each headerName in res.mediaHeaders
+            playbackHeaders[headerName] = res.mediaHeaders[headerName]
+        end for
+    end if
+    if SafeStr(playbackHeaders["User-Agent"]) = ""
+        playbackHeaders["User-Agent"] = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    end if
+    m.player.vodHeaders = playbackHeaders
+    m.player.streamFormat = "hls"
     m.player.vodTitle = SafeStr(m.player.channelName)
     m.player.vodUrl = SafeStr(res.url)
 end sub

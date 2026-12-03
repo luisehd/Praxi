@@ -730,7 +730,8 @@ sub OnVodUrlSet(event as Object)
     m.liveBadgeLbl.visible = false
     m.directoBadge.visible = false
     m.directoLbl.visible = false
-    fmt = StreamFormatForUrl(url)
+    fmt = SafeStr(m.top.streamFormat)
+    if fmt = "" then fmt = StreamFormatForUrl(url)
     if fmt = "" then fmt = "hls"
     PlayUrl(url, m.top.vodHeaders, false, fmt)
 end sub
