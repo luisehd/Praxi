@@ -734,6 +734,7 @@ sub StartLiveCategory(idx as Integer)
     m.liveCatCursor = idx
     m.gridIdx = 0 : m.rowOffset = 0
     RenderHeader() : RenderCategories()
+    if m.liveLocalLoaded and not m.liveProbeActive then StartLiveChannelProbe(false)
     LoadItemsForCurrentCategory()
 end sub
 sub BeginLiveStartup()
@@ -5221,7 +5222,10 @@ sub OnLiveChannelProbeResult(event as Object)
     if channelId <> ""
         if status <> "ok" then status = "offline"
         m.liveChannelStatus[channelId] = status
-        if status = "ok" then RefreshLiveGridFromProbe()
+        if status = "ok"
+            RefreshLiveGridFromProbe()
+            if m.startupActive then ContinueLiveStartup()
+        end if
     end if
     remaining = []
     for each task in m.liveProbeTasks
@@ -5253,7 +5257,11 @@ sub FinishLiveChannelProbe()
     m.liveProbeHasCompleted = true
     m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
     if m.startupActive and m.NAV[m.navIdx].id = "vivo"
-        BeginLiveStartup()
+        if m.startupTriedCats.Count() = 0
+            BeginLiveStartup()
+        else
+            ContinueLiveStartup()
+        end if
     else
         RefreshLiveGridFromProbe()
     end if
