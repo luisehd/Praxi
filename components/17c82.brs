@@ -5115,30 +5115,25 @@ end sub
 
 sub RenderLiveProbeLoadingCard()
     tile = m.gridArea.CreateChild("Group")
-    tile.translation = [1108, 690]
-    bg = tile.CreateChild("Poster")
-    bg.uri = "pkg:/images/ui/glass_row.png"
-    bg.width = 468
-    bg.height = 64
-    bg.loadDisplayMode = "scaleToFill"
-    accent = tile.CreateChild("Rectangle")
-    accent.width = 4
-    accent.height = 64
-    accent.color = THEME_ACCENT()
+    tile.translation = [600, 340]
+    bg = tile.CreateChild("Rectangle")
+    bg.width = 720 : bg.height = 220
+    bg.color = "0x0E1B30FF"
+    edge = tile.CreateChild("Rectangle")
+    edge.width = 720 : edge.height = 4
+    edge.color = "0x35D5DEFF"
     spinner = tile.CreateChild("BusySpinner")
-    spinner.translation = [24, 16]
-    spinner.width = 32
-    spinner.height = 32
+    spinner.translation = [60, 58]
+    spinner.width = 96 : spinner.height = 96
     spinner.poster.blendColor = "0x35D5DEFF"
     spinner.spinInterval = 1.1
     spinner.control = "start"
     label = tile.CreateChild("Label")
-    label.text = "Cargando más canales..."
-    label.font = ThemeFont(20, true)
-    label.color = THEME_TEXT()
-    label.translation = [76, 0]
-    label.width = 360
-    label.height = 64
+    label.text = "Buscando canales disponibles..."
+    label.font = ThemeFont(32, true)
+    label.color = "0xF2F7FFFF"
+    label.translation = [190, 70]
+    label.width = 490 : label.height = 80
     label.vertAlign = "center"
 end sub
 
@@ -5367,42 +5362,38 @@ end sub
 sub RenderLiveProbeOverlay()
     if not m.liveProbeOverlayVisible or m.NAV[m.navIdx].id <> "vivo" then return
     overlay = m.gridArea.CreateChild("Group")
-    overlay.translation = [190, 34]
-
+    overlay.translation = [-80, -220]
+    scrim = overlay.CreateChild("Rectangle")
+    scrim.width = 1920 : scrim.height = 1080
+    scrim.color = "0x030812E6"
     panel = overlay.CreateChild("Rectangle")
-    panel.width = 1320
-    panel.height = 116
-    panel.color = "0x07101FEF"
-
-    accent = overlay.CreateChild("Rectangle")
-    accent.width = 1320
-    accent.height = 3
-    accent.color = "0x35D5DEFF"
-
+    panel.translation = [300, 360]
+    panel.width = 1320 : panel.height = 240
+    panel.color = "0x0E1B30FF"
+    edge = overlay.CreateChild("Rectangle")
+    edge.translation = [300, 360]
+    edge.width = 1320 : edge.height = 4
+    edge.color = "0x35D5DEFF"
     spinner = overlay.CreateChild("BusySpinner")
-    spinner.translation = [34, 30]
-    spinner.uri = "theme:ActionHudSpinner"
+    spinner.translation = [390, 430]
+    spinner.width = 96 : spinner.height = 96
     spinner.poster.blendColor = "0x35D5DEFF"
     spinner.spinInterval = 1.1
     spinner.control = "start"
-
     mainText = overlay.CreateChild("Label")
     mainText.text = "Sintonizando canales en vivo..."
-    mainText.font = ThemeFont(25, true)
-    mainText.color = "0x35D5DEFF"
-    mainText.translation = [112, 22]
-    mainText.width = 1160
-    mainText.height = 38
+    mainText.font = ThemeFont(44, true)
+    mainText.color = "0xF2F7FFFF"
+    mainText.translation = [530, 410]
+    mainText.width = 1000 : mainText.height = 64
     mainText.vertAlign = "center"
-
-    detailText = overlay.CreateChild("Label")
-    detailText.text = "Mostrando los disponibles mientras verificamos el resto."
-    detailText.font = ThemeFont(18, false)
-    detailText.color = THEME_TEXT()
-    detailText.translation = [112, 64]
-    detailText.width = 1160
-    detailText.height = 30
-    detailText.vertAlign = "center"
+    detail = overlay.CreateChild("Label")
+    detail.text = "Mostrando los disponibles mientras verificamos el resto."
+    detail.font = ThemeFont(28, false)
+    detail.color = "0x9FB3CFFF"
+    detail.translation = [530, 482]
+    detail.width = 1000 : detail.height = 54
+    detail.vertAlign = "center"
 end sub
 
 sub StartLiveChannelProbe(resetCache as Boolean)

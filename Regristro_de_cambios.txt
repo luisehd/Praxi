@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1140
+Fecha: 04/12/2026
+Hora: 14:28:00 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Completar la adaptación de la carga progresiva y el overlay al nuevo diseño de parrilla de tres columnas.
+Cambio:
+- Alineado el append incremental con la geometría de tres columnas, manteniendo la posición de foco y el desplazamiento existente.
+- Rediseñada la tarjeta de carga progresiva para usar el mismo formato de 564x200 que las tarjetas de canal.
+- Rediseñada la tarjeta inicial y el overlay de verificación con scrim, panel centrado, spinner de 96 px y tipografía ampliada.
+- Incrementada build_version de 1139 a 1140.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1139
 Fecha: 04/12/2026
 Hora: 14:20:00 (UTC-6)
