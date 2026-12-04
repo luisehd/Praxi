@@ -156,6 +156,22 @@ sub init()
     m.liveListGroup = invalid
     m.liveListTitle = invalid
     m.liveLoadingTileNode = invalid
+    m.liveCardNodes = {}
+    m.livePreviewEnabled = true
+    m.livePreviewFailed = {}
+    m.livePreviewCandidates = []
+    m.livePreviewUrlIndex = 0
+    m.livePreviewKey = ""
+    m.livePreviewTargetIndex = -1
+    m.livePreviewDebounceTimer = invalid
+    m.livePreviewTimeoutTimer = invalid
+    m.livePreviewVideo = invalid
+    m.livePreviewCard = invalid
+    m.livePreviewUi = invalid
+    previewReg = CreateObject("roRegistrySection", "PraxiLive")
+    if previewReg.Read("previewEnabled") = "0" then m.livePreviewEnabled = false
+    m.top.livePreviewEnabled = m.livePreviewEnabled
+    m.top.ObserveField("livePreviewEnabled", "OnLivePreviewPreferenceChanged")
     m.player.ObserveField("state", "OnPlayerState")
     m.player.ObserveField("liveValidationResult", "OnLiveValidationResult")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
@@ -251,6 +267,7 @@ sub OnStart(event as Object)
 end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
+    StopLivePreview()
     StopLiveChannelProbe()
     if m.liveLocalTask <> invalid
         m.liveLocalTask.cancelRequested = true
@@ -1560,9 +1577,11 @@ sub FullCategoryLoaded()
     RenderFullLivePanel()
 end sub
 sub RenderGrid()
+    StopLivePreview()
     m.liveListGroup = invalid
     m.liveListTitle = invalid
     m.liveLoadingTileNode = invalid
+    m.liveCardNodes = {}
     m.gridArea.RemoveChildren(m.gridArea.GetChildren(-1, 0))
     RenderHeader()
     if m.liveProbeActive and m.items.Count() = 0 and m.NAV[m.navIdx].id = "vivo"
@@ -1600,6 +1619,7 @@ sub RenderGrid()
     if IsLiveSection(nav.id)
         MakeLiveBrowser()
         RenderLiveProbeOverlay()
+        ScheduleLivePreview()
         return
     end if
     if IsVodSection(nav.id) or nav.id = "search" or nav.id = "history"
@@ -3117,6 +3137,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         m.recoveryRetryUsed = false
     end if
     it = m.items[idx]
+    StopLivePreview()
     m.gridIdx = idx
     m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")
     m.liveFullscreen = fullscreen
@@ -3703,7 +3724,10 @@ sub SetSection(i as Integer)
     if m.NAV[m.navIdx].id = "vivo" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
         if not IsCatAdult(m.categories[m.catIdx]) then m.savedLiveCatIdx = m.catIdx
     end if
-    if leavingLive and m.player.visible then ClosePlayer()
+    if leavingLive
+        StopLivePreview()
+        if m.player.visible then ClosePlayer()
+    end if
     m.navIdx     = i
     m.navCursor  = i
     m.section    = m.NAV[i].id
@@ -3721,12 +3745,14 @@ sub EnterContent()
     if m.region = "nav" and m.navCursor <> m.navIdx
         target = m.NAV[m.navCursor]
         if target.id = "search"
+            StopLivePreview()
             m.navIdx = m.navCursor
             m.section = target.id
             RenderRail() : RenderHeader()
             ShowSearchDialog()
             return
         else if target.id = "settings"
+            StopLivePreview()
             m.navIdx = m.navCursor
             m.section = target.id
             RenderRail() : RenderHeader()
@@ -3771,6 +3797,7 @@ sub MaybeEnterPending()
     if m.gridState = "ready" then EnterContent()
 end sub
 sub ShowSearchDialog()
+    StopLivePreview()
     dlg = CreateObject("roSGNode", "KeyboardDialog")
     dlg.title = "Buscar películas o series"
     dlg.buttons = ["Buscar", "Cancelar"]
@@ -4984,6 +5011,51 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
         star.translation = [520, 14]
         star.loadDisplayMode = "scaleToFit"
     end if
+    if focused
+        ui = card.CreateChild("Group")
+        ui.id = "livePreviewUi"
+        ui.visible = false
+        spinner = ui.CreateChild("BusySpinner")
+        spinner.id = "livePreviewSpinner"
+        spinner.translation = [188, 160]
+        spinner.width = 24 : spinner.height = 24
+        spinner.poster.blendColor = "0x35D5DEFF"
+        spinner.spinInterval = 1.0
+        spinner.control = "stop"
+        previewText = ui.CreateChild("Label")
+        previewText.id = "livePreviewText"
+        previewText.text = "Vista previa"
+        previewText.font = ThemeFont(22, true)
+        previewText.color = "0xF2F7FFFF"
+        previewText.translation = [220, 154]
+        previewText.width = 190 : previewText.height = 34
+        previewBadge = ui.CreateChild("Group")
+        previewBadge.id = "livePreviewBadge"
+        previewBadge.visible = false
+        dot = previewBadge.CreateChild("Poster")
+        dot.uri = "pkg:/images/ui/circle.png"
+        dot.width = 10 : dot.height = 10
+        dot.translation = [0, 12]
+        dot.blendColor = "0x22C55EFF"
+        badgeText = previewBadge.CreateChild("Label")
+        badgeText.text = "EN VIVO · VISTA PREVIA"
+        badgeText.font = ThemeFont(19, true)
+        badgeText.color = "0x22C55EFF"
+        badgeText.translation = [16, 0]
+        badgeText.width = 272 : badgeText.height = 34
+        muteIcon = previewBadge.CreateChild("Group")
+        muteIcon.translation = [292, 7]
+        speaker = muteIcon.CreateChild("Rectangle")
+        speaker.width = 8 : speaker.height = 14
+        speaker.translation = [0, 4]
+        speaker.color = "0x35D5DEFF"
+        slash = muteIcon.CreateChild("Rectangle")
+        slash.width = 3 : slash.height = 24
+        slash.translation = [13, 0]
+        slash.rotation = 45
+        slash.color = "0x35D5DEFF"
+        m.liveCardNodes[index.ToStr()] = card
+    end if
     if favFocused
         fav = card.CreateChild("Rectangle")
         fav.translation = [506, 0]
@@ -4997,6 +5069,235 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
         favText.width = 58 : favText.height = 60
         favText.horizAlign = "center" : favText.vertAlign = "center"
     end if
+end sub
+
+sub OnLivePreviewPreferenceChanged(event as Object)
+    enabled = (event.GetData() = true)
+    m.livePreviewEnabled = enabled
+    if not enabled
+        StopLivePreview()
+    else if not m.top.halt and IsLiveSection(m.NAV[m.navIdx].id)
+        RenderGrid()
+    end if
+end sub
+
+function ResumeLivePreview() as Void
+    if m.top.halt then m.top.halt = false
+    if IsLiveSection(m.NAV[m.navIdx].id) then RenderGrid()
+    return
+end function
+
+function CanStartLivePreview() as Boolean
+    if not m.livePreviewEnabled or m.top.halt then return false
+    if m.region <> "grid" or m.gridState <> "ready" then return false
+    if m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return false
+    if not IsLiveSection(m.NAV[m.navIdx].id) then return false
+    if m.items.Count() = 0 or m.gridIdx < 0 or m.gridIdx >= m.items.Count() then return false
+    if m.liveProbeActive or m.liveProbeOverlayVisible or m.player.visible then return false
+    return true
+end function
+
+function LivePreviewKey(channel as Object, index as Integer) as String
+    key = LiveStableId(channel)
+    if key = "" then key = "index_" + index.ToStr()
+    return key
+end function
+
+function LivePreviewUrlExists(urls as Object, url as String) as Boolean
+    for each savedUrl in urls
+        if savedUrl = url then return true
+    end for
+    return false
+end function
+
+function GetLivePreviewUrls(channel as Object) as Object
+    urls = []
+    if channel.candidateUrls <> invalid
+        for each candidate in channel.candidateUrls
+            url = SafeStr(candidate).Trim()
+            if (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://") and not LivePreviewUrlExists(urls, url)
+                urls.Push(url)
+                if urls.Count() >= 2 then exit for
+            end if
+        end for
+    end if
+    if urls.Count() = 0
+        code = SafeStr(channel.channelCode)
+        if Left(code, 13) = "DIRECT_MULTI:"
+            code = Mid(code, 14)
+        else if Left(code, 7) = "DIRECT:"
+            code = Mid(code, 8)
+        end if
+        for each part in code.Split("|")
+            url = SafeStr(part).Trim()
+            if (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://") and not LivePreviewUrlExists(urls, url)
+                urls.Push(url)
+                if urls.Count() >= 2 then exit for
+            end if
+        end for
+    end if
+    return urls
+end function
+
+sub ScheduleLivePreview()
+    if not CanStartLivePreview() then return
+    key = LivePreviewKey(m.items[m.gridIdx], m.gridIdx)
+    if m.livePreviewFailed[key] = true then return
+    card = m.liveCardNodes[m.gridIdx.ToStr()]
+    if card = invalid then return
+    ui = card.FindNode("livePreviewUi")
+    if ui = invalid then return
+    m.livePreviewTargetIndex = m.gridIdx
+    m.livePreviewKey = key
+    m.livePreviewCard = card
+    m.livePreviewUi = ui
+    ui.visible = true
+    spinner = ui.FindNode("livePreviewSpinner")
+    if spinner <> invalid then spinner.control = "start" : spinner.visible = true
+    label = ui.FindNode("livePreviewText")
+    if label <> invalid then label.visible = true
+    badge = ui.FindNode("livePreviewBadge")
+    if badge <> invalid then badge.visible = false
+    timer = CreateObject("roSGNode", "Timer")
+    timer.duration = 0.7
+    timer.repeat = false
+    timer.ObserveField("fire", "OnLivePreviewDebounce")
+    m.livePreviewDebounceTimer = timer
+    timer.control = "start"
+end sub
+
+sub OnLivePreviewDebounce(event as Object)
+    timer = event.GetRoSGNode()
+    if m.livePreviewDebounceTimer = invalid or timer = invalid or not timer.isSameNode(m.livePreviewDebounceTimer) then return
+    m.livePreviewDebounceTimer = invalid
+    if not CanStartLivePreview()
+        StopLivePreview()
+        return
+    end if
+    channel = m.items[m.livePreviewTargetIndex]
+    m.livePreviewCandidates = GetLivePreviewUrls(channel)
+    m.livePreviewUrlIndex = 0
+    if m.livePreviewCandidates.Count() = 0
+        LivePreviewFail()
+        return
+    end if
+    StartLivePreviewAttempt()
+end sub
+
+sub StartLivePreviewAttempt()
+    if m.livePreviewUrlIndex < 0 or m.livePreviewUrlIndex >= m.livePreviewCandidates.Count()
+        LivePreviewFail()
+        return
+    end if
+    if m.livePreviewVideo = invalid
+        video = CreateObject("roSGNode", "Video")
+        if video = invalid
+            LivePreviewFail()
+            return
+        end if
+        video.width = 168 : video.height = 95
+        video.translation = [0, 52]
+        video.enableUI = false
+        video.enableTrickPlay = false
+        video.mute = true
+        video.ObserveField("state", "OnLivePreviewVideoState")
+        m.livePreviewCard.AppendChild(video)
+        m.livePreviewVideo = video
+    else
+        m.livePreviewVideo.control = "stop"
+    end if
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = m.livePreviewCandidates[m.livePreviewUrlIndex]
+    content.streamFormat = "hls"
+    content.title = "Vista previa"
+    m.livePreviewVideo.content = content
+    m.livePreviewVideo.mute = true
+    m.livePreviewVideo.control = "play"
+    if m.livePreviewTimeoutTimer <> invalid then m.livePreviewTimeoutTimer.control = "stop"
+    timeout = CreateObject("roSGNode", "Timer")
+    timeout.duration = 4
+    timeout.repeat = false
+    timeout.ObserveField("fire", "OnLivePreviewTimeout")
+    m.livePreviewTimeoutTimer = timeout
+    timeout.control = "start"
+end sub
+
+sub OnLivePreviewVideoState(event as Object)
+    video = event.GetRoSGNode()
+    if video = invalid or m.livePreviewVideo = invalid or not video.isSameNode(m.livePreviewVideo) then return
+    if m.livePreviewUi = invalid then return
+    state = LCase(SafeStr(event.GetData()))
+    if state = "playing"
+        if m.livePreviewTimeoutTimer <> invalid then m.livePreviewTimeoutTimer.control = "stop"
+        m.livePreviewTimeoutTimer = invalid
+        spinner = m.livePreviewUi.FindNode("livePreviewSpinner")
+        if spinner <> invalid then spinner.control = "stop" : spinner.visible = false
+        label = m.livePreviewUi.FindNode("livePreviewText")
+        if label <> invalid then label.visible = false
+        badge = m.livePreviewUi.FindNode("livePreviewBadge")
+        if badge <> invalid then badge.visible = true
+    else if state = "error" or state = "finished"
+        LivePreviewTryNext()
+    end if
+end sub
+
+sub OnLivePreviewTimeout(event as Object)
+    timer = event.GetRoSGNode()
+    if m.livePreviewTimeoutTimer = invalid or timer = invalid or not timer.isSameNode(m.livePreviewTimeoutTimer) then return
+    m.livePreviewTimeoutTimer = invalid
+    LivePreviewTryNext()
+end sub
+
+sub LivePreviewTryNext()
+    if m.livePreviewTimeoutTimer <> invalid then m.livePreviewTimeoutTimer.control = "stop"
+    m.livePreviewTimeoutTimer = invalid
+    if m.livePreviewVideo <> invalid then m.livePreviewVideo.control = "stop"
+    m.livePreviewUrlIndex = m.livePreviewUrlIndex + 1
+    if m.livePreviewUrlIndex >= m.livePreviewCandidates.Count()
+        LivePreviewFail()
+    else
+        StartLivePreviewAttempt()
+    end if
+end sub
+
+sub LivePreviewFail()
+    if m.livePreviewKey <> "" then m.livePreviewFailed[m.livePreviewKey] = true
+    StopLivePreview()
+end sub
+
+sub StopLivePreview()
+    if m.livePreviewDebounceTimer <> invalid
+        m.livePreviewDebounceTimer.control = "stop"
+        m.livePreviewDebounceTimer = invalid
+    end if
+    if m.livePreviewTimeoutTimer <> invalid
+        m.livePreviewTimeoutTimer.control = "stop"
+        m.livePreviewTimeoutTimer = invalid
+    end if
+    if m.livePreviewVideo <> invalid
+        m.livePreviewVideo.control = "stop"
+        if m.livePreviewCard <> invalid
+            for i = 0 to m.livePreviewCard.GetChildCount() - 1
+                child = m.livePreviewCard.GetChild(i)
+                if child <> invalid and child.isSameNode(m.livePreviewVideo)
+                    m.livePreviewCard.RemoveChildIndex(i)
+                    exit for
+                end if
+            end for
+        end if
+        m.livePreviewVideo = invalid
+    end if
+    if m.livePreviewUi <> invalid
+        m.livePreviewUi.visible = false
+        spinner = m.livePreviewUi.FindNode("livePreviewSpinner")
+        if spinner <> invalid then spinner.control = "stop"
+    end if
+    m.livePreviewCard = invalid
+    m.livePreviewUi = invalid
+    m.livePreviewKey = ""
+    m.livePreviewTargetIndex = -1
+    m.livePreviewCandidates = []
+    m.livePreviewUrlIndex = 0
 end sub
 
 sub AppendLiveChannels(newItems as Object)
@@ -5122,6 +5423,7 @@ end sub
 
 sub StartLiveChannelProbe(resetCache as Boolean)
     if not m.liveLocalLoaded then return
+    StopLivePreview()
     if m.liveProbeActive then StopLiveChannelProbe()
     if resetCache then m.liveChannelStatus = {}
 
