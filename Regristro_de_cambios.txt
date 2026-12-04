@@ -2,7 +2,7 @@ PRAXI — REGISTRO DE CAMBIOS
 
 Versión: 6.0 build 1142
 Fecha: 04/12/2026
-Hora: 15:20:00 (UTC-6)
+Hora: 14:43:40 (UTC-6)
 Área: TV en vivo
 Motivo / Contexto: Añadir vistas previas silenciosas de canales al mantener el foco en una tarjeta de la parrilla.
 Cambio:
