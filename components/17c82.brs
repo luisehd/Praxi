@@ -5024,6 +5024,104 @@ function LocalLiveCategories() as Object
     ]
 end function
 
+function LiveChannelsForCurrentCategory() as Object
+    out = []
+    if m.allPortalLiveChannels = invalid then return out
+    if m.categories.Count() = 0 or m.catIdx < 0 or m.catIdx >= m.categories.Count()
+        return m.allPortalLiveChannels
+    end if
+
+    cat = m.categories[m.catIdx]
+    if IsFavCat(cat)
+        return FavItems()
+    end if
+    if cat.isPortalBucket = true
+        bucket = SafeStr(cat.portalBucket)
+        for each ch in m.allPortalLiveChannels
+            if not IsLocked(ch) and ClassifyPortalChannelBucket(ch) = bucket then out.Push(ch)
+        end for
+        return out
+    end if
+    if cat.isLiveSearchCat = true
+        q = LCase(SafeStr(m.lastLiveSearch).Trim())
+        if q = "" then return out
+        for each ch in m.allPortalLiveChannels
+            if not IsLocked(ch) and Instr(1, LCase(SafeStr(ch.name)), q) > 0 then out.Push(ch)
+        end for
+        return out
+    end if
+    if cat.isLocalAllChannels = true then return m.allPortalLiveChannels
+    return m.allPortalLiveChannels
+end function
+
+sub RefreshLiveGridFromProbe()
+    if m.NAV[m.navIdx].id <> "vivo" then return
+    if m.categories.Count() = 0 or m.catIdx < 0 or m.catIdx >= m.categories.Count() then return
+    cat = m.categories[m.catIdx]
+    if cat.isLocalAllChannels = true
+        m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
+    else if cat.isPortalBucket = true
+        m.items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, SafeStr(cat.portalBucket))
+    else if IsFavCat(cat)
+        m.items = FilterVerifiedLiveChannels(FavItems())
+    else if cat.isLiveSearchCat = true
+        m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, SafeStr(m.lastLiveSearch))
+    else
+        m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
+    end if
+    if m.gridIdx >= m.items.Count() then m.gridIdx = m.items.Count() - 1
+    if m.gridIdx < 0 then m.gridIdx = 0
+    m.rowOffset = 0
+    m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
+    RenderHeader()
+    RenderGrid()
+end sub
+
+sub OnLiveProbeOverlayTimeout(event as Object)
+    m.liveProbeOverlayVisible = false
+    m.liveProbeOverlayTimer = invalid
+    if m.NAV[m.navIdx].id = "vivo" then RenderGrid()
+end sub
+
+sub RenderLiveProbeOverlay()
+    if not m.liveProbeOverlayVisible or m.NAV[m.navIdx].id <> "vivo" then return
+    overlay = m.gridArea.CreateChild("Group")
+    overlay.translation = [190, 34]
+
+    panel = overlay.CreateChild("Rectangle")
+    panel.width = 1320
+    panel.height = 116
+    panel.color = "0x07101FEF"
+
+    accent = overlay.CreateChild("Rectangle")
+    accent.width = 1320
+    accent.height = 3
+    accent.color = "0x35D5DEFF"
+
+    spinner = overlay.CreateChild("BusySpinner")
+    spinner.translation = [34, 30]
+    spinner.uri = "theme:ActionHudSpinner"
+    spinner.spinInterval = 1.1
+
+    mainText = overlay.CreateChild("Label")
+    mainText.text = "Sintonizando canales en vivo..."
+    mainText.font = ThemeFont(25, true)
+    mainText.color = "0x35D5DEFF"
+    mainText.translation = [112, 22]
+    mainText.width = 1160
+    mainText.height = 38
+    mainText.vertAlign = "center"
+
+    detailText = overlay.CreateChild("Label")
+    detailText.text = "Mostrando los disponibles mientras verificamos el resto."
+    detailText.font = ThemeFont(18, false)
+    detailText.color = THEME_TEXT()
+    detailText.translation = [112, 64]
+    detailText.width = 1160
+    detailText.height = 30
+    detailText.vertAlign = "center"
+end sub
+
 sub StartLiveChannelProbe(resetCache as Boolean)
     if not m.liveLocalLoaded then return
     if m.liveProbeActive then StopLiveChannelProbe()
