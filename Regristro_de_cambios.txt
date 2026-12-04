@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1141
+Fecha: 04/12/2026
+Hora: 14:34:00 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Ajustar los estados de navegación y la vista de acciones para el nuevo lienzo a pantalla completa.
+Cambio:
+- Restaurado el acceso visual al rail cuando el foco vuelve a la navegación principal desde TV en vivo.
+- Separada la vista de acciones del canal de la parrilla; se evita insertar tarjetas incrementales en el panel de detalle mientras se consulta la lista.
+- Incrementada build_version de 1140 a 1141.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1140
 Fecha: 04/12/2026
 Hora: 14:28:00 (UTC-6)

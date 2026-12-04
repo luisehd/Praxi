@@ -1111,8 +1111,13 @@ sub RenderHeader()
     m.sectionSub.font = ThemeFont(25, false)
     m.hardwareLabel.visible = false
     if IsLiveSection(nav.id)
-        m.content.translation = [0, 0]
-        m.rail.visible = false
+        if m.region = "nav"
+            m.content.translation = [360, 0]
+            m.rail.visible = true
+        else
+            m.content.translation = [0, 0]
+            m.rail.visible = false
+        end if
         m.top.FindNode("liveBackground").visible = true
         m.eyebrow.font = ThemeFont(54, true)
         m.sectionSub.font = ThemeFont(30, false)
@@ -1635,334 +1640,53 @@ sub MakeLivePreview()
     isFav = IsChannelFav(it)
     playingCode = SafeStr(m.player.channelCode)
     isSelectedPlaying = (m.player.visible and playingCode <> "" and SafeStr(it.channelCode) = playingCode)
-
     preview = m.gridArea.CreateChild("Group")
-    preview.translation = [40, 146]
-    previewBorder = preview.CreateChild("Rectangle")
-    previewBorder.width = 1052
-    previewBorder.height = 804
-    previewBorder.translation = [-4, -4]
-    previewBorder.color = Tern(m.region = "preview", THEME_ACCENT(), "0x481311FF")
-
-        previewBg = preview.CreateChild("Poster")
-    previewBg.uri = "pkg:/images/ui/glass_preview_frame.png"
-    previewBg.width = 1044
-    previewBg.height = 796
-    previewBg.loadDisplayMode = "scaleToFill" 
-
-    frame = preview.CreateChild("Rectangle")
-    frame.width = 1044
-    frame.height = 588
-    frame.color = "0x0D0302FF"
-
+    preview.translation = [40, 80]
+    panel = preview.CreateChild("Rectangle")
+    panel.width = 1044 : panel.height = 796
+    panel.color = "0x0E1B30FF"
+    edge = preview.CreateChild("Rectangle")
+    edge.width = 1044 : edge.height = 4
+    edge.color = "0x35D5DEFF"
     art = preview.CreateChild("Poster")
     art.uri = FirstImageUrl(it)
-    art.width = 430
-    art.height = 290
-    art.translation = [307, 149]
+    art.width = 430 : art.height = 290
+    art.translation = [307, 110]
     art.loadDisplayMode = "scaleToFit"
-
-    shade = preview.CreateChild("Rectangle")
-    shade.width = 1044
-    shade.height = 208
-    shade.translation = [0, 588]
-    shade.color = "0x2A0908FF"
-
-    divider = preview.CreateChild("Rectangle")
-    divider.width = 1044
-    divider.height = 2
-    divider.translation = [0, 588]
-    divider.color = "0x5E1714FF"
-
-    livePill = preview.CreateChild("Rectangle")
-    livePill.width = 98
-    livePill.height = 26
-    livePill.translation = [28, 608]
-    livePill.color = Tern(isSelectedPlaying, THEME_LIVE(), "0x4A1513FF")
-    livePillLbl = preview.CreateChild("Label")
-    livePillLbl.text = Tern(isSelectedPlaying, "EN VIVO", "CANAL " + (m.gridIdx + 1).ToStr())
-    livePillLbl.font = ThemeFont(15, true)
-    livePillLbl.color = "0xFFFFFFFF"
-    livePillLbl.translation = [28, 608]
-    livePillLbl.width = 98
-    livePillLbl.height = 26
-    livePillLbl.horizAlign = "center"
-    livePillLbl.vertAlign = "center"
-
-    catTagTxt = "PRAXI"
-    if IsValidStr(SafeStr(it._favCategoryName)) and (m.NAV[m.navIdx].id = "favs" or (m.catIdx >= 0 and m.catIdx < m.categories.Count() and IsFavCat(m.categories[m.catIdx])))
-        catTagTxt = UCase(SafeStr(it._favCategoryName))
-    else if m.catIdx >= 0 and m.catIdx < m.categories.Count()
-        catTagTxt = UCase(SafeStr(m.categories[m.catIdx].name))
-    end if
-    catTag = preview.CreateChild("Label")
-    catTag.text = catTagTxt
-    catTag.font = ThemeFont(17, true)
-    catTag.color = THEME_ACCENT_LT()
-    catTag.translation = [140, 608]
-    catTag.width = 680
-    catTag.height = 26
-    catTag.vertAlign = "center"
-
-    if isFav
-        favPillBg = preview.CreateChild("Rectangle")
-        favPillBg.width = 168
-        favPillBg.height = 26
-        favPillBg.translation = [848, 608]
-        favPillBg.color = "0x382B0FFF"
-        favPillIc = preview.CreateChild("Poster")
-        favPillIc.uri = "pkg:/images/ui/star_gold.png"
-        favPillIc.width = 16 : favPillIc.height = 16
-        favPillIc.translation = [858, 613]
-        favPillIc.loadDisplayMode = "scaleToFit"
-        favPillLbl = preview.CreateChild("Label")
-        favPillLbl.text = "EN FAVORITOS"
-        favPillLbl.font = ThemeFont(15, true)
-        favPillLbl.color = THEME_GOLD()
-        favPillLbl.translation = [880, 608]
-        favPillLbl.width = 130
-        favPillLbl.height = 26
-        favPillLbl.vertAlign = "center"
-    end if
-
+    state = preview.CreateChild("Label")
+    state.text = Tern(isSelectedPlaying, "EN VIVO", "CANAL " + (m.gridIdx + 1).ToStr())
+    state.font = ThemeFont(26, true)
+    state.color = "0x35D5DEFF"
+    state.translation = [28, 440]
+    state.width = 300 : state.height = 42
     name = preview.CreateChild("Label")
     name.text = SafeStr(it.name)
-    name.font = ThemeFont(29, true)
-    name.color = THEME_TEXT()
-    name.translation = [28, 646]
-    name.width = 988
-    name.height = 44
+    name.font = ThemeFont(40, true)
+    name.color = "0xF2F7FFFF"
+    name.translation = [28, 500]
+    name.width = 988 : name.height = 58
     name.ellipsisText = "..."
-
-    btnCount = PreviewBtnCount()
-    if m.previewBtnIdx >= btnCount then m.previewBtnIdx = btnCount - 1
-    if m.previewBtnIdx < 0 then m.previewBtnIdx = 0
-
-    btnTexts = [
-        Tern(isSelectedPlaying, "Pantalla completa", "Ver canal"),
-        Tern(isFav, "Quitar de favoritos", "Agregar a favoritos")
-    ]
-    btnIcons = [
-        Tern(isSelectedPlaying, "pkg:/images/ui/fullscreen.png", "pkg:/images/ui/play.png"),
-        Tern(isFav, "pkg:/images/ui/star_gold.png", "pkg:/images/ui/star_outline.png")
-    ]
-    btnWidths = [264, 256]
-    if btnCount >= 3
-        btnTexts.Push("Ver categorías")
-        btnIcons.Push("pkg:/images/ui/categories.png")
-        btnWidths.Push(210)
-    end if
-    if btnCount >= 4
-        btnTexts.Push("Buscar")
-        btnIcons.Push("pkg:/images/ui/search_icon.png")
-        btnWidths.Push(210)
-    end if
-
-    bx = 28
-    for b = 0 to btnCount - 1
-        bfoc = (m.region = "preview" and m.previewBtnIdx = b)
-        bw = btnWidths[b]
-        if bfoc
-            ring = preview.CreateChild("Rectangle")
-            ring.translation = [bx - 2, 708]
-            ring.width = bw + 4
-            ring.height = 60
-            ring.color = "0xFFFFFFFF"
-        end if
-        bbg = preview.CreateChild("Rectangle")
-        bbg.translation = [bx, 710]
-        bbg.width = bw
-        bbg.height = 56
-        if bfoc
-            bbg.color = Tern(b = 1 and isFav, THEME_GOLD(), THEME_ACCENT())
-        else if b = 1 and isFav
-            bbg.color = "0x2E2410FF"
-        else
-            bbg.color = "0x40110EFF"
-        end if
-
-        bic = preview.CreateChild("Poster")
-        iconUri = btnIcons[b]
-        if b = 1 and bfoc and isFav
-            iconUri = "pkg:/images/ui/star_dark.png"
-        else if b = 1 and bfoc and not isFav
-            iconUri = "pkg:/images/ui/star_white.png"
-        end if
-        bic.uri = iconUri
-        bic.width = 24
-        bic.height = 24
-        bic.translation = [bx + 20, 726]
-        bic.loadDisplayMode = "scaleToFit"
-
-        btxt = preview.CreateChild("Label")
-        btxt.translation = [bx + 54, 710]
-        btxt.width = bw - 66
-        btxt.height = 56
-        btxt.text = btnTexts[b]
-        btxt.font = ThemeFont(20, true)
-        if bfoc and b = 1 and isFav
-            btxt.color = "0x180504FF"
-        else if not bfoc and b = 1 and isFav
-            btxt.color = THEME_GOLD()
-        else
-            btxt.color = "0xFFFFFFFF"
-        end if
-        btxt.vertAlign = "center"
-        bx = bx + bw + 16
+    actions = ["Ver canal", Tern(isFav, "Quitar de favoritos", "Agregar a favoritos")]
+    widths = [300, 360]
+    x = 28
+    for i = 0 to 1
+        focused = (m.region = "preview" and m.previewBtnIdx = i)
+        btn = preview.CreateChild("Rectangle")
+        btn.translation = [x, 650]
+        btn.width = widths[i] : btn.height = 64
+        btn.color = Tern(focused, "0x3B82F6FF", "0x14263FFF")
+        label = preview.CreateChild("Label")
+        label.text = actions[i]
+        label.font = ThemeFont(26, true)
+        label.color = "0xF2F7FFFF"
+        label.translation = [x, 650]
+        label.width = widths[i] : label.height = 64
+        label.horizAlign = "center" : label.vertAlign = "center"
+        x = x + widths[i] + 24
     end for
-
-    list = m.gridArea.CreateChild("Group")
-    list.translation = [1108, 122]
-    m.liveListGroup = list
-
-    catName = "TV"
-    if m.catIdx >= 0 and m.catIdx < m.categories.Count() then catName = SafeStr(m.categories[m.catIdx].name)
-    title = list.CreateChild("Label")
-    title.text = UCase(catName) + "  •  " + m.items.Count().ToStr() + Tern(m.items.Count() = 1, " CANAL", " CANALES")
-    title.font = ThemeFont(19, true)
-    title.color = Tern(m.NAV[m.navIdx].id = "favs", THEME_GOLD(), THEME_ACCENT_LT())
-    title.width = 396
-    title.height = 36
-    m.liveListTitle = title
-
-    favHdrBg = list.CreateChild("Rectangle")
-    favHdrBg.translation = [406, 2]
-    favHdrBg.width = 62
-    favHdrBg.height = 28
-    favHdrBg.color = Tern(m.region = "grid_fav", "0x362A10FF", "0x2B0C0AFF")
-    favHdrLbl = list.CreateChild("Label")
-    favHdrLbl.text = "FAV"
-    favHdrLbl.font = ThemeFont(16, true)
-    favHdrLbl.color = Tern(m.region = "grid_fav", THEME_GOLD(), THEME_MUTED())
-    favHdrLbl.translation = [406, 2]
-    favHdrLbl.width = 62
-    favHdrLbl.height = 28
-    favHdrLbl.horizAlign = "center"
-    favHdrLbl.vertAlign = "center"
-
-    VISIBLE = Tern(m.liveProbeActive, 10, 11)
-    startI = m.rowOffset
-    if startI < 0 then startI = 0
-    maxStart = m.items.Count() - VISIBLE
-    if maxStart < 0 then maxStart = 0
-    if startI > maxStart then startI = maxStart
-    lastI = startI + VISIBLE - 1
-    if lastI > m.items.Count() - 1 then lastI = m.items.Count() - 1
-
-    for i = startI to lastI
-        channel = m.items[i]
-        y = 44 + (i - startI) * 72
-        rowFocused = (m.region = "grid") and (i = m.gridIdx)
-        favFocused = (m.region = "grid_fav") and (i = m.gridIdx)
-        isPlayingNow = (m.player.visible and playingCode <> "" and SafeStr(channel.channelCode) = playingCode)
-        chFav = IsChannelFav(channel)
-
-        row = list.CreateChild("Group")
-        row.translation = [0, y]
-
-        bg = row.CreateChild("Poster")
-        bg.width = 400
-        bg.height = 64
-        bg.loadDisplayMode = "scaleToFill"
-        bg.uri = Tern(rowFocused or isPlayingNow, "pkg:/images/ui/glass_row_selected.png", "pkg:/images/ui/glass_row.png")
-
-        bar = row.CreateChild("Rectangle")
-        bar.width = 4
-        bar.height = 64
-        bar.color = Tern(rowFocused, "0xFFFFFFFF", Tern(isPlayingNow, THEME_ACCENT_LT(), "0x00000000"))
-
-        numLbl = row.CreateChild("Label")
-        numStr = (i + 1).ToStr()
-        if i + 1 < 10 then numStr = "0" + numStr
-        numLbl.text = numStr
-        numLbl.font = ThemeFont(17, true)
-        numLbl.color = Tern(rowFocused, "0xFFFFFFFF", Tern(isPlayingNow, THEME_ACCENT_LT(), THEME_MUTED2()))
-        numLbl.translation = [12, 0]
-        numLbl.width = 28
-        numLbl.height = 64
-        numLbl.vertAlign = "center"
-
-        logoBg = row.CreateChild("Rectangle")
-        logoBg.width = 54
-        logoBg.height = 46
-        logoBg.translation = [44, 9]
-        logoBg.color = "0x140403CC"
-
-        logo = row.CreateChild("Poster")
-        logo.uri = FirstImageUrl(channel)
-        logo.width = 50
-        logo.height = 42
-        logo.translation = [46, 11]
-        logo.loadDisplayMode = "scaleToFit"
-
-        label = row.CreateChild("Label")
-        label.text = SafeStr(channel.name)
-        label.font = ThemeFont(20, rowFocused or favFocused or isPlayingNow)
-        label.color = THEME_TEXT()
-        label.translation = [108, 0]
-        label.width = 282
-        label.height = 64
-        label.vertAlign = "center"
-        label.ellipsisText = "..."
-
-        if favFocused
-            favRing = row.CreateChild("Rectangle")
-            favRing.translation = [404, -2]
-            favRing.width = 66
-            favRing.height = 68
-            favRing.color = "0xFFFFFFFF"
-        end if
-
-        favBtnBg = row.CreateChild("Rectangle")
-        favBtnBg.translation = [406, 0]
-        favBtnBg.width = 62
-        favBtnBg.height = 64
-        if favFocused
-            favBtnBg.color = Tern(chFav, THEME_GOLD(), THEME_ACCENT())
-        else if chFav
-            favBtnBg.color = "0x2E2410FF"
-        else
-            favBtnBg.color = "0x270A08FF"
-        end if
-
-        favStar = row.CreateChild("Poster")
-        if favFocused and chFav
-            favStar.uri = "pkg:/images/ui/star_dark.png"
-        else if favFocused
-            favStar.uri = "pkg:/images/ui/star_white.png"
-        else if chFav
-            favStar.uri = "pkg:/images/ui/star_gold.png"
-        else
-            favStar.uri = "pkg:/images/ui/star_outline.png"
-        end if
-        favStar.width = 28
-        favStar.height = 28
-        favStar.translation = [423, 18]
-        favStar.loadDisplayMode = "scaleToFit"
-    end for
-
-    if m.items.Count() > VISIBLE
-        trackH = VISIBLE * 72 - 8
-        track = list.CreateChild("Rectangle")
-        track.translation = [476, 44]
-        track.width = 4
-        track.height = trackH
-        track.color = "0x3E1311FF"
-        thumbH = Int(trackH * VISIBLE / m.items.Count())
-        if thumbH < 36 then thumbH = 36
-        maxScroll = m.items.Count() - VISIBLE
-        thumbY = 44
-        if maxScroll > 0
-            thumbY = 44 + Int((trackH - thumbH) * startI / maxScroll)
-        end if
-        thumb = list.CreateChild("Rectangle")
-        thumb.translation = [476, thumbY]
-        thumb.width = 4
-        thumb.height = thumbH
-        thumb.color = THEME_ACCENT()
-    end if
-    AddLiveLoadingTile()
+    m.liveListGroup = invalid
 end sub
+
 sub EnsureLiveChannelVisible()
     currentRow = Int(m.gridIdx / 3)
     firstRow = Int(m.rowOffset / 3)
