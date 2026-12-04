@@ -118,6 +118,9 @@ sub init()
     m.liveProbeHasCompleted = false
     m.liveProbeLastRun = 0
     m.liveProbeDeadlineTimer = invalid
+    m.liveProbeOverlayTimer = invalid
+    m.liveProbeOverlayVisible = false
+    m.liveProbeGeneration = 0
     m.allPortalLiveChannels = invalid
     m.started = false
     m.startupActive = false
@@ -221,7 +224,7 @@ sub OnClockTick(event as Object)
     UpdateClock()
     if m.NAV[m.navIdx].id = "vivo" and m.liveLocalLoaded and not m.liveProbeActive and m.liveProbeLastRun > 0
         nowSeconds = CreateObject("roDateTime").AsSeconds()
-        if nowSeconds - m.liveProbeLastRun >= 600 then StartLiveChannelProbe(false)
+        if nowSeconds - m.liveProbeLastRun >= 600 then StartLiveChannelProbe(true)
     end if
 end sub
 sub UpdateClock()
@@ -1597,30 +1600,38 @@ sub RenderGrid()
     RenderHeader()
     if m.liveProbeActive and m.items.Count() = 0 and m.NAV[m.navIdx].id = "vivo"
         MakeStatusLabel("Verificando canales...")
+        RenderLiveProbeOverlay()
         return
     end if
     if m.gridState = "loading"
         MakeStatusLabel(Tern(m.liveProbeActive, "Verificando canales...", "Cargando..."))
+        RenderLiveProbeOverlay()
         return
     else if m.gridState = "locked"
         MakeLockedState()
+        RenderLiveProbeOverlay()
         return
     else if m.gridState = "error"
         MakeErrorState()
+        RenderLiveProbeOverlay()
         return
     else if m.gridState = "empty"
         MakeEmptyState()
+        RenderLiveProbeOverlay()
         return
     else if m.gridState = "maintenance"
         MakeMaintenanceState()
+        RenderLiveProbeOverlay()
         return
     else if m.gridState = "nohevc"
         MakeNoHevcState()
+        RenderLiveProbeOverlay()
         return
     end if
     nav = m.NAV[m.navIdx]
     if IsLiveSection(nav.id)
         MakeLiveBrowser()
+        RenderLiveProbeOverlay()
         return
     end if
     if IsVodSection(nav.id) or nav.id = "search" or nav.id = "history"
@@ -1628,6 +1639,7 @@ sub RenderGrid()
     else
         MakeTileGrid(false)
     end if
+    RenderLiveProbeOverlay()
 end sub
 sub MakeLiveBrowser()
     if m.items.Count() = 0 then return
@@ -4151,6 +4163,10 @@ sub ChooseCat(i as Integer)
         return
     end if
     m.catIdx = i
+    if m.NAV[m.navIdx].id = "vivo" and m.liveLocalLoaded
+        StopLiveChannelProbe()
+        StartLiveChannelProbe(false)
+    end if
     RenderCategories()
     LoadItemsForCurrentCategory()
 end sub
@@ -5009,13 +5025,16 @@ function LocalLiveCategories() as Object
 end function
 
 sub StartLiveChannelProbe(resetCache as Boolean)
-    if m.liveProbeActive or not m.liveLocalLoaded then return
-    if not m.liveProbeHasCompleted or resetCache then m.liveChannelStatus = {}
+    if not m.liveLocalLoaded then return
+    if m.liveProbeActive then StopLiveChannelProbe()
+    if resetCache then m.liveChannelStatus = {}
 
+    m.liveProbeGeneration = m.liveProbeGeneration + 1
     m.liveProbeQueue = []
     m.liveProbeTasks = []
-    if m.allPortalLiveChannels <> invalid
-        for each channel in m.allPortalLiveChannels
+    probeChannels = LiveChannelsForCurrentCategory()
+    if probeChannels <> invalid
+        for each channel in probeChannels
             channelId = SafeStr(channel.id)
             if channelId = "" then channelId = SafeStr(channel.channelCode)
             probeUrl = ""
@@ -5031,14 +5050,24 @@ sub StartLiveChannelProbe(resetCache as Boolean)
                 urls = code.Split("|")
                 if urls.Count() > 0 then probeUrl = SafeStr(urls[0])
             end if
-            if channelId <> "" and probeUrl <> ""
+            cachedStatus = SafeStr(m.liveChannelStatus[channelId])
+            if channelId <> "" and probeUrl <> "" and cachedStatus = ""
                 m.liveProbeQueue.Push({ channelId: channelId, url: probeUrl })
             end if
         end for
     end if
 
     m.liveProbeActive = true
+    m.liveProbeOverlayVisible = true
     m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
+    if m.liveProbeOverlayTimer <> invalid then m.liveProbeOverlayTimer.control = "stop"
+    m.liveProbeOverlayTimer = CreateObject("roSGNode", "Timer")
+    if m.liveProbeOverlayTimer <> invalid
+        m.liveProbeOverlayTimer.duration = 10
+        m.liveProbeOverlayTimer.repeat = false
+        m.liveProbeOverlayTimer.ObserveField("fire", "OnLiveProbeOverlayTimeout")
+        m.liveProbeOverlayTimer.control = "start"
+    end if
     m.liveProbeDeadlineTimer = CreateObject("roSGNode", "Timer")
     if m.liveProbeDeadlineTimer <> invalid
         m.liveProbeDeadlineTimer.duration = 35
@@ -5047,7 +5076,7 @@ sub StartLiveChannelProbe(resetCache as Boolean)
         m.liveProbeDeadlineTimer.control = "start"
     end if
     RenderHeader()
-    if m.items.Count() = 0 then RenderGrid()
+    RefreshLiveGridFromProbe()
     StartNextLiveChannelProbes()
 end sub
 
@@ -5062,6 +5091,7 @@ sub StartNextLiveChannelProbes()
         else
             task.url = queued.url
             task.channelId = queued.channelId
+            task.generation = m.liveProbeGeneration
             task.ObserveField("result", "OnLiveChannelProbeResult")
             m.liveProbeTasks.Push(task)
             task.control = "RUN"
@@ -5074,6 +5104,7 @@ sub OnLiveChannelProbeResult(event as Object)
     if not m.liveProbeActive then return
     result = event.GetData()
     if result = invalid then return
+    if result.generation <> m.liveProbeGeneration then return
     channelId = SafeStr(result.channelId)
     status = SafeStr(result.status)
     if status <> "ok"
@@ -5090,6 +5121,7 @@ sub OnLiveChannelProbeResult(event as Object)
     if channelId <> ""
         if status <> "ok" then status = "offline"
         m.liveChannelStatus[channelId] = status
+        if status = "ok" then RefreshLiveGridFromProbe()
     end if
     remaining = []
     for each task in m.liveProbeTasks
@@ -5121,12 +5153,17 @@ sub FinishLiveChannelProbe()
     if m.startupActive and m.NAV[m.navIdx].id = "vivo"
         BeginLiveStartup()
     else
-        ApplyLiveChannelFilterToCurrentView()
+        RefreshLiveGridFromProbe()
     end if
 end sub
 
 sub StopLiveChannelProbe()
     m.liveProbeActive = false
+    m.liveProbeOverlayVisible = false
+    if m.liveProbeOverlayTimer <> invalid
+        m.liveProbeOverlayTimer.control = "stop"
+        m.liveProbeOverlayTimer = invalid
+    end if
     if m.liveProbeDeadlineTimer <> invalid
         m.liveProbeDeadlineTimer.control = "stop"
         m.liveProbeDeadlineTimer = invalid
