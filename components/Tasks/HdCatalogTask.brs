@@ -61,7 +61,6 @@ function rpHdTaskExecute(request as object, fetcher = invalid as dynamic, decode
     if provider = "cinehax" then return rpHdCinehaxTask(request,answer,fetcher,decoderAccept)
     if provider = "seriesmetro" then return rpHdSeriesmetroTask(request,answer,fetcher,decoderAccept)
     if provider = "cinecalidad" then return rpHdCinecalidadTask(request,answer,fetcher,decoderAccept)
-    if provider = "pelixia" then return rpHdPelixiaTask(request,answer,fetcher,decoderAccept)
     item = rpHdTaskInputItem(request.item,provider)
     if item = invalid
         answer.message = "El título HD no tiene un identificador válido."
@@ -452,10 +451,6 @@ function rpHdTaskCatalogPage(provider as string, kind as string, page as integer
             response = rpHdCinecalidadCatalogRequest({operation:"catalog",provider:provider,kind:kind,skip:(currentPage-1)*20,query:query},fetcher)
             if not response.ok then return response
             catalog = response
-        else if provider = "pelixia"
-            response = rpHdPelixiaCatalogRequest({operation:"catalog",provider:provider,kind:kind,page:currentPage,query:query},fetcher)
-            if not response.ok then return response
-            catalog = response
         else
             action = "catalog"
             if query <> "" then action = "search"
@@ -766,11 +761,9 @@ function rpHdTaskDownloadText(endpoint as string, role as string, referer as str
     transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.initClientCertificates()
     userAgent = rpHdTaskUserAgent()
-    if left(referer,len("https://pelixia.com/")) = "https://pelixia.com/" or left(referer,len("https://paulinito.com/")) = "https://paulinito.com/" then userAgent = rpHdPelixiaUserAgent()
     transfer.addHeader("User-Agent",userAgent)
-    if role = "api" or role = "pelixia-player"
+    if role = "api"
         transfer.addHeader("Accept","application/json")
-        if role = "pelixia-player" then transfer.addHeader("X-Requested-With","XMLHttpRequest")
         if referer = "" and instr(1,endpoint,"https://cinehax.org/api/rest/v1/") = 1 then referer = "https://cinehax.org/"
     end if
     if referer <> "" then transfer.addHeader("Referer",referer)
@@ -784,10 +777,8 @@ function rpHdTaskDownloadText(endpoint as string, role as string, referer as str
     files = CreateObject("roFileSystem")
     filename = "tmp:/rokuplus-hd-"+CreateObject("roDeviceInfo").getRandomUUID()+".txt"
     requestFile = ""
-    if role = "seriesmetro-season" or role = "pelixia-player"
-        post = invalid
-        if role = "seriesmetro-season" then post = rpHdTaskSeasonPost(endpoint)
-        if role = "pelixia-player" then post = rpHdPelixiaPlayerPost(endpoint)
+    if role = "seriesmetro-season"
+        post = rpHdTaskSeasonPost(endpoint)
         if post = invalid then return answer
         transfer.setUrl(post.url)
         transfer.addHeader("Content-Type","application/x-www-form-urlencoded")
@@ -1509,7 +1500,7 @@ function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoder
         end if
     end if
 
-    if prov = "lamovie" or prov = "allcalidad" or prov = "cinehax" or prov = "seriesmetro" or prov = "cinecalidad" or prov = "pelixia"
+    if prov = "lamovie" or prov = "allcalidad" or prov = "cinehax" or prov = "seriesmetro" or prov = "cinecalidad"
         rpResetTimerBudget()
         nativeReq = { operation: "resolve", kind: kind, provider: prov, item: rawItem, attempt: retry, requestId: request.requestId }
         nativeAns = rpHdTaskExecute(nativeReq, fetcher, decoderAccept, invalid)
@@ -1562,8 +1553,8 @@ function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoder
     if searchMain <> "" then queries.push(searchMain)
     if origTitle <> "" and lcase(origTitle) <> lcase(searchMain) then queries.push(origTitle)
 
-    repoList = ["lamovie", "allcalidad", "pelixia", "cinecalidad", "seriesmetro", "cinehax"]
-    if kind = "episode" then repoList = ["lamovie", "allcalidad", "pelixia", "seriesmetro", "cinehax"]
+    repoList = ["lamovie", "allcalidad", "cinecalidad", "seriesmetro", "cinehax"]
+    if kind = "episode" then repoList = ["lamovie", "allcalidad", "seriesmetro", "cinehax"]
 
     for each qTerm in queries
         for each rProv in repoList

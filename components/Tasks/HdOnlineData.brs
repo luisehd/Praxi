@@ -3,13 +3,13 @@
 
 function rpHdOnlineProvider(value as dynamic) as string
     name = lcase(orbitText(value,32))
-    if name = "all" or name = "lamovie" or name = "allcalidad" or name = "cinehax" or name = "seriesmetro" or name = "cinecalidad" or name = "pelixia" then return name
+    if name = "all" or name = "lamovie" or name = "allcalidad" or name = "cinecalidad" or name = "seriesmetro" or name = "cinehax" then return name
     return ""
 end function
 
 ' Concrete catalogs only. The aggregate selection is never a network host.
 function rpHdOnlineProviderIds() as object
-    return ["lamovie","allcalidad","pelixia","cinecalidad","seriesmetro","cinehax"]
+    return ["lamovie","allcalidad","cinecalidad","seriesmetro","cinehax"]
 end function
 
 ' Common spelling must not hide all options in literal provider searches.

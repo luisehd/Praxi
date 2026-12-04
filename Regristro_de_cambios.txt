@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1124
+Fecha: 03/12/2026
+Hora: 19:06:15 (UTC-6)
+Área: VOD
+Motivo / Contexto: Consolidar sistema de proveedores eliminando Pelixia que no respondía correctamente.
+Cambio:
+- Eliminado proveedor Pelixia del sistema de búsqueda múltiple.
+- Sistema consolidado en 5 proveedores activos: LaMovie, AllCalidad, Cinecalidad, Seriesmetro, Cinehax.
+- Eliminado código específico de Pelixia (adaptador, funciones de catálogo y resolución).
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, components/Tasks/HdOnlineData.brs, components/Tasks/HdCatalogTask.xml, source/ProviderBadge.brs, components/41e70.brs, manifest, components/Tasks/HdPelixiaData.brs, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1123
 Fecha: 03/12/2026
 Hora: 18:22:26 (UTC-6)

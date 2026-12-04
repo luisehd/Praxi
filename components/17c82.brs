@@ -2502,7 +2502,7 @@ sub OpenVodDetail(item as Object)
         m.vodDetailData = item
         hdTask = CreateObject("roSGNode", "HdCatalogTask")
         if hdTask <> invalid
-            hdTask.operation = Tern(SafeStr(item.provider) = "pelixia", "meta", "tmdb_meta")
+            hdTask.operation = "tmdb_meta"
             hdTask.kind = SafeStr(item.kind)
             hdTask.provider = SafeStr(item.provider)
             hdTask.item = item._hdRawItem
@@ -2549,7 +2549,7 @@ sub SelectVodDetailSource(index as Integer)
         RenderVodDetail()
         return
     end if
-    hdTask.operation = Tern(SafeStr(selected.provider) = "pelixia", "meta", "tmdb_meta")
+    hdTask.operation = "tmdb_meta"
     hdTask.kind = SafeStr(selected.kind)
     hdTask.provider = SafeStr(selected.provider)
     hdTask.item = selected._hdRawItem
@@ -5396,7 +5396,6 @@ function HdProviderPriority(provider as String) as Integer
     p = LCase(SafeStr(provider))
     if p = "lamovie" then return 0
     if p = "allcalidad" then return 1
-    if p = "pelixia" then return 2
     if p = "cinecalidad" then return 3
     if p = "seriesmetro" then return 4
     if p = "cinehax" then return 5
@@ -5447,7 +5446,7 @@ sub StartHdMovieOptionSearch(item as Object)
 
     ' Preparar todas las tareas antes de iniciarlas para que el indicador
     ' refleje el conjunto completo de proveedores pendientes.
-    for each prov in ["lamovie", "allcalidad", "pelixia", "cinecalidad", "seriesmetro", "cinehax"]
+    for each prov in ["lamovie", "allcalidad", "cinecalidad", "seriesmetro", "cinehax"]
         if prov <> SafeStr(raw.provider)
             t = CreateObject("roSGNode", "HdCatalogTask")
             if t <> invalid

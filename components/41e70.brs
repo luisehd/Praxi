@@ -323,13 +323,11 @@ function SanitizeProviderLog(line as String) as String
     code = ""
     if InStr(1, lower, "lamovie") > 0 then code = "LM"
     if InStr(1, lower, "allcalidad") > 0 then code = "AC"
-    if InStr(1, lower, "pelixia") > 0 then code = "PX"
     if InStr(1, lower, "cinecalidad") > 0 then code = "CC"
     if InStr(1, lower, "seriesmetro") > 0 then code = "SM"
     if InStr(1, lower, "cinehax") > 0 then code = "CH"
     clean = clean.Replace("lamovie", "LM") : clean = clean.Replace("LaMovie", "LM")
     clean = clean.Replace("allcalidad", "AC") : clean = clean.Replace("Allcalidad", "AC")
-    clean = clean.Replace("pelixia", "PX") : clean = clean.Replace("Pelixia", "PX")
     clean = clean.Replace("cinecalidad", "CC") : clean = clean.Replace("Cinecalidad", "CC")
     clean = clean.Replace("seriesmetro", "SM") : clean = clean.Replace("Seriesmetro", "SM")
     clean = clean.Replace("cinehax", "CH") : clean = clean.Replace("Cinehax", "CH")
