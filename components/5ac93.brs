@@ -85,6 +85,8 @@ sub init()
     m.video.ObserveField("position", "OnPosition")
     m.video.ObserveField("videoFormat", "OnVideoFormat")
     m.video.ObserveField("audioFormat", "OnAudioFormat")
+    m.video.ObserveField("availableAudioTracks", "OnAvailableAudioTracks")
+    m.audioAutoDone = true
     m.top.ObserveField("channelCode",  "OnChannelCodeSet")
     m.top.ObserveField("vodContentId", "OnVodContentSet")
     m.top.ObserveField("vodProviderId", "OnVodProviderId")
@@ -525,6 +527,45 @@ function LangName(code as String) as String
     return UCase(code)
 end function
 
+' Respaldo de idioma: latino primero, español después, entre las pistas que reporta el reproductor.
+function VodSpanishTrackRank(track as Object) as Integer
+    lang = LCase(SafeStr(track.Language)).Replace("_", "-")
+    name = LCase(SafeStr(track.Name))
+    if lang = "es-419" or Instr(1, name, "latino") > 0 then return 2
+    if lang = "es" or lang = "spa" or Left(lang, 3) = "es-" then return 1
+    if Instr(1, name, "español") > 0 or Instr(1, name, "espanol") > 0 or Instr(1, name, "castellano") > 0 then return 1
+    return 0
+end function
+
+sub PreferSpanishAudio()
+    tracks = m.video.availableAudioTracks
+    if tracks = invalid or tracks.Count() = 0 then return
+    m.audioAutoDone = true
+    bestIdx = -1
+    bestRank = 0
+    for i = 0 to tracks.Count() - 1
+        r = VodSpanishTrackRank(tracks[i])
+        if r > bestRank and SafeStr(tracks[i].Track) <> ""
+            bestRank = r
+            bestIdx = i
+        end if
+    end for
+    if bestIdx < 0 then return
+    current = SafeStr(m.video.currentAudioTrack)
+    for i = 0 to tracks.Count() - 1
+        if SafeStr(tracks[i].Track) = current and VodSpanishTrackRank(tracks[i]) >= bestRank then return
+    end for
+    m.video.audioTrack = tracks[bestIdx].Track
+    m.audioTrackIdx = bestIdx
+    PraxiAudioTrackLog("Pista en español elegida: " + SafeStr(tracks[bestIdx].Language) + " " + SafeStr(tracks[bestIdx].Name))
+end sub
+
+sub OnAvailableAudioTracks(event as Object)
+    if m.video.state = "playing" and m.osdMode = "vod" and m.audioAutoDone <> true
+        PreferSpanishAudio()
+    end if
+end sub
+
 sub CycleAudioTrack()
     tracks = m.video.availableAudioTracks
     if tracks = invalid or tracks.Count() = 0
@@ -546,6 +587,7 @@ sub CycleAudioTrack()
     if selected <> invalid and SafeStr(selected.Track) <> ""
         m.video.audioTrack = selected.Track
         m.audioTrackIdx = nextIdx
+        m.audioAutoDone = true
         label = SafeStr(selected.Name)
         language = SafeStr(selected.Language)
         if label = "" then label = LangName(language)
@@ -907,7 +949,9 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     if headers <> invalid then agent.SetHeaders(headers)
     m.video.SetHttpAgent(agent)
     if not isLive
+        m.video.audioSelectionPreferences = { values: [{ language: ["es-419", "es", "spa", "es-*"] }], overrideSystem: true }
         m.video.seamlessAudioTrackSelection = (fmt = "hls")
+        m.audioAutoDone = false
         m.audioTrackIdx = -1
         m.subtitleTrackIdx = -1
     end if
@@ -1125,6 +1169,9 @@ sub OnVideoState(event as Object)
     if state = "playing" and m.osdMode = "vod" and m.audioTracksLoggedGeneration <> m.vodGen
         m.audioTracksLoggedGeneration = m.vodGen
         LogAvailableAudioTracks()
+    end if
+    if state = "playing" and m.osdMode = "vod" and m.audioAutoDone <> true
+        PreferSpanishAudio()
     end if
     m.top.stateGeneration = m.liveGen
     m.top.state = state

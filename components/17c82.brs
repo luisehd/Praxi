@@ -5402,6 +5402,23 @@ function HdProviderPriority(provider as String) as Integer
     return 99
 end function
 
+' El metadato de audio del catálogo es lo único conocido al ordenar; la pista real se confirma al reproducir.
+function VodSourceAudioIsForeign(item as Dynamic) as Boolean
+    value = LCase(SafeStr(item.audioLanguage)).Replace("_", "-").Trim()
+    if value = "" then return false
+    if IsSpanishAudioLabel(value) then return false
+    for each part in value.Replace("/", ",").Split(",")
+        if IsSpanishAudioLabel(part.Trim()) then return false
+    end for
+    return true
+end function
+
+function VodSourceRank(item as Dynamic) as Integer
+    rank = HdProviderPriority(SafeStr(item.provider))
+    if VodSourceAudioIsForeign(item) then rank = rank + 100
+    return rank
+end function
+
 sub SortVodDetailSources()
     if m.vodDetailSources = invalid or m.vodDetailSources.Count() < 2 then return
     selectedProvider = ""
@@ -5410,7 +5427,7 @@ sub SortVodDetailSources()
     end if
     for i = 0 to m.vodDetailSources.Count()-2
         for j = i+1 to m.vodDetailSources.Count()-1
-            if HdProviderPriority(SafeStr(m.vodDetailSources[j].provider)) < HdProviderPriority(SafeStr(m.vodDetailSources[i].provider))
+            if VodSourceRank(m.vodDetailSources[j]) < VodSourceRank(m.vodDetailSources[i])
                 swapItem = m.vodDetailSources[i]
                 m.vodDetailSources[i] = m.vodDetailSources[j]
                 m.vodDetailSources[j] = swapItem

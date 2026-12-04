@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1128
+Fecha: 03/12/2026
+Hora: 19:47:23 (UTC-6)
+Área: Reproducción VOD / audio y orden de fuentes
+Motivo / Contexto: Algunas películas arrancaban en inglés porque la app ya no elegía el audio en español al iniciar.
+Cambio:
+- En VOD, la preferencia de audio del reproductor pasa a es-419, es, spa y es-* con prioridad de la app, para elegir latino y después español.
+- Si el video empieza con otro audio, se elige una pista en latino o español disponible, una vez por reproducción. Si el usuario cambia el audio con ↑/↓, no se vuelve a forzar en esa reproducción.
+- Las fuentes cuyo metadato de audio declara otro idioma se ordenan al final de la lista; las que no declaran idioma conservan su orden.
+- Incrementada build_version de 1127 a 1128.
+Módulos: components/5ac93.brs, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1127
 Fecha: 03/12/2026
 Hora: 19:33:12 (UTC-6)
