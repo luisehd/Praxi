@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1135
+Fecha: 04/12/2026
+Hora: 12:36:00 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Evitar mostrar canales sin señal disponible mediante comprobaciones HLS asíncronas al entrar a TV en vivo.
+Cambio:
+- Añadido LiveChannelProbeTask, que consulta el manifest HLS mediante GET parcial, User-Agent Praxi/6.0 y espera máxima de 3 segundos; acepta HTTP 200/206.
+- La parrilla verifica canales en segundo plano con hasta seis tareas simultáneas y un límite global de 20 segundos; los estados confirmados se guardan en memoria.
+- La parrilla, búsqueda y categorías locales excluyen canales pendientes u offline; se muestra un indicador y un mensaje cuando una categoría no tiene canales confirmados.
+- Al entrar a TV en vivo se ejecuta la verificación y se actualiza cada 10 minutos mientras permanece abierta la sección.
+- Incrementada build_version de 1134 a 1135.
+Módulos: components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1134
 Fecha: 04/12/2026
 Hora: 00:10:24 (UTC-6)
