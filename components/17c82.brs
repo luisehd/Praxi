@@ -1599,7 +1599,7 @@ sub RenderGrid()
     m.gridArea.RemoveChildren(m.gridArea.GetChildren(-1, 0))
     RenderHeader()
     if m.liveProbeActive and m.items.Count() = 0 and m.NAV[m.navIdx].id = "vivo"
-        MakeStatusLabel("Verificando canales...")
+        MakeStatusLabel(Tern(m.liveProbeOverlayVisible, "Sintonizando canales...", "Aún no hay canales verificados"))
         RenderLiveProbeOverlay()
         return
     end if
@@ -2005,7 +2005,7 @@ sub MakeStatusLabel(msg as String)
     lbl.translation = [0, 640]
     lbl.width = 1682
     lbl.horizAlign = "center"
-    if m.liveProbeActive and id = "vivo"
+    if m.liveProbeOverlayVisible and id = "vivo"
         probeSpinner = m.gridArea.CreateChild("BusySpinner")
         probeSpinner.translation = [810, 570]
         probeSpinner.uri = "theme:ActionHudSpinner"
@@ -5078,6 +5078,8 @@ sub RefreshLiveGridFromProbe()
 end sub
 
 sub OnLiveProbeOverlayTimeout(event as Object)
+    timer = event.GetRoSGNode()
+    if m.liveProbeOverlayTimer = invalid or timer = invalid or not timer.isSameNode(m.liveProbeOverlayTimer) then return
     m.liveProbeOverlayVisible = false
     m.liveProbeOverlayTimer = invalid
     if m.NAV[m.navIdx].id = "vivo" then RenderGrid()
@@ -5230,6 +5232,8 @@ sub OnLiveChannelProbeResult(event as Object)
 end sub
 
 sub OnLiveChannelProbeTimeout(event as Object)
+    timer = event.GetRoSGNode()
+    if m.liveProbeDeadlineTimer = invalid or timer = invalid or not timer.isSameNode(m.liveProbeDeadlineTimer) then return
     if not m.liveProbeActive then return
     FinishLiveChannelProbe()
 end sub
