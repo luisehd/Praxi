@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1138
+Fecha: 04/12/2026
+Hora: 13:49:52 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Ocultar canales sin pistas de audio/video y evitar que la actualización progresiva de la parrilla altere la selección del usuario.
+Cambio:
+- El probe HLS lee el manifest y analiza CODECS de todas las variantes; solo clasifica como noaudio cuando todas declaran CODECS y ninguna contiene un códec de audio.
+- Añadida validación acotada a cuatro segundos después de iniciar la reproducción del canal elegido; los estados noaudio y novideo se guardan en el caché de sesión y se excluyen de las vistas de TV en vivo.
+- Los canales verificados se agregan progresivamente a la lista visual sin reiniciar el índice ni el desplazamiento; se añade y retira una tarjeta de carga al final mientras hay probes pendientes.
+- Incrementada build_version de 1137 a 1138.
+Módulos: components/Tasks/LiveChannelProbeTask.brs, components/5ac93.brs, components/VideoPlayer.xml, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1137
 Fecha: 04/12/2026
 Hora: 13:10:45 (UTC-6)

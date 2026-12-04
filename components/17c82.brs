@@ -153,7 +153,11 @@ sub init()
     m.seriesPoster    = ""
     m.shuffleVodInitialPage = false
     m.savedGrid       = invalid
+    m.liveListGroup = invalid
+    m.liveListTitle = invalid
+    m.liveLoadingTileNode = invalid
     m.player.ObserveField("state", "OnPlayerState")
+    m.player.ObserveField("liveValidationResult", "OnLiveValidationResult")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
     m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
     m.closingPlayer = false
@@ -1610,10 +1614,14 @@ sub FullCategoryLoaded()
     RenderFullLivePanel()
 end sub
 sub RenderGrid()
+    m.liveListGroup = invalid
+    m.liveListTitle = invalid
+    m.liveLoadingTileNode = invalid
     m.gridArea.RemoveChildren(m.gridArea.GetChildren(-1, 0))
     RenderHeader()
     if m.liveProbeActive and m.items.Count() = 0 and m.NAV[m.navIdx].id = "vivo"
         MakeStatusLabel(Tern(m.liveProbeOverlayVisible, "Sintonizando canales...", "Aún no hay canales verificados"))
+        RenderLiveProbeLoadingCard()
         RenderLiveProbeOverlay()
         return
     end if
@@ -1841,6 +1849,7 @@ sub MakeLiveBrowser()
 
     list = m.gridArea.CreateChild("Group")
     list.translation = [1108, 122]
+    m.liveListGroup = list
 
     catName = "TV"
     if m.catIdx >= 0 and m.catIdx < m.categories.Count() then catName = SafeStr(m.categories[m.catIdx].name)
@@ -1850,6 +1859,7 @@ sub MakeLiveBrowser()
     title.color = Tern(m.NAV[m.navIdx].id = "favs", THEME_GOLD(), THEME_ACCENT_LT())
     title.width = 396
     title.height = 36
+    m.liveListTitle = title
 
     favHdrBg = list.CreateChild("Rectangle")
     favHdrBg.translation = [406, 2]
@@ -1866,7 +1876,7 @@ sub MakeLiveBrowser()
     favHdrLbl.horizAlign = "center"
     favHdrLbl.vertAlign = "center"
 
-    VISIBLE = 11
+    VISIBLE = Tern(m.liveProbeActive, 10, 11)
     startI = m.rowOffset
     if startI < 0 then startI = 0
     maxStart = m.items.Count() - VISIBLE
@@ -1987,9 +1997,10 @@ sub MakeLiveBrowser()
         thumb.height = thumbH
         thumb.color = THEME_ACCENT()
     end if
+    AddLiveLoadingTile()
 end sub
 sub EnsureLiveChannelVisible()
-    VISIBLE = 11
+    VISIBLE = Tern(m.liveProbeActive, 10, 11)
     if m.gridIdx < m.rowOffset
         m.rowOffset = m.gridIdx
     else if m.gridIdx > m.rowOffset + VISIBLE - 1
@@ -3576,7 +3587,9 @@ sub OnPlayerState(event as Object)
     state = event.GetData()
     liveFull = (IsLiveSection(m.NAV[m.navIdx].id) and m.liveFullscreen and m.player.visible)
     if liveFull and m.player.stateGeneration <> m.recoveryGeneration then return
-    if state = "playing"
+    if state = "livevalidationerror"
+        return
+    else if state = "playing"
         if m.watchTimer <> invalid then m.watchTimer.control = "stop"
         m.watchTimer = invalid
         m.recoveryState = "PLAYING"
@@ -5074,6 +5087,10 @@ end function
 sub RefreshLiveGridFromProbe()
     if m.NAV[m.navIdx].id <> "vivo" then return
     if m.categories.Count() = 0 or m.catIdx < 0 or m.catIdx >= m.categories.Count() then return
+    oldIndex = m.gridIdx
+    oldOffset = m.rowOffset
+    selectedCode = ""
+    if oldIndex >= 0 and oldIndex < m.items.Count() then selectedCode = SafeStr(m.items[oldIndex].channelCode)
     if m.liveSearchProbeMode
         m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, SafeStr(m.lastLiveSearch))
     else
@@ -5090,12 +5107,254 @@ sub RefreshLiveGridFromProbe()
             m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
         end if
     end if
+    m.gridIdx = -1
+    if selectedCode <> "" and m.items.Count() > 0
+        for i = 0 to m.items.Count() - 1
+            if SafeStr(m.items[i].channelCode) = selectedCode
+                m.gridIdx = i
+                exit for
+            end if
+        end for
+    end if
+    if m.gridIdx < 0 then m.gridIdx = oldIndex
     if m.gridIdx >= m.items.Count() then m.gridIdx = m.items.Count() - 1
     if m.gridIdx < 0 then m.gridIdx = 0
-    m.rowOffset = 0
-    m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
+    m.rowOffset = oldOffset
+    maxOffset = m.items.Count() - Tern(m.liveProbeActive, 10, 11)
+    if maxOffset < 0 then maxOffset = 0
+    if m.rowOffset > maxOffset then m.rowOffset = maxOffset
+    EnsureLiveChannelVisible()
+    m.gridState = Tern(m.items.Count() > 0, "ready", Tern(m.liveProbeActive, "loading", "empty"))
     RenderHeader()
     RenderGrid()
+end sub
+
+sub RenderLiveProbeLoadingCard()
+    tile = m.gridArea.CreateChild("Group")
+    tile.translation = [1108, 690]
+    bg = tile.CreateChild("Poster")
+    bg.uri = "pkg:/images/ui/glass_row.png"
+    bg.width = 468
+    bg.height = 64
+    bg.loadDisplayMode = "scaleToFill"
+    accent = tile.CreateChild("Rectangle")
+    accent.width = 4
+    accent.height = 64
+    accent.color = THEME_ACCENT()
+    spinner = tile.CreateChild("BusySpinner")
+    spinner.translation = [24, 16]
+    spinner.width = 32
+    spinner.height = 32
+    spinner.poster.blendColor = "0x35D5DEFF"
+    spinner.spinInterval = 1.1
+    spinner.control = "start"
+    label = tile.CreateChild("Label")
+    label.text = "Cargando más canales..."
+    label.font = ThemeFont(20, true)
+    label.color = THEME_TEXT()
+    label.translation = [76, 0]
+    label.width = 360
+    label.height = 64
+    label.vertAlign = "center"
+end sub
+
+sub RemoveLiveLoadingTile()
+    if m.liveLoadingTileNode = invalid or m.liveListGroup = invalid
+        m.liveLoadingTileNode = invalid
+        return
+    end if
+    parent = m.liveListGroup
+    for i = 0 to parent.GetChildCount() - 1
+        child = parent.GetChild(i)
+        if child <> invalid and child.isSameNode(m.liveLoadingTileNode)
+            parent.RemoveChildIndex(i)
+            exit for
+        end if
+    end for
+    m.liveLoadingTileNode = invalid
+end sub
+
+sub AddLiveLoadingTile()
+    if not m.liveProbeActive or m.liveListGroup = invalid then return
+    if m.liveLoadingTileNode <> invalid then return
+    startI = m.rowOffset
+    if startI < 0 then startI = 0
+    if m.items.Count() - startI > 10 then return
+    y = 44 + (m.items.Count() - startI) * 72
+    tile = m.liveListGroup.CreateChild("Group")
+    tile.translation = [0, y]
+    m.liveLoadingTileNode = tile
+    bg = tile.CreateChild("Poster")
+    bg.uri = "pkg:/images/ui/glass_row.png"
+    bg.width = 468
+    bg.height = 64
+    bg.loadDisplayMode = "scaleToFill"
+    accent = tile.CreateChild("Rectangle")
+    accent.width = 4
+    accent.height = 64
+    accent.color = THEME_ACCENT()
+    spinner = tile.CreateChild("BusySpinner")
+    spinner.translation = [72, 16]
+    spinner.width = 32
+    spinner.height = 32
+    spinner.poster.blendColor = "0x35D5DEFF"
+    spinner.spinInterval = 1.1
+    spinner.control = "start"
+    label = tile.CreateChild("Label")
+    label.text = "Cargando más canales..."
+    label.font = ThemeFont(20, true)
+    label.color = THEME_TEXT()
+    label.translation = [118, 0]
+    label.width = 330
+    label.height = 64
+    label.vertAlign = "center"
+end sub
+
+sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y as Integer)
+    row = list.CreateChild("Group")
+    row.translation = [0, y]
+    playingCode = SafeStr(m.player.channelCode)
+    rowFocused = (m.region = "grid") and (index = m.gridIdx)
+    favFocused = (m.region = "grid_fav") and (index = m.gridIdx)
+    isPlayingNow = (m.player.visible and playingCode <> "" and SafeStr(channel.channelCode) = playingCode)
+    chFav = IsChannelFav(channel)
+    bg = row.CreateChild("Poster")
+    bg.width = 400
+    bg.height = 64
+    bg.loadDisplayMode = "scaleToFill"
+    bg.uri = Tern(rowFocused or isPlayingNow, "pkg:/images/ui/glass_row_selected.png", "pkg:/images/ui/glass_row.png")
+    bar = row.CreateChild("Rectangle")
+    bar.width = 4
+    bar.height = 64
+    bar.color = Tern(rowFocused, "0xFFFFFFFF", Tern(isPlayingNow, THEME_ACCENT_LT(), "0x00000000"))
+    numLbl = row.CreateChild("Label")
+    numStr = (index + 1).ToStr()
+    if index + 1 < 10 then numStr = "0" + numStr
+    numLbl.text = numStr
+    numLbl.font = ThemeFont(17, true)
+    numLbl.color = Tern(rowFocused, "0xFFFFFFFF", Tern(isPlayingNow, THEME_ACCENT_LT(), THEME_MUTED2()))
+    numLbl.translation = [12, 0]
+    numLbl.width = 28
+    numLbl.height = 64
+    numLbl.vertAlign = "center"
+    logoBg = row.CreateChild("Rectangle")
+    logoBg.width = 54
+    logoBg.height = 46
+    logoBg.translation = [44, 9]
+    logoBg.color = "0x140403CC"
+    logo = row.CreateChild("Poster")
+    logo.uri = FirstImageUrl(channel)
+    logo.width = 50
+    logo.height = 42
+    logo.translation = [46, 11]
+    logo.loadDisplayMode = "scaleToFit"
+    label = row.CreateChild("Label")
+    label.text = SafeStr(channel.name)
+    label.font = ThemeFont(20, rowFocused or favFocused or isPlayingNow)
+    label.color = THEME_TEXT()
+    label.translation = [108, 0]
+    label.width = 282
+    label.height = 64
+    label.vertAlign = "center"
+    label.ellipsisText = "..."
+    if favFocused
+        favRing = row.CreateChild("Rectangle")
+        favRing.translation = [404, -2]
+        favRing.width = 66
+        favRing.height = 68
+        favRing.color = "0xFFFFFFFF"
+    end if
+    favBtnBg = row.CreateChild("Rectangle")
+    favBtnBg.translation = [406, 0]
+    favBtnBg.width = 62
+    favBtnBg.height = 64
+    if favFocused
+        favBtnBg.color = Tern(chFav, THEME_GOLD(), THEME_ACCENT())
+    else if chFav
+        favBtnBg.color = "0x2E2410FF"
+    else
+        favBtnBg.color = "0x270A08FF"
+    end if
+    favStar = row.CreateChild("Poster")
+    if favFocused and chFav
+        favStar.uri = "pkg:/images/ui/star_dark.png"
+    else if favFocused
+        favStar.uri = "pkg:/images/ui/star_white.png"
+    else if chFav
+        favStar.uri = "pkg:/images/ui/star_gold.png"
+    else
+        favStar.uri = "pkg:/images/ui/star_outline.png"
+    end if
+    favStar.width = 28
+    favStar.height = 28
+    favStar.translation = [423, 18]
+    favStar.loadDisplayMode = "scaleToFit"
+end sub
+
+sub AppendLiveChannels(newItems as Object)
+    if newItems = invalid or newItems.Count() = 0 then return
+    if m.items.Count() = 0
+        m.items = []
+        for each firstChannel in newItems
+            m.items.Push(firstChannel)
+        end for
+        m.gridState = "ready"
+        m.gridIdx = 0
+        m.rowOffset = 0
+        RenderGrid()
+        return
+    end if
+    RemoveLiveLoadingTile()
+    for each channel in newItems
+        channelKey = LiveStableId(channel)
+        exists = false
+        for each currentChannel in m.items
+            if LiveStableId(currentChannel) = channelKey
+                exists = true
+                exit for
+            end if
+        end for
+        if not exists
+            m.items.Push(channel)
+            newIndex = m.items.Count() - 1
+            startI = m.rowOffset
+            if m.liveListGroup <> invalid and newIndex >= startI and newIndex < startI + 10
+                AppendLiveChannelRow(m.liveListGroup, channel, newIndex, 44 + (newIndex - startI) * 72)
+            end if
+        end if
+    end for
+    if m.liveListTitle <> invalid
+        catName = "TV"
+        if m.catIdx >= 0 and m.catIdx < m.categories.Count() then catName = SafeStr(m.categories[m.catIdx].name)
+        m.liveListTitle.text = UCase(catName) + "  •  " + m.items.Count().ToStr() + Tern(m.items.Count() = 1, " CANAL", " CANALES")
+    end if
+    AddLiveLoadingTile()
+end sub
+
+sub OnLiveValidationResult(event as Object)
+    result = event.GetData()
+    if result = invalid then return
+    channelCode = SafeStr(result.channelCode)
+    status = SafeStr(result.status)
+    if channelCode = "" or (status <> "noaudio" and status <> "novideo") then return
+    if AsInt(result.generation) <> m.recoveryGeneration then return
+    if SafeStr(m.player.channelCode) <> channelCode then return
+    channelId = channelCode
+    if m.allPortalLiveChannels <> invalid
+        for each channel in m.allPortalLiveChannels
+            if SafeStr(channel.channelCode) = channelCode
+                channelId = SafeStr(channel.id)
+                if channelId = "" then channelId = channelCode
+                exit for
+            end if
+        end for
+    end if
+    m.liveChannelStatus[channelId] = status
+    message = SafeStr(result.message)
+    if message = "" then message = Tern(status = "noaudio", "Este canal no transmite audio", "Este canal no transmite video")
+    if m.player.visible then ClosePlayer()
+    RefreshLiveGridFromProbe()
+    ShowUiNotice(message)
 end sub
 
 sub StartLiveProbeOverlay(restart as Boolean)
@@ -5208,7 +5467,8 @@ sub StartLiveChannelProbe(resetCache as Boolean)
         m.liveProbeDeadlineTimer.control = "start"
     end if
     RenderHeader()
-    RefreshLiveGridFromProbe()
+    if not resetCache or not m.liveProbeHasCompleted then RefreshLiveGridFromProbe()
+    AddLiveLoadingTile()
     StartNextLiveChannelProbes()
 end sub
 
@@ -5239,7 +5499,11 @@ sub OnLiveChannelProbeResult(event as Object)
     if result.generation <> m.liveProbeGeneration then return
     channelId = SafeStr(result.channelId)
     status = SafeStr(result.status)
-    if status <> "ok"
+    if status = "noaudio"
+        codecsText = SafeStr(result.codecsText)
+        if codecsText = "" then codecsText = "(sin CODECS)"
+        PraxiProviderLog(channelId, "PROBE SIN AUDIO: " + channelId + " | CODECS: " + codecsText)
+    else if status <> "ok"
         if result.eventReceived = true
             responseCode = result.responseCode
             probeUrl = SafeStr(result.url)
@@ -5251,10 +5515,18 @@ sub OnLiveChannelProbeResult(event as Object)
         end if
     end if
     if channelId <> ""
-        if status <> "ok" then status = "offline"
+        if status <> "ok" and status <> "noaudio" then status = "offline"
         m.liveChannelStatus[channelId] = status
         if status = "ok"
-            RefreshLiveGridFromProbe()
+            candidates = LiveChannelsForCurrentCategory()
+            for each candidate in candidates
+                candidateId = SafeStr(candidate.id)
+                if candidateId = "" then candidateId = SafeStr(candidate.channelCode)
+                if candidateId = channelId
+                    AppendLiveChannels([candidate])
+                    exit for
+                end if
+            end for
             if m.startupActive then ContinueLiveStartup()
             if m.resumeLiveOnLoad then ContinueLiveResume()
         end if
@@ -5288,6 +5560,11 @@ sub FinishLiveChannelProbe()
     m.liveProbeQueue = []
     m.liveProbeHasCompleted = true
     m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
+    RemoveLiveLoadingTile()
+    if m.items.Count() = 0 and m.NAV[m.navIdx].id = "vivo"
+        m.gridState = "empty"
+        RenderGrid()
+    end if
     if m.startupActive and m.NAV[m.navIdx].id = "vivo"
         if not m.liveStartupCategoryLoading
             if m.startupTriedCats.Count() = 0
@@ -5303,6 +5580,7 @@ sub FinishLiveChannelProbe()
 end sub
 
 sub StopLiveChannelProbe()
+    RemoveLiveLoadingTile()
     m.liveProbeActive = false
     m.liveProbeOverlayVisible = false
     m.liveProbeOverlayExpired = false

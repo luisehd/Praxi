@@ -106,6 +106,11 @@ sub init()
     m.localLiveTimer.duration = 12
     m.localLiveTimer.repeat = false
     m.localLiveTimer.ObserveField("fire", "OnLocalLiveTimeout")
+    m.liveValidationTimer = CreateObject("roSGNode", "Timer")
+    m.liveValidationTimer.duration = 4
+    m.liveValidationTimer.repeat = false
+    m.liveValidationTimer.ObserveField("fire", "OnLiveValidationTimeout")
+    m.liveValidationDoneGeneration = -1
 end sub
 sub OnFavoriteChanged(event as Object)
     isFav = (event.GetData() = true)
@@ -665,6 +670,9 @@ end sub
 sub OnChannelCodeSet(event as Object)
     channelCode = event.GetData()
     if channelCode = "" then return
+    if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
+    m.top.liveValidationResult = invalid
+    m.liveValidationDoneGeneration = -1
     m.liveGen = m.top.requestGeneration
     m.vodGen = m.vodGen + 1
     if m.probeTask <> invalid
@@ -826,6 +834,41 @@ sub FinishLocalLiveFailure(errorCode as Integer)
     m.top.localLiveExhausted = true
     m.top.stateGeneration = m.liveGen
     m.top.state = "error"
+end sub
+
+sub OnLiveValidationTimeout(event as Object)
+    if not m.localLiveActive or m.osdMode <> "live" then return
+    if m.video.state <> "playing" then return
+    if m.liveValidationDoneGeneration = m.liveGen then return
+    videoFormat = LCase(SafeStr(m.video.videoFormat))
+    audioFormat = LCase(SafeStr(m.video.audioFormat))
+    audioTracks = m.video.availableAudioTracks
+    audioTrackCount = 0
+    if audioTracks <> invalid then audioTrackCount = audioTracks.Count()
+    failureStatus = ""
+    failureMessage = ""
+    if videoFormat = "none"
+        failureStatus = "novideo"
+        failureMessage = "Este canal no transmite video"
+    else if audioFormat = "none" or audioTrackCount = 0
+        failureStatus = "noaudio"
+        failureMessage = "Este canal no transmite audio"
+    end if
+    if failureStatus = "" then return
+    m.liveValidationDoneGeneration = m.liveGen
+    if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
+    m.acceptLiveVideoEvents = false
+    m.spinner.visible = false
+    m.top.liveValidationResult = {
+        channelCode: SafeStr(m.top.channelCode),
+        status: failureStatus,
+        message: failureMessage,
+        generation: m.liveGen
+    }
+    m.video.control = "stop"
+    m.video.content = invalid
+    m.top.stateGeneration = m.liveGen
+    m.top.state = "livevalidationerror"
 end sub
 
 sub OnLocalLiveTimeout(event as Object)
@@ -1216,7 +1259,14 @@ sub OnVideoState(event as Object)
     if m.osdMode = "live" and m.localLiveActive
         if state = "playing"
             if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
-        else if state = "error" and m.video.state = "error"
+            if m.liveValidationTimer <> invalid and m.liveValidationDoneGeneration <> m.liveGen
+                m.liveValidationTimer.duration = 4
+                m.liveValidationTimer.control = "start"
+            end if
+        else if m.liveValidationTimer <> invalid
+            m.liveValidationTimer.control = "stop"
+        end if
+        if state = "error" and m.video.state = "error"
             errorCode = m.video.errorCode
             if errorCode = invalid then errorCode = 0
             print "[Praxi][TV Local] Falló URL para " + SafeStr(m.top.channelName) + " | Error: " + errorCode.ToStr() + " | Pasando a la siguiente..."
@@ -1323,6 +1373,7 @@ sub OnControlChanged(event as Object)
         if m.licTask <> invalid then m.licTask.control = "STOP"
         if m.probeTask <> invalid then m.probeTask.control = "STOP"
         if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
+        if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
         m.slbTask = invalid
         m.licTask = invalid
         m.probeTask = invalid
