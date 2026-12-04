@@ -5081,10 +5081,10 @@ sub OnLivePreviewPreferenceChanged(event as Object)
     end if
 end sub
 
-function ResumeLivePreview() as Void
+function ResumeLivePreview() as Boolean
     if m.top.halt then m.top.halt = false
     if IsLiveSection(m.NAV[m.navIdx].id) then RenderGrid()
-    return
+    return true
 end function
 
 function CanStartLivePreview() as Boolean
