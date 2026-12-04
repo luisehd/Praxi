@@ -5041,7 +5041,7 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
     m.liveProbeDeadlineTimer = CreateObject("roSGNode", "Timer")
     if m.liveProbeDeadlineTimer <> invalid
-        m.liveProbeDeadlineTimer.duration = 20
+        m.liveProbeDeadlineTimer.duration = 35
         m.liveProbeDeadlineTimer.repeat = false
         m.liveProbeDeadlineTimer.ObserveField("fire", "OnLiveChannelProbeTimeout")
         m.liveProbeDeadlineTimer.control = "start"
@@ -5076,6 +5076,17 @@ sub OnLiveChannelProbeResult(event as Object)
     if result = invalid then return
     channelId = SafeStr(result.channelId)
     status = SafeStr(result.status)
+    if status <> "ok"
+        if result.eventReceived = true
+            responseCode = result.responseCode
+            probeUrl = SafeStr(result.url)
+            PraxiProviderLog(channelId, "PROBE FALLÓ: " + channelId + " | HTTP: " + responseCode.ToStr() + " | URL: " + probeUrl)
+        else
+            failureReason = SafeStr(result.failureReason)
+            if failureReason = "" then failureReason = "sin detalle de error"
+            PraxiProviderLog(channelId, "PROBE ERROR: " + channelId + " | Motivo: " + failureReason)
+        end if
+    end if
     if channelId <> ""
         if status <> "ok" then status = "offline"
         m.liveChannelStatus[channelId] = status
