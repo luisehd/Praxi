@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 5
+Fecha: 04/12/2026
+Hora: 17:52:31 (UTC-6)
+Área: Arranque / estabilidad
+Motivo / Contexto: La versión 7.0.4 vuelve a cerrar al iniciar antes de mostrar perfiles; se recupera la base funcional 7.0.3.
+Cambio:
+- Restaurado components/17c82.brs exactamente al estado estable utilizado en 7.0.3 (base 16874e7).
+- Retirada temporalmente la guía por géneros y los cambios asociados de TV en vivo de la 7.0.4 para recuperar el arranque.
+- Incrementada build_version de 4 a 5.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 4
 Fecha: 04/12/2026
 Hora: 17:46:29 (UTC-6)
