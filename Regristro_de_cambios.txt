@@ -1,5 +1,21 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1137
+Fecha: 04/12/2026
+Hora: 13:10:45 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Implementar renderizado progresivo con overlay de sintonización para mostrar los canales verificados sin esperar a que termine toda la cola.
+Cambio:
+- Añadido overlay de sintonización con BusySpinner, acento Praxi y mensajes principal/secundario; se oculta automáticamente a los 10 segundos.
+- La grilla se actualiza inmediatamente cuando cada probe confirma un canal con status ok; los resultados offline se omiten.
+- Las verificaciones se limitan a la categoría seleccionada y se conservan estados en caché al cambiar de categoría; se consultan solo canales sin estado conocido.
+- Se mantiene un máximo de seis tareas simultáneas, timeout individual de 10 segundos y límite global de 35 segundos.
+- Añadido identificador de generación para descartar resultados de tareas canceladas al cambiar de categoría.
+- Conservados los encabezados HTTP y los logs de diagnóstico introducidos en 6.0.1136.
+- Ajustado el flujo de inicio y reanudación para continuar por categorías sin esperar a que se completen todas las comprobaciones.
+- Incrementada build_version de 1136 a 1137.
+Módulos: components/17c82.brs, components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1136
 Fecha: 04/12/2026
 Hora: 12:55:53 (UTC-6)
