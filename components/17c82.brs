@@ -121,6 +121,7 @@ sub init()
     m.liveProbeOverlayTimer = invalid
     m.liveProbeOverlayVisible = false
     m.liveProbeGeneration = 0
+    m.liveStartupCategoryLoading = false
     m.allPortalLiveChannels = invalid
     m.started = false
     m.startupActive = false
@@ -734,7 +735,11 @@ sub StartLiveCategory(idx as Integer)
     m.liveCatCursor = idx
     m.gridIdx = 0 : m.rowOffset = 0
     RenderHeader() : RenderCategories()
-    if m.liveLocalLoaded and not m.liveProbeActive then StartLiveChannelProbe(false)
+    if m.liveLocalLoaded and not m.liveProbeActive
+        m.liveStartupCategoryLoading = true
+        StartLiveChannelProbe(false)
+        m.liveStartupCategoryLoading = false
+    end if
     LoadItemsForCurrentCategory()
 end sub
 sub BeginLiveStartup()
@@ -5257,10 +5262,12 @@ sub FinishLiveChannelProbe()
     m.liveProbeHasCompleted = true
     m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
     if m.startupActive and m.NAV[m.navIdx].id = "vivo"
-        if m.startupTriedCats.Count() = 0
-            BeginLiveStartup()
-        else
-            ContinueLiveStartup()
+        if not m.liveStartupCategoryLoading
+            if m.startupTriedCats.Count() = 0
+                BeginLiveStartup()
+            else
+                ContinueLiveStartup()
+            end if
         end if
     else
         RefreshLiveGridFromProbe()
