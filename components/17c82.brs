@@ -5190,7 +5190,7 @@ sub StartLivePreviewAttempt()
         return
     end if
     if m.livePreviewVideo = invalid
-        video = CreateObject("roSGNode", "Video")
+        video = m.livePreviewCard.CreateChild("Video")
         if video = invalid
             LivePreviewFail()
             return
@@ -5201,7 +5201,6 @@ sub StartLivePreviewAttempt()
         video.enableTrickPlay = false
         video.mute = true
         video.ObserveField("state", "OnLivePreviewVideoState")
-        m.livePreviewCard.AppendChild(video)
         m.livePreviewVideo = video
     else
         m.livePreviewVideo.control = "stop"
