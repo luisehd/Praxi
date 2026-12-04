@@ -343,7 +343,12 @@ sub LoadCategoriesForSection()
         RenderHeader() : RenderCategories()
         if m.liveLocalLoaded
             if not m.liveProbeHasCompleted and not m.liveProbeActive
-                StartLiveChannelProbe(true)
+                if m.startupActive
+                    m.liveChannelStatus = {}
+                    BeginLiveStartup()
+                else
+                    StartLiveChannelProbe(true)
+                end if
                 return
             end if
             if not m.liveProbeActive then StartLiveChannelProbe(false)
@@ -5251,6 +5256,7 @@ sub OnLiveChannelProbeResult(event as Object)
         if status = "ok"
             RefreshLiveGridFromProbe()
             if m.startupActive then ContinueLiveStartup()
+            if m.resumeLiveOnLoad then ContinueLiveResume()
         end if
     end if
     remaining = []
@@ -5292,6 +5298,7 @@ sub FinishLiveChannelProbe()
         end if
     else
         RefreshLiveGridFromProbe()
+        ContinueLiveResume()
     end if
 end sub
 
@@ -5380,7 +5387,12 @@ sub OnLiveLocalTaskResult(event as Object)
     m.liveLocalSkippedNoDirect = 0
     if result.skippedNoDirect <> invalid then m.liveLocalSkippedNoDirect = result.skippedNoDirect
     m.liveLocalLoaded = true
-    StartLiveChannelProbe(true)
+    if m.startupActive
+        m.liveChannelStatus = {}
+        BeginLiveStartup()
+    else
+        StartLiveChannelProbe(true)
+    end if
 end sub
 
 sub LoadPortalBucketCategory(bucket as String)
