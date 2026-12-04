@@ -1,11 +1,11 @@
 sub init()
     m.rail        = m.top.FindNode("rail")
     m.content     = m.top.FindNode("content")
-    m.navRows     = [m.top.FindNode("navRow0"), m.top.FindNode("navRow1"), m.top.FindNode("navRow2"), m.top.FindNode("navRow4"), m.top.FindNode("navRow8"), m.top.FindNode("navRow9"), m.top.FindNode("navRow3")]
-    m.navBgs      = [m.top.FindNode("navBg0"),  m.top.FindNode("navBg1"),  m.top.FindNode("navBg2"),  m.top.FindNode("navBg4"),  m.top.FindNode("navBg8"),  m.top.FindNode("navBg9"),  m.top.FindNode("navBg3")]
-    m.navFocus    = [m.top.FindNode("navFocus0"), m.top.FindNode("navFocus1"), m.top.FindNode("navFocus2"), m.top.FindNode("navFocus4"), m.top.FindNode("navFocus8"), m.top.FindNode("navFocus9"), m.top.FindNode("navFocus3")]
-    m.navIcons    = [m.top.FindNode("navIcon0"),m.top.FindNode("navIcon1"),m.top.FindNode("navIcon2"),m.top.FindNode("navIcon4"),m.top.FindNode("navIcon8"),m.top.FindNode("navIcon9"),m.top.FindNode("navIcon3")]
-    m.navLabels   = [m.top.FindNode("navLabel0"),m.top.FindNode("navLabel1"),m.top.FindNode("navLabel2"),m.top.FindNode("navLabel4"),m.top.FindNode("navLabel8"),m.top.FindNode("navLabel9"),m.top.FindNode("navLabel3")]
+    m.navRows     = [m.top.FindNode("navRow0"), m.top.FindNode("navRow10"), m.top.FindNode("navRow2"), m.top.FindNode("navRow11"), m.top.FindNode("navRow1"), m.top.FindNode("navRow4"), m.top.FindNode("navRow8"), m.top.FindNode("navRow9"), m.top.FindNode("navRow3")]
+    m.navBgs      = [m.top.FindNode("navBg0"), m.top.FindNode("navBg10"), m.top.FindNode("navBg2"), m.top.FindNode("navBg11"), m.top.FindNode("navBg1"), m.top.FindNode("navBg4"), m.top.FindNode("navBg8"), m.top.FindNode("navBg9"), m.top.FindNode("navBg3")]
+    m.navFocus    = [m.top.FindNode("navFocus0"), m.top.FindNode("navFocus10"), m.top.FindNode("navFocus2"), m.top.FindNode("navFocus11"), m.top.FindNode("navFocus1"), m.top.FindNode("navFocus4"), m.top.FindNode("navFocus8"), m.top.FindNode("navFocus9"), m.top.FindNode("navFocus3")]
+    m.navIcons    = [m.top.FindNode("navIcon0"), m.top.FindNode("navIcon10"), m.top.FindNode("navIcon2"), m.top.FindNode("navIcon11"), m.top.FindNode("navIcon1"), m.top.FindNode("navIcon4"), m.top.FindNode("navIcon8"), m.top.FindNode("navIcon9"), m.top.FindNode("navIcon3")]
+    m.navLabels   = [m.top.FindNode("navLabel0"), m.top.FindNode("navLabel10"), m.top.FindNode("navLabel2"), m.top.FindNode("navLabel11"), m.top.FindNode("navLabel1"), m.top.FindNode("navLabel4"), m.top.FindNode("navLabel8"), m.top.FindNode("navLabel9"), m.top.FindNode("navLabel3")]
     m.brandGroup  = m.top.FindNode("brandGroup")
     m.eyebrow      = m.top.FindNode("eyebrow")
     m.sectionTitle = m.top.FindNode("sectionTitle")
@@ -30,13 +30,15 @@ sub init()
     m.seekHoldTier = 0
     m.framextvMovieProviderStartIndex = 0
     m.NAV = [
-        { id: "vivo",       label: "TV en vivo",    rootCol: 76175, vodCol: 0 }
-        { id: "lacartoons", label: "Infantil",          rootCol: 0,     vodCol: 76180 }
-        { id: "framextv",   label: "Cine y series",      rootCol: 0,     vodCol: 76177 }
-        { id: "search",     label: "Buscar",        rootCol: 0,     vodCol: 0 }
-        { id: "history",    label: "Historial",     rootCol: 0,     vodCol: 0 }
-        { id: "favs",       label: "Favoritos",     rootCol: 0,     vodCol: 0 }
-        { id: "settings",   label: "Ajustes",       rootCol: 0,     vodCol: 0 }
+        { id: "vivo",       label: "TV en vivo",      rootCol: 76175, vodCol: 0 }
+        { id: "youtube",    label: "Youtube Premium", rootCol: 0,     vodCol: 0 }
+        { id: "framextv",   label: "Películas",       rootCol: 0,     vodCol: 76177 }
+        { id: "fxseries",   label: "Series",          rootCol: 0,     vodCol: 0 }
+        { id: "lacartoons", label: "Infantil",        rootCol: 0,     vodCol: 76180 }
+        { id: "search",     label: "Buscar",          rootCol: 0,     vodCol: 0 }
+        { id: "history",    label: "Historial",       rootCol: 0,     vodCol: 0 }
+        { id: "favs",       label: "Favoritos",       rootCol: 0,     vodCol: 0 }
+        { id: "settings",   label: "Ajustes",         rootCol: 0,     vodCol: 0 }
     ]
     m.VOD_GENRES = [
         { name: "Catálogo completo", tag: "" }
@@ -66,11 +68,11 @@ sub init()
         { name: "Warner",               tag: "__LAC_WARNER__", isLacartoons: true, lacCat: "warner" }
         { name: "Marvel y DC",                  tag: "__LAC_MARVEL__", isLacartoons: true, lacCat: "marvel" }
     ]
-    m.FRAMEXTV_GENRES = [
-        { name: "Películas",          tag: "__FX_MOV__",   isTmdbDiscover: true, tmdbMode: "framextv_movies", tmdbGenre: "", forceKind: "movie" }
-        { name: "Series", tag: "__FX_SER__",   isTmdbDiscover: true, tmdbMode: "framextv_series", tmdbGenre: "", forceKind: "series" }
-        { name: "Anime",              tag: "__FX_ANIME__", isTmdbDiscover: true, tmdbMode: "framextv_anime",  tmdbGenre: "", forceKind: "series" }
-        { name: "Buscar en Cine y series",          tag: "__SEARCH_FX__", isSectionSearchCat: true, searchKind: "framextv" }
+    m.FRAMEXTV_MOVIES = [
+        { name: "Películas", tag: "__FX_MOV__", isTmdbDiscover: true, tmdbMode: "framextv_movies", tmdbGenre: "", forceKind: "movie" }
+    ]
+    m.FRAMEXTV_SERIES = [
+        { name: "Series", tag: "__FX_SER__", isTmdbDiscover: true, tmdbMode: "framextv_series", tmdbGenre: "", forceKind: "series" }
     ]
     m.section     = "vivo"
     m.navIdx      = 0
@@ -226,7 +228,7 @@ sub OnHalt(event as Object)
     ClosePlayer()
 end sub
 function IsVodSection(id as String) as Boolean
-    return id = "home" or id = "vod" or id = "anime" or id = "lacartoons" or id = "framextv"
+    return id = "home" or id = "vod" or id = "anime" or id = "lacartoons" or id = "framextv" or id = "fxseries"
 end function
 function IsLiveSection(id as String) as Boolean
     return id = "vivo" or id = "favs"
@@ -276,6 +278,17 @@ sub LoadCategoriesForSection()
         MaybeEnterPending()
         return
     end if
+    if nav.id = "youtube"
+        m.categories = []
+        m.items = []
+        m.catIdx = 0
+        m.gridIdx = 0
+        m.rowOffset = 0
+        m.gridState = "maintenance"
+        RenderHeader() : RenderCategories() : RenderGrid()
+        MaybeEnterPending()
+        return
+    end if
     if nav.id = "history"
         m.categories = []
         m.items      = HistoryItems()
@@ -295,7 +308,9 @@ sub LoadCategoriesForSection()
         if nav.id = "lacartoons"
             m.categories = m.LACARTOONS_GENRES
         else if nav.id = "framextv"
-            m.categories = m.FRAMEXTV_GENRES
+            m.categories = m.FRAMEXTV_MOVIES
+        else if nav.id = "fxseries"
+            m.categories = m.FRAMEXTV_SERIES
         else if nav.id = "anime"
             m.categories = m.ANIME_GENRES
         else if nav.vodCol = 76178
@@ -957,6 +972,7 @@ sub HistoryAdd(it as Object, kind as String)
     copy = ParseJSON(FormatJson(it))
     if copy = invalid then return
     copy["_historyKind"] = kind
+    copy["_historyPoster"] = PosterImageUrl(it, 360)
     key = ItemCode(copy)
     if key = "" then key = SafeStr(copy.contentId)
     out = [copy]
@@ -1004,7 +1020,7 @@ sub RenderRail()
             lbl.color = "0xEAF2FFFF"
         end if
         lbl.visible = true
-        lbl.font = ThemeFont(33, focused or active)
+        lbl.font = ThemeFont(Tern(Len(SafeStr(m.NAV[i].label)) > 13, 27, 33), focused or active)
         bg.width = 324
     end for
 end sub
@@ -1129,7 +1145,7 @@ sub RenderCategories()
         if m.region = "cats" then RenderLiveCategories()
         return
     end if
-    if nav.id = "favs" or nav.id = "home" or nav.id = "history" or nav.id = "settings" or nav.id = "search"
+    if nav.id = "favs" or nav.id = "home" or nav.id = "history" or nav.id = "settings" or nav.id = "search" or nav.id = "youtube" or nav.id = "framextv" or nav.id = "fxseries"
         m.catRow.visible = false
         return
     end if
@@ -1527,6 +1543,9 @@ sub RenderGrid()
         return
     else if m.gridState = "empty"
         MakeEmptyState()
+        return
+    else if m.gridState = "maintenance"
+        MakeMaintenanceState()
         return
     else if m.gridState = "nohevc"
         MakeNoHevcState()
@@ -2041,6 +2060,16 @@ sub MakeErrorState()
     btnLbl.horizAlign = "center"
     btnLbl.vertAlign  = "center"
 end sub
+sub MakeMaintenanceState()
+    lbl = m.gridArea.CreateChild("Label")
+    lbl.translation = [0, 380]
+    lbl.width = 1700
+    lbl.text = "Mantenimiento"
+    lbl.font = ThemeFont(40, true)
+    lbl.color = THEME_TEXT()
+    lbl.horizAlign = "center"
+end sub
+
 sub MakeEmptyState()
     nav = m.NAV[m.navIdx]
     isFavEmpty = (nav.id = "favs" or (nav.id = "vivo" and m.catIdx >= 0 and m.catIdx < m.categories.Count() and IsFavCat(m.categories[m.catIdx])))
@@ -2121,8 +2150,27 @@ sub MakeTileGrid(isPoster as Boolean)
         wrap.height = tileH + labelH
         wrap.loadDisplayMode = "scaleToFill"
         wrap.uri = Tern(isPoster, "pkg:/images/ui/glass_tile_poster.png", "pkg:/images/ui/glass_tile_land.png")
+        posterUri = SafeStr(it._historyPoster)
+        if posterUri = "" then posterUri = PosterImageUrl(it, TILE_W())
+        if m.NAV[m.navIdx].id = "history"
+            titleCard = tile.CreateChild("Rectangle")
+            titleCard.width = TILE_W()
+            titleCard.height = tileH
+            titleCard.color = "0x15243BFF"
+            titleLbl = tile.CreateChild("Label")
+            titleLbl.translation = [12, 12]
+            titleLbl.width = TILE_W() - 24
+            titleLbl.height = tileH - 24
+            titleLbl.wrap = true
+            titleLbl.maxLines = 4
+            titleLbl.horizAlign = "center"
+            titleLbl.vertAlign = "center"
+            titleLbl.font = ThemeFont(22, true)
+            titleLbl.color = THEME_TEXT()
+            titleLbl.text = SafeStr(it.name)
+        end if
         img = tile.CreateChild("Poster")
-        SetRemotePoster(img, TILE_W(), tileH, PosterImageUrl(it, TILE_W()))
+        SetRemotePoster(img, TILE_W(), tileH, posterUri)
         if isPoster and SafeStr(it.audioLanguage) <> ""
             audioBg = tile.CreateChild("Rectangle")
             audioBg.width = 122 : audioBg.height = 30 : audioBg.translation = [8, 8]
@@ -3878,7 +3926,7 @@ sub EnterContent()
         scene = m.top.GetScene()
         if scene <> invalid then scene.showSettings = true
         return
-    else if id = "home" or id = "history"
+    else if id = "home" or id = "history" or id = "framextv" or id = "fxseries"
         if m.gridState <> "ready" or m.items.Count() = 0 then return
         m.region  = "grid"
         m.gridIdx = 0
@@ -4457,7 +4505,7 @@ function MoveBack() as Boolean
         end if
         if IsLiveSection(m.NAV[m.navIdx].id)
             m.region = "nav"
-        else if m.NAV[m.navIdx].id = "home" or m.NAV[m.navIdx].id = "history" or m.NAV[m.navIdx].id = "search"
+        else if m.NAV[m.navIdx].id = "home" or m.NAV[m.navIdx].id = "history" or m.NAV[m.navIdx].id = "search" or m.NAV[m.navIdx].id = "framextv" or m.NAV[m.navIdx].id = "fxseries"
             m.region = "nav"
         else
             m.region = "cats"

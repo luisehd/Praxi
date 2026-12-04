@@ -113,44 +113,58 @@
         <Label id="navLabel0" text="TV en vivo" translation="[92,17]" color="0xFFFFFFFF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>
       </Group>
 
-      <Group id="navRow1" translation="[16,250]">
+      <Group id="navRow10" translation="[16,244]">
+        <Rectangle id="navFocus10" width="6" height="70" translation="[0,3]" color="0x00000000" visible="false" />
+        <Poster id="navBg10" uri="pkg:/images/ui/nexora_nav_idle.png" width="324" height="76" translation="[0,0]" loadDisplayMode="scaleToFill" />
+        <Poster id="navIcon10" uri="pkg:/images/nav/home.png" width="54" height="54" translation="[21,11]" loadDisplayMode="scaleToFit" />
+        <Label id="navLabel10" text="Youtube Premium" translation="[92,17]" color="0xE2E8F0FF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>
+      </Group>
+
+      <Group id="navRow1" translation="[16,496]">
         <Rectangle id="navFocus1" width="6" height="70" translation="[0,3]" color="0x00000000" visible="false" />
         <Poster id="navBg1" uri="pkg:/images/ui/nexora_nav_idle.png" width="324" height="76" translation="[0,0]" loadDisplayMode="scaleToFill" />
         <Poster id="navIcon1" uri="pkg:/images/nav/kids.png" width="54" height="54" translation="[21,11]" loadDisplayMode="scaleToFit" />
         <Label id="navLabel1" text="Infantil" translation="[92,17]" color="0xE2E8F0FF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>
       </Group>
 
-      <Group id="navRow2" translation="[16,340]">
+      <Group id="navRow2" translation="[16,328]">
         <Rectangle id="navFocus2" width="6" height="70" translation="[0,3]" color="0x00000000" visible="false" />
         <Poster id="navBg2" uri="pkg:/images/ui/nexora_nav_idle.png" width="324" height="76" translation="[0,0]" loadDisplayMode="scaleToFill" />
         <Poster id="navIcon2" uri="pkg:/images/nav/movies.png" width="54" height="54" translation="[21,11]" loadDisplayMode="scaleToFit" />
-        <Label id="navLabel2" text="Cine y series" translation="[92,17]" color="0xE2E8F0FF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>
+        <Label id="navLabel2" text="Películas" translation="[92,17]" color="0xE2E8F0FF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>
       </Group>
 
-      <Label text="PREFERENCIAS" translation="[30,780]" width="300" height="30" color="0x8EA8C8FF"><Font role="font" uri="font:BoldSystemFontFile" size="22" /></Label>
-      <Group id="navRow3" translation="[16,820]">
+      <Group id="navRow11" translation="[16,412]">
+        <Rectangle id="navFocus11" width="6" height="70" translation="[0,3]" color="0x00000000" visible="false" />
+        <Poster id="navBg11" uri="pkg:/images/ui/nexora_nav_idle.png" width="324" height="76" translation="[0,0]" loadDisplayMode="scaleToFill" />
+        <Poster id="navIcon11" uri="pkg:/images/nav/series.png" width="54" height="54" translation="[21,11]" loadDisplayMode="scaleToFit" />
+        <Label id="navLabel11" text="Series" translation="[92,17]" color="0xE2E8F0FF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>
+      </Group>
+
+      <Label text="PREFERENCIAS" translation="[30,880]" width="300" height="30" color="0x8EA8C8FF"><Font role="font" uri="font:BoldSystemFontFile" size="22" /></Label>
+      <Group id="navRow3" translation="[16,914]">
         <Rectangle id="navFocus3" width="6" height="70" translation="[0,3]" color="0x00000000" visible="false" />
         <Poster id="navBg3" uri="pkg:/images/ui/nexora_nav_idle.png" width="324" height="76" translation="[0,0]" loadDisplayMode="scaleToFill" />
         <Poster id="navIcon3" uri="pkg:/images/nav/settings.png" width="54" height="54" translation="[21,11]" loadDisplayMode="scaleToFit" />
         <Label id="navLabel3" text="Ajustes" translation="[92,17]" color="0xE2E8F0FF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>
       </Group>
 
-      <Group id="navRow4" translation="[16,430]">
+      <Group id="navRow4" translation="[16,580]">
         <Rectangle id="navFocus4" width="6" height="70" translation="[0,3]" color="0x00000000" visible="false" />
         <Poster id="navBg4" uri="pkg:/images/ui/nexora_nav_idle.png" width="324" height="76" translation="[0,0]" loadDisplayMode="scaleToFill" />
         <Poster id="navIcon4" uri="pkg:/images/nav/search.png" width="54" height="54" translation="[21,11]" loadDisplayMode="scaleToFit" />
         <Label id="navLabel4" text="Buscar" translation="[92,17]" color="0xE2E8F0FF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>
       </Group>
 
-      <Label text="TU BIBLIOTECA" translation="[30,528]" width="300" height="30" color="0x8EA8C8FF"><Font role="font" uri="font:BoldSystemFontFile" size="22" /></Label>
-      <Group id="navRow8" translation="[16,560]" visible="true">
+      <Label text="TU BIBLIOTECA" translation="[30,672]" width="300" height="30" color="0x8EA8C8FF"><Font role="font" uri="font:BoldSystemFontFile" size="22" /></Label>
+      <Group id="navRow8" translation="[16,706]" visible="true">
         <Rectangle id="navFocus8" width="6" height="70" translation="[0,3]" color="0x00000000" />
         <Poster id="navBg8" uri="pkg:/images/ui/nexora_nav_idle.png" width="324" height="76" translation="[0,0]" />
         <Poster id="navIcon8" uri="pkg:/images/nav/history.png" width="54" height="54" translation="[21,11]" loadDisplayMode="scaleToFit" />
         <Label id="navLabel8" text="Historial" translation="[92,17]" color="0xE2E8F0FF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>
       </Group>
 
-      <Group id="navRow9" translation="[16,650]" visible="true">
+      <Group id="navRow9" translation="[16,790]" visible="true">
         <Rectangle id="navFocus9" width="6" height="70" translation="[0,3]" color="0x00000000" />
         <Poster id="navBg9" uri="pkg:/images/ui/nexora_nav_idle.png" width="324" height="76" translation="[0,0]" />
         <Poster id="navIcon9" uri="pkg:/images/nav/favs.png" width="54" height="54" translation="[21,11]" loadDisplayMode="scaleToFit" />

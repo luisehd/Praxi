@@ -1,5 +1,19 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1129
+Fecha: 03/12/2026
+Hora: 20:11:44 (UTC-6)
+Área: Menú lateral / Películas, Series, Youtube Premium / Historial
+Motivo / Contexto: Separar Series de Películas en el menú, quitar los botones de esas secciones, dejar Youtube Premium en mantenimiento y corregir las tarjetas del historial que no mostraban imagen.
+Cambio:
+- Menú lateral: TV en vivo, Youtube Premium, Películas, Series, Infantil, Buscar, Historial, Favoritos y Ajustes. Series pasa a ser entrada propia.
+- Youtube Premium muestra "Mantenimiento" al entrar.
+- Películas y Series muestran solo la cuadrícula de carátulas, sin fila de botones. Al quitar esa fila se retiran el acceso a Anime y el botón "Buscar en Cine y series"; la búsqueda sigue en la entrada Buscar.
+- Historial: cada elemento guarda su póster en un campo propio al reproducirse. Si la imagen no carga o no existe, el recuadro muestra el título sobre un fondo.
+- Ajuste de tamaño de la etiqueta en el menú para nombres largos (más de 13 caracteres).
+- Incrementada build_version de 1128 a 1129.
+Módulos: components/17c82.brs, components/HomeScreen.xml, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1128
 Fecha: 03/12/2026
 Hora: 19:47:23 (UTC-6)
