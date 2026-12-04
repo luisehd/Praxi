@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1132
+Fecha: 03/12/2026
+Hora: 20:56:04 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Mantener la selección de categoría y el contador de favoritos del menú anterior al pasar a la parrilla local.
+Cambio:
+- La entrada a TV en vivo conserva la categoría seleccionada, incluidos Favoritos y Buscar cuando corresponde; si no hay favoritos, evita iniciar en una categoría vacía.
+- Actualizada la etiqueta de Favoritos con el conteo actual.
+- Incrementada build_version de 1131 a 1132.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1131
 Fecha: 03/12/2026
 Hora: 20:54:54 (UTC-6)

@@ -318,8 +318,10 @@ sub LoadCategoriesForSection()
         m.categories = LocalLiveCategories()
         m.catCache["vivo"] = m.categories
         m.catIdx = m.savedLiveCatIdx
-        if m.catIdx < 2 or m.catIdx >= m.categories.Count() then m.catIdx = 2
+        if m.catIdx < 0 or m.catIdx >= m.categories.Count() then m.catIdx = 2
+        if (IsFavCat(m.categories[m.catIdx]) or m.categories[m.catIdx].isLiveSearchCat = true) and m.categories.Count() > 2 and m.favList.Count() = 0 then m.catIdx = 2
         m.liveCatCursor = m.catIdx
+        RefreshFavCategoryLabel()
         RenderHeader() : RenderCategories()
         if m.liveLocalLoaded
             if m.startupActive then BeginLiveStartup() else LoadItemsForCurrentCategory()
