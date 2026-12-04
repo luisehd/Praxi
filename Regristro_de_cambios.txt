@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 4
+Fecha: 04/12/2026
+Hora: 17:46:29 (UTC-6)
+Área: TV en vivo / estabilidad de arranque
+Motivo / Contexto: Reintroducir la guía por géneros sobre la base estable 7.0.3 sin repetir el riesgo de acceso fuera de rango ni aceptar resultados de tareas obsoletas.
+Cambio:
+- Restaurada la guía de cinco géneros con navegación en mosaicos; al elegir uno inicia la verificación de canales con overlay de cinco segundos.
+- Conservada la aparición progresiva de canales verificados, el máximo de seis probes simultáneos y la tarjeta de carga mientras continúa la detección.
+- Separadas las validaciones de índice antes de acceder a categorías, evitando accesos fuera de rango en perfiles con una lista reducida.
+- Cancelada la carga local al salir de TV en vivo y descartadas respuestas de tareas reemplazadas o canceladas.
+- Incrementada build_version de 3 a 4.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 3
 Fecha: 04/12/2026
 Hora: 17:38:19 (UTC-6)

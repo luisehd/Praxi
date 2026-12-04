@@ -363,29 +363,29 @@ sub LoadCategoriesForSection()
         m.categories = ProfileLiveCategories()
         m.catCache["vivo"] = m.categories
         m.catIdx = m.savedLiveCatIdx
-        if m.catIdx < 0 or m.catIdx >= m.categories.Count() then m.catIdx = Tern(m.categories.Count() > 2, 2, 0)
-        if (IsFavCat(m.categories[m.catIdx]) or m.categories[m.catIdx].isLiveSearchCat = true) and m.categories.Count() > 2 and m.favList.Count() = 0 then m.catIdx = 2
-        m.liveCatCursor = m.catIdx
-        RefreshFavCategoryLabel()
-        RenderHeader() : RenderCategories()
-        if m.liveLocalLoaded
-            if not m.liveProbeHasCompleted and not m.liveProbeActive
-                if m.startupActive
-                    m.liveChannelStatus = {}
-                    BeginLiveStartup()
-                else
-                    StartLiveChannelProbe(true)
-                end if
-                return
-            end if
-            if not m.liveProbeActive then StartLiveChannelProbe(false)
-            if m.startupActive then BeginLiveStartup() else LoadItemsForCurrentCategory()
+        if m.catIdx < 0 or m.catIdx >= m.categories.Count()
+            m.catIdx = FirstLiveGenreIndex()
         else
-            StartLiveProbeOverlay(true)
-            m.gridState = "loading"
-            RenderGrid()
-            StartLiveLocalTask()
+            if not IsLiveGenreCategory(m.categories[m.catIdx])
+                m.catIdx = FirstLiveGenreIndex()
+            end if
         end if
+        if m.catIdx < 0 then m.catIdx = 0
+        m.liveCatCursor = m.catIdx
+        m.startupActive = false
+        m.liveStartupPending = false
+        m.resumeLiveOnLoad = false
+        m.liveSearchProbeMode = false
+        m.items = []
+        m.gridIdx = 0
+        m.rowOffset = 0
+        m.region = "cats"
+        m.pendingEnter = false
+        m.gridState = "ready"
+        m.liveProbeOverlayVisible = false
+        RefreshFavCategoryLabel()
+        RenderRail() : RenderHeader() : RenderCategories() : RenderGrid()
+        if not m.liveLocalLoaded then StartLiveLocalTask()
         return
     end if
     if IsVodSection(nav.id)
@@ -565,7 +565,7 @@ sub LoadItemsForCurrentCategory()
         m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
         m.gridIdx = 0
         m.rowOffset = 0
-        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
+        m.gridState = Tern(m.items.Count() > 0, "ready", Tern(m.liveProbeActive, "loading", "empty"))
         RenderHeader() : RenderGrid()
         if m.liveProbeActive and not m.liveProbeHasCompleted then return
         MaybeEnterPending()
@@ -748,6 +748,52 @@ function LiveStableId(it as Object) as String
     if IsValidStr(SafeStr(it.channelCode)) then return SafeStr(it.channelCode)
     return ""
 end function
+function IsLiveGenreCategory(cat as Object) as Boolean
+    if cat = invalid then return false
+    return cat.isPortalBucket = true
+end function
+
+function LiveGenreIndices() as Object
+    indices = []
+    for i = 0 to m.categories.Count() - 1
+        if IsLiveGenreCategory(m.categories[i]) then indices.Push(i)
+    end for
+    return indices
+end function
+
+function FirstLiveGenreIndex() as Integer
+    indices = LiveGenreIndices()
+    if indices.Count() > 0 then return indices[0]
+    return -1
+end function
+
+sub MoveLiveGenreCursor(direction as String)
+    indices = LiveGenreIndices()
+    if indices.Count() = 0 then return
+    pos = 0
+    for i = 0 to indices.Count() - 1
+        if indices[i] = m.liveCatCursor then pos = i : exit for
+    end for
+    target = pos
+    if direction = "left" and pos mod 3 > 0
+        target = pos - 1
+    else if direction = "right" and pos mod 3 < 2 and pos + 1 < indices.Count()
+        target = pos + 1
+    else if direction = "up"
+        if pos >= 3
+            target = pos - 3
+        else
+            m.region = "nav"
+            RenderRail() : RenderCategories() : RenderGrid()
+            return
+        end if
+    else if direction = "down" and pos + 3 < indices.Count()
+        target = pos + 3
+    end if
+    m.liveCatCursor = indices[target]
+    RenderCategories()
+end sub
+
 function FindLiveCategory(catId as String, catName as String) as Integer
     for i = 0 to m.categories.Count() - 1
         cat = m.categories[i]
@@ -778,32 +824,16 @@ sub StartLiveCategory(idx as Integer)
     LoadItemsForCurrentCategory()
 end sub
 sub BeginLiveStartup()
-    if not m.startupActive then return
-    idx = -1
-    rec = m.startupRecord
-    if rec <> invalid
-        if SafeStr(rec.provider) = "" or SafeStr(rec.provider) = LiveProviderId()
-            idx = FindLiveCategory(SafeStr(rec.categoryId), SafeStr(rec.categoryName))
-        end if
-    end if
-    if idx < 0 or (idx >= 0 and idx < m.categories.Count() and (m.categories[idx].isLiveSearchCat = true or m.categories[idx].isPortalBucket = true))
-        for i = 0 to m.categories.Count() - 1
-            if not IsCatAdult(m.categories[i]) and not IsFavCat(m.categories[i]) and m.categories[i].isLiveSearchCat <> true and m.categories[i].isPortalBucket <> true
-                idx = i
-                exit for
-            end if
-        end for
-    end if
-    if idx < 0 and m.categories.Count() > 0 and IsFavCat(m.categories[0]) and m.favList.Count() > 0
-        idx = 0
-    end if
-    if idx < 0
-        m.startupActive = false
-        m.gridState = "empty"
-        RenderGrid()
-        return
-    end if
-    StartLiveCategory(idx)
+    ' La entrada a TV en vivo muestra primero la guía de géneros; no reproduce
+    ' automáticamente el último canal guardado.
+    m.startupActive = false
+    m.resumeLiveOnLoad = false
+    m.region = "cats"
+    m.liveCatCursor = FirstLiveGenreIndex()
+    if m.liveCatCursor < 0 then m.liveCatCursor = 0
+    m.gridState = "ready"
+    m.items = []
+    RenderRail() : RenderHeader() : RenderCategories() : RenderGrid()
 end sub
 function TryNextStartupCategory() as Boolean
     for i = 0 to m.categories.Count() - 1
@@ -1180,6 +1210,11 @@ sub RenderHeader()
     else if not m.seriesMode
         m.sectionTitle.text = nav.label
     end if
+    if nav.id = "vivo" and m.region = "cats"
+        m.sectionSub.color = THEME_ACCENT_LT()
+        m.sectionSub.text = Tern(m.liveLocalLoaded, "Elige un género para ver sus canales", "Preparando la guía de TV en vivo...")
+        return
+    end if
     if m.liveProbeActive and nav.id = "vivo"
         m.sectionSub.color = THEME_ACCENT_LT()
         m.sectionSub.text = "Verificando canales..."
@@ -1304,9 +1339,66 @@ end sub
 sub RenderLiveCategories()
     m.catRow.visible = true
     if m.categories.Count() = 0 then return
+
+    if m.region = "cats"
+        genreOrdinal = 0
+        for i = 0 to m.categories.Count() - 1
+            cat = m.categories[i]
+            if IsLiveGenreCategory(cat)
+                col = genreOrdinal mod 3
+                row = Int(genreOrdinal / 3)
+                x = col * 580
+                y = row * 244
+                focused = (i = m.liveCatCursor)
+                tile = m.catRow.CreateChild("Group")
+                tile.translation = [x, y]
+                bg = tile.CreateChild("Rectangle")
+                bg.width = 560 : bg.height = 220
+                bg.color = Tern(focused, "0x174B4EFF", "0x102F34FF")
+                edge = tile.CreateChild("Rectangle")
+                edge.width = 560 : edge.height = 6
+                edge.color = Tern(focused, "0x7FD1C7FF", "0x2B6667FF")
+                marker = tile.CreateChild("Rectangle")
+                marker.translation = [28, 42]
+                marker.width = 8 : marker.height = 126
+                marker.color = Tern(focused, "0xF2C879FF", "0x7FD1C755")
+                label = tile.CreateChild("Label")
+                label.text = UCase(SafeStr(cat.name))
+                label.font = ThemeFont(38, true)
+                label.color = "0xF8F5EEFF"
+                label.translation = [58, 48]
+                label.width = 470 : label.height = 62
+                label.vertAlign = "center"
+                detail = tile.CreateChild("Label")
+                if SafeStr(cat.portalBucket) = "cine"
+                    detail.text = "Películas, series y entretenimiento"
+                else if SafeStr(cat.portalBucket) = "sports"
+                    detail.text = "Deportes y eventos en directo"
+                else if SafeStr(cat.portalBucket) = "kids"
+                    detail.text = "Programación para niñas y niños"
+                else if SafeStr(cat.portalBucket) = "doc"
+                    detail.text = "Ciencia, historia y naturaleza"
+                else
+                    detail.text = "Canales y contenidos destacados"
+                end if
+                detail.font = ThemeFont(23, false)
+                detail.color = "0xB9D3CEFF"
+                detail.translation = [58, 122]
+                detail.width = 470 : detail.height = 48
+                focusLabel = tile.CreateChild("Label")
+                focusLabel.text = Tern(focused, "OK · ABRIR GÉNERO", " ")
+                focusLabel.font = ThemeFont(18, true)
+                focusLabel.color = "0x7FD1C7FF"
+                focusLabel.translation = [58, 174]
+                focusLabel.width = 470 : focusLabel.height = 30
+                genreOrdinal = genreOrdinal + 1
+            end if
+        end for
+        return
+    end if
+
     widths = []
     cursor = m.catIdx
-    if m.region = "cats" then cursor = m.liveCatCursor
     for i = 0 to m.categories.Count() - 1
         w = TextW(SafeStr(m.categories[i].name), 32) + 56
         if w < 180 then w = 180
@@ -1325,18 +1417,17 @@ sub RenderLiveCategories()
         if x + w > -40 and x < 1800
             chip = m.catRow.CreateChild("Group")
             chip.translation = [x, 0]
-            focused = (m.region = "cats" and i = m.liveCatCursor)
             selected = (i = m.catIdx)
             bg = chip.CreateChild("Rectangle")
             bg.width = w : bg.height = 84
-            bg.color = Tern(focused, "0x173F42FF", Tern(selected, "0x0F2B2EFF", "0x0F2B2EFF"))
+            bg.color = Tern(selected, "0x173F42FF", "0x0F2B2EFF")
             edge = chip.CreateChild("Rectangle")
             edge.width = w : edge.height = 3
-            edge.color = Tern(focused or selected, "0x7FD1C7FF", "0x1D4E52FF")
+            edge.color = Tern(selected, "0x7FD1C7FF", "0x1D4E52FF")
             label = chip.CreateChild("Label")
             label.text = SafeStr(m.categories[i].name)
             label.font = ThemeFont(32, true)
-            label.color = Tern(focused or selected, "0xF8F5EEFF", "0xCFE3DFFF")
+            label.color = Tern(selected, "0xF8F5EEFF", "0xCFE3DFFF")
             label.translation = [18, 0]
             label.width = w - 36 : label.height = 84
             label.horizAlign = "center" : label.vertAlign = "center"
@@ -1585,6 +1676,7 @@ sub RenderGrid()
     m.liveCardNodes = {}
     m.gridArea.RemoveChildren(m.gridArea.GetChildren(-1, 0))
     RenderHeader()
+    if m.NAV[m.navIdx].id = "vivo" and m.region = "cats" then return
     if m.liveProbeActive and m.items.Count() = 0 and m.NAV[m.navIdx].id = "vivo"
         MakeStatusLabel(Tern(m.liveProbeOverlayVisible, "Sintonizando canales...", "Aún no hay canales verificados"))
         RenderLiveProbeLoadingCard()
@@ -3727,6 +3819,12 @@ sub SetSection(i as Integer)
     end if
     if leavingLive
         StopLivePreview()
+        StopLiveChannelProbe()
+        if m.liveLocalTask <> invalid
+            m.liveLocalTask.cancelRequested = true
+            m.liveLocalTask.control = "STOP"
+            m.liveLocalTask = invalid
+        end if
         if m.player.visible then ClosePlayer()
     end if
     m.navIdx     = i
@@ -4274,18 +4372,17 @@ sub Select_()
         end if
     else if m.region = "cats"
         if m.NAV[m.navIdx].id = "vivo"
+            if not m.liveLocalLoaded then return
             target = m.liveCatCursor
+            if target < 0 then return
+            if target >= m.categories.Count() then return
+            if not IsLiveGenreCategory(m.categories[target]) then return
             ChooseCat(target)
-            if m.gridState = "locked"
-                m.adultPendingCat = target
-                PinDispatch()
-            else
-                m.savedLiveCatIdx = target
-                m.region = "grid"
-                m.gridIdx = 0
-                m.rowOffset = 0
-                RenderRail() : RenderCategories() : RenderGrid()
-            end if
+            m.savedLiveCatIdx = target
+            m.region = "grid"
+            m.gridIdx = 0
+            m.rowOffset = 0
+            RenderRail() : RenderCategories() : RenderGrid()
             return
         end if
         if m.gridState = "locked"
@@ -4377,12 +4474,7 @@ function MoveBack() as Boolean
             m.region = "cats"
         end if
     else if m.region = "cats"
-        if m.NAV[m.navIdx].id = "vivo"
-            m.liveCatCursor = m.catIdx
-            m.region = "grid"
-        else
-            m.region = "nav"
-        end if
+        m.region = "nav"
     else if m.region = "preview"
         m.region = "nav"
     else
@@ -4420,17 +4512,8 @@ sub Move(d as String)
     if r = "cats"
         maxI = m.categories.Count() - 1
         if m.NAV[m.navIdx].id = "vivo"
-            if d = "left" and m.liveCatCursor > 0
-                m.liveCatCursor = m.liveCatCursor - 1
-                RenderCategories()
-            else if d = "right" and m.liveCatCursor < maxI
-                m.liveCatCursor = m.liveCatCursor + 1
-                RenderCategories()
-            else if d = "down"
-                Select_()
-            else if d = "up"
-                m.region = "nav"
-                RenderRail() : RenderCategories()
+            if d = "left" or d = "right" or d = "up" or d = "down"
+                MoveLiveGenreCursor(d)
             end if
             return
         else if d = "left"
@@ -5521,7 +5604,7 @@ sub StartLiveProbeOverlay(restart as Boolean)
     if m.liveProbeOverlayTimer <> invalid then m.liveProbeOverlayTimer.control = "stop"
     m.liveProbeOverlayTimer = CreateObject("roSGNode", "Timer")
     if m.liveProbeOverlayTimer <> invalid
-        m.liveProbeOverlayTimer.duration = 10
+        m.liveProbeOverlayTimer.duration = 5
         m.liveProbeOverlayTimer.repeat = false
         m.liveProbeOverlayTimer.ObserveField("fire", "OnLiveProbeOverlayTimeout")
         m.liveProbeOverlayTimer.control = "start"
@@ -5610,7 +5693,7 @@ sub StartLiveChannelProbe(resetCache as Boolean)
 
     m.liveProbeActive = true
     m.liveProbeHasCompleted = false
-    StartLiveProbeOverlay(false)
+    StartLiveProbeOverlay(true)
     m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
     m.liveProbeDeadlineTimer = CreateObject("roSGNode", "Timer")
     if m.liveProbeDeadlineTimer <> invalid
@@ -5794,7 +5877,10 @@ sub StartLiveLocalTask()
     if m.liveLocalTask = invalid
         m.liveLocalError = "No se pudo crear la tarea de parrilla local."
         m.startupActive = false
-        SetGridError("TV en vivo", m.liveLocalError)
+        if m.NAV[m.navIdx].id = "vivo"
+            m.region = "grid"
+            SetGridError("TV en vivo", m.liveLocalError)
+        end if
         return
     end if
     m.liveLocalTask.cancelRequested = false
@@ -5803,6 +5889,9 @@ sub StartLiveLocalTask()
 end sub
 
 sub OnLiveLocalTaskResult(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.liveLocalTask = invalid then return
+    if not task.isSameNode(m.liveLocalTask) then return
     result = event.GetData()
     m.liveLocalTask = invalid
     if result = invalid or result.ok <> true
@@ -5810,7 +5899,10 @@ sub OnLiveLocalTaskResult(event as Object)
         m.liveLocalError = "No se pudo cargar la parrilla local."
         if result <> invalid and SafeStr(result.message) <> "" then m.liveLocalError = SafeStr(result.message)
         m.startupActive = false
-        SetGridError("TV en vivo", m.liveLocalError)
+        if m.NAV[m.navIdx].id = "vivo"
+            m.region = "grid"
+            SetGridError("TV en vivo", m.liveLocalError)
+        end if
         return
     end if
     m.allPortalLiveChannels = result.channels
@@ -5818,11 +5910,13 @@ sub OnLiveLocalTaskResult(event as Object)
     m.liveLocalSkippedNoDirect = 0
     if result.skippedNoDirect <> invalid then m.liveLocalSkippedNoDirect = result.skippedNoDirect
     m.liveLocalLoaded = true
-    if m.startupActive
-        m.liveChannelStatus = {}
-        BeginLiveStartup()
-    else
-        StartLiveChannelProbe(true)
+    m.startupActive = false
+    m.resumeLiveOnLoad = false
+    if m.NAV[m.navIdx].id = "vivo"
+        m.items = []
+        m.gridState = "ready"
+        m.region = "cats"
+        RenderRail() : RenderHeader() : RenderCategories() : RenderGrid()
     end if
 end sub
 
@@ -5831,7 +5925,7 @@ sub LoadPortalBucketCategory(bucket as String)
         m.items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, bucket)
         m.gridIdx = 0
         m.rowOffset = 0
-        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
+        m.gridState = Tern(m.items.Count() > 0, "ready", Tern(m.liveProbeActive, "loading", "empty"))
         RenderHeader() : RenderGrid()
         if m.liveProbeActive and not m.liveProbeHasCompleted then return
         MaybeEnterPending()
