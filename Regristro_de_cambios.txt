@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1133
+Fecha: 03/12/2026
+Hora: 23:55 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Los canales locales aparecían en la parrilla, pero el reproductor no iniciaba la señal HLS.
+Cambio:
+- La reproducción local crea un ContentNode con URL candidata, streamFormat hls y título del canal; limpia los encabezados VOD y usa un agente HTTP sin encabezados heredados.
+- El reintento avanza entre candidateUrls al recibir state error o al vencer el plazo por URL; al agotarse, detiene el video y muestra el error LIVE-004 sin activar la recuperación hacia otro canal.
+- Añadidos logs temporales para intentos, fallos y agotamiento de URLs.
+- Incrementada build_version de 1132 a 1133.
+Módulos: components/5ac93.brs, components/17c82.brs, components/VideoPlayer.xml, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1132
 Fecha: 03/12/2026
 Hora: 20:56:04 (UTC-6)

@@ -3406,6 +3406,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.channelCategory = catName
     m.player.channelNumber = (idx + 1).ToStr()
     m.player.columnId = columnId
+    m.player.localLiveExhausted = false
     if it._isLocalLive = true and it.candidateUrls <> invalid
         m.player.localLiveUrls = it.candidateUrls
     else
@@ -3553,6 +3554,15 @@ sub OnPlayerState(event as Object)
         m.switchingLive = false
         m.pendingLiveSave = invalid
         if IsLiveSection(m.NAV[m.navIdx].id)
+            if liveFull and m.player.localLiveExhausted = true
+                StopRecoveryTimers()
+                m.recoveryState = "FAILED"
+                m.recoveryWasPlaying = false
+                m.switchingLive = false
+                m.pendingLiveSave = invalid
+                m.player.statusMessage = "LIVE-004 · No se pudo iniciar la señal de este canal · OK Opciones · Atrás Regresar"
+                return
+            end if
             if liveFull then RecoveryQueue("error") : return
             if m.startupPlayback and TryStartupFallback() then return
             m.startupPlayback = false

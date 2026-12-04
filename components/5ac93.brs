@@ -708,7 +708,8 @@ sub OnChannelCodeSet(event as Object)
         m.localLiveUrls = m.top.localLiveUrls
         m.localLiveActive = true
         m.localLiveIndex = 0
-        m.top.vodHeaders = {}
+        m.top.vodHeaders = invalid
+        m.top.localLiveExhausted = false
         PlayLocalLiveUrlAt(0)
         return
     end if
@@ -779,10 +780,24 @@ sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
     m.spinner.visible = true
     m.top.statusMessage = ""
-    m.top.vodHeaders = {}
+    m.top.vodHeaders = invalid
     m.video.control = "stop"
     m.video.content = invalid
-    PlayUrl(url, invalid, true, "hls")
+    agent = CreateObject("roHttpAgent")
+    m.video.SetHttpAgent(agent)
+    m.video.enableTrickPlay = false
+    m.acceptLiveVideoEvents = true
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = url
+    content.streamFormat = "hls"
+    content.title = SafeStr(m.top.channelName)
+    content.live = true
+    content.playStart = 0
+    m.video.visible = true
+    m.video.content = content
+    print "[Praxi][TV Local] Intentando reproducir TV: " + SafeStr(m.top.channelName) + " | URL: " + url
+    m.video.control = "play"
+    ShowOSD()
     if m.localLiveTimer <> invalid
         m.localLiveTimer.duration = 12
         m.localLiveTimer.control = "start"
@@ -793,21 +808,34 @@ function TryNextLocalLiveUrl() as Boolean
     if not m.localLiveActive or m.localLiveUrls = invalid then return false
     nextIndex = m.localLiveIndex + 1
     if nextIndex >= m.localLiveUrls.Count()
-        m.localLiveActive = false
-        if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
         return false
     end if
     PlayLocalLiveUrlAt(nextIndex)
     return true
 end function
 
+sub FinishLocalLiveFailure(errorCode as Integer)
+    if not m.localLiveActive then return
+    m.localLiveActive = false
+    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+    m.spinner.visible = false
+    m.acceptLiveVideoEvents = false
+    print "[Praxi][TV Local] Agotadas URLs para: " + SafeStr(m.top.channelName)
+    m.video.control = "stop"
+    m.video.content = invalid
+    m.top.localLiveExhausted = true
+    m.top.stateGeneration = m.liveGen
+    m.top.state = "error"
+end sub
+
 sub OnLocalLiveTimeout(event as Object)
     if not m.localLiveActive or m.osdMode <> "live" then return
     if m.video.state = "playing" then return
+    errorCode = m.video.errorCode
+    if errorCode = invalid then errorCode = 0
+    print "[Praxi][TV Local] Falló URL para " + SafeStr(m.top.channelName) + " | Error: " + errorCode.ToStr() + " | Pasando a la siguiente..."
     if not TryNextLocalLiveUrl()
-        m.spinner.visible = false
-        m.top.stateGeneration = m.liveGen
-        m.top.state = "error"
+        FinishLocalLiveFailure(errorCode)
     end if
 end sub
 
@@ -1188,8 +1216,13 @@ sub OnVideoState(event as Object)
     if m.osdMode = "live" and m.localLiveActive
         if state = "playing"
             if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
-        else if state = "error"
+        else if state = "error" and m.video.state = "error"
+            errorCode = m.video.errorCode
+            if errorCode = invalid then errorCode = 0
+            print "[Praxi][TV Local] Falló URL para " + SafeStr(m.top.channelName) + " | Error: " + errorCode.ToStr() + " | Pasando a la siguiente..."
             if TryNextLocalLiveUrl() then return
+            FinishLocalLiveFailure(errorCode)
+            return
         end if
     end if
     if m.osdMode = "vod" and m.vodIgnoreTerminal
