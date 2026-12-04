@@ -111,6 +111,13 @@ sub init()
     m.liveLocalLoaded = false
     m.liveLocalError = ""
     m.liveLocalSkippedNoDirect = 0
+    m.liveChannelStatus = {}
+    m.liveProbeQueue = []
+    m.liveProbeTasks = []
+    m.liveProbeActive = false
+    m.liveProbeHasCompleted = false
+    m.liveProbeLastRun = 0
+    m.liveProbeDeadlineTimer = invalid
     m.allPortalLiveChannels = invalid
     m.started = false
     m.startupActive = false
@@ -212,6 +219,10 @@ function CountStarPress() as Boolean
 end function
 sub OnClockTick(event as Object)
     UpdateClock()
+    if m.NAV[m.navIdx].id = "vivo" and m.liveLocalLoaded and not m.liveProbeActive and m.liveProbeLastRun > 0
+        nowSeconds = CreateObject("roDateTime").AsSeconds()
+        if nowSeconds - m.liveProbeLastRun >= 600 then StartLiveChannelProbe(false)
+    end if
 end sub
 sub UpdateClock()
     t = CreateObject("roDateTime")
@@ -230,6 +241,7 @@ sub OnStart(event as Object)
 end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
+    StopLiveChannelProbe()
     if m.liveLocalTask <> invalid
         m.liveLocalTask.cancelRequested = true
         m.liveLocalTask.control = "STOP"
@@ -324,6 +336,11 @@ sub LoadCategoriesForSection()
         RefreshFavCategoryLabel()
         RenderHeader() : RenderCategories()
         if m.liveLocalLoaded
+            if not m.liveProbeHasCompleted and not m.liveProbeActive
+                StartLiveChannelProbe(true)
+                return
+            end if
+            if not m.liveProbeActive then StartLiveChannelProbe(false)
             if m.startupActive then BeginLiveStartup() else LoadItemsForCurrentCategory()
         else
             m.gridState = "loading"
@@ -506,16 +523,12 @@ sub LoadItemsForCurrentCategory()
         return
     end if
     if cat.isLocalAllChannels = true
-        m.items = []
-        if m.allPortalLiveChannels <> invalid
-            for each localChannel in m.allPortalLiveChannels
-                if not IsLocked(localChannel) then m.items.Push(localChannel)
-            end for
-        end if
+        m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
         m.gridIdx = 0
         m.rowOffset = 0
         m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
         RenderHeader() : RenderGrid()
+        if m.liveProbeActive and not m.liveProbeHasCompleted then return
         MaybeEnterPending()
         FullCategoryLoaded()
         ContinueLiveStartup()
@@ -527,7 +540,7 @@ sub LoadItemsForCurrentCategory()
         return
     end if
     if IsFavCat(cat)
-        m.items = FavItems()
+        m.items = FilterVerifiedLiveChannels(FavItems())
         m.gridIdx = 0
         m.rowOffset = 0
         if m.items.Count() = 0
@@ -537,6 +550,7 @@ sub LoadItemsForCurrentCategory()
             m.gridState = "ready"
         end if
         RenderHeader() : RenderGrid()
+        if m.liveProbeActive and not m.liveProbeHasCompleted then return
         MaybeEnterPending()
         FullCategoryLoaded()
         ContinueLiveStartup()
@@ -1109,6 +1123,10 @@ sub RenderHeader()
     else if not m.seriesMode
         m.sectionTitle.text = nav.label
     end if
+    if m.liveProbeActive and nav.id = "vivo"
+        m.sectionSub.color = THEME_ACCENT_LT()
+        m.sectionSub.text = "Verificando canales..."
+    end if
     if m.uiNotice <> ""
         m.sectionSub.color = THEME_GOLD()
         m.sectionSub.text = m.uiNotice
@@ -1577,8 +1595,12 @@ end sub
 sub RenderGrid()
     m.gridArea.RemoveChildren(m.gridArea.GetChildren(-1, 0))
     RenderHeader()
+    if m.liveProbeActive and m.items.Count() = 0 and m.NAV[m.navIdx].id = "vivo"
+        MakeStatusLabel("Verificando canales...")
+        return
+    end if
     if m.gridState = "loading"
-        MakeStatusLabel("Cargando...")
+        MakeStatusLabel(Tern(m.liveProbeActive, "Verificando canales...", "Cargando..."))
         return
     else if m.gridState = "locked"
         MakeLockedState()
@@ -1971,6 +1993,12 @@ sub MakeStatusLabel(msg as String)
     lbl.translation = [0, 640]
     lbl.width = 1682
     lbl.horizAlign = "center"
+    if m.liveProbeActive and id = "vivo"
+        probeSpinner = m.gridArea.CreateChild("BusySpinner")
+        probeSpinner.translation = [810, 570]
+        probeSpinner.uri = "theme:ActionHudSpinner"
+        probeSpinner.spinInterval = 1.4
+    end if
 end sub
 sub MakeLockedState()
     g = m.gridArea.CreateChild("Group")
@@ -2151,6 +2179,8 @@ sub MakeEmptyState()
     title.horizAlign = "center"
     if isFavEmpty
         title.text = "Todavía no tienes favoritos"
+    else if nav.id = "vivo" and m.catIdx >= 0 and m.catIdx < m.categories.Count() and m.categories[m.catIdx].isPortalBucket = true
+        title.text = "No hay canales disponibles en esta categoría en este momento"
     else
         title.text = Tern(nav.id = "history", "Aún no has visto contenido", "Todavía no hay contenido")
     end if
@@ -4923,15 +4953,30 @@ function ClassifyPortalChannelBucket(ch as Object) as String
     return "novedades"
 end function
 
+function LiveChannelIsVerified(ch as Object) as Boolean
+    if ch = invalid then return false
+    channelId = SafeStr(ch.id)
+    if channelId = "" then channelId = SafeStr(ch.channelCode)
+    if channelId = "" then return false
+    return SafeStr(m.liveChannelStatus[channelId]) = "ok"
+end function
+
+function FilterVerifiedLiveChannels(allChannels as Object) as Object
+    out = []
+    if allChannels = invalid then return out
+    for each ch in allChannels
+        if not IsLocked(ch) and LiveChannelIsVerified(ch) then out.Push(ch)
+    end for
+    return out
+end function
+
 function FilterPortalChannelsByBucket(allChannels as Object, bucket as String) as Object
     out = []
     if allChannels = invalid then return out
     for each ch in allChannels
-        if not IsLocked(ch)
+        if not IsLocked(ch) and LiveChannelIsVerified(ch)
             b = ClassifyPortalChannelBucket(ch)
-            if b = bucket
-                out.Push(ch)
-            end if
+            if b = bucket then out.Push(ch)
         end if
     end for
     return out
@@ -4942,11 +4987,9 @@ function FilterPortalChannelsBySearch(allChannels as Object, query as String) as
     q = LCase(query.Trim())
     if allChannels = invalid or q = "" then return out
     for each ch in allChannels
-        if not IsLocked(ch)
+        if not IsLocked(ch) and LiveChannelIsVerified(ch)
             nm = LCase(SafeStr(ch.name))
-            if Instr(1, nm, q) > 0
-                out.Push(ch)
-            end if
+            if Instr(1, nm, q) > 0 then out.Push(ch)
         end if
     end for
     return out
@@ -4964,6 +5007,159 @@ function LocalLiveCategories() as Object
         { id: -205, columnId: -205, name: "Novedades", isPortalBucket: true, portalBucket: "novedades" }
     ]
 end function
+
+sub StartLiveChannelProbe(resetCache as Boolean)
+    if m.liveProbeActive or not m.liveLocalLoaded then return
+    if not m.liveProbeHasCompleted or resetCache then m.liveChannelStatus = {}
+
+    m.liveProbeQueue = []
+    m.liveProbeTasks = []
+    if m.allPortalLiveChannels <> invalid
+        for each channel in m.allPortalLiveChannels
+            channelId = SafeStr(channel.id)
+            if channelId = "" then channelId = SafeStr(channel.channelCode)
+            probeUrl = ""
+            if channel.candidateUrls <> invalid and channel.candidateUrls.Count() > 0
+                probeUrl = SafeStr(channel.candidateUrls[0])
+            else
+                code = SafeStr(channel.channelCode)
+                if Left(code, 13) = "DIRECT_MULTI:"
+                    code = Mid(code, 14)
+                else if Left(code, 7) = "DIRECT:"
+                    code = Mid(code, 8)
+                end if
+                urls = code.Split("|")
+                if urls.Count() > 0 then probeUrl = SafeStr(urls[0])
+            end if
+            if channelId <> "" and probeUrl <> ""
+                m.liveProbeQueue.Push({ channelId: channelId, url: probeUrl })
+            end if
+        end for
+    end if
+
+    m.liveProbeActive = true
+    m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
+    m.liveProbeDeadlineTimer = CreateObject("roSGNode", "Timer")
+    if m.liveProbeDeadlineTimer <> invalid
+        m.liveProbeDeadlineTimer.duration = 20
+        m.liveProbeDeadlineTimer.repeat = false
+        m.liveProbeDeadlineTimer.ObserveField("fire", "OnLiveChannelProbeTimeout")
+        m.liveProbeDeadlineTimer.control = "start"
+    end if
+    RenderHeader()
+    if m.items.Count() = 0 then RenderGrid()
+    StartNextLiveChannelProbes()
+end sub
+
+sub StartNextLiveChannelProbes()
+    if not m.liveProbeActive then return
+    while m.liveProbeQueue.Count() > 0 and m.liveProbeTasks.Count() < 6
+        queued = m.liveProbeQueue[0]
+        m.liveProbeQueue.Delete(0)
+        task = CreateObject("roSGNode", "LiveChannelProbeTask")
+        if task = invalid
+            m.liveChannelStatus[queued.channelId] = "offline"
+        else
+            task.url = queued.url
+            task.channelId = queued.channelId
+            task.ObserveField("result", "OnLiveChannelProbeResult")
+            m.liveProbeTasks.Push(task)
+            task.control = "RUN"
+        end if
+    end while
+    if m.liveProbeQueue.Count() = 0 and m.liveProbeTasks.Count() = 0 then FinishLiveChannelProbe()
+end sub
+
+sub OnLiveChannelProbeResult(event as Object)
+    if not m.liveProbeActive then return
+    result = event.GetData()
+    if result = invalid then return
+    channelId = SafeStr(result.channelId)
+    status = SafeStr(result.status)
+    if channelId <> ""
+        if status <> "ok" then status = "offline"
+        m.liveChannelStatus[channelId] = status
+    end if
+    remaining = []
+    for each task in m.liveProbeTasks
+        if SafeStr(task.channelId) <> channelId then remaining.Push(task)
+    end for
+    m.liveProbeTasks = remaining
+    StartNextLiveChannelProbes()
+end sub
+
+sub OnLiveChannelProbeTimeout(event as Object)
+    if not m.liveProbeActive then return
+    FinishLiveChannelProbe()
+end sub
+
+sub FinishLiveChannelProbe()
+    if not m.liveProbeActive then return
+    m.liveProbeActive = false
+    if m.liveProbeDeadlineTimer <> invalid
+        m.liveProbeDeadlineTimer.control = "stop"
+        m.liveProbeDeadlineTimer = invalid
+    end if
+    for each task in m.liveProbeTasks
+        task.control = "STOP"
+    end for
+    m.liveProbeTasks = []
+    m.liveProbeQueue = []
+    m.liveProbeHasCompleted = true
+    m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
+    if m.startupActive and m.NAV[m.navIdx].id = "vivo"
+        BeginLiveStartup()
+    else
+        ApplyLiveChannelFilterToCurrentView()
+    end if
+end sub
+
+sub StopLiveChannelProbe()
+    m.liveProbeActive = false
+    if m.liveProbeDeadlineTimer <> invalid
+        m.liveProbeDeadlineTimer.control = "stop"
+        m.liveProbeDeadlineTimer = invalid
+    end if
+    for each task in m.liveProbeTasks
+        task.control = "STOP"
+    end for
+    m.liveProbeTasks = []
+    m.liveProbeQueue = []
+end sub
+
+sub ApplyLiveChannelFilterToCurrentView()
+    nav = m.NAV[m.navIdx]
+    if nav.id = "vivo"
+        if m.pendingPortalBucket <> invalid then m.pendingPortalBucket = ""
+        if m.pendingPortalSearch <> invalid then m.pendingPortalSearch = ""
+        if m.categories.Count() > 0 and m.catIdx >= 0 and m.catIdx < m.categories.Count()
+            cat = m.categories[m.catIdx]
+            if cat.isLocalAllChannels = true
+                m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
+            else if cat.isPortalBucket = true
+                m.items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, SafeStr(cat.portalBucket))
+            else if IsFavCat(cat)
+                m.items = FilterVerifiedLiveChannels(FavItems())
+            else if cat.isLiveSearchCat = true
+                m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, SafeStr(m.lastLiveSearch))
+            else
+                m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
+            end if
+        end if
+    else
+        return
+    end if
+    if m.gridIdx >= m.items.Count() then m.gridIdx = m.items.Count() - 1
+    if m.gridIdx < 0 then m.gridIdx = 0
+    m.rowOffset = 0
+    m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
+    RenderHeader()
+    RenderGrid()
+    MaybeEnterPending()
+    FullCategoryLoaded()
+    ContinueLiveStartup()
+    ContinueLiveResume()
+end sub
 
 sub StartLiveLocalTask()
     if m.liveLocalLoaded then return
@@ -4997,31 +5193,7 @@ sub OnLiveLocalTaskResult(event as Object)
     m.liveLocalSkippedNoDirect = 0
     if result.skippedNoDirect <> invalid then m.liveLocalSkippedNoDirect = result.skippedNoDirect
     m.liveLocalLoaded = true
-    if m.pendingPortalBucket <> invalid and m.pendingPortalBucket <> ""
-        bucket = m.pendingPortalBucket
-        m.pendingPortalBucket = ""
-        m.items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, bucket)
-        m.gridIdx = 0 : m.rowOffset = 0
-        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
-        RenderHeader() : RenderGrid()
-        MaybeEnterPending() : FullCategoryLoaded()
-        ContinueLiveStartup() : ContinueLiveResume()
-        return
-    end if
-    if m.pendingPortalSearch <> invalid and m.pendingPortalSearch <> ""
-        term = m.pendingPortalSearch
-        m.pendingPortalSearch = ""
-        m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, term)
-        m.gridIdx = 0 : m.rowOffset = 0
-        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
-        RenderHeader() : RenderCategories() : RenderGrid()
-        return
-    end if
-    if m.startupActive
-        BeginLiveStartup()
-    else
-        LoadItemsForCurrentCategory()
-    end if
+    StartLiveChannelProbe(true)
 end sub
 
 sub LoadPortalBucketCategory(bucket as String)
@@ -5031,6 +5203,7 @@ sub LoadPortalBucketCategory(bucket as String)
         m.rowOffset = 0
         m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
         RenderHeader() : RenderGrid()
+        if m.liveProbeActive and not m.liveProbeHasCompleted then return
         MaybeEnterPending()
         FullCategoryLoaded()
         ContinueLiveStartup()
