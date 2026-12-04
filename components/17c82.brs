@@ -120,6 +120,7 @@ sub init()
     m.liveProbeDeadlineTimer = invalid
     m.liveProbeOverlayTimer = invalid
     m.liveProbeOverlayVisible = false
+    m.liveProbeOverlayExpired = false
     m.liveProbeGeneration = 0
     m.liveStartupCategoryLoading = false
     m.liveSearchProbeMode = false
@@ -5099,6 +5100,8 @@ sub RefreshLiveGridFromProbe()
 end sub
 
 sub StartLiveProbeOverlay(restart as Boolean)
+    if restart then m.liveProbeOverlayExpired = false
+    if not restart and m.liveProbeOverlayExpired then return
     m.liveProbeOverlayVisible = true
     if not restart and m.liveProbeOverlayTimer <> invalid then return
     if m.liveProbeOverlayTimer <> invalid then m.liveProbeOverlayTimer.control = "stop"
@@ -5115,6 +5118,7 @@ sub OnLiveProbeOverlayTimeout(event as Object)
     timer = event.GetRoSGNode()
     if m.liveProbeOverlayTimer = invalid or timer = invalid or not timer.isSameNode(m.liveProbeOverlayTimer) then return
     m.liveProbeOverlayVisible = false
+    m.liveProbeOverlayExpired = true
     m.liveProbeOverlayTimer = invalid
     if m.NAV[m.navIdx].id = "vivo" then RenderGrid()
 end sub
@@ -5298,6 +5302,7 @@ end sub
 sub StopLiveChannelProbe()
     m.liveProbeActive = false
     m.liveProbeOverlayVisible = false
+    m.liveProbeOverlayExpired = false
     if m.liveProbeOverlayTimer <> invalid
         m.liveProbeOverlayTimer.control = "stop"
         m.liveProbeOverlayTimer = invalid
