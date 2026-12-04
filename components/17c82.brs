@@ -3815,6 +3815,7 @@ sub SetSection(i as Integer)
     end if
     if leavingLive
         StopLivePreview()
+        StopLiveChannelProbe()
         if m.player.visible then ClosePlayer()
     end if
     m.navIdx     = i
@@ -5865,8 +5866,10 @@ sub StartLiveLocalTask()
     if m.liveLocalTask = invalid
         m.liveLocalError = "No se pudo crear la tarea de parrilla local."
         m.startupActive = false
-        m.region = "grid"
-        SetGridError("TV en vivo", m.liveLocalError)
+        if m.NAV[m.navIdx].id = "vivo"
+            m.region = "grid"
+            SetGridError("TV en vivo", m.liveLocalError)
+        end if
         return
     end if
     m.liveLocalTask.cancelRequested = false
@@ -5882,8 +5885,10 @@ sub OnLiveLocalTaskResult(event as Object)
         m.liveLocalError = "No se pudo cargar la parrilla local."
         if result <> invalid and SafeStr(result.message) <> "" then m.liveLocalError = SafeStr(result.message)
         m.startupActive = false
-        m.region = "grid"
-        SetGridError("TV en vivo", m.liveLocalError)
+        if m.NAV[m.navIdx].id = "vivo"
+            m.region = "grid"
+            SetGridError("TV en vivo", m.liveLocalError)
+        end if
         return
     end if
     m.allPortalLiveChannels = result.channels
@@ -5893,10 +5898,12 @@ sub OnLiveLocalTaskResult(event as Object)
     m.liveLocalLoaded = true
     m.startupActive = false
     m.resumeLiveOnLoad = false
-    m.items = []
-    m.gridState = "ready"
-    m.region = "cats"
-    RenderRail() : RenderHeader() : RenderCategories() : RenderGrid()
+    if m.NAV[m.navIdx].id = "vivo"
+        m.items = []
+        m.gridState = "ready"
+        m.region = "cats"
+        RenderRail() : RenderHeader() : RenderCategories() : RenderGrid()
+    end if
 end sub
 
 sub LoadPortalBucketCategory(bucket as String)
