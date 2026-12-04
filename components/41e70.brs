@@ -34,18 +34,18 @@ sub OnSettingsShown(event as Object)
     m.hevcMark.color = CodecMarkColor(hw.hevc)
     m.codec2.text = ""
     if hw.avc = true and hw.hevc = true
-        m.codec.color = "0x34D399FF"
+        m.codec.color = "0xA3CFA6FF"
         m.codec.text = "Tu Roku es compatible con H.264 y H.265."
     else if hw.avc = true and hw.hevc = false
-        m.codec.color = "0x34D399FF"
+        m.codec.color = "0xA3CFA6FF"
         m.codec.text = "Tu Roku es compatible con H.264."
-        m.codec2.color = "0xEA5069FF"
+        m.codec2.color = "0xF2A38CFF"
         m.codec2.text = "Compatibilidad H.264 activa. Praxi probará otras fuentes automáticamente."
     else if hw.avc = invalid or hw.hevc = invalid
-        m.codec.color = "0x94A3B8FF"
+        m.codec.color = "0xB9D3CEFF"
         m.codec.text = "No se pudo verificar la compatibilidad de video."
     else
-        m.codec.color = "0xFF5A6EFF"
+        m.codec.color = "0xF2A38CFF"
         m.codec.text = "No se detectó compatibilidad con H.264 ni H.265. Algunos formatos aún podrían funcionar."
     end if
     previewReg = CreateObject("roRegistrySection", "PraxiLive")
@@ -64,15 +64,15 @@ sub OnSettingsShown(event as Object)
     HighlightSettings()
 end sub
 function CodecMarkColor(value as Dynamic) as String
-    if value = invalid then return "0x94A3B8FF"
-    if value = true then return "0x34D399FF"
-    return "0xFF5A6EFF"
+    if value = invalid then return "0xB9D3CEFF"
+    if value = true then return "0xA3CFA6FF"
+    return "0xF2A38CFF"
 end function
 sub HighlightSettings()
     for i = 0 to 4
         active = (i = m.idx and m.labels[i].visible)
-        m.bgs[i].color = Tern(active, "0x168DA2FF", THEME_SURFACE())
-        m.labels[i].color = Tern(active, "0xFFFFFFFF", "0xF1F5F9FF")
+        m.bgs[i].color = Tern(active, "0x3E9C93FF", THEME_SURFACE())
+        m.labels[i].color = Tern(active, "0xFFFFFFFF", "0xF8F5EEFF")
     end for
 end sub
 function onKeyEvent(key as String, press as Boolean) as Boolean
@@ -127,11 +127,11 @@ sub ActivateSetting()
         if previewReg.Flush()
             m.previewEnabled = nextEnabled
             m.labels[2].text = "Vistas previas de canales: " + Tern(m.previewEnabled, "Activadas", "Desactivadas")
-            m.status.color = "0x34D399FF"
+            m.status.color = "0xA3CFA6FF"
             m.status.text = Tern(m.previewEnabled, "Las vistas previas se activaron.", "Las vistas previas se desactivaron.")
             m.top.action = Tern(m.previewEnabled, "livePreviewEnabled", "livePreviewDisabled")
         else
-            m.status.color = "0xFF5A6EFF"
+            m.status.color = "0xF2A38CFF"
             m.status.text = "No se pudo guardar la preferencia de vistas previas."
         end if
         HighlightSettings()
@@ -174,28 +174,28 @@ sub ClearLocalHistory()
         if reg.Exists(key) then reg.Delete(key)
     end for
     if reg.Flush()
-        m.status.color = "0x34D399FF"
+        m.status.color = "0xA3CFA6FF"
         m.status.text = "Historial y búsquedas borrados. Tus favoritos siguen intactos."
         m.top.action = "historyCleared"
     else
-        m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudo borrar el historial."
+        m.status.color = "0xF2A38CFF" : m.status.text = "No se pudo borrar el historial."
     end if
 end sub
 sub ClearLocalFavorites()
     reg = CreateObject("roRegistrySection", "jglcustoms")
     if reg.Exists("favorites") then reg.Delete("favorites")
     if reg.Flush()
-        m.status.color = "0x34D399FF"
+        m.status.color = "0xA3CFA6FF"
         m.status.text = "Se eliminaron todos los favoritos."
         m.top.action = "favoritesCleared"
     else
-        m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudieron eliminar los favoritos."
+        m.status.color = "0xF2A38CFF" : m.status.text = "No se pudieron eliminar los favoritos."
     end if
 end sub
 sub OpenPin(stage as String, title as String, message as String)
     wait = v4a13()
     if wait > 0
-        m.status.color = "0xFF5A6EFF" : m.status.text = "Demasiados intentos. Espera " + wait.ToStr() + " s."
+        m.status.color = "0xF2A38CFF" : m.status.text = "Demasiados intentos. Espera " + wait.ToStr() + " s."
         return
     end if
     dlg = CreateObject("roSGNode", "PinDialog")
@@ -225,7 +225,7 @@ sub OnSettingsPinButton(event as Object)
             OpenPin("new1", "Nuevo PIN parental", "Elige un PIN nuevo de 4 dígitos.")
         else
             wait = v4a14()
-            m.status.color = "0xFF5A6EFF"
+            m.status.color = "0xF2A38CFF"
             if wait > 0
                 msg = "Demasiados intentos. Espera " + wait.ToStr() + " s."
                 m.status.text = msg
@@ -243,14 +243,14 @@ sub OnSettingsPinButton(event as Object)
         OpenPin(Tern(stage = "create1", "create2", "new2"), "Confirmar PIN", "Escribe el PIN otra vez.")
     else if stage = "create2" or stage = "new2"
         if pin <> m.firstPin
-            m.firstPin = "" : m.status.color = "0xFF5A6EFF" : m.status.text = "Los PIN no coinciden. Inténtalo de nuevo."
+            m.firstPin = "" : m.status.color = "0xF2A38CFF" : m.status.text = "Los PIN no coinciden. Inténtalo de nuevo."
             OpenPin(Tern(stage = "create2", "create1", "new1"), "Nuevo PIN parental", "Elige un PIN nuevo de 4 dígitos.")
         else if v4a11(pin)
             m.firstPin = "" : v4a15()
-            m.status.color = "0x34D399FF" : m.status.text = "PIN parental guardado."
+            m.status.color = "0xA3CFA6FF" : m.status.text = "PIN parental guardado."
             RefreshParentalOptions()
         else
-            m.status.color = "0xFF5A6EFF" : m.status.text = "No se pudo guardar el PIN."
+            m.status.color = "0xF2A38CFF" : m.status.text = "No se pudo guardar el PIN."
         end if
     end if
 end sub
@@ -290,7 +290,7 @@ sub OnSettingsPinResetFire(event as Object)
     dlg = m.pinResetDlg : m.pinResetDlg = invalid
     if dlg = invalid or m.pinDlg = invalid or not dlg.isSameNode(m.pinDlg) then return
     dlg.message = m.pinResetMessage
-    dlg.messageColor = "0xFF5A6EFF"
+    dlg.messageColor = "0xF2A38CFF"
     dlg.pin = ""
     dlg.pinPadFocused = true
     if dlg.pinPad <> invalid then dlg.pinPad.SetFocus(true)

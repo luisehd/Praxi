@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ProfileScreen" extends="Group">
+  <interface>
+    <field id="choice" type="string" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
+  <script type="text/brightscript" uri="pkg:/components/ProfileScreen.brs" />
+  <children>
+    <Poster id="background" uri="pkg:/images/ui/app-background-calm.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+    <Rectangle id="shade" width="1920" height="1080" color="0x0F2B2EE6" />
+    <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="360" height="104" translation="[780,96]" loadDisplayMode="scaleToFit" />
+    <Label id="title" text="¿Quién está viendo?" translation="[0,262]" width="1920" height="64" horizAlign="center" color="0xF8F5EEFF">
+      <Font role="font" uri="font:BoldSystemFontFile" size="48" />
+    </Label>
+
+    <Group id="adultCard" translation="[380,400]">
+      <Rectangle id="adultRing" width="552" height="392" translation="[-6,-6]" color="0x7FD1C7FF" visible="true" />
+      <Rectangle id="adultBg" width="540" height="380" color="0x173F42FF" />
+      <Poster id="adultIcon" uri="pkg:/images/nav/movies.png" width="130" height="130" translation="[205,60]" loadDisplayMode="scaleToFit" />
+      <Label id="adultTitle" text="Adulto" translation="[0,220]" width="540" height="56" horizAlign="center" color="0xF8F5EEFF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="40" />
+      </Label>
+      <Label id="adultSub" text="Acceso completo · el contenido +18 pide PIN" translation="[30,292]" width="480" height="50" horizAlign="center" wrap="true" color="0xB9D3CEFF">
+        <Font role="font" uri="font:SystemFontFile" size="22" />
+      </Label>
+    </Group>
+
+    <Group id="kidsCard" translation="[1000,400]">
+      <Rectangle id="kidsRing" width="552" height="392" translation="[-6,-6]" color="0xFFD58AFF" visible="false" />
+      <Rectangle id="kidsBg" width="540" height="380" color="0x1F5256FF" />
+      <Poster id="kidsIcon" uri="pkg:/images/nav/kids.png" width="130" height="130" translation="[205,60]" loadDisplayMode="scaleToFit" />
+      <Label id="kidsTitle" text="Niño" translation="[0,220]" width="540" height="56" horizAlign="center" color="0xFFFCF2FF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="40" />
+      </Label>
+      <Label id="kidsSub" text="Contenido infantil · sin contenido +18" translation="[30,292]" width="480" height="50" horizAlign="center" wrap="true" color="0xCDE7E2FF">
+        <Font role="font" uri="font:SystemFontFile" size="22" />
+      </Label>
+    </Group>
+  </children>
+</component>

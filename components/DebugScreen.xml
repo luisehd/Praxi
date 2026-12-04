@@ -12,34 +12,34 @@
   <script type="text/brightscript" uri="pkg:/source/8ce21.brs" />
   <script type="text/brightscript" uri="pkg:/components/03fa1.brs" />
   <children>
-    <Rectangle width="1920" height="1080" color="0x140302F5" />
-    <Label text="Diagnóstico de Praxi" color="0x35D5DEFF" translation="[260, 120]">
+    <Rectangle width="1920" height="1080" color="0x0F2B2EF5" />
+    <Label text="Diagnóstico de Praxi" color="0x7FD1C7FF" translation="[260, 120]">
       <Font role="font" uri="font:BoldSystemFontFile" size="34" />
     </Label>
-    <Rectangle width="1400" height="470" translation="[260, 180]" color="0x280B09FF" />
-    <Label id="dbgInfo" text="" color="0xF8FAFCFF" translation="[300, 202]" width="1330" height="430">
+    <Rectangle width="1400" height="470" translation="[260, 180]" color="0x3B2A27FF" />
+    <Label id="dbgInfo" text="" color="0xF8F5EEFF" translation="[300, 202]" width="1330" height="430">
       <Font role="font" uri="font:SystemFontFile" size="20" />
     </Label>
-    <Rectangle id="dbgBg0" width="1400" height="62" translation="[260, 680]" color="0x3B110FFF" />
+    <Rectangle id="dbgBg0" width="1400" height="62" translation="[260, 680]" color="0x3B2A27FF" />
     <Label id="dbgOpt0" text="Renovar acceso del proveedor"
-      color="0xF8FAFCFF" width="1400" height="62" vertAlign="center" translation="[260, 680]">
+      color="0xF8F5EEFF" width="1400" height="62" vertAlign="center" translation="[260, 680]">
       <Font role="font" uri="font:BoldSystemFontFile" size="24" />
     </Label>
-    <Rectangle id="dbgBg1" width="1400" height="62" translation="[260, 752]" color="0x3B110FFF" />
+    <Rectangle id="dbgBg1" width="1400" height="62" translation="[260, 752]" color="0x3B2A27FF" />
     <Label id="dbgOpt1" text="Crear una cuenta nueva"
-      color="0xF8FAFCFF" width="1400" height="62" vertAlign="center" translation="[260, 752]">
+      color="0xF8F5EEFF" width="1400" height="62" vertAlign="center" translation="[260, 752]">
       <Font role="font" uri="font:BoldSystemFontFile" size="24" />
     </Label>
-    <Rectangle id="dbgBg2" width="1400" height="62" translation="[260, 824]" color="0x3B110FFF" />
+    <Rectangle id="dbgBg2" width="1400" height="62" translation="[260, 824]" color="0x3B2A27FF" />
     <Label id="dbgOpt2" text="Volver a Praxi"
-      color="0xF8FAFCFF" width="1400" height="62" vertAlign="center" translation="[260, 824]">
+      color="0xF8F5EEFF" width="1400" height="62" vertAlign="center" translation="[260, 824]">
       <Font role="font" uri="font:BoldSystemFontFile" size="24" />
     </Label>
-    <Label id="dbgNote" text="" color="0xFFC96BFF" translation="[260, 908]" width="1400">
+    <Label id="dbgNote" text="" color="0xFFD58AFF" translation="[260, 908]" width="1400">
       <Font role="font" uri="font:SystemFontFile" size="22" />
     </Label>
     <Label text="↑ / ↓ Navegar   ·   OK Seleccionar   ·   Atrás Volver"
-      color="0x64748BFF" translation="[260, 970]">
+      color="0x8FB0ABFF" translation="[260, 970]">
       <Font role="font" uri="font:BoldSystemFontFile" size="18" />
     </Label>
   </children>

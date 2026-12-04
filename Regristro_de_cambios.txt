@@ -1,5 +1,24 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 1
+Fecha: 04/12/2026
+Hora: 15:32:32 (UTC-6)
+Área: Rediseño general de la interfaz
+Motivo / Contexto: Rediseño total de la interfaz para navegar con el control remoto de Roku, separar el uso para niños y adultos y adoptar una paleta de colores basada en psicología del color (calma, tranquilidad y felicidad). La carga de TV en vivo, películas, series y búsqueda no se modificó.
+Cambio:
+- Añadida pantalla de perfil al abrir la app: «Adulto» (acceso completo; el contenido +18 sigue pidiendo PIN) y «Niño» (contenido infantil; sin contenido +18).
+- Añadida opción «Cambiar perfil» en el menú para cambiar de perfil sin PIN.
+- Eliminada la barra lateral. La navegación pasa a un menú a pantalla completa con mosaicos (flechas y OK).
+- Añadido indicador «ATRÁS: MENÚ» en la parte superior para volver al menú principal desde cualquier sección. ATRÁS dentro del menú cierra la app.
+- Perfil Niño: menú simplificado con TV en vivo y Caricaturas. Ocultos: Películas, Series, Youtube Premium, Buscar, Favoritos e Historial. Los títulos bloqueados (+18) no se muestran en listados.
+- Perfil Adulto: menú completo, incluido el contenido infantil.
+- Nueva paleta de colores: azul petróleo y verde salvia para calma; acentos en amarillo cálido para felicidad. Perfil Niño con variante más alegre (amarillo, rosa y menta).
+- Nuevo fondo calmado (images/ui/app-background-calm.png); el fondo original se conserva.
+- Cuadrícula de contenido ampliada de 5 a 6 columnas.
+- La TV en vivo se carga al elegirla desde el menú, ya no al abrir la app.
+- Incrementada versión mayor de 6 a 7 y build_version de 1142 a 1.
+Módulos: manifest, Regristro_de_cambios.txt, components/MainScene.xml, components/29bd4.brs, components/HomeScreen.xml, components/17c82.brs, components/MenuScreen.xml, components/MenuScreen.brs, components/ProfileScreen.xml, components/ProfileScreen.brs, components/SettingsScreen.xml, components/DebugScreen.xml, components/SetupScreen.xml, components/VideoPlayer.xml, components/03fa1.brs, components/41e70.brs, source/b540f.brs, images/ui/app-background-calm.png
+
 Versión: 6.0 build 1142
 Fecha: 04/12/2026
 Hora: 14:43:40 (UTC-6)

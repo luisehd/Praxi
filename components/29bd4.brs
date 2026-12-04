@@ -6,6 +6,10 @@ sub init()
     m.top.ObserveField("showDebug", "OnShowDebug")
     m.settingsScreen = m.top.FindNode("settingsScreen")
     m.settingsScreen.ObserveField("action", "OnSettingsAction")
+    m.profileScreen = m.top.FindNode("profileScreen")
+    m.profileScreen.ObserveField("choice", "OnProfileChosen")
+    m.profileChosen = false
+    m.homeScreen.ObserveField("showProfile", "OnShowProfile")
     m.top.ObserveField("showSettings", "OnShowSettings")
     m.top.ObserveField("sessionStale", "OnSessionStale")
     if PraxiDemoMode() or v4a26()
@@ -36,6 +40,7 @@ sub OnSettingsAction(event as Object)
         m.homeScreen.visible = true
         m.homeScreen.SetFocus(true)
         m.homeScreen.CallFunc("ResumeLivePreview")
+        m.homeScreen.CallFunc("RefocusMenu")
     end if
 end sub
 sub ShowSetup()
@@ -53,9 +58,37 @@ sub ShowSetup()
 end sub
 sub ShowHome()
     m.setupScreen.visible = false
+    if not m.profileChosen
+        ShowProfile()
+        return
+    end if
     m.homeScreen.visible = true
     m.homeScreen.SetFocus(true)
     m.homeScreen.start = true
+end sub
+
+sub ShowProfile()
+    m.setupScreen.visible = false
+    m.homeScreen.visible = false
+    m.profileScreen.visible = true
+    m.profileScreen.SetFocus(true)
+end sub
+
+sub OnProfileChosen(event as Object)
+    profile = SafeStr(event.GetData())
+    if profile <> "kids" and profile <> "adult" then return
+    m.profileChosen = true
+    GetGlobalAA().praxiProfile = profile
+    m.profileScreen.visible = false
+    m.homeScreen.visible = true
+    m.homeScreen.profile = profile
+    m.homeScreen.SetFocus(true)
+    m.homeScreen.start = true
+end sub
+
+sub OnShowProfile(event as Object)
+    if event.GetData() <> true then return
+    ShowProfile()
 end sub
 sub OnShowDebug(event as Object)
     if event.GetData() <> true then return

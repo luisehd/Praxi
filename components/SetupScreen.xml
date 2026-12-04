@@ -4,14 +4,14 @@
     <field id="status" type="string" alias="setupHint.text" />
   </interface>
   <children>
-    <Poster uri="pkg:/images/ui/app-background.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+    <Poster uri="pkg:/images/ui/app-background-calm.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
     <Poster uri="pkg:/images/praxi_logo.png"
       width="520" height="150"
       translation="[700, 300]"
       loadDisplayMode="scaleToFit" />
     <Label id="setupHint"
       text="Iniciando Praxi…"
-      color="0xC5D5E8FF"
+      color="0xCFE3DFFF"
       horizAlign="center"
       width="1200"
       wrap="true"
