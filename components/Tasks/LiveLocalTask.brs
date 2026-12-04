@@ -63,7 +63,7 @@ end function
 function LiveLocalLogo(item as Object, logos as Object) as String
     for each field in ["showIconUrl", "posterUrl", "showPosterUrl", "logo", "icon", "image", "poster"]
         value = LiveLocalText(item[field]).Trim()
-        if Left(LCase(value), 7) = "http://" or Left(LCase(value), 8) = "https://" or Left(value, 6) = "pkg:/"
+        if (Left(LCase(value), 7) = "http://" or Left(LCase(value), 8) = "https://" or Left(value, 6) = "pkg:/") and value <> "pkg:/images/cats/cat_pluto.png"
             return value
         end if
     end for

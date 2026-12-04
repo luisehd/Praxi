@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1131
+Fecha: 03/12/2026
+Hora: 20:54:54 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Evitar que la recuperación general cambie de canal antes de terminar los reintentos de URLs locales.
+Cambio:
+- El plazo de vigilancia inicial del reproductor ahora contempla 12 segundos por cada URL local candidata, para no interrumpir la secuencia de reintentos.
+- El logo genérico cat_pluto.png ya no se considera un logo específico; se intenta resolver el identificador en channel-logos.json.
+- Incrementada build_version de 1130 a 1131.
+Módulos: components/17c82.brs, components/Tasks/LiveLocalTask.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1130
 Fecha: 03/12/2026
 Hora: 20:51:13 (UTC-6)

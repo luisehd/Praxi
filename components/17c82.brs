@@ -3414,7 +3414,12 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.recoveryState = "LOADING"
     m.recoveryWasPlaying = false
     m.switchingLive = true
-    RecoveryWatch("startup", 15)
+    startupWatchSeconds = 15
+    if it._isLocalLive = true and it.candidateUrls <> invalid
+        startupWatchSeconds = it.candidateUrls.Count() * 12 + 3
+        if startupWatchSeconds < 15 then startupWatchSeconds = 15
+    end if
+    RecoveryWatch("startup", startupWatchSeconds)
     m.player.channelCode = it.channelCode
     it["_historyColumnId"] = columnId
     HistoryAdd(it, "live")
