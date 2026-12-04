@@ -23,7 +23,11 @@ sub OnShowSettings(event as Object)
 end sub
 sub OnSettingsAction(event as Object)
     action = SafeStr(event.GetData())
-    if action = "historyCleared"
+    if action = "livePreviewEnabled"
+        m.homeScreen.livePreviewEnabled = true
+    else if action = "livePreviewDisabled"
+        m.homeScreen.livePreviewEnabled = false
+    else if action = "historyCleared"
         m.homeScreen.CallFunc("ClearHistoryMemory")
     else if action = "favoritesCleared"
         m.homeScreen.CallFunc("ClearFavoritesMemory")
@@ -31,6 +35,7 @@ sub OnSettingsAction(event as Object)
         m.settingsScreen.visible = false
         m.homeScreen.visible = true
         m.homeScreen.SetFocus(true)
+        m.homeScreen.CallFunc("ResumeLivePreview")
     end if
 end sub
 sub ShowSetup()
