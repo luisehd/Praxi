@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -17,28 +18,30 @@ jobs:
 
       - name: Leer versión del manifest
         id: version
+        shell: bash
         run: |
+          set -euo pipefail
           MAJOR=$(grep -E '^major_version=' manifest | cut -d'=' -f2 | tr -d '\r')
           MINOR=$(grep -E '^minor_version=' manifest | cut -d'=' -f2 | tr -d '\r')
           BUILD=$(grep -E '^build_version=' manifest | cut -d'=' -f2 | tr -d '\r')
           echo "app_version=${MAJOR}.${MINOR}.${BUILD}" >> "$GITHUB_OUTPUT"
 
       - name: Crear ZIP sin carpeta contenedora
+        id: pack
+        shell: bash
         run: |
+          set -euo pipefail
           ZIP_NAME="${GITHUB_REPOSITORY#*/}-${{ steps.version.outputs.app_version }}.zip"
           zip -r "$ZIP_NAME" . \
             -x ".git/*" \
             -x ".github/*" \
-            -x "regristro_de_cambios.txt" \
+            -x "Regristro_de_cambios.txt" \
             -x "LEEME.txt" \
             -x "*.md" \
             -x "*.zip"
+          test -f manifest
+          unzip -Z1 "$ZIP_NAME" | grep -Fxq "manifest"
           echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
-        id: pack
-
-      - name: Verificar que manifest está en la raíz del ZIP
-        run: |
-          unzip -l "${{ steps.pack.outputs.zip_name }}" | awk '{print $4}' | grep -qx "manifest"
 
       - name: Publicar en Release "latest" para descarga directa
         uses: softprops/action-gh-release@v2
@@ -47,3 +50,4 @@ jobs:
           name: Última versión instalable (v${{ steps.version.outputs.app_version }})
           files: ${{ steps.pack.outputs.zip_name }}
           prerelease: false
+          make_latest: true

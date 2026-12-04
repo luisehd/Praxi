@@ -5396,9 +5396,9 @@ function HdProviderPriority(provider as String) as Integer
     p = LCase(SafeStr(provider))
     if p = "lamovie" then return 0
     if p = "allcalidad" then return 1
-    if p = "cinecalidad" then return 3
-    if p = "seriesmetro" then return 4
-    if p = "cinehax" then return 5
+    if p = "cinecalidad" then return 2
+    if p = "seriesmetro" then return 3
+    if p = "cinehax" then return 4
     return 99
 end function
 

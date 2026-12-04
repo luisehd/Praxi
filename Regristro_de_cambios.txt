@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1125
+Fecha: 03/12/2026
+Hora: 19:11:23 (UTC-6)
+Área: VOD / Distribución
+Motivo / Contexto: Corregir la numeración de prioridades de los cinco proveedores y permitir ejecutar el empaquetado Roku manualmente cuando el evento push no inicia Actions.
+Cambio:
+- Renumeradas las prioridades de LaMovie, AllCalidad, Cinecalidad, Seriesmetro y Cinehax a 0, 1, 2, 3 y 4, conservando su orden.
+- Añadido el disparador workflow_dispatch al empaquetado Roku, además del disparador push en main.
+- Reforzada la validación del ZIP para confirmar que manifest está en su raíz antes de publicar el asset.
+Módulos: components/17c82.brs, .github/workflows/roku-package.yml, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1124
 Fecha: 03/12/2026
 Hora: 19:06:15 (UTC-6)
