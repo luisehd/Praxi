@@ -8,8 +8,8 @@ sub init()
     m.logsOverlay = m.top.FindNode("logsOverlay")
     m.logsContent = m.top.FindNode("logsContent")
     m.showingLogs = false
-    m.labels = [m.top.FindNode("opt0"), m.top.FindNode("opt1"), m.top.FindNode("opt2"), m.top.FindNode("opt3")]
-    m.bgs = [m.top.FindNode("optBg0"), m.top.FindNode("optBg1"), m.top.FindNode("optBg2"), m.top.FindNode("optBg3")]
+    m.labels = [m.top.FindNode("opt0"), m.top.FindNode("opt1"), m.top.FindNode("opt2"), m.top.FindNode("opt3"), m.top.FindNode("opt4")]
+    m.bgs = [m.top.FindNode("optBg0"), m.top.FindNode("optBg1"), m.top.FindNode("optBg2"), m.top.FindNode("optBg3"), m.top.FindNode("optBg4")]
     m.idx = 0
     m.confirmAction = ""
     m.pinDlg = invalid
@@ -48,13 +48,18 @@ sub OnSettingsShown(event as Object)
         m.codec.color = "0xFF5A6EFF"
         m.codec.text = "No se detectó compatibilidad con H.264 ni H.265. Algunos formatos aún podrían funcionar."
     end if
-    m.labels[2].text = Tern(v4a10(), "Cambiar PIN parental", "Crear PIN parental (+18)")
-    m.labels[3].text = "Ver Logs de proveedores"
-    m.labels[3].visible = true
-    m.bgs[3].visible = true
+    previewReg = CreateObject("roRegistrySection", "PraxiLive")
+    m.previewEnabled = (previewReg.Read("previewEnabled") <> "0")
+    m.labels[2].text = "Vistas previas de canales: " + Tern(m.previewEnabled, "Activadas", "Desactivadas")
+    m.labels[3].text = Tern(v4a10(), "Cambiar PIN parental", "Crear PIN parental (+18)")
+    m.labels[4].text = "Ver Logs de proveedores"
+    for i = 0 to 4
+        m.labels[i].visible = true
+        m.bgs[i].visible = true
+    end for
     m.showingLogs = false
     m.logsOverlay.visible = false
-    if m.idx = 3 then m.idx = 2
+    if m.idx = 4 then m.idx = 3
     m.status.text = ""
     HighlightSettings()
 end sub
@@ -64,7 +69,7 @@ function CodecMarkColor(value as Dynamic) as String
     return "0xFF5A6EFF"
 end function
 sub HighlightSettings()
-    for i = 0 to 3
+    for i = 0 to 4
         active = (i = m.idx and m.labels[i].visible)
         m.bgs[i].color = Tern(active, "0x168DA2FF", THEME_SURFACE())
         m.labels[i].color = Tern(active, "0xFFFFFFFF", "0xF1F5F9FF")
@@ -87,7 +92,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if key = "back" then m.top.action = "close" : return true
     if key = "up" and m.idx > 0 then m.idx = m.idx - 1 : HighlightSettings() : return true
     if key = "down"
-        maxIdx = Tern(m.labels[3].visible, 3, 2)
+        maxIdx = Tern(m.labels[4].visible, 4, 3)
         if m.idx < maxIdx then m.idx = m.idx + 1
         HighlightSettings() : return true
     end if
@@ -115,9 +120,24 @@ sub ActivateSetting()
         dlg.ObserveField("buttonSelected", "OnConfirmChoice")
         dlg.ObserveField("wasClosed", "OnConfirmClosed")
         m.top.GetScene().dialog = dlg
-    else if m.idx = 2 and not v4a10()
+    else if m.idx = 2
+        previewReg = CreateObject("roRegistrySection", "PraxiLive")
+        nextEnabled = not m.previewEnabled
+        previewReg.Write("previewEnabled", Tern(nextEnabled, "1", "0"))
+        if previewReg.Flush()
+            m.previewEnabled = nextEnabled
+            m.labels[2].text = "Vistas previas de canales: " + Tern(m.previewEnabled, "Activadas", "Desactivadas")
+            m.status.color = "0x34D399FF"
+            m.status.text = Tern(m.previewEnabled, "Las vistas previas se activaron.", "Las vistas previas se desactivaron.")
+            m.top.action = Tern(m.previewEnabled, "livePreviewEnabled", "livePreviewDisabled")
+        else
+            m.status.color = "0xFF5A6EFF"
+            m.status.text = "No se pudo guardar la preferencia de vistas previas."
+        end if
+        HighlightSettings()
+    else if m.idx = 3 and not v4a10()
         OpenPin("create1", "Crear PIN parental (+18)", "Elige un PIN de 4 dígitos.")
-    else if m.idx = 3
+    else if m.idx = 4
         m.showingLogs = true
         RefreshProviderLogs()
         m.logsOverlay.visible = true
@@ -236,10 +256,10 @@ sub OnSettingsPinButton(event as Object)
 end sub
 sub RefreshParentalOptions()
     configured = v4a10()
-    m.labels[2].text = Tern(configured, "Cambiar PIN parental", "Crear PIN parental (+18)")
-    m.labels[3].text = "Ver Logs de proveedores"
-    m.labels[3].visible = true
-    m.bgs[3].visible = true
+    m.labels[3].text = Tern(configured, "Cambiar PIN parental", "Crear PIN parental (+18)")
+    m.labels[4].text = "Ver Logs de proveedores"
+    m.labels[4].visible = true
+    m.bgs[4].visible = true
     HighlightSettings()
 end sub
 sub OnSettingsPinClosed(event as Object)
