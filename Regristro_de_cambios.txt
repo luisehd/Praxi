@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 2
+Fecha: 04/12/2026
+Hora: 17:14:19 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Convertir la entrada de TV en vivo en una guía de géneros y hacer visible la parrilla después de una sintonización breve.
+Cambio:
+- La entrada a TV en vivo presenta primero cinco categorías reales en mosaicos grandes; la selección de un género inicia la verificación de sus canales.
+- La animación de sintonización dura cinco segundos como mínimo visual y después deja visibles los canales confirmados mientras continúan las comprobaciones en segundo plano.
+- Se conserva el máximo de seis verificaciones simultáneas, el filtrado de canales no disponibles, la actualización progresiva y la invalidación de pruebas al cambiar de categoría.
+- Se evita reproducir automáticamente el último canal al entrar en TV en vivo; se conserva la selección de género al regresar.
+- Incrementada build_version de 1 a 2.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 1
 Fecha: 04/12/2026
 Hora: 15:32:32 (UTC-6)
