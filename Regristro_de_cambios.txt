@@ -1,5 +1,19 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1136
+Fecha: 04/12/2026
+Hora: 12:55:53 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Corregir falsos negativos en el probe de señal, que marcaba canales válidos como offline por la espera corta y encabezados insuficientes.
+Cambio:
+- Aumentada la espera individual del probe de 3 a 10 segundos; se mantienen hasta seis tareas concurrentes.
+- Añadidos User-Agent de navegador y Accept para manifests HLS; se conservan Range y la configuración de certificados.
+- Aceptados HTTP 200, 206, 301 y 302 como respuesta válida.
+- Añadidos logs PraxiProviderLog para registrar código HTTP y URL de fallos, o el motivo de errores/timeout.
+- Ampliado el límite global de verificación de 20 a 35 segundos.
+- Incrementada build_version de 1135 a 1136.
+Módulos: components/Tasks/LiveChannelProbeTask.brs, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1135
 Fecha: 04/12/2026
 Hora: 12:36:00 (UTC-6)
