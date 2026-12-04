@@ -2014,12 +2014,6 @@ sub MakeStatusLabel(msg as String)
     lbl.translation = [0, 640]
     lbl.width = 1682
     lbl.horizAlign = "center"
-    if m.liveProbeOverlayVisible and id = "vivo"
-        probeSpinner = m.gridArea.CreateChild("BusySpinner")
-        probeSpinner.translation = [810, 570]
-        probeSpinner.uri = "theme:ActionHudSpinner"
-        probeSpinner.spinInterval = 1.4
-    end if
 end sub
 sub MakeLockedState()
     g = m.gridArea.CreateChild("Group")
