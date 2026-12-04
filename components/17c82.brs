@@ -5164,6 +5164,7 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     end if
 
     m.liveProbeActive = true
+    m.liveProbeHasCompleted = false
     m.liveProbeOverlayVisible = true
     m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
     if m.liveProbeOverlayTimer <> invalid then m.liveProbeOverlayTimer.control = "stop"
