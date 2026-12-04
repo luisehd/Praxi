@@ -122,6 +122,7 @@ sub init()
     m.liveProbeOverlayVisible = false
     m.liveProbeGeneration = 0
     m.liveStartupCategoryLoading = false
+    m.liveSearchProbeMode = false
     m.allPortalLiveChannels = invalid
     m.started = false
     m.startupActive = false
@@ -4169,6 +4170,7 @@ sub ChooseCat(i as Integer)
         return
     end if
     m.catIdx = i
+    m.liveSearchProbeMode = false
     if m.NAV[m.navIdx].id = "vivo" and m.liveLocalLoaded
         StopLiveChannelProbe()
         StartLiveChannelProbe(false)
@@ -5037,6 +5039,14 @@ function LiveChannelsForCurrentCategory() as Object
         return m.allPortalLiveChannels
     end if
 
+    if m.liveSearchProbeMode
+        q = LCase(SafeStr(m.lastLiveSearch).Trim())
+        if q = "" then return out
+        for each ch in m.allPortalLiveChannels
+            if not IsLocked(ch) and Instr(1, LCase(SafeStr(ch.name)), q) > 0 then out.Push(ch)
+        end for
+        return out
+    end if
     cat = m.categories[m.catIdx]
     if IsFavCat(cat)
         return FavItems()
@@ -5060,20 +5070,21 @@ function LiveChannelsForCurrentCategory() as Object
     return m.allPortalLiveChannels
 end function
 
-sub RefreshLiveGridFromProbe()
-    if m.NAV[m.navIdx].id <> "vivo" then return
-    if m.categories.Count() = 0 or m.catIdx < 0 or m.catIdx >= m.categories.Count() then return
-    cat = m.categories[m.catIdx]
-    if cat.isLocalAllChannels = true
-        m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
-    else if cat.isPortalBucket = true
-        m.items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, SafeStr(cat.portalBucket))
-    else if IsFavCat(cat)
-        m.items = FilterVerifiedLiveChannels(FavItems())
-    else if cat.isLiveSearchCat = true
+    if m.liveSearchProbeMode
         m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, SafeStr(m.lastLiveSearch))
     else
-        m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
+        cat = m.categories[m.catIdx]
+        if cat.isLocalAllChannels = true
+            m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
+        else if cat.isPortalBucket = true
+            m.items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, SafeStr(cat.portalBucket))
+        else if IsFavCat(cat)
+            m.items = FilterVerifiedLiveChannels(FavItems())
+        else if cat.isLiveSearchCat = true
+            m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, SafeStr(m.lastLiveSearch))
+        else
+            m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
+        end if
     end if
     if m.gridIdx >= m.items.Count() then m.gridIdx = m.items.Count() - 1
     if m.gridIdx < 0 then m.gridIdx = 0
@@ -5427,7 +5438,10 @@ sub RunLiveChannelSearch(term as String)
     m.region = "grid"
     m.gridIdx = 0
     m.rowOffset = 0
+    m.liveSearchProbeMode = true
     if m.liveLocalLoaded
+        StopLiveChannelProbe()
+        StartLiveChannelProbe(false)
         m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, term)
         m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
         RenderHeader() : RenderCategories() : RenderGrid()
