@@ -21,8 +21,15 @@ function rpHdPelixiaCatalogRequest(request as object, fetcher as dynamic) as obj
     if request.kind <> "movie" and request.kind <> "series" then return answer
     page = orbitInteger(request.page,10000,1)
     if page < 1 then page = 1
-    if page > 1 then route += "page/"+page.toStr()+"/"
-    response = fetcher("https://pelixia.com/"+route,"html","https://pelixia.com/")
+    query = orbitText(request.query,120).trim()
+    if query <> ""
+        searchUrl = "https://pelixia.com/?s=" + query.replace(" ", "+")
+        if page > 1 then searchUrl = searchUrl + "&paged=" + page.toStr()
+        response = fetcher(searchUrl,"html","https://pelixia.com/")
+    else
+        if page > 1 then route += "page/"+page.toStr()+"/"
+        response = fetcher("https://pelixia.com/"+route,"html","https://pelixia.com/")
+    end if
     if not response.ok then return rpHdTaskFailure(answer,response)
     catalog = rpHdPelixiaCatalog(response.body,request.kind,page,request.query)
     if not catalog.valid

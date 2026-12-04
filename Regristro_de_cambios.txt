@@ -1,5 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1123
+Fecha: 03/12/2026
+Hora: 18:22:26 (UTC-6)
+Área: VOD/Pelixia
+Motivo / Contexto: La búsqueda de Pelixia no enviaba el término consultado en la URL.
+Cambio:
+- Enviada la query mediante ?s= en las búsquedas; la paginación de resultados usa &paged=.
+- Conservado el endpoint de catálogo por tipo y página cuando la query está vacía.
+Módulos: components/Tasks/HdPelixiaData.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1122
 Fecha: 03/12/2026
 Hora: 18:03:05 (UTC-6)
