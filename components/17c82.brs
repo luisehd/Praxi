@@ -348,6 +348,7 @@ sub LoadCategoriesForSection()
             if not m.liveProbeActive then StartLiveChannelProbe(false)
             if m.startupActive then BeginLiveStartup() else LoadItemsForCurrentCategory()
         else
+            StartLiveProbeOverlay(true)
             m.gridState = "loading"
             RenderGrid()
             StartLiveLocalTask()
@@ -5097,6 +5098,19 @@ sub RefreshLiveGridFromProbe()
     RenderGrid()
 end sub
 
+sub StartLiveProbeOverlay(restart as Boolean)
+    m.liveProbeOverlayVisible = true
+    if not restart and m.liveProbeOverlayTimer <> invalid then return
+    if m.liveProbeOverlayTimer <> invalid then m.liveProbeOverlayTimer.control = "stop"
+    m.liveProbeOverlayTimer = CreateObject("roSGNode", "Timer")
+    if m.liveProbeOverlayTimer <> invalid
+        m.liveProbeOverlayTimer.duration = 10
+        m.liveProbeOverlayTimer.repeat = false
+        m.liveProbeOverlayTimer.ObserveField("fire", "OnLiveProbeOverlayTimeout")
+        m.liveProbeOverlayTimer.control = "start"
+    end if
+end sub
+
 sub OnLiveProbeOverlayTimeout(event as Object)
     timer = event.GetRoSGNode()
     if m.liveProbeOverlayTimer = invalid or timer = invalid or not timer.isSameNode(m.liveProbeOverlayTimer) then return
@@ -5179,16 +5193,8 @@ sub StartLiveChannelProbe(resetCache as Boolean)
 
     m.liveProbeActive = true
     m.liveProbeHasCompleted = false
-    m.liveProbeOverlayVisible = true
+    StartLiveProbeOverlay(false)
     m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
-    if m.liveProbeOverlayTimer <> invalid then m.liveProbeOverlayTimer.control = "stop"
-    m.liveProbeOverlayTimer = CreateObject("roSGNode", "Timer")
-    if m.liveProbeOverlayTimer <> invalid
-        m.liveProbeOverlayTimer.duration = 10
-        m.liveProbeOverlayTimer.repeat = false
-        m.liveProbeOverlayTimer.ObserveField("fire", "OnLiveProbeOverlayTimeout")
-        m.liveProbeOverlayTimer.control = "start"
-    end if
     m.liveProbeDeadlineTimer = CreateObject("roSGNode", "Timer")
     if m.liveProbeDeadlineTimer <> invalid
         m.liveProbeDeadlineTimer.duration = 35
