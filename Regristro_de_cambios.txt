@@ -1,5 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1127
+Fecha: 03/12/2026
+Hora: 19:33:12 (UTC-6)
+Área: Repositorio / Distribución
+Motivo / Contexto: Retirar del repositorio los volcados HTML de páginas de pelixia.com, sin uso en el código desde la eliminación de ese proveedor.
+Cambio:
+- Eliminados del repositorio los archivos HTML catalogo peliculas.txt, HTML catalogo series, HTML de una serie y html serie 1x1. Siguen disponibles en el historial de Git.
+- Incrementada build_version de 1126 a 1127.
+Módulos: HTML catalogo peliculas.txt, HTML catalogo series, HTML de una serie, html serie 1x1, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1126
 Fecha: 03/12/2026
 Hora: 19:26:01 (UTC-6)
