@@ -21,6 +21,7 @@ sub init()
     m.osdProgram  = m.top.FindNode("osdProgram")
     m.osdLogo     = m.top.FindNode("osdLogo")
     m.osdCategory = m.top.FindNode("osdCategory")
+    m.vodProviderBadge = m.top.FindNode("vodProviderBadge")
     m.osdClock    = m.top.FindNode("osdClock")
     m.osdChNumber = m.top.FindNode("osdChNumber")
     m.liveBadge   = m.top.FindNode("liveBadge")
@@ -86,6 +87,7 @@ sub init()
     m.video.ObserveField("audioFormat", "OnAudioFormat")
     m.top.ObserveField("channelCode",  "OnChannelCodeSet")
     m.top.ObserveField("vodContentId", "OnVodContentSet")
+    m.top.ObserveField("vodProviderId", "OnVodProviderId")
     m.top.ObserveField("vodUrl",       "OnVodUrlSet")
     m.top.ObserveField("control",      "OnControlChanged")
     m.top.ObserveField("poke",         "OnPoke")
@@ -215,6 +217,18 @@ sub SeekBy(secs as Integer)
     m.video.seek = target
     FlashAV(Tern(secs > 0, "Avance +", "Retroceso -") + Abs(secs).ToStr() + "s")
 end sub
+sub OnVodProviderId(event as Object)
+    providerId = SafeStr(event.GetData())
+    if providerId = ""
+        m.vodProviderBadge.text = ""
+        m.vodProviderBadge.visible = false
+        return
+    end if
+    m.vodProviderBadge.text = PraxiProviderCode(providerId)
+    m.vodProviderBadge.color = PraxiProviderColor(providerId)
+    m.vodProviderBadge.visible = true
+end sub
+
 sub OnVodContentSet(event as Object)
     contentId = event.GetData()
     if contentId = "" then return
@@ -236,6 +250,10 @@ sub OnVodContentSet(event as Object)
     SetBrandLoading(true)
     m.osdTitle.text    = m.top.channelName
     m.osdCategory.text = SafeStr(m.top.channelCategory)
+    providerId = SafeStr(m.top.vodProviderId)
+    m.vodProviderBadge.text = Tern(providerId <> "", PraxiProviderCode(providerId), "")
+    m.vodProviderBadge.color = PraxiProviderColor(providerId)
+    m.vodProviderBadge.visible = (providerId <> "")
     m.osdChNumber.text = ""
     m.osdLogo.uri       = SafeStr(m.top.channelLogo)
     m.liveBadge.visible = false

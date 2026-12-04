@@ -2761,12 +2761,20 @@ sub RenderVodPlayableDetail(g as Object)
             selectedSource = (sourceIndex = m.vodDetailSourceIdx)
             sourceBg = g.CreateChild("Rectangle")
             sourceBg.translation = [cardX, 666] : sourceBg.width = 370 : sourceBg.height = 112
-            sourceBg.color = Tern(selectedSource, THEME_ACCENT(), "0x263A55FF")
+            badge = PraxiProviderBadge(SafeStr(m.vodDetailSources[sourceIndex].provider))
+            sourceBg.color = badge.tint
+            sourceAccent = g.CreateChild("Rectangle")
+            sourceAccent.translation = [cardX, 666] : sourceAccent.width = 8 : sourceAccent.height = 112
+            sourceAccent.color = badge.color
             sourceText = g.CreateChild("Label")
-            sourceText.translation = [cardX+18, 672] : sourceText.width = 334 : sourceText.height = 48
+            sourceText.translation = [cardX+18, 672] : sourceText.width = 246 : sourceText.height = 48
             sourceText.text = "Opción "+(sourceIndex+1).ToStr()
             sourceText.font = ThemeFont(31, true) : sourceText.color = "0xFFFFFFFF"
             sourceText.vertAlign = "center"
+            sourceCode = g.CreateChild("Label")
+            sourceCode.translation = [cardX+270, 678] : sourceCode.width = 82 : sourceCode.height = 36
+            sourceCode.text = badge.code : sourceCode.font = ThemeFont(25, true) : sourceCode.color = badge.color
+            sourceCode.horizAlign = "center" : sourceCode.vertAlign = "center"
             sourceState = g.CreateChild("Label")
             sourceState.translation = [cardX+18, 724] : sourceState.width = 334 : sourceState.height = 42
             sourceState.text = Tern(selectedSource, "SELECCIONADA", "PULSA ↑ / ↓ PARA ELEGIR")
@@ -2828,6 +2836,10 @@ sub RenderVodSeriesDetail(g as Object)
         sourceLabel.translation = [104, 462] : sourceLabel.width = 1580 : sourceLabel.height = 30
         sourceLabel.text = "FUENTE: OPCIÓN "+(m.vodDetailSourceIdx+1).ToStr()+" DE "+m.vodDetailSources.Count().ToStr()+"  ·  ↑/↓ CAMBIAR  ·  OK CONTINUAR"
         sourceLabel.font = ThemeFont(19, true) : sourceLabel.color = Tern(m.vodDetailRegion = "sources", THEME_ACCENT(), THEME_MUTED())
+        seriesProviderBadge = g.CreateChild("Label")
+        seriesProviderBadge.translation = [1500, 462] : seriesProviderBadge.width = 150 : seriesProviderBadge.height = 30
+        seriesProviderBadge.text = PraxiProviderCode(SafeStr(m.vodDetailSeries.provider))
+        seriesProviderBadge.font = ThemeFont(22, true) : seriesProviderBadge.color = PraxiProviderColor(SafeStr(m.vodDetailSeries.provider))
     end if
     seasonsTitle = g.CreateChild("Label")
     seasonsTitle.translation = [104, 500] : seasonsTitle.width = 330 : seasonsTitle.height = 46
@@ -3154,6 +3166,7 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     m.player.streamFormat = ""
     m.player.statusMessage = "Tú solo disfruta. Nosotros nos encargamos de todo."
     m.lastVodPlaybackItem = it
+    m.player.vodProviderId = SafeStr(it.provider)
     m.lastVodPlaybackSeriesMode = seriesMode
     m.lastVodPlaybackSeriesId = seriesId
     m.vodErrorActive = false
@@ -5446,16 +5459,17 @@ sub StartHdMovieOptionSearch(item as Object)
                 t.ObserveField("result", "OnHdOptionResp")
                 m.hdOptionTasks.Push(t)
             else
-                PraxiProviderLog("No se pudo crear tarea para: " + prov)
+                PraxiProviderLog(prov, "No se pudo crear tarea")
             end if
         end if
     end for
 
     m.hdOptionExpectedCount = m.hdOptionTasks.Count()
-    PraxiProviderLog("Tareas de búsqueda lanzadas: " + m.hdOptionExpectedCount.ToStr() + " de 5 posibles")
+    for each optionTask in m.hdOptionTasks
+        PraxiProviderLog(SafeStr(optionTask.provider), "Búsqueda iniciada")
+    end for
     if m.hdOptionTasks.Count() > 0 then RenderVodDetail()
     for each optionTask in m.hdOptionTasks
-        PraxiProviderLog("Buscando en: " + SafeStr(optionTask.provider))
         optionTask.control = "RUN"
     end for
 end sub
@@ -5504,7 +5518,8 @@ sub OnHdOptionResp(event as Object)
         responseOk = (res.ok = true)
     end if
     if responseOk then m.hdOptionSuccessCount = m.hdOptionSuccessCount + 1
-    PraxiProviderLog("Respuesta " + taskProvider + " ok=" + responseOk.ToStr() + " (" + m.hdOptionRespondedCount.ToStr() + "/" + m.hdOptionExpectedCount.ToStr() + ")")
+    PraxiProviderLog(taskProvider, "Respuesta ok=" + responseOk.ToStr() + " (" + m.hdOptionRespondedCount.ToStr() + "/" + m.hdOptionExpectedCount.ToStr() + ")")
+    if responseOk then PraxiProviderLog(taskProvider, "Fuente disponible")
 
     if res = invalid or SafeStr(res.requestId) <> SafeStr(m.hdOptionRequestId)
         if m.vodDetailMode = "movie" then RenderVodDetail()
@@ -5520,7 +5535,7 @@ sub OnHdOptionResp(event as Object)
         SortVodDetailSources()
     end if
     if m.hdOptionTasks.Count() = 0
-        PraxiProviderLog("Búsqueda finalizada: " + m.hdOptionSuccessCount.ToStr() + " respuestas ok de " + m.hdOptionExpectedCount.ToStr() + " tareas")
+        PraxiProviderLog(taskProvider, "Búsqueda finalizada; " + m.hdOptionSuccessCount.ToStr() + " fuentes disponibles de " + m.hdOptionExpectedCount.ToStr())
     end if
     if m.vodDetailMode = "movie" then RenderVodDetail()
 end sub
@@ -5719,8 +5734,8 @@ sub MergeSearchItems(newItems as Object)
     RenderHeader() : RenderGrid()
 end sub
 
-sub PraxiProviderLog(message as String)
-    line = "[Praxi][VOD] " + message
+sub PraxiProviderLog(providerId as String, message as String)
+    line = PraxiProviderTag(providerId) + " " + message
     print line
     reg = CreateObject("roRegistrySection", "PraxiLogs")
     seqText = reg.Read("seq")

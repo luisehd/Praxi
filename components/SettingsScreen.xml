@@ -4,6 +4,7 @@
     <field id="action" type="string" alwaysNotify="true" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/d29a3.brs" />
+  <script type="text/brightscript" uri="pkg:/source/ProviderBadge.brs" />
   <script type="text/brightscript" uri="pkg:/source/19d6e.brs" />
   <script type="text/brightscript" uri="pkg:/source/e4b72.brs" />
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
@@ -77,9 +78,7 @@
       <Label text="DEPURACIÓN · LOGS DE PROVEEDORES" translation="[240,170]" width="1440" height="58" color="0x35D5DEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="32" />
       </Label>
-      <Label id="logsContent" text="No hay registros disponibles." translation="[250,250]" width="1420" height="590" color="0xF8FAFCFF" wrap="true" lineSpacing="8">
-        <Font role="font" uri="font:SystemFontFile" size="22" />
-      </Label>
+      <Group id="logsContent" translation="[250,250]" width="1420" height="590" />
       <Label text="Registros recientes · ↑ / ↓ Actualizar · Atrás Cerrar" translation="[250,875]" width="1420" height="42" color="0x94A3B8FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="22" />
       </Label>

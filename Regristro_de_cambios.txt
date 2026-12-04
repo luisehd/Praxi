@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1122
+Fecha: 03/12/2026
+Hora: 18:03:05 (UTC-6)
+Área: Interfaz
+Motivo / Contexto: Identificar visualmente las fuentes sin exponer sus nombres reales al usuario.
+Cambio:
+- Creado source/ProviderBadge.brs con códigos internos y colores/tintes por proveedor.
+- Añadidos distintivos de color y chips de código a las opciones de reproducción; el texto principal permanece como “Opción N”.
+- Añadido el código coloreado de la fuente en el reproductor y registros de proveedores con prefijo [XX]; los logs históricos se sanitizan y se muestran en filas coloreadas independientes.
+- Eliminados los nombres/IDs de proveedor de los mensajes visibles de los logs de nuevas búsquedas.
+Módulos: source/ProviderBadge.brs, components/17c82.brs, components/41e70.brs, components/5ac93.brs, components/HomeScreen.xml, components/SettingsScreen.xml, components/VideoPlayer.xml, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1121
 Fecha: 03/12/2026
 Hora: 17:41:00 (UTC-6)

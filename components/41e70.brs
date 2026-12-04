@@ -278,24 +278,67 @@ end sub
 
 sub RefreshProviderLogs()
     if m.logsContent = invalid then return
+    while m.logsContent.GetChildCount() > 0
+        m.logsContent.RemoveChild(m.logsContent.GetChild(0))
+    end while
     reg = CreateObject("roRegistrySection", "PraxiLogs")
     seqText = reg.Read("seq")
     seq = 0
     if seqText <> "" then seq = Val(seqText)
     if seq <= 0
-        m.logsContent.text = "Todavía no hay registros de proveedores. Abre una película para iniciar una búsqueda."
+        AddProviderLogRow("Todavía no hay registros de proveedores. Abre una película para iniciar una búsqueda.", "??", 0)
         return
     end if
     first = seq - 13
     if first < 1 then first = 1
-    output = ""
+    row = 0
     for n = first to seq
         entry = reg.Read("entry" + (n mod 30).ToStr())
         if entry <> ""
-            if output <> "" then output = output + Chr(10)
-            output = output + entry
+            line = SanitizeProviderLog(entry)
+            code = "??"
+            if Left(line, 1) = "[" and Len(line) >= 4 then code = Mid(line, 2, 2)
+            AddProviderLogRow(line, code, row)
+            row = row + 1
         end if
     end for
-    if output = "" then output = "No hay registros disponibles."
-    m.logsContent.text = output
+    if row = 0 then AddProviderLogRow("No hay registros disponibles.", "??", 0)
 end sub
+
+sub AddProviderLogRow(line as String, code as String, row as Integer)
+    label = m.logsContent.CreateChild("Label")
+    label.translation = [0, row * 39]
+    label.width = 1420
+    label.height = 36
+    label.text = line
+    label.font = "font:MediumSystemFont"
+    label.color = PraxiColorForCode(code)
+    label.vertAlign = "center"
+    label.ellipsisText = "..."
+end sub
+
+function SanitizeProviderLog(line as String) as String
+    clean = line
+    lower = LCase(clean)
+    code = ""
+    if InStr(1, lower, "lamovie") > 0 then code = "LM"
+    if InStr(1, lower, "allcalidad") > 0 then code = "AC"
+    if InStr(1, lower, "pelixia") > 0 then code = "PX"
+    if InStr(1, lower, "cinecalidad") > 0 then code = "CC"
+    if InStr(1, lower, "seriesmetro") > 0 then code = "SM"
+    if InStr(1, lower, "cinehax") > 0 then code = "CH"
+    clean = clean.Replace("lamovie", "LM") : clean = clean.Replace("LaMovie", "LM")
+    clean = clean.Replace("allcalidad", "AC") : clean = clean.Replace("Allcalidad", "AC")
+    clean = clean.Replace("pelixia", "PX") : clean = clean.Replace("Pelixia", "PX")
+    clean = clean.Replace("cinecalidad", "CC") : clean = clean.Replace("Cinecalidad", "CC")
+    clean = clean.Replace("seriesmetro", "SM") : clean = clean.Replace("Seriesmetro", "SM")
+    clean = clean.Replace("cinehax", "CH") : clean = clean.Replace("Cinehax", "CH")
+    if Left(clean, 7) = "[Praxi]"
+        rest = Mid(clean, 8)
+        if code = "" then code = "??"
+        clean = "[" + code + "]" + rest
+    else if code <> "" and Left(clean, 1) <> "["
+        clean = "[" + code + "] " + clean
+    end if
+    return clean
+end function

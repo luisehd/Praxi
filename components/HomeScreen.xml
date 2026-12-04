@@ -9,6 +9,7 @@
     <function name="ClearFavoritesMemory" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/d29a3.brs" />
+  <script type="text/brightscript" uri="pkg:/source/ProviderBadge.brs" />
   <script type="text/brightscript" uri="pkg:/source/19d6e.brs" />
   <script type="text/brightscript" uri="pkg:/source/f08ac.brs" />
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
