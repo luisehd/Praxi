@@ -5141,7 +5141,9 @@ sub RenderLiveProbeOverlay()
     spinner = overlay.CreateChild("BusySpinner")
     spinner.translation = [34, 30]
     spinner.uri = "theme:ActionHudSpinner"
+    spinner.poster.blendColor = "0x35D5DEFF"
     spinner.spinInterval = 1.1
+    spinner.control = "start"
 
     mainText = overlay.CreateChild("Label")
     mainText.text = "Sintonizando canales en vivo..."
