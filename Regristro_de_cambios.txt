@@ -1,5 +1,14 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 3
+Fecha: 04/12/2026
+Hora: 17:38:19 (UTC-6)
+Área: Arranque
+Motivo / Contexto: La versión 7.0.2 se cierra inmediatamente al iniciar; 7.0.1 arrancaba correctamente.
+Cambio:
+- Revertido components/17c82.brs al estado de 7.0.1 (commit 16874e7) para restaurar el arranque.
+- La guía por géneros de TV en vivo introducida en 7.0.2 queda retirada temporalmente y pendiente de reintroducir en una publicación aparte.
+Módulos: components/17c82.brs, manifest
 Versión: 7.0 build 2
 Fecha: 04/12/2026
 Hora: 17:14:19 (UTC-6)
