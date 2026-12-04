@@ -5070,6 +5070,9 @@ function LiveChannelsForCurrentCategory() as Object
     return m.allPortalLiveChannels
 end function
 
+sub RefreshLiveGridFromProbe()
+    if m.NAV[m.navIdx].id <> "vivo" then return
+    if m.categories.Count() = 0 or m.catIdx < 0 or m.catIdx >= m.categories.Count() then return
     if m.liveSearchProbeMode
         m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, SafeStr(m.lastLiveSearch))
     else
