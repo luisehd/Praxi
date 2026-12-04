@@ -35,12 +35,19 @@ jobs:
           zip -r "$ZIP_NAME" . \
             -x ".git/*" \
             -x ".github/*" \
+            -x ".gitattributes" \
+            -x "*.DS_Store" \
             -x "Regristro_de_cambios.txt" \
             -x "LEEME.txt" \
             -x "*.md" \
-            -x "*.zip"
+            -x "*.zip" \
+            -x "HTML catalogo peliculas.txt" \
+            -x "HTML catalogo series" \
+            -x "HTML de una serie" \
+            -x "html serie 1x1"
           test -f manifest
-          unzip -Z1 "$ZIP_NAME" | grep -Fxq "manifest"
+          LISTING=$(unzip -Z1 "$ZIP_NAME")
+          grep -Fxq "manifest" <<< "$LISTING"
           echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Publicar en Release "latest" para descarga directa

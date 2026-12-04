@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1126
+Fecha: 03/12/2026
+Hora: 19:26:01 (UTC-6)
+Área: VOD / Distribución
+Motivo / Contexto: Evitar fallos intermitentes en la validación del ZIP Roku y excluir del paquete los archivos que no forman parte de la app.
+Cambio:
+- Reemplazada la comprobación de manifest por una lectura del listado del ZIP en variable con grep, sin tubería a unzip, para evitar SIGPIPE con pipefail.
+- Excluidos del ZIP los volcados HTML (HTML catalogo peliculas.txt, HTML catalogo series, HTML de una serie, html serie 1x1), .DS_Store y .gitattributes. Los archivos siguen en el repositorio.
+- Incrementada build_version de 1125 a 1126.
+Módulos: .github/workflows/roku-package.yml, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1125
 Fecha: 03/12/2026
 Hora: 19:11:23 (UTC-6)
