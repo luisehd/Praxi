@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1134
+Fecha: 04/12/2026
+Hora: 00:10:24 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Sustituir la lista estática de TV en vivo por una parrilla M3U pública actualizada, manteniendo una fuente local de respaldo.
+Cambio:
+- LiveLocalTask intenta descargar la lista en español de iptv-org mediante roUrlTransfer, con HTTPS, certificados y espera máxima de 10 segundos.
+- Añadido parser M3U que extrae nombre, tvg-id, logo y grupo desde #EXTINF; normaliza categorías, elimina duplicados y conserva únicamente URLs HTTP/HTTPS.
+- Si la descarga falla o no produce canales válidos, se carga data/cable_premium.json y se conserva la resolución local de logos.
+- Incrementada build_version de 1133 a 1134.
+Módulos: components/Tasks/LiveLocalTask.brs, manifest, Regristro_de_cambios.txt
+
+
 Versión: 6.0 build 1133
 Fecha: 03/12/2026
 Hora: 23:55 (UTC-6)
