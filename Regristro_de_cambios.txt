@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1142
+Fecha: 04/12/2026
+Hora: 15:20:00 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Añadir vistas previas silenciosas de canales al mantener el foco en una tarjeta de la parrilla.
+Cambio:
+- Añadida reproducción de vista previa con silencio, espera de foco de 700 ms, un único Video activo y timeout de cuatro segundos por URL; se prueban como máximo dos URLs por canal.
+- Añadido caché de fallos por sesión y detención de vistas previas al cambiar de sección, abrir búsqueda o ajustes, detener la pantalla, iniciar el reproductor principal o ejecutar probes.
+- Añadida la preferencia persistente «Vistas previas de canales» en Ajustes, activada por defecto y almacenada en PraxiLive/previewEnabled.
+- Incrementada build_version de 1141 a 1142.
+Módulos: components/17c82.brs, components/HomeScreen.xml, components/SettingsScreen.xml, components/41e70.brs, components/29bd4.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1141
 Fecha: 04/12/2026
 Hora: 14:34:00 (UTC-6)
