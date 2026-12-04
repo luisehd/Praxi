@@ -4,6 +4,7 @@ end sub
 
 sub runLiveChannelProbe()
     channelId = m.top.channelId
+    generation = m.top.generation
     url = m.top.url
     status = "offline"
     responseCode = 0
@@ -44,6 +45,7 @@ sub runLiveChannelProbe()
 
     m.top.result = {
         channelId: channelId,
+        generation: generation,
         status: status,
         responseCode: responseCode,
         failureReason: failureReason,
