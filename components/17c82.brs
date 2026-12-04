@@ -1110,6 +1110,20 @@ sub RenderHeader()
     m.sectionTitle.font = ThemeFont(42, true)
     m.sectionSub.font = ThemeFont(25, false)
     m.hardwareLabel.visible = false
+    if IsLiveSection(nav.id)
+        m.content.translation = [0, 0]
+        m.rail.visible = false
+        m.top.FindNode("liveBackground").visible = true
+        m.eyebrow.font = ThemeFont(54, true)
+        m.sectionSub.font = ThemeFont(30, false)
+        m.sectionSub.translation = [0, 62]
+        m.catRow.translation = [80, 116]
+        m.gridArea.translation = [80, 220]
+    else
+        m.content.translation = [360, 0]
+        m.rail.visible = true
+        m.top.FindNode("liveBackground").visible = false
+    end if
     m.hardwareSummary.visible = IsLiveSection(nav.id)
     m.eyebrow.text = UCase(nav.label)
     m.eyebrow.color = Tern(nav.id = "favs", THEME_GOLD(), THEME_ACCENT_LT())
@@ -1225,21 +1239,17 @@ sub RenderCategories()
     nav = m.NAV[m.navIdx]
     m.catRow.visible = true
     if nav.id = "vivo"
-        m.catRow.visible = false
-        if m.region = "cats" then RenderLiveCategories()
+        RenderLiveCategories()
         return
     end if
     if nav.id = "favs" or nav.id = "home" or nav.id = "history" or nav.id = "settings" or nav.id = "search" or nav.id = "youtube" or nav.id = "framextv" or nav.id = "fxseries"
         m.catRow.visible = false
         return
     end if
-    CHIP_H  = 58
-    FS      = 20
-    AVAIL_W = 1682
+    CHIP_H = 58 : FS = 20 : AVAIL_W = 1682
     widths = []
     for i = 0 to m.categories.Count() - 1
-        label = SafeStr(m.categories[i].name)
-        widths.Push(52 + TextW(label, FS) + 22)
+        widths.Push(52 + TextW(SafeStr(m.categories[i].name), FS) + 22)
     end for
     shift = 0
     if m.catIdx > 0
@@ -1251,137 +1261,68 @@ sub RenderCategories()
     end if
     x = shift
     for i = 0 to m.categories.Count() - 1
-        label = SafeStr(m.categories[i].name)
-        w = widths[i]
+        label = SafeStr(m.categories[i].name) : w = widths[i]
         if x + w > -50 and x < AVAIL_W + 50
             chip = m.catRow.CreateChild("Group")
             chip.translation = [x, 0]
-            focused  = (m.region = "cats") and (i = m.catIdx)
-            selected = (i = m.catIdx)
+            focused = (m.region = "cats") and (i = m.catIdx)
             bg = chip.CreateChild("Poster")
-            bg.width  = w
-            bg.height = CHIP_H
+            bg.width = w : bg.height = CHIP_H
             bg.loadDisplayMode = "scaleToFill"
-            bg.uri = Tern(focused or selected, "pkg:/images/ui/nexora_pill_focus.png", "pkg:/images/ui/nexora_pill_idle.png")
-            badge = chip.CreateChild("Rectangle")
-            badge.width = 34
-            badge.height = 34
-            badge.translation = [12, 12]
-            badge.color = Tern(focused or selected, "0x147D91FF", "0x172B43FF")
-            badgeLbl = chip.CreateChild("Label")
-            badgeLbl.text = UCase(Left(label, 2))
-            badgeLbl.font = ThemeFont(18, true)
-            badgeLbl.color = "0xFFFFFFFF"
-            badgeLbl.translation = [11, 11]
-            badgeLbl.width = 36
-            badgeLbl.height = 36
-            badgeLbl.horizAlign = "center"
-            badgeLbl.vertAlign  = "center"
+            bg.uri = Tern(focused or i = m.catIdx, "pkg:/images/ui/nexora_pill_focus.png", "pkg:/images/ui/nexora_pill_idle.png")
             txt = chip.CreateChild("Label")
-            txt.text = label
-            txt.font = ThemeFont(FS, true)
-            txt.color = Tern(focused or selected, "0xFFFFFFFF", "0xCBD5E1FF")
-            txt.translation = [52, 0]
-            txt.height = CHIP_H
-            txt.vertAlign = "center"
+            txt.text = label : txt.font = ThemeFont(FS, true)
+            txt.color = Tern(focused or i = m.catIdx, "0xFFFFFFFF", "0xCBD5E1FF")
+            txt.translation = [52, 0] : txt.height = CHIP_H : txt.vertAlign = "center"
         end if
         x = x + w + 12
     end for
 end sub
+
 sub RenderLiveCategories()
-    m.liveCatOverlay.visible = true
-    VISIBLE = 12
-    ROW_H = 68
-    startI = m.liveCatCursor - Int(VISIBLE / 2)
-    if startI < 0 then startI = 0
-    maxStart = m.categories.Count() - VISIBLE
-    if maxStart < 0 then maxStart = 0
-    if startI > maxStart then startI = maxStart
-    lastI = startI + VISIBLE - 1
-    if lastI > m.categories.Count() - 1 then lastI = m.categories.Count() - 1
-    overlayShade = m.liveCatOverlay.CreateChild("Rectangle")
-    overlayShade.width = 1620
-    overlayShade.height = 1080
-    overlayShade.translation = [300, 0]
-    overlayShade.color = "0x00000099"
-        panel = m.liveCatOverlay.CreateChild("Poster")
-    panel.uri = "pkg:/images/ui/nexora_control_panel.png"
-    panel.width = 476
-    panel.height = 1040
-    panel.translation = [306, 20]
-    panel.loadDisplayMode = "scaleToFill"
-    heading = m.liveCatOverlay.CreateChild("Label")
-    heading.text = "PRAXI  ·  TV EN VIVO"
-    heading.font = ThemeFont(24, true)
-    heading.color = "0x35D5DEFF"
-    heading.translation = [334, 48]
-    heading.width = 420
-    heading.height = 36
-    help = m.liveCatOverlay.CreateChild("Label")
-    help.text = "OK Abrir   ·   Atrás Volver" 
-    help.font = ThemeFont(20, false)
-    help.color = THEME_MUTED()
-    help.translation = [330, 112]
-    help.width = 420
-    help.height = 32
-    if lastI < startI then return
-    for i = startI to lastI
-        cat = m.categories[i]
-        isFavEntry = IsFavCat(cat)
-        y = 172 + (i - startI) * ROW_H
-        selected = (i = m.catIdx)
-        focused = (i = m.liveCatCursor) and m.region = "cats"
-        row = m.liveCatOverlay.CreateChild("Group")
-        row.translation = [322, y]
-        bg = row.CreateChild("Poster")
-        bg.width = 430
-        bg.height = 60
-        bg.loadDisplayMode = "scaleToFill"
-        bg.uri = Tern(focused or selected, "pkg:/images/ui/glass_row_selected.png", "pkg:/images/ui/glass_row.png")
-        bar = row.CreateChild("Rectangle")
-        bar.width = 5
-        bar.height = 60
-        bar.color = Tern(selected and not focused, Tern(isFavEntry, THEME_GOLD(), THEME_ACCENT()), "0x00000000")
-        textX = 18
-        if isFavEntry
-            starIc = row.CreateChild("Poster")
-            starIc.uri = Tern(focused, "pkg:/images/ui/star_dark.png", "pkg:/images/ui/star_gold.png")
-            starIc.width = 24
-            starIc.height = 24
-            starIc.translation = [16, 18]
-            starIc.loadDisplayMode = "scaleToFit"
-            textX = 48
+    m.catRow.visible = true
+    if m.categories.Count() = 0 then return
+    widths = []
+    cursor = m.catIdx
+    if m.region = "cats" then cursor = m.liveCatCursor
+    for i = 0 to m.categories.Count() - 1
+        w = TextW(SafeStr(m.categories[i].name), 32) + 56
+        if w < 180 then w = 180
+        if w > 460 then w = 460
+        widths.Push(w)
+    end for
+    shift = 0
+    endX = 0
+    for i = 0 to cursor
+        endX = endX + widths[i] + 20
+    end for
+    if endX > 1740 then shift = 1740 - endX
+    x = shift
+    for i = 0 to m.categories.Count() - 1
+        w = widths[i]
+        if x + w > -40 and x < 1800
+            chip = m.catRow.CreateChild("Group")
+            chip.translation = [x, 0]
+            focused = (m.region = "cats" and i = m.liveCatCursor)
+            selected = (i = m.catIdx)
+            bg = chip.CreateChild("Rectangle")
+            bg.width = w : bg.height = 84
+            bg.color = Tern(focused, "0x14263FFF", Tern(selected, "0x0E1B30FF", "0x0A1424FF"))
+            edge = chip.CreateChild("Rectangle")
+            edge.width = w : edge.height = 3
+            edge.color = Tern(focused or selected, "0x35D5DEFF", "0x1E3352FF")
+            label = chip.CreateChild("Label")
+            label.text = SafeStr(m.categories[i].name)
+            label.font = ThemeFont(32, true)
+            label.color = Tern(focused or selected, "0xF2F7FFFF", "0x9FB3CFFF")
+            label.translation = [18, 0]
+            label.width = w - 36 : label.height = 84
+            label.horizAlign = "center" : label.vertAlign = "center"
         end if
-        label = row.CreateChild("Label")
-        label.text = SafeStr(cat.name)
-        label.font = ThemeFont(25, focused or selected or isFavEntry)
-        if focused and isFavEntry
-            label.color = "0x180504FF"
-        else if focused or selected
-            label.color = "0xFFFFFFFF"
-        else if isFavEntry
-            label.color = THEME_GOLD()
-        else
-            label.color = "0xCBD5E1FF"
-        end if
-        label.translation = [textX, 0]
-        label.width = Tern(IsCatAdult(cat), 342, 412 - textX)
-        label.height = 60
-        label.vertAlign = "center"
-        label.ellipsisText = "..."
-        if IsCatAdult(cat)
-            badge = row.CreateChild("Label")
-            badge.text = "+18"
-            badge.font = ThemeFont(18, true)
-            badge.color = THEME_ACCENT_LT()
-            badge.translation = [370, 0]
-            badge.width = 46
-            badge.height = 60
-            badge.horizAlign = "center"
-            badge.vertAlign = "center"
-        end if
+        x = x + w + 20
     end for
 end sub
+
 sub CalculateFullPanelWidth(mode as String)
     widthKey = "sections"
     if mode = "channels" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
@@ -1664,6 +1605,29 @@ sub RenderGrid()
     RenderLiveProbeOverlay()
 end sub
 sub MakeLiveBrowser()
+    if m.region = "preview"
+        MakeLivePreview()
+        return
+    end if
+    if m.items.Count() = 0 then return
+    if m.gridIdx < 0 then m.gridIdx = 0
+    if m.gridIdx > m.items.Count() - 1 then m.gridIdx = m.items.Count() - 1
+    firstRow = Int(m.rowOffset / 3)
+    currentRow = Int(m.gridIdx / 3)
+    if currentRow < firstRow then firstRow = currentRow
+    if currentRow >= firstRow + 3 then firstRow = currentRow - 2
+    if firstRow < 0 then firstRow = 0
+    m.rowOffset = firstRow * 3
+    last = m.rowOffset + 8
+    if last > m.items.Count() - 1 then last = m.items.Count() - 1
+    m.liveListGroup = m.gridArea
+    for i = m.rowOffset to last
+        AppendLiveChannelRow(m.gridArea, m.items[i], i, Int((i - m.rowOffset) / 3) * 228)
+    end for
+    AddLiveLoadingTile()
+end sub
+
+sub MakeLivePreview()
     if m.items.Count() = 0 then return
     if m.gridIdx < 0 then m.gridIdx = 0
     if m.gridIdx > m.items.Count() - 1 then m.gridIdx = m.items.Count() - 1
@@ -2000,13 +1964,17 @@ sub MakeLiveBrowser()
     AddLiveLoadingTile()
 end sub
 sub EnsureLiveChannelVisible()
-    VISIBLE = Tern(m.liveProbeActive, 10, 11)
-    if m.gridIdx < m.rowOffset
-        m.rowOffset = m.gridIdx
-    else if m.gridIdx > m.rowOffset + VISIBLE - 1
-        m.rowOffset = m.gridIdx - VISIBLE + 1
+    currentRow = Int(m.gridIdx / 3)
+    firstRow = Int(m.rowOffset / 3)
+    if currentRow < firstRow
+        firstRow = currentRow
+    else if currentRow >= firstRow + 3
+        firstRow = currentRow - 2
     end if
+    if firstRow < 0 then firstRow = 0
+    m.rowOffset = firstRow * 3
 end sub
+
 sub MakeStatusLabel(msg as String)
     id = m.NAV[m.navIdx].id
     tileH = Tern(IsVodSection(id) or id = "search" or id = "history", POSTER_TILE_H(), CH_TILE_H())
@@ -4687,14 +4655,17 @@ sub Move(d as String)
     if r = "cats"
         maxI = m.categories.Count() - 1
         if m.NAV[m.navIdx].id = "vivo"
-            if d = "up" and m.liveCatCursor > 0
+            if d = "left" and m.liveCatCursor > 0
                 m.liveCatCursor = m.liveCatCursor - 1
                 RenderCategories()
-            else if d = "down" and m.liveCatCursor < maxI
+            else if d = "right" and m.liveCatCursor < maxI
                 m.liveCatCursor = m.liveCatCursor + 1
                 RenderCategories()
-            else if d = "right"
+            else if d = "down"
                 Select_()
+            else if d = "up"
+                m.region = "nav"
+                RenderRail() : RenderCategories()
             end if
             return
         else if d = "left"
@@ -4724,12 +4695,12 @@ sub Move(d as String)
         if d = "left"
             m.region = "grid"
             RenderGrid()
-        else if d = "up" and m.gridIdx > 0
-            m.gridIdx = m.gridIdx - 1
+        else if d = "up" and m.gridIdx - 3 >= 0
+            m.gridIdx = m.gridIdx - 3
             EnsureLiveChannelVisible()
             RenderGrid()
-        else if d = "down" and m.gridIdx < n - 1
-            m.gridIdx = m.gridIdx + 1
+        else if d = "down" and m.gridIdx + 3 < n
+            m.gridIdx = m.gridIdx + 3
             EnsureLiveChannelVisible()
             RenderGrid()
         end if
@@ -4747,19 +4718,32 @@ sub Move(d as String)
         end if
         n = m.items.Count()
         if IsLiveSection(m.NAV[m.navIdx].id)
+            colLive = m.gridIdx mod 3
             if d = "left"
-                m.region = "preview"
-                m.previewBtnIdx = PreviewBtnCount() - 1
-                RenderRail() : RenderCategories() : RenderGrid()
+                if colLive > 0
+                    m.gridIdx = m.gridIdx - 1
+                    EnsureLiveChannelVisible()
+                    RenderGrid()
+                else
+                    m.region = "preview"
+                    m.previewBtnIdx = PreviewBtnCount() - 1
+                    RenderGrid()
+                end if
             else if d = "right"
-                m.region = "grid_fav"
-                RenderGrid()
-            else if d = "up" and m.gridIdx > 0
-                m.gridIdx = m.gridIdx - 1
+                if colLive < 2 and m.gridIdx + 1 < n
+                    m.gridIdx = m.gridIdx + 1
+                    EnsureLiveChannelVisible()
+                    RenderGrid()
+                else
+                    m.region = "grid_fav"
+                    RenderGrid()
+                end if
+            else if d = "up" and m.gridIdx - 3 >= 0
+                m.gridIdx = m.gridIdx - 3
                 EnsureLiveChannelVisible()
                 RenderGrid()
-            else if d = "down" and m.gridIdx < n - 1
-                m.gridIdx = m.gridIdx + 1
+            else if d = "down" and m.gridIdx + 3 < n
+                m.gridIdx = m.gridIdx + 3
                 EnsureLiveChannelVisible()
                 RenderGrid()
             end if
@@ -5177,118 +5161,123 @@ end sub
 sub AddLiveLoadingTile()
     if not m.liveProbeActive or m.liveListGroup = invalid then return
     if m.liveLoadingTileNode <> invalid then return
-    startI = m.rowOffset
-    if startI < 0 then startI = 0
-    if m.items.Count() - startI > 10 then return
-    y = 44 + (m.items.Count() - startI) * 72
+    first = m.rowOffset
+    if m.items.Count() < first or m.items.Count() - first > 9 then return
+    idx = m.items.Count()
     tile = m.liveListGroup.CreateChild("Group")
-    tile.translation = [0, y]
+    tile.id = "liveLoadingTile"
+    tile.translation = [(idx mod 3) * 596, Int((idx - first) / 3) * 228]
     m.liveLoadingTileNode = tile
-    bg = tile.CreateChild("Poster")
-    bg.uri = "pkg:/images/ui/glass_row.png"
-    bg.width = 468
-    bg.height = 64
-    bg.loadDisplayMode = "scaleToFill"
-    accent = tile.CreateChild("Rectangle")
-    accent.width = 4
-    accent.height = 64
-    accent.color = THEME_ACCENT()
+    bg = tile.CreateChild("Rectangle")
+    bg.width = 564 : bg.height = 200
+    bg.color = "0x0A1424FF"
+    edge = tile.CreateChild("Rectangle")
+    edge.width = 564 : edge.height = 3
+    edge.color = "0x35D5DEFF"
     spinner = tile.CreateChild("BusySpinner")
-    spinner.translation = [72, 16]
-    spinner.width = 32
-    spinner.height = 32
+    spinner.translation = [242, 38]
+    spinner.width = 80 : spinner.height = 80
     spinner.poster.blendColor = "0x35D5DEFF"
     spinner.spinInterval = 1.1
     spinner.control = "start"
     label = tile.CreateChild("Label")
     label.text = "Cargando más canales..."
-    label.font = ThemeFont(20, true)
-    label.color = THEME_TEXT()
-    label.translation = [118, 0]
-    label.width = 330
-    label.height = 64
-    label.vertAlign = "center"
+    label.font = ThemeFont(32, true)
+    label.color = "0xF2F7FFFF"
+    label.translation = [24, 132]
+    label.width = 516 : label.height = 44
+    label.horizAlign = "center" : label.vertAlign = "center"
 end sub
 
 sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y as Integer)
-    row = list.CreateChild("Group")
-    row.translation = [0, y]
-    playingCode = SafeStr(m.player.channelCode)
-    rowFocused = (m.region = "grid") and (index = m.gridIdx)
-    favFocused = (m.region = "grid_fav") and (index = m.gridIdx)
-    isPlayingNow = (m.player.visible and playingCode <> "" and SafeStr(channel.channelCode) = playingCode)
-    chFav = IsChannelFav(channel)
-    bg = row.CreateChild("Poster")
-    bg.width = 400
-    bg.height = 64
-    bg.loadDisplayMode = "scaleToFill"
-    bg.uri = Tern(rowFocused or isPlayingNow, "pkg:/images/ui/glass_row_selected.png", "pkg:/images/ui/glass_row.png")
-    bar = row.CreateChild("Rectangle")
-    bar.width = 4
-    bar.height = 64
-    bar.color = Tern(rowFocused, "0xFFFFFFFF", Tern(isPlayingNow, THEME_ACCENT_LT(), "0x00000000"))
-    numLbl = row.CreateChild("Label")
-    numStr = (index + 1).ToStr()
-    if index + 1 < 10 then numStr = "0" + numStr
-    numLbl.text = numStr
-    numLbl.font = ThemeFont(17, true)
-    numLbl.color = Tern(rowFocused, "0xFFFFFFFF", Tern(isPlayingNow, THEME_ACCENT_LT(), THEME_MUTED2()))
-    numLbl.translation = [12, 0]
-    numLbl.width = 28
-    numLbl.height = 64
-    numLbl.vertAlign = "center"
-    logoBg = row.CreateChild("Rectangle")
-    logoBg.width = 54
-    logoBg.height = 46
-    logoBg.translation = [44, 9]
-    logoBg.color = "0x140403CC"
-    logo = row.CreateChild("Poster")
+    card = list.CreateChild("Group")
+    card.translation = [(index mod 3) * 596, y]
+    playing = (m.player.visible and SafeStr(m.player.channelCode) <> "" and SafeStr(channel.channelCode) = SafeStr(m.player.channelCode))
+    focused = (m.region = "grid" and index = m.gridIdx)
+    favFocused = (m.region = "grid_fav" and index = m.gridIdx)
+    favorite = IsChannelFav(channel)
+    bg = card.CreateChild("Rectangle")
+    bg.width = 564 : bg.height = 200
+    bg.color = Tern(focused, "0x14263FFF", "0x0E1B30FF")
+    edge = card.CreateChild("Rectangle")
+    edge.width = 564 : edge.height = 3
+    edge.color = Tern(focused, "0x35D5DEFF", Tern(playing, "0x22C55EFF", "0x1E3352FF"))
+    if focused
+        focusBar = card.CreateChild("Rectangle")
+        focusBar.width = 6 : focusBar.height = 200
+        focusBar.color = "0x35D5DEFF"
+    end if
+    logoPanel = card.CreateChild("Rectangle")
+    logoPanel.width = 168 : logoPanel.height = 200
+    logoPanel.color = "0x0A1424FF"
+    logo = card.CreateChild("Poster")
     logo.uri = FirstImageUrl(channel)
-    logo.width = 50
-    logo.height = 42
-    logo.translation = [46, 11]
+    logo.width = 144 : logo.height = 150
+    logo.translation = [12, 25]
     logo.loadDisplayMode = "scaleToFit"
-    label = row.CreateChild("Label")
-    label.text = SafeStr(channel.name)
-    label.font = ThemeFont(20, rowFocused or favFocused or isPlayingNow)
-    label.color = THEME_TEXT()
-    label.translation = [108, 0]
-    label.width = 282
-    label.height = 64
-    label.vertAlign = "center"
-    label.ellipsisText = "..."
+    if SafeStr(FirstImageUrl(channel)) = ""
+        monogram = card.CreateChild("Label")
+        monogram.text = UCase(Left(SafeStr(channel.name), 1))
+        monogram.font = ThemeFont(44, true)
+        monogram.color = "0x35D5DEFF"
+        monogram.translation = [12, 0]
+        monogram.width = 144 : monogram.height = 200
+        monogram.horizAlign = "center" : monogram.vertAlign = "center"
+    end if
+    number = card.CreateChild("Label")
+    number.text = (index + 1).ToStr()
+    number.font = ThemeFont(22, true)
+    number.color = "0x9FB3CFFF"
+    number.translation = [188, 16]
+    number.width = 50 : number.height = 30
+    name = card.CreateChild("Label")
+    name.text = SafeStr(channel.name)
+    name.font = ThemeFont(34, true)
+    name.color = "0xF2F7FFFF"
+    name.translation = [188, 52]
+    name.width = 348 : name.height = 54
+    name.ellipsisText = "..."
+    category = SafeStr(channel.groupTitle)
+    if category = "" then category = SafeStr(channel.group)
+    if category = "" then category = "Televisión en vivo"
+    meta = card.CreateChild("Label")
+    meta.text = category
+    meta.font = ThemeFont(26, false)
+    meta.color = "0x9FB3CFFF"
+    meta.translation = [188, 110]
+    meta.width = 348 : meta.height = 38
+    meta.ellipsisText = "..."
+    pill = card.CreateChild("Rectangle")
+    pill.translation = [188, 158]
+    pill.width = 112 : pill.height = 30
+    pill.color = Tern(playing, "0x16452FFF", "0x18334AFF")
+    live = card.CreateChild("Label")
+    live.text = Tern(playing, "EN VIVO", "TV EN VIVO")
+    live.font = ThemeFont(22, true)
+    live.color = Tern(playing, "0x22C55EFF", "0x35D5DEFF")
+    live.translation = [188, 158]
+    live.width = 112 : live.height = 30
+    live.horizAlign = "center" : live.vertAlign = "center"
+    if favorite
+        star = card.CreateChild("Poster")
+        star.uri = "pkg:/images/ui/star_gold.png"
+        star.width = 28 : star.height = 28
+        star.translation = [520, 14]
+        star.loadDisplayMode = "scaleToFit"
+    end if
     if favFocused
-        favRing = row.CreateChild("Rectangle")
-        favRing.translation = [404, -2]
-        favRing.width = 66
-        favRing.height = 68
-        favRing.color = "0xFFFFFFFF"
+        fav = card.CreateChild("Rectangle")
+        fav.translation = [506, 0]
+        fav.width = 58 : fav.height = 200
+        fav.color = "0x35D5DEFF"
+        favText = card.CreateChild("Label")
+        favText.text = "★"
+        favText.font = ThemeFont(30, true)
+        favText.color = "0x07101FFF"
+        favText.translation = [506, 70]
+        favText.width = 58 : favText.height = 60
+        favText.horizAlign = "center" : favText.vertAlign = "center"
     end if
-    favBtnBg = row.CreateChild("Rectangle")
-    favBtnBg.translation = [406, 0]
-    favBtnBg.width = 62
-    favBtnBg.height = 64
-    if favFocused
-        favBtnBg.color = Tern(chFav, THEME_GOLD(), THEME_ACCENT())
-    else if chFav
-        favBtnBg.color = "0x2E2410FF"
-    else
-        favBtnBg.color = "0x270A08FF"
-    end if
-    favStar = row.CreateChild("Poster")
-    if favFocused and chFav
-        favStar.uri = "pkg:/images/ui/star_dark.png"
-    else if favFocused
-        favStar.uri = "pkg:/images/ui/star_white.png"
-    else if chFav
-        favStar.uri = "pkg:/images/ui/star_gold.png"
-    else
-        favStar.uri = "pkg:/images/ui/star_outline.png"
-    end if
-    favStar.width = 28
-    favStar.height = 28
-    favStar.translation = [423, 18]
-    favStar.loadDisplayMode = "scaleToFit"
 end sub
 
 sub AppendLiveChannels(newItems as Object)
@@ -5306,28 +5295,22 @@ sub AppendLiveChannels(newItems as Object)
     end if
     RemoveLiveLoadingTile()
     for each channel in newItems
-        channelKey = LiveStableId(channel)
+        key = LiveStableId(channel)
         exists = false
-        for each currentChannel in m.items
-            if LiveStableId(currentChannel) = channelKey
+        for each current in m.items
+            if LiveStableId(current) = key
                 exists = true
                 exit for
             end if
         end for
         if not exists
             m.items.Push(channel)
-            newIndex = m.items.Count() - 1
-            startI = m.rowOffset
-            if m.liveListGroup <> invalid and newIndex >= startI and newIndex < startI + 10
-                AppendLiveChannelRow(m.liveListGroup, channel, newIndex, 44 + (newIndex - startI) * 72)
+            idx = m.items.Count() - 1
+            if m.liveListGroup <> invalid and idx >= m.rowOffset and idx < m.rowOffset + 9
+                AppendLiveChannelRow(m.liveListGroup, channel, idx, Int((idx - m.rowOffset) / 3) * 228)
             end if
         end if
     end for
-    if m.liveListTitle <> invalid
-        catName = "TV"
-        if m.catIdx >= 0 and m.catIdx < m.categories.Count() then catName = SafeStr(m.categories[m.catIdx].name)
-        m.liveListTitle.text = UCase(catName) + "  •  " + m.items.Count().ToStr() + Tern(m.items.Count() = 1, " CANAL", " CANALES")
-    end if
     AddLiveLoadingTile()
 end sub
 

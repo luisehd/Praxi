@@ -20,6 +20,7 @@
   <script type="text/brightscript" uri="pkg:/components/17c82.brs" />
   <children>
     <Poster id="background" uri="pkg:/images/ui/app-background.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+    <Rectangle id="liveBackground" width="1920" height="1080" color="0x050B16FF" visible="false" />
     <Group id="content" translation="[360,0]">
       <Group id="header" translation="[40,26]">
         <Label id="eyebrow" text="Inicio" color="0x35D5DEFF" width="660" height="42">

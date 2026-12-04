@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1139
+Fecha: 04/12/2026
+Hora: 14:20:00 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Rediseñar la experiencia visual de TV en vivo con una interfaz azul profundo, mejor legibilidad y navegación por parrilla de tres columnas.
+Cambio:
+- Aplicada una paleta azul profundo exclusiva de TV en vivo; las demás secciones conservan su presentación.
+- Ocultado el rail durante TV en vivo y ampliado el lienzo a pantalla completa; las categorías se presentan en chips horizontales.
+- Sustituida la lista compacta por tarjetas de canal de 564x200 en una parrilla de tres columnas, con panel de logo, nombre, categoría y estado EN VIVO.
+- Adaptada la navegación por filas/columnas y el append incremental para conservar índice y desplazamiento; la tarjeta de carga se mantiene al final de los resultados visibles.
+- Incrementada build_version de 1138 a 1139.
+Módulos: components/17c82.brs, components/HomeScreen.xml, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1138
 Fecha: 04/12/2026
 Hora: 13:49:52 (UTC-6)
