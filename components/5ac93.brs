@@ -99,6 +99,13 @@ sub init()
     m.top.ObserveField("statusMessage", "OnStatusMessage")
     m.top.ObserveField("isFavorite", "OnFavoriteChanged")
     m.vodDuration = 0
+    m.localLiveUrls = []
+    m.localLiveIndex = -1
+    m.localLiveActive = false
+    m.localLiveTimer = CreateObject("roSGNode", "Timer")
+    m.localLiveTimer.duration = 12
+    m.localLiveTimer.repeat = false
+    m.localLiveTimer.ObserveField("fire", "OnLocalLiveTimeout")
 end sub
 sub OnFavoriteChanged(event as Object)
     isFav = (event.GetData() = true)
@@ -693,6 +700,18 @@ sub OnChannelCodeSet(event as Object)
     m.progressFill.visible = true
     m.slbData  = invalid
     m.liveAddr = invalid
+    m.localLiveActive = false
+    m.localLiveUrls = []
+    m.localLiveIndex = -1
+    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+    if m.top.localLiveUrls <> invalid and m.top.localLiveUrls.Count() > 0
+        m.localLiveUrls = m.top.localLiveUrls
+        m.localLiveActive = true
+        m.localLiveIndex = 0
+        m.top.vodHeaders = {}
+        PlayLocalLiveUrlAt(0)
+        return
+    end if
     if Left(channelCode, 13) = "DIRECT_MULTI:"
         rawList = Mid(channelCode, 14)
         candUrls = rawList.Split("|")
@@ -752,6 +771,46 @@ sub OnChannelCodeSet(event as Object)
     m.licTask.ObserveField("error",   "OnStreamError")
     m.licTask.control = "RUN"
 end sub
+sub PlayLocalLiveUrlAt(index as Integer)
+    if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
+    m.localLiveIndex = index
+    url = SafeStr(m.localLiveUrls[index]).Trim()
+    if not (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://") then return
+    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+    m.spinner.visible = true
+    m.top.statusMessage = ""
+    m.top.vodHeaders = {}
+    m.video.control = "stop"
+    m.video.content = invalid
+    PlayUrl(url, invalid, true, "hls")
+    if m.localLiveTimer <> invalid
+        m.localLiveTimer.duration = 12
+        m.localLiveTimer.control = "start"
+    end if
+end sub
+
+function TryNextLocalLiveUrl() as Boolean
+    if not m.localLiveActive or m.localLiveUrls = invalid then return false
+    nextIndex = m.localLiveIndex + 1
+    if nextIndex >= m.localLiveUrls.Count()
+        m.localLiveActive = false
+        if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+        return false
+    end if
+    PlayLocalLiveUrlAt(nextIndex)
+    return true
+end function
+
+sub OnLocalLiveTimeout(event as Object)
+    if not m.localLiveActive or m.osdMode <> "live" then return
+    if m.video.state = "playing" then return
+    if not TryNextLocalLiveUrl()
+        m.spinner.visible = false
+        m.top.stateGeneration = m.liveGen
+        m.top.state = "error"
+    end if
+end sub
+
 function IsFormatError() as Boolean
     msg = LCase(SafeStr(m.video.errorMsg))
     if Instr(1, msg, "unsupported") > 0 then return true
@@ -878,6 +937,8 @@ end function
 sub OnVodUrlSet(event as Object)
     url = event.GetData()
     if url = "" or url = invalid then return
+    m.localLiveActive = false
+    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
     m.vodGen = m.vodGen + 1
     SetVodPlaybackState("PLAYBACK_LOADING")
     ClearPlaybackError()
@@ -1124,6 +1185,13 @@ sub OnVideoState(event as Object)
         opGen = m.vodGen
     end if
     m.previousVideoState = state
+    if m.osdMode = "live" and m.localLiveActive
+        if state = "playing"
+            if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+        else if state = "error"
+            if TryNextLocalLiveUrl() then return
+        end if
+    end if
     if m.osdMode = "vod" and m.vodIgnoreTerminal
         if state = "error" or state = "finished" or state = "stopped" or state = "closed"
             return

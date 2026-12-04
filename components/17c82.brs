@@ -107,6 +107,11 @@ sub init()
     m.errorDetail = ""
     m.catTask     = invalid
     m.itemTask    = invalid
+    m.liveLocalTask = invalid
+    m.liveLocalLoaded = false
+    m.liveLocalError = ""
+    m.liveLocalSkippedNoDirect = 0
+    m.allPortalLiveChannels = invalid
     m.started = false
     m.startupActive = false
     m.startupRecord = LastLiveLoad()
@@ -225,6 +230,11 @@ sub OnStart(event as Object)
 end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
+    if m.liveLocalTask <> invalid
+        m.liveLocalTask.cancelRequested = true
+        m.liveLocalTask.control = "STOP"
+        m.liveLocalTask = invalid
+    end if
     ClosePlayer()
 end sub
 function IsVodSection(id as String) as Boolean
@@ -302,6 +312,22 @@ sub LoadCategoriesForSection()
         m.items = []
         m.gridState = "empty"
         RenderHeader() : RenderCategories() : RenderGrid()
+        return
+    end if
+    if nav.id = "vivo"
+        m.categories = LocalLiveCategories()
+        m.catCache["vivo"] = m.categories
+        m.catIdx = m.savedLiveCatIdx
+        if m.catIdx < 2 or m.catIdx >= m.categories.Count() then m.catIdx = 2
+        m.liveCatCursor = m.catIdx
+        RenderHeader() : RenderCategories()
+        if m.liveLocalLoaded
+            if m.startupActive then BeginLiveStartup() else LoadItemsForCurrentCategory()
+        else
+            m.gridState = "loading"
+            RenderGrid()
+            StartLiveLocalTask()
+        end if
         return
     end if
     if IsVodSection(nav.id)
@@ -475,6 +501,23 @@ sub LoadItemsForCurrentCategory()
     nav = m.NAV[m.navIdx]
     if cat.isLiveSearchCat = true
         ShowLiveChannelSearchDialog()
+        return
+    end if
+    if cat.isLocalAllChannels = true
+        m.items = []
+        if m.allPortalLiveChannels <> invalid
+            for each localChannel in m.allPortalLiveChannels
+                if not IsLocked(localChannel) then m.items.Push(localChannel)
+            end for
+        end if
+        m.gridIdx = 0
+        m.rowOffset = 0
+        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
+        RenderHeader() : RenderGrid()
+        MaybeEnterPending()
+        FullCategoryLoaded()
+        ContinueLiveStartup()
+        ContinueLiveResume()
         return
     end if
     if cat.isPortalBucket = true
@@ -3361,6 +3404,11 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.channelCategory = catName
     m.player.channelNumber = (idx + 1).ToStr()
     m.player.columnId = columnId
+    if it._isLocalLive = true and it.candidateUrls <> invalid
+        m.player.localLiveUrls = it.candidateUrls
+    else
+        m.player.localLiveUrls = []
+    end if
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.player.requestGeneration = m.recoveryGeneration
     m.recoveryState = "LOADING"
@@ -4887,8 +4935,80 @@ function FilterPortalChannelsBySearch(allChannels as Object, query as String) as
     return out
 end function
 
+function LocalLiveCategories() as Object
+    return [
+        { id: -99, columnId: -99, name: "Mis Favoritos", isFavCat: true },
+        { id: -98, columnId: -98, name: "Buscar canales", isLiveSearchCat: true },
+        { id: -206, columnId: -206, name: "Todos los canales", isLocalAllChannels: true },
+        { id: -201, columnId: -201, name: "Cine y series", isPortalBucket: true, portalBucket: "cine" },
+        { id: -202, columnId: -202, name: "Deportes", isPortalBucket: true, portalBucket: "sports" },
+        { id: -203, columnId: -203, name: "Infantil", isPortalBucket: true, portalBucket: "kids" },
+        { id: -204, columnId: -204, name: "Documentales", isPortalBucket: true, portalBucket: "doc" },
+        { id: -205, columnId: -205, name: "Novedades", isPortalBucket: true, portalBucket: "novedades" }
+    ]
+end function
+
+sub StartLiveLocalTask()
+    if m.liveLocalLoaded then return
+    if m.liveLocalTask <> invalid then return
+    m.liveLocalError = ""
+    m.liveLocalTask = CreateObject("roSGNode", "LiveLocalTask")
+    if m.liveLocalTask = invalid
+        m.liveLocalError = "No se pudo crear la tarea de parrilla local."
+        m.startupActive = false
+        SetGridError("TV en vivo", m.liveLocalError)
+        return
+    end if
+    m.liveLocalTask.cancelRequested = false
+    m.liveLocalTask.ObserveField("result", "OnLiveLocalTaskResult")
+    m.liveLocalTask.control = "RUN"
+end sub
+
+sub OnLiveLocalTaskResult(event as Object)
+    result = event.GetData()
+    m.liveLocalTask = invalid
+    if result = invalid or result.ok <> true
+        m.liveLocalLoaded = false
+        m.liveLocalError = "No se pudo cargar la parrilla local."
+        if result <> invalid and SafeStr(result.message) <> "" then m.liveLocalError = SafeStr(result.message)
+        m.startupActive = false
+        SetGridError("TV en vivo", m.liveLocalError)
+        return
+    end if
+    m.allPortalLiveChannels = result.channels
+    if m.allPortalLiveChannels = invalid then m.allPortalLiveChannels = []
+    m.liveLocalSkippedNoDirect = 0
+    if result.skippedNoDirect <> invalid then m.liveLocalSkippedNoDirect = result.skippedNoDirect
+    m.liveLocalLoaded = true
+    if m.pendingPortalBucket <> invalid and m.pendingPortalBucket <> ""
+        bucket = m.pendingPortalBucket
+        m.pendingPortalBucket = ""
+        m.items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, bucket)
+        m.gridIdx = 0 : m.rowOffset = 0
+        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
+        RenderHeader() : RenderGrid()
+        MaybeEnterPending() : FullCategoryLoaded()
+        ContinueLiveStartup() : ContinueLiveResume()
+        return
+    end if
+    if m.pendingPortalSearch <> invalid and m.pendingPortalSearch <> ""
+        term = m.pendingPortalSearch
+        m.pendingPortalSearch = ""
+        m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, term)
+        m.gridIdx = 0 : m.rowOffset = 0
+        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
+        RenderHeader() : RenderCategories() : RenderGrid()
+        return
+    end if
+    if m.startupActive
+        BeginLiveStartup()
+    else
+        LoadItemsForCurrentCategory()
+    end if
+end sub
+
 sub LoadPortalBucketCategory(bucket as String)
-    if m.allPortalLiveChannels <> invalid and m.allPortalLiveChannels.Count() > 0
+    if m.liveLocalLoaded
         m.items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, bucket)
         m.gridIdx = 0
         m.rowOffset = 0
@@ -4903,17 +5023,7 @@ sub LoadPortalBucketCategory(bucket as String)
     m.pendingPortalBucket = bucket
     m.gridState = "loading"
     RenderGrid()
-    masterCol = 76182
-    if m.masterPortalColId <> invalid and m.masterPortalColId > 0 then masterCol = m.masterPortalColId
-    if m.itemTask <> invalid then m.itemTask.control = "STOP"
-    m.activeItemCacheKey = "vivo:" + masterCol.ToStr()
-    m.itemTask = Api_OpTask("channels", { columnId: masterCol })
-    if m.itemTask = invalid
-        SetGridError("channelList", "operación ausente en kit") : return
-    end if
-    m.itemTask.ObserveField("rawResp", "OnItemsResp")
-    m.itemTask.ObserveField("error",   "OnItemsError")
-    m.itemTask.control = "RUN"
+    StartLiveLocalTask()
 end sub
 
 sub ShowLiveChannelSearchDialog()
@@ -4961,7 +5071,7 @@ sub RunLiveChannelSearch(term as String)
     m.region = "grid"
     m.gridIdx = 0
     m.rowOffset = 0
-    if m.allPortalLiveChannels <> invalid and m.allPortalLiveChannels.Count() > 0
+    if m.liveLocalLoaded
         m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, term)
         m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
         RenderHeader() : RenderCategories() : RenderGrid()
@@ -4970,15 +5080,7 @@ sub RunLiveChannelSearch(term as String)
     m.pendingPortalSearch = term
     m.gridState = "loading"
     RenderHeader() : RenderCategories() : RenderGrid()
-    masterCol = 76182
-    if m.masterPortalColId <> invalid and m.masterPortalColId > 0 then masterCol = m.masterPortalColId
-    if m.itemTask <> invalid then m.itemTask.control = "STOP"
-    m.activeItemCacheKey = "vivo:" + masterCol.ToStr()
-    m.itemTask = Api_OpTask("channels", { columnId: masterCol })
-    if m.itemTask = invalid then return
-    m.itemTask.ObserveField("rawResp", "OnItemsResp")
-    m.itemTask.ObserveField("error",   "OnItemsError")
-    m.itemTask.control = "RUN"
+    StartLiveLocalTask()
 end sub
 
 sub ShowSectionSearchDialog(searchKind as String)

@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 6.0 build 1130
+Fecha: 03/12/2026
+Hora: 20:51:13 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Recuperar la parrilla de TV en vivo desde los datos locales, sin depender del backend.
+Cambio:
+- Añadida LiveLocalTask para leer cable_premium.json y channel-logos.json localmente, normalizar canales y excluir los que no tengan URLs HTTP/HTTPS directas.
+- TV en vivo carga categorías, todos los canales y búsquedas desde la parrilla local; estos flujos dejan de consultar el backend y muestran estado vacío/error cuando corresponde.
+- Los canales locales reproducen sus URLs HLS en orden, con reintento ante error o falta de inicio durante 12 segundos por URL y sin reutilizar encabezados VOD.
+- Incrementada build_version de 1129 a 1130.
+Módulos: components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest, Regristro_de_cambios.txt
+
 Versión: 6.0 build 1129
 Fecha: 03/12/2026
 Hora: 20:11:44 (UTC-6)
