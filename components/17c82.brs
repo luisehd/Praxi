@@ -12,11 +12,11 @@ sub init()
     m.menu.ObserveField("backPressed", "OnMenuBackPressed")
     m.top.ObserveField("profile", "OnProfileChanged")
     m.content     = m.top.FindNode("content")
-    m.navRows     = [m.top.FindNode("navRow0"), m.top.FindNode("navRow10"), m.top.FindNode("navRow2"), m.top.FindNode("navRow11"), m.top.FindNode("navRow1"), m.top.FindNode("navRow4"), m.top.FindNode("navRow8"), m.top.FindNode("navRow9"), m.top.FindNode("navRow3")]
-    m.navBgs      = [m.top.FindNode("navBg0"), m.top.FindNode("navBg10"), m.top.FindNode("navBg2"), m.top.FindNode("navBg11"), m.top.FindNode("navBg1"), m.top.FindNode("navBg4"), m.top.FindNode("navBg8"), m.top.FindNode("navBg9"), m.top.FindNode("navBg3")]
-    m.navFocus    = [m.top.FindNode("navFocus0"), m.top.FindNode("navFocus10"), m.top.FindNode("navFocus2"), m.top.FindNode("navFocus11"), m.top.FindNode("navFocus1"), m.top.FindNode("navFocus4"), m.top.FindNode("navFocus8"), m.top.FindNode("navFocus9"), m.top.FindNode("navFocus3")]
-    m.navIcons    = [m.top.FindNode("navIcon0"), m.top.FindNode("navIcon10"), m.top.FindNode("navIcon2"), m.top.FindNode("navIcon11"), m.top.FindNode("navIcon1"), m.top.FindNode("navIcon4"), m.top.FindNode("navIcon8"), m.top.FindNode("navIcon9"), m.top.FindNode("navIcon3")]
-    m.navLabels   = [m.top.FindNode("navLabel0"), m.top.FindNode("navLabel10"), m.top.FindNode("navLabel2"), m.top.FindNode("navLabel11"), m.top.FindNode("navLabel1"), m.top.FindNode("navLabel4"), m.top.FindNode("navLabel8"), m.top.FindNode("navLabel9"), m.top.FindNode("navLabel3")]
+    m.navRows     = [m.top.FindNode("navRow0"), m.top.FindNode("navRow10"), m.top.FindNode("navRow2"), m.top.FindNode("navRow11"), m.top.FindNode("navRow1"), m.top.FindNode("navRow4"), m.top.FindNode("navRow8"), m.top.FindNode("navRow3")]
+    m.navBgs      = [m.top.FindNode("navBg0"), m.top.FindNode("navBg10"), m.top.FindNode("navBg2"), m.top.FindNode("navBg11"), m.top.FindNode("navBg1"), m.top.FindNode("navBg4"), m.top.FindNode("navBg8"), m.top.FindNode("navBg3")]
+    m.navFocus    = [m.top.FindNode("navFocus0"), m.top.FindNode("navFocus10"), m.top.FindNode("navFocus2"), m.top.FindNode("navFocus11"), m.top.FindNode("navFocus1"), m.top.FindNode("navFocus4"), m.top.FindNode("navFocus8"), m.top.FindNode("navFocus3")]
+    m.navIcons    = [m.top.FindNode("navIcon0"), m.top.FindNode("navIcon10"), m.top.FindNode("navIcon2"), m.top.FindNode("navIcon11"), m.top.FindNode("navIcon1"), m.top.FindNode("navIcon4"), m.top.FindNode("navIcon8"), m.top.FindNode("navIcon3")]
+    m.navLabels   = [m.top.FindNode("navLabel0"), m.top.FindNode("navLabel10"), m.top.FindNode("navLabel2"), m.top.FindNode("navLabel11"), m.top.FindNode("navLabel1"), m.top.FindNode("navLabel4"), m.top.FindNode("navLabel8"), m.top.FindNode("navLabel3")]
     m.brandGroup  = m.top.FindNode("brandGroup")
     m.eyebrow      = m.top.FindNode("eyebrow")
     m.sectionTitle = m.top.FindNode("sectionTitle")
@@ -49,8 +49,8 @@ sub init()
             PraxiProviderLog("INIT", "Falta una colección de navegación requerida en HomeScreen.xml")
             return
         end if
-        if requiredArray.Count() <> 9
-            PraxiProviderLog("INIT", "La colección de navegación no contiene nueve nodos")
+        if requiredArray.Count() <> 8
+            PraxiProviderLog("INIT", "La colección de navegación no contiene ocho nodos")
             return
         end if
         for each requiredNode in requiredArray
@@ -73,7 +73,6 @@ sub init()
         { id: "lacartoons", label: "Infantil",        rootCol: 0,     vodCol: 76180 }
         { id: "search",     label: "Buscar",          rootCol: 0,     vodCol: 0 }
         { id: "history",    label: "Historial",       rootCol: 0,     vodCol: 0 }
-        { id: "favs",       label: "Favoritos",       rootCol: 0,     vodCol: 0 }
         { id: "settings",   label: "Ajustes",         rootCol: 0,     vodCol: 0 }
     ]
     m.VOD_GENRES = [
@@ -3636,6 +3635,17 @@ sub OnPlayerState(event as Object)
         m.tvSignalRetries = 0
         m.player.statusMessage = ""
         m.switchingLive = false
+        if m.liveTvScreen <> invalid then m.liveTvScreen.statusText = ""
+        if TvGuideContext()
+            m.liveProbeOverlayVisible = false
+            m.liveProbeOverlayExpired = true
+            if m.liveProbeOverlayTimer <> invalid
+                m.liveProbeOverlayTimer.control = "stop"
+                m.liveProbeOverlayTimer = invalid
+            end if
+            if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
+            if m.liveTuneSpinner <> invalid then m.liveTuneSpinner.control = "stop"
+        end if
         if m.pendingLiveSave <> invalid then SavePendingLive()
         m.startupPlayback = false
     else if state = "buffering" and (liveFull or TvGuideContext())
@@ -5179,7 +5189,6 @@ function PraxiMenuItems() as Object
         out.Push({ id: "youtube", label: "Youtube Premium", icon: "pkg:/images/nav/home.png" })
         out.Push({ id: "lacartoons", label: "Infantil", icon: "pkg:/images/nav/kids.png" })
         out.Push({ id: "search", label: "Buscar", icon: "pkg:/images/nav/search.png" })
-        out.Push({ id: "favs", label: "Favoritos", icon: "pkg:/images/nav/favs.png" })
         out.Push({ id: "history", label: "Historial", icon: "pkg:/images/nav/history.png" })
         out.Push({ id: "settings", label: "Ajustes", icon: "pkg:/images/nav/settings.png" })
     end if

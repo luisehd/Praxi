@@ -216,12 +216,6 @@
         <Label id="navLabel8" text="Historial" translation="[92,17]" color="0xE9E4D6FF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>
       </Group>
 
-      <Group id="navRow9" translation="[16,790]" visible="true">
-        <Rectangle id="navFocus9" width="6" height="70" translation="[0,3]" color="0x00000000" />
-        <Poster id="navBg9" uri="pkg:/images/ui/nexora_nav_idle.png" width="324" height="76" translation="[0,0]" />
-        <Poster id="navIcon9" uri="pkg:/images/nav/favs.png" width="54" height="54" translation="[21,11]" loadDisplayMode="scaleToFit" />
-        <Label id="navLabel9" text="Favoritos" translation="[92,17]" color="0xE9E4D6FF"><Font role="font" uri="font:BoldSystemFontFile" size="31" /></Label>
-      </Group>
 
       <Label id="nexoraRailFooter" text="PRAXI" translation="[20,1000]" width="320" height="34" horizAlign="center" color="0xB9D3CECC">
         <Font role="font" uri="font:SystemFontFile" size="20" />

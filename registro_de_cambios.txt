@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 28
+Fecha: 05/12/2026
+Hora: 01:33:00 (UTC-6)
+Área: TV en vivo / navegación principal
+Motivo / Contexto: El aviso de sintonización podía permanecer visible después de iniciar la reproducción; Favoritos seguía ocupando un acceso en el menú principal.
+Cambio:
+- Al confirmarse el estado playing en la guía de TV, se oculta la capa «Sintonizando…» y se detiene únicamente su temporizador/animación; la detección de canales continúa en segundo plano.
+- Retirado el acceso «Favoritos» de la navegación lateral y del menú de selección de secciones. Se conserva la gestión de favoritos desde las opciones de canal en TV.
+- Reducida y validada la colección de navegación de nueve a ocho elementos.
+- Incrementada build_version de 27 a 28.
+Módulos: components/HomeScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 27
 Fecha: 05/12/2026
 Hora: 01:26:42 (UTC-6)
