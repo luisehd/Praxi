@@ -3369,6 +3369,15 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         m.recoveryRetryUsed = false
     end if
     it = m.items[idx]
+    if m.liveGuideContentNode <> invalid
+        guideNodes = m.liveGuideContentNode.GetChildren(-1, 0)
+        for each guideNode in guideNodes
+            guideNode.shortDescriptionLine2 = ""
+        end for
+        if idx >= 0 and idx < guideNodes.Count()
+            guideNodes[idx].shortDescriptionLine2 = "playing"
+        end if
+    end if
     StopLivePreview()
     m.gridIdx = idx
     m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")

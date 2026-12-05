@@ -25,7 +25,9 @@ end sub
 
 sub OnItemFocusChanged(event as Object)
     focused = (event.GetData() = true)
-    if m.background <> invalid then m.background.color = Tern(focused, "0x12365AFF", "0x172438FF")
+    if m.background <> invalid
+        if focused then m.background.color = "0x12365AFF" else m.background.color = "0x172438FF"
+    end if
     if m.border <> invalid then m.border.visible = focused
 end sub
 
