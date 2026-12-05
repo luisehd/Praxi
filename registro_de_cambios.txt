@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 32
+Fecha: 05/12/2026
+Hora: 02:13:44 (UTC-6)
+Área: TV en vivo / reproducción VOD
+Motivo / Contexto: Estados internos transitorios del nodo Video podían mantener el aviso de TV; la precarga VOD introducida en build 31 impedía iniciar algunos contenidos.
+Cambio:
+- La interfaz de TV acepta el estado playing del nodo Video como confirmación positiva, sin permitir que estados internos transitorios sobrescriban un reproductor que ya reproduce.
+- Restaurado el inicio directo de películas y episodios mediante control="play"; TV conserva su precarga independiente.
+- Retirados el temporizador y los estados auxiliares de precarga VOD que bloqueaban el inicio.
+- Incrementada build_version de 31 a 32.
+Módulos: components/5ac93.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 31
 Fecha: 05/12/2026
 Hora: 02:00:16 (UTC-6)

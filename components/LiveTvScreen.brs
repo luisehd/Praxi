@@ -51,8 +51,8 @@ end sub
 sub SyncVisiblePlayerState()
     if m.player = invalid then return
     state = ""
-    if m.videoNode <> invalid then state = SafeLiveTvString(m.videoNode.state)
-    if state <> "playing" and state <> "buffering" then state = SafeLiveTvString(m.player.state)
+    state = SafeLiveTvString(m.player.state)
+    if m.videoNode <> invalid and SafeLiveTvString(m.videoNode.state) = "playing" then state = "playing"
     if state = "playing"
         m.top.playerState = "playing"
         m.top.statusText = ""
@@ -171,10 +171,10 @@ end sub
 sub OnVideoNodeStateChanged(event as Object)
     if m.top.visible <> true then return
     state = SafeLiveTvString(event.GetData())
-    if state = "playing"
+    if state = "playing" or (m.player <> invalid and SafeLiveTvString(m.player.state) = "playing")
         m.top.playerState = "playing"
         m.top.statusText = ""
-    else if state = "buffering"
+    else if state = "buffering" and (m.player = invalid or SafeLiveTvString(m.player.state) <> "playing")
         m.top.playerState = "buffering"
         m.top.statusText = "Preparando señal..."
     end if
@@ -184,10 +184,7 @@ end sub
 sub OnPlayerStateChanged(event as Object)
     if m.top.visible <> true then return
     state = SafeLiveTvString(event.GetData())
-    if m.videoNode <> invalid
-        actualVideoState = SafeLiveTvString(m.videoNode.state)
-        if actualVideoState = "playing" or actualVideoState = "buffering" then state = actualVideoState
-    end if
+    if state <> "playing" and m.videoNode <> invalid and SafeLiveTvString(m.videoNode.state) = "playing" then state = "playing"
     m.top.playerState = state
     if state = "playing"
         m.top.statusText = ""
@@ -201,10 +198,7 @@ sub UpdateNoSignal()
     state = SafeLiveTvString(m.top.playerState)
     if m.top.visible = true and m.player <> invalid
         actualState = SafeLiveTvString(m.player.state)
-        if m.videoNode <> invalid
-            actualVideoState = SafeLiveTvString(m.videoNode.state)
-            if actualVideoState <> "" and actualVideoState <> "none" then actualState = actualVideoState
-        end if
+        if actualState <> "playing" and m.videoNode <> invalid and SafeLiveTvString(m.videoNode.state) = "playing" then actualState = "playing"
         if actualState = "playing"
             state = "playing"
             if SafeLiveTvString(m.top.statusText) <> "" then m.top.statusText = ""
