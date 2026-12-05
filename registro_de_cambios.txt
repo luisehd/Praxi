@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 30
+Fecha: 05/12/2026
+Hora: 01:55:00 (UTC-6)
+Área: Menú principal / navegación
+Motivo / Contexto: La retirada de la barra lateral heredada eliminó también la llamada que sincronizaba la visibilidad del menú principal.
+Cambio:
+- Restaurada la llamada SyncMenuVisibility() en RenderRail(), sin recuperar ni renderizar la barra lateral antigua.
+- Conservada la actualización de etiquetas de Favoritos.
+- Incrementada build_version de 29 a 30.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 29
 Fecha: 05/12/2026
 Hora: 01:51:37 (UTC-6)

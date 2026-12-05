@@ -1198,6 +1198,8 @@ sub HistoryAdd(it as Object, kind as String)
     reg.Flush()
 end sub
 sub RenderRail()
+    ' La barra lateral heredada fue retirada; se conserva la sincronización del menú principal.
+    SyncMenuVisibility()
     RefreshFavCategoryLabel()
 end sub
 sub RenderHeader()
