@@ -204,17 +204,21 @@ sub OnTransport(event as Object)
             FlashAV("Pausa")
         end if
     else if cmd = "seekfwd"
-        SeekBy(60)
+        seconds = m.top.seekBurstSeconds
+        if seconds = invalid or seconds < 1 then seconds = 120
+        SeekBy(seconds)
     else if cmd = "seekback"
-        SeekBy(-60)
+        seconds = m.top.seekBurstSeconds
+        if seconds = invalid or seconds < 1 then seconds = 120
+        SeekBy(-seconds)
     else if cmd = "seekfwdLong"
-        SeekBy(300)
+        SeekBy(240)
     else if cmd = "seekbackLong"
-        SeekBy(-300)
+        SeekBy(-240)
     else if cmd = "seekfwdLonger"
-        SeekBy(600)
+        SeekBy(480)
     else if cmd = "seekbackLonger"
-        SeekBy(-600)
+        SeekBy(-480)
     else if cmd = "sublater"
         NudgeSub(0.5)
     else if cmd = "subearlier"

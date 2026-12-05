@@ -36,7 +36,26 @@ sub init()
 end sub
 
 sub OnVisibilityChanged(event as Object)
-    if event.GetData() <> true then ResetLiveTvState()
+    if event.GetData() <> true
+        ResetLiveTvState()
+        return
+    end if
+    SyncVisiblePlayerState()
+end sub
+
+sub SyncVisiblePlayerState()
+    if m.player = invalid then return
+    state = SafeLiveTvString(m.player.state)
+    if state = "playing"
+        m.top.playerState = "playing"
+        m.top.statusText = ""
+    else if state = "buffering"
+        m.top.playerState = "buffering"
+        m.top.statusText = "Preparando señal..."
+    else
+        m.top.playerState = state
+    end if
+    UpdateNoSignal()
 end sub
 
 ' Limpieza interna al ocultar la pantalla; no agrega interfaces XML públicas.
@@ -156,8 +175,18 @@ end sub
 
 sub UpdateNoSignal()
     state = SafeLiveTvString(m.top.playerState)
+    if m.top.visible = true and m.player <> invalid
+        actualState = SafeLiveTvString(m.player.state)
+        if actualState = "playing"
+            state = "playing"
+            if SafeLiveTvString(m.top.statusText) <> "" then m.top.statusText = ""
+        else if actualState = "buffering"
+            state = "buffering"
+        end if
+    end if
     active = (state = "playing")
     text = SafeLiveTvString(m.top.statusText)
+    if active and (Left(text, 10) = "Sintonizan" or text = "Selecciona un canal para comenzar") then text = ""
     showOverlay = ((not active) or text <> "")
     if m.noSignalLabel <> invalid
         if text = "" then text = "Selecciona un canal para comenzar"

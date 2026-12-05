@@ -1,23 +1,15 @@
 sub init()
-    m.rail        = m.top.FindNode("rail")
     m.menu        = m.top.FindNode("menu")
-    if m.rail = invalid or m.menu = invalid
-        PraxiProviderLog("INIT", "Falta el nodo principal rail o menu en HomeScreen.xml")
+    if m.menu = invalid
+        PraxiProviderLog("INIT", "Falta el nodo MenuScreen en HomeScreen.xml")
         return
     end if
     m.menuVisible = false
     m.liveStartupPending = false
-    m.rail.visible = false
     m.menu.ObserveField("pickId", "OnMenuPick")
     m.menu.ObserveField("backPressed", "OnMenuBackPressed")
     m.top.ObserveField("profile", "OnProfileChanged")
     m.content     = m.top.FindNode("content")
-    m.navRows     = [m.top.FindNode("navRow0"), m.top.FindNode("navRow10"), m.top.FindNode("navRow2"), m.top.FindNode("navRow11"), m.top.FindNode("navRow1"), m.top.FindNode("navRow4"), m.top.FindNode("navRow8"), m.top.FindNode("navRow3")]
-    m.navBgs      = [m.top.FindNode("navBg0"), m.top.FindNode("navBg10"), m.top.FindNode("navBg2"), m.top.FindNode("navBg11"), m.top.FindNode("navBg1"), m.top.FindNode("navBg4"), m.top.FindNode("navBg8"), m.top.FindNode("navBg3")]
-    m.navFocus    = [m.top.FindNode("navFocus0"), m.top.FindNode("navFocus10"), m.top.FindNode("navFocus2"), m.top.FindNode("navFocus11"), m.top.FindNode("navFocus1"), m.top.FindNode("navFocus4"), m.top.FindNode("navFocus8"), m.top.FindNode("navFocus3")]
-    m.navIcons    = [m.top.FindNode("navIcon0"), m.top.FindNode("navIcon10"), m.top.FindNode("navIcon2"), m.top.FindNode("navIcon11"), m.top.FindNode("navIcon1"), m.top.FindNode("navIcon4"), m.top.FindNode("navIcon8"), m.top.FindNode("navIcon3")]
-    m.navLabels   = [m.top.FindNode("navLabel0"), m.top.FindNode("navLabel10"), m.top.FindNode("navLabel2"), m.top.FindNode("navLabel11"), m.top.FindNode("navLabel1"), m.top.FindNode("navLabel4"), m.top.FindNode("navLabel8"), m.top.FindNode("navLabel3")]
-    m.brandGroup  = m.top.FindNode("brandGroup")
     m.eyebrow      = m.top.FindNode("eyebrow")
     m.sectionTitle = m.top.FindNode("sectionTitle")
     m.sectionSub   = m.top.FindNode("sectionSub")
@@ -36,34 +28,20 @@ sub init()
     m.gridArea  = m.top.FindNode("gridArea")
     m.player    = m.top.FindNode("player")
     m.liveTvScreen = m.top.FindNode("liveTvScreen")
-    requiredNodes = [m.content, m.brandGroup, m.eyebrow, m.sectionTitle, m.sectionSub, m.clockLabel, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player, m.liveTvScreen]
+    requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.clockLabel, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player, m.liveTvScreen]
     for each requiredNode in requiredNodes
         if requiredNode = invalid
             PraxiProviderLog("INIT", "Falta un nodo requerido en HomeScreen.xml; se detiene la inicialización para evitar un acceso inválido")
             return
         end if
     end for
-    requiredArrays = [m.navRows, m.navBgs, m.navFocus, m.navIcons, m.navLabels]
-    for each requiredArray in requiredArrays
-        if requiredArray = invalid
-            PraxiProviderLog("INIT", "Falta una colección de navegación requerida en HomeScreen.xml")
-            return
-        end if
-        if requiredArray.Count() <> 8
-            PraxiProviderLog("INIT", "La colección de navegación no contiene ocho nodos")
-            return
-        end if
-        for each requiredNode in requiredArray
-            if requiredNode = invalid
-                PraxiProviderLog("INIT", "Falta un nodo de navegación en HomeScreen.xml")
-                return
-            end if
-        end for
-    end for
     m.seekHoldTimer5 = invalid
     m.seekHoldTimer10 = invalid
     m.seekHoldKey = ""
     m.seekHoldTier = 0
+    m.seekBurstKey = ""
+    m.seekBurstCount = 0
+    m.seekBurstTimer = invalid
     m.framextvMovieProviderStartIndex = 0
     m.NAV = [
         { id: "vivo",       label: "TV en vivo",      rootCol: 76175, vodCol: 0 }
@@ -1220,48 +1198,7 @@ sub HistoryAdd(it as Object, kind as String)
     reg.Flush()
 end sub
 sub RenderRail()
-    SyncMenuVisibility()
-    railOn = (m.region = "nav")
-    w = RAIL_W_EXPANDED()
-    railBg = m.top.FindNode("railBg")
-    if railBg <> invalid then railBg.width = w
-    railLine = m.top.FindNode("railLine")
-    if railLine <> invalid then railLine.translation = [w - 2, 0]
-    shadow = m.top.FindNode("railShadow")
-    if shadow <> invalid
-        shadow.translation = [w, 0]
-        shadow.visible = true
-    end if
-    m.brandGroup.visible = true
-    brandMini = m.top.FindNode("brandMini")
-    if brandMini <> invalid then brandMini.visible = false
     RefreshFavCategoryLabel()
-    for i = 0 to m.NAV.Count() - 1
-        active  = (i = m.navIdx)
-        focused = railOn and (i = m.navCursor)
-        bg = m.navBgs[i]
-        focus = m.navFocus[i]
-        icon = m.navIcons[i]
-        lbl = m.navLabels[i]
-        focus.visible = focused
-        focus.color = THEME_ACCENT_LT()
-        if focused
-            bg.uri = "pkg:/images/ui/nexora_nav_focus.png"
-            icon.opacity = 1.0
-            lbl.color = "0xFFFFFFFF"
-        else if active
-            bg.uri = "pkg:/images/ui/nexora_nav_active.png"
-            icon.opacity = 0.95
-            lbl.color = "0x7FD1C7FF"
-        else
-            bg.uri = "pkg:/images/ui/nexora_nav_idle.png"
-            icon.opacity = 0.92
-            lbl.color = "0xF8F5EEFF"
-        end if
-        lbl.visible = true
-        lbl.font = ThemeFont(Tern(Len(SafeStr(m.NAV[i].label)) > 13, 27, 33), focused or active)
-        bg.width = 324
-    end for
 end sub
 sub RenderHeader()
     if m.NAV = invalid then return
@@ -1273,7 +1210,7 @@ sub RenderHeader()
     m.sectionSub.font = ThemeFont(25, false)
     m.hardwareLabel.visible = false
     m.content.translation = [0, 0]
-    m.rail.visible = false
+
     liveBackground = m.top.FindNode("liveBackground")
     if IsLiveSection(nav.id)
         if liveBackground <> invalid then liveBackground.visible = true
@@ -2543,7 +2480,7 @@ sub OpenVodDetail(item as Object)
     if m.vodDetailMode = "series" and m.vodDetailSources.Count() > 1 then m.vodDetailRegion = "sources"
     m.vodDetailLoading = true
     m.content.visible = false
-    m.rail.visible = false
+
     m.vodDetailOverlay.visible = true
     RenderVodDetail()
     if m.detailTask <> invalid then m.detailTask.control = "STOP"
@@ -2672,7 +2609,7 @@ sub CloseVodDetail()
     m.seriesMode = false
     m.seriesContentId = ""
     m.content.visible = true
-    m.rail.visible = false
+
     m.top.SetFocus(true)
 end sub
 sub RenderVodDetail()
@@ -3095,7 +3032,7 @@ function HandleVodErrorKey(key as String) as Boolean
                 m.vodDetailOverlay.visible = false
                 m.vodDetailOverlay.RemoveChildren(m.vodDetailOverlay.GetChildren(-1, 0))
                 m.content.visible = true
-                m.rail.visible = false
+
                 RenderGrid()
             end if
         end if
@@ -3107,7 +3044,7 @@ function HandleVodErrorKey(key as String) as Boolean
             m.vodDetailOverlay.visible = false
             m.vodDetailOverlay.RemoveChildren(m.vodDetailOverlay.GetChildren(-1, 0))
             m.content.visible = true
-            m.rail.visible = false
+
             RenderGrid()
         end if
         m.top.SetFocus(true)
@@ -3225,7 +3162,7 @@ sub DoOpenItem(idx as Integer)
             m.fullPanelFavFocus = false
             m.fullPanelWaiting = false
             m.content.visible = false
-            m.rail.visible = false
+
             m.liveCatOverlay.visible = false
             m.player.displayMode = "fullscreen"
             m.player.poke = true
@@ -3261,7 +3198,7 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     m.player.displayMode = "fullscreen"
     m.liveFullscreen = false
     m.content.visible = false
-    m.rail.visible = false
+
     m.liveCatOverlay.visible = false
     m.vodDetailOverlay.visible = false
     if m.liveTvScreen <> invalid
@@ -3428,7 +3365,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")
     m.liveFullscreen = fullscreen
     m.content.visible = false
-    m.rail.visible = false
+
     if m.liveTvScreen <> invalid
         m.liveTvScreen.visible = true
         m.liveTvScreen.isFullscreen = fullscreen
@@ -3723,7 +3660,7 @@ sub ShowVodPlaybackError(formatError as Boolean)
     ' Render the error overlay even when playback began outside a detail screen.
     m.vodDetailOverlay.visible = true
     m.content.visible = false
-    m.rail.visible = false
+
     RenderVodDetail()
     m.top.SetFocus(true)
 end sub
@@ -3764,10 +3701,10 @@ sub ClosePlayerCore()
     if m.vodDetailMode <> ""
         m.vodDetailOverlay.visible = true
         m.content.visible = false
-        m.rail.visible = false
+
     else
         m.content.visible = (m.liveGuideActive <> true)
-        m.rail.visible = false
+
     end if
     m.adultUnlocked = false
     if HasCurrentCategory()
@@ -4393,6 +4330,43 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     return HandleRemoteKey(key)
 end function
 
+sub ApplyVodSeekBurst(key as String)
+    if key <> m.seekBurstKey
+        m.seekBurstKey = key
+        m.seekBurstCount = 0
+    end if
+    m.seekBurstCount = m.seekBurstCount + 1
+    if m.seekBurstCount > 5 then m.seekBurstCount = 5
+    if m.seekBurstTimer <> invalid
+        m.seekBurstTimer.control = "stop"
+        m.seekBurstTimer.UnobserveField("fire")
+    end if
+    m.seekBurstTimer = CreateObject("roSGNode", "Timer")
+    if m.seekBurstTimer <> invalid
+        m.seekBurstTimer.duration = 1.4
+        m.seekBurstTimer.repeat = false
+        m.seekBurstTimer.ObserveField("fire", "OnVodSeekBurstTimeout")
+        m.seekBurstTimer.control = "start"
+    end if
+    steps = [120, 120, 240, 240, 480]
+    seconds = steps[m.seekBurstCount - 1]
+    m.player.seekBurstSeconds = seconds
+    if key = "right"
+        m.player.transport = "seekfwd"
+    else
+        m.player.transport = "seekback"
+    end if
+end sub
+sub OnVodSeekBurstTimeout(event as Object)
+    timer = event.GetRoSGNode()
+    if timer <> invalid and m.seekBurstTimer <> invalid and timer.isSameNode(m.seekBurstTimer)
+        timer.UnobserveField("fire")
+        m.seekBurstTimer = invalid
+    end if
+    m.seekBurstKey = ""
+    m.seekBurstCount = 0
+end sub
+
 function StartVodSeekHold(key as String) as Boolean
     if m.seekHoldKey <> ""
         if m.seekHoldKey <> key then return false
@@ -4512,7 +4486,7 @@ sub ExitLiveFullscreen()
     m.liveFullscreen = false
     m.player.displayMode = "embedded"
     m.content.visible = false
-    m.rail.visible = false
+
     if m.liveTvScreen <> invalid
         m.liveTvScreen.visible = true
         m.liveTvScreen.isFullscreen = false
@@ -4776,25 +4750,9 @@ function HandleRemoteKey(key as String) as Boolean
                 m.player.transport = "playpause"
             end if
         else if isVod and key = "right"
-            if StartVodSeekHold("right")
-                if m.seekHoldTier >= 2
-                    m.player.transport = "seekfwdLonger"
-                else if m.seekHoldTier = 1
-                    m.player.transport = "seekfwdLong"
-                else
-                    m.player.transport = "seekfwd"
-                end if
-            end if
+            ApplyVodSeekBurst("right")
         else if isVod and key = "left"
-            if StartVodSeekHold("left")
-                if m.seekHoldTier >= 2
-                    m.player.transport = "seekbackLonger"
-                else if m.seekHoldTier = 1
-                    m.player.transport = "seekbackLong"
-                else
-                    m.player.transport = "seekback"
-                end if
-            end if
+            ApplyVodSeekBurst("left")
         else if isVod and key = "up"
             m.player.transport = "cycleaudio"
         else if isVod and key = "down"
@@ -4906,7 +4864,7 @@ sub Select_()
                         m.fullPanelFavFocus = false
                         m.fullPanelWaiting = false
                         m.content.visible = false
-                        m.rail.visible = false
+
                         m.liveCatOverlay.visible = false
                         m.player.displayMode = "fullscreen"
                         m.player.poke = true
@@ -6006,7 +5964,7 @@ end sub
 sub TvAfterPlayerClosed()
     m.liveFullscreen = false
     m.content.visible = false
-    m.rail.visible = false
+
     msg = SafeStr(m.tvStatusMessage)
     m.tvStatusMessage = ""
     if m.liveTvScreen <> invalid

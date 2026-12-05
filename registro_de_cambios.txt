@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 29
+Fecha: 05/12/2026
+Hora: 01:51:37 (UTC-6)
+Área: TV en vivo / navegación heredada / reproducción VOD
+Motivo / Contexto: La pantalla de TV podía conservar el estado vacío durante una reproducción activa; la barra lateral anterior seguía declarada y el avance VOD no tenía saltos progresivos por pulsación.
+Cambio:
+- Sincronizado el estado de LiveTvScreen con el estado real del VideoPlayer al mostrarse; la imagen en reproducción prevalece sobre los mensajes de sintonización o selección.
+- Eliminada la barra lateral heredada (rail) de HomeScreen y retiradas sus referencias de renderizado; se conservan las vistas y navegación actuales.
+- El avance y retroceso VOD usa 2, 2, 4, 4 y 8 minutos en pulsaciones consecutivas; cambia de dirección o deja de pulsar durante 1,4 segundos para reiniciar la secuencia.
+- Incrementada build_version de 28 a 29.
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/5ac93.brs, components/LiveTvScreen.brs, components/VideoPlayer.xml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 28
 Fecha: 05/12/2026
 Hora: 01:33:00 (UTC-6)
