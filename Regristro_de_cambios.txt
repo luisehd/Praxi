@@ -2,7 +2,7 @@ PRAXI — REGISTRO DE CAMBIOS
 
 Versión: 7.0 build 17
 Fecha: 04/12/2026
-Hora: 22:21:00 (UTC-6)
+Hora: 22:22:59 (UTC-6)
 Área: Arranque
 Motivo / Contexto: La app se cierra al iniciar desde 7.0 build 13; se revierte a la base funcional 7.0 build 12.
 Cambio:
