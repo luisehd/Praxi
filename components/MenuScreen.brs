@@ -100,6 +100,10 @@ end function
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
+    if key = "back"
+        m.top.backPressed = true
+        return true
+    end if
     n = m.items.Count()
     if n = 0 then return false
     cols = m.cols

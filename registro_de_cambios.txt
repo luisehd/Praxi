@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 24
+Fecha: 05/12/2026
+Hora: 00:49:22 (UTC-6)
+Área: Navegación / transición TV a VOD
+Motivo / Contexto: Corregir la salida desde el menú principal y evitar que la pantalla de TV cubra el catálogo VOD después de una sesión en vivo.
+Cambio:
+- MenuScreen intercepta Atrás y comunica el evento a HomeScreen, que muestra el diálogo existente Salir/Cancelar.
+- Al iniciar VOD se oculta LiveTvScreen y se desactiva su modo de pantalla completa; las rutas de reproducción en vivo conservan su activación explícita.
+- Incrementada build_version de 23 a 24.
+Módulos: components/MenuScreen.brs, components/MenuScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 23
 Fecha: 05/12/2026
 Hora: 00:33:00 (UTC-6)

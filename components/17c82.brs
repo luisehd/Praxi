@@ -9,6 +9,7 @@ sub init()
     m.liveStartupPending = false
     m.rail.visible = false
     m.menu.ObserveField("pickId", "OnMenuPick")
+    m.menu.ObserveField("backPressed", "OnMenuBackPressed")
     m.top.ObserveField("profile", "OnProfileChanged")
     m.content     = m.top.FindNode("content")
     m.navRows     = [m.top.FindNode("navRow0"), m.top.FindNode("navRow10"), m.top.FindNode("navRow2"), m.top.FindNode("navRow11"), m.top.FindNode("navRow1"), m.top.FindNode("navRow4"), m.top.FindNode("navRow8"), m.top.FindNode("navRow9"), m.top.FindNode("navRow3")]
@@ -3265,8 +3266,8 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     m.liveCatOverlay.visible = false
     m.vodDetailOverlay.visible = false
     if m.liveTvScreen <> invalid
-        m.liveTvScreen.visible = true
-        m.liveTvScreen.isFullscreen = true
+        m.liveTvScreen.visible = false
+        m.liveTvScreen.isFullscreen = false
     end if
     m.player.visible = true
     m.player.channelName = SafeStr(it.name)
@@ -5196,6 +5197,14 @@ end sub
 
 sub RefocusMenu()
     if m.menuVisible = true then m.menu.SetFocus(true)
+end sub
+
+sub OnMenuBackPressed(event as Object)
+    if event.GetData() <> true then return
+    m.menu.backPressed = false
+    if m.menuVisible = true and m.region = "nav"
+        ShowExitConfirmDialog()
+    end if
 end sub
 
 sub OnMenuPick(event as Object)
