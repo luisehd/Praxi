@@ -30,6 +30,7 @@ sub init()
     if m.player <> invalid
         m.player.ObserveField("state", "OnPlayerStateChanged")
         m.player.ObserveField("displayMode", "OnPlayerDisplayModeChanged")
+        m.player.ObserveField("visible", "OnPlayerVisibleChanged")
     end if
     UpdateNoSignal()
     UpdateFocusVisuals()
@@ -45,16 +46,7 @@ end sub
 
 sub SyncVisiblePlayerState()
     if m.player = invalid then return
-    state = SafeLiveTvString(m.player.state)
-    if state = "playing"
-        m.top.playerState = "playing"
-        m.top.statusText = ""
-    else if state = "buffering"
-        m.top.playerState = "buffering"
-        m.top.statusText = "Preparando señal..."
-    else
-        m.top.playerState = state
-    end if
+    m.top.playerState = SafeLiveTvString(m.player.state)
     UpdateNoSignal()
 end sub
 
@@ -161,39 +153,30 @@ sub OnPlayerDisplayModeChanged(event as Object)
     end if
 end sub
 
+' El estado del reproductor solo se refleja en playerState; el aviso del cuadro depende de la
+' visibilidad del reproductor (UpdateNoSignal), no de estos estados transitorios.
 sub OnPlayerStateChanged(event as Object)
     if m.top.visible <> true then return
-    state = SafeLiveTvString(event.GetData())
-    m.top.playerState = state
-    if state = "playing"
-        m.top.statusText = ""
-    else if state = "buffering"
-        m.top.statusText = "Preparando señal..."
-    end if
-    UpdateNoSignal()
+    m.top.playerState = SafeLiveTvString(event.GetData())
 end sub
 
+' El aviso solo aparece cuando no hay reproductor activo (sin canal, o tras cerrarlo con un
+' mensaje). Con el reproductor visible —cargando, reproduciendo, reintentando o en error— el
+' cuadro queda libre y el estado va en la barra del reproductor. Así "Selecciona un canal"
+' no aparece durante un reintento ni después de recuperar la señal.
 sub UpdateNoSignal()
-    state = SafeLiveTvString(m.top.playerState)
-    if m.top.visible = true and m.player <> invalid
-        actualState = SafeLiveTvString(m.player.state)
-        if actualState = "playing"
-            state = "playing"
-            if SafeLiveTvString(m.top.statusText) <> "" then m.top.statusText = ""
-        else if actualState = "buffering"
-            state = "buffering"
-        end if
-    end if
-    ' Con un canal cargando o reproduciéndose, el video ocupa el cuadro sin texto encima,
-    ' igual que en pantalla completa; los avisos de estado van en la barra del reproductor.
-    loaded = (m.player <> invalid and m.player.visible = true and (state = "playing" or state = "buffering"))
-    showOverlay = (not loaded)
+    playerVisible = (m.player <> invalid and m.player.visible = true)
+    showOverlay = (not playerVisible)
     text = SafeLiveTvString(m.top.statusText)
     if text = "" then text = "Selecciona un canal para comenzar"
     if m.noSignalLabel <> invalid then m.noSignalLabel.text = text
     if m.noSignalScrim <> invalid then m.noSignalScrim.visible = showOverlay
     if m.noSignalPoster <> invalid then m.noSignalPoster.visible = showOverlay
     if m.noSignalLabel <> invalid then m.noSignalLabel.visible = showOverlay
+end sub
+
+sub OnPlayerVisibleChanged(event as Object)
+    UpdateNoSignal()
 end sub
 
 sub UpdateFocusVisuals()

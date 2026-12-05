@@ -1,4 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 57
+Fecha: 05/12/2026
+Hora: 16:29:00 (UTC-6)
+Área: TV en vivo (pantalla completa, validación de audio/video y aviso de vista pequeña)
+Motivo / Contexto: La validación de audio/video cerraba la reproducción sin reintentar, lo que devolvía la pantalla completa a la vista pequeña. El aviso "Selecciona un canal para comenzar" aparecía durante los reintentos porque dependía del estado transitorio del reproductor.
+Cambio:
+- Sin audio o sin video se reintenta el canal actual como cualquier fallo de señal.
+- 4 reintentos con esperas de 2, 3, 4 y 5 s. Si ninguno recupera la señal, se sale a la vista dividida (señal y lista) con aviso; ninguna vista cambia de canal automáticamente.
+- Eliminados el paso automático al siguiente canal en pantalla completa y el respaldo de arranque que cambiaba de canal.
+- Los reintentos se renuevan solo tras 25 s reproduciendo sin fallo.
+- "Selecciona un canal para comenzar" solo aparece sin reproductor activo; durante la recuperación el cuadro queda libre y el estado va en la barra del reproductor.
+- Incrementada build_version a 57.
+Módulos: components/LiveSignalRecovery.brs, components/17c82.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 56
 Fecha: 05/12/2026
 Hora: 16:00:00 (UTC-6)

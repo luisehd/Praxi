@@ -151,7 +151,6 @@ sub init()
     m.startupActive = false
     m.startupRecord = LastLiveLoad()
     m.startupTriedCats = {}
-    m.startupFallbackUsed = false
     m.startupPlayback = false
     m.pendingLiveSave = invalid
     m.lastSavedSignature = ""
@@ -237,11 +236,9 @@ sub init()
     m.liveGuidePending = []
     m.liveGuidePendingOwner = invalid
     m.liveGuideFlushScheduled = false
-    m.recoveryTried = {}
     m.recoveryInternal = false
     m.recoveryWasPlaying = false
     m.recoveryRetryUsed = false
-    m.recoveryTimer = invalid
     m.watchTimer = invalid
     m.top.hardwareInfo = Hardware_Detect()
     RenderHardwareSummary()
@@ -943,26 +940,12 @@ sub ContinueLiveStartup()
     end if
     m.startupActive = false
     m.startupPlayback = true
-    m.startupFallbackUsed = false
     m.region = "grid"
     m.gridIdx = idx : m.rowOffset = 0
     EnsureLiveChannelVisible()
     RenderRail() : RenderCategories() : RenderGrid()
     PlayLiveItem(idx, false)
 end sub
-function TryStartupFallback() as Boolean
-    if m.startupFallbackUsed or m.items.Count() < 2 then return false
-    m.startupFallbackUsed = true
-    startIdx = m.gridIdx
-    for offset = 1 to m.items.Count() - 1
-        idx = (startIdx + offset) mod m.items.Count()
-        if not IsLocked(m.items[idx])
-            PlayLiveItem(idx, false)
-            return true
-        end if
-    end for
-    return false
-end function
 sub SavePendingLive()
     data = m.pendingLiveSave
     m.pendingLiveSave = invalid
@@ -3389,7 +3372,6 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     if idx < 0 or idx >= m.items.Count() then return
     if not m.recoveryInternal
         RecoveryCancel()
-        m.recoveryTried = {}
         m.recoveryRetryUsed = false
         m.tvSignalRetries = 0
     end if
@@ -3482,11 +3464,10 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
 end sub
 sub StopRecoveryTimers()
     if m.watchTimer <> invalid then m.watchTimer.control = "stop"
-    if m.recoveryTimer <> invalid then m.recoveryTimer.control = "stop"
     m.watchTimer = invalid
-    m.recoveryTimer = invalid
     if m.tvSignalTimer <> invalid then m.tvSignalTimer.control = "stop"
     m.tvSignalTimer = invalid
+    TvStableStop()
 end sub
 sub RecoveryCancel()
     StopRecoveryTimers()
@@ -3514,65 +3495,6 @@ sub OnRecoveryWatch(event as Object)
     if m.recoveryState <> "LOADING" and m.recoveryState <> "PLAYING" then return
     RecoverOrFallback("timeout_" + SafeStr(t.kind))
 end sub
-function RecoveryKey(idx as Integer) as String
-    if idx < 0 or idx >= m.items.Count() then return ""
-    k = LiveStableId(m.items[idx])
-    if k = "" then k = "i" + idx.ToStr()
-    return k
-end function
-function RecoveryEligible(idx as Integer) as Boolean
-    if idx < 0 or idx >= m.items.Count() then return false
-    it = m.items[idx]
-    if SafeStr(it.channelCode) = "" then return false
-    if m.recoveryTried[RecoveryKey(idx)] <> invalid then return false
-    locked = IsLocked(it)
-    if HasCurrentCategory()
-        if IsCatAdult(m.categories[m.catIdx]) then locked = true
-    end if
-    return not locked or m.adultUnlocked
-end function
-sub RecoveryQueue(reason as String)
-    if not m.liveFullscreen or not m.player.visible then return
-    if m.recoveryState = "RECOVERING" or m.recoveryState = "FAILED" then return
-    if m.watchTimer <> invalid then m.watchTimer.control = "stop"
-    m.watchTimer = invalid
-    m.pendingLiveSave = invalid
-    m.recoveryTried[RecoveryKey(m.gridIdx)] = true
-    m.recoveryState = "RECOVERING"
-    m.player.statusMessage = "Canal no disponible · Probando siguiente"
-    t = CreateObject("roSGNode", "Timer")
-    t.AddField("generation", "integer", false)
-    t.AddField("reason", "string", false)
-    t.generation = m.recoveryGeneration
-    t.reason = reason
-    t.duration = 0.05
-    t.repeat = false
-    t.ObserveField("fire", "OnRecoveryTransition")
-    m.recoveryTimer = t
-    t.control = "start"
-end sub
-sub OnRecoveryTransition(event as Object)
-    t = event.GetRoSGNode()
-    if t = invalid then return
-    if t.generation <> m.recoveryGeneration or m.recoveryState <> "RECOVERING" then return
-    ' Pantalla completa: los 3 reintentos del canal actual ya se agotaron; pasa al siguiente.
-    current = m.gridIdx
-    for offset = 1 to m.items.Count()
-        idx = (current + offset) mod m.items.Count()
-        if RecoveryEligible(idx)
-            m.tvSignalRetries = 0
-            m.recoveryInternal = true
-            PlayLiveItem(idx, true)
-            m.recoveryInternal = false
-            return
-        end if
-    end for
-    if TvGuideContext() then m.tvStatusMessage = "No hay más canales disponibles en este grupo."
-    m.recoveryState = "FAILED"
-    m.switchingLive = false
-    m.player.control = "stop"
-    m.player.statusMessage = "LIVE-003 · No hay canales disponibles · OK Opciones · Atrás Regresar"
-end sub
 sub OnPlayerState(event as Object)
     if m.NAV = invalid then return
     if m.navIdx < 0 then return
@@ -3587,8 +3509,8 @@ sub OnPlayerState(event as Object)
         m.watchTimer = invalid
         m.recoveryState = "PLAYING"
         m.recoveryWasPlaying = true
-        m.recoveryTried = {}
-        m.tvSignalRetries = 0
+        ' Los reintentos se renuevan solo tras un tramo estable (OnTvStableTimeout), no al primer frame.
+        TvStableStart()
         m.player.statusMessage = ""
         m.switchingLive = false
         if m.liveTvScreen <> invalid
@@ -3612,7 +3534,6 @@ sub OnPlayerState(event as Object)
     else if state = "nocodec"
         m.switchingLive = false
         if IsLiveSection(m.NAV[m.navIdx].id)
-            if liveFull then RecoveryQueue("codec") : return
             if TvGuideContext() then m.tvStatusMessage = "Este canal usa un formato no compatible con este equipo."
             ClosePlayer()
             m.gridState = "nohevc"
@@ -3626,7 +3547,7 @@ sub OnPlayerState(event as Object)
         m.switchingLive = false
         m.pendingLiveSave = invalid
         if IsLiveSection(m.NAV[m.navIdx].id)
-            ' Misma regla en todas las vistas: 3 reintentos del canal actual antes de rendirse.
+            ' Misma regla en todas las vistas: reintentos del canal actual antes de salir a la vista dividida.
             RecoverOrFallback("error")
             return
         end if
@@ -3635,7 +3556,7 @@ sub OnPlayerState(event as Object)
         ShowVodPlaybackError(false)
     else if (state = "stopped" or state = "closed" or state = "finished") and m.player.visible
         if IsLiveSection(m.NAV[m.navIdx].id)
-            if not m.switchingLive and m.recoveryState <> "FAILED"
+            if not m.switchingLive
                 RecoverOrFallback("interrupted")
             end if
             return
@@ -6868,14 +6789,12 @@ sub OnLiveValidationResult(event as Object)
         end for
     end if
     m.liveChannelStatus[channelId] = status
-    message = SafeStr(result.message)
-    if message = "" then message = Tern(status = "noaudio", "Este canal no transmite audio", "Este canal no transmite video")
-    if m.player.visible
-        if TvGuideContext() then m.tvStatusMessage = message
-        ClosePlayer()
-    end if
-    if not TvGuideContext() then RefreshLiveGridFromProbe()
-    ShowUiNotice(message)
+    ' Sin audio o sin video sigue el mismo criterio que una pérdida de señal en todas las vistas:
+    ' reintentos del canal actual. Si se agotan, RecoveryGiveUp sale a la vista dividida con el aviso
+    ' de este caso; ninguna vista cambia de canal.
+    RecoverOrFallback(status)
+    ' Con el reproductor cerrado se refresca la guía; en pantalla completa no se reordena la lista en reproducción.
+    if m.player.visible <> true and not TvGuideContext() then RefreshLiveGridFromProbe()
 end sub
 
 sub StartLiveProbeOverlay(restart as Boolean)
