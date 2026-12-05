@@ -11,8 +11,6 @@ sub init()
     m.channelPanel = m.top.FindNode("channelPanel")
     m.brandLogo = m.top.FindNode("praxiBrandLogo")
     m.guardTimer = m.top.FindNode("guardTimer")
-    parent = m.top.GetParent()
-    if parent <> invalid then m.player = parent.FindNode("player")
     m.userIndex = 0
     m.guardActive = false
     m.top.ObserveField("content", "OnContentChanged")
@@ -23,17 +21,33 @@ sub init()
     m.top.ObserveField("focusTarget", "OnFocusTargetChanged")
     m.top.ObserveField("contentRevision", "OnContentRevisionChanged")
     m.top.ObserveField("visible", "OnVisibilityChanged")
+    m.top.ObserveField("playerNode", "OnPlayerNodeChanged")
+    AttachPlayerNode(m.top.playerNode)
     if m.guardTimer <> invalid then m.guardTimer.ObserveField("fire", "OnGuardTimeout")
     if m.channelList <> invalid
         m.channelList.ObserveField("itemFocused", "OnItemFocused")
     end if
+    UpdateNoSignal()
+    UpdateFocusVisuals()
+end sub
+
+sub OnPlayerNodeChanged(event as Object)
+    AttachPlayerNode(event.GetData())
+end sub
+
+sub AttachPlayerNode(playerNode as Object)
+    if m.player <> invalid
+        m.player.UnobserveField("state")
+        m.player.UnobserveField("displayMode")
+        m.player.UnobserveField("visible")
+    end if
+    m.player = playerNode
     if m.player <> invalid
         m.player.ObserveField("state", "OnPlayerStateChanged")
         m.player.ObserveField("displayMode", "OnPlayerDisplayModeChanged")
         m.player.ObserveField("visible", "OnPlayerVisibleChanged")
     end if
-    UpdateNoSignal()
-    UpdateFocusVisuals()
+    SyncVisiblePlayerState()
 end sub
 
 sub OnVisibilityChanged(event as Object)
@@ -158,6 +172,7 @@ end sub
 sub OnPlayerStateChanged(event as Object)
     if m.top.visible <> true then return
     m.top.playerState = SafeLiveTvString(event.GetData())
+    UpdateNoSignal()
 end sub
 
 ' El aviso solo aparece cuando no hay reproductor activo (sin canal, o tras cerrarlo con un
@@ -166,7 +181,9 @@ end sub
 ' no aparece durante un reintento ni después de recuperar la señal.
 sub UpdateNoSignal()
     playerVisible = (m.player <> invalid and m.player.visible = true)
-    showOverlay = (not playerVisible)
+    playerState = SafeLiveTvString(m.top.playerState)
+    playerActive = (playerState = "playing" or playerState = "buffering")
+    showOverlay = (not playerVisible and not playerActive)
     text = SafeLiveTvString(m.top.statusText)
     if text = "" then text = "Selecciona un canal para comenzar"
     if m.noSignalLabel <> invalid then m.noSignalLabel.text = text

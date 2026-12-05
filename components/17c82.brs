@@ -35,6 +35,8 @@ sub init()
             return
         end if
     end for
+    ' Conectar explícitamente el reproductor: LiveTvScreen no busca nodos fuera de su componente.
+    m.liveTvScreen.playerNode = m.player
     m.seekHoldTimer5 = invalid
     m.seekHoldTimer10 = invalid
     m.seekHoldKey = ""

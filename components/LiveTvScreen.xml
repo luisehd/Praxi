@@ -2,6 +2,7 @@
 <component name="LiveTvScreen" extends="Group">
   <interface>
     <field id="content" type="node" />
+    <field id="playerNode" type="node" />
     <field id="selectedIndex" type="integer" value="0" alwaysNotify="true" />
     <field id="channelName" type="string" value="" alwaysNotify="true" />
     <field id="isFullscreen" type="boolean" value="false" alwaysNotify="true" />

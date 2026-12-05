@@ -1,4 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 58
+Fecha: 05/12/2026
+Hora: 16:45:00 (UTC-6)
+Área: TV en vivo (sincronización de vista dividida)
+Motivo / Contexto: El aviso de selección podía permanecer visible durante la reproducción porque LiveTvScreen no tenía una referencia fiable al reproductor externo.
+Cambio:
+- La referencia VideoPlayer se inyecta explícitamente desde HomeScreen mediante el campo playerNode.
+- Los observadores de estado, modo y visibilidad se conectan al recibir la referencia; el aviso se actualiza también ante cambios de estado.
+- El cuadro de señal oculta el aviso mientras el reproductor esté visible o se encuentre reproduciendo/cargando.
+- Incrementada build_version a 58.
+Módulos: components/LiveTvScreen.brs, components/LiveTvScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 57
 Fecha: 05/12/2026
 Hora: 16:29:00 (UTC-6)
