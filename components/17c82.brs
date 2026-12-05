@@ -4105,8 +4105,7 @@ sub ToggleFav()
     RenderRail() : RenderCategories() : RenderGrid()
 end sub
 sub ResetLiveScreenForMenu()
-    ' Reinicio interno de la capa TV al volver a navegación; no reinicia la aplicación.
-    ' Películas y Series cargan sus datos nuevamente al entrar en cada sección.
+    ' Desmontar TV y restaurar la capa de catálogo al volver a navegación.
     StopLiveChannelProbe()
     if m.liveTvScreen <> invalid
         m.liveTvScreen.visible = false
@@ -4116,6 +4115,13 @@ sub ResetLiveScreenForMenu()
         m.liveTvScreen.focusTarget = "list"
         m.liveTvScreen.selectedIndex = 0
     end if
+    if m.content <> invalid then m.content.visible = true
+    if m.gridArea <> invalid then m.gridArea.visible = true
+    if m.catRow <> invalid then m.catRow.visible = true
+    if m.liveGuideRoot <> invalid then m.liveGuideRoot.visible = false
+    if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
+    if m.liveLoadingCard <> invalid then m.liveLoadingCard.visible = false
+    m.top.SetFocus(true)
 end sub
 
 sub SetSection(i as Integer)
@@ -4128,6 +4134,10 @@ sub SetSection(i as Integer)
         if not IsCatAdult(m.categories[m.catIdx]) then m.savedLiveCatIdx = m.catIdx
     end if
     if leavingLive
+        StopLivePreview()
+        if m.player.visible then ClosePlayer()
+        ' Cerrar primero el reproductor: TvAfterPlayerClosed puede reactivar la capa TV.
+        ' El reinicio posterior prevalece y restaura el contenedor VOD.
         ResetLiveScreenForMenu()
         if m.liveGuideActive = true
             HideLiveEntryOverlay("back")
@@ -4138,8 +4148,6 @@ sub SetSection(i as Integer)
             m.liveGuideActive = false
             m.liveGuideGenreSelected = false
         end if
-        StopLivePreview()
-        if m.player.visible then ClosePlayer()
     end if
     m.navIdx     = i
     m.navCursor  = i
@@ -6029,7 +6037,7 @@ end sub
 
 sub ExitLiveGuideToMenu()
     StopLivePreview()
-    ResetLiveScreenForMenu()
+    StopLiveChannelProbe()
     CancelLiveGuideLocalTask()
     HideLiveEntryOverlay("back")
     m.liveGuideActive = false
@@ -6048,6 +6056,7 @@ sub ExitLiveGuideToMenu()
     m.navCursor = m.navIdx
     m.menuVisible = false
     if m.menu <> invalid then m.menu.visible = false
+    ResetLiveScreenForMenu()
     RenderRail()
     if m.menuHintLabel <> invalid then m.menuHintLabel.visible = true
 end sub

@@ -21,6 +21,7 @@ sub init()
     m.top.ObserveField("statusText", "OnStatusTextChanged")
     m.top.ObserveField("focusTarget", "OnFocusTargetChanged")
     m.top.ObserveField("contentRevision", "OnContentRevisionChanged")
+    m.top.ObserveField("visible", "OnVisibilityChanged")
     if m.guardTimer <> invalid then m.guardTimer.ObserveField("fire", "OnGuardTimeout")
     if m.channelList <> invalid
         m.channelList.ObserveField("itemFocused", "OnItemFocused")
@@ -31,6 +32,30 @@ sub init()
     end if
     UpdateNoSignal()
     UpdateFocusVisuals()
+end sub
+
+sub OnVisibilityChanged(event as Object)
+    if event.GetData() <> true then ResetLiveTvState()
+end sub
+
+' Limpieza interna al ocultar la pantalla; no agrega interfaces XML públicas.
+sub ResetLiveTvState()
+    if m.guardTimer <> invalid then m.guardTimer.control = "stop"
+    m.guardActive = false
+    if m.player <> invalid
+        m.player.control = "stop"
+        m.player.visible = false
+    end if
+    if m.top <> invalid
+        m.top.isFullscreen = false
+        m.top.statusText = ""
+        m.top.channelName = ""
+        m.top.playerState = "stopped"
+        m.top.focusTarget = "list"
+        m.top.selectedIndex = 0
+        m.top.content = invalid
+    end if
+    m.userIndex = 0
 end sub
 
 sub OnContentChanged(event as Object)

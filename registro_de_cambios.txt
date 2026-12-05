@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 26
+Fecha: 05/12/2026
+Hora: 01:09:49 (UTC-6)
+Área: Navegación / transición TV a VOD
+Motivo / Contexto: La pantalla podía permanecer vacía al volver de TV porque el contenedor de contenido seguía oculto y el reproductor interno conservaba su estado.
+Cambio:
+- Al salir de TV, se detiene primero el reproductor principal y después se reinicia LiveTvScreen; se restaura la visibilidad del contenedor, la cuadrícula y las categorías.
+- LiveTvScreen detiene su VideoPlayer interno y el temporizador de guardia cuando se oculta; limpia canal, contenido, selección y estado transitorio sin agregar interfaces XML públicas.
+- Al entrar a Películas/Series se conserva la ruta existente de reconstrucción: reinicio de items/paginación y nueva carga del catálogo desde LoadItemsForCurrentCategory.
+- Incrementada build_version de 25 a 26.
+Módulos: components/17c82.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 25
 Fecha: 05/12/2026
 Hora: 00:56:25 (UTC-6)
