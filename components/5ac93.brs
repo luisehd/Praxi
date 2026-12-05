@@ -82,6 +82,7 @@ sub init()
     m.vodIgnoreTerminal = false
     m.hardwareInfo = Hardware_Detect()
     m.video.ObserveField("state", "OnVideoState")
+    m.video.ObserveField("errorMsg", "OnVideoErrorInfo")
     m.video.ObserveField("bufferingStatus", "OnLiveBufferingStatusChanged")
     m.video.ObserveField("position", "OnPosition")
     m.video.ObserveField("videoFormat", "OnVideoFormat")
@@ -127,6 +128,7 @@ sub init()
     m.vodStartupTimer.ObserveField("fire", "OnVodStartupTimeout")
     m.vodStartupGeneration = -1
     m.vodStartupStage = ""
+    m.lastLoggedVodErrorKey = ""
 end sub
 sub OnFavoriteChanged(event as Object)
     isFav = (event.GetData() = true)
@@ -288,7 +290,7 @@ sub OnVodContentSet(event as Object)
     if contentId = "" then return
     mediaKind = "película"
     if SafeStr(m.top.vodSeriesContentId) <> "" then mediaKind = "episodio de serie"
-    PraxiAudioTrackLog("Inicio de reproducción: " + mediaKind + " · " + SafeStr(m.top.channelName), "VOD")
+    PraxiAudioTrackLog("Inicio de reproducción: " + mediaKind, "VOD")
     m.previousVideoState = "none"
     StopLivePlaybackForVod()
     StopVodStartupWatchdog()
@@ -717,7 +719,22 @@ sub PraxiAudioTrackLog(message as String, scope = "VOD/Audio" as String)
     else if SafeStr(m.top.vodSeriesContentId) <> ""
         category = "Series"
     end if
-    line = "[Praxi][" + scope + "] " + message
+    sourceCode = ""
+    if category = "TV"
+        sourceCode = SafeStr(m.top.channelCode)
+        if Len(sourceCode) > 4 then sourceCode = ""
+    else
+        providerId = SafeStr(m.top.vodProviderId)
+        if providerId <> ""
+            code = PraxiProviderCode(providerId)
+            if code <> "??" then sourceCode = code
+        end if
+    end if
+    title = SafeStr(m.top.vodTitle)
+    if title = "" then title = SafeStr(m.top.channelName)
+    if sourceCode = "" then sourceCode = "--"
+    if title = "" then title = "--" else title = Left(title, 7)
+    line = "[" + sourceCode + "] [" + title + "] " + message
     print line
     PraxiAppendLogEntry(line, category)
 end sub
@@ -725,7 +742,7 @@ end sub
 function PraxiLogTimestamp() as String
     dt = CreateObject("roDateTime")
     dt.ToLocalTime()
-    return dt.GetYear().ToStr() + "-" + Right("0" + dt.GetMonth().ToStr(), 2) + "-" + Right("0" + dt.GetDayOfMonth().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
+    return Right("0" + dt.GetDayOfMonth().ToStr(), 2) + "/" + Right("0" + dt.GetMonth().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
 end function
 
 ' Comparte el mismo anillo de 90 registros que los logs de proveedores.
@@ -746,8 +763,10 @@ sub PraxiAppendLogEntry(line as String, category = "TV" as String)
         reg.Write("ring90Start", (seq + 1).ToStr())
     end if
     seq = seq + 1
-    stampedLine = "[" + PraxiLogTimestamp() + "][" + category + "] " + line
-    reg.Write("entry90_" + (seq mod 90).ToStr(), stampedLine)
+    slot = seq mod 90
+    stampedLine = PraxiLogTimestamp() + " " + line
+    reg.Write("entry90_" + slot.ToStr(), stampedLine)
+    reg.Write("cat90_" + slot.ToStr(), category)
     reg.Write("seq", seq.ToStr())
     reg.Flush()
 end sub
@@ -996,12 +1015,12 @@ sub OnLiveValidationTimeout(event as Object)
     if audioMissing
         m.liveValidationMissingAudioSamples = m.liveValidationMissingAudioSamples + 1
         if m.liveAudioLastStatus <> "missing"
-            PraxiAudioTrackLog("Sin audio reportado; se volverá a comprobar en 5 s · " + SafeStr(m.top.channelName), "TV/Audio")
+            PraxiAudioTrackLog("Sin audio reportado; se volverá a comprobar en 5 s", "TV/Audio")
             m.liveAudioLastStatus = "missing"
         end if
     else
         if m.liveAudioLastStatus = "missing" and (audioTrackCount > 0 or audioFormat <> "")
-            PraxiAudioTrackLog("Audio detectado en una comprobación posterior · " + SafeStr(m.top.channelName), "TV/Audio")
+            PraxiAudioTrackLog("Audio detectado en una comprobación posterior", "TV/Audio")
         end if
         m.liveAudioLastStatus = "present"
         m.liveValidationMissingAudioSamples = 0
@@ -1015,7 +1034,7 @@ sub OnLiveValidationTimeout(event as Object)
     else if m.liveValidationMissingAudioSamples >= 3
         failureStatus = "noaudio"
         failureMessage = "Este canal no transmite audio"
-        PraxiAudioTrackLog("Sin audio confirmado tras 3 comprobaciones · " + SafeStr(m.top.channelName), "TV/Audio")
+        PraxiAudioTrackLog("Sin audio confirmado tras 3 comprobaciones", "TV/Audio")
     end if
     if failureStatus = "" then return
 
@@ -1172,7 +1191,7 @@ sub OnVodUrlSet(event as Object)
         FailVodStartup("La opción seleccionada no contiene una URL de reproducción")
         return
     end if
-    PraxiAudioTrackLog("Fuente directa recibida · iniciando carga de " + SafeStr(m.top.vodTitle), "VOD")
+    PraxiAudioTrackLog("Fuente directa recibida · iniciando carga", "VOD")
     m.previousVideoState = "none"
     StopLivePlaybackForVod()
     StopVodStartupWatchdog()
@@ -1431,7 +1450,7 @@ sub OnVideoState(event as Object)
         else if state = "playing"
             PraxiAudioTrackLog("Reproducción iniciada correctamente", "VOD")
         else if state = "error"
-            PraxiAudioTrackLog("El reproductor notificó error durante la reproducción", "VOD")
+            CapturePlaybackError()
         else if state = "finished"
             PraxiAudioTrackLog("Reproducción finalizada", "VOD")
         else if state = "stopped" or state = "closed"
@@ -1480,6 +1499,7 @@ sub OnVideoState(event as Object)
         CapturePlaybackError()
         m.playingVod = false
         if TryNextVodVariant("format") then return
+        PraxiAudioTrackLog("Fuentes alternativas agotadas tras error de formato", "VOD")
         SetVodPlaybackState("PLAYBACK_FAILED")
         StopVodStartupWatchdog()
         SetBrandLoading(false)
@@ -1496,6 +1516,7 @@ sub OnVideoState(event as Object)
             return
         end if
         if TryNextVodVariant("hosts_agotados") then return
+        PraxiAudioTrackLog("Fuentes alternativas agotadas", "VOD")
     end if
     if state = "playing" or state = "error" or state = "closed" then m.playingVod = false
     if m.osdMode = "vod"
@@ -1654,13 +1675,45 @@ sub ClearPlaybackError()
     m.top.lastErrorMessage = ""
     m.top.lastErrorDetail = ""
 end sub
+sub OnVideoErrorInfo(event as Object)
+    if m.osdMode <> "vod" or m.video.state <> "error" then return
+    CapturePlaybackError()
+end sub
+
+function PraxiSafeLogErrorText(value as String) as String
+    safe = value
+    lower = LCase(safe)
+    httpAt = InStr(1, lower, "http://")
+    httpsAt = InStr(1, lower, "https://")
+    if httpAt = 0 or (httpsAt > 0 and httpsAt < httpAt) then httpAt = httpsAt
+    if httpAt > 0 then safe = Left(safe, httpAt - 1) + "[URL omitida]"
+    if Len(safe) > 180 then safe = Left(safe, 180) + "..."
+    return safe
+end function
+
 sub CapturePlaybackError()
-    m.top.lastErrorCode = m.video.errorCode
-    m.top.lastErrorMessage = SafeStr(m.video.errorMsg)
+    errorCode = m.video.errorCode
+    if errorCode = invalid then errorCode = 0
+    message = PraxiSafeLogErrorText(SafeStr(m.video.errorMsg))
     detail = ""
-    if m.video.HasField("errorStr") then detail = SafeStr(m.video.GetField("errorStr"))
-    if detail = "" and m.video.HasField("errorInfo") then detail = SafeStr(m.video.GetField("errorInfo"))
+    if m.video.HasField("errorStr") then detail = PraxiSafeLogErrorText(SafeStr(m.video.GetField("errorStr")))
+    if detail = "" and m.video.HasField("errorInfo") then detail = PraxiSafeLogErrorText(SafeStr(m.video.GetField("errorInfo")))
+    m.top.lastErrorCode = errorCode
+    m.top.lastErrorMessage = message
     m.top.lastErrorDetail = detail
+
+    errorKey = m.vodGen.ToStr() + ":" + AsInt(m.vodVariantIdx).ToStr() + ":" + AsInt(m.vodUrlIdx).ToStr() + ":" + errorCode.ToStr() + ":" + message
+    if errorKey <> m.lastLoggedVodErrorKey
+        m.lastLoggedVodErrorKey = errorKey
+        stage = SafeStr(m.vodStartupStage)
+        if stage = "" then stage = "reproducción"
+        logMessage = "ERROR del reproductor · código=" + errorCode.ToStr() + " · etapa=" + stage
+        if message <> "" then logMessage = logMessage + " · mensaje=" + message
+        if detail <> "" then logMessage = logMessage + " · detalle=" + detail
+        if m.vodUrls <> invalid then logMessage = logMessage + " · fuente " + (AsInt(m.vodUrlIdx) + 1).ToStr() + "/" + m.vodUrls.Count().ToStr()
+        if m.vodVariants <> invalid and m.vodVariants.Count() > 0 then logMessage = logMessage + " · variante " + (AsInt(m.vodVariantIdx) + 1).ToStr() + "/" + m.vodVariants.Count()
+        PraxiAudioTrackLog(logMessage, "VOD")
+    end if
 end sub
 sub OnPoke(event as Object)
     ShowOSD()

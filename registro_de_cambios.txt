@@ -1,4 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 53
+Fecha: 05/12/2026
+Hora: 14:50:29 (UTC-6)
+Área: Formato y diagnóstico de logs
+Motivo / Contexto: Los registros mezclaban fecha, área y etiquetas; los errores VOD se copiaban a campos internos sin persistirse con contexto técnico.
+Cambio:
+- Unificado el formato visible como DD/MM HH:MM:SS [fuente] [título] mensaje; el título se limita a 7 caracteres y se omite el nombre del área.
+- Guardada la categoría TV/Películas/Series en metadatos independientes del anillo persistente, conservando la clasificación y compatibilidad con registros anteriores.
+- Registrados código, mensaje, detalle disponible, etapa e intento de reproducción cuando Video informa un error; añadida observación de errorMsg y deduplicación por intento.
+- Registrados los agotamientos de variantes y URLs alternativas; ocultadas las URLs presentes en mensajes de error.
+- Incrementada build_version a 53.
+Módulos: components/41e70.brs, components/17c82.brs, components/5ac93.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 52
 Fecha: 05/12/2026
 Hora: 14:16:00 (UTC-6)

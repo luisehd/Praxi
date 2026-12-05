@@ -8385,15 +8385,36 @@ sub PraxiProviderLog(providerId as String, message as String, category = "" as S
             category = "Peliculas"
         end if
     end if
-    line = PraxiProviderTag(providerId) + " " + message
+    sourceCode = ""
+    if UCase(providerId) = "TV"
+        if m.player <> invalid then sourceCode = SafeStr(m.player.channelCode)
+        if Len(sourceCode) > 4 then sourceCode = ""
+    else
+        code = PraxiProviderCode(providerId)
+        if code <> "??" then sourceCode = code
+    end if
+    title = ""
+    if category = "TV"
+        if m.player <> invalid then title = SafeStr(m.player.channelName)
+    else if m.lastVodPlaybackItem <> invalid
+        title = SafeStr(m.lastVodPlaybackItem.name)
+    end if
+    if title = "" and m.player <> invalid then title = SafeStr(m.player.channelName)
+    line = PraxiHomeLogPrefix(sourceCode, title) + message
     print line
     PraxiAppendLogEntry(line, category)
 end sub
 
+function PraxiHomeLogPrefix(sourceCode as String, title as String) as String
+    if sourceCode = "" then sourceCode = "--"
+    if title = "" then title = "--" else title = Left(title, 7)
+    return "[" + sourceCode + "] [" + title + "] "
+end function
+
 function PraxiLogTimestamp() as String
     dt = CreateObject("roDateTime")
     dt.ToLocalTime()
-    return dt.GetYear().ToStr() + "-" + Right("0" + dt.GetMonth().ToStr(), 2) + "-" + Right("0" + dt.GetDayOfMonth().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
+    return Right("0" + dt.GetDayOfMonth().ToStr(), 2) + "/" + Right("0" + dt.GetMonth().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
 end function
 
 ' Búfer circular persistente ampliado de 30 a 90 entradas.
@@ -8415,8 +8436,10 @@ sub PraxiAppendLogEntry(line as String, category = "TV" as String)
         reg.Write("ring90Start", (seq + 1).ToStr())
     end if
     seq = seq + 1
-    stampedLine = "[" + PraxiLogTimestamp() + "][" + category + "] " + line
-    reg.Write("entry90_" + (seq mod 90).ToStr(), stampedLine)
+    slot = seq mod 90
+    stampedLine = PraxiLogTimestamp() + " " + line
+    reg.Write("entry90_" + slot.ToStr(), stampedLine)
+    reg.Write("cat90_" + slot.ToStr(), category)
     reg.Write("seq", seq.ToStr())
     reg.Flush()
 end sub

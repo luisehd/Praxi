@@ -377,7 +377,8 @@ sub ScrollProviderLogs(delta as Integer)
     RefreshProviderLogs()
 end sub
 
-function ProviderLogCategory(entry as String) as String
+function ProviderLogCategory(entry as String, storedCategory = "" as String) as String
+    if storedCategory <> "" then return storedCategory
     if InStr(1, entry, "][TV]") > 0 then return "TV"
     if InStr(1, entry, "][Peliculas]") > 0 then return "Peliculas"
     if InStr(1, entry, "][Series]") > 0 then return "Series"
@@ -409,12 +410,15 @@ sub RefreshProviderLogs()
     if seq > 0
         for n = first to seq
             entry = ""
+            storedCategory = ""
             if ringStartText <> ""
-                entry = reg.Read("entry90_" + (n mod 90).ToStr())
+                slot = n mod 90
+                entry = reg.Read("entry90_" + slot.ToStr())
+                storedCategory = reg.Read("cat90_" + slot.ToStr())
             else
                 entry = reg.Read("entry" + (n mod 30).ToStr())
             end if
-            if entry <> "" and ProviderLogCategory(entry) = m.logCategory then m.logEntries.Push(entry)
+            if entry <> "" and ProviderLogCategory(entry, storedCategory) = m.logCategory then m.logEntries.Push(entry)
         end for
     end if
     visibleCount = 14
@@ -436,8 +440,7 @@ sub RefreshProviderLogs()
     row = 0
     for n = m.logScrollStart to last
         line = SanitizeProviderLog(m.logEntries[n])
-        code = "??"
-        if Left(line, 1) = "[" and Len(line) >= 4 then code = Mid(line, 2, 2)
+        code = ProviderLogDisplayCode(line)
         AddProviderLogRow(line, code, row)
         row = row + 1
     end for
@@ -474,6 +477,23 @@ end sub
 
 function SanitizeProviderLog(line as String) as String
     clean = line
+    if Left(clean, 1) = "["
+        stampEnd = InStr(1, clean, "]")
+        if stampEnd > 0
+            stamp = Mid(clean, 2, stampEnd - 2)
+            if Len(stamp) >= 19 and Mid(stamp, 5, 1) = "-"
+                dayText = Mid(stamp, 9, 2)
+                monthText = Mid(stamp, 6, 2)
+                clockText = Mid(stamp, 12, 8)
+                rest = Mid(clean, stampEnd + 1)
+                if Left(rest, 1) = "["
+                    areaEnd = InStr(1, rest, "]")
+                    if areaEnd > 0 then rest = Mid(rest, areaEnd + 1)
+                end if
+                clean = dayText + "/" + monthText + " " + clockText + " " + rest.Trim()
+            end if
+        end if
+    end if
     lower = LCase(clean)
     code = ""
     if InStr(1, lower, "lamovie") > 0 then code = "LM"
@@ -486,14 +506,41 @@ function SanitizeProviderLog(line as String) as String
     clean = clean.Replace("cinecalidad", "CC") : clean = clean.Replace("Cinecalidad", "CC")
     clean = clean.Replace("seriesmetro", "SM") : clean = clean.Replace("Seriesmetro", "SM")
     clean = clean.Replace("cinehax", "CH") : clean = clean.Replace("Cinehax", "CH")
-    if Left(clean, 7) = "[Praxi]"
-        rest = Mid(clean, 8)
-        if code = "" then code = "??"
-        clean = "[" + code + "]" + rest
-    else if code <> "" and Left(clean, 1) <> "["
-        clean = "[" + code + "] " + clean
+    praxiAt = InStr(1, clean, "[Praxi]")
+    if praxiAt > 0
+        rest = Mid(clean, praxiAt + 7)
+        if Left(rest, 1) = "["
+            scopeEnd = InStr(1, rest, "]")
+            if scopeEnd > 0 then rest = Mid(rest, scopeEnd + 1)
+        end if
+        clean = Left(clean, praxiAt - 1) + "[--] [--] " + rest.Trim()
+    else
+        firstBracket = InStr(1, clean, "[")
+        if firstBracket > 0
+            codeEnd = InStr(firstBracket, clean, "]")
+            if codeEnd > firstBracket
+                afterCode = Mid(clean, codeEnd + 1)
+                if Left(afterCode.Trim(), 1) <> "["
+                    clean = Left(clean, codeEnd) + " [--]" + afterCode
+                end if
+            else if code <> "" and Mid(clean, 15, 1) <> "["
+                clean = Left(clean, 14) + " [" + code + "] [--] " + Mid(clean, 15)
+            end if
+        else if code <> ""
+            clean = Left(clean, 14) + " [" + code + "] [--] " + Mid(clean, 15)
+        end if
     end if
     return clean
+end function
+
+function ProviderLogDisplayCode(line as String) as String
+    startAt = 1
+    if Len(line) >= 15 and Mid(line, 3, 1) = "/" then startAt = 15
+    codeStart = InStr(startAt, line, "[")
+    if codeStart <= 0 then return "??"
+    codeEnd = InStr(codeStart, line, "]")
+    if codeEnd <= codeStart then return "??"
+    return Mid(line, codeStart + 1, codeEnd - codeStart - 1)
 end function
 
 sub ConfirmClearProviderLogs()
@@ -538,6 +585,8 @@ sub ClearProviderLogs()
     for i = 0 to 89
         key = "entry90_" + i.ToStr()
         if reg.Exists(key) then reg.Delete(key)
+        categoryKey = "cat90_" + i.ToStr()
+        if reg.Exists(categoryKey) then reg.Delete(categoryKey)
     end for
     for each key in ["seq", "ring90Start"]
         if reg.Exists(key) then reg.Delete(key)
