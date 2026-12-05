@@ -38,13 +38,11 @@ end sub
 sub AttachPlayerNode(playerNode as Object)
     if m.player <> invalid
         m.player.UnobserveField("state")
-        m.player.UnobserveField("displayMode")
         m.player.UnobserveField("visible")
     end if
     m.player = playerNode
     if m.player <> invalid
         m.player.ObserveField("state", "OnPlayerStateChanged")
-        m.player.ObserveField("displayMode", "OnPlayerDisplayModeChanged")
         m.player.ObserveField("visible", "OnPlayerVisibleChanged")
     end if
     SyncVisiblePlayerState()
@@ -150,22 +148,6 @@ sub OnItemFocused(event as Object)
     m.top.selectedIndex = idx
 end sub
 
-sub OnPlayerDisplayModeChanged(event as Object)
-    if m.top.visible <> true or m.player = invalid then return
-    if SafeLiveTvString(event.GetData()) <> "embedded" then return
-    video = m.player.FindNode("video")
-    bg = m.player.FindNode("playerBg")
-    if video <> invalid
-        video.translation = [0, 216]
-        video.width = 1152
-        video.height = 648
-    end if
-    if bg <> invalid
-        bg.translation = [0, 216]
-        bg.width = 1152
-        bg.height = 648
-    end if
-end sub
 
 ' El estado del reproductor solo se refleja en playerState; el aviso del cuadro depende de la
 ' visibilidad del reproductor (UpdateNoSignal), no de estos estados transitorios.

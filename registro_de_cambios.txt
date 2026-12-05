@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 59
+Fecha: 05/12/2026
+Hora: 16:50:51 (UTC-6)
+Área: TV en vivo (cambio a pantalla completa)
+Motivo / Contexto: La vista dividida podía impedir que VideoPlayer aplicara su propia geometría al cambiar de modo.
+Cambio:
+- Retirada la observación externa duplicada de displayMode en LiveTvScreen; VideoPlayer conserva el control exclusivo de sus dimensiones y posiciones para vista dividida y pantalla completa.
+- Se mantienen las observaciones independientes de estado y visibilidad para sincronizar el aviso de señal.
+- Incrementada build_version a 59.
+Módulos: components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 58
 Fecha: 05/12/2026
 Hora: 16:45:00 (UTC-6)
