@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 34
+Fecha: 05/12/2026
+Hora: 02:45:00 (UTC-6)
+Área: Interfaz de error de reproducción VOD
+Motivo / Contexto: La pantalla de fallo conservaba el logotipo lateral heredado y textos pequeños, difíciles de leer en televisión.
+Cambio:
+- Rediseñado el panel de error con identidad visual actual, sin imágenes heredadas y con jerarquía tipográfica ampliada.
+- Aumentado el tamaño de los mensajes de diagnóstico, recomendaciones y controles; conservada la navegación por control remoto.
+- Incrementada build_version a 34.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 33
 Fecha: 05/12/2026
 Hora: 02:18:19 (UTC-6)

@@ -2656,85 +2656,102 @@ sub RenderVodDetail()
 end sub
 sub RenderVodErrorPanel(g as Object)
     help = Help_Get(m.vodErrorCode)
+
+    ' Fondo y panel renovados: sin recursos gráficos heredados.
     shade = g.CreateChild("Rectangle")
-    shade.width = 1920 : shade.height = 1080 : shade.color = "0x00000099"
+    shade.width = 1920 : shade.height = 1080
+    shade.color = "0x06131BEF"
+
     panel = g.CreateChild("Rectangle")
-    panel.translation = [350, 220] : panel.width = 1220 : panel.height = 680
-    panel.color = "0x3B2A27FF"
+    panel.translation = [250, 118] : panel.width = 1420 : panel.height = 844
+    panel.color = "0x102B35FF"
     accent = g.CreateChild("Rectangle")
-    accent.translation = [350, 220] : accent.width = 8 : accent.height = 680
+    accent.translation = [250, 118] : accent.width = 10 : accent.height = 844
     accent.color = THEME_ACCENT()
-    warningBg = g.CreateChild("Rectangle")
-    warningBg.translation = [410, 252] : warningBg.width = 46 : warningBg.height = 46
-    warningBg.color = THEME_ACCENT()
-    warning = g.CreateChild("Label")
-    warning.translation = [410, 252] : warning.width = 46 : warning.height = 46
-    warning.text = "!" : warning.font = ThemeFont(29, true) : warning.color = "0xFFFFFFFF"
-    warning.horizAlign = "center" : warning.vertAlign = "center"
-    brandIcon = g.CreateChild("Poster")
-    brandIcon.translation = [1408, 240]
-    brandIcon.width = 128 : brandIcon.height = 80
-    brandIcon.uri = "pkg:/images/brand_rail.png"
-    brandIcon.loadDisplayMode = "scaleToFit"
+
+    iconBg = g.CreateChild("Rectangle")
+    iconBg.translation = [322, 174] : iconBg.width = 76 : iconBg.height = 76
+    iconBg.color = "0x563B36FF"
+    icon = g.CreateChild("Label")
+    icon.translation = [322, 174] : icon.width = 76 : icon.height = 76
+    icon.text = "!" : icon.font = ThemeFont(52, true)
+    icon.color = "0xFFE0D5FF"
+    icon.horizAlign = "center" : icon.vertAlign = "center"
+
     title = g.CreateChild("Label")
-    title.translation = [480, 248] : title.width = 920 : title.height = 58
-    title.text = "No se pudo reproducir"
-    title.font = ThemeFont(31, true) : title.color = THEME_TEXT()
-    errorName = g.CreateChild("Label")
-    errorName.translation = [430, 326] : errorName.width = 1060 : errorName.height = 42
-    errorName.text = SafeStr(help.title)
-    errorName.font = ThemeFont(24, true) : errorName.color = THEME_TEXT()
+    title.translation = [430, 168] : title.width = 1050 : title.height = 76
+    title.text = "Error. No se pudo reproducir"
+    title.font = ThemeFont(48, true) : title.color = THEME_TEXT()
+    title.vertAlign = "center"
+
     message = g.CreateChild("Label")
-    message.translation = [430, 374] : message.width = 1060 : message.height = 70
-    message.text = SafeStr(help.description)
-    message.font = ThemeFont(20, false) : message.color = THEME_MUTED()
+    message.translation = [326, 276] : message.width = 1268 : message.height = 82
+    message.text = "No fue posible iniciar esta película. Puedes intentar reproducirla otra vez o volver a elegir otro título."
+    message.font = ThemeFont(30, false) : message.color = "0xE9E4D6FF"
     message.wrap = true : message.maxLines = 2
+
+    errorName = g.CreateChild("Label")
+    errorName.translation = [326, 380] : errorName.width = 1268 : errorName.height = 44
+    errorName.text = SafeStr(help.title)
+    errorName.font = ThemeFont(28, true) : errorName.color = THEME_TEXT()
+    errorName.vertAlign = "center"
+
     codeBg = g.CreateChild("Rectangle")
-    codeBg.translation = [430, 454] : codeBg.width = 148 : codeBg.height = 36
-    codeBg.color = "0x3B2A27FF"
+    codeBg.translation = [326, 438] : codeBg.width = 190 : codeBg.height = 44
+    codeBg.color = "0x24434AFF"
     codeLabel = g.CreateChild("Label")
-    codeLabel.translation = [430, 454] : codeLabel.width = 148 : codeLabel.height = 36
-    codeLabel.text = SafeStr(help.code) : codeLabel.font = ThemeFont(19, true)
-    codeLabel.color = "0xFFFFFFFF" : codeLabel.horizAlign = "center" : codeLabel.vertAlign = "center"
+    codeLabel.translation = [326, 438] : codeLabel.width = 190 : codeLabel.height = 44
+    codeLabel.text = SafeStr(help.code)
+    codeLabel.font = ThemeFont(23, true) : codeLabel.color = "0xD4EAE5FF"
+    codeLabel.horizAlign = "center" : codeLabel.vertAlign = "center"
+
     localHelpBg = g.CreateChild("Rectangle")
-    localHelpBg.translation = [430, 510] : localHelpBg.width = 1060 : localHelpBg.height = 190
-    localHelpBg.color = "0x3B2A27FF"
+    localHelpBg.translation = [326, 506] : localHelpBg.width = 1268 : localHelpBg.height = 236
+    localHelpBg.color = "0x173943FF"
+
     causeTitle = g.CreateChild("Label")
-    causeTitle.translation = [458, 524] : causeTitle.width = 1004 : causeTitle.height = 30
+    causeTitle.translation = [360, 526] : causeTitle.width = 1188 : causeTitle.height = 36
     causeTitle.text = "QUÉ OCURRIÓ"
-    causeTitle.font = ThemeFont(19, true) : causeTitle.color = THEME_ACCENT()
+    causeTitle.font = ThemeFont(24, true) : causeTitle.color = THEME_ACCENT()
     causeText = g.CreateChild("Label")
-    causeText.translation = [458, 554] : causeText.width = 1004 : causeText.height = 48
+    causeText.translation = [360, 566] : causeText.width = 1188 : causeText.height = 62
     causeText.text = SafeStr(help.cause)
-    causeText.font = ThemeFont(20, false) : causeText.color = "0xE9E4D6FF"
+    causeText.font = ThemeFont(27, false) : causeText.color = "0xF1F3EDFF"
     causeText.wrap = true : causeText.maxLines = 2
+
     actionTitle = g.CreateChild("Label")
-    actionTitle.translation = [458, 610] : actionTitle.width = 1004 : actionTitle.height = 30
-    actionTitle.text = "CÓMO SOLUCIONARLO"
-    actionTitle.font = ThemeFont(19, true) : actionTitle.color = THEME_ACCENT()
+    actionTitle.translation = [360, 642] : actionTitle.width = 1188 : actionTitle.height = 36
+    actionTitle.text = "QUÉ PUEDES HACER"
+    actionTitle.font = ThemeFont(24, true) : actionTitle.color = THEME_ACCENT()
     actionText = g.CreateChild("Label")
-    actionText.translation = [458, 640] : actionText.width = 1004 : actionText.height = 48
+    actionText.translation = [360, 682] : actionText.width = 1188 : actionText.height = 48
     actionText.text = SafeStr(help.action)
-    actionText.font = ThemeFont(20, false) : actionText.color = "0xE9E4D6FF"
+    actionText.font = ThemeFont(27, false) : actionText.color = "0xF1F3EDFF"
     actionText.wrap = true : actionText.maxLines = 2
+
     retryBg = g.CreateChild("Rectangle")
-    retryBg.translation = [430, 754] : retryBg.width = 350 : retryBg.height = 68
-    retryBg.color = Tern(m.vodErrorChoice = 0, THEME_ACCENT(), "0x3B2A27FF")
+    retryBg.translation = [326, 784] : retryBg.width = 500 : retryBg.height = 76
+    retryBg.color = Tern(m.vodErrorChoice = 0, THEME_ACCENT(), "0x24434AFF")
     retry = g.CreateChild("Label")
-    retry.translation = [430, 754] : retry.width = 350 : retry.height = 68
-    retry.text = "Intentar de nuevo" : retry.font = ThemeFont(22, true) : retry.color = "0xFFFFFFFF"
+    retry.translation = [326, 784] : retry.width = 500 : retry.height = 76
+    retry.text = "INTENTAR DE NUEVO"
+    retry.font = ThemeFont(28, true) : retry.color = "0xFFFFFFFF"
     retry.horizAlign = "center" : retry.vertAlign = "center"
+
     backBg = g.CreateChild("Rectangle")
-    backBg.translation = [810, 754] : backBg.width = 470 : backBg.height = 68
-    backBg.color = Tern(m.vodErrorChoice = 1, THEME_ACCENT(), "0x3B2A27FF")
+    backBg.translation = [856, 784] : backBg.width = 500 : backBg.height = 76
+    backBg.color = Tern(m.vodErrorChoice = 1, THEME_ACCENT(), "0x24434AFF")
     back = g.CreateChild("Label")
-    back.translation = [810, 754] : back.width = 470 : back.height = 68
-    back.text = "Volver al título" : back.font = ThemeFont(22, true) : back.color = "0xFFFFFFFF"
+    back.translation = [856, 784] : back.width = 500 : back.height = 76
+    back.text = "VOLVER AL TÍTULO"
+    back.font = ThemeFont(28, true) : back.color = "0xFFFFFFFF"
     back.horizAlign = "center" : back.vertAlign = "center"
+
     hint = g.CreateChild("Label")
-    hint.translation = [430, 844] : hint.width = 1060 : hint.height = 30
-    hint.text = "◀ / ▶ Elegir   ·   OK Confirmar   ·   Atrás Volver"
-    hint.font = ThemeFont(19, false) : hint.color = THEME_MUTED()
+    hint.translation = [326, 882] : hint.width = 1268 : hint.height = 38
+    hint.text = "◀ / ▶ Elegir opción     ·     OK Confirmar     ·     Atrás Volver"
+    hint.font = ThemeFont(22, false) : hint.color = THEME_MUTED()
+    hint.horizAlign = "center" : hint.vertAlign = "center"
 end sub
 sub RenderVodPlayableDetail(g as Object)
     item = m.vodDetailItem
