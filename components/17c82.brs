@@ -2679,7 +2679,7 @@ sub RenderVodErrorPanel(g as Object)
     ' Nube indispuesta: ojos cerrados en X, boca mareada y órbita de vértigo.
     cloudGroup = g.CreateChild("Group")
     cloudGroup.translation = [118, 220]
-    cloudGroup.width = 420 : cloudGroup.height = 320
+    cloudGroup.id = "vodErrorCloud"
 
     ' Silueta exterior azul marino: formas solapadas para un contorno orgánico.
     cloudBase = cloudGroup.CreateChild("Rectangle")
@@ -2743,7 +2743,7 @@ sub RenderVodErrorPanel(g as Object)
     sweat.color = "0x7AA6D8FF"
     dizzyGroup = g.CreateChild("Group")
     dizzyGroup.translation = [438, 218]
-    dizzyGroup.width = 82 : dizzyGroup.height = 82
+    dizzyGroup.id = "vodErrorDizzy"
     dizzyDotA = dizzyGroup.CreateChild("Ellipse")
     dizzyDotA.translation = [31, 0] : dizzyDotA.width = 14 : dizzyDotA.height = 14
     dizzyDotA.color = "0x7AA6D8FF"
@@ -2759,8 +2759,7 @@ sub RenderVodErrorPanel(g as Object)
     floatAnimation.duration = 2.8
     floatAnimation.repeat = true
     floatInterpolator = floatAnimation.CreateChild("Vector2DFieldInterpolator")
-    floatInterpolator.target = cloudGroup
-    floatInterpolator.fieldToInterp = "translation"
+    floatInterpolator.fieldToInterp = "vodErrorCloud.translation"
     floatInterpolator.key = [0.0, 0.5, 1.0]
     floatInterpolator.keyValue = [[118, 220], [118, 210], [118, 220]]
     floatAnimation.control = "start"
@@ -2769,20 +2768,18 @@ sub RenderVodErrorPanel(g as Object)
     tiltAnimation.duration = 2.8
     tiltAnimation.repeat = true
     tiltInterpolator = tiltAnimation.CreateChild("FloatFieldInterpolator")
-    tiltInterpolator.target = cloudGroup
-    tiltInterpolator.fieldToInterp = "rotation"
+    tiltInterpolator.fieldToInterp = "vodErrorCloud.rotation"
     tiltInterpolator.key = [0.0, 0.5, 1.0]
-    tiltInterpolator.keyValue = [-1.5, 1.5, -1.5]
+    tiltInterpolator.keyValue = [-0.02618, 0.02618, -0.02618]
     tiltAnimation.control = "start"
 
     dizzyAnimation = g.CreateChild("Animation")
     dizzyAnimation.duration = 3.5
     dizzyAnimation.repeat = true
     dizzyInterpolator = dizzyAnimation.CreateChild("FloatFieldInterpolator")
-    dizzyInterpolator.target = dizzyGroup
-    dizzyInterpolator.fieldToInterp = "rotation"
+    dizzyInterpolator.fieldToInterp = "vodErrorDizzy.rotation"
     dizzyInterpolator.key = [0.0, 0.5, 1.0]
-    dizzyInterpolator.keyValue = [0.0, 180.0, 360.0]
+    dizzyInterpolator.keyValue = [0.0, 3.14159, 6.28318]
     dizzyAnimation.control = "start"
 
     leftEyebrow = g.CreateChild("Label")

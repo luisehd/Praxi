@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 39
+Fecha: 05/12/2026
+Hora: 03:16:02 (UTC-6)
+Área: Animación de ilustración de error VOD
+Motivo / Contexto: Ajustar la implementación a los campos y unidades reales de SceneGraph antes de distribuirla.
+Cambio:
+- Corregida la referencia de los interpoladores a los campos de los grupos mediante sus identificadores.
+- Ajustadas las inclinaciones y la rotación a radianes, unidad utilizada por Group.rotation; retiradas dimensiones no aplicables a Group.
+- Incrementada build_version a 39.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 38
 Fecha: 05/12/2026
 Hora: 03:14:19 (UTC-6)
