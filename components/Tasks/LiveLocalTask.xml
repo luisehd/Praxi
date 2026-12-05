@@ -6,4 +6,5 @@
         <field id="guideEnabled" type="boolean" value="false" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Tasks/LiveLocalTask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Tasks/LiveChannelLangFilter.brs" />
 </component>

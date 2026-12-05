@@ -221,6 +221,8 @@ function ParseM3uContent(content as String) as Object
                 tvgName = LiveLocalM3uAttribute(line, "tvg-name")
                 tvgLogo = LiveLocalM3uAttribute(line, "tvg-logo")
                 groupTitle = LiveLocalM3uAttribute(line, "group-title")
+                tvgCountry = LiveLocalM3uAttribute(line, "tvg-country")
+                tvgLanguage = LiveLocalM3uAttribute(line, "tvg-language")
                 if channelName = "" then channelName = tvgName
                 if channelName = "" then channelName = tvgId
                 currentChannel = {
@@ -229,6 +231,8 @@ function ParseM3uContent(content as String) as Object
                     name: channelName,
                     logo: tvgLogo,
                     groupTitle: groupTitle,
+                    tvgCountry: tvgCountry,
+                    tvgLanguage: tvgLanguage,
                     url: ""
                 }
             else
@@ -258,6 +262,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
     channels = []
     byCategory = {}
     skippedNoDirect = 0
+    excludedLanguage = 0
     seenIds = {}
     parsedChannels = ParseM3uContent(m3uContent)
     for each item in parsedChannels
@@ -268,7 +273,9 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
         channelName = LiveLocalText(item.name).Trim()
         if channelId = "" then channelId = channelName
         if channelName = "" then channelName = channelId
-        if not LiveLocalIsHttp(url)
+        if PraxiLiveChannelExcluded(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage))
+            excludedLanguage = excludedLanguage + 1
+        else if not LiveLocalIsHttp(url)
             skippedNoDirect = skippedNoDirect + 1
         else if channelId <> "" and seenIds[LCase(channelId)] = invalid
             bucket = MapCategory(LiveLocalText(item.groupTitle))
@@ -359,85 +366,16 @@ sub runLiveLocalRequest()
         end if
     end if
     if m.top.cancelRequested then return
-    raw = ReadAsciiFile("pkg:/data/cable_premium.json")
-    if raw = "" or m.top.cancelRequested
-        if not m.top.cancelRequested
-            m.top.result = { ok: false, message: "No se pudo cargar la lista M3U de internet ni data/cable_premium.json.", channels: channels, categories: [], source: "local", skippedNoDirect: 0 }
-        end if
-        return
-    end if
-    cable = ParseJSON(raw)
-    if cable = invalid or m.top.cancelRequested
-        if not m.top.cancelRequested
-            m.top.result = { ok: false, message: "La lista M3U de internet falló y no se pudo interpretar data/cable_premium.json.", channels: channels, categories: [], source: "local", skippedNoDirect: 0 }
-        end if
-        return
-    end if
-    categoryKeys = []
-    for each key in cable
-        if m.top.cancelRequested then return
-        if LCase(LiveLocalText(key)) <> "all" then categoryKeys.Push(key)
-    end for
-    if cable.all <> invalid then categoryKeys.Push("all")
-    seenIds = {}
-    for each categoryKey in categoryKeys
-        if m.top.cancelRequested then return
-        entries = cable[categoryKey]
-        if entries <> invalid
-            bucket = LiveLocalBucket(LiveLocalText(categoryKey))
-            for each item in entries
-                if m.top.cancelRequested then return
-                if channels.Count() >= 2000 then exit for
-                if item <> invalid
-                    channelId = LiveLocalText(item.id).Trim()
-                    if channelId = "" then channelId = LiveLocalText(item.name).Trim()
-                    if channelId <> "" and seenIds[channelId] = invalid
-                        urls = LiveLocalUrls(item)
-                        if urls.Count() = 0
-                            skippedNoDirect = skippedNoDirect + 1
-                            seenIds[channelId] = true
-                        else
-                            channel = {}
-                            for each field in item
-                                channel[field] = item[field]
-                            end for
-                            channel["id"] = channelId
-                            channel["name"] = LiveLocalText(item.name)
-                            channel["categoryName"] = bucket
-                            channel["group"] = bucket
-                            channel["category"] = bucket
-                            channel["candidateUrls"] = urls
-                            channel["channelCode"] = "DIRECT_MULTI:" + LiveLocalJoin(urls)
-                            channel["_isLocalLive"] = true
-                            logo = LiveLocalLogo(item, {})
-                            channel["showIconUrl"] = logo
-                            channel["posterUrl"] = logo
-                            channels.Push(channel)
-                            seenIds[channelId] = true
-                            if byCategory[bucket] = invalid then byCategory[bucket] = 0
-                            byCategory[bucket] = byCategory[bucket] + 1
-                        end if
-                    end if
-                end if
-            end for
-        end if
-        if channels.Count() >= 2000 then exit for
-    end for
-    if m.top.cancelRequested then return
-    if LiveLocalNeedsLogos(channels)
-        logos = LiveLocalLoadLogos()
-        if m.top.cancelRequested then return
-        LiveLocalApplyLogos(channels, logos)
-    end if
-    if m.top.cancelRequested then return
+    msg = "No se pudo descargar la lista de canales de iptv-org."
+    if m3uContent <> "" then msg = "La lista de canales de iptv-org no tiene canales disponibles."
     m.top.result = {
-        ok: channels.Count() > 0,
-        message: "Lista M3U de internet no disponible; parrilla local cargada como fallback.",
-        channels: channels,
-        categories: LiveLocalBuildCategories(channels),
-        channelIndexes: LiveLocalBuildChannelIndexes(channels),
-        source: "local",
-        skippedNoDirect: skippedNoDirect,
-        byCategory: byCategory
+        ok: false,
+        message: msg,
+        channels: [],
+        categories: [],
+        channelIndexes: {},
+        source: "remote",
+        skippedNoDirect: 0,
+        byCategory: {}
     }
 end sub

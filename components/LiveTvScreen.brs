@@ -9,13 +9,18 @@ sub init()
     m.channelNameLabel = m.top.FindNode("channelNameLabel")
     m.channelHintLabel = m.top.FindNode("channelHintLabel")
     m.channelPanel = m.top.FindNode("channelPanel")
+    m.guardTimer = m.top.FindNode("guardTimer")
     m.player = m.top.FindNode("player")
+    m.userIndex = 0
+    m.guardActive = false
     m.top.ObserveField("content", "OnContentChanged")
     m.top.ObserveField("selectedIndex", "OnSelectedIndexChanged")
     m.top.ObserveField("channelName", "OnChannelNameChanged")
     m.top.ObserveField("isFullscreen", "OnFullscreenChanged")
     m.top.ObserveField("statusText", "OnStatusTextChanged")
     m.top.ObserveField("focusTarget", "OnFocusTargetChanged")
+    m.top.ObserveField("contentRevision", "OnContentRevisionChanged")
+    if m.guardTimer <> invalid then m.guardTimer.ObserveField("fire", "OnGuardTimeout")
     if m.channelList <> invalid
         m.channelList.ObserveField("itemFocused", "OnItemFocused")
     end if
@@ -31,6 +36,7 @@ sub OnContentChanged(event as Object)
     if m.channelList = invalid then return
     m.channelList.content = event.GetData()
     if m.top.selectedIndex < 0 then m.top.selectedIndex = 0
+    m.userIndex = m.top.selectedIndex
     m.channelList.jumpToItem = m.top.selectedIndex
 end sub
 
@@ -38,7 +44,24 @@ sub OnSelectedIndexChanged(event as Object)
     if m.channelList = invalid then return
     idx = event.GetData()
     if idx < 0 then idx = 0
+    if idx = m.userIndex then return
+    m.userIndex = idx
     m.channelList.jumpToItem = idx
+end sub
+
+' 17c82 avisa cada vez que agrega canales a la guía. Mientras dura la
+' guardia, un salto al inicio de la lista se revierte a la posición del usuario.
+sub OnContentRevisionChanged(event as Object)
+    m.guardActive = true
+    if m.guardTimer <> invalid
+        m.guardTimer.control = "stop"
+        m.guardTimer.control = "start"
+    end if
+    if m.channelList <> invalid and m.userIndex > 0 then m.channelList.jumpToItem = m.userIndex
+end sub
+
+sub OnGuardTimeout(event as Object)
+    m.guardActive = false
 end sub
 
 sub OnChannelNameChanged(event as Object)
@@ -67,7 +90,14 @@ end sub
 
 sub OnItemFocused(event as Object)
     idx = event.GetData()
-    if idx <> invalid and idx >= 0 then m.top.selectedIndex = idx
+    if idx = invalid then return
+    if idx < 0 then return
+    if m.guardActive = true and idx = 0 and m.userIndex > 0
+        m.channelList.jumpToItem = m.userIndex
+        return
+    end if
+    m.userIndex = idx
+    m.top.selectedIndex = idx
 end sub
 
 sub OnPlayerDisplayModeChanged(event as Object)

@@ -37,7 +37,7 @@ jobs:
             -x ".github/*" \
             -x ".gitattributes" \
             -x "*.DS_Store" \
-            -x "Regristro_de_cambios.txt" \
+            -x "registro_de_cambios.txt" \
             -x "LEEME.txt" \
             -x "*.md" \
             -x "*.zip" \

@@ -5416,7 +5416,7 @@ function FilterVerifiedLiveChannels(allChannels as Object) as Object
     out = []
     if allChannels = invalid then return out
     for each ch in allChannels
-        if not IsLocked(ch) and LiveChannelIsVerified(ch) then out.Push(ch)
+        if not PraxiLiveChannelExcluded(SafeStr(ch.name), "", "") and not IsLocked(ch) and LiveChannelIsVerified(ch) then out.Push(ch)
     end for
     return out
 end function
@@ -6718,6 +6718,7 @@ sub AppendLiveChannels(newItems as Object)
     if newItems = invalid then return
     if newItems.Count() = 0 then return
     if m.liveGuideActive = true
+        if m.liveTvScreen <> invalid then m.liveTvScreen.contentRevision = m.liveTvScreen.contentRevision + 1
         oldCount = m.items.Count()
         if m.liveGuideChannelKeys = invalid then m.liveGuideChannelKeys = {}
         for each guideChannel in newItems

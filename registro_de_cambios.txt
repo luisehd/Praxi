@@ -1,5 +1,19 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 19
+Fecha: 04/12/2026
+Hora: 23:16:16 (UTC-6)
+Área: TV en vivo / fuentes, filtro de idioma y lista
+Motivo / Contexto: Usar solo iptv-org en la TV, ocultar canales en inglés o de Estados Unidos, y evitar que la lista regrese al inicio al llegar canales nuevos.
+Cambio:
+- El registro se renombró a registro_de_cambios.txt y el ZIP lo sigue excluyendo con ese nombre.
+- La TV usa solo la lista de iptv-org; se quitó el respaldo local data/cable_premium.json de LiveLocalTask.
+- Nuevo filtro components/Tasks/LiveChannelLangFilter.brs: oculta canales cuyo nombre contenga "United States" o "English", cuyo tvg-country sea US o cuyo tvg-language sea English. Se aplica al cargar la lista y a favoritos y listas filtradas.
+- Guardia de índice en LiveTvScreen: al llegar canales nuevos, la lista conserva la posición del usuario en lugar de volver al inicio.
+- Textos de la señal, nombre del canal y leyenda más grandes para TV.
+- Incrementada build_version de 18 a 19.
+Módulos: components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/Tasks/LiveChannelLangFilter.brs, components/17c82.brs, components/HomeScreen.xml, components/LiveTvScreen.brs, components/LiveTvScreen.xml, .github/workflows/roku-package.yml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 18
 Fecha: 04/12/2026
 Hora: 22:47:47 (UTC-6)
