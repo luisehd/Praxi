@@ -9,13 +9,6 @@ function SafeText(v as Dynamic) as String
     return FormatJson(v)
 end function
 
-function LoadCableJson() as Object
-    raw = ReadAsciiFile("pkg:/data/cable_premium.json")
-    if raw = "" then return { all: [] }
-    parsed = ParseJSON(raw)
-    if parsed = invalid then return { all: [] }
-    return parsed
-end function
 
 function ResolveTvPlusSlug(slug as String) as String
     if slug = "" then return ""
@@ -50,94 +43,8 @@ sub RunM3UTask()
         return
     end if
 
-    bucket = SafeText(m.top.cableBucket)
-    query = LCase(SafeText(m.top.searchQuery).Trim())
     url = SafeText(m.top.playlistUrl).Trim()
     plName = SafeText(m.top.playlistName)
-    portal = m.top.portalItems
-
-    if query <> ""
-        cableData = LoadCableJson()
-        allCable = []
-        if cableData.all <> invalid then allCable = cableData.all
-        results = []
-        seen = {}
-        if portal <> invalid
-            for each ch in portal
-                nm = LCase(SafeText(ch.name))
-                code = SafeText(ch.channelCode)
-                if Instr(1, nm, query) > 0 and code <> "" and seen[code] = invalid
-                    seen[code] = true
-                    results.Push(ch)
-                end if
-            end for
-        end if
-        for each ch in allCable
-            nm = LCase(SafeText(ch.name))
-            code = SafeText(ch.channelCode)
-            if Instr(1, nm, query) > 0 and code <> "" and seen[code] = invalid
-                seen[code] = true
-                results.Push(ch)
-            end if
-        end for
-        m.top.result = { ok: true, items: results, source: "search" }
-        return
-    end if
-
-    if bucket <> ""
-        cableData = LoadCableJson()
-        rawItems = []
-        if cableData[bucket] <> invalid
-            rawItems = cableData[bucket]
-        else if cableData.all <> invalid
-            rawItems = cableData.all
-        end if
-        enriched = []
-        seenCodes = {}
-        ' 1. Match each Cable Premium channel with the 1,083 portal channels:
-        '    If present in the 1,083 working portal channels, use the portal channelCode directly as primary so it plays 100% reliably!
-        for each item in rawItems
-            copy = {}
-            for each k in item
-                copy[k] = item[k]
-            end for
-            hint = LCase(SafeText(item.portalMatchHint))
-            if hint <> "" and portal <> invalid and portal.Count() > 0
-                for each pch in portal
-                    pName = LCase(SafeText(pch.name))
-                    pCode = SafeText(pch.channelCode)
-                    if Instr(1, pName, hint) > 0 and pCode <> ""
-                        copy["channelCode"] = pCode
-                        copy["portalFallbackCode"] = pCode
-                        if SafeText(pch.showIconUrl) <> "" then copy["showIconUrl"] = SafeText(pch.showIconUrl)
-                        seenCodes[pCode] = true
-                        exit for
-                    end if
-                end for
-            end if
-            enriched.Push(copy)
-        end for
-
-        ' 2. If bucket is "novedades", also load Pluto TV Español 24/7 channels!
-        if bucket = "novedades"
-            for each pUrl in ["https://raw.githubusercontent.com/iptv-org/iptv/master/streams/mx_pluto.m3u", "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/es_pluto.m3u"]
-                body = FetchUrlText(pUrl)
-                if body <> "" and (Instr(1, body, "#EXTM3U") > 0 or Instr(1, body, "#EXTINF") > 0)
-                    plutoPart = ParseM3UText(body, "Pluto TV")
-                    for each pItem in plutoPart
-                        sUrl = SafeText(pItem.streamUrl)
-                        if sUrl <> "" and seenCodes[sUrl] = invalid
-                            seenCodes[sUrl] = true
-                            enriched.Push(pItem)
-                        end if
-                    end for
-                end if
-            end for
-        end if
-
-        m.top.result = { ok: true, items: enriched, source: "cable" }
-        return
-    end if
 
     if url = ""
         m.top.result = { ok: false, items: [], source: "empty" }

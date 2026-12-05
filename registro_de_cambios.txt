@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 21
+Fecha: 05/12/2026
+Hora: 00:18:01 (UTC-6)
+Área: TV en vivo / interfaz y fuentes
+Motivo / Contexto: Alinear el logo de Praxi y retirar código obsoleto que dependía del catálogo local de canales.
+Cambio:
+- Alineado el logo principal de Praxi a la izquierda en la pantalla de TV en vivo.
+- Eliminada de M3UTask la carga de cable_premium.json y las ramas de búsqueda/categorías asociadas; se conservan la resolución TVPlus y la lectura de listas M3U por URL.
+- Conservada sin cambios la interfaz XML pública de M3UTask.
+- Incrementada build_version de 20 a 21.
+Módulos: components/LiveTvScreen.xml, components/Tasks/M3UTask.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 20
 Fecha: 04/12/2026
 Hora: 23:31:31 (UTC-6)
