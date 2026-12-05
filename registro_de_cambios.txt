@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 49
+Fecha: 05/12/2026
+Hora: 10:39:51 (UTC-6)
+Área: Reproducción VOD (películas y series)
+Motivo / Contexto: El video de películas y series arrancaba de inmediato, mientras que TV en vivo usa precarga de 8 s.
+Cambio:
+- Películas, series, episodios y fuentes Portal usan la misma precarga de 8 s que TV: control prebuffer, arranque al terminar la precarga o al cumplirse 8 s.
+- La precarga se identifica por su generación (liveGen para TV, vodGen para VOD); se cancela al detener, al cambiar de contenido y ante error o fin.
+- Incrementada build_version a 49.
+Módulos: components/5ac93.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 48
 Fecha: 05/12/2026
 Hora: 10:37:05 (UTC-6)

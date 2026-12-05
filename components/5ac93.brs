@@ -816,37 +816,48 @@ sub OnChannelCodeSet(event as Object)
     m.licTask.ObserveField("error",   "OnStreamError")
     m.licTask.control = "RUN"
 end sub
-sub StartLivePrebuffer()
+' Precarga de 8 s antes de reproducir: TV en vivo, películas, series y fuentes Portal.
+sub StartPrebuffer(isLive as Boolean)
     if m.video = invalid then return
     m.livePrebufferPending = true
-    m.livePrebufferGeneration = m.liveGen
+    m.livePrebufferIsLive = isLive
+    m.livePrebufferGeneration = PrebufferGeneration()
     if m.livePrebufferTimer <> invalid
         m.livePrebufferTimer.control = "stop"
         m.livePrebufferTimer.duration = 8
         m.livePrebufferTimer.control = "start"
     end if
-    print "[Praxi][TV] Precarga iniciada; esperando bufferingStatus.prebufferDone (máximo 8 s)"
+    modo = "VOD"
+    if isLive then modo = "TV"
+    print "[Praxi][" + modo + "] Precarga iniciada; esperando bufferingStatus.prebufferDone (máximo 8 s)"
     m.video.control = "prebuffer"
 end sub
 
+' Generación de la reproducción que inició la precarga (TV: liveGen; VOD: vodGen).
+function PrebufferGeneration()
+    if m.livePrebufferIsLive <> true then return m.vodGen
+    return m.liveGen
+end function
+
+' Estas funciones sirven a TV y VOD; cada precarga se identifica por livePrebufferPending y su generación.
 sub OnLiveBufferingStatusChanged(event as Object)
-    if not m.livePrebufferPending or m.osdMode <> "live" then return
-    if m.livePrebufferGeneration <> m.liveGen then return
+    if not m.livePrebufferPending then return
+    if m.livePrebufferGeneration <> PrebufferGeneration() then return
     status = event.GetData()
     if status = invalid then return
     if status.prebufferDone = true then StartLivePlayback()
 end sub
 
 sub OnLivePrebufferTimeout(event as Object)
-    if not m.livePrebufferPending or m.osdMode <> "live" then return
-    if m.livePrebufferGeneration <> m.liveGen then return
-    print "[Praxi][TV] Precarga excedió 8 s; inicio de respaldo para evitar espera indefinida"
+    if not m.livePrebufferPending then return
+    if m.livePrebufferGeneration <> PrebufferGeneration() then return
+    print "[Praxi] Precarga excedió 8 s; inicio de respaldo para evitar espera indefinida"
     StartLivePlayback()
 end sub
 
 sub StartLivePlayback()
-    if not m.livePrebufferPending or m.osdMode <> "live" then return
-    if m.livePrebufferGeneration <> m.liveGen then return
+    if not m.livePrebufferPending then return
+    if m.livePrebufferGeneration <> PrebufferGeneration() then return
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     m.video.control = "play"
@@ -883,7 +894,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.video.visible = true
     m.video.content = content
     print "[Praxi][TV Local] Preparando señal TV: " + SafeStr(m.top.channelName) + " | URL: " + url
-    StartLivePrebuffer()
+    StartPrebuffer(true)
 end sub
 
 function TryNextLocalLiveUrl() as Boolean
@@ -1184,11 +1195,7 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     m.liveStatus.visible = false
     m.video.visible = true
     m.video.content = content
-    if isLive
-        StartLivePrebuffer()
-    else
-        m.video.control = "play"
-    end if
+    StartPrebuffer(isLive)
     ShowOSD()
 end sub
 sub CycleSub()
@@ -1333,7 +1340,7 @@ sub OnVideoState(event as Object)
         opGen = m.vodGen
     end if
     m.previousVideoState = state
-    if m.osdMode = "live" and (state = "error" or state = "finished" or state = "closed")
+    if state = "error" or state = "finished" or state = "closed"
         m.livePrebufferPending = false
         if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     end if
