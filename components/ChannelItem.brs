@@ -1,0 +1,35 @@
+sub init()
+    m.background = m.top.FindNode("cardBackground")
+    m.border = m.top.FindNode("focusBorder")
+    m.logo = m.top.FindNode("channelLogo")
+    m.name = m.top.FindNode("channelName")
+    m.playing = m.top.FindNode("playingIndicator")
+    m.top.ObserveField("itemContent", "OnItemContentChanged")
+    m.top.ObserveField("itemHasFocus", "OnItemFocusChanged")
+end sub
+
+sub OnItemContentChanged(event as Object)
+    item = event.GetData()
+    if item = invalid then return
+    if m.name <> invalid
+        title = SafeChannelItemString(item.title)
+        if title = "" then title = SafeChannelItemString(item.name)
+        m.name.text = title
+    end if
+    if m.logo <> invalid
+        logo = SafeChannelItemString(item.hdPosterUrl)
+        if logo = "" then logo = SafeChannelItemString(item.posterUrl)
+        m.logo.uri = logo
+    end if
+end sub
+
+sub OnItemFocusChanged(event as Object)
+    focused = (event.GetData() = true)
+    if m.background <> invalid then m.background.color = Tern(focused, "0x12365AFF", "0x172438FF")
+    if m.border <> invalid then m.border.visible = focused
+end sub
+
+function SafeChannelItemString(value as Dynamic) as String
+    if value = invalid then return ""
+    return value.ToStr()
+end function
