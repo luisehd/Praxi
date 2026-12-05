@@ -5449,7 +5449,7 @@ end function
 function TryAutoBridgeVodOnError() as Boolean
     if m.lastVodPlaybackItem <> invalid
         if m.vodWaterfallAttempt = invalid then m.vodWaterfallAttempt = 0
-        if m.vodWaterfallAttempt < 2
+        if m.vodWaterfallAttempt < 1
             m.vodWaterfallAttempt = m.vodWaterfallAttempt + 1
             m.vodErrorActive = false
             m.player.statusMessage = ""
@@ -5480,7 +5480,7 @@ function TryAutoBridgeVodOnError() as Boolean
                 BridgePortalItemToH264(m.lastVodPlaybackItem, m.lastVodPlaybackSeriesMode)
                 return true
             end if
-        else if m.vodWaterfallAttempt = 2
+        else if m.vodWaterfallAttempt = 1
             m.vodWaterfallAttempt = 3
             m.vodErrorActive = false
             if TryPortalVodFallback(m.lastVodPlaybackItem) then return true
@@ -5496,7 +5496,7 @@ function TryPortalVodFallback(it as Object) as Boolean
     if q = "" and it._hdRawItem <> invalid then q = SafeStr(it._hdRawItem.title)
     if q = "" then q = CleanSearchTitleForBridge(SafeStr(it.name))
     if q = "" then return false
-    m.player.statusMessage = "Conectando servidor Portal Directo 1080p..."
+    m.player.statusMessage = ""
     m.portalFallbackTarget = it
     if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP"
     m.portalFbTask = Api_OpTask("search", { value: q, page: 1 })

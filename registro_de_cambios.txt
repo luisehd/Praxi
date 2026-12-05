@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 40
+Fecha: 05/12/2026
+Hora: 03:45:32 (UTC-6)
+Área: Resolución de reproducción VOD
+Motivo / Contexto: El aviso de error tardaba en aparecer por varios intentos automáticos de resolución y se mostraba un mensaje redundante de Portal Directo.
+Cambio:
+- Limitada la resolución waterfall VOD a 15 segundos por intento y a un único reintento automático antes de pasar al respaldo Portal.
+- Eliminado el mensaje «Conectando servidor Portal Directo 1080p...»; se conserva la búsqueda de respaldo sin superponer otro texto al aviso de carga de Praxi.
+- Incrementada build_version a 40.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 39
 Fecha: 05/12/2026
 Hora: 03:16:02 (UTC-6)

@@ -1,5 +1,5 @@
 ' Public HD source requests. No JavaScript evaluation, proxy or PC helper.
-' Every operation has one 40-second deadline; response files are bounded/deleted.
+' Standard operations use a 40-second deadline; VOD waterfall resolution is capped at 15 seconds.
 sub init()
     m.top.functionName = "runHdCatalogRequest"
 end sub
@@ -22,6 +22,7 @@ function rpHdTaskExecute(request as object, fetcher = invalid as dynamic, decode
     if fetcher = invalid then fetcher = rpHdTaskDownloadText
     if decoderAccept = invalid then decoderAccept = rpHdTaskCanDecode
     m.hdProviderDeadline = 0
+    m.hdOperationDeadlineMs = 40000
     operation = orbitText(request.operation,30)
     kind = orbitText(request.kind,10)
     if operation = "tmdb_discover" then return rpHdTmdbDiscoverTask(request, fetcher)
@@ -477,7 +478,7 @@ sub rpHdTaskBeginSlice(remaining as integer)
     if remaining < 1 then remaining = 1
     if m.hdElapsed <> invalid
         now = m.hdElapsed.totalMilliseconds()
-        budget = (40000-now) \ remaining
+        budget = (m.hdOperationDeadlineMs-now) \ remaining
         if budget < 0 then budget = 0
         m.hdProviderDeadline = now+budget
     end if
@@ -485,10 +486,10 @@ end sub
 
 function rpHdTaskSliceExpired() as boolean
     ' El límite global no se reinicia al iniciar otra petición HTTP.
-    if m.hdOverallElapsed <> invalid and m.hdOverallElapsed.totalMilliseconds() >= 40000 then return true
+    if m.hdOverallElapsed <> invalid and m.hdOverallElapsed.totalMilliseconds() >= m.hdOperationDeadlineMs then return true
     if m.hdElapsed = invalid then return false
     now = m.hdElapsed.totalMilliseconds()
-    if now >= 40000 then return true
+    if now >= m.hdOperationDeadlineMs then return true
     if GetInterface(m.hdProviderDeadline,"ifInt") <> invalid
         if m.hdProviderDeadline > 0 and now >= m.hdProviderDeadline then return true
     end if
@@ -1457,6 +1458,8 @@ end function
 
 function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoderAccept as dynamic) as object
     ' Un solo plazo para toda la resolución, aunque cambie de proveedor o URL.
+    ' La resolución VOD debe liberar la interfaz en un plazo corto, sin eliminar proveedores alternativos.
+    m.hdOperationDeadlineMs = 15000
     m.hdOverallElapsed = CreateObject("roTimespan")
     m.hdOverallElapsed.mark()
     rpResetTimerBudget()
