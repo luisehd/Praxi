@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 43
+Fecha: 05/12/2026
+Hora: 03:54:50 (UTC-6)
+Área: Interfaz de error de reproducción VOD
+Motivo / Contexto: Sustituir la ilustración de pantalla glitch restaurada en 7.0.37 por la nube, sin movimiento.
+Cambio:
+- Reemplazada la pantalla fracturada por la ilustración de nube con ojos en X, boca mareada, gota de sudor y partículas estáticas.
+- Eliminados todos los nodos y controles de animación; conservados el panel, los mensajes y los controles del aviso.
+- Incrementada build_version a 43.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 42
 Fecha: 05/12/2026
 Hora: 03:51:48 (UTC-6)
