@@ -2676,81 +2676,80 @@ sub RenderVodErrorPanel(g as Object)
     brand.font = ThemeFont(25, true) : brand.color = "0xB8D0D7FF"
     brand.vertAlign = "center"
 
-    ' Nube estática indispuesta: ojos en X, boca mareada y detalles de vértigo.
-    cloudGroup = g.CreateChild("Group")
-    cloudGroup.translation = [118, 220]
+    ' Ilustración de señal perdida: pantalla de reproducción fracturada y glitch digital.
+    screenGlow = g.CreateChild("Rectangle")
+    screenGlow.translation = [92, 196] : screenGlow.width = 430 : screenGlow.height = 350
+    screenGlow.color = "0x173B50FF"
 
-    ' Silueta exterior azul marino formada por figuras solapadas.
-    cloudBase = cloudGroup.CreateChild("Rectangle")
-    cloudBase.translation = [92, 168] : cloudBase.width = 250 : cloudBase.height = 82
-    cloudBase.color = "0x1E3A5FFF"
-    cloudLeft = cloudGroup.CreateChild("Ellipse")
-    cloudLeft.translation = [42, 116] : cloudLeft.width = 150 : cloudLeft.height = 150
-    cloudLeft.color = "0x1E3A5FFF"
-    cloudTop = cloudGroup.CreateChild("Ellipse")
-    cloudTop.translation = [122, 58] : cloudTop.width = 184 : cloudTop.height = 184
-    cloudTop.color = "0x1E3A5FFF"
-    cloudRight = cloudGroup.CreateChild("Ellipse")
-    cloudRight.translation = [250, 116] : cloudRight.width = 144 : cloudRight.height = 144
-    cloudRight.color = "0x1E3A5FFF"
+    screenFrame = g.CreateChild("Rectangle")
+    screenFrame.translation = [108, 212] : screenFrame.width = 398 : screenFrame.height = 318
+    screenFrame.color = "0xA9D6E5FF"
 
-    ' Relleno interior blanco.
-    cloudInnerBase = cloudGroup.CreateChild("Rectangle")
-    cloudInnerBase.translation = [99, 164] : cloudInnerBase.width = 236 : cloudInnerBase.height = 80
-    cloudInnerBase.color = "0xF7FBFFFF"
-    cloudInnerLeft = cloudGroup.CreateChild("Ellipse")
-    cloudInnerLeft.translation = [49, 111] : cloudInnerLeft.width = 138 : cloudInnerLeft.height = 138
-    cloudInnerLeft.color = "0xF7FBFFFF"
-    cloudInnerTop = cloudGroup.CreateChild("Ellipse")
-    cloudInnerTop.translation = [128, 64] : cloudInnerTop.width = 172 : cloudInnerTop.height = 172
-    cloudInnerTop.color = "0xF7FBFFFF"
-    cloudInnerRight = cloudGroup.CreateChild("Ellipse")
-    cloudInnerRight.translation = [256, 111] : cloudInnerRight.width = 132 : cloudInnerRight.height = 132
-    cloudInnerRight.color = "0xF7FBFFFF"
+    screenFace = g.CreateChild("Rectangle")
+    screenFace.translation = [122, 226] : screenFace.width = 370 : screenFace.height = 290
+    screenFace.color = "0x091725FF"
 
-    ' Ojos en X.
-    eyeLeftA = cloudGroup.CreateChild("Rectangle")
-    eyeLeftA.translation = [132, 153] : eyeLeftA.width = 11 : eyeLeftA.height = 45
-    eyeLeftA.color = "0x1E3A5FFF" : eyeLeftA.rotation = 43
-    eyeLeftB = cloudGroup.CreateChild("Rectangle")
-    eyeLeftB.translation = [132, 153] : eyeLeftB.width = 11 : eyeLeftB.height = 45
-    eyeLeftB.color = "0x1E3A5FFF" : eyeLeftB.rotation = -43
-    eyeRightA = cloudGroup.CreateChild("Rectangle")
-    eyeRightA.translation = [244, 153] : eyeRightA.width = 11 : eyeRightA.height = 45
-    eyeRightA.color = "0x1E3A5FFF" : eyeRightA.rotation = 43
-    eyeRightB = cloudGroup.CreateChild("Rectangle")
-    eyeRightB.translation = [244, 153] : eyeRightB.width = 11 : eyeRightB.height = 45
-    eyeRightB.color = "0x1E3A5FFF" : eyeRightB.rotation = -43
+    playGhost = g.CreateChild("Label")
+    playGhost.translation = [190, 286] : playGhost.width = 220 : playGhost.height = 150
+    playGhost.text = "▶"
+    playGhost.font = ThemeFont(132, true) : playGhost.color = "0x35647AFF"
+    playGhost.horizAlign = "center" : playGhost.vertAlign = "center"
 
-    ' Boca ondulada.
-    mouthA = cloudGroup.CreateChild("Ellipse")
-    mouthA.translation = [174, 222] : mouthA.width = 13 : mouthA.height = 9
-    mouthA.color = "0x1E3A5FFF"
-    mouthB = cloudGroup.CreateChild("Ellipse")
-    mouthB.translation = [190, 216] : mouthB.width = 13 : mouthB.height = 9
-    mouthB.color = "0x1E3A5FFF"
-    mouthC = cloudGroup.CreateChild("Ellipse")
-    mouthC.translation = [206, 222] : mouthC.width = 13 : mouthC.height = 9
-    mouthC.color = "0x1E3A5FFF"
-    mouthD = cloudGroup.CreateChild("Ellipse")
-    mouthD.translation = [222, 216] : mouthD.width = 13 : mouthD.height = 9
-    mouthD.color = "0x1E3A5FFF"
+    glitchTop = g.CreateChild("Rectangle")
+    glitchTop.translation = [130, 278] : glitchTop.width = 132 : glitchTop.height = 10
+    glitchTop.color = "0x37D7D0FF"
 
-    ' Gota de sudor y partículas inmóviles.
-    sweat = cloudGroup.CreateChild("Ellipse")
-    sweat.translation = [326, 207] : sweat.width = 13 : sweat.height = 22
-    sweat.color = "0x7AA6D8FF"
-    dizzyGroup = g.CreateChild("Group")
-    dizzyGroup.translation = [438, 218]
-    dizzyDotA = dizzyGroup.CreateChild("Ellipse")
-    dizzyDotA.translation = [31, 0] : dizzyDotA.width = 14 : dizzyDotA.height = 14
-    dizzyDotA.color = "0x7AA6D8FF"
-    dizzyDotB = dizzyGroup.CreateChild("Ellipse")
-    dizzyDotB.translation = [57, 36] : dizzyDotB.width = 10 : dizzyDotB.height = 10
-    dizzyDotB.color = "0xA9C5E5FF"
-    dizzyDotC = dizzyGroup.CreateChild("Ellipse")
-    dizzyDotC.translation = [8, 53] : dizzyDotC.width = 8 : dizzyDotC.height = 8
-    dizzyDotC.color = "0x7AA6D8FF"
+    glitchMid = g.CreateChild("Rectangle")
+    glitchMid.translation = [330, 338] : glitchMid.width = 148 : glitchMid.height = 13
+    glitchMid.color = "0xA477FFFF"
+
+    glitchLow = g.CreateChild("Rectangle")
+    glitchLow.translation = [156, 438] : glitchLow.width = 206 : glitchLow.height = 8
+    glitchLow.color = "0x37D7D0FF"
+
+    glitchCut = g.CreateChild("Rectangle")
+    glitchCut.translation = [274, 226] : glitchCut.width = 13 : glitchCut.height = 290
+    glitchCut.color = "0xFF9D63FF"
+    glitchCut.rotation = 17
+
+    crackA = g.CreateChild("Rectangle")
+    crackA.translation = [267, 270] : crackA.width = 18 : crackA.height = 108
+    crackA.color = "0xD8F4FFFF"
+    crackA.rotation = 17
+
+    crackB = g.CreateChild("Rectangle")
+    crackB.translation = [302, 356] : crackB.width = 15 : crackB.height = 82
+    crackB.color = "0xD8F4FFFF"
+    crackB.rotation = -42
+
+    crackC = g.CreateChild("Rectangle")
+    crackC.translation = [235, 370] : crackC.width = 14 : crackC.height = 70
+    crackC.color = "0xD8F4FFFF"
+    crackC.rotation = 58
+
+    pixelA = g.CreateChild("Rectangle")
+    pixelA.translation = [78, 260] : pixelA.width = 22 : pixelA.height = 22
+    pixelA.color = "0x37D7D0FF"
+
+    pixelB = g.CreateChild("Rectangle")
+    pixelB.translation = [520, 314] : pixelB.width = 34 : pixelB.height = 12
+    pixelB.color = "0xA477FFFF"
+
+    pixelC = g.CreateChild("Rectangle")
+    pixelC.translation = [490, 430] : pixelC.width = 16 : pixelC.height = 16
+    pixelC.color = "0xFF9D63FF"
+
+    pixelD = g.CreateChild("Rectangle")
+    pixelD.translation = [116, 500] : pixelD.width = 42 : pixelD.height = 9
+    pixelD.color = "0xA477FFFF"
+
+    stand = g.CreateChild("Rectangle")
+    stand.translation = [268, 532] : stand.width = 76 : stand.height = 18
+    stand.color = "0x668B9AFF"
+
+    standBase = g.CreateChild("Rectangle")
+    standBase.translation = [218, 550] : standBase.width = 176 : standBase.height = 10
+    standBase.color = "0x668B9AFF"
 
     leftEyebrow = g.CreateChild("Label")
     leftEyebrow.translation = [76, 690] : leftEyebrow.width = 470 : leftEyebrow.height = 42
