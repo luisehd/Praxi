@@ -3,6 +3,7 @@
     <interface>
         <field id="result" type="assocarray" alwaysNotify="true" />
         <field id="cancelRequested" type="boolean" value="false" />
+        <field id="guideEnabled" type="boolean" value="false" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Tasks/LiveLocalTask.brs" />
 </component>

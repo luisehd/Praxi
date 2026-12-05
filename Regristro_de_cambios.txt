@@ -1,5 +1,19 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 9
+Fecha: 04/12/2026
+Hora: 19:55:19 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Evitar el trabajo de agrupación de canales en el hilo de render y garantizar una salida visual de la carga.
+Cambio:
+- La tarea local devuelve canales normalizados y categorías agrupadas; los logos se cargan en Task solo cuando hacen falta.
+- Overlay de carga a pantalla completa con foco, timeout de 15 segundos, cancelación al salir y reintento desde el estado vacío.
+- El mosaico construye solo tarjetas de categorías; los canales se procesan al elegir un género.
+- Se conserva la clasificación anterior cuando LiveGuideEnabled() está desactivado.
+- Añadidos registros de entrada, inicio/resultado de Task, mosaico, retirada de overlay y estado vacío.
+- Incrementada build_version de 8 a 9.
+Módulos: components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/17c82.brs, components/HomeScreen.xml, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 8
 Fecha: 04/12/2026
 Hora: 19:36:24 (UTC-6)

@@ -143,6 +143,10 @@ sub init()
     m.itemTask    = invalid
     m.liveLocalTask = invalid
     m.liveLocalWatchdog = invalid
+    m.liveEntryOverlay = invalid
+    m.liveEntrySpinner = invalid
+    m.liveGuideLoadFailed = false
+    m.liveGuideCategoryData = []
     m.liveLocalLoaded = false
     m.liveLocalError = ""
     m.liveLocalSkippedNoDirect = 0
@@ -308,6 +312,8 @@ sub OnHalt(event as Object)
     StopLivePreview()
     StopLiveChannelProbe()
     StopLiveLocalWatchdog()
+    if m.liveEntryOverlay <> invalid then m.liveEntryOverlay.visible = false
+    if m.liveEntrySpinner <> invalid then m.liveEntrySpinner.control = "stop"
     if m.liveLocalTask <> invalid
         m.liveLocalTask.cancelRequested = true
         m.liveLocalTask.control = "STOP"
@@ -3978,6 +3984,7 @@ sub SetSection(i as Integer)
     end if
     if leavingLive
         if m.liveGuideActive = true
+            HideLiveEntryOverlay("back")
             StopLiveChannelProbe()
             CancelLiveGuideLocalTask()
             if m.liveGuideRoot <> invalid then m.liveGuideRoot.visible = false
@@ -4480,6 +4487,10 @@ function HandleRemoteKey(key as String) as Boolean
     if m.liveGuideActive = true and m.region = "guide"
         if key = "back"
             ExitLiveGuideToMenu()
+        else if m.liveGuideLoadFailed = true and key = "OK"
+            RetryLiveGuideLoad()
+        else if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible
+            return true
         else if key = "OK"
             SelectLiveGuideGenre(m.liveGuideSelectedIndex)
         else if key = "left" or key = "right" or key = "up" or key = "down"
@@ -5034,6 +5045,7 @@ sub OnProfileChanged(event as Object)
     if m.liveGuideActive = true
         StopLiveChannelProbe()
         CancelLiveGuideLocalTask()
+        HideLiveEntryOverlay("error")
         if m.liveGuideRoot <> invalid then m.liveGuideRoot.visible = false
         if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
         if m.liveLoadingCard <> invalid then m.liveLoadingCard.visible = false
@@ -5322,6 +5334,8 @@ end function
 
 function ResolveLiveGuideNodes() as Boolean
     if m.liveGuideRoot = invalid then m.liveGuideRoot = m.top.FindNode("liveGuideRoot")
+    if m.liveEntryOverlay = invalid then m.liveEntryOverlay = m.top.FindNode("liveEntryOverlay")
+    if m.liveEntrySpinner = invalid then m.liveEntrySpinner = m.top.FindNode("liveEntrySpinner")
     if m.liveGuideGrid = invalid then m.liveGuideGrid = m.top.FindNode("liveGuideGrid")
     if m.liveGuideTitle = invalid then m.liveGuideTitle = m.top.FindNode("liveGuideTitle")
     if m.liveGuideSubtitle = invalid then m.liveGuideSubtitle = m.top.FindNode("liveGuideSubtitle")
@@ -5334,7 +5348,7 @@ function ResolveLiveGuideNodes() as Boolean
     if m.liveLoadingCard = invalid then m.liveLoadingCard = m.top.FindNode("liveLoadingCard")
     if m.liveLoadingSpinner = invalid then m.liveLoadingSpinner = m.top.FindNode("liveLoadingSpinner")
     if m.liveLoadingLabel = invalid then m.liveLoadingLabel = m.top.FindNode("liveLoadingLabel")
-    if m.liveGuideRoot = invalid or m.liveGuideGrid = invalid or m.liveGuideTitle = invalid or m.liveGuideSubtitle = invalid or m.liveGuideStatus = invalid or m.liveGuideBackHint = invalid or m.liveTuneOverlay = invalid or m.liveTuneSpinner = invalid or m.liveTuneTitle = invalid or m.liveTuneSubtitle = invalid or m.liveLoadingCard = invalid or m.liveLoadingSpinner = invalid or m.liveLoadingLabel = invalid
+    if m.liveGuideRoot = invalid or m.liveEntryOverlay = invalid or m.liveEntrySpinner = invalid or m.liveGuideGrid = invalid or m.liveGuideTitle = invalid or m.liveGuideSubtitle = invalid or m.liveGuideStatus = invalid or m.liveGuideBackHint = invalid or m.liveTuneOverlay = invalid or m.liveTuneSpinner = invalid or m.liveTuneTitle = invalid or m.liveTuneSubtitle = invalid or m.liveLoadingCard = invalid or m.liveLoadingSpinner = invalid or m.liveLoadingLabel = invalid
         PraxiProviderLog("TV", "GUÍA: falta un nodo declarado en HomeScreen.xml; se usa el flujo anterior")
         return false
     end if
@@ -5351,6 +5365,7 @@ function StartLiveGuide() as Boolean
     end if
     m.liveGuideContentNode = guideContent
     m.liveGuideActive = true
+    m.liveGuideLoadFailed = false
     m.startupActive = false
     m.liveStartupCategoryLoading = false
     m.liveGuideGenreSelected = false
@@ -5363,11 +5378,11 @@ function StartLiveGuide() as Boolean
     m.liveGuideRoot.visible = true
     if m.menuHintLabel = invalid then m.menuHintLabel = m.top.FindNode("menuHintLabel")
     if m.menuHintLabel <> invalid then m.menuHintLabel.visible = false
-    m.liveGuideGrid.visible = true
+    m.liveGuideGrid.visible = false
     m.liveGuideTitle.text = "TV EN VIVO"
     m.liveGuideSubtitle.text = "Elige una categoría para explorar los canales disponibles."
-    m.liveGuideStatus.text = "Cargando categorías reales..."
-    m.liveGuideStatus.visible = true
+    m.liveGuideStatus.text = ""
+    m.liveGuideStatus.visible = false
     m.liveGuideBackHint.text = ""
     m.liveGuideBackHint.visible = false
     m.liveTuneOverlay.visible = false
@@ -5388,12 +5403,20 @@ function StartLiveGuide() as Boolean
     m.eyebrow.visible = false
     m.sectionTitle.visible = false
     m.sectionSub.visible = false
-    if m.liveLocalLoaded
-        BuildLiveGuideCategories()
+    if m.liveLocalLoaded and m.liveGuideCategoryData <> invalid and m.liveGuideCategoryData.Count() > 0
+        BuildLiveGuideCategories(m.liveGuideCategoryData)
+        if m.liveGuideCategories.Count() > 0
+            m.liveGuideGrid.visible = true
+            m.liveGuideGrid.SetFocus(true)
+            PraxiProviderLog("TV", "TV MOSAIC: construido con " + m.liveGuideCategories.Count().ToStr() + " tarjetas")
+        else
+            ShowLiveGuideEmpty("cache")
+        end if
     else
+        m.liveLocalLoaded = false
+        ShowLiveEntryOverlay()
         StartLiveLocalTask()
     end if
-    m.liveGuideGrid.SetFocus(true)
     return true
 end function
 
@@ -5414,6 +5437,7 @@ function LiveGuideCategoryName(bucket as String) as String
     if bucket = "kids" then return "Infantil"
     if bucket = "doc" then return "Documentales"
     if bucket = "novedades" then return "Novedades"
+    if bucket = "otros" then return "Otros"
     return bucket
 end function
 
@@ -5435,56 +5459,93 @@ function LiveGuideCategoryColor(bucket as String, index as Integer) as String
     return palette[index mod palette.Count()]
 end function
 
-sub BuildLiveGuideCategories()
-    buckets = []
-    counts = {}
-    if m.allPortalLiveChannels <> invalid
-        for each channel in m.allPortalLiveChannels
-            if channel <> invalid
-                if not IsLocked(channel)
-                    bucket = LiveGuideBucket(channel)
-                    if PraxiIsKids() and bucket <> "kids" then bucket = ""
-                    if bucket <> ""
-                        if counts[bucket] = invalid
-                            counts[bucket] = 0
-                            buckets.Push(bucket)
-                        end if
-                        counts[bucket] = counts[bucket] + 1
-                    end if
-                end if
-            end if
-        end for
-    end if
+sub BuildLiveGuideCategories(taskCategories as Dynamic)
     m.liveGuideCategories = []
     m.categories = []
-    for i = 0 to buckets.Count() - 1
-        bucket = buckets[i]
-        category = {
-            id: -3000 - i,
-            columnId: -3000 - i,
-            name: LiveGuideCategoryName(bucket),
-            isPortalBucket: true,
-            portalBucket: bucket,
-            channelCount: counts[bucket],
-            guideColor: LiveGuideCategoryColor(bucket, i),
-            guideIcon: LiveGuideCategoryIcon(bucket)
-        }
-        m.liveGuideCategories.Push(category)
-        m.categories.Push(category)
+    if taskCategories = invalid then taskCategories = []
+    index = 0
+    for each taskCategory in taskCategories
+        if taskCategory <> invalid
+            bucket = LCase(SafeStr(taskCategory.id).Trim())
+            if bucket = "" then bucket = "otros"
+            if not (PraxiIsKids() and bucket <> "kids")
+                label = SafeStr(taskCategory.label)
+                if label = "" then label = LiveGuideCategoryName(bucket)
+                count = AsInt(taskCategory.count)
+                if count > 0
+                    category = {
+                        id: -3000 - index,
+                        columnId: -3000 - index,
+                        name: label,
+                        isPortalBucket: true,
+                        portalBucket: bucket,
+                        channelCount: count,
+                        guideColor: LiveGuideCategoryColor(bucket, index),
+                        guideIcon: LiveGuideCategoryIcon(bucket)
+                    }
+                    m.liveGuideCategories.Push(category)
+                    m.categories.Push(category)
+                    index = index + 1
+                end if
+            end if
+        end if
     end for
     m.catIdx = 0
     m.liveCatCursor = 0
     m.liveGuideSelectedIndex = 0
     if m.categories.Count() = 0
         m.liveGuideGrid.visible = false
-        m.liveGuideStatus.text = "No hay categorías con canales disponibles."
+        m.liveGuideStatus.text = "No se pudieron cargar las categorías. OK: Reintentar"
         m.liveGuideStatus.visible = true
+        m.liveGuideLoadFailed = true
     else
         m.liveGuideGrid.visible = true
         m.liveGuideStatus.text = ""
         m.liveGuideStatus.visible = false
         RenderLiveGuideCategories()
     end if
+end sub
+
+sub ShowLiveEntryOverlay()
+    if m.liveEntryOverlay = invalid or m.liveEntrySpinner = invalid then return
+    m.liveGuideLoadFailed = false
+    m.liveGuideGrid.visible = false
+    m.liveGuideStatus.visible = false
+    m.liveEntryOverlay.visible = true
+    m.liveEntrySpinner.control = "start"
+    m.liveEntryOverlay.SetFocus(true)
+    PraxiProviderLog("TV", "TV ENTER: overlay mostrado")
+end sub
+
+sub HideLiveEntryOverlay(reason as String)
+    if m.liveEntrySpinner <> invalid then m.liveEntrySpinner.control = "stop"
+    if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible
+        m.liveEntryOverlay.visible = false
+        PraxiProviderLog("TV", "TV OVERLAY: ocultado, motivo=" + reason)
+    end if
+end sub
+
+sub ShowLiveGuideEmpty(reason as String)
+    HideLiveEntryOverlay(reason)
+    m.liveGuideLoadFailed = true
+    m.liveGuideGrid.visible = false
+    if m.liveGuideStatus <> invalid
+        m.liveGuideStatus.text = "No se pudieron cargar las categorías. OK: Reintentar"
+        m.liveGuideStatus.visible = true
+    end if
+    m.top.SetFocus(true)
+    PraxiProviderLog("TV", "TV EMPTY: mostrado, motivo=" + reason)
+end sub
+
+sub RetryLiveGuideLoad()
+    if m.liveGuideActive <> true or m.liveGuideLoadFailed <> true then return
+    if m.liveLocalTask <> invalid then return
+    m.liveLocalLoaded = false
+    m.liveGuideLoadFailed = false
+    m.liveGuideCategoryData = []
+    m.liveLocalError = ""
+    ShowLiveEntryOverlay()
+    StartLiveLocalTask()
 end sub
 
 sub TintLiveGuideSpinners()
@@ -5495,6 +5556,10 @@ sub TintLiveGuideSpinners()
     if m.liveLoadingSpinner <> invalid
         loadingPoster = m.liveLoadingSpinner.poster
         if loadingPoster <> invalid then loadingPoster.blendColor = "0x35D5DEFF"
+    end if
+    if m.liveEntrySpinner <> invalid
+        entryPoster = m.liveEntrySpinner.poster
+        if entryPoster <> invalid then entryPoster.blendColor = "0x35D5DEFF"
     end if
 end sub
 
@@ -5613,7 +5678,6 @@ sub RenderLiveGuideCategories()
         count.horizAlign = "center"
         count.vertAlign = "center"
     end for
-    if m.region = "guide" then m.liveGuideGrid.SetFocus(true)
 end sub
 
 sub MoveLiveGuide(direction as String)
@@ -5703,6 +5767,7 @@ sub ExitLiveGuideToMenu()
     StopLivePreview()
     StopLiveChannelProbe()
     CancelLiveGuideLocalTask()
+    HideLiveEntryOverlay("back")
     m.liveGuideActive = false
     m.liveGuideGenreSelected = false
     if m.liveGuideRoot <> invalid then m.liveGuideRoot.visible = false
@@ -6896,7 +6961,7 @@ sub StartLiveLocalWatchdog()
         PraxiProviderLog("TV", "GUÍA: no se pudo crear el watchdog de carga local")
         return
     end if
-    timer.duration = 30
+    timer.duration = 15
     timer.repeat = false
     timer.ObserveField("fire", "OnLiveLocalWatchdog")
     m.liveLocalWatchdog = timer
@@ -6917,18 +6982,18 @@ sub OnLiveLocalWatchdog(event as Object)
         m.liveLocalTask.control = "STOP"
         m.liveLocalTask = invalid
     end if
-    m.liveLocalError = "La carga de canales no respondió en 30 segundos. Sal de TV en vivo y vuelve a entrar para reintentar."
-    if m.liveGuideStatus <> invalid
-        m.liveGuideStatus.text = m.liveLocalError
-        m.liveGuideStatus.visible = true
-    end if
-    if m.liveGuideGrid <> invalid then m.liveGuideGrid.visible = false
-    PraxiProviderLog("TV", "GUÍA: watchdog agotado; tarea local cancelada y placeholder liberado")
+    m.liveLocalError = "La carga superó 15 segundos."
+    m.liveLocalLoaded = false
+    ShowLiveGuideEmpty("timeout")
+    PraxiProviderLog("TV", "TV TASK: timeout de 15 segundos; tarea cancelada")
 end sub
 
 sub StartLiveLocalTask()
     if m.liveLocalLoaded then return
-    if m.liveLocalTask <> invalid then return
+    if m.liveLocalTask <> invalid
+        if m.liveGuideActive = true and m.liveLocalWatchdog = invalid then StartLiveLocalWatchdog()
+        return
+    end if
     StopLiveLocalWatchdog()
     m.liveLocalError = ""
     m.liveLocalTask = CreateObject("roSGNode", "LiveLocalTask")
@@ -6936,8 +7001,7 @@ sub StartLiveLocalTask()
         m.liveLocalError = "No se pudo crear la tarea de parrilla local."
         m.startupActive = false
         if m.liveGuideActive = true
-            m.liveGuideStatus.text = m.liveLocalError
-            m.liveGuideStatus.visible = true
+            ShowLiveGuideEmpty("error")
         else
             SetGridError("TV en vivo", m.liveLocalError)
         end if
@@ -6947,14 +7011,14 @@ sub StartLiveLocalTask()
     m.liveLocalTask.cancelRequested = false
     m.liveLocalTask.ObserveField("result", "OnLiveLocalTaskResult")
     if m.liveGuideActive = true then StartLiveLocalWatchdog()
-    PraxiProviderLog("TV", "GUÍA: LiveLocalTask iniciada")
+    m.liveLocalTask.guideEnabled = (m.liveGuideActive = true)
+    PraxiProviderLog("TV", "TV TASK: iniciada")
     m.liveLocalTask.control = "RUN"
 end sub
 
 sub OnLiveLocalTaskResult(event as Object)
     if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
+    if m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     task = invalid
     if m.liveGuideCancelledTask <> invalid or m.liveGuideActive = true then task = event.GetRoSGNode()
     if m.liveGuideCancelledTask <> invalid
@@ -6966,36 +7030,32 @@ sub OnLiveLocalTaskResult(event as Object)
         end if
     end if
     if m.liveGuideActive = true
-        if task = invalid then return
-        if m.liveLocalTask = invalid then return
+        if task = invalid or m.liveLocalTask = invalid then return
         if not task.isSameNode(m.liveLocalTask) then return
     end if
     StopLiveLocalWatchdog()
-    PraxiProviderLog("TV", "GUÍA: resultado de LiveLocalTask recibido")
     result = event.GetData()
     m.liveLocalTask = invalid
-    if result = invalid
-        m.liveLocalLoaded = false
-        m.liveLocalError = "No se pudo cargar la parrilla local."
-        m.startupActive = false
-        if m.liveGuideActive = true
-            m.liveGuideStatus.text = m.liveLocalError
-            m.liveGuideStatus.visible = true
-            m.liveGuideGrid.visible = false
-        else
-            SetGridError("TV en vivo", m.liveLocalError)
-        end if
-        return
+    channelCount = 0
+    categoryCount = 0
+    sourceName = "local"
+    resultOk = false
+    if result <> invalid
+        resultOk = (result.ok = true)
+        if result.channels <> invalid then channelCount = result.channels.Count()
+        if result.categories <> invalid then categoryCount = result.categories.Count()
+        if SafeStr(result.source) <> "" then sourceName = SafeStr(result.source)
     end if
-    if result.ok <> true
+    resultFlag = "false"
+    if resultOk then resultFlag = "true"
+    PraxiProviderLog("TV", "TV TASK: resultado ok=" + resultFlag + " canales=" + channelCount.ToStr() + " categorias=" + categoryCount.ToStr() + " source=" + sourceName)
+    if result = invalid or result.ok <> true
         m.liveLocalLoaded = false
         m.liveLocalError = "No se pudo cargar la parrilla local."
         if result <> invalid and SafeStr(result.message) <> "" then m.liveLocalError = SafeStr(result.message)
         m.startupActive = false
         if m.liveGuideActive = true
-            m.liveGuideStatus.text = m.liveLocalError
-            m.liveGuideStatus.visible = true
-            m.liveGuideGrid.visible = false
+            ShowLiveGuideEmpty("error")
         else
             SetGridError("TV en vivo", m.liveLocalError)
         end if
@@ -7003,15 +7063,27 @@ sub OnLiveLocalTaskResult(event as Object)
     end if
     m.allPortalLiveChannels = result.channels
     if m.allPortalLiveChannels = invalid then m.allPortalLiveChannels = []
+    m.liveGuideCategoryData = result.categories
+    if m.liveGuideCategoryData = invalid then m.liveGuideCategoryData = []
     m.liveLocalSkippedNoDirect = 0
     if result.skippedNoDirect <> invalid then m.liveLocalSkippedNoDirect = result.skippedNoDirect
     m.liveLocalLoaded = true
     if m.liveGuideActive = true
-        if m.NAV = invalid then return
-        if m.navIdx < 0 then return
-        if m.navIdx >= m.NAV.Count() then return
+        if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
         if m.NAV[m.navIdx].id = "vivo"
-            BuildLiveGuideCategories()
+            if m.liveGuideCategoryData.Count() = 0
+                ShowLiveGuideEmpty("sin-categorias")
+                return
+            end if
+            BuildLiveGuideCategories(m.liveGuideCategoryData)
+            if m.liveGuideCategories.Count() = 0
+                ShowLiveGuideEmpty("sin-categorias-visibles")
+                return
+            end if
+            PraxiProviderLog("TV", "TV MOSAIC: construido con " + m.liveGuideCategories.Count().ToStr() + " tarjetas")
+            HideLiveEntryOverlay("resultado")
+            m.liveGuideGrid.visible = true
+            m.liveGuideGrid.SetFocus(true)
             return
         end if
     end if

@@ -232,5 +232,15 @@
     <Group id="vodDetailOverlay" visible="false" />
 
     <MenuScreen id="menu" visible="false" focusable="true" />
+    <Group id="liveEntryOverlay" visible="false" focusable="true" translation="[0,0]">
+      <Rectangle id="liveEntryScrim" width="1920" height="1080" color="0x050B16FF" />
+      <BusySpinner id="liveEntrySpinner" width="120" height="120" translation="[900,340]" control="stop" />
+      <Label id="liveEntryTitle" text="Cargando canales..." translation="[160,510]" width="1600" height="64" horizAlign="center" vertAlign="center" color="0xF2F7FFFF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="44" />
+      </Label>
+      <Label id="liveEntrySubtitle" text="Preparando las categorías disponibles." translation="[160,590]" width="1600" height="48" horizAlign="center" vertAlign="center" color="0x9FB3CFFF">
+        <Font role="font" uri="font:SystemFontFile" size="28" />
+      </Label>
+    </Group>
   </children>
 </component>

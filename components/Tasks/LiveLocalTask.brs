@@ -21,8 +21,81 @@ function LiveLocalBucket(category as String) as String
     if low = "kids" or Instr(1, low, "kid") > 0 or Instr(1, low, "infantil") > 0 then return "kids"
     if low = "doc" or Instr(1, low, "document") > 0 then return "doc"
     if low = "cine" or Instr(1, low, "cine") > 0 or Instr(1, low, "movie") > 0 then return "cine"
+    if Instr(1, low, "novedad") > 0 or Instr(1, low, "new") > 0 then return "novedades"
+    if m.top.guideEnabled = true then return "otros"
     return "novedades"
 end function
+
+function LiveLocalCategoryLabel(bucket as String) as String
+    if bucket = "cine" then return "Cine y series"
+    if bucket = "sports" then return "Deportes"
+    if bucket = "kids" then return "Infantil"
+    if bucket = "doc" then return "Documentales"
+    if bucket = "novedades" then return "Novedades"
+    return "Otros"
+end function
+
+function LiveLocalBuildCategories(channels as Object) as Object
+    counts = {}
+    order = []
+    for each channel in channels
+        if m.top.cancelRequested then return []
+        if channel <> invalid
+            locked = (channel.isLock = true or LiveLocalText(channel.restricted) = "1")
+            if not locked
+                bucket = LCase(LiveLocalText(channel.categoryName).Trim())
+                if bucket = ""
+                    bucket = "novedades"
+                    if m.top.guideEnabled = true then bucket = "otros"
+                end if
+                if counts[bucket] = invalid
+                    counts[bucket] = 0
+                    order.Push(bucket)
+                end if
+                counts[bucket] = counts[bucket] + 1
+            end if
+        end if
+    end for
+    categories = []
+    for each bucket in order
+        if m.top.cancelRequested then return []
+        if counts[bucket] > 0
+            categories.Push({ id: bucket, label: LiveLocalCategoryLabel(bucket), count: counts[bucket] })
+        end if
+    end for
+    return categories
+end function
+
+function LiveLocalNeedsLogos(channels as Object) as Boolean
+    for each channel in channels
+        if m.top.cancelRequested then return false
+        if LiveLocalText(channel.showIconUrl).Trim() = "" then return true
+    end for
+    return false
+end function
+
+function LiveLocalLoadLogos() as Object
+    if m.top.cancelRequested then return {}
+    raw = ReadAsciiFile("pkg:/data/channel-logos.json")
+    if raw = "" or m.top.cancelRequested then return {}
+    parsed = ParseJSON(raw)
+    if parsed = invalid then return {}
+    return parsed
+end function
+
+sub LiveLocalApplyLogos(channels as Object, logos as Object)
+    if logos = invalid then return
+    for each channel in channels
+        if m.top.cancelRequested then return
+        if LiveLocalText(channel.showIconUrl).Trim() = ""
+            logo = LiveLocalLogo(channel, logos)
+            if logo <> ""
+                channel["showIconUrl"] = logo
+                channel["posterUrl"] = logo
+            end if
+        end if
+    end for
+end sub
 
 function LiveLocalUrls(item as Object) as Object
     urls = []
@@ -111,6 +184,7 @@ function ParseM3uContent(content as String) as Object
     lines = content.Replace(Chr(13), "").Split(Chr(10))
     currentChannel = invalid
     for each rawLine in lines
+        if m.top.cancelRequested then return []
         line = rawLine.Trim()
         if Left(line, 8) = "#EXTINF:"
             commaPos = Instr(1, line, ",")
@@ -148,6 +222,8 @@ function MapCategory(group as String) as String
     if Instr(1, low, "película") > 0 or Instr(1, low, "pelicula") > 0 or Instr(1, low, "movie") > 0 or Instr(1, low, "cine") > 0 then return "cine"
     if Instr(1, low, "niño") > 0 or Instr(1, low, "nino") > 0 or Instr(1, low, "kid") > 0 or Instr(1, low, "infantil") > 0 then return "kids"
     if Instr(1, low, "documental") > 0 or Instr(1, low, "documentary") > 0 then return "doc"
+    if Instr(1, low, "novedad") > 0 or Instr(1, low, "new") > 0 then return "novedades"
+    if m.top.guideEnabled = true then return "otros"
     return "novedades"
 end function
 
@@ -158,6 +234,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
     seenIds = {}
     parsedChannels = ParseM3uContent(m3uContent)
     for each item in parsedChannels
+        if m.top.cancelRequested then exit for
         if channels.Count() >= 2000 then exit for
         url = LiveLocalText(item.url).Trim()
         channelId = LiveLocalText(item.id).Trim()
@@ -192,7 +269,8 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
     return {
         channels: channels,
         skippedNoDirect: skippedNoDirect,
-        byCategory: byCategory
+        byCategory: byCategory,
+        categories: LiveLocalBuildCategories(channels)
     }
 end function
 
@@ -227,60 +305,60 @@ sub runLiveLocalRequest()
     channels = []
     byCategory = {}
     skippedNoDirect = 0
-    logoRaw = ReadAsciiFile("pkg:/data/channel-logos.json")
-    logos = {}
-    if logoRaw <> ""
-        parsedLogos = ParseJSON(logoRaw)
-        if parsedLogos <> invalid then logos = parsedLogos
-    end if
-
-    if not m.top.cancelRequested
-        m3uContent = DownloadLiveLocalM3u()
-        if m3uContent <> ""
-            remoteData = BuildLiveLocalM3uChannels(m3uContent, logos)
-            if remoteData.channels.Count() > 0
-                m.top.result = {
-                    ok: true,
-                    message: "Lista M3U cargada desde internet.",
-                    channels: remoteData.channels,
-                    skippedNoDirect: remoteData.skippedNoDirect,
-                    byCategory: remoteData.byCategory
-                }
-                return
+    if m.top.cancelRequested then return
+    m3uContent = DownloadLiveLocalM3u()
+    if m.top.cancelRequested then return
+    if m3uContent <> ""
+        remoteData = BuildLiveLocalM3uChannels(m3uContent, {})
+        if m.top.cancelRequested then return
+        if remoteData.channels.Count() > 0
+            if LiveLocalNeedsLogos(remoteData.channels)
+                logos = LiveLocalLoadLogos()
+                if m.top.cancelRequested then return
+                LiveLocalApplyLogos(remoteData.channels, logos)
             end if
+            if m.top.cancelRequested then return
+            m.top.result = {
+                ok: true,
+                message: "Lista M3U cargada desde internet.",
+                channels: remoteData.channels,
+                categories: remoteData.categories,
+                source: "remote",
+                skippedNoDirect: remoteData.skippedNoDirect,
+                byCategory: remoteData.byCategory
+            }
+            return
         end if
     end if
-
+    if m.top.cancelRequested then return
     raw = ReadAsciiFile("pkg:/data/cable_premium.json")
-    if raw = ""
-        m.top.result = { ok: false, message: "No se pudo cargar la lista M3U de internet ni data/cable_premium.json.", channels: channels, skippedNoDirect: 0, byCategory: byCategory }
+    if raw = "" or m.top.cancelRequested
+        if not m.top.cancelRequested
+            m.top.result = { ok: false, message: "No se pudo cargar la lista M3U de internet ni data/cable_premium.json.", channels: channels, categories: [], source: "local", skippedNoDirect: 0 }
+        end if
         return
     end if
     cable = ParseJSON(raw)
-    if cable = invalid
-        m.top.result = { ok: false, message: "La lista M3U de internet falló y no se pudo interpretar data/cable_premium.json.", channels: channels, skippedNoDirect: 0, byCategory: byCategory }
+    if cable = invalid or m.top.cancelRequested
+        if not m.top.cancelRequested
+            m.top.result = { ok: false, message: "La lista M3U de internet falló y no se pudo interpretar data/cable_premium.json.", channels: channels, categories: [], source: "local", skippedNoDirect: 0 }
+        end if
         return
     end if
-
     categoryKeys = []
     for each key in cable
+        if m.top.cancelRequested then return
         if LCase(LiveLocalText(key)) <> "all" then categoryKeys.Push(key)
     end for
     if cable.all <> invalid then categoryKeys.Push("all")
     seenIds = {}
     for each categoryKey in categoryKeys
-        if m.top.cancelRequested
-            m.top.result = { ok: false, message: "Carga local cancelada.", channels: channels, skippedNoDirect: skippedNoDirect, byCategory: byCategory }
-            return
-        end if
+        if m.top.cancelRequested then return
         entries = cable[categoryKey]
         if entries <> invalid
             bucket = LiveLocalBucket(LiveLocalText(categoryKey))
             for each item in entries
-                if m.top.cancelRequested
-                    m.top.result = { ok: false, message: "Carga local cancelada.", channels: channels, skippedNoDirect: skippedNoDirect, byCategory: byCategory }
-                    return
-                end if
+                if m.top.cancelRequested then return
                 if channels.Count() >= 2000 then exit for
                 if item <> invalid
                     channelId = LiveLocalText(item.id).Trim()
@@ -299,10 +377,11 @@ sub runLiveLocalRequest()
                             channel["name"] = LiveLocalText(item.name)
                             channel["categoryName"] = bucket
                             channel["group"] = bucket
+                            channel["category"] = bucket
                             channel["candidateUrls"] = urls
                             channel["channelCode"] = "DIRECT_MULTI:" + LiveLocalJoin(urls)
                             channel["_isLocalLive"] = true
-                            logo = LiveLocalLogo(item, logos)
+                            logo = LiveLocalLogo(item, {})
                             channel["showIconUrl"] = logo
                             channel["posterUrl"] = logo
                             channels.Push(channel)
@@ -316,10 +395,19 @@ sub runLiveLocalRequest()
         end if
         if channels.Count() >= 2000 then exit for
     end for
+    if m.top.cancelRequested then return
+    if LiveLocalNeedsLogos(channels)
+        logos = LiveLocalLoadLogos()
+        if m.top.cancelRequested then return
+        LiveLocalApplyLogos(channels, logos)
+    end if
+    if m.top.cancelRequested then return
     m.top.result = {
         ok: channels.Count() > 0,
         message: "Lista M3U de internet no disponible; parrilla local cargada como fallback.",
         channels: channels,
+        categories: LiveLocalBuildCategories(channels),
+        source: "local",
         skippedNoDirect: skippedNoDirect,
         byCategory: byCategory
     }
