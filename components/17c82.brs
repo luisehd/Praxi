@@ -6010,6 +6010,13 @@ sub TvAfterPlayerClosed()
     msg = SafeStr(m.tvStatusMessage)
     m.tvStatusMessage = ""
     if m.liveTvScreen <> invalid
+        ' ResetLiveTvState borra el contenido al ocultar la pantalla; se restaura la lista guardada.
+        if m.liveGuideContentNode <> invalid
+            m.liveTvScreen.content = m.liveGuideContentNode
+            if m.gridIdx >= 0 and m.gridIdx < m.liveGuideContentNode.GetChildCount()
+                m.liveTvScreen.selectedIndex = m.gridIdx
+            end if
+        end if
         m.liveTvScreen.visible = true
         m.liveTvScreen.isFullscreen = false
         m.liveTvScreen.playerState = "stopped"

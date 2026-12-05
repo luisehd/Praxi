@@ -1,4 +1,14 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 47
+Fecha: 05/12/2026
+Hora: 10:04:05 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Al cerrar la reproducción del TV la señal y la lista se borraban y la lista quedaba vacía.
+Cambio:
+- Al cerrar el reproductor se restaura el contenido guardado de la lista de canales y la posición del canal reproducido, en lugar de dejar la lista vacía.
+- Incrementada build_version a 47.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 46
 Fecha: 05/12/2026
 Hora: 04:26:02 (UTC-6)
