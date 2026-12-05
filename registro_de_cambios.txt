@@ -1,4 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 50
+Fecha: 05/12/2026
+Hora: 13:28:00 (UTC-6)
+Área: Logs, diagnóstico de audio TV y estabilidad VOD
+Motivo / Contexto: Ampliar la trazabilidad y evitar clasificaciones prematuras de audio y esperas indefinidas al seleccionar fuentes VOD.
+Cambio:
+- Ampliado el búfer persistente de logs de 30 a 90 entradas, con migración del historial existente; añadida navegación vertical/paginada y barra de desplazamiento.
+- Validación de audio TV cada 5 segundos; exige tres muestras consecutivas sin audio antes de clasificar un canal y se aplica a todas las rutas de TV en vivo.
+- Añadidos watchdogs por etapa para consultas de licencia, resolución de fuente y arranque VOD; al agotar el plazo se cancelan tareas y se muestra el error sin bloquear la interfaz.
+- Incrementada build_version a 50.
+Módulos: components/17c82.brs, components/5ac93.brs, components/41e70.brs, components/SettingsScreen.xml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 49
 Fecha: 05/12/2026
 Hora: 10:39:51 (UTC-6)

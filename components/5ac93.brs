@@ -108,16 +108,25 @@ sub init()
     m.localLiveTimer.repeat = false
     m.localLiveTimer.ObserveField("fire", "OnLocalLiveTimeout")
     m.liveValidationTimer = CreateObject("roSGNode", "Timer")
-    m.liveValidationTimer.duration = 4
-    m.liveValidationTimer.repeat = false
+    m.liveValidationTimer.duration = 5
+    m.liveValidationTimer.repeat = true
     m.liveValidationTimer.ObserveField("fire", "OnLiveValidationTimeout")
     m.liveValidationDoneGeneration = -1
+    m.liveValidationMissingAudioSamples = 0
+    m.liveValidationMissingVideoSamples = 0
+    m.liveAudioLastStatus = "unknown"
     m.livePrebufferPending = false
     m.livePrebufferGeneration = -1
     m.livePrebufferTimer = CreateObject("roSGNode", "Timer")
     m.livePrebufferTimer.duration = 8
     m.livePrebufferTimer.repeat = false
     m.livePrebufferTimer.ObserveField("fire", "OnLivePrebufferTimeout")
+    m.vodStartupTimer = CreateObject("roSGNode", "Timer")
+    m.vodStartupTimer.duration = 30
+    m.vodStartupTimer.repeat = false
+    m.vodStartupTimer.ObserveField("fire", "OnVodStartupTimeout")
+    m.vodStartupGeneration = -1
+    m.vodStartupStage = ""
 end sub
 sub OnFavoriteChanged(event as Object)
     isFav = (event.GetData() = true)
@@ -278,6 +287,7 @@ sub OnVodContentSet(event as Object)
     contentId = event.GetData()
     if contentId = "" then return
     StopLivePlaybackForVod()
+    StopVodStartupWatchdog()
     m.vodGen = m.vodGen + 1
     m.audioTracksLoggedGeneration = -1
     m.audioTrackIdx = -1
@@ -289,6 +299,7 @@ sub OnVodContentSet(event as Object)
     m.video.visible = false
     m.video.visible = false
     SetVodPlaybackState("PLAYBACK_LOADING")
+    StartVodStartupWatchdog(25, "consulta de licencia")
     ClearPlaybackError()
     m.acceptLiveVideoEvents = false
     m.osdMode = "vod"
@@ -326,8 +337,7 @@ sub OnVodContentSet(event as Object)
     slb = Api_OpTask("slbInfo", {})
     lic = Api_OpTask(op, args)
     if slb = invalid or lic = invalid
-        SetBrandLoading(false)
-        m.top.state = "error"
+        FailVodStartup("No se pudieron iniciar las consultas de reproducción")
         return
     end if
     slb.generation = m.vodGen
@@ -348,8 +358,7 @@ sub OnVodSlbResp(event as Object)
     if src = invalid or src.generation <> m.vodGen then return
     data = Api_ParseOp(event.GetData())
     if data = invalid or data.cdn_list = invalid
-        SetBrandLoading(false)
-        m.top.state = "error"
+        FailVodStartup("Respuesta de servidores CDN inválida")
         return
     end if
     m.slbDataVod = data
@@ -360,8 +369,7 @@ sub OnVodLicResp(event as Object)
     if src = invalid or src.generation <> m.vodGen then return
     lic = ExtractVodLicense(Api_ParseOp(event.GetData()))
     if lic = invalid
-        SetBrandLoading(false)
-        m.top.state = "error"
+        FailVodStartup("Respuesta de licencia o fuentes inválida")
         return
     end if
     m.vodVariants  = lic.variants
@@ -424,7 +432,7 @@ sub TryStartVod()
     if m.slbDataVod = invalid or m.vodLicense = invalid then return
     k = v4a21()
     if k = invalid
-        m.top.state = "error"
+        FailVodStartup("No se pudo obtener la configuración de reproducción")
         return
     end if
     ca = invalid
@@ -440,7 +448,7 @@ sub TryStartVod()
         end if
     end for
     if ca = invalid or hosts.Count() = 0
-        m.top.state = "error"
+        FailVodStartup("No hay servidores disponibles para esta fuente")
         return
     end if
     playableAvc = []
@@ -473,7 +481,7 @@ sub TryStartVod()
         playable.Push(pItem)
     end for
     if playable.Count() = 0
-        m.top.state = "error"
+        FailVodStartup("No hay una variante compatible para reproducir")
         return
     end if
     m.vodVariants = playable
@@ -494,10 +502,10 @@ function StreamFormatForUrl(url as String) as String
 end function
 sub PlayVodUrl()
     if m.vodVariants = invalid or m.vodVariantIdx < 0 or m.vodVariantIdx >= m.vodVariants.Count()
-        SetBrandLoading(false)
-        m.top.state = "error"
+        FailVodStartup("No hay una fuente de reproducción disponible")
         return
     end if
+    StartVodStartupWatchdog(30, "verificación de fuente")
     variant = m.vodVariants[m.vodVariantIdx]
     m.vodUrls = variant.urls
     m.vodHeaders = variant.headers
@@ -506,6 +514,10 @@ sub PlayVodUrl()
     if m.probeTask <> invalid then m.probeTask.control = "STOP"
     m.vodProbeAttempt = m.vodProbeAttempt + 1
     m.probeTask = createObject("roSGNode", "ProbeTask")
+    if m.probeTask = invalid
+        FailVodStartup("No se pudo iniciar la verificación de la fuente")
+        return
+    end if
     m.probeTask.generation = m.vodGen
     m.probeTask.attempt = m.vodProbeAttempt
     m.probeTask.ObserveField("okUrl", "OnVodHostPicked")
@@ -518,8 +530,7 @@ sub OnVodHostPicked(event as Object)
     if src = invalid or src.generation <> m.vodGen or src.attempt <> m.vodProbeAttempt then return
     url = SafeStr(event.GetData())
     if url = ""
-        SetBrandLoading(false)
-        m.top.state = "error"
+        FailVodStartup("No se encontró una URL de reproducción disponible")
         return
     end if
     m.vodUrlIdx = 0
@@ -532,8 +543,7 @@ sub OnVodHostPicked(event as Object)
 end sub
 sub PlayVodUrlAt(idx as Integer)
     if m.vodUrls = invalid or idx < 0 or idx >= m.vodUrls.Count()
-        SetBrandLoading(false)
-        m.top.state = "error"
+        FailVodStartup("La fuente alternativa no está disponible")
         return
     end if
     m.playingVod = true
@@ -689,15 +699,31 @@ sub LogAvailableAudioTracks()
     end for
 end sub
 
-sub PraxiAudioTrackLog(message as String)
-    line = "[Praxi][VOD][Audio] " + message
+sub PraxiAudioTrackLog(message as String, scope = "VOD/Audio" as String)
+    line = "[Praxi][" + scope + "] " + message
     print line
+    PraxiAppendLogEntry(line)
+end sub
+
+' Comparte el mismo anillo de 90 registros que los logs de proveedores.
+sub PraxiAppendLogEntry(line as String)
     reg = CreateObject("roRegistrySection", "PraxiLogs")
     seqText = reg.Read("seq")
     seq = 0
     if seqText <> "" then seq = Val(seqText)
+    if reg.Read("ring90Start") = ""
+        if seq > 0
+            firstOld = seq - 29
+            if firstOld < 1 then firstOld = 1
+            for oldSeq = firstOld to seq
+                oldLine = reg.Read("entry" + (oldSeq mod 30).ToStr())
+                if oldLine <> "" then reg.Write("entry90_" + (oldSeq mod 90).ToStr(), oldLine)
+            end for
+        end if
+        reg.Write("ring90Start", (seq + 1).ToStr())
+    end if
     seq = seq + 1
-    reg.Write("entry" + (seq mod 30).ToStr(), line)
+    reg.Write("entry90_" + (seq mod 90).ToStr(), line)
     reg.Write("seq", seq.ToStr())
     reg.Flush()
 end sub
@@ -709,6 +735,10 @@ sub OnChannelCodeSet(event as Object)
     if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
     m.top.liveValidationResult = invalid
     m.liveValidationDoneGeneration = -1
+    m.liveValidationMissingAudioSamples = 0
+    m.liveValidationMissingVideoSamples = 0
+    m.liveAudioLastStatus = "unknown"
+    StopVodStartupWatchdog()
     m.liveGen = m.top.requestGeneration
     m.vodGen = m.vodGen + 1
     if m.probeTask <> invalid
@@ -922,24 +952,49 @@ sub FinishLocalLiveFailure(errorCode as Integer)
 end sub
 
 sub OnLiveValidationTimeout(event as Object)
-    if not m.localLiveActive or m.osdMode <> "live" then return
+    if m.osdMode <> "live" or not m.acceptLiveVideoEvents then return
     if m.video.state <> "playing" then return
     if m.liveValidationDoneGeneration = m.liveGen then return
+
     videoFormat = LCase(SafeStr(m.video.videoFormat))
     audioFormat = LCase(SafeStr(m.video.audioFormat))
     audioTracks = m.video.availableAudioTracks
     audioTrackCount = 0
     if audioTracks <> invalid then audioTrackCount = audioTracks.Count()
+
+    if videoFormat = "none"
+        m.liveValidationMissingVideoSamples = m.liveValidationMissingVideoSamples + 1
+    else
+        m.liveValidationMissingVideoSamples = 0
+    end if
+
+    audioMissing = (audioFormat = "none" and audioTrackCount = 0)
+    if audioMissing
+        m.liveValidationMissingAudioSamples = m.liveValidationMissingAudioSamples + 1
+        if m.liveAudioLastStatus <> "missing"
+            PraxiAudioTrackLog("Sin audio reportado; se volverá a comprobar en 5 s · " + SafeStr(m.top.channelName), "TV/Audio")
+            m.liveAudioLastStatus = "missing"
+        end if
+    else
+        if m.liveAudioLastStatus = "missing" and (audioTrackCount > 0 or audioFormat <> "")
+            PraxiAudioTrackLog("Audio detectado en una comprobación posterior · " + SafeStr(m.top.channelName), "TV/Audio")
+        end if
+        m.liveAudioLastStatus = "present"
+        m.liveValidationMissingAudioSamples = 0
+    end if
+
     failureStatus = ""
     failureMessage = ""
-    if videoFormat = "none"
+    if m.liveValidationMissingVideoSamples >= 3
         failureStatus = "novideo"
         failureMessage = "Este canal no transmite video"
-    else if audioFormat = "none" and audioTrackCount = 0
+    else if m.liveValidationMissingAudioSamples >= 3
         failureStatus = "noaudio"
         failureMessage = "Este canal no transmite audio"
+        PraxiAudioTrackLog("Sin audio confirmado tras 3 comprobaciones · " + SafeStr(m.top.channelName), "TV/Audio")
     end if
     if failureStatus = "" then return
+
     m.liveValidationDoneGeneration = m.liveGen
     if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
     m.acceptLiveVideoEvents = false
@@ -984,10 +1039,7 @@ end sub
 sub OnVodStreamError(event as Object)
     src = event.GetRoSGNode()
     if src = invalid or src.generation <> m.vodGen then return
-    m.spinner.visible = false
-    SetBrandLoading(false)
-    m.playingVod = false
-    m.top.state = "error"
+    FailVodStartup("La consulta de reproducción no respondió correctamente")
 end sub
 sub OnSlbResp(event as Object)
     src = event.GetRoSGNode()
@@ -1092,8 +1144,12 @@ function HostOf(mainAddr as String) as String
 end function
 sub OnVodUrlSet(event as Object)
     url = event.GetData()
-    if url = "" or url = invalid then return
+    if url = "" or url = invalid
+        FailVodStartup("La opción seleccionada no contiene una URL de reproducción")
+        return
+    end if
     StopLivePlaybackForVod()
+    StopVodStartupWatchdog()
     m.vodGen = m.vodGen + 1
     SetVodPlaybackState("PLAYBACK_LOADING")
     ClearPlaybackError()
@@ -1195,6 +1251,7 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     m.liveStatus.visible = false
     m.video.visible = true
     m.video.content = content
+    if not isLive then StartVodStartupWatchdog(30, "inicio de reproducción")
     StartPrebuffer(isLive)
     ShowOSD()
 end sub
@@ -1340,21 +1397,25 @@ sub OnVideoState(event as Object)
         opGen = m.vodGen
     end if
     m.previousVideoState = state
+    if m.osdMode = "vod" and state = "playing" then StopVodStartupWatchdog()
     if state = "error" or state = "finished" or state = "closed"
         m.livePrebufferPending = false
         if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     end if
-    if m.osdMode = "live" and m.localLiveActive
+    if m.osdMode = "live"
         if state = "playing"
-            if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+            if m.localLiveActive and m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
             if m.liveValidationTimer <> invalid and m.liveValidationDoneGeneration <> m.liveGen
-                m.liveValidationTimer.duration = 4
+                m.liveValidationTimer.duration = 5
+                m.liveValidationTimer.repeat = true
                 m.liveValidationTimer.control = "start"
             end if
-        else if m.liveValidationTimer <> invalid
-            m.liveValidationTimer.control = "stop"
+        else
+            if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
+            m.liveValidationMissingAudioSamples = 0
+            m.liveValidationMissingVideoSamples = 0
         end if
-        if state = "error" and m.video.state = "error"
+        if m.localLiveActive and state = "error" and m.video.state = "error"
             errorCode = m.video.errorCode
             if errorCode = invalid then errorCode = 0
             print "[Praxi][TV Local] Falló URL para " + SafeStr(m.top.channelName) + " | Error: " + errorCode.ToStr() + " | Pasando a la siguiente..."
@@ -1379,6 +1440,7 @@ sub OnVideoState(event as Object)
         m.playingVod = false
         if TryNextVodVariant("format") then return
         SetVodPlaybackState("PLAYBACK_FAILED")
+        StopVodStartupWatchdog()
         SetBrandLoading(false)
         m.spinner.visible = false
         m.top.state = "nocodec"
@@ -1398,11 +1460,14 @@ sub OnVideoState(event as Object)
     if m.osdMode = "vod"
         if state = "playing"
             SetVodPlaybackState("PLAYBACK_PLAYING")
+            StopVodStartupWatchdog()
         else if state = "error"
             CapturePlaybackError()
             SetVodPlaybackState("PLAYBACK_FAILED")
+            StopVodStartupWatchdog()
         else if state = "finished"
             SetVodPlaybackState("PLAYBACK_FINISHED")
+            StopVodStartupWatchdog()
         end if
     end if
     if state = "playing" and m.osdMode = "vod" and m.audioTracksLoggedGeneration <> m.vodGen
@@ -1457,6 +1522,7 @@ sub OnControlChanged(event as Object)
             m.top.vodHandoff = false
             return
         end if
+        StopVodStartupWatchdog()
         m.vodGen = m.vodGen + 1
         m.liveGen = m.liveGen + 1
         m.acceptLiveVideoEvents = false
@@ -1487,6 +1553,60 @@ end sub
 sub SetVodPlaybackState(value as String)
     m.vodPlaybackState = value
     m.top.vodPlaybackState = value
+end sub
+
+sub StartVodStartupWatchdog(seconds as Integer, stage as String)
+    if m.vodStartupTimer = invalid
+        m.vodStartupTimer = CreateObject("roSGNode", "Timer")
+        if m.vodStartupTimer = invalid then return
+        m.vodStartupTimer.ObserveField("fire", "OnVodStartupTimeout")
+    end if
+    m.vodStartupTimer.control = "stop"
+    m.vodStartupTimer.duration = seconds
+    m.vodStartupTimer.repeat = false
+    m.vodStartupGeneration = m.vodGen
+    m.vodStartupStage = stage
+    m.vodStartupTimer.control = "start"
+end sub
+
+sub StopVodStartupWatchdog()
+    if m.vodStartupTimer <> invalid then m.vodStartupTimer.control = "stop"
+    m.vodStartupStage = ""
+end sub
+
+sub OnVodStartupTimeout(event as Object)
+    timer = event.GetRoSGNode()
+    if timer = invalid or m.vodStartupTimer = invalid then return
+    if not timer.isSameNode(m.vodStartupTimer) then return
+    if m.vodStartupGeneration <> m.vodGen then return
+    if m.osdMode <> "vod" or m.vodPlaybackState <> "PLAYBACK_LOADING" then return
+    stage = m.vodStartupStage
+    FailVodStartup("Tiempo agotado durante " + stage)
+end sub
+
+sub FailVodStartup(reason as String)
+    StopVodStartupWatchdog()
+    PraxiAudioTrackLog("Fallo controlado: " + reason, "VOD")
+    m.vodGen = m.vodGen + 1
+    if m.slbTask <> invalid then m.slbTask.control = "STOP"
+    if m.licTask <> invalid then m.licTask.control = "STOP"
+    if m.probeTask <> invalid then m.probeTask.control = "STOP"
+    if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
+    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    m.livePrebufferPending = false
+    m.slbTask = invalid
+    m.licTask = invalid
+    m.probeTask = invalid
+    m.playingVod = false
+    m.vodIgnoreTerminal = false
+    SetVodPlaybackState("PLAYBACK_FAILED")
+    m.top.lastErrorMessage = reason
+    m.top.lastErrorDetail = reason
+    m.video.control = "stop"
+    m.video.content = invalid
+    m.spinner.visible = false
+    SetBrandLoading(false)
+    m.top.state = "error"
 end sub
 sub ClearPlaybackError()
     m.top.lastErrorCode = 0

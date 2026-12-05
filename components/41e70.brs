@@ -7,6 +7,11 @@ sub init()
     m.status = m.top.FindNode("status")
     m.logsOverlay = m.top.FindNode("logsOverlay")
     m.logsContent = m.top.FindNode("logsContent")
+    m.logsScrollTrack = m.top.FindNode("logsScrollTrack")
+    m.logsScrollThumb = m.top.FindNode("logsScrollThumb")
+    m.logsPosition = m.top.FindNode("logsPosition")
+    m.logScrollStart = 0
+    m.logFollowLatest = true
     m.showingLogs = false
     m.labels = [m.top.FindNode("opt0"), m.top.FindNode("opt1"), m.top.FindNode("opt2"), m.top.FindNode("opt3"), m.top.FindNode("opt4")]
     m.bgs = [m.top.FindNode("optBg0"), m.top.FindNode("optBg1"), m.top.FindNode("optBg2"), m.top.FindNode("optBg3"), m.top.FindNode("optBg4")]
@@ -58,6 +63,8 @@ sub OnSettingsShown(event as Object)
         m.bgs[i].visible = true
     end for
     m.showingLogs = false
+    m.logScrollStart = 0
+    m.logFollowLatest = true
     m.logsOverlay.visible = false
     if m.idx = 4 then m.idx = 3
     m.status.text = ""
@@ -83,8 +90,17 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             m.logsOverlay.visible = false
             m.top.SetFocus(true)
             return true
-        else if key = "up" or key = "down"
-            RefreshProviderLogs()
+        else if key = "up"
+            ScrollProviderLogs(-1)
+            return true
+        else if key = "down"
+            ScrollProviderLogs(1)
+            return true
+        else if key = "left"
+            ScrollProviderLogs(-13)
+            return true
+        else if key = "right"
+            ScrollProviderLogs(13)
             return true
         end if
         return true
@@ -139,6 +155,8 @@ sub ActivateSetting()
         OpenPin("create1", "Crear PIN parental (+18)", "Elige un PIN de 4 dígitos.")
     else if m.idx = 4
         m.showingLogs = true
+        m.logFollowLatest = true
+        m.logScrollStart = 0
         RefreshProviderLogs()
         m.logsOverlay.visible = true
     else
@@ -296,6 +314,37 @@ sub OnSettingsPinResetFire(event as Object)
     if dlg.pinPad <> invalid then dlg.pinPad.SetFocus(true)
 end sub
 
+sub ScrollProviderLogs(delta as Integer)
+    reg = CreateObject("roRegistrySection", "PraxiLogs")
+    seqText = reg.Read("seq")
+    seq = 0
+    if seqText <> "" then seq = Val(seqText)
+    if seq <= 0
+        RefreshProviderLogs()
+        return
+    end if
+    ringStartText = reg.Read("ring90Start")
+    first = seq - 89
+    if ringStartText <> ""
+        migratedFirst = Val(ringStartText) - 30
+        if migratedFirst > first then first = migratedFirst
+    else if seq > 30
+        first = seq - 29
+    end if
+    if first < 1 then first = 1
+    maxStart = seq - 13
+    if maxStart < first then maxStart = first
+    if m.logFollowLatest then m.logScrollStart = maxStart
+    m.logFollowLatest = false
+    m.logScrollStart = m.logScrollStart + delta
+    if m.logScrollStart < first then m.logScrollStart = first
+    if m.logScrollStart >= maxStart
+        m.logScrollStart = maxStart
+        m.logFollowLatest = true
+    end if
+    RefreshProviderLogs()
+end sub
+
 sub RefreshProviderLogs()
     if m.logsContent = invalid then return
     while m.logsContent.GetChildCount() > 0
@@ -305,15 +354,40 @@ sub RefreshProviderLogs()
     seqText = reg.Read("seq")
     seq = 0
     if seqText <> "" then seq = Val(seqText)
+    visibleCount = 14
     if seq <= 0
         AddProviderLogRow("Todavía no hay registros de proveedores. Abre una película para iniciar una búsqueda.", "??", 0)
+        if m.logsPosition <> invalid then m.logsPosition.text = "0 / 0"
+        if m.logsScrollTrack <> invalid then m.logsScrollTrack.visible = false
+        if m.logsScrollThumb <> invalid then m.logsScrollThumb.visible = false
         return
     end if
-    first = seq - 13
+
+    ringStartText = reg.Read("ring90Start")
+    first = seq - 89
+    if ringStartText <> ""
+        migratedFirst = Val(ringStartText) - 30
+        if migratedFirst > first then first = migratedFirst
+    else if seq > 30
+        first = seq - 29
+    end if
     if first < 1 then first = 1
+    maxStart = seq - visibleCount + 1
+    if maxStart < first then maxStart = first
+    if m.logFollowLatest then m.logScrollStart = maxStart
+    if m.logScrollStart < first then m.logScrollStart = first
+    if m.logScrollStart > maxStart then m.logScrollStart = maxStart
+
+    last = m.logScrollStart + visibleCount - 1
+    if last > seq then last = seq
     row = 0
-    for n = first to seq
-        entry = reg.Read("entry" + (n mod 30).ToStr())
+    for n = m.logScrollStart to last
+        entry = ""
+        if ringStartText <> ""
+            entry = reg.Read("entry90_" + (n mod 90).ToStr())
+        else
+            entry = reg.Read("entry" + (n mod 30).ToStr())
+        end if
         if entry <> ""
             line = SanitizeProviderLog(entry)
             code = "??"
@@ -323,12 +397,32 @@ sub RefreshProviderLogs()
         end if
     end for
     if row = 0 then AddProviderLogRow("No hay registros disponibles.", "??", 0)
+
+    if m.logsPosition <> invalid then m.logsPosition.text = m.logScrollStart.ToStr() + "–" + last.ToStr() + " / " + seq.ToStr()
+    totalCount = seq - first + 1
+    showBar = (totalCount > visibleCount)
+    if m.logsScrollTrack <> invalid then m.logsScrollTrack.visible = showBar
+    if m.logsScrollThumb <> invalid
+        m.logsScrollThumb.visible = showBar
+        if showBar
+            trackHeight = 590
+            thumbHeight = Int(trackHeight * visibleCount / totalCount)
+            if thumbHeight < 48 then thumbHeight = 48
+            if thumbHeight > trackHeight then thumbHeight = trackHeight
+            scrollRange = trackHeight - thumbHeight
+            startRange = maxStart - first
+            offset = 0
+            if startRange > 0 then offset = Int(scrollRange * (m.logScrollStart - first) / startRange)
+            m.logsScrollThumb.translation = [1670, 250 + offset]
+            m.logsScrollThumb.height = thumbHeight
+        end if
+    end if
 end sub
 
 sub AddProviderLogRow(line as String, code as String, row as Integer)
     label = m.logsContent.CreateChild("Label")
     label.translation = [0, row * 39]
-    label.width = 1420
+    label.width = 1400
     label.height = 36
     label.text = line
     label.font = "font:MediumSystemFont"

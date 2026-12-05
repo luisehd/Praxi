@@ -85,8 +85,13 @@
       <Label text="DEPURACIÓN · LOGS DE PROVEEDORES" translation="[240,170]" width="1440" height="58" color="0x7FD1C7FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="32" />
       </Label>
-      <Group id="logsContent" translation="[250,250]" width="1420" height="590" />
-      <Label text="Registros recientes · ↑ / ↓ Actualizar · Atrás Cerrar" translation="[250,875]" width="1420" height="42" color="0xB9D3CEFF">
+      <Group id="logsContent" translation="[250,250]" width="1400" height="590" />
+      <Rectangle id="logsScrollTrack" translation="[1670,250]" width="8" height="590" color="0x0B2529FF" visible="false" />
+      <Rectangle id="logsScrollThumb" translation="[1670,250]" width="8" height="80" color="0x7FD1C7FF" visible="false" />
+      <Label text="↑ / ↓ Desplazar · ← / → Página · Atrás Cerrar" translation="[250,875]" width="1160" height="42" color="0xB9D3CEFF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="22" />
+      </Label>
+      <Label id="logsPosition" text="" translation="[1430,875]" width="240" height="42" horizAlign="right" color="0x7FD1C7FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="22" />
       </Label>
     </Group>

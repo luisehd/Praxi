@@ -8377,12 +8377,29 @@ end sub
 sub PraxiProviderLog(providerId as String, message as String)
     line = PraxiProviderTag(providerId) + " " + message
     print line
+    PraxiAppendLogEntry(line)
+end sub
+
+' Búfer circular persistente ampliado de 30 a 90 entradas.
+' Migra las entradas antiguas antes de escribir en el nuevo espacio.
+sub PraxiAppendLogEntry(line as String)
     reg = CreateObject("roRegistrySection", "PraxiLogs")
     seqText = reg.Read("seq")
     seq = 0
     if seqText <> "" then seq = Val(seqText)
+    if reg.Read("ring90Start") = ""
+        if seq > 0
+            firstOld = seq - 29
+            if firstOld < 1 then firstOld = 1
+            for oldSeq = firstOld to seq
+                oldLine = reg.Read("entry" + (oldSeq mod 30).ToStr())
+                if oldLine <> "" then reg.Write("entry90_" + (oldSeq mod 90).ToStr(), oldLine)
+            end for
+        end if
+        reg.Write("ring90Start", (seq + 1).ToStr())
+    end if
     seq = seq + 1
-    reg.Write("entry" + (seq mod 30).ToStr(), line)
+    reg.Write("entry90_" + (seq mod 90).ToStr(), line)
     reg.Write("seq", seq.ToStr())
     reg.Flush()
 end sub
