@@ -13,8 +13,6 @@ sub init()
     m.guardTimer = m.top.FindNode("guardTimer")
     parent = m.top.GetParent()
     if parent <> invalid then m.player = parent.FindNode("player")
-    m.videoNode = invalid
-    if m.player <> invalid then m.videoNode = m.player.FindNode("video")
     m.userIndex = 0
     m.guardActive = false
     m.top.ObserveField("content", "OnContentChanged")
@@ -33,9 +31,6 @@ sub init()
         m.player.ObserveField("state", "OnPlayerStateChanged")
         m.player.ObserveField("displayMode", "OnPlayerDisplayModeChanged")
     end if
-    if m.videoNode <> invalid
-        m.videoNode.ObserveField("state", "OnVideoNodeStateChanged")
-    end if
     UpdateNoSignal()
     UpdateFocusVisuals()
 end sub
@@ -50,9 +45,7 @@ end sub
 
 sub SyncVisiblePlayerState()
     if m.player = invalid then return
-    state = ""
     state = SafeLiveTvString(m.player.state)
-    if m.videoNode <> invalid and SafeLiveTvString(m.videoNode.state) = "playing" then state = "playing"
     if state = "playing"
         m.top.playerState = "playing"
         m.top.statusText = ""
@@ -168,23 +161,9 @@ sub OnPlayerDisplayModeChanged(event as Object)
     end if
 end sub
 
-sub OnVideoNodeStateChanged(event as Object)
-    if m.top.visible <> true then return
-    state = SafeLiveTvString(event.GetData())
-    if state = "playing" or (m.player <> invalid and SafeLiveTvString(m.player.state) = "playing")
-        m.top.playerState = "playing"
-        m.top.statusText = ""
-    else if state = "buffering" and (m.player = invalid or SafeLiveTvString(m.player.state) <> "playing")
-        m.top.playerState = "buffering"
-        m.top.statusText = "Preparando señal..."
-    end if
-    UpdateNoSignal()
-end sub
-
 sub OnPlayerStateChanged(event as Object)
     if m.top.visible <> true then return
     state = SafeLiveTvString(event.GetData())
-    if state <> "playing" and m.videoNode <> invalid and SafeLiveTvString(m.videoNode.state) = "playing" then state = "playing"
     m.top.playerState = state
     if state = "playing"
         m.top.statusText = ""
@@ -198,7 +177,6 @@ sub UpdateNoSignal()
     state = SafeLiveTvString(m.top.playerState)
     if m.top.visible = true and m.player <> invalid
         actualState = SafeLiveTvString(m.player.state)
-        if actualState <> "playing" and m.videoNode <> invalid and SafeLiveTvString(m.videoNode.state) = "playing" then actualState = "playing"
         if actualState = "playing"
             state = "playing"
             if SafeLiveTvString(m.top.statusText) <> "" then m.top.statusText = ""

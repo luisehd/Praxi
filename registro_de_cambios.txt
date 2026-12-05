@@ -1,5 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 33
+Fecha: 05/12/2026
+Hora: 02:18:19 (UTC-6)
+Área: Restauración integral
+Motivo / Contexto: Revertir el código y los recursos al estado estable de 7.0.30 tras las regresiones de las compilaciones 7.0.31 y 7.0.32.
+Cambio:
+- Restaurado el árbol completo de la aplicación al contenido de 7.0.30; se conserva el historial de cambios.
+- Actualizado build_version a 33 para no reutilizar una versión publicada.
+Módulos: repositorio completo, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 32
 Fecha: 05/12/2026
 Hora: 02:13:44 (UTC-6)
