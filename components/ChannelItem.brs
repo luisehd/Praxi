@@ -21,6 +21,9 @@ sub OnItemContentChanged(event as Object)
         if logo = "" then logo = SafeChannelItemString(item.posterUrl)
         m.logo.uri = logo
     end if
+    if m.playing <> invalid
+        m.playing.visible = (SafeChannelItemString(item.shortDescriptionLine2) = "playing")
+    end if
 end sub
 
 sub OnItemFocusChanged(event as Object)
