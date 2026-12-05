@@ -250,9 +250,30 @@ sub OnVodProviderId(event as Object)
     m.vodProviderBadge.visible = true
 end sub
 
+sub StopLivePlaybackForVod()
+    m.localLiveActive = false
+    m.livePrebufferPending = false
+    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
+    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+    if m.proxyTask <> invalid
+        m.proxyTask.control = "STOP"
+        m.proxyTask = invalid
+    end if
+    if m.tvplusTask <> invalid
+        m.tvplusTask.control = "STOP"
+        m.tvplusTask = invalid
+    end if
+    if m.probeTask <> invalid
+        m.probeTask.control = "STOP"
+        m.probeTask = invalid
+    end if
+end sub
+
 sub OnVodContentSet(event as Object)
     contentId = event.GetData()
     if contentId = "" then return
+    StopLivePlaybackForVod()
     m.vodGen = m.vodGen + 1
     m.audioTracksLoggedGeneration = -1
     m.audioTrackIdx = -1
@@ -1057,10 +1078,7 @@ end function
 sub OnVodUrlSet(event as Object)
     url = event.GetData()
     if url = "" or url = invalid then return
-    m.localLiveActive = false
-    m.livePrebufferPending = false
-    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
-    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+    StopLivePlaybackForVod()
     m.vodGen = m.vodGen + 1
     SetVodPlaybackState("PLAYBACK_LOADING")
     ClearPlaybackError()
@@ -1424,6 +1442,10 @@ function FmtTime(s as Integer) as String
 end function
 sub OnControlChanged(event as Object)
     if event.GetData() = "stop"
+        if m.top.vodHandoff = true
+            m.top.vodHandoff = false
+            return
+        end if
         m.vodGen = m.vodGen + 1
         m.liveGen = m.liveGen + 1
         m.acceptLiveVideoEvents = false

@@ -139,6 +139,7 @@ sub init()
     m.codecPendingIdx = -1
     m.codecPendingKey = ""
     m.codecWarningAcceptedKey = ""
+    m.exitConfirmDlg = invalid
     m.errorDetail = ""
     m.catTask     = invalid
     m.itemTask    = invalid
@@ -3245,6 +3246,7 @@ end sub
 sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP"
+    m.player.vodHandoff = true
     m.player.control = "stop"
     m.player.streamFormat = ""
     m.player.statusMessage = "Tú solo disfruta. Nosotros nos encargamos de todo."
@@ -3310,6 +3312,47 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     it["_historySeriesContentId"] = seriesId
     HistoryAdd(it, "vod")
 end sub
+sub ShowExitConfirmDialog()
+    if m.exitConfirmDlg <> invalid then return
+    dlg = CreateObject("roSGNode", "StandardMessageDialog")
+    if dlg = invalid then return
+    dlg.title = "Salir de Praxi"
+    dlg.message = "¿Deseas salir de la aplicación?"
+    dlg.buttons = ["Salir", "Cancelar"]
+    m.exitConfirmDlg = dlg
+    dlg.ObserveField("buttonSelected", "OnExitConfirmButton")
+    dlg.ObserveField("wasClosed", "OnExitConfirmClosed")
+    scene = m.top.GetScene()
+    if scene <> invalid then scene.dialog = dlg
+end sub
+
+sub OnExitConfirmButton(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.exitConfirmDlg = invalid then return
+    if not dlg.isSameNode(m.exitConfirmDlg) then return
+    shouldExit = (event.GetData() = 0)
+    dlg.UnobserveField("buttonSelected")
+    dlg.UnobserveField("wasClosed")
+    dlg.close = true
+    m.exitConfirmDlg = invalid
+    if shouldExit
+        scene = m.top.GetScene()
+        if scene <> invalid then scene.exitApp = true
+    else
+        m.top.SetFocus(true)
+    end if
+end sub
+
+sub OnExitConfirmClosed(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.exitConfirmDlg = invalid then return
+    if not dlg.isSameNode(m.exitConfirmDlg) then return
+    dlg.UnobserveField("buttonSelected")
+    dlg.UnobserveField("wasClosed")
+    m.exitConfirmDlg = invalid
+    m.top.SetFocus(true)
+end sub
+
 sub ShowCodecWarning(idx as Integer, codec as String, codecKey as String)
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     dlg.title = "Formato de video no compatible"
@@ -4664,7 +4707,7 @@ function HandleRemoteKey(key as String) as Boolean
     if m.region = "nav" and m.menuVisible <> true
         if key = "back"
             m.pendingEnter = false
-            RenderRail()
+            ShowExitConfirmDialog()
         end if
         return true
     end if
@@ -5823,20 +5866,12 @@ sub RenderLiveGuideCategories()
         title.text = SafeStr(category.name)
         title.font = ThemeFont(40, true)
         title.color = "0xF4F1E8FF"
-        title.translation = [18, 140]
+        title.translation = [18, 158]
         title.width = tileW - 36
-        title.height = 52
+        title.height = 58
         title.horizAlign = "center"
         title.vertAlign = "center"
-        count = tile.CreateChild("Label")
-        count.text = SafeStr(category.channelCount) + " canales"
-        count.font = ThemeFont(23, false)
-        count.color = "0x9DB7A2FF"
-        count.translation = [18, 196]
-        count.width = tileW - 36
-        count.height = 34
-        count.horizAlign = "center"
-        count.vertAlign = "center"
+
     end for
 end sub
 

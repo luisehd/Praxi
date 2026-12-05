@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 23
+Fecha: 05/12/2026
+Hora: 00:33:00 (UTC-6)
+Área: TV en vivo / navegación / reproducción VOD
+Motivo / Contexto: Ocultar el conteo en el mosaico de categorías, confirmar la salida desde el menú principal y evitar que el cierre de la sesión de TV cancele el arranque de VOD.
+Cambio:
+- Retirada la cantidad de canales de las tarjetas del mosaico de TV; se conservan nombre, icono y navegación.
+- Al pulsar Atrás desde la navegación principal se muestra una confirmación Salir/Cancelar; el resto de las pantallas conserva su navegación.
+- Añadida una señal explícita de transferencia a VOD para que el evento de detención del reproductor no cancele las tareas recién iniciadas; se detienen los recursos exclusivos de TV al iniciar contenido VOD.
+- Incrementada build_version de 22 a 23.
+Módulos: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 22
 Fecha: 05/12/2026
 Hora: 00:23:55 (UTC-6)
