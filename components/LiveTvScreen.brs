@@ -122,13 +122,17 @@ end sub
 sub OnPlayerStateChanged(event as Object)
     state = SafeLiveTvString(event.GetData())
     m.top.playerState = state
-    if state = "playing" then m.top.statusText = ""
+    if state = "playing"
+        m.top.statusText = ""
+    else if state = "buffering"
+        m.top.statusText = "Preparando señal..."
+    end if
     UpdateNoSignal()
 end sub
 
 sub UpdateNoSignal()
     state = SafeLiveTvString(m.top.playerState)
-    active = (state = "playing" or state = "buffering")
+    active = (state = "playing")
     text = SafeLiveTvString(m.top.statusText)
     showOverlay = ((not active) or text <> "")
     if m.noSignalLabel <> invalid

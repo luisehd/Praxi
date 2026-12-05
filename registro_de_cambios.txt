@@ -1,5 +1,19 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 22
+Fecha: 05/12/2026
+Hora: 00:23:55 (UTC-6)
+Área: TV en vivo / precarga de señal
+Motivo / Contexto: Evitar mostrar el canal antes de que Roku tenga suficiente contenido preparado y conservar una salida ante precargas lentas.
+Cambio:
+- La reproducción en vivo usa Video.control="prebuffer" y espera bufferingStatus.prebufferDone antes de iniciar; límite de espera de 8 segundos con inicio de respaldo.
+- El recuadro mantiene el overlay "Preparando señal..." hasta que el reproductor confirma estado playing.
+- El temporizador de recuperación de URL local comienza después de iniciar la reproducción, no durante la precarga.
+- Verificada la eliminación de LoadCableJson y de referencias activas a cable_premium.json en M3UTask y 5ac93; se conserva la resolución TVPlus y el parser M3U.
+- Se conserva el logo alineado a la izquierda introducido en build 21.
+- Incrementada build_version de 21 a 22.
+Módulos: components/5ac93.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 21
 Fecha: 05/12/2026
 Hora: 00:18:01 (UTC-6)
