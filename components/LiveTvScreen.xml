@@ -13,7 +13,6 @@
     <Rectangle id="screenBackground" width="1920" height="1080" color="0x07101FFF" />
     <VideoPlayer id="player" visible="false" />
     <Group id="videoContainer" translation="[0,216]" focusable="true">
-      <Rectangle id="videoFrame" width="1152" height="648" color="0x101C2EFF" />
       <Rectangle id="videoBorder" width="1152" height="3" color="0x35D5DEFF" />
       <Poster id="noSignalPoster" uri="pkg:/images/praxi_logo.png" width="250" height="100" translation="[451,250]" loadDisplayMode="scaleToFit" />
       <Label id="noSignalLabel" text="Selecciona un canal para comenzar" translation="[80,380]" width="992" height="48" horizAlign="center" vertAlign="center" color="0xA9BED5FF">
