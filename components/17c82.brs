@@ -3571,7 +3571,7 @@ sub OnPlayerState(event as Object)
     liveFull = (IsLiveSection(m.NAV[m.navIdx].id) and m.liveFullscreen and m.player.visible)
     if liveFull and m.player.stateGeneration <> m.recoveryGeneration then return
     if state = "livevalidationerror"
-        if m.liveGuideActive = true and m.liveGuideGenreSelected = true
+        if m.liveUi <> invalid and m.liveUi.active
             m.switchingLive = false
             LiveUiRecover("validacion de señal")
         end if
@@ -3615,7 +3615,7 @@ sub OnPlayerState(event as Object)
                 return
             end if
             if liveFull then RecoveryQueue("error") : return
-            if m.liveGuideActive = true and m.liveGuideGenreSelected = true
+            if m.liveUi <> invalid and m.liveUi.active
                 LiveUiRecover("error de reproduccion")
                 return
             end if
@@ -3632,7 +3632,7 @@ sub OnPlayerState(event as Object)
             RecoveryQueue("interrupted")
             return
         end if
-        if m.liveGuideActive = true and m.liveGuideGenreSelected = true and not m.switchingLive and not m.closingPlayer
+        if m.liveUi <> invalid and m.liveUi.active and not m.switchingLive and not m.closingPlayer
             LiveUiRecover("reproduccion cancelada o interrumpida")
             return
         end if
@@ -6771,7 +6771,7 @@ sub OnLiveValidationResult(event as Object)
     message = SafeStr(result.message)
     if message = "" then message = Tern(status = "noaudio", "Este canal no transmite audio", "Este canal no transmite video")
     if m.player.visible
-        if m.liveGuideActive = true and m.liveGuideGenreSelected = true
+        if m.liveUi <> invalid and m.liveUi.active
             LiveUiRecover("canal sin audio o video")
         else
             ClosePlayer()

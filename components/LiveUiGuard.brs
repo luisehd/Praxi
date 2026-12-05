@@ -110,6 +110,7 @@ sub LiveUiBuildLegend()
     legend = CreateObject("roSGNode", "Group")
     if legend = invalid then return
     legend.id = "liveUiNavLegend"
+    legend.visible = not m.liveUi.fullscreen
     baseX = 0
     baseY = 0
     if box.translation <> invalid
@@ -278,6 +279,7 @@ sub LiveUiRecover(reason as String)
     end if
     if m.liveUi.player <> invalid
         m.liveUi.player.displayMode = "embedded"
+        m.liveUi.player.statusMessage = ""
         m.liveUi.player.visible = true
     end if
     if m.liveUi.videoBox <> invalid then m.liveUi.videoBox.visible = true

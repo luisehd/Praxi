@@ -1,8 +1,21 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 15
+Fecha: 04/12/2026
+Hora: 21:29:41 (UTC-6)
+Área: TV en vivo / recuperación y foco
+Motivo / Contexto: Completar la recuperación para todas las vistas LiveTvScreen y ocultar la leyenda en el primer arranque a pantalla completa.
+Cambio:
+- La recuperación de error, cancelación y validación se aplica a cualquier LiveTvScreen con guard activo, no solo a la guía por géneros.
+- La leyenda se crea oculta cuando la primera reproducción entra directamente en pantalla completa.
+- Limpiado el mensaje anterior del reproductor al recuperar la vista dividida.
+- Corregida la hora de registro de la versión 7.0 build 14 al timestamp real de su commit.
+- Incrementada build_version de 14 a 15.
+Módulos: components/LiveUiGuard.brs, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 14
 Fecha: 04/12/2026
-Hora: 21:34:00 (UTC-6)
+Hora: 21:28:32 (UTC-6)
 Área: TV en vivo / estabilidad del guard
 Motivo / Contexto: Ajustar el estado inicial del guard cuando la primera reproducción solicita pantalla completa y cerrar la vigilancia al cerrar el reproductor.
 Cambio:
