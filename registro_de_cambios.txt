@@ -1,4 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 60
+Fecha: 05/12/2026
+Hora: 17:57:31 (UTC-6)
+Área: TV en vivo (recuperación de señal)
+Motivo / Contexto: Unificar la recuperación ante cortes y buffering con esperas controladas y sin reconexiones simultáneas.
+Cambio:
+- Añadida espera inicial de 12 s para «Señal interrumpida» y «Señal débil», seguida de cuatro intentos del canal actual.
+- Cada intento tiene 15 s para iniciar y 12 s si vuelve a buffering; los 5 s entre intentos comienzan al terminar el intento anterior.
+- La recuperación se confirma tras 3 s continuos en playing; al agotar los intentos se vuelve a vista dividida con «No se pudo recuperar la señal».
+- Incrementada build_version a 60.
+Módulos: components/LiveSignalRecovery.brs, components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 59
 Fecha: 05/12/2026
 Hora: 16:50:51 (UTC-6)

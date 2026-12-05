@@ -1,88 +1,148 @@
-' Recuperación de señal para TV en vivo (todas las vistas: guía con lista,
-' vista pequeña y pantalla completa). Ante error, corte, bloqueo, falta de
-' carga o falta de audio/video, reintenta el MISMO canal hasta 4 veces con
-' esperas de 2, 3, 4 y 5 s, mostrando "Recuperando la señal..." en la barra de
-' estado del reproductor. Si ninguna recupera la señal, RecoveryGiveUp sale a la
-' vista dividida (señal y lista) con un aviso. Ninguna vista cambia de canal solo.
-
+' Recuperación unificada de señal TV: espera de 12 s, cuatro intentos,
+' máximo 15 s para iniciar, 12 s ante buffering posterior y 5 s entre intentos.
 function TvRetryMax() as Integer
     return 4
 end function
-
 function TvRetryDelay(attempt as Integer) as Integer
-    delays = [2, 3, 4, 5]
-    if attempt < 0 or attempt >= delays.Count() then return delays[delays.Count() - 1]
-    return delays[attempt]
+    return 5
 end function
-
-' Tramo estable: solo tras reproducir este tiempo sin fallos se renuevan los 4 reintentos y el
-' marcado de canales probados. Debe superar la validación de audio/video (3 comprobaciones de 5 s);
-' si no, un canal sin audio que "reproduce" brevemente nunca agotaría sus reintentos.
+function TvInitialWaitSeconds() as Integer
+    return 12
+end function
+function TvAttemptStartupSeconds() as Integer
+    return 15
+end function
+function TvAttemptBufferingSeconds() as Integer
+    return 12
+end function
 function TvStableSeconds() as Integer
-    return 25
+    return 3
 end function
-
 sub TvStableStart()
     TvStableStop()
     t = CreateObject("roSGNode", "Timer")
-    t.duration = TvStableSeconds()
+    if t = invalid then return
+    t.AddField("generation", "integer", false)
+    t.generation = m.recoveryGeneration
+    t.duration = Tern(m.recoveryState = "VERIFYING", TvStableSeconds(), 25)
     t.repeat = false
     t.ObserveField("fire", "OnTvStableTimeout")
     m.tvStableTimer = t
     t.control = "start"
 end sub
-
 sub TvStableStop()
     if m.tvStableTimer <> invalid then m.tvStableTimer.control = "stop"
     m.tvStableTimer = invalid
 end sub
-
 sub OnTvStableTimeout(event as Object)
-    if m.recoveryState <> "PLAYING" then return
-    m.tvSignalRetries = 0
+    t = event.GetRoSGNode()
+    if t = invalid or m.tvStableTimer = invalid then return
+    if not t.isSameNode(m.tvStableTimer) then return
+    if t.generation <> m.recoveryGeneration then return
+    m.tvStableTimer = invalid
+    if m.recoveryState = "VERIFYING"
+        if m.player.visible <> true then return
+        m.recoveryState = "PLAYING"
+        m.tvSignalRetries = 0
+        m.tvRecoveryReason = ""
+        m.player.statusMessage = ""
+    else if m.recoveryState = "PLAYING"
+        m.tvSignalRetries = 0
+    end if
 end sub
-
-function TvSignalRecoveryStart(reason as String) as Boolean
-    ' Un reintento ya programado absorbe los eventos repetidos del mismo fallo.
-    if m.recoveryState = "RECOVERING" then return true
-    if m.closingPlayer = true then return false
-    if m.player.visible <> true then return false
-    attempt = AsInt(m.tvSignalRetries)
-    maxRetries = TvRetryMax()
-    if attempt >= maxRetries then return false
-    m.tvSignalRetries = attempt + 1
-    delay = TvRetryDelay(attempt)
-    PraxiProviderLog("TV", "SEÑAL: reintento " + m.tvSignalRetries.ToStr() + " de " + maxRetries.ToStr() + " en " + delay.ToStr() + " s · motivo " + reason)
-    m.recoveryIdx = m.gridIdx
-    m.recoveryState = "RECOVERING"
-    StopRecoveryTimers()
-    m.player.statusMessage = "Recuperando la señal..."
-    ' Durante la espera la guía de TV sigue mostrando el cuadro en carga, sin tapar el video.
-    if m.liveTvScreen <> invalid then m.liveTvScreen.playerState = "buffering"
+sub TvScheduleSignalTimer(seconds as Integer, kind as String)
+    if m.tvSignalTimer <> invalid then m.tvSignalTimer.control = "stop"
     t = CreateObject("roSGNode", "Timer")
-    t.duration = delay
+    if t = invalid
+        RecoveryGiveUp("timer_unavailable")
+        return
+    end if
+    t.AddField("generation", "integer", false)
+    t.AddField("kind", "string", false)
+    t.generation = m.recoveryGeneration
+    t.kind = kind
+    t.duration = seconds
     t.repeat = false
     t.ObserveField("fire", "OnTvSignalRetry")
     m.tvSignalTimer = t
     t.control = "start"
+end sub
+function TvSignalRecoveryStart(reason as String) as Boolean
+    if m.closingPlayer = true or m.player.visible <> true then return false
+    if m.recoveryState = "WAITING" or m.recoveryState = "RECOVERING" or m.recoveryState = "VERIFYING" or m.recoveryState = "BUFFERING"
+        return true
+    end if
+    if m.recoveryState = "LOADING" and AsInt(m.tvSignalRetries) > 0 then return true
+    m.recoveryIdx = RecoveryIndexOfPlaying()
+    if m.recoveryIdx < 0 then m.recoveryIdx = m.gridIdx
+    m.tvSignalRetries = 0
+    m.tvRecoveryReason = reason
+    StopRecoveryTimers()
+    if reason = "buffering"
+        m.recoveryState = "BUFFERING"
+        m.player.statusMessage = "Señal débil"
+        if m.liveTvScreen <> invalid then m.liveTvScreen.playerState = "buffering"
+        PraxiProviderLog("TV", "SEÑAL: Señal débil · espera 12 s")
+        RecoveryWatch("buffering", TvAttemptBufferingSeconds())
+    else
+        m.recoveryState = "WAITING"
+        m.player.statusMessage = "Señal interrumpida"
+        if m.liveTvScreen <> invalid then m.liveTvScreen.playerState = "buffering"
+        PraxiProviderLog("TV", "SEÑAL: Señal interrumpida · espera inicial 12 s")
+        TvScheduleSignalTimer(TvInitialWaitSeconds(), "initial")
+    end if
     return true
 end function
-
-sub OnTvSignalRetry(event as Object)
+sub TvBeginAttempt()
     if m.player.visible <> true or m.closingPlayer = true then return
-    if m.recoveryState <> "RECOVERING" then return
+    if AsInt(m.tvSignalRetries) >= TvRetryMax()
+        RecoveryGiveUp("reintentos_agotados")
+        return
+    end if
     idx = RecoveryIndexOfPlaying()
     if idx < 0
-        m.recoveryState = "IDLE"
         RecoveryGiveUp("canal_no_disponible")
         return
     end if
+    m.tvSignalRetries = AsInt(m.tvSignalRetries) + 1
+    m.recoveryState = "RECOVERING"
+    m.player.statusMessage = "Recuperando la señal..."
+    PraxiProviderLog("TV", "SEÑAL: inicio del intento " + m.tvSignalRetries.ToStr() + " de 4")
     m.recoveryInternal = true
     PlayLiveItem(idx, (m.liveFullscreen = true))
     m.recoveryInternal = false
 end sub
-
-' Índice en la lista actual del canal que se estaba reproduciendo (la lista puede cambiar durante la espera).
+sub TvAttemptFailed(reason as String)
+    if m.player.visible <> true or m.closingPlayer = true then return
+    if m.recoveryState = "IDLE" or m.recoveryState = "PLAYING" then return
+    if m.recoveryState = "WAITING" and m.tvSignalTimer <> invalid
+        if SafeStr(m.tvSignalTimer.kind) = "next" then return
+    end if
+    StopRecoveryTimers()
+    PraxiProviderLog("TV", "SEÑAL: intento " + AsInt(m.tvSignalRetries).ToStr() + " fallido · " + reason)
+    if AsInt(m.tvSignalRetries) <= 0
+        m.recoveryState = "WAITING"
+        TvBeginAttempt()
+        return
+    end if
+    if AsInt(m.tvSignalRetries) >= TvRetryMax()
+        RecoveryGiveUp(reason)
+        return
+    end if
+    m.recoveryState = "WAITING"
+    m.player.statusMessage = "Recuperando la señal..."
+    TvScheduleSignalTimer(TvRetryDelay(m.tvSignalRetries), "next")
+end sub
+sub OnTvSignalRetry(event as Object)
+    t = event.GetRoSGNode()
+    if t = invalid or m.tvSignalTimer = invalid then return
+    if not t.isSameNode(m.tvSignalTimer) then return
+    if t.generation <> m.recoveryGeneration then return
+    kind = SafeStr(t.kind)
+    m.tvSignalTimer = invalid
+    if m.recoveryState <> "WAITING" then return
+    if kind = "initial" or kind = "next" then TvBeginAttempt()
+end sub
 function RecoveryIndexOfPlaying() as Integer
     if m.items = invalid then return -1
     code = SafeStr(m.player.channelCode)
@@ -96,23 +156,18 @@ function RecoveryIndexOfPlaying() as Integer
     end for
     return -1
 end function
-
-' Aviso al agotar los reintentos. Sin audio o sin video conserva su mensaje específico.
 function RecoveryFailureMessage(reason as String) as String
-    if reason = "novideo" then return "Este canal no transmite video"
-    if reason = "noaudio" then return "Este canal no transmite audio"
-    return "No se pudo reproducir este canal. Elige otro."
+    return "No se pudo recuperar la señal"
 end function
-
-' Se llama cuando ya no quedan reintentos. Cada vista aplica su respaldo.
 sub RecoveryGiveUp(reason as String)
     if m.player.visible <> true or m.closingPlayer = true then return
     TvStableStop()
+    if m.watchTimer <> invalid then m.watchTimer.control = "stop"
+    m.watchTimer = invalid
+    if m.tvSignalTimer <> invalid then m.tvSignalTimer.control = "stop"
+    m.tvSignalTimer = invalid
     m.startupPlayback = false
-    ' Ninguna vista cambia de canal: se cierra la reproducción y se vuelve a la vista dividida
-    ' (señal y lista) con el aviso. En pantalla completa, ClosePlayer también sale de ese modo.
-    maxRetries = TvRetryMax()
-    PraxiProviderLog("TV", "SEÑAL: sin recuperar tras " + maxRetries.ToStr() + " reintentos · motivo " + reason)
+    PraxiProviderLog("TV", "SEÑAL: sin recuperar tras cuatro intentos · " + reason)
     msg = RecoveryFailureMessage(reason)
     if TvGuideContext()
         m.tvStatusMessage = msg
@@ -122,9 +177,11 @@ sub RecoveryGiveUp(reason as String)
         ShowUiNotice(msg)
     end if
 end sub
-
-' Punto único de entrada para cualquier fallo de reproducción en TV en vivo.
 sub RecoverOrFallback(reason as String)
+    if m.recoveryState = "VERIFYING" or (AsInt(m.tvSignalRetries) > 0 and m.recoveryState <> "PLAYING" and m.recoveryState <> "IDLE")
+        TvAttemptFailed(reason)
+        return
+    end if
     if TvSignalRecoveryStart(reason) then return
     RecoveryGiveUp(reason)
 end sub

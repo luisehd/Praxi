@@ -3453,8 +3453,8 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.recoveryState = "LOADING"
     m.recoveryWasPlaying = false
     m.switchingLive = true
-    startupWatchSeconds = 15
-    if it._isLocalLive = true and it.candidateUrls <> invalid
+    startupWatchSeconds = TvAttemptStartupSeconds()
+    if not m.recoveryInternal and it._isLocalLive = true and it.candidateUrls <> invalid
         startupWatchSeconds = it.candidateUrls.Count() * 12 + 3
         if startupWatchSeconds < 15 then startupWatchSeconds = 15
     end if
@@ -3475,6 +3475,8 @@ sub RecoveryCancel()
     StopRecoveryTimers()
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.recoveryState = "IDLE"
+    m.tvRecoveryReason = ""
+    m.tvSignalRetries = 0
     m.player.statusMessage = ""
 end sub
 sub RecoveryWatch(kind as String, seconds as Integer)
@@ -3492,10 +3494,24 @@ sub RecoveryWatch(kind as String, seconds as Integer)
 end sub
 sub OnRecoveryWatch(event as Object)
     t = event.GetRoSGNode()
-    if t = invalid then return
+    if t = invalid or m.watchTimer = invalid then return
+    if not t.isSameNode(m.watchTimer) then return
     if t.generation <> m.recoveryGeneration then return
-    if m.recoveryState <> "LOADING" and m.recoveryState <> "PLAYING" then return
-    RecoverOrFallback("timeout_" + SafeStr(t.kind))
+    kind = SafeStr(t.kind)
+    m.watchTimer = invalid
+    if kind = "startup"
+        if AsInt(m.tvSignalRetries) > 0
+            TvAttemptFailed("timeout_inicio")
+        else
+            TvSignalRecoveryStart("error")
+        end if
+    else if kind = "buffering"
+        if AsInt(m.tvSignalRetries) > 0
+            TvAttemptFailed("timeout_buffering")
+        else
+            TvBeginAttempt()
+        end if
+    end if
 end sub
 sub OnPlayerState(event as Object)
     if m.NAV = invalid then return
@@ -3509,9 +3525,16 @@ sub OnPlayerState(event as Object)
     else if state = "playing"
         if m.watchTimer <> invalid then m.watchTimer.control = "stop"
         m.watchTimer = invalid
-        m.recoveryState = "PLAYING"
+        if m.recoveryState = "WAITING" and m.tvSignalTimer <> invalid
+            m.tvSignalTimer.control = "stop"
+            m.tvSignalTimer = invalid
+        end if
+        if m.recoveryState = "WAITING" or m.recoveryState = "RECOVERING" or m.recoveryState = "BUFFERING" or (m.recoveryState = "LOADING" and AsInt(m.tvSignalRetries) > 0)
+            m.recoveryState = "VERIFYING"
+        else
+            m.recoveryState = "PLAYING"
+        end if
         m.recoveryWasPlaying = true
-        ' Los reintentos se renuevan solo tras un tramo estable (OnTvStableTimeout), no al primer frame.
         TvStableStart()
         m.player.statusMessage = ""
         m.switchingLive = false
@@ -3532,7 +3555,22 @@ sub OnPlayerState(event as Object)
         if m.pendingLiveSave <> invalid then SavePendingLive()
         m.startupPlayback = false
     else if state = "buffering" and IsLiveSection(m.NAV[m.navIdx].id) and m.player.visible
-        if m.recoveryWasPlaying then RecoveryWatch("buffering", Tern(liveFull, 20, 12))
+        if m.recoveryState = "PLAYING"
+            TvSignalRecoveryStart("buffering")
+        else if m.recoveryState = "VERIFYING"
+            TvStableStop()
+            m.recoveryState = "BUFFERING"
+            m.player.statusMessage = "Recuperando la señal..."
+            RecoveryWatch("buffering", TvAttemptBufferingSeconds())
+        else if m.recoveryState = "WAITING"
+            if m.tvSignalTimer <> invalid and SafeStr(m.tvSignalTimer.kind) = "next" then return
+            TvStableStop()
+            if m.tvSignalTimer <> invalid then m.tvSignalTimer.control = "stop"
+            m.tvSignalTimer = invalid
+            m.recoveryState = "BUFFERING"
+            m.player.statusMessage = "Señal débil"
+            RecoveryWatch("buffering", TvAttemptBufferingSeconds())
+        end if
     else if state = "nocodec"
         m.switchingLive = false
         if IsLiveSection(m.NAV[m.navIdx].id)
@@ -3549,8 +3587,11 @@ sub OnPlayerState(event as Object)
         m.switchingLive = false
         m.pendingLiveSave = invalid
         if IsLiveSection(m.NAV[m.navIdx].id)
-            ' Misma regla en todas las vistas: reintentos del canal actual antes de salir a la vista dividida.
-            RecoverOrFallback("error")
+            if m.recoveryState = "VERIFYING" or (AsInt(m.tvSignalRetries) > 0 and m.recoveryState <> "PLAYING" and m.recoveryState <> "IDLE")
+                TvAttemptFailed("error")
+            else
+                RecoverOrFallback("error")
+            end if
             return
         end if
         if TryAutoBridgeVodOnError() then return
@@ -3559,7 +3600,11 @@ sub OnPlayerState(event as Object)
     else if (state = "stopped" or state = "closed" or state = "finished") and m.player.visible
         if IsLiveSection(m.NAV[m.navIdx].id)
             if not m.switchingLive
-                RecoverOrFallback("interrupted")
+                if m.recoveryState = "VERIFYING" or (AsInt(m.tvSignalRetries) > 0 and m.recoveryState <> "PLAYING" and m.recoveryState <> "IDLE")
+                    TvAttemptFailed("interrupted")
+                else
+                    RecoverOrFallback("interrupted")
+                end if
             end if
             return
         end if
@@ -6794,7 +6839,11 @@ sub OnLiveValidationResult(event as Object)
     ' Sin audio o sin video sigue el mismo criterio que una pérdida de señal en todas las vistas:
     ' reintentos del canal actual. Si se agotan, RecoveryGiveUp sale a la vista dividida con el aviso
     ' de este caso; ninguna vista cambia de canal.
-    RecoverOrFallback(status)
+    if m.recoveryState = "VERIFYING" or (AsInt(m.tvSignalRetries) > 0 and m.recoveryState <> "PLAYING" and m.recoveryState <> "IDLE")
+        TvAttemptFailed(status)
+    else
+        RecoverOrFallback("error")
+    end if
     ' Con el reproductor cerrado se refresca la guía; en pantalla completa no se reordena la lista en reproducción.
     if m.player.visible <> true and not TvGuideContext() then RefreshLiveGridFromProbe()
 end sub
