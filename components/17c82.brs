@@ -233,6 +233,7 @@ sub init()
     m.recoveryState = "IDLE"
     m.recoveryGeneration = 0
     m.tvSignalRetries = 0
+    m.recoveryIdx = -1
     m.liveGuidePending = []
     m.liveGuidePendingOwner = invalid
     m.liveGuideFlushScheduled = false
@@ -275,10 +276,6 @@ sub OnClockTick(event as Object)
     if m.navIdx < 0 then return
     if m.navIdx >= m.NAV.Count() then return
     UpdateClock()
-    if (m.liveGuideActive <> true or m.liveGuideGenreSelected = true) and m.NAV[m.navIdx].id = "vivo" and m.liveLocalLoaded and not m.liveProbeActive and m.liveProbeLastRun > 0 and not TvGuideContext()
-        nowSeconds = CreateObject("roDateTime").AsSeconds()
-        if nowSeconds - m.liveProbeLastRun >= 600 then StartLiveChannelProbe(true)
-    end if
 end sub
 sub UpdateClock()
     t = CreateObject("roDateTime")
@@ -3424,20 +3421,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     end if
     m.player.visible = true
     if fullscreen then m.top.SetFocus(true)
-    if not fullscreen
-        videoNode = m.player.FindNode("video")
-        bgNode = m.player.FindNode("playerBg")
-        if videoNode <> invalid
-            videoNode.translation = [0, 216]
-            videoNode.width = 1152
-            videoNode.height = 648
-        end if
-        if bgNode <> invalid
-            bgNode.translation = [0, 216]
-            bgNode.width = 1152
-            bgNode.height = 648
-        end if
-    end if
+    ' La geometría de cada modo la fija VideoPlayer (OnDisplayMode), no esta función.
     m.player.channelName = SafeStr(it.name)
     m.player.channelLogo = FirstImageUrl(it)
     catName = "TV en vivo"
@@ -3528,15 +3512,7 @@ sub OnRecoveryWatch(event as Object)
     if t = invalid then return
     if t.generation <> m.recoveryGeneration then return
     if m.recoveryState <> "LOADING" and m.recoveryState <> "PLAYING" then return
-    if not m.liveFullscreen and TvGuideContext()
-        if TvSignalRecoveryStart("watch") then return
-        if m.recoveryState = "LOADING"
-            m.tvStatusMessage = "Este canal tardó demasiado en responder. Elige otro."
-            ClosePlayer()
-        end if
-        return
-    end if
-    RecoveryQueue("timeout_" + SafeStr(t.kind))
+    RecoverOrFallback("timeout_" + SafeStr(t.kind))
 end sub
 function RecoveryKey(idx as Integer) as String
     if idx < 0 or idx >= m.items.Count() then return ""
@@ -3579,18 +3555,12 @@ sub OnRecoveryTransition(event as Object)
     t = event.GetRoSGNode()
     if t = invalid then return
     if t.generation <> m.recoveryGeneration or m.recoveryState <> "RECOVERING" then return
+    ' Pantalla completa: los 3 reintentos del canal actual ya se agotaron; pasa al siguiente.
     current = m.gridIdx
-    if m.recoveryWasPlaying and not m.recoveryRetryUsed
-        m.recoveryRetryUsed = true
-        m.recoveryInternal = true
-        PlayLiveItem(current, true)
-        m.recoveryInternal = false
-        return
-    end if
     for offset = 1 to m.items.Count()
         idx = (current + offset) mod m.items.Count()
         if RecoveryEligible(idx)
-            m.recoveryRetryUsed = false
+            m.tvSignalRetries = 0
             m.recoveryInternal = true
             PlayLiveItem(idx, true)
             m.recoveryInternal = false
@@ -3637,7 +3607,7 @@ sub OnPlayerState(event as Object)
         end if
         if m.pendingLiveSave <> invalid then SavePendingLive()
         m.startupPlayback = false
-    else if state = "buffering" and (liveFull or TvGuideContext())
+    else if state = "buffering" and IsLiveSection(m.NAV[m.navIdx].id) and m.player.visible
         if m.recoveryWasPlaying then RecoveryWatch("buffering", Tern(liveFull, 20, 12))
     else if state = "nocodec"
         m.switchingLive = false
@@ -3656,35 +3626,21 @@ sub OnPlayerState(event as Object)
         m.switchingLive = false
         m.pendingLiveSave = invalid
         if IsLiveSection(m.NAV[m.navIdx].id)
-            if liveFull and m.player.localLiveExhausted = true
-                StopRecoveryTimers()
-                m.recoveryState = "FAILED"
-                m.recoveryWasPlaying = false
-                m.switchingLive = false
-                m.pendingLiveSave = invalid
-                m.player.statusMessage = "LIVE-004 · No se pudo iniciar la señal de este canal · OK Opciones · Atrás Regresar"
-                return
-            end if
-            if liveFull then RecoveryQueue("error") : return
-            if m.startupPlayback and TryStartupFallback() then return
-            m.startupPlayback = false
-            if TvSignalRecoveryStart("error") then return
-            if TvGuideContext() then m.tvStatusMessage = "No se pudo reproducir este canal. Elige otro."
-            ClosePlayer()
+            ' Misma regla en todas las vistas: 3 reintentos del canal actual antes de rendirse.
+            RecoverOrFallback("error")
             return
         end if
         if TryAutoBridgeVodOnError() then return
         if m.vodErrorActive then return
         ShowVodPlaybackError(false)
     else if (state = "stopped" or state = "closed" or state = "finished") and m.player.visible
-        if liveFull and not m.switchingLive and m.recoveryState <> "FAILED"
-            RecoveryQueue("interrupted")
+        if IsLiveSection(m.NAV[m.navIdx].id)
+            if not m.switchingLive and m.recoveryState <> "FAILED"
+                RecoverOrFallback("interrupted")
+            end if
             return
         end if
-        if not m.switchingLive
-            if TvSignalRecoveryStart("interrupted") then return
-            ClosePlayer()
-        end if
+        if not m.switchingLive then ClosePlayer()
     end if
 end sub
 sub ShowVodPlaybackError(formatError as Boolean)

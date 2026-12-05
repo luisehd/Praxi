@@ -184,14 +184,13 @@ sub UpdateNoSignal()
             state = "buffering"
         end if
     end if
-    active = (state = "playing")
+    ' Con un canal cargando o reproduciéndose, el video ocupa el cuadro sin texto encima,
+    ' igual que en pantalla completa; los avisos de estado van en la barra del reproductor.
+    loaded = (m.player <> invalid and m.player.visible = true and (state = "playing" or state = "buffering"))
+    showOverlay = (not loaded)
     text = SafeLiveTvString(m.top.statusText)
-    if active and (Left(text, 10) = "Sintonizan" or text = "Selecciona un canal para comenzar") then text = ""
-    showOverlay = ((not active) or text <> "")
-    if m.noSignalLabel <> invalid
-        if text = "" then text = "Selecciona un canal para comenzar"
-        m.noSignalLabel.text = text
-    end if
+    if text = "" then text = "Selecciona un canal para comenzar"
+    if m.noSignalLabel <> invalid then m.noSignalLabel.text = text
     if m.noSignalScrim <> invalid then m.noSignalScrim.visible = showOverlay
     if m.noSignalPoster <> invalid then m.noSignalPoster.visible = showOverlay
     if m.noSignalLabel <> invalid then m.noSignalLabel.visible = showOverlay

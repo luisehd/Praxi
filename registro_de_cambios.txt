@@ -1,4 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 56
+Fecha: 05/12/2026
+Hora: 16:00:00 (UTC-6)
+Área: TV en vivo (reintentos de señal, vista pequeña y revisión de canales)
+Motivo / Contexto: La vista pequeña usaba geometría y textos de versiones anteriores, y la lista se revisaba cada 10 min durante la reproducción. Los reintentos solo funcionaban en la guía de TV y se bloqueaban tras agotar las URLs de un canal.
+Cambio:
+- Reintento unificado en guía, vista pequeña y pantalla completa: ante error, corte, carga o timeout se reintenta el canal actual 3 veces con esperas de 2, 3 y 4 s, con "Recuperando la señal..." en la barra de estado.
+- Tras los 3 intentos: pantalla completa pasa al siguiente canal; las vistas pequeñas muestran "No se pudo reproducir este canal. Elige otro.".
+- Eliminada la revisión automática de canales cada 10 minutos.
+- Vista pequeña con el mismo cuadro de la guía (1152x648 en 0,216), la misma barra de estado de pantalla completa y sin texto de guía encima del video mientras carga o reproduce.
+- Incrementada build_version a 56.
+Módulos: components/LiveSignalRecovery.brs, components/17c82.brs, components/5ac93.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 55
 Fecha: 05/12/2026
 Hora: 15:13:00 (UTC-6)

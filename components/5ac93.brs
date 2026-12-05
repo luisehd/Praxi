@@ -153,7 +153,8 @@ sub OnStatusMessage(event as Object)
         return
     end if
     m.liveStatusLabel.text = msg
-    m.liveStatus.visible = (msg <> "" and m.top.displayMode = "fullscreen")
+    ' Igual en vista pequeña y pantalla completa: la barra muestra el mismo mensaje.
+    m.liveStatus.visible = (msg <> "")
 end sub
 sub SetBrandLoading(show as Boolean)
     if m.brandLoading = invalid then return
@@ -179,16 +180,19 @@ end sub
 sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
     if mode = "embedded"
-        m.playerBg.translation = [340, 146]
-        m.playerBg.width = 1044
-        m.playerBg.height = 588
-        m.video.translation = [340, 146]
-        m.video.width = 1044
-        m.video.height = 588
+        ' Vista pequeña: mismo cuadro que el marco de la guía de TV (1152x648 en 0,216).
+        m.playerBg.translation = [0, 216]
+        m.playerBg.width = 1152
+        m.playerBg.height = 648
+        m.video.translation = [0, 216]
+        m.video.width = 1152
+        m.video.height = 648
         m.osd.visible = false
         m.liveOsd.visible = false
-        m.liveStatus.visible = false
-        m.spinner.translation = [832, 410]
+        ' La barra de estado se centra dentro del cuadro pequeño (misma barra que en pantalla completa).
+        m.liveStatus.translation = [196, 782]
+        m.liveStatusLabel.translation = [220, 782]
+        m.spinner.translation = [536, 490]
     else
         m.playerBg.translation = [0, 0]
         m.playerBg.width = 1920
@@ -196,9 +200,11 @@ sub OnDisplayMode(event as Object)
         m.video.translation = [0, 0]
         m.video.width = 1920
         m.video.height = 1080
-        m.liveStatus.visible = (SafeStr(m.top.statusMessage) <> "")
+        m.liveStatus.translation = [580, 820]
+        m.liveStatusLabel.translation = [604, 820]
         m.spinner.translation = [920, 490]
     end if
+    m.liveStatus.visible = (SafeStr(m.top.statusMessage) <> "")
 end sub
 sub OnTransport(event as Object)
     cmd = event.GetData()
