@@ -8097,14 +8097,14 @@ sub StartHdMovieOptionSearch(item as Object)
                 t.ObserveField("result", "OnHdOptionResp")
                 m.hdOptionTasks.Push(t)
             else
-                PraxiProviderLog(prov, "No se pudo crear tarea")
+                PraxiProviderLog(prov, "No se pudo crear tarea", "Peliculas")
             end if
         end if
     end for
 
     m.hdOptionExpectedCount = m.hdOptionTasks.Count()
     for each optionTask in m.hdOptionTasks
-        PraxiProviderLog(SafeStr(optionTask.provider), "Búsqueda iniciada")
+        PraxiProviderLog(SafeStr(optionTask.provider), "Búsqueda iniciada", "Peliculas")
     end for
     if m.hdOptionTasks.Count() > 0 then RenderVodDetail()
     for each optionTask in m.hdOptionTasks
@@ -8374,15 +8374,30 @@ sub MergeSearchItems(newItems as Object)
     RenderHeader() : RenderGrid()
 end sub
 
-sub PraxiProviderLog(providerId as String, message as String)
+sub PraxiProviderLog(providerId as String, message as String, category = "" as String)
+    if category = ""
+        if UCase(providerId) = "TV"
+            category = "TV"
+        else if SafeStr(m.vodDetailMode) = "series" or SafeStr(m.vodDetailMode) = "episode"
+            category = "Series"
+        else
+            category = "Peliculas"
+        end if
+    end if
     line = PraxiProviderTag(providerId) + " " + message
     print line
-    PraxiAppendLogEntry(line)
+    PraxiAppendLogEntry(line, category)
 end sub
+
+function PraxiLogTimestamp() as String
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    return dt.GetYear().ToStr() + "-" + Right("0" + dt.GetMonth().ToStr(), 2) + "-" + Right("0" + dt.GetDayOfMonth().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
+end function
 
 ' Búfer circular persistente ampliado de 30 a 90 entradas.
 ' Migra las entradas antiguas antes de escribir en el nuevo espacio.
-sub PraxiAppendLogEntry(line as String)
+sub PraxiAppendLogEntry(line as String, category = "TV" as String)
     reg = CreateObject("roRegistrySection", "PraxiLogs")
     seqText = reg.Read("seq")
     seq = 0
@@ -8399,7 +8414,8 @@ sub PraxiAppendLogEntry(line as String)
         reg.Write("ring90Start", (seq + 1).ToStr())
     end if
     seq = seq + 1
-    reg.Write("entry90_" + (seq mod 90).ToStr(), line)
+    stampedLine = "[" + PraxiLogTimestamp() + "][" + category + "] " + line
+    reg.Write("entry90_" + (seq mod 90).ToStr(), stampedLine)
     reg.Write("seq", seq.ToStr())
     reg.Flush()
 end sub

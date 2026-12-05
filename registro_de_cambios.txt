@@ -1,4 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 51
+Fecha: 05/12/2026
+Hora: 14:10:00 (UTC-6)
+Área: Logs de actividad y diagnóstico de reproducción
+Motivo / Contexto: Separar los registros por tipo, facilitar su consulta y hacer visible el ciclo de carga VOD más allá de la búsqueda de opciones.
+Cambio:
+- Añadidos apartados independientes para TV, películas y series; desplazamiento de 10 registros y borrado de logs con confirmación.
+- Los registros nuevos guardan fecha y hora local; se conserva el historial anterior y se clasifica de forma aproximada cuando no contiene tipo explícito.
+- Instrumentadas las etapas de reproducción VOD: inicio, respuesta CDN, licencia, fuentes compatibles, verificación, selección de URL, carga del reproductor, buffering, reproducción, errores, reintentos y finalización.
+- Incrementada build_version a 51.
+Módulos: components/SettingsScreen.xml, components/41e70.brs, components/17c82.brs, components/5ac93.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 50
 Fecha: 05/12/2026
 Hora: 13:28:00 (UTC-6)

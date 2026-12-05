@@ -286,6 +286,9 @@ end sub
 sub OnVodContentSet(event as Object)
     contentId = event.GetData()
     if contentId = "" then return
+    mediaKind = "película"
+    if SafeStr(m.top.vodSeriesContentId) <> "" then mediaKind = "episodio de serie"
+    PraxiAudioTrackLog("Inicio de reproducción: " + mediaKind + " · " + SafeStr(m.top.channelName), "VOD")
     StopLivePlaybackForVod()
     StopVodStartupWatchdog()
     m.vodGen = m.vodGen + 1
@@ -357,6 +360,7 @@ sub OnVodSlbResp(event as Object)
     src = event.GetRoSGNode()
     if src = invalid or src.generation <> m.vodGen then return
     data = Api_ParseOp(event.GetData())
+    PraxiAudioTrackLog("Respuesta de servidores CDN recibida", "VOD")
     if data = invalid or data.cdn_list = invalid
         FailVodStartup("Respuesta de servidores CDN inválida")
         return
@@ -368,6 +372,7 @@ sub OnVodLicResp(event as Object)
     src = event.GetRoSGNode()
     if src = invalid or src.generation <> m.vodGen then return
     lic = ExtractVodLicense(Api_ParseOp(event.GetData()))
+    if lic <> invalid then PraxiAudioTrackLog("Licencia recibida · variantes=" + lic.variants.Count().ToStr() + " · subtítulos=" + lic.subs.Count().ToStr(), "VOD")
     if lic = invalid
         FailVodStartup("Respuesta de licencia o fuentes inválida")
         return
@@ -484,6 +489,7 @@ sub TryStartVod()
         FailVodStartup("No hay una variante compatible para reproducir")
         return
     end if
+    PraxiAudioTrackLog("Fuentes compatibles=" + playable.Count().ToStr() + " · servidores CDN=" + hosts.Count().ToStr(), "VOD")
     m.vodVariants = playable
     m.vodVariantIdx = 0
     m.vodUrlIdx = 0
@@ -507,6 +513,7 @@ sub PlayVodUrl()
     end if
     StartVodStartupWatchdog(30, "verificación de fuente")
     variant = m.vodVariants[m.vodVariantIdx]
+    PraxiAudioTrackLog("Verificación de fuente iniciada · variante " + (m.vodVariantIdx + 1).ToStr() + "/" + m.vodVariants.Count().ToStr() + " · URLs=" + variant.urls.Count().ToStr() + " · formato=" + SafeStr(variant.format) + " · codec=" + SafeStr(variant.codec), "VOD")
     m.vodUrls = variant.urls
     m.vodHeaders = variant.headers
     m.vodDuration = variant.duration
@@ -539,6 +546,7 @@ sub OnVodHostPicked(event as Object)
     end for
     m.spinner.visible = false
     m.playingVod = true
+    PraxiAudioTrackLog("Fuente validada · URL seleccionada " + (m.vodUrlIdx + 1).ToStr() + "/" + m.vodUrls.Count().ToStr() + " · iniciando Video", "VOD")
     PlayUrl(url, m.vodHeaders, false, m.vodVariants[m.vodVariantIdx].format)
 end sub
 sub PlayVodUrlAt(idx as Integer)
@@ -547,6 +555,7 @@ sub PlayVodUrlAt(idx as Integer)
         return
     end if
     m.playingVod = true
+    PraxiAudioTrackLog("Reintento con URL alternativa " + (idx + 1).ToStr() + "/" + m.vodUrls.Count().ToStr(), "VOD")
     PlayUrl(m.vodUrls[idx], m.vodHeaders, false, m.vodVariants[m.vodVariantIdx].format)
 end sub
 function TryNextVodVariant(reason as String) as Boolean
@@ -554,6 +563,7 @@ function TryNextVodVariant(reason as String) as Boolean
     if m.vodVariants = invalid then return false
     if nextIdx >= m.vodVariants.Count() then return false
     m.vodVariantIdx = nextIdx
+    PraxiAudioTrackLog("Cambio automático de variante · motivo=" + reason + " · variante " + (nextIdx + 1).ToStr() + "/" + m.vodVariants.Count().ToStr(), "VOD")
     m.vodUrlIdx = 0
     m.vodIgnoreTerminal = true
     m.playingVod = false
@@ -700,13 +710,25 @@ sub LogAvailableAudioTracks()
 end sub
 
 sub PraxiAudioTrackLog(message as String, scope = "VOD/Audio" as String)
+    category = "Peliculas"
+    if scope = "TV/Audio" or Left(scope, 2) = "TV"
+        category = "TV"
+    else if SafeStr(m.top.vodSeriesContentId) <> ""
+        category = "Series"
+    end if
     line = "[Praxi][" + scope + "] " + message
     print line
-    PraxiAppendLogEntry(line)
+    PraxiAppendLogEntry(line, category)
 end sub
 
+function PraxiLogTimestamp() as String
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    return dt.GetYear().ToStr() + "-" + Right("0" + dt.GetMonth().ToStr(), 2) + "-" + Right("0" + dt.GetDayOfMonth().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
+end function
+
 ' Comparte el mismo anillo de 90 registros que los logs de proveedores.
-sub PraxiAppendLogEntry(line as String)
+sub PraxiAppendLogEntry(line as String, category = "TV" as String)
     reg = CreateObject("roRegistrySection", "PraxiLogs")
     seqText = reg.Read("seq")
     seq = 0
@@ -723,7 +745,8 @@ sub PraxiAppendLogEntry(line as String)
         reg.Write("ring90Start", (seq + 1).ToStr())
     end if
     seq = seq + 1
-    reg.Write("entry90_" + (seq mod 90).ToStr(), line)
+    stampedLine = "[" + PraxiLogTimestamp() + "][" + category + "] " + line
+    reg.Write("entry90_" + (seq mod 90).ToStr(), stampedLine)
     reg.Write("seq", seq.ToStr())
     reg.Flush()
 end sub
@@ -1148,6 +1171,7 @@ sub OnVodUrlSet(event as Object)
         FailVodStartup("La opción seleccionada no contiene una URL de reproducción")
         return
     end if
+    PraxiAudioTrackLog("Fuente directa recibida · iniciando carga de " + SafeStr(m.top.vodTitle), "VOD")
     StopLivePlaybackForVod()
     StopVodStartupWatchdog()
     m.vodGen = m.vodGen + 1
@@ -1221,6 +1245,7 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     if headers <> invalid then agent.SetHeaders(headers)
     m.video.SetHttpAgent(agent)
     if not isLive
+        PraxiAudioTrackLog("URL entregada al reproductor · formato=" + fmt + " · duración=" + SafeStr(m.vodDuration), "VOD")
         m.video.audioSelectionPreferences = { values: [{ language: ["es-419", "es", "spa", "es-*"] }], overrideSystem: true }
         m.video.seamlessAudioTrackSelection = (fmt = "hls")
         m.audioAutoDone = false
@@ -1396,7 +1421,21 @@ sub OnVideoState(event as Object)
         opLabel = "VOD"
         opGen = m.vodGen
     end if
+    previousState = m.previousVideoState
     m.previousVideoState = state
+    if m.osdMode = "vod" and state <> previousState
+        if state = "buffering"
+            PraxiAudioTrackLog("Reproductor en buffering", "VOD")
+        else if state = "playing"
+            PraxiAudioTrackLog("Reproducción iniciada correctamente", "VOD")
+        else if state = "error"
+            PraxiAudioTrackLog("El reproductor notificó error durante la reproducción", "VOD")
+        else if state = "finished"
+            PraxiAudioTrackLog("Reproducción finalizada", "VOD")
+        else if state = "stopped" or state = "closed"
+            PraxiAudioTrackLog("Reproductor detenido · estado=" + state, "VOD")
+        end if
+    end if
     if m.osdMode = "vod" and state = "playing" then StopVodStartupWatchdog()
     if state = "error" or state = "finished" or state = "closed"
         m.livePrebufferPending = false
