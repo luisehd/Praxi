@@ -216,12 +216,17 @@ sub LiveUiEnsureFocus()
     root = m.liveUi.root
     if root = invalid then return
     if root.visible <> true then return
+    scene = invalid
+    if m.top <> invalid then scene = m.top.GetScene()
+    if scene <> invalid
+        if scene.dialog <> invalid then return
+    end if
     if root.isInFocusChain() then return
     target = invalid
     if m.liveUi.fullscreen
         if m.top <> invalid then m.top.SetFocus(true)
         return
-    else if m.liveUi.channelList <> invalid and m.liveUi.channelList.visible
+    else if LiveUiCanFocusList()
         target = m.liveUi.channelList
     else if m.liveUi.genreGrid <> invalid and m.liveUi.genreGrid.visible
         target = m.liveUi.genreGrid
@@ -233,6 +238,18 @@ sub LiveUiEnsureFocus()
         LiveUiLog("FOCO: restaurado a " + target.id)
     end if
 end sub
+
+function LiveUiCanFocusList() as Boolean
+    if m.liveUi = invalid then return false
+    listNode = m.liveUi.channelList
+    if listNode = invalid then return false
+    if not listNode.visible then return false
+    listContent = listNode.content
+    if listContent = invalid then return false
+    children = listContent.GetChildren(-1, 0)
+    if children = invalid then return false
+    return children.Count() > 0
+end function
 
 sub LiveUiOnVideoFocusChanged(focused as Boolean)
     if m.liveUi = invalid then return
@@ -292,8 +309,10 @@ sub LiveUiRecover(reason as String)
     if m.liveUi.ring <> invalid then m.liveUi.ring.visible = false
     if m.liveUi.hint <> invalid then m.liveUi.hint.visible = false
     LiveUiShowError("No se pudo mantener la señal. Elige otro canal o reintenta.")
-    if m.liveUi.channelList <> invalid
+    if LiveUiCanFocusList()
         m.liveUi.channelList.SetFocus(true)
+    else if m.liveUi.videoBox <> invalid
+        m.liveUi.videoBox.SetFocus(true)
     else
         LiveUiEnsureFocus()
     end if

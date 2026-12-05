@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 16
+Fecha: 04/12/2026
+Hora: 21:31:04 (UTC-6)
+Área: TV en vivo / foco de respaldo
+Motivo / Contexto: Evitar que el guard intente enfocar una lista vacía o robe el foco a un diálogo abierto.
+Cambio:
+- La vigilancia no altera el foco mientras hay un diálogo activo.
+- La recuperación enfoca la lista solo si contiene canales; si está vacía, transfiere el foco al recuadro de video.
+- Incrementada build_version de 15 a 16.
+Módulos: components/LiveUiGuard.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 15
 Fecha: 04/12/2026
 Hora: 21:29:41 (UTC-6)
