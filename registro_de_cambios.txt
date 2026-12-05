@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 38
+Fecha: 05/12/2026
+Hora: 03:14:19 (UTC-6)
+Área: Ilustración animada de error VOD
+Motivo / Contexto: La pantalla fracturada no representaba con claridad la caída del proveedor y su animación resultaba rígida.
+Cambio:
+- Sustituida la ilustración de pantalla/glitch por una nube con ojos en X, boca mareada y detalles de vértigo; sin servidor ni símbolos de pérdida de internet del usuario.
+- Añadidas animaciones nativas SceneGraph de flotación, inclinación y giro independiente de partículas.
+- Incrementada build_version a 38.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 37
 Fecha: 05/12/2026
 Hora: 02:45:43 (UTC-6)
