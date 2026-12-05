@@ -1,4 +1,14 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 54
+Fecha: 05/12/2026
+Hora: 15:02:00 (UTC-6)
+Área: Documentación y reglas del repositorio
+Motivo / Contexto: Centralizar las instrucciones de trabajo, seguridad, flujo Git/GitHub y desarrollo Roku en la raíz del repositorio.
+Cambio:
+- Creado AGENTS.md en la raíz del repositorio con las reglas del proyecto y de desarrollo Roku.
+- Incrementada build_version a 54.
+Módulos: AGENTS.md, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 53
 Fecha: 05/12/2026
 Hora: 14:50:29 (UTC-6)
