@@ -4107,6 +4107,10 @@ end sub
 sub ResetLiveScreenForMenu()
     ' Desmontar TV y restaurar la capa de catálogo al volver a navegación.
     StopLiveChannelProbe()
+    if m.player <> invalid
+        m.player.control = "stop"
+        m.player.visible = false
+    end if
     if m.liveTvScreen <> invalid
         m.liveTvScreen.visible = false
         m.liveTvScreen.isFullscreen = false

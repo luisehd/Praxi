@@ -12,8 +12,7 @@
   </interface>
   <script type="text/brightscript" uri="pkg:/components/LiveTvScreen.brs" />
   <children>
-    <Rectangle id="screenBackground" width="1920" height="1080" color="0x071E26FF" />
-    <VideoPlayer id="player" visible="false" />
+    <Rectangle id="screenBackground" width="1920" height="1080" color="0x071E26FF" visible="false" />
     <Timer id="guardTimer" duration="0.4" repeat="false" />
     <Group id="videoContainer" translation="[0,216]" focusable="true">
       <Rectangle id="noSignalScrim" width="1152" height="648" color="0x071E26E6" />

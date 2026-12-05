@@ -11,7 +11,8 @@ sub init()
     m.channelPanel = m.top.FindNode("channelPanel")
     m.brandLogo = m.top.FindNode("praxiBrandLogo")
     m.guardTimer = m.top.FindNode("guardTimer")
-    m.player = m.top.FindNode("player")
+    parent = m.top.GetParent()
+    if parent <> invalid then m.player = parent.FindNode("player")
     m.userIndex = 0
     m.guardActive = false
     m.top.ObserveField("content", "OnContentChanged")
@@ -42,10 +43,6 @@ end sub
 sub ResetLiveTvState()
     if m.guardTimer <> invalid then m.guardTimer.control = "stop"
     m.guardActive = false
-    if m.player <> invalid
-        m.player.control = "stop"
-        m.player.visible = false
-    end if
     if m.top <> invalid
         m.top.isFullscreen = false
         m.top.statusText = ""
@@ -129,6 +126,7 @@ sub OnItemFocused(event as Object)
 end sub
 
 sub OnPlayerDisplayModeChanged(event as Object)
+    if m.top.visible <> true or m.player = invalid then return
     if SafeLiveTvString(event.GetData()) <> "embedded" then return
     video = m.player.FindNode("video")
     bg = m.player.FindNode("playerBg")
@@ -145,6 +143,7 @@ sub OnPlayerDisplayModeChanged(event as Object)
 end sub
 
 sub OnPlayerStateChanged(event as Object)
+    if m.top.visible <> true then return
     state = SafeLiveTvString(event.GetData())
     m.top.playerState = state
     if state = "playing"

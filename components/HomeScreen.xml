@@ -118,6 +118,7 @@
       <Group id="hintBar" visible="false" />
     </Group>
 
+    <VideoPlayer id="player" visible="false" />
     <LiveTvScreen id="liveTvScreen" visible="false" />
 
     <Group id="liveGuideRoot" visible="false">

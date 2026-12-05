@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 27
+Fecha: 05/12/2026
+Hora: 01:26:42 (UTC-6)
+Área: Reproductor / arquitectura TV y VOD
+Motivo / Contexto: Al ocultarse LiveTvScreen también quedaba oculto su VideoPlayer hijo, aunque VOD continuaba reproduciendo audio.
+Cambio:
+- Movido el VideoPlayer compartido a HomeScreen como hermano de LiveTvScreen, manteniendo la capa visual de TV por encima de la imagen y los overlays por encima de ambas.
+- LiveTvScreen obtiene la referencia al reproductor desde HomeScreen; al ocultarse limpia únicamente su estado y observers, sin detener ni ocultar el reproductor compartido.
+- ResetLiveScreenForMenu detiene y oculta explícitamente el reproductor al abandonar TV, conservando el cierre de la sesión en vivo.
+- Incrementada build_version de 26 a 27.
+Módulos: components/HomeScreen.xml, components/LiveTvScreen.xml, components/LiveTvScreen.brs, components/17c82.brs, manifest, registro_de_cambios.txt
 Versión: 7.0 build 26
 Fecha: 05/12/2026
 Hora: 01:09:49 (UTC-6)
