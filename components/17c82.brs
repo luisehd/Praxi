@@ -3236,6 +3236,7 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     m.player.statusMessage = "Tú solo disfruta. Nosotros nos encargamos de todo."
     m.lastVodPlaybackItem = it
     m.player.vodProviderId = SafeStr(it.provider)
+    m.player.vodSeriesContentId = Tern(seriesMode, seriesId, "")
     m.lastVodPlaybackSeriesMode = seriesMode
     m.lastVodPlaybackSeriesId = seriesId
     m.vodErrorActive = false

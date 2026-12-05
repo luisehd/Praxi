@@ -289,6 +289,7 @@ sub OnVodContentSet(event as Object)
     mediaKind = "película"
     if SafeStr(m.top.vodSeriesContentId) <> "" then mediaKind = "episodio de serie"
     PraxiAudioTrackLog("Inicio de reproducción: " + mediaKind + " · " + SafeStr(m.top.channelName), "VOD")
+    m.previousVideoState = "none"
     StopLivePlaybackForVod()
     StopVodStartupWatchdog()
     m.vodGen = m.vodGen + 1
@@ -1172,6 +1173,7 @@ sub OnVodUrlSet(event as Object)
         return
     end if
     PraxiAudioTrackLog("Fuente directa recibida · iniciando carga de " + SafeStr(m.top.vodTitle), "VOD")
+    m.previousVideoState = "none"
     StopLivePlaybackForVod()
     StopVodStartupWatchdog()
     m.vodGen = m.vodGen + 1

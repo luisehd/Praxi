@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 52
+Fecha: 05/12/2026
+Hora: 14:16:00 (UTC-6)
+Área: Clasificación de logs de series
+Motivo / Contexto: Las rutas especiales de series podían iniciar reproducción antes de asignar el identificador de serie al reproductor, clasificando sus registros como películas.
+Cambio:
+- Asignado el contexto de serie al iniciar cualquier ruta VOD, incluidas fuentes directas y proveedores especiales; las películas limpian el identificador anterior.
+- Reiniciado el estado previo del reproductor al comenzar cada carga para registrar también el primer cambio a buffering o playing.
+- Incrementada build_version a 52.
+Módulos: components/17c82.brs, components/5ac93.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 51
 Fecha: 05/12/2026
 Hora: 14:10:00 (UTC-6)
