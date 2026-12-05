@@ -2666,10 +2666,6 @@ sub RenderVodErrorPanel(g as Object)
     leftPanel.width = 610 : leftPanel.height = 1080
     leftPanel.color = "0x102433FF"
 
-    leftAccent = g.CreateChild("Rectangle")
-    leftAccent.width = 14 : leftAccent.height = 1080
-    leftAccent.color = THEME_ACCENT()
-
     topRule = g.CreateChild("Rectangle")
     topRule.translation = [700, 86] : topRule.width = 1110 : topRule.height = 3
     topRule.color = "0x36515EFF"
@@ -2680,19 +2676,52 @@ sub RenderVodErrorPanel(g as Object)
     brand.font = ThemeFont(25, true) : brand.color = "0xB8D0D7FF"
     brand.vertAlign = "center"
 
-    warningDisc = g.CreateChild("Rectangle")
-    warningDisc.translation = [112, 214] : warningDisc.width = 386 : warningDisc.height = 386
-    warningDisc.color = "0x263E4BFF"
+    ' Ilustración de conexión interrumpida: dos conectores separados por un corte.
+    cableLeft = g.CreateChild("Rectangle")
+    cableLeft.translation = [132, 388] : cableLeft.width = 112 : cableLeft.height = 18
+    cableLeft.color = "0x78A8B8FF"
+    cableLeft.rotation = -18
 
-    warningInner = g.CreateChild("Rectangle")
-    warningInner.translation = [139, 241] : warningInner.width = 332 : warningInner.height = 332
-    warningInner.color = "0x17303DFF"
+    cableRight = g.CreateChild("Rectangle")
+    cableRight.translation = [382, 388] : cableRight.width = 112 : cableRight.height = 18
+    cableRight.color = "0x78A8B8FF"
+    cableRight.rotation = 18
 
-    warningMark = g.CreateChild("Label")
-    warningMark.translation = [150, 218] : warningMark.width = 310 : warningMark.height = 350
-    warningMark.text = "!"
-    warningMark.font = ThemeFont(250, true) : warningMark.color = "0xFFB36BFF"
-    warningMark.horizAlign = "center" : warningMark.vertAlign = "center"
+    plugLeft = g.CreateChild("Rectangle")
+    plugLeft.translation = [205, 322] : plugLeft.width = 92 : plugLeft.height = 70
+    plugLeft.color = "0xD5E4E9FF"
+    plugLeft.rotation = -18
+
+    plugRight = g.CreateChild("Rectangle")
+    plugRight.translation = [330, 322] : plugRight.width = 92 : plugRight.height = 70
+    plugRight.color = "0xD5E4E9FF"
+    plugRight.rotation = 18
+
+    pinLeftA = g.CreateChild("Rectangle")
+    pinLeftA.translation = [226, 296] : pinLeftA.width = 14 : pinLeftA.height = 40
+    pinLeftA.color = "0xFFB36BFF"
+    pinLeftA.rotation = -18
+
+    pinLeftB = g.CreateChild("Rectangle")
+    pinLeftB.translation = [258, 286] : pinLeftB.width = 14 : pinLeftB.height = 40
+    pinLeftB.color = "0xFFB36BFF"
+    pinLeftB.rotation = -18
+
+    pinRightA = g.CreateChild("Rectangle")
+    pinRightA.translation = [350, 286] : pinRightA.width = 14 : pinRightA.height = 40
+    pinRightA.color = "0xFFB36BFF"
+    pinRightA.rotation = 18
+
+    pinRightB = g.CreateChild("Rectangle")
+    pinRightB.translation = [382, 296] : pinRightB.width = 14 : pinRightB.height = 40
+    pinRightB.color = "0xFFB36BFF"
+    pinRightB.rotation = 18
+
+    breakMark = g.CreateChild("Label")
+    breakMark.translation = [274, 354] : breakMark.width = 76 : breakMark.height = 88
+    breakMark.text = "×"
+    breakMark.font = ThemeFont(76, true) : breakMark.color = "0xFFB36BFF"
+    breakMark.horizAlign = "center" : breakMark.vertAlign = "center"
 
     leftEyebrow = g.CreateChild("Label")
     leftEyebrow.translation = [76, 690] : leftEyebrow.width = 470 : leftEyebrow.height = 42

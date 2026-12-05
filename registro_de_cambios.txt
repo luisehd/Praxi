@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 36
+Fecha: 05/12/2026
+Hora: 02:40:43 (UTC-6)
+Área: Interfaz de error de reproducción VOD
+Motivo / Contexto: Retirar el acento cian lateral y sustituir el icono de advertencia genérico por una representación visual de conexión interrumpida.
+Cambio:
+- Eliminada la franja cian del borde izquierdo.
+- Sustituidos el recuadro y el signo de exclamación por una ilustración construida con elementos SceneGraph que representa dos conectores separados.
+- Incrementada build_version a 36.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 35
 Fecha: 05/12/2026
 Hora: 02:34:00 (UTC-6)
