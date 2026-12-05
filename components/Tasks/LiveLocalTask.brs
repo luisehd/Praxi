@@ -35,6 +35,33 @@ function LiveLocalCategoryLabel(bucket as String) as String
     return "Otros"
 end function
 
+function LiveLocalBuildChannelIndexes(channels as Object) as Object
+    byCategory = {}
+    byId = {}
+    if channels = invalid then return { byCategory: byCategory, byId: byId }
+    for each channel in channels
+        if m.top.cancelRequested then return { byCategory: {}, byId: {} }
+        if channel <> invalid
+            locked = (channel.isLock = true or LiveLocalText(channel.restricted) = "1")
+            if not locked
+                bucket = LCase(LiveLocalText(channel.categoryName).Trim())
+                if bucket = ""
+                    bucket = "novedades"
+                    if m.top.guideEnabled = true then bucket = "otros"
+                end if
+                bucketChannels = byCategory[bucket]
+                if bucketChannels = invalid then bucketChannels = []
+                bucketChannels.Push(channel)
+                byCategory[bucket] = bucketChannels
+                channelId = LiveLocalText(channel.id).Trim()
+                if channelId = "" then channelId = LiveLocalText(channel.channelCode).Trim()
+                if channelId <> "" then byId[LCase(channelId)] = channel
+            end if
+        end if
+    end for
+    return { byCategory: byCategory, byId: byId }
+end function
+
 function LiveLocalBuildCategories(channels as Object) as Object
     counts = {}
     order = []
@@ -323,6 +350,7 @@ sub runLiveLocalRequest()
                 message: "Lista M3U cargada desde internet.",
                 channels: remoteData.channels,
                 categories: remoteData.categories,
+                channelIndexes: LiveLocalBuildChannelIndexes(remoteData.channels),
                 source: "remote",
                 skippedNoDirect: remoteData.skippedNoDirect,
                 byCategory: remoteData.byCategory
@@ -407,6 +435,7 @@ sub runLiveLocalRequest()
         message: "Lista M3U de internet no disponible; parrilla local cargada como fallback.",
         channels: channels,
         categories: LiveLocalBuildCategories(channels),
+        channelIndexes: LiveLocalBuildChannelIndexes(channels),
         source: "local",
         skippedNoDirect: skippedNoDirect,
         byCategory: byCategory

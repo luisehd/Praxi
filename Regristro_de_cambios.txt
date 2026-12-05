@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 11
+Fecha: 04/12/2026
+Hora: 20:36:00 (UTC-6)
+Área: TV en vivo / rendimiento de selección
+Motivo / Contexto: Reducir el trabajo síncrono al elegir un género y al incorporar resultados progresivos.
+Cambio:
+- La tarea LiveLocalTask prepara índices por categoría e identificador para evitar recorrer y reclasificar toda la parrilla al seleccionar un género.
+- La actualización progresiva usa un índice de canales ya verificados y deduplicación asociativa, evitando búsquedas lineales repetidas.
+- El ContentNode de la guía se reemplaza al cambiar o reiniciar una categoría en vez de eliminar hijos uno por uno.
+- Incrementada build_version de 10 a 11.
+Módulos: components/17c82.brs, components/Tasks/LiveLocalTask.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 10
 Fecha: 04/12/2026
 Hora: 20:01:26 (UTC-6)
