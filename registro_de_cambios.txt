@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 31
+Fecha: 05/12/2026
+Hora: 02:00:16 (UTC-6)
+Área: Reproductor VOD / estado de TV en vivo
+Motivo / Contexto: VOD iniciaba directamente sin la precarga usada por TV; el overlay de TV dependía solo del estado de VideoPlayer y podía no reflejar el nodo Video activo.
+Cambio:
+- Añadida precarga VOD con Video.control="prebuffer", espera de bufferingStatus.prebufferDone y respaldo automático tras 8 segundos.
+- Integrada la precarga en la ruta común PlayUrl para películas, episodios y VOD directo; TV conserva su secuencia independiente.
+- Cancelación de precargas VOD ante cambio de canal, nueva fuente, detención o estado terminal.
+- LiveTvScreen observa también el estado del nodo Video real y lo prioriza para ocultar el aviso cuando ya hay imagen en reproducción.
+- Incrementada build_version de 30 a 31.
+Módulos: components/5ac93.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 30
 Fecha: 05/12/2026
 Hora: 01:55:00 (UTC-6)

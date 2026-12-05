@@ -118,6 +118,13 @@ sub init()
     m.livePrebufferTimer.duration = 8
     m.livePrebufferTimer.repeat = false
     m.livePrebufferTimer.ObserveField("fire", "OnLivePrebufferTimeout")
+    m.vodPrebufferPending = false
+    m.vodPrebufferGeneration = -1
+    m.vodPrebufferAttempt = 0
+    m.vodPrebufferTimer = CreateObject("roSGNode", "Timer")
+    m.vodPrebufferTimer.duration = 8
+    m.vodPrebufferTimer.repeat = false
+    m.vodPrebufferTimer.ObserveField("fire", "OnVodPrebufferTimeout")
 end sub
 sub OnFavoriteChanged(event as Object)
     isFav = (event.GetData() = true)
@@ -278,6 +285,7 @@ sub OnVodContentSet(event as Object)
     contentId = event.GetData()
     if contentId = "" then return
     StopLivePlaybackForVod()
+    CancelVodPrebuffer()
     m.vodGen = m.vodGen + 1
     m.audioTracksLoggedGeneration = -1
     m.audioTrackIdx = -1
@@ -706,6 +714,7 @@ sub OnChannelCodeSet(event as Object)
     if channelCode = "" then return
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    CancelVodPrebuffer()
     if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
     m.top.liveValidationResult = invalid
     m.liveValidationDoneGeneration = -1
@@ -830,11 +839,52 @@ sub StartLivePrebuffer()
 end sub
 
 sub OnLiveBufferingStatusChanged(event as Object)
-    if not m.livePrebufferPending or m.osdMode <> "live" then return
-    if m.livePrebufferGeneration <> m.liveGen then return
     status = event.GetData()
     if status = invalid then return
-    if status.prebufferDone = true then StartLivePlayback()
+    if m.osdMode = "live"
+        if not m.livePrebufferPending then return
+        if m.livePrebufferGeneration <> m.liveGen then return
+        if status.prebufferDone = true then StartLivePlayback()
+    else if m.osdMode = "vod"
+        if not m.vodPrebufferPending then return
+        if m.vodPrebufferGeneration <> m.vodGen then return
+        if status.prebufferDone = true then StartVodPlayback()
+    end if
+end sub
+
+sub CancelVodPrebuffer()
+    m.vodPrebufferPending = false
+    if m.vodPrebufferTimer <> invalid then m.vodPrebufferTimer.control = "stop"
+end sub
+
+sub StartVodPrebuffer()
+    if m.video = invalid then return
+    CancelVodPrebuffer()
+    m.vodPrebufferAttempt = m.vodPrebufferAttempt + 1
+    m.vodPrebufferGeneration = m.vodGen
+    m.vodPrebufferPending = true
+    if m.vodPrebufferTimer <> invalid
+        m.vodPrebufferTimer.duration = 8
+        m.vodPrebufferTimer.control = "start"
+    end if
+    print "[Praxi][VOD] Precarga iniciada; esperando bufferingStatus.prebufferDone (máximo 8 s)"
+    m.video.control = "prebuffer"
+end sub
+
+sub StartVodPlayback()
+    if not m.vodPrebufferPending or m.osdMode <> "vod" then return
+    if m.vodPrebufferGeneration <> m.vodGen then return
+    m.vodPrebufferPending = false
+    if m.vodPrebufferTimer <> invalid then m.vodPrebufferTimer.control = "stop"
+    print "[Praxi][VOD] Precarga completada; iniciando reproducción"
+    m.video.control = "play"
+end sub
+
+sub OnVodPrebufferTimeout(event as Object)
+    if not m.vodPrebufferPending or m.osdMode <> "vod" then return
+    if m.vodPrebufferGeneration <> m.vodGen then return
+    print "[Praxi][VOD] Precarga excedió 8 s; inicio de respaldo"
+    StartVodPlayback()
 end sub
 
 sub OnLivePrebufferTimeout(event as Object)
@@ -1083,6 +1133,7 @@ sub OnVodUrlSet(event as Object)
     url = event.GetData()
     if url = "" or url = invalid then return
     StopLivePlaybackForVod()
+    CancelVodPrebuffer()
     m.vodGen = m.vodGen + 1
     SetVodPlaybackState("PLAYBACK_LOADING")
     ClearPlaybackError()
@@ -1185,9 +1236,10 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     m.video.visible = true
     m.video.content = content
     if isLive
+        CancelVodPrebuffer()
         StartLivePrebuffer()
     else
-        m.video.control = "play"
+        StartVodPrebuffer()
     end if
     ShowOSD()
 end sub
@@ -1336,6 +1388,8 @@ sub OnVideoState(event as Object)
     if m.osdMode = "live" and (state = "error" or state = "finished" or state = "closed")
         m.livePrebufferPending = false
         if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    else if m.osdMode = "vod" and (state = "error" or state = "finished" or state = "closed" or state = "stopped")
+        CancelVodPrebuffer()
     end if
     if m.osdMode = "live" and m.localLiveActive
         if state = "playing"
@@ -1460,6 +1514,7 @@ sub OnControlChanged(event as Object)
         if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
         if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
         m.livePrebufferPending = false
+        CancelVodPrebuffer()
         if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
         m.slbTask = invalid
         m.licTask = invalid
