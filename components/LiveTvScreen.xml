@@ -11,6 +11,7 @@
   <script type="text/brightscript" uri="pkg:/components/LiveTvScreen.brs" />
   <children>
     <Rectangle id="screenBackground" width="1920" height="1080" color="0x07101FFF" />
+    <VideoPlayer id="player" visible="false" />
     <Group id="videoContainer" translation="[0,216]" focusable="true">
       <Rectangle id="videoFrame" width="1152" height="648" color="0x101C2EFF" />
       <Rectangle id="videoBorder" width="1152" height="3" color="0x35D5DEFF" />
@@ -35,6 +36,6 @@
         <Font role="font" uri="font:SystemFontFile" size="17" />
       </Label>
     </Group>
-    <VideoPlayer id="player" visible="false" />
+
   </children>
 </component>

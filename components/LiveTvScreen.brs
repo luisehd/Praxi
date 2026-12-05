@@ -13,7 +13,10 @@ sub init()
         m.channelList.ObserveField("itemFocused", "OnItemFocused")
         m.channelList.ObserveField("itemSelected", "OnItemSelected")
     end if
-    if m.player <> invalid then m.player.ObserveField("state", "OnPlayerStateChanged")
+    if m.player <> invalid
+        m.player.ObserveField("state", "OnPlayerStateChanged")
+        m.player.ObserveField("displayMode", "OnPlayerDisplayModeChanged")
+    end if
 end sub
 
 sub OnContentChanged(event as Object)
@@ -53,6 +56,22 @@ end sub
 sub OnItemSelected(event as Object)
     idx = event.GetData()
     if idx <> invalid and idx >= 0 then m.top.activateIndex = idx
+end sub
+
+sub OnPlayerDisplayModeChanged(event as Object)
+    if SafeLiveTvString(event.GetData()) <> "embedded" then return
+    video = m.player.FindNode("video")
+    bg = m.player.FindNode("playerBg")
+    if video <> invalid
+        video.translation = [0, 216]
+        video.width = 1152
+        video.height = 648
+    end if
+    if bg <> invalid
+        bg.translation = [0, 216]
+        bg.width = 1152
+        bg.height = 648
+    end if
 end sub
 
 sub OnPlayerStateChanged(event as Object)
