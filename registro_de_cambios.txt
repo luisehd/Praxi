@@ -1,4 +1,14 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 41
+Fecha: 05/12/2026
+Hora: 03:47:00 (UTC-6)
+Área: Resolución de reproducción VOD
+Motivo / Contexto: La resolución waterfall realiza una llamada interna adicional; su inicialización no debe restaurar el límite estándar de 40 segundos.
+Cambio:
+- Conservado el plazo de 15 segundos durante las llamadas internas de la resolución VOD, sin reiniciar el presupuesto global.
+- Incrementada build_version a 41.
+Módulos: components/Tasks/HdCatalogTask.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 40
 Fecha: 05/12/2026
 Hora: 03:45:32 (UTC-6)

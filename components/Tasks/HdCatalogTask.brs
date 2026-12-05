@@ -22,7 +22,7 @@ function rpHdTaskExecute(request as object, fetcher = invalid as dynamic, decode
     if fetcher = invalid then fetcher = rpHdTaskDownloadText
     if decoderAccept = invalid then decoderAccept = rpHdTaskCanDecode
     m.hdProviderDeadline = 0
-    m.hdOperationDeadlineMs = 40000
+    if m.hdOperationDeadlineMs = invalid then m.hdOperationDeadlineMs = 40000
     operation = orbitText(request.operation,30)
     kind = orbitText(request.kind,10)
     if operation = "tmdb_discover" then return rpHdTmdbDiscoverTask(request, fetcher)
