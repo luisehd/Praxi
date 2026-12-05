@@ -164,6 +164,9 @@ sub init()
     m.liveStartupCategoryLoading = false
     m.liveSearchProbeMode = false
     m.allPortalLiveChannels = invalid
+    m.liveChannelsByCategory = {}
+    m.liveChannelsById = {}
+    m.liveGuideChannelKeys = {}
     m.started = false
     m.startupActive = false
     m.startupRecord = LastLiveLoad()
@@ -5710,9 +5713,13 @@ sub SelectLiveGuideGenre(idx as Integer)
         m.liveGuideStatus.visible = true
         return
     end if
-    while m.liveGuideContentNode.GetChildCount() > 0
-        m.liveGuideContentNode.RemoveChildIndex(0)
-    end while
+    m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
+    if m.liveGuideContentNode = invalid
+        m.liveGuideStatus.text = "No se pudo preparar la parrilla de canales."
+        m.liveGuideStatus.visible = true
+        return
+    end if
+    m.liveGuideChannelKeys = {}
     m.liveGuideSelectedIndex = idx
     m.catIdx = idx
     m.liveCatCursor = idx
@@ -5821,6 +5828,10 @@ function LiveChannelsForCurrentCategory() as Object
     end if
     if cat.isPortalBucket = true
         bucket = SafeStr(cat.portalBucket)
+        if m.liveGuideActive = true and m.liveChannelsByCategory <> invalid
+            indexedChannels = m.liveChannelsByCategory[bucket]
+            if indexedChannels <> invalid then return indexedChannels
+        end if
         for each ch in m.allPortalLiveChannels
             b = ClassifyPortalChannelBucket(ch)
             if m.liveGuideActive = true then b = LiveGuideBucket(ch)
@@ -5857,7 +5868,12 @@ sub RefreshLiveGridFromProbe()
         if cat.isLocalAllChannels = true
             m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
         else if cat.isPortalBucket = true
-            m.items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, SafeStr(cat.portalBucket))
+            bucketChannels = m.allPortalLiveChannels
+            if m.liveGuideActive = true and m.liveChannelsByCategory <> invalid
+                indexedChannels = m.liveChannelsByCategory[SafeStr(cat.portalBucket)]
+                if indexedChannels <> invalid then bucketChannels = indexedChannels
+            end if
+            m.items = FilterPortalChannelsByBucket(bucketChannels, SafeStr(cat.portalBucket))
         else if IsFavCat(cat)
             m.items = FilterVerifiedLiveChannels(FavItems())
         else if cat.isLiveSearchCat = true
@@ -5865,6 +5881,13 @@ sub RefreshLiveGridFromProbe()
         else
             m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
         end if
+    end if
+    if m.liveGuideActive = true
+        m.liveGuideChannelKeys = {}
+        for each indexedChannel in m.items
+            indexedKey = LiveStableId(indexedChannel)
+            if indexedKey <> "" then m.liveGuideChannelKeys[indexedKey] = true
+        end for
     end if
     m.gridIdx = -1
     if selectedCode <> "" and m.items.Count() > 0
@@ -6508,16 +6531,11 @@ sub AppendLiveChannels(newItems as Object)
     if newItems.Count() = 0 then return
     if m.liveGuideActive = true
         oldCount = m.items.Count()
+        if m.liveGuideChannelKeys = invalid then m.liveGuideChannelKeys = {}
         for each guideChannel in newItems
             stableKey = LiveStableId(guideChannel)
-            existsGuide = false
-            for each savedChannel in m.items
-                if LiveStableId(savedChannel) = stableKey
-                    existsGuide = true
-                    exit for
-                end if
-            end for
-            if not existsGuide
+            if stableKey <> "" and m.liveGuideChannelKeys[stableKey] = invalid
+                m.liveGuideChannelKeys[stableKey] = true
                 m.items.Push(guideChannel)
                 AppendLiveGuideContentNode(guideChannel)
                 newIndex = m.items.Count() - 1
@@ -6734,10 +6752,9 @@ sub StartLiveChannelProbe(resetCache as Boolean)
 
     m.liveProbeActive = true
     m.liveProbeHasCompleted = false
-    if m.liveGuideActive = true and resetCache and m.liveGuideContentNode <> invalid
-        while m.liveGuideContentNode.GetChildCount() > 0
-            m.liveGuideContentNode.RemoveChildIndex(0)
-        end while
+    if m.liveGuideActive = true and resetCache
+        m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
+        m.liveGuideChannelKeys = {}
         m.items = []
         m.gridIdx = 0
         m.rowOffset = 0
@@ -6808,15 +6825,21 @@ sub OnLiveChannelProbeResult(event as Object)
         if status <> "ok" and status <> "noaudio" then status = "offline"
         m.liveChannelStatus[channelId] = status
         if status = "ok"
-            candidates = LiveChannelsForCurrentCategory()
-            for each candidate in candidates
-                candidateId = SafeStr(candidate.id)
-                if candidateId = "" then candidateId = SafeStr(candidate.channelCode)
-                if candidateId = channelId
-                    AppendLiveChannels([candidate])
-                    exit for
-                end if
-            end for
+            candidate = invalid
+            if m.liveChannelsById <> invalid then candidate = m.liveChannelsById[LCase(channelId)]
+            if candidate <> invalid
+                AppendLiveChannels([candidate])
+            else
+                candidates = LiveChannelsForCurrentCategory()
+                for each fallbackCandidate in candidates
+                    candidateId = SafeStr(fallbackCandidate.id)
+                    if candidateId = "" then candidateId = SafeStr(fallbackCandidate.channelCode)
+                    if candidateId = channelId
+                        AppendLiveChannels([fallbackCandidate])
+                        exit for
+                    end if
+                end for
+            end if
             if m.startupActive then ContinueLiveStartup()
             if m.resumeLiveOnLoad then ContinueLiveResume()
         end if
@@ -7080,6 +7103,12 @@ sub OnLiveLocalTaskResult(event as Object)
     end if
     m.allPortalLiveChannels = result.channels
     if m.allPortalLiveChannels = invalid then m.allPortalLiveChannels = []
+    m.liveChannelsByCategory = {}
+    m.liveChannelsById = {}
+    if result.channelIndexes <> invalid
+        if result.channelIndexes.byCategory <> invalid then m.liveChannelsByCategory = result.channelIndexes.byCategory
+        if result.channelIndexes.byId <> invalid then m.liveChannelsById = result.channelIndexes.byId
+    end if
     m.liveGuideCategoryData = result.categories
     if m.liveGuideCategoryData = invalid then m.liveGuideCategoryData = []
     m.liveLocalSkippedNoDirect = 0
