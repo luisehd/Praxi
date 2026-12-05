@@ -5871,9 +5871,14 @@ sub RefreshLiveGridFromProbe()
             bucketChannels = m.allPortalLiveChannels
             if m.liveGuideActive = true and m.liveChannelsByCategory <> invalid
                 indexedChannels = m.liveChannelsByCategory[SafeStr(cat.portalBucket)]
-                if indexedChannels <> invalid then bucketChannels = indexedChannels
+                if indexedChannels <> invalid
+                    m.items = FilterVerifiedLiveChannels(indexedChannels)
+                else
+                    m.items = FilterPortalChannelsByBucket(bucketChannels, SafeStr(cat.portalBucket))
+                end if
+            else
+                m.items = FilterPortalChannelsByBucket(bucketChannels, SafeStr(cat.portalBucket))
             end if
-            m.items = FilterPortalChannelsByBucket(bucketChannels, SafeStr(cat.portalBucket))
         else if IsFavCat(cat)
             m.items = FilterVerifiedLiveChannels(FavItems())
         else if cat.isLiveSearchCat = true

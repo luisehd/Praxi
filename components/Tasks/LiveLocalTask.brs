@@ -49,8 +49,10 @@ function LiveLocalBuildChannelIndexes(channels as Object) as Object
                     bucket = "novedades"
                     if m.top.guideEnabled = true then bucket = "otros"
                 end if
-                if byCategory[bucket] = invalid then byCategory[bucket] = []
-                byCategory[bucket].Push(channel)
+                bucketChannels = byCategory[bucket]
+                if bucketChannels = invalid then bucketChannels = []
+                bucketChannels.Push(channel)
+                byCategory[bucket] = bucketChannels
                 channelId = LiveLocalText(channel.id).Trim()
                 if channelId = "" then channelId = LiveLocalText(channel.channelCode).Trim()
                 if channelId <> "" then byId[LCase(channelId)] = channel
