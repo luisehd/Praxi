@@ -9,6 +9,7 @@ sub init()
     m.channelNameLabel = m.top.FindNode("channelNameLabel")
     m.channelHintLabel = m.top.FindNode("channelHintLabel")
     m.channelPanel = m.top.FindNode("channelPanel")
+    m.brandLogo = m.top.FindNode("praxiBrandLogo")
     m.guardTimer = m.top.FindNode("guardTimer")
     m.player = m.top.FindNode("player")
     m.userIndex = 0
@@ -57,7 +58,8 @@ sub OnContentRevisionChanged(event as Object)
         m.guardTimer.control = "stop"
         m.guardTimer.control = "start"
     end if
-    if m.channelList <> invalid and m.userIndex > 0 then m.channelList.jumpToItem = m.userIndex
+    if m.channelList = invalid then return
+    if m.userIndex > 0 and m.channelList.itemFocused <> m.userIndex then m.channelList.jumpToItem = m.userIndex
 end sub
 
 sub OnGuardTimeout(event as Object)
@@ -77,6 +79,7 @@ sub OnFullscreenChanged(event as Object)
     if m.channelPanel <> invalid then m.channelPanel.visible = not fullscreen
     if m.videoContainer <> invalid then m.videoContainer.visible = not fullscreen
     if m.channelBar <> invalid then m.channelBar.visible = not fullscreen
+    if m.brandLogo <> invalid then m.brandLogo.visible = not fullscreen
     UpdateFocusVisuals()
 end sub
 

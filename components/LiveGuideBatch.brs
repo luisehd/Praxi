@@ -1,0 +1,43 @@
+' Lotes de canales para la lista de TV en vivo (módulo independiente).
+' Los canales validados se agregan a la lista en grupos cada 1,2 s, en lugar de
+' uno por uno, para que la lista no se redibuje con cada canal nuevo.
+sub LiveGuideQueueNode(node as Object)
+    if node = invalid or m.liveGuideContentNode = invalid then return
+    if m.liveGuidePendingOwner <> invalid
+        if not m.liveGuidePendingOwner.isSameNode(m.liveGuideContentNode) then m.liveGuidePending = []
+    end if
+    m.liveGuidePendingOwner = m.liveGuideContentNode
+    if m.liveGuidePending = invalid then m.liveGuidePending = []
+    m.liveGuidePending.Push(node)
+    if m.liveGuideContentNode.GetChildCount() = 0
+        LiveGuideFlush()
+        return
+    end if
+    if m.liveGuideFlushScheduled = true then return
+    m.liveGuideFlushScheduled = true
+    t = CreateObject("roSGNode", "Timer")
+    t.duration = 1.2
+    t.repeat = false
+    t.ObserveField("fire", "OnLiveGuideFlushTimer")
+    m.liveGuideFlushTimer = t
+    t.control = "start"
+end sub
+
+sub OnLiveGuideFlushTimer(event as Object)
+    m.liveGuideFlushScheduled = false
+    LiveGuideFlush()
+end sub
+
+sub LiveGuideFlush()
+    if m.liveGuidePending = invalid then return
+    if m.liveGuidePending.Count() = 0 then return
+    owner = m.liveGuidePendingOwner
+    pending = m.liveGuidePending
+    m.liveGuidePending = []
+    if owner = invalid or m.liveGuideContentNode = invalid then return
+    if not owner.isSameNode(m.liveGuideContentNode) then return
+    for each node in pending
+        owner.AppendChild(node)
+    end for
+    if m.liveTvScreen <> invalid then m.liveTvScreen.contentRevision = m.liveTvScreen.contentRevision + 1
+end sub

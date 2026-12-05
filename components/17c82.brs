@@ -253,6 +253,10 @@ sub init()
     m.switchingLive = false
     m.recoveryState = "IDLE"
     m.recoveryGeneration = 0
+    m.tvSignalRetries = 0
+    m.liveGuidePending = []
+    m.liveGuidePendingOwner = invalid
+    m.liveGuideFlushScheduled = false
     m.recoveryTried = {}
     m.recoveryInternal = false
     m.recoveryWasPlaying = false
@@ -292,7 +296,7 @@ sub OnClockTick(event as Object)
     if m.navIdx < 0 then return
     if m.navIdx >= m.NAV.Count() then return
     UpdateClock()
-    if (m.liveGuideActive <> true or m.liveGuideGenreSelected = true) and m.NAV[m.navIdx].id = "vivo" and m.liveLocalLoaded and not m.liveProbeActive and m.liveProbeLastRun > 0
+    if (m.liveGuideActive <> true or m.liveGuideGenreSelected = true) and m.NAV[m.navIdx].id = "vivo" and m.liveLocalLoaded and not m.liveProbeActive and m.liveProbeLastRun > 0 and not TvGuideContext()
         nowSeconds = CreateObject("roDateTime").AsSeconds()
         if nowSeconds - m.liveProbeLastRun >= 600 then StartLiveChannelProbe(true)
     end if
@@ -3362,6 +3366,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         RecoveryCancel()
         m.recoveryTried = {}
         m.recoveryRetryUsed = false
+        m.tvSignalRetries = 0
     end if
     it = m.items[idx]
     if m.liveGuideContentNode <> invalid
@@ -3467,6 +3472,8 @@ sub StopRecoveryTimers()
     if m.recoveryTimer <> invalid then m.recoveryTimer.control = "stop"
     m.watchTimer = invalid
     m.recoveryTimer = invalid
+    if m.tvSignalTimer <> invalid then m.tvSignalTimer.control = "stop"
+    m.tvSignalTimer = invalid
 end sub
 sub RecoveryCancel()
     StopRecoveryTimers()
@@ -3492,9 +3499,12 @@ sub OnRecoveryWatch(event as Object)
     if t = invalid then return
     if t.generation <> m.recoveryGeneration then return
     if m.recoveryState <> "LOADING" and m.recoveryState <> "PLAYING" then return
-    if not m.liveFullscreen and m.recoveryState = "LOADING" and TvGuideContext()
-        m.tvStatusMessage = "Este canal tardó demasiado en responder. Elige otro."
-        ClosePlayer()
+    if not m.liveFullscreen and TvGuideContext()
+        if TvSignalRecoveryStart("watch") then return
+        if m.recoveryState = "LOADING"
+            m.tvStatusMessage = "Este canal tardó demasiado en responder. Elige otro."
+            ClosePlayer()
+        end if
         return
     end if
     RecoveryQueue("timeout_" + SafeStr(t.kind))
@@ -3579,12 +3589,13 @@ sub OnPlayerState(event as Object)
         m.recoveryState = "PLAYING"
         m.recoveryWasPlaying = true
         m.recoveryTried = {}
+        m.tvSignalRetries = 0
         m.player.statusMessage = ""
         m.switchingLive = false
         if m.pendingLiveSave <> invalid then SavePendingLive()
         m.startupPlayback = false
-    else if state = "buffering" and liveFull
-        if m.recoveryWasPlaying then RecoveryWatch("buffering", 20)
+    else if state = "buffering" and (liveFull or TvGuideContext())
+        if m.recoveryWasPlaying then RecoveryWatch("buffering", Tern(liveFull, 20, 12))
     else if state = "nocodec"
         m.switchingLive = false
         if IsLiveSection(m.NAV[m.navIdx].id)
@@ -3614,6 +3625,7 @@ sub OnPlayerState(event as Object)
             if liveFull then RecoveryQueue("error") : return
             if m.startupPlayback and TryStartupFallback() then return
             m.startupPlayback = false
+            if TvSignalRecoveryStart("error") then return
             if TvGuideContext() then m.tvStatusMessage = "No se pudo reproducir este canal. Elige otro."
             ClosePlayer()
             return
@@ -3626,7 +3638,10 @@ sub OnPlayerState(event as Object)
             RecoveryQueue("interrupted")
             return
         end if
-        if not m.switchingLive then ClosePlayer()
+        if not m.switchingLive
+            if TvSignalRecoveryStart("interrupted") then return
+            ClosePlayer()
+        end if
     end if
 end sub
 sub ShowVodPlaybackError(formatError as Boolean)
@@ -5986,7 +6001,7 @@ sub AppendLiveGuideContentNode(channel as Object)
     node.title = SafeStr(channel.name)
     node.hdPosterUrl = FirstImageUrl(channel)
     node.shortDescriptionLine1 = "EN VIVO"
-    m.liveGuideContentNode.AppendChild(node)
+    LiveGuideQueueNode(node)
 end sub
 
 
@@ -6101,6 +6116,10 @@ end sub
 
 sub RenderLiveProbeLoadingCard()
     if m.liveGuideActive = true
+        if TvGuideContext() then
+            if m.liveLoadingCard <> invalid then m.liveLoadingCard.visible = false
+            return
+        end if
         if m.liveLoadingCard <> invalid
             m.liveLoadingCard.translation = [650, 360]
             m.liveLoadingLabel.text = "Buscando canales disponibles..."
@@ -6165,6 +6184,10 @@ end sub
 sub AddLiveLoadingTile()
     if m.liveGuideActive = true
         if not m.liveProbeActive or m.liveLoadingCard = invalid then return
+        if TvGuideContext() then
+            m.liveLoadingCard.visible = false
+            return
+        end if
         if m.liveProbeOverlayVisible = true
             m.liveLoadingCard.visible = false
             return
@@ -6718,7 +6741,6 @@ sub AppendLiveChannels(newItems as Object)
     if newItems = invalid then return
     if newItems.Count() = 0 then return
     if m.liveGuideActive = true
-        if m.liveTvScreen <> invalid then m.liveTvScreen.contentRevision = m.liveTvScreen.contentRevision + 1
         oldCount = m.items.Count()
         if m.liveGuideChannelKeys = invalid then m.liveGuideChannelKeys = {}
         for each guideChannel in newItems

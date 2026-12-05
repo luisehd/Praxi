@@ -28,6 +28,7 @@
         <Rectangle translation="[1146,0]" width="6" height="648" color="0xF5C451FF" />
       </Group>
     </Group>
+    <Poster id="praxiBrandLogo" uri="pkg:/images/praxi_logo.png" translation="[832,56]" width="280" height="76" loadDisplayMode="scaleToFit" />
     <Group id="channelBar" translation="[0,880]">
       <Rectangle id="channelBarBg" width="1152" height="120" color="0x0F3B45FF" />
       <Rectangle id="channelBarAccent" width="6" height="120" color="0xF5C451FF" />

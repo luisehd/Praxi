@@ -1,5 +1,19 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 20
+Fecha: 04/12/2026
+Hora: 23:31:31 (UTC-6)
+Área: TV en vivo / señal, lista y menú
+Motivo / Contexto: Recuperar la señal cortada en la vista dividida, evitar que la lista se trabe o desaparezca al cargar canales, y mostrar el logo de Praxi.
+Cambio:
+- Recuperación de señal en la vista dividida: espera hasta 12 s de búfer y reintenta el mismo canal hasta 3 veces, con el texto "Recuperando la señal...". Si los reintentos fallan, vuelve al menú principal con aviso. Cada reintento queda en el log de TV.
+- La lista agrega canales en lotes cada 1,2 s; la posición del usuario solo se restaura si cambia.
+- El refresco automático de canales cada 10 minutos no corre mientras se ve la TV, así la lista ya no desaparece.
+- Oculto el aviso de carga de la vista anterior dentro de la TV.
+- Logo de Praxi arriba a la derecha, sobre la caja de señal.
+- Incrementada build_version de 19 a 20.
+Módulos: components/17c82.brs, components/LiveSignalRecovery.brs, components/LiveGuideBatch.brs, components/LiveTvScreen.brs, components/LiveTvScreen.xml, components/HomeScreen.xml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 19
 Fecha: 04/12/2026
 Hora: 23:16:16 (UTC-6)
