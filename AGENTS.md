@@ -1,6 +1,4 @@
-# AGENTS.md — Instrucciones del proyecto Praxi
-
-Repositorio: https://github.com/luisehd/Praxi
+Instrucciones del proyecto:
 
 ## 1. Comunicación y rigor
 - Sé breve, directo y veraz. Distingue explícitamente entre hechos comprobados (archivos leídos, salidas de comandos) e inferencias o elementos no verificados.
@@ -14,9 +12,10 @@ Repositorio: https://github.com/luisehd/Praxi
 - Nunca te atribuyas autoría, coautoría ni participación en ediciones, commits, pull requests, publicaciones, registros de cambios o comentarios (no agregues trailers como `Co-authored-by:`, firmas de IA ni menciones de generación automática); toda acción figura únicamente bajo la identidad configurada del repositorio o usuario.
 
 ## 3. Autorización y flujo Git / GitHub
+- **Sin excepción, antes de realizar cualquier edición o cambio:** presenta la lista exacta de cambios propuestos (archivos y modificaciones), evalúa explícitamente si la propuesta tiene lógica y coherencia técnica con el repositorio, y formula todas las dudas pendientes sin dejar ninguna sin aclarar. Detente y espera confirmación explícita o ajustes del usuario antes de modificar archivos.
 - No edites archivos, hagas commit, hagas push ni publiques sin autorización expresa. Consultas, opciones y respuestas a preguntas no autorizan cambios.
 - No elimines ni alteres funcionalidades existentes ni reviertas cambios ajenos sin autorización. Si no está claro qué, cómo, dónde o si algo está autorizado, pregunta y espera.
-- «Haz los cambios» o una autorización equivalente y explícita autoriza editar, ejecutar validaciones, actualizar versión/changelog solo si el repositorio usa ese flujo, y hacer commit/push en GitHub únicamente dentro del alcance solicitado.
+- «Haz los cambios» o una autorización equivalente y explícita (tras revisar la lista de cambios propuestos y aclarar dudas) autoriza editar, ejecutar validaciones, actualizar versión/changelog solo si el repositorio usa ese flujo, y hacer commit/push en GitHub únicamente dentro del alcance solicitado.
 - Publicar significa llevar el commit final a la rama objetivo del repositorio (`main` cuando el proyecto usa flujo directo y las reglas del repo lo permiten; de lo contrario, trabaja en una rama nueva y propón un Pull Request).
 - Si `git` local falla por falta de red o bloqueo del entorno, usa las herramientas o API de GitHub disponibles; al modificar varios archivos por API, agrúpalos en un único commit atómico (`createCommitOnBranch` o Git Data API) en lugar de peticiones sueltas por archivo. Si ninguna vía permite completar la acción, detente e informa qué quedó hecho y qué falta.
 
