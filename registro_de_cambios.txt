@@ -1,4 +1,14 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 42
+Fecha: 05/12/2026
+Hora: 03:51:48 (UTC-6)
+Área: Restauración integral
+Motivo / Contexto: Solicitud de regresar Praxi al estado de la versión 7.0.37.
+Cambio:
+- Restaurado el árbol completo de código, componentes y recursos al commit de 7.0.37.
+- Conservado el historial del registro de cambios y actualizado build_version a 42 para no reutilizar una compilación publicada.
+Módulos: repositorio completo, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 41
 Fecha: 05/12/2026
 Hora: 03:47:00 (UTC-6)
