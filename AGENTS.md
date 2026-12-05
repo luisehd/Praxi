@@ -54,7 +54,7 @@ Antes de editar, identifica punto de entrada, arquitectura y dependencias entre 
 - Comprueba inicialización, existencia y ciclo de vida de nodos y objetos.
 - Protege el arranque: no dependas de red ni de tareas secundarias para mostrar la interfaz.
 - Evita bloquear Render Thread; usa `Task` para operaciones pesadas.
-- Controla concurrencia, cancelaciones, observadores, memoria, foco y respuestas obsoletas.
+- Controla concurrencia, cancelaciones, observadores, memoria, foco y respuestas obsoleletas.
 - Gestiona errores de red, JSON, datos inválidos y respuestas vacías.
 - Compara con versiones estables ante posibles regresiones.
 
@@ -65,6 +65,6 @@ Verifica nodos, campos, referencias, navegación y foco. Antes de modificar repr
 Comprueba `manifest`, paquete, rutas, recursos, sintaxis y referencias. Ejecuta análisis, compilación y pruebas disponibles. Valida arranque, navegación y funciones afectadas cuando exista Roku disponible. Revisa logs y regresiones. Distingue revisión, validación automática, compilación y ejecución real; no declares pruebas no realizadas ni publiques con fallos conocidos.
 
 ### 5. Distribución
-El ZIP instalable debe contener `manifest` en la raíz, sin carpeta contenedora. Nunca entregues ZIP de `/archive/refs/heads/`. Verifica que GitHub Actions genere el paquete y lo adjunte al Release `latest`; si no existe ese workflow, impleméntalo automáticamente junto con la publicación para generar y adjuntar el paquete oficial. Tras publicar, verifica versión y contenido del ZIP y entrega el asset oficial:
+El ZIP instalable debe contener `manifest` en la raíz, sin carpeta contenedora. Nunca entregues ZIP de `/archive/refs/heads/`. El paquete ZIP no debe incluir nunca archivos `*.md` (incluido `AGENTS.md`) ni los archivos excluidos actualmente en el workflow: `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `LEEME.txt`, `*.zip`, `HTML catalogo peliculas.txt`, `HTML catalogo series`, `HTML de una serie` y `html serie 1x1`. Verifica que GitHub Actions genere el paquete y lo adjunte al Release `latest`; si no existe ese workflow, impleméntalo automáticamente junto con la publicación para generar y adjuntar el paquete oficial. Tras publicar, verifica versión y contenido del ZIP y entrega el asset oficial:
 `https://github.com/<propietario>/<repositorio>/releases/download/latest/<repositorio>-<versión>.zip`
 Nunca inventes enlaces ni afirmes disponibilidad sin verificarla.

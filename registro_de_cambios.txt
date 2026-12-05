@@ -1,4 +1,14 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 55
+Fecha: 05/12/2026
+Hora: 15:13:00 (UTC-6)
+Área: Documentación y reglas de distribución
+Motivo / Contexto: Explicitar en AGENTS.md que el paquete ZIP instalable excluya archivos Markdown y los archivos no distribuibles actuales.
+Cambio:
+- Añadida a la sección Distribución de AGENTS.md la exclusión obligatoria de *.md (incluido AGENTS.md) y de los archivos excluidos actualmente en el workflow de empaquetado.
+- Incrementada build_version a 55.
+Módulos: AGENTS.md, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 54
 Fecha: 05/12/2026
 Hora: 15:02:00 (UTC-6)
