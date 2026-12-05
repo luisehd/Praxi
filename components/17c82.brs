@@ -2679,7 +2679,6 @@ sub RenderVodErrorPanel(g as Object)
     ' Nube estática indispuesta: ojos en X, boca mareada y detalles de vértigo.
     cloudGroup = g.CreateChild("Group")
     cloudGroup.translation = [118, 220]
-    cloudGroup.width = 420 : cloudGroup.height = 320
 
     ' Silueta exterior azul marino formada por figuras solapadas.
     cloudBase = cloudGroup.CreateChild("Rectangle")
@@ -2743,7 +2742,6 @@ sub RenderVodErrorPanel(g as Object)
     sweat.color = "0x7AA6D8FF"
     dizzyGroup = g.CreateChild("Group")
     dizzyGroup.translation = [438, 218]
-    dizzyGroup.width = 82 : dizzyGroup.height = 82
     dizzyDotA = dizzyGroup.CreateChild("Ellipse")
     dizzyDotA.translation = [31, 0] : dizzyDotA.width = 14 : dizzyDotA.height = 14
     dizzyDotA.color = "0x7AA6D8FF"

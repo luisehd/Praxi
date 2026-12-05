@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 44
+Fecha: 05/12/2026
+Hora: 04:03:52 (UTC-6)
+Área: Ilustración del aviso de error VOD
+Motivo / Contexto: La nube estática provocaba un fallo al renderizar por asignaciones a campos no admitidos en nodos Group.
+Cambio:
+- Retiradas únicamente las asignaciones width/height inválidas de los dos grupos de la ilustración.
+- Conservados la imagen de nube, el panel, los mensajes, los controles y el flujo de error.
+- Incrementada build_version a 44.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 43
 Fecha: 05/12/2026
 Hora: 03:54:50 (UTC-6)
