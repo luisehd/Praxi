@@ -1,4 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 46
+Fecha: 05/12/2026
+Hora: 04:26:02 (UTC-6)
+Área: Película, error VOD y TV en vivo
+Motivo / Contexto: Quitar el aviso de Portal Directo al cargar películas, cambiar la ilustración de error por una nube sin conexión y evitar que TV muestre "Selecciona un canal" durante la reproducción.
+Cambio:
+- Carga de película: el texto "Conectando servidor Portal Directo 1080p..." se sustituye por el aviso "Tú solo disfruta. Nosotros nos encargamos de todo." que ya se muestra.
+- Error de reproducción VOD: la pantalla fracturada con glitch se sustituye por una nube blanca con ojos en X y boca abierta con lengua, sin animación.
+- TV en vivo: al sintonizar el estado pasa a buffering y, al reproducir, a playing; el texto de sintonización se limpia solo con el canal reproduciéndose.
+- Incrementada build_version a 46.
+Módulos: components/17c82.brs, images/ui/error_cloud.png, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 45
 Fecha: 05/12/2026
 Hora: 04:08:46 (UTC-6)

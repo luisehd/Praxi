@@ -2676,80 +2676,11 @@ sub RenderVodErrorPanel(g as Object)
     brand.font = ThemeFont(25, true) : brand.color = "0xB8D0D7FF"
     brand.vertAlign = "center"
 
-    ' Ilustración de señal perdida: pantalla de reproducción fracturada y glitch digital.
-    screenGlow = g.CreateChild("Rectangle")
-    screenGlow.translation = [92, 196] : screenGlow.width = 430 : screenGlow.height = 350
-    screenGlow.color = "0x173B50FF"
-
-    screenFrame = g.CreateChild("Rectangle")
-    screenFrame.translation = [108, 212] : screenFrame.width = 398 : screenFrame.height = 318
-    screenFrame.color = "0xA9D6E5FF"
-
-    screenFace = g.CreateChild("Rectangle")
-    screenFace.translation = [122, 226] : screenFace.width = 370 : screenFace.height = 290
-    screenFace.color = "0x091725FF"
-
-    playGhost = g.CreateChild("Label")
-    playGhost.translation = [190, 286] : playGhost.width = 220 : playGhost.height = 150
-    playGhost.text = "▶"
-    playGhost.font = ThemeFont(132, true) : playGhost.color = "0x35647AFF"
-    playGhost.horizAlign = "center" : playGhost.vertAlign = "center"
-
-    glitchTop = g.CreateChild("Rectangle")
-    glitchTop.translation = [130, 278] : glitchTop.width = 132 : glitchTop.height = 10
-    glitchTop.color = "0x37D7D0FF"
-
-    glitchMid = g.CreateChild("Rectangle")
-    glitchMid.translation = [330, 338] : glitchMid.width = 148 : glitchMid.height = 13
-    glitchMid.color = "0xA477FFFF"
-
-    glitchLow = g.CreateChild("Rectangle")
-    glitchLow.translation = [156, 438] : glitchLow.width = 206 : glitchLow.height = 8
-    glitchLow.color = "0x37D7D0FF"
-
-    glitchCut = g.CreateChild("Rectangle")
-    glitchCut.translation = [274, 226] : glitchCut.width = 13 : glitchCut.height = 290
-    glitchCut.color = "0xFF9D63FF"
-    glitchCut.rotation = 17
-
-    crackA = g.CreateChild("Rectangle")
-    crackA.translation = [267, 270] : crackA.width = 18 : crackA.height = 108
-    crackA.color = "0xD8F4FFFF"
-    crackA.rotation = 17
-
-    crackB = g.CreateChild("Rectangle")
-    crackB.translation = [302, 356] : crackB.width = 15 : crackB.height = 82
-    crackB.color = "0xD8F4FFFF"
-    crackB.rotation = -42
-
-    crackC = g.CreateChild("Rectangle")
-    crackC.translation = [235, 370] : crackC.width = 14 : crackC.height = 70
-    crackC.color = "0xD8F4FFFF"
-    crackC.rotation = 58
-
-    pixelA = g.CreateChild("Rectangle")
-    pixelA.translation = [78, 260] : pixelA.width = 22 : pixelA.height = 22
-    pixelA.color = "0x37D7D0FF"
-
-    pixelB = g.CreateChild("Rectangle")
-    pixelB.translation = [520, 314] : pixelB.width = 34 : pixelB.height = 12
-    pixelB.color = "0xA477FFFF"
-
-    pixelC = g.CreateChild("Rectangle")
-    pixelC.translation = [490, 430] : pixelC.width = 16 : pixelC.height = 16
-    pixelC.color = "0xFF9D63FF"
-
-    pixelD = g.CreateChild("Rectangle")
-    pixelD.translation = [116, 500] : pixelD.width = 42 : pixelD.height = 9
-    pixelD.color = "0xA477FFFF"
-
-    stand = g.CreateChild("Rectangle")
-    stand.translation = [268, 532] : stand.width = 76 : stand.height = 18
-    stand.color = "0x668B9AFF"
-
-    standBase = g.CreateChild("Rectangle")
-    standBase.translation = [218, 550] : standBase.width = 176 : standBase.height = 10
-    standBase.color = "0x668B9AFF"
+    ' Ilustración de falta de conexión con el servidor: nube blanca con ojos en X.
+    cloudArt = g.CreateChild("Poster")
+    cloudArt.uri = "pkg:/images/ui/error_cloud.png"
+    cloudArt.translation = [92, 196] : cloudArt.width = 430 : cloudArt.height = 350
+    cloudArt.loadDisplayMode = "scaleToFit"
 
     leftEyebrow = g.CreateChild("Label")
     leftEyebrow.translation = [76, 690] : leftEyebrow.width = 470 : leftEyebrow.height = 42
@@ -3480,6 +3411,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         m.liveTvScreen.isFullscreen = fullscreen
         m.liveTvScreen.selectedIndex = idx
         m.liveTvScreen.channelName = SafeStr(it.name)
+        m.liveTvScreen.playerState = "buffering"
         m.liveTvScreen.statusText = "Sintonizando " + SafeStr(it.name) + "..."
     end if
     m.player.visible = true
@@ -3681,7 +3613,10 @@ sub OnPlayerState(event as Object)
         m.tvSignalRetries = 0
         m.player.statusMessage = ""
         m.switchingLive = false
-        if m.liveTvScreen <> invalid then m.liveTvScreen.statusText = ""
+        if m.liveTvScreen <> invalid
+            m.liveTvScreen.playerState = "playing"
+            m.liveTvScreen.statusText = ""
+        end if
         if TvGuideContext()
             m.liveProbeOverlayVisible = false
             m.liveProbeOverlayExpired = true
@@ -5465,7 +5400,7 @@ function TryPortalVodFallback(it as Object) as Boolean
     if q = "" and it._hdRawItem <> invalid then q = SafeStr(it._hdRawItem.title)
     if q = "" then q = CleanSearchTitleForBridge(SafeStr(it.name))
     if q = "" then return false
-    m.player.statusMessage = "Conectando servidor Portal Directo 1080p..."
+    m.player.statusMessage = "Tú solo disfruta. Nosotros nos encargamos de todo."
     m.portalFallbackTarget = it
     if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP"
     m.portalFbTask = Api_OpTask("search", { value: q, page: 1 })
