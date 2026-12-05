@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 17
+Fecha: 04/12/2026
+Hora: 22:21:00 (UTC-6)
+Área: Arranque
+Motivo / Contexto: La app se cierra al iniciar desde 7.0 build 13; se revierte a la base funcional 7.0 build 12.
+Cambio:
+- Revertidos HomeScreen.xml, 17c82.brs y 5ac93.brs al estado del commit de 7.0 build 12 y eliminado el archivo auxiliar de interfaz introducido después.
+- Conservada la vista dividida LiveTvScreen, ChannelItem y el reproductor compartido con VOD.
+- Incrementada build_version de 16 a 17.
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/5ac93.brs, archivo auxiliar de interfaz eliminado, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 16
 Fecha: 04/12/2026
 Hora: 21:31:04 (UTC-6)
@@ -9,7 +20,7 @@ Cambio:
 - La vigilancia no altera el foco mientras hay un diálogo activo.
 - La recuperación enfoca la lista solo si contiene canales; si está vacía, transfiere el foco al recuadro de video.
 - Incrementada build_version de 15 a 16.
-Módulos: components/LiveUiGuard.brs, manifest, Regristro_de_cambios.txt
+Módulos: manifest, Regristro_de_cambios.txt
 
 Versión: 7.0 build 15
 Fecha: 04/12/2026
@@ -22,7 +33,7 @@ Cambio:
 - Limpiado el mensaje anterior del reproductor al recuperar la vista dividida.
 - Corregida la hora de registro de la versión 7.0 build 14 al timestamp real de su commit.
 - Incrementada build_version de 14 a 15.
-Módulos: components/LiveUiGuard.brs, components/17c82.brs, manifest, Regristro_de_cambios.txt
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
 
 Versión: 7.0 build 14
 Fecha: 04/12/2026
@@ -34,7 +45,7 @@ Cambio:
 - Separadas las comprobaciones de validez antes de acceder a nodos y sus campos.
 - Detenidos observers y timers del guard al cerrar el reproductor.
 - Incrementada build_version de 13 a 14.
-Módulos: components/LiveUiGuard.brs, components/17c82.brs, manifest, Regristro_de_cambios.txt
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
 
 Versión: 7.0 build 13
 Fecha: 04/12/2026
@@ -48,7 +59,7 @@ Cambio:
 - Añadidas leyendas de navegación debajo del recuadro de TV.
 - Los errores del proxy live sin respaldo ahora notifican el estado de error para activar la recuperación de interfaz; no se altera la ruta de VOD.
 - Incrementada build_version de 12 a 13.
-Módulos: components/LiveUiGuard.brs, components/HomeScreen.xml, components/17c82.brs, components/5ac93.brs, manifest, Regristro_de_cambios.txt
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/5ac93.brs, manifest, Regristro_de_cambios.txt
 
 Versión: 7.0 build 12
 Fecha: 04/12/2026
