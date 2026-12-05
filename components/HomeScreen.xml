@@ -101,7 +101,7 @@
       </Group>
 
       <Group id="catRow" translation="[60,160]" />
-      <Group id="gridArea" translation="[60,128]" />
+      <Group id="gridArea" translation="[60,128]" focusable="true" />
       <Group id="hintBar" visible="false" />
     </Group>
 
@@ -195,6 +195,6 @@
     </Animation>
     <Group id="vodDetailOverlay" visible="false" />
 
-    <MenuScreen id="menu" visible="false" />
+    <MenuScreen id="menu" visible="false" focusable="true" />
   </children>
 </component>

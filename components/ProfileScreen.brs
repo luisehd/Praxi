@@ -25,7 +25,10 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         RefreshCards()
         return true
     else if key = "OK"
-        m.top.choice = Tern(m.cursor = 1, "kids", "adult")
+        selectedProfile = Tern(m.cursor = 1, "kids", "adult")
+        ' Punto único de persistencia: antes de notificar y navegar a HomeScreen.
+        GetGlobalAA().praxiProfile = selectedProfile
+        m.top.choice = selectedProfile
         return true
     end if
     return false

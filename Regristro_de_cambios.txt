@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 6
+Fecha: 04/12/2026
+Hora: 17:55:00 (UTC-6)
+Área: Interfaz / Perfiles
+Motivo / Contexto: Corregir la pérdida de foco al entrar a Películas/Series y asegurar que el perfil Niño gobierne menú y listados antes de construirlos.
+Cambio:
+- Declarados MenuScreen y gridArea como nodos enfocables; al completar la carga de contenido se oculta el menú, se fija la sección y la región grid, y se transfiere el foco a gridArea.
+- Añadida comprobación de gridArea antes de enfocarlo y registro PraxiProviderLog si no existe.
+- ProfileScreen guarda el perfil elegido en GetGlobalAA().praxiProfile antes de emitir choice; MainScene deja de escribir una segunda copia.
+- Se conserva el filtrado de elementos marcados como bloqueados/restringidos en los listados del perfil Niño.
+- Incrementada build_version de 5 a 6.
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/ProfileScreen.brs, components/29bd4.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 5
 Fecha: 04/12/2026
 Hora: 17:52:31 (UTC-6)

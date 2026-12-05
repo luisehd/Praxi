@@ -3774,22 +3774,43 @@ sub EnterContent()
         if scene <> invalid then scene.showSettings = true
         return
     else if id = "home" or id = "history" or id = "framextv" or id = "fxseries"
-        if m.gridState <> "ready" or m.items.Count() = 0 then return
-        m.region  = "grid"
+        if m.gridState <> "ready" or m.items = invalid or m.items.Count() = 0 then return
+        ' La selección ya terminó de cargar: retirar primero el menú y su foco.
+        if m.menu <> invalid then m.menu.visible = false
+        m.menuVisible = false
+        m.section = id
+        m.region = "grid"
         m.gridIdx = 0
         m.rowOffset = 0
     else if IsLiveSection(id)
-        if m.gridState <> "ready" or m.items.Count() = 0 then return
+        if m.gridState <> "ready" or m.items = invalid or m.items.Count() = 0 then return
+        if m.menu <> invalid then m.menu.visible = false
+        m.menuVisible = false
+        m.section = id
         m.region = "grid"
         if m.gridIdx < 0 or m.gridIdx >= m.items.Count() then m.gridIdx = 0
         EnsureLiveChannelVisible()
     else
-        if m.categories.Count() = 0 then return
+        if m.categories = invalid or m.categories.Count() = 0 then return
+        if m.menu <> invalid then m.menu.visible = false
+        m.menuVisible = false
+        m.section = id
         m.region = "cats"
     end if
     RenderRail()
     RenderCategories()
     RenderGrid()
+    if m.region = "grid" then FocusContentGrid()
+end sub
+
+sub FocusContentGrid()
+    if m.menu <> invalid then m.menu.visible = false
+    m.menuVisible = false
+    if m.gridArea = invalid
+        PraxiProviderLog("UI", "FOCO: gridArea no existe; se cancela el cambio de foco")
+        return
+    end if
+    m.gridArea.SetFocus(true)
 end sub
 sub MaybeEnterPending()
     if not m.pendingEnter then return

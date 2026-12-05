@@ -78,7 +78,6 @@ sub OnProfileChosen(event as Object)
     profile = SafeStr(event.GetData())
     if profile <> "kids" and profile <> "adult" then return
     m.profileChosen = true
-    GetGlobalAA().praxiProfile = profile
     m.profileScreen.visible = false
     m.homeScreen.visible = true
     m.homeScreen.profile = profile
