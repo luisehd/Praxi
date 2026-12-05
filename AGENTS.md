@@ -1,4 +1,4 @@
-Instrucciones del proyecto:
+##Instrucciones del proyecto:
 
 ## 1. Comunicación y rigor
 - Sé breve, directo y veraz. Distingue explícitamente entre hechos comprobados (archivos leídos, salidas de comandos) e inferencias o elementos no verificados.
