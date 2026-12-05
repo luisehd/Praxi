@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 35
+Fecha: 05/12/2026
+Hora: 02:34:00 (UTC-6)
+Área: Interfaz de error de reproducción VOD
+Motivo / Contexto: El rediseño anterior seguía pareciéndose al panel previo y mostraba un mensaje incorrecto durante los intentos automáticos de recuperación.
+Cambio:
+- Sustituida la tarjeta anterior por una composición asimétrica de pantalla completa, con jerarquía tipográfica y mensajes reescritos para televisión.
+- Eliminados los textos e identificadores de servidores del aviso «Saltando anuncio»; los intentos automáticos ya no presentan ese mensaje engañoso.
+- Incrementada build_version a 35.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 
 Versión: 7.0 build 34
 Fecha: 05/12/2026
