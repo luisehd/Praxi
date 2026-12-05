@@ -34,7 +34,8 @@ sub init()
     m.vodDetailOverlay = m.top.FindNode("vodDetailOverlay")
     m.gridArea  = m.top.FindNode("gridArea")
     m.player    = m.top.FindNode("player")
-    requiredNodes = [m.content, m.brandGroup, m.eyebrow, m.sectionTitle, m.sectionSub, m.clockLabel, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player]
+    m.liveTvScreen = m.top.FindNode("liveTvScreen")
+    requiredNodes = [m.content, m.brandGroup, m.eyebrow, m.sectionTitle, m.sectionSub, m.clockLabel, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player, m.liveTvScreen]
     for each requiredNode in requiredNodes
         if requiredNode = invalid
             PraxiProviderLog("INIT", "Falta un nodo requerido en HomeScreen.xml; se detiene la inicialización para evitar un acceso inválido")
@@ -215,6 +216,8 @@ sub init()
     m.top.livePreviewEnabled = m.livePreviewEnabled
     m.top.ObserveField("livePreviewEnabled", "OnLivePreviewPreferenceChanged")
     m.player.ObserveField("state", "OnPlayerState")
+    m.liveTvScreen.ObserveField("activateIndex", "OnLiveTvActivate")
+    m.liveTvScreen.ObserveField("selectedIndex", "OnLiveTvSelectionChanged")
     m.player.ObserveField("liveValidationResult", "OnLiveValidationResult")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
     m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
@@ -3340,6 +3343,21 @@ sub OnCodecWarningClosed(event as Object)
     m.codecPendingIdx = -1
     m.top.SetFocus(true)
 end sub
+sub OnLiveTvSelectionChanged(event as Object)
+    idx = event.GetData()
+    if idx <> invalid and idx >= 0 and idx < m.items.Count()
+        m.gridIdx = idx
+    end if
+end sub
+
+sub OnLiveTvActivate(event as Object)
+    idx = event.GetData()
+    if idx <> invalid and idx >= 0 and idx < m.items.Count()
+        m.gridIdx = idx
+        PlayLiveItem(idx, false)
+    end if
+end sub
+
 sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     if m.NAV = invalid then return
     if m.navIdx < 0 then return
@@ -3355,9 +3373,29 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.gridIdx = idx
     m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")
     m.liveFullscreen = fullscreen
-    m.content.visible = not fullscreen
+    m.content.visible = false
     m.rail.visible = false
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.visible = true
+        m.liveTvScreen.isFullscreen = fullscreen
+        m.liveTvScreen.selectedIndex = idx
+        m.liveTvScreen.channelName = SafeStr(it.name)
+    end if
     m.player.visible = true
+    if not fullscreen
+        videoNode = m.player.FindNode("video")
+        bgNode = m.player.FindNode("playerBg")
+        if videoNode <> invalid
+            videoNode.translation = [0, 216]
+            videoNode.width = 1152
+            videoNode.height = 648
+        end if
+        if bgNode <> invalid
+            bgNode.translation = [0, 216]
+            bgNode.width = 1152
+            bgNode.height = 648
+        end if
+    end if
     m.player.channelName = SafeStr(it.name)
     m.player.channelLogo = FirstImageUrl(it)
     catName = "TV en vivo"
@@ -3628,7 +3666,7 @@ sub ClosePlayer()
         m.content.visible = false
         m.rail.visible = false
     else
-        m.content.visible = true
+        m.content.visible = (m.liveGuideActive <> true)
         m.rail.visible = false
     end if
     m.adultUnlocked = false   ' al cerrar el player se vuelve a pedir el PIN
@@ -3991,6 +4029,7 @@ sub SetSection(i as Integer)
             StopLiveChannelProbe()
             CancelLiveGuideLocalTask()
             if m.liveGuideRoot <> invalid then m.liveGuideRoot.visible = false
+    if m.liveTvScreen <> invalid then m.liveTvScreen.visible = false
             if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
             if m.liveLoadingCard <> invalid then m.liveLoadingCard.visible = false
             m.liveGuideActive = false
@@ -4347,8 +4386,28 @@ sub ExitLiveFullscreen()
     CloseFullLivePanel()
     m.liveFullscreen = false
     m.player.displayMode = "embedded"
-    m.content.visible = true
+    m.content.visible = false
     m.rail.visible = false
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.visible = true
+        m.liveTvScreen.isFullscreen = false
+        m.liveTvScreen.channelName = SafeStr(m.player.channelName)
+        videoNode = m.player.FindNode("video")
+        bgNode = m.player.FindNode("playerBg")
+        if videoNode <> invalid
+            videoNode.translation = [0, 216]
+            videoNode.width = 1152
+            videoNode.height = 648
+        end if
+        if bgNode <> invalid
+            bgNode.translation = [0, 216]
+            bgNode.width = 1152
+            bgNode.height = 648
+        end if
+        videoContainer = m.liveTvScreen.FindNode("videoContainer")
+        if videoContainer <> invalid then videoContainer.SetFocus(true)
+    end if
+    m.region = "liveVideo"
     m.top.SetFocus(true)
 end sub
 function HandleFullLiveKey(key as String) as Boolean
@@ -4503,6 +4562,45 @@ function HandleRemoteKey(key as String) as Boolean
     end if
     if m.liveGuideActive = true and m.region = "grid" and key = "back" and not m.liveFullscreen
         ReturnToLiveGuide()
+        return true
+    end if
+    if m.liveTvScreen <> invalid and m.liveTvScreen.visible and m.liveGuideGenreSelected = true
+        if m.liveFullscreen
+            if key = "back" or key = "OK"
+                ExitLiveFullscreen()
+            else if key = "up"
+                RequestFullLiveChannel(m.gridIdx - 1)
+            else if key = "down"
+                RequestFullLiveChannel(m.gridIdx + 1)
+            end if
+            return true
+        end if
+        if key = "back"
+            ReturnToLiveGuide()
+            return true
+        end if
+        if m.region = "liveVideo"
+            if key = "right"
+                m.region = "liveList"
+                listNode = m.liveTvScreen.FindNode("channelList")
+                if listNode <> invalid then listNode.SetFocus(true)
+                return true
+            else if key = "OK"
+                if m.items.Count() > 0 then PlayLiveItem(m.gridIdx, true)
+                return true
+            end if
+        else if m.region = "liveList"
+            if key = "left"
+                m.region = "liveVideo"
+                videoContainer = m.liveTvScreen.FindNode("videoContainer")
+                if videoContainer <> invalid then videoContainer.SetFocus(true)
+                return true
+            else if key = "OK"
+                idx = m.liveTvScreen.selectedIndex
+                if idx >= 0 and idx < m.items.Count() then PlayLiveItem(idx, false)
+                return true
+            end if
+        end if
         return true
     end if
     if m.menuVisible = true and not m.menu.hasFocus()
@@ -5725,17 +5823,25 @@ sub SelectLiveGuideGenre(idx as Integer)
     m.liveCatCursor = idx
     m.savedLiveCatIdx = idx
     m.liveGuideGenreSelected = true
-    m.region = "grid"
+    m.region = "liveVideo"
     m.liveGuideRoot.visible = false
-    m.gridArea.visible = true
-    m.liveGuideBackHint.text = "ATRÁS: GÉNEROS"
-    m.liveGuideBackHint.visible = true
+    m.gridArea.visible = false
+    m.liveGuideBackHint.visible = false
     m.items = []
     m.gridIdx = 0
     m.rowOffset = 0
     m.gridState = "loading"
     m.liveListGroup = invalid
     m.liveLoadingTileNode = invalid
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.content = m.liveGuideContentNode
+        m.liveTvScreen.selectedIndex = 0
+        m.liveTvScreen.channelName = ""
+        m.liveTvScreen.isFullscreen = false
+        m.liveTvScreen.visible = true
+        videoContainer = m.liveTvScreen.FindNode("videoContainer")
+        if videoContainer <> invalid then videoContainer.SetFocus(true)
+    end if
     m.liveTuneTitle.text = "Sintonizando " + SafeStr(m.liveGuideCategories[idx].name) + "..."
     m.liveTuneSubtitle.text = "Preparando los canales disponibles."
     m.liveTuneOverlay.visible = false
@@ -5745,6 +5851,7 @@ end sub
 
 sub ReturnToLiveGuide()
     if m.player.visible and not m.liveFullscreen then ClosePlayer()
+    if m.liveTvScreen <> invalid then m.liveTvScreen.visible = false
     StopLivePreview()
     StopLiveChannelProbe()
     m.liveGuideGenreSelected = false
