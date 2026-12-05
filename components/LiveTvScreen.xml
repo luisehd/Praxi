@@ -3,7 +3,6 @@
   <interface>
     <field id="content" type="node" />
     <field id="selectedIndex" type="integer" value="0" alwaysNotify="true" />
-    <field id="activateIndex" type="integer" value="-1" alwaysNotify="true" />
     <field id="channelName" type="string" value="" alwaysNotify="true" />
     <field id="isFullscreen" type="boolean" value="false" alwaysNotify="true" />
     <field id="playerState" type="string" value="none" alwaysNotify="true" />

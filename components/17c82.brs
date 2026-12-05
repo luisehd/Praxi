@@ -216,7 +216,6 @@ sub init()
     m.top.livePreviewEnabled = m.livePreviewEnabled
     m.top.ObserveField("livePreviewEnabled", "OnLivePreviewPreferenceChanged")
     m.player.ObserveField("state", "OnPlayerState")
-    m.liveTvScreen.ObserveField("activateIndex", "OnLiveTvActivate")
     m.liveTvScreen.ObserveField("selectedIndex", "OnLiveTvSelectionChanged")
     m.player.ObserveField("liveValidationResult", "OnLiveValidationResult")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
@@ -3351,14 +3350,6 @@ sub OnLiveTvSelectionChanged(event as Object)
     idx = event.GetData()
     if idx <> invalid and idx >= 0 and idx < m.items.Count()
         m.gridIdx = idx
-    end if
-end sub
-
-sub OnLiveTvActivate(event as Object)
-    idx = event.GetData()
-    if idx <> invalid and idx >= 0 and idx < m.items.Count()
-        m.gridIdx = idx
-        PlayLiveItem(idx, false)
     end if
 end sub
 

@@ -11,7 +11,6 @@ sub init()
     m.top.ObserveField("isFullscreen", "OnFullscreenChanged")
     if m.channelList <> invalid
         m.channelList.ObserveField("itemFocused", "OnItemFocused")
-        m.channelList.ObserveField("itemSelected", "OnItemSelected")
     end if
     if m.player <> invalid
         m.player.ObserveField("state", "OnPlayerStateChanged")
@@ -51,11 +50,6 @@ end sub
 sub OnItemFocused(event as Object)
     idx = event.GetData()
     if idx <> invalid and idx >= 0 then m.top.selectedIndex = idx
-end sub
-
-sub OnItemSelected(event as Object)
-    idx = event.GetData()
-    if idx <> invalid and idx >= 0 then m.top.activateIndex = idx
 end sub
 
 sub OnPlayerDisplayModeChanged(event as Object)
