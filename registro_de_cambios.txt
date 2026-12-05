@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 25
+Fecha: 05/12/2026
+Hora: 00:56:25 (UTC-6)
+Área: TV en vivo / recuperación de navegación
+Motivo / Contexto: Evitar que la capa de TV permanezca sobre Películas y Series después de volver al menú principal.
+Cambio:
+- Añadido un reinicio interno de LiveTvScreen al regresar a navegación: se oculta, sale de pantalla completa, limpia el estado transitorio y detiene el sondeo de TV.
+- La limpieza se aplica al volver desde la guía, desde la lista de TV o al cambiar de TV a otra sección; Películas y Series vuelven a solicitar su catálogo al entrar.
+- Incrementada build_version de 24 a 25.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 24
 Fecha: 05/12/2026
 Hora: 00:49:22 (UTC-6)

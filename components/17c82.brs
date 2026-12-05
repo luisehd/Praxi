@@ -4104,6 +4104,20 @@ sub ToggleFav()
     end if
     RenderRail() : RenderCategories() : RenderGrid()
 end sub
+sub ResetLiveScreenForMenu()
+    ' Reinicio interno de la capa TV al volver a navegación; no reinicia la aplicación.
+    ' Películas y Series cargan sus datos nuevamente al entrar en cada sección.
+    StopLiveChannelProbe()
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.visible = false
+        m.liveTvScreen.isFullscreen = false
+        m.liveTvScreen.statusText = ""
+        m.liveTvScreen.playerState = "stopped"
+        m.liveTvScreen.focusTarget = "list"
+        m.liveTvScreen.selectedIndex = 0
+    end if
+end sub
+
 sub SetSection(i as Integer)
     if m.NAV = invalid then return
     if m.navIdx < 0 then return
@@ -4114,12 +4128,11 @@ sub SetSection(i as Integer)
         if not IsCatAdult(m.categories[m.catIdx]) then m.savedLiveCatIdx = m.catIdx
     end if
     if leavingLive
+        ResetLiveScreenForMenu()
         if m.liveGuideActive = true
             HideLiveEntryOverlay("back")
-            StopLiveChannelProbe()
             CancelLiveGuideLocalTask()
             if m.liveGuideRoot <> invalid then m.liveGuideRoot.visible = false
-    if m.liveTvScreen <> invalid then m.liveTvScreen.visible = false
             if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
             if m.liveLoadingCard <> invalid then m.liveLoadingCard.visible = false
             m.liveGuideActive = false
@@ -4951,6 +4964,7 @@ function MoveBack() as Boolean
     else
         return false ' ya estamos en "nav": dejar que suba (salir de la app)
     end if
+    if m.region = "nav" and IsLiveSection(m.NAV[m.navIdx].id) then ResetLiveScreenForMenu()
     RenderRail()
     RenderCategories()
     RenderGrid()
@@ -6015,7 +6029,7 @@ end sub
 
 sub ExitLiveGuideToMenu()
     StopLivePreview()
-    StopLiveChannelProbe()
+    ResetLiveScreenForMenu()
     CancelLiveGuideLocalTask()
     HideLiveEntryOverlay("back")
     m.liveGuideActive = false
