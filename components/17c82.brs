@@ -3259,6 +3259,10 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     m.rail.visible = false
     m.liveCatOverlay.visible = false
     m.vodDetailOverlay.visible = false
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.visible = true
+        m.liveTvScreen.isFullscreen = true
+    end if
     m.player.visible = true
     m.player.channelName = SafeStr(it.name)
     m.player.channelLogo = FirstImageUrl(it)
@@ -3637,6 +3641,10 @@ sub ShowVodPlaybackError(formatError as Boolean)
         if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP" : m.lacResolveTask = invalid
         if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP" : m.portalFbTask = invalid
         if m.portalFbEpTask <> invalid then m.portalFbEpTask.control = "STOP" : m.portalFbEpTask = invalid
+        if m.liveTvScreen <> invalid
+            m.liveTvScreen.visible = false
+            m.liveTvScreen.isFullscreen = false
+        end if
         m.player.statusMessage = ""
         m.player.control = "stop"
         m.player.visible = false
@@ -3652,6 +3660,10 @@ sub ClosePlayer()
     if not m.player.visible or m.closingPlayer then return
     m.closingPlayer = true
     RecoveryCancel()
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.visible = false
+        m.liveTvScreen.isFullscreen = false
+    end if
     m.player.visible = false
     m.switchingLive = false
     m.pendingLiveSave = invalid
@@ -4595,7 +4607,10 @@ function HandleRemoteKey(key as String) as Boolean
                 if listNode <> invalid then listNode.SetFocus(true)
                 return true
             else if key = "OK"
-                if m.items.Count() > 0 then PlayLiveItem(m.gridIdx, true)
+                m.liveFullscreen = true
+                m.liveTvScreen.isFullscreen = true
+                m.player.displayMode = "fullscreen"
+                m.top.SetFocus(true)
                 return true
             end if
         else if m.region = "liveList"
@@ -4607,6 +4622,13 @@ function HandleRemoteKey(key as String) as Boolean
             else if key = "OK"
                 idx = m.liveTvScreen.selectedIndex
                 if idx >= 0 and idx < m.items.Count() then PlayLiveItem(idx, false)
+                return true
+            else if key = "up" or key = "down"
+                idx = m.liveTvScreen.selectedIndex
+                if key = "up" then idx = idx - 1 else idx = idx + 1
+                if idx < 0 then idx = 0
+                if m.items.Count() > 0 and idx >= m.items.Count() then idx = m.items.Count() - 1
+                m.liveTvScreen.selectedIndex = idx
                 return true
             end if
         end if
