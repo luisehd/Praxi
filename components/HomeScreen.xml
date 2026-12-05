@@ -54,6 +54,9 @@
         <Label id="menuHintLabel" text="ATRÁS: MENÚ" translation="[1200,-4]" width="200" height="44" horizAlign="center" vertAlign="center" color="0x7FD1C7FF">
           <Font role="font" uri="font:BoldSystemFontFile" size="20" />
         </Label>
+        <Label id="liveGuideBackHint" text="" visible="false" translation="[1200,-4]" width="220" height="44" horizAlign="center" vertAlign="center" color="0x35D5DEFF">
+          <Font role="font" uri="font:BoldSystemFontFile" size="20" />
+        </Label>
 
         <Label id="hardwareLabel" text="" visible="false" color="0xB9D3CE99"
           translation="[650,4]" width="910" height="34" horizAlign="right" vertAlign="center">
@@ -102,10 +105,43 @@
 
       <Group id="catRow" translation="[60,160]" />
       <Group id="gridArea" translation="[60,128]" focusable="true" />
+      <Group id="liveLoadingCard" visible="false" translation="[80,220]">
+        <Rectangle id="liveLoadingBackground" width="564" height="230" color="0x0E1B30FF" />
+        <BusySpinner id="liveLoadingSpinner" width="46" height="46" translation="[259,54]" control="stop" />
+        <Label id="liveLoadingLabel" text="" translation="[20,132]" width="524" height="54" horizAlign="center" vertAlign="center" color="0xF2F7FFFF">
+          <Font role="font" uri="font:BoldSystemFontFile" size="22" />
+        </Label>
+      </Group>
       <Group id="hintBar" visible="false" />
     </Group>
 
     <VideoPlayer id="player" visible="false" />
+
+    <Group id="liveGuideRoot" visible="false">
+      <Rectangle id="liveGuideBackground" width="1920" height="1080" color="0x07101FFF" />
+      <Rectangle id="liveGuideAccent" width="1920" height="4" translation="[0,0]" color="0x35D5DEFF" />
+      <Label id="liveGuideTitle" text="" translation="[80,58]" width="1500" height="64" color="0xF2F7FFFF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="48" />
+      </Label>
+      <Label id="liveGuideSubtitle" text="" translation="[80,128]" width="1600" height="42" color="0xA9BED5FF">
+        <Font role="font" uri="font:SystemFontFile" size="26" />
+      </Label>
+      <Group id="liveGuideGrid" translation="[80,250]" focusable="true" />
+      <Label id="liveGuideStatus" text="" translation="[80,952]" width="1760" height="40" color="0xA9BED5FF">
+        <Font role="font" uri="font:SystemFontFile" size="22" />
+      </Label>
+    </Group>
+
+    <Group id="liveTuneOverlay" visible="false">
+      <Rectangle id="liveTuneScrim" width="1920" height="1080" color="0x06101DF2" />
+      <BusySpinner id="liveTuneSpinner" width="112" height="112" translation="[904,366]" control="stop" />
+      <Label id="liveTuneTitle" text="" translation="[160,520]" width="1600" height="72" horizAlign="center" vertAlign="center" color="0xF2F7FFFF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="44" />
+      </Label>
+      <Label id="liveTuneSubtitle" text="" translation="[160,604]" width="1600" height="52" horizAlign="center" vertAlign="center" color="0xA9BED5FF">
+        <Font role="font" uri="font:SystemFontFile" size="28" />
+      </Label>
+    </Group>
 
     <Group id="rail" visible="false">
       <Poster id="railBg" uri="pkg:/images/ui_rail_identity_fhd.png"

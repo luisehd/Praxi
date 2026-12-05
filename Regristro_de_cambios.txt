@@ -1,5 +1,22 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 7
+Fecha: 04/12/2026
+Hora: 18:44:31 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Reintroducir la guía por géneros sin ejecutar lógica de TV durante el arranque y con un interruptor de emergencia de una línea.
+Cambio:
+- Añadido LiveGuideEnabled() como interruptor; la guía solo se activa al entrar explícitamente a TV en vivo.
+- Declarados en HomeScreen.xml 17 nodos para el mosaico, la sintonización y la carga progresiva; permanecen ocultos y vacíos al iniciar, con spinners detenidos y sin observers nuevos.
+- Categorías dinámicas derivadas de los datos, con tarjetas de color, icono, conteo disponible y foco visible.
+- Overlay de sintonización de 5.2 segundos como mínimo, hasta seis probes simultáneos y acumulación de resultados durante la animación.
+- ContentNode persistente con AppendChild incremental; las tarjetas se agregan sin reasignar grid.content y la tarjeta de carga se retira al finalizar.
+- Añadida cancelación de tareas obsoletas y validación de nodos e índices antes de acceder.
+- Spinner cian mediante BusySpinner.poster; esquinas redondeadas con Effect solo en Roku OS 16+ compatible y fallback en versiones anteriores.
+- Conservadas las correcciones de Parte A y las funciones específicas de VOD HD sin cambios.
+- Incrementada build_version de 6 a 7.
+Módulos: components/HomeScreen.xml, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 6
 Fecha: 04/12/2026
 Hora: 17:55:00 (UTC-6)
