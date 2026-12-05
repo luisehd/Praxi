@@ -53,7 +53,7 @@ Hora: 21:26:01 (UTC-6)
 Área: TV en vivo / foco y recuperación
 Motivo / Contexto: Tras un fallo o cancelación de reproducción, la pantalla podía quedar sin controles visibles ni foco; el foco del video tampoco era perceptible.
 Cambio:
-- Añadido LiveUiGuard con vigilancia de foco sobre la pantalla real LiveTvScreen y restauración a la lista, al mosaico o al video cuando la sección pierde la cadena de foco.
+- Añadida vigilancia auxiliar de foco sobre la pantalla real LiveTvScreen y restauración a la lista, al mosaico o al video cuando la sección pierde la cadena de foco.
 - Añadida recuperación de errores, validación sin audio/video, URLs agotadas e interrupciones mediante los observers existentes del reproductor, conservando la vista dividida y devolviendo el foco a la lista.
 - Añadido aro cian y leyenda "OK: pantalla completa" al enfocar el video.
 - Añadidas leyendas de navegación debajo del recuadro de TV.
