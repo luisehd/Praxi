@@ -3216,6 +3216,7 @@ sub DoOpenItem(idx as Integer)
         samePlaying = (m.player.visible and not m.liveFullscreen and SafeStr(m.player.channelCode) <> "" and SafeStr(m.player.channelCode) = SafeStr(it.channelCode))
         if samePlaying
             m.liveFullscreen = true
+            LiveUiSetFullscreen(true)
             m.fullPanelMode = ""
             m.fullPanelFavFocus = false
             m.fullPanelWaiting = false
@@ -3377,6 +3378,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.gridIdx = idx
     m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")
     m.liveFullscreen = fullscreen
+    LiveUiSetFullscreen(fullscreen)
     m.content.visible = false
     m.rail.visible = false
     if m.liveTvScreen <> invalid
@@ -3384,6 +3386,11 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         m.liveTvScreen.isFullscreen = fullscreen
         m.liveTvScreen.selectedIndex = idx
         m.liveTvScreen.channelName = SafeStr(it.name)
+        videoContainer = m.liveTvScreen.FindNode("videoContainer")
+        channelListNode = m.liveTvScreen.FindNode("channelList")
+        if videoContainer <> invalid and channelListNode <> invalid
+            LiveUiInit(m.liveTvScreen, videoContainer, channelListNode, m.liveGuideGrid, m.player, 1152, 648)
+        end if
     end if
     m.player.visible = true
     if fullscreen then m.top.SetFocus(true)
@@ -3554,6 +3561,7 @@ sub OnRecoveryTransition(event as Object)
     m.switchingLive = false
     m.player.control = "stop"
     m.player.statusMessage = "LIVE-003 · No hay canales disponibles · OK Opciones · Atrás Regresar"
+    LiveUiRecover("LIVE-003: sin canales alternativos")
 end sub
 sub OnPlayerState(event as Object)
     if m.NAV = invalid then return
@@ -3563,6 +3571,10 @@ sub OnPlayerState(event as Object)
     liveFull = (IsLiveSection(m.NAV[m.navIdx].id) and m.liveFullscreen and m.player.visible)
     if liveFull and m.player.stateGeneration <> m.recoveryGeneration then return
     if state = "livevalidationerror"
+        if m.liveGuideActive = true and m.liveGuideGenreSelected = true
+            m.switchingLive = false
+            LiveUiRecover("validacion de señal")
+        end if
         return
     else if state = "playing"
         if m.watchTimer <> invalid then m.watchTimer.control = "stop"
@@ -3599,9 +3611,14 @@ sub OnPlayerState(event as Object)
                 m.switchingLive = false
                 m.pendingLiveSave = invalid
                 m.player.statusMessage = "LIVE-004 · No se pudo iniciar la señal de este canal · OK Opciones · Atrás Regresar"
+                LiveUiRecover("LIVE-004: URLs agotadas")
                 return
             end if
             if liveFull then RecoveryQueue("error") : return
+            if m.liveGuideActive = true and m.liveGuideGenreSelected = true
+                LiveUiRecover("error de reproduccion")
+                return
+            end if
             if m.startupPlayback and TryStartupFallback() then return
             m.startupPlayback = false
             ClosePlayer()
@@ -3613,6 +3630,10 @@ sub OnPlayerState(event as Object)
     else if (state = "stopped" or state = "closed" or state = "finished") and m.player.visible
         if liveFull and not m.switchingLive and m.recoveryState <> "FAILED"
             RecoveryQueue("interrupted")
+            return
+        end if
+        if m.liveGuideActive = true and m.liveGuideGenreSelected = true and not m.switchingLive and not m.closingPlayer
+            LiveUiRecover("reproduccion cancelada o interrumpida")
             return
         end if
         if not m.switchingLive then ClosePlayer()
@@ -4037,6 +4058,7 @@ sub SetSection(i as Integer)
         if not IsCatAdult(m.categories[m.catIdx]) then m.savedLiveCatIdx = m.catIdx
     end if
     if leavingLive
+        LiveUiDeactivate()
         if m.liveGuideActive = true
             HideLiveEntryOverlay("back")
             StopLiveChannelProbe()
@@ -4398,6 +4420,7 @@ sub ExitLiveFullscreen()
     RecoveryCancel()
     CloseFullLivePanel()
     m.liveFullscreen = false
+    LiveUiSetFullscreen(false)
     m.player.displayMode = "embedded"
     m.content.visible = false
     m.rail.visible = false
@@ -4558,6 +4581,7 @@ function HandleRemoteKey(key as String) as Boolean
     if m.NAV = invalid then return false
     if m.navIdx < 0 then return false
     if m.navIdx >= m.NAV.Count() then return false
+    if key = "back" and LiveUiBackHandled() then return true
     if m.liveGuideActive = true and m.region = "guide"
         if key = "back"
             ExitLiveGuideToMenu()
@@ -4599,6 +4623,7 @@ function HandleRemoteKey(key as String) as Boolean
                 return true
             else if key = "OK"
                 m.liveFullscreen = true
+                LiveUiSetFullscreen(true)
                 m.liveTvScreen.isFullscreen = true
                 m.player.displayMode = "fullscreen"
                 m.top.SetFocus(true)
@@ -4791,6 +4816,7 @@ sub Select_()
                 if m.gridIdx >= 0 and m.gridIdx < m.items.Count()
                     if SafeStr(m.player.channelCode) = SafeStr(m.items[m.gridIdx].channelCode)
                         m.liveFullscreen = true
+                        LiveUiSetFullscreen(true)
                         m.fullPanelMode = ""
                         m.fullPanelFavFocus = false
                         m.fullPanelWaiting = false
@@ -5901,6 +5927,7 @@ sub CancelLiveGuideLocalTask()
 end sub
 
 sub ExitLiveGuideToMenu()
+    LiveUiDeactivate()
     StopLivePreview()
     StopLiveChannelProbe()
     CancelLiveGuideLocalTask()
@@ -6742,7 +6769,13 @@ sub OnLiveValidationResult(event as Object)
     m.liveChannelStatus[channelId] = status
     message = SafeStr(result.message)
     if message = "" then message = Tern(status = "noaudio", "Este canal no transmite audio", "Este canal no transmite video")
-    if m.player.visible then ClosePlayer()
+    if m.player.visible
+        if m.liveGuideActive = true and m.liveGuideGenreSelected = true
+            LiveUiRecover("canal sin audio o video")
+        else
+            ClosePlayer()
+        end if
+    end if
     RefreshLiveGridFromProbe()
     ShowUiNotice(message)
 end sub

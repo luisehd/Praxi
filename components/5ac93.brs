@@ -957,7 +957,11 @@ sub OnProxyReady(event as Object)
     src = event.GetRoSGNode()
     if src = invalid then return
     if src.generation <> m.liveGen then return
-    if event.GetData() <> true then return
+    if event.GetData() <> true
+        m.top.stateGeneration = m.liveGen
+        m.top.state = "error"
+        return
+    end if
     url = "http://127.0.0.1:" + PROXY_PORT().ToStr() + "/live.m3u8"
     PlayUrl(url, m.streamHeaders)
 end sub
@@ -967,6 +971,9 @@ sub OnProxyError(event as Object)
     if src.generation <> m.liveGen then return
     if m.lastDirectUrl <> invalid and m.lastDirectUrl <> ""
         PlayUrl(m.lastDirectUrl, m.streamHeaders)
+    else
+        m.top.stateGeneration = m.liveGen
+        m.top.state = "error"
     end if
 end sub
 function BuildStreamRequest(slbData as Object, liveAddr as Object) as Dynamic

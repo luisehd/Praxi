@@ -1,5 +1,19 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 13
+Fecha: 04/12/2026
+Hora: 21:26:01 (UTC-6)
+Área: TV en vivo / foco y recuperación
+Motivo / Contexto: Tras un fallo o cancelación de reproducción, la pantalla podía quedar sin controles visibles ni foco; el foco del video tampoco era perceptible.
+Cambio:
+- Añadido LiveUiGuard con vigilancia de foco sobre la pantalla real LiveTvScreen y restauración a la lista, al mosaico o al video cuando la sección pierde la cadena de foco.
+- Añadida recuperación de errores, validación sin audio/video, URLs agotadas e interrupciones mediante los observers existentes del reproductor, conservando la vista dividida y devolviendo el foco a la lista.
+- Añadido aro cian y leyenda "OK: pantalla completa" al enfocar el video.
+- Añadidas leyendas de navegación debajo del recuadro de TV.
+- Los errores del proxy live sin respaldo ahora notifican el estado de error para activar la recuperación de interfaz; no se altera la ruta de VOD.
+- Incrementada build_version de 12 a 13.
+Módulos: components/LiveUiGuard.brs, components/HomeScreen.xml, components/17c82.brs, components/5ac93.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 12
 Fecha: 04/12/2026
 Hora: 21:00:22 (UTC-6)
