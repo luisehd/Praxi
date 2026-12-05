@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LiveTvScreen" extends="Group">
+  <interface>
+    <field id="content" type="node" />
+    <field id="selectedIndex" type="integer" value="0" alwaysNotify="true" />
+    <field id="channelName" type="string" value="" alwaysNotify="true" />
+    <field id="isFullscreen" type="boolean" value="false" alwaysNotify="true" />
+    <field id="playerState" type="string" value="none" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/LiveTvScreen.brs" />
+  <children>
+    <Rectangle id="screenBackground" width="1920" height="1080" color="0x07101FFF" />
+    <VideoPlayer id="player" visible="false" />
+    <Group id="videoContainer" translation="[0,216]" focusable="true">
+      <Rectangle id="videoBorder" width="1152" height="3" color="0x35D5DEFF" />
+      <Poster id="noSignalPoster" uri="pkg:/images/praxi_logo.png" width="250" height="100" translation="[451,250]" loadDisplayMode="scaleToFit" />
+      <Label id="noSignalLabel" text="Selecciona un canal para comenzar" translation="[80,380]" width="992" height="48" horizAlign="center" vertAlign="center" color="0xA9BED5FF">
+        <Font role="font" uri="font:SystemFontFile" size="24" />
+      </Label>
+      <Label id="channelNameLabel" text="TV EN VIVO" translation="[40,570]" width="1072" height="52" color="0xF2F7FFFF" ellipsisText="...">
+        <Font role="font" uri="font:BoldSystemFontFile" size="30" />
+      </Label>
+    </Group>
+    <Group id="channelPanel" translation="[1152,0]">
+      <Rectangle width="768" height="1080" color="0x0D192AFF" />
+      <Rectangle width="3" height="1080" color="0x1E3352FF" />
+      <Label text="CANALES" translation="[42,58]" width="684" height="46" color="0xF2F7FFFF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="30" />
+      </Label>
+      <MarkupList id="channelList" translation="[0,150]" itemComponentName="ChannelItem"
+        itemSize="[768,100]" itemSpacing="[0,8]" numRows="6"
+        drawFocusFeedback="false" focusable="true" />
+      <Label text="IZQUIERDA: VIDEO  ·  OK: REPRODUCIR" translation="[28,900]" width="710" height="48" horizAlign="center" color="0xA9BED5FF">
+        <Font role="font" uri="font:SystemFontFile" size="17" />
+      </Label>
+    </Group>
+
+  </children>
+</component>

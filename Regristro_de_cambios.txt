@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 12
+Fecha: 04/12/2026
+Hora: 21:00:22 (UTC-6)
+Área: TV en vivo / interfaz y navegación
+Motivo / Contexto: Rediseñar la selección y reproducción de canales con una vista dividida compatible con control remoto, preservando el reproductor compartido con VOD.
+Cambio:
+- Añadida pantalla LiveTvScreen con reproductor a la izquierda y lista vertical de canales a la derecha; ChannelItem presenta logo, nombre, foco y estado de reproducción.
+- Integrada la navegación entre video, lista, pantalla completa y categorías, incluida navegación vertical explícita.
+- Se conserva visible el reproductor compartido durante VOD y se oculta la pantalla de TV al cerrar VOD.
+- Incrementada build_version de 11 a 12.
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/LiveTvScreen.xml, components/LiveTvScreen.brs, components/ChannelItem.xml, components/ChannelItem.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 11
 Fecha: 04/12/2026
 Hora: 20:36:00 (UTC-6)
