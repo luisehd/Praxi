@@ -142,6 +142,7 @@ sub init()
     m.catTask     = invalid
     m.itemTask    = invalid
     m.liveLocalTask = invalid
+    m.liveLocalWatchdog = invalid
     m.liveLocalLoaded = false
     m.liveLocalError = ""
     m.liveLocalSkippedNoDirect = 0
@@ -306,6 +307,7 @@ sub OnHalt(event as Object)
     if event.GetData() <> true then return
     StopLivePreview()
     StopLiveChannelProbe()
+    StopLiveLocalWatchdog()
     if m.liveLocalTask <> invalid
         m.liveLocalTask.cancelRequested = true
         m.liveLocalTask.control = "STOP"
@@ -5688,6 +5690,7 @@ sub ReturnToLiveGuide()
 end sub
 
 sub CancelLiveGuideLocalTask()
+    StopLiveLocalWatchdog()
     if m.liveLocalTask <> invalid
         m.liveGuideCancelledTask = m.liveLocalTask
         m.liveLocalTask.cancelRequested = true
@@ -6879,9 +6882,54 @@ sub ApplyLiveChannelFilterToCurrentView()
     ContinueLiveResume()
 end sub
 
+sub StopLiveLocalWatchdog()
+    if m.liveLocalWatchdog <> invalid
+        m.liveLocalWatchdog.control = "stop"
+        m.liveLocalWatchdog = invalid
+    end if
+end sub
+
+sub StartLiveLocalWatchdog()
+    StopLiveLocalWatchdog()
+    timer = CreateObject("roSGNode", "Timer")
+    if timer = invalid
+        PraxiProviderLog("TV", "GUÍA: no se pudo crear el watchdog de carga local")
+        return
+    end if
+    timer.duration = 30
+    timer.repeat = false
+    timer.ObserveField("fire", "OnLiveLocalWatchdog")
+    m.liveLocalWatchdog = timer
+    timer.control = "start"
+end sub
+
+sub OnLiveLocalWatchdog(event as Object)
+    timer = event.GetRoSGNode()
+    if timer = invalid then return
+    if m.liveLocalWatchdog = invalid then return
+    if not timer.isSameNode(m.liveLocalWatchdog) then return
+    m.liveLocalWatchdog = invalid
+    timer.control = "stop"
+    if m.liveGuideActive <> true then return
+    if m.liveLocalTask <> invalid
+        m.liveGuideCancelledTask = m.liveLocalTask
+        m.liveLocalTask.cancelRequested = true
+        m.liveLocalTask.control = "STOP"
+        m.liveLocalTask = invalid
+    end if
+    m.liveLocalError = "La carga de canales no respondió en 30 segundos. Sal de TV en vivo y vuelve a entrar para reintentar."
+    if m.liveGuideStatus <> invalid
+        m.liveGuideStatus.text = m.liveLocalError
+        m.liveGuideStatus.visible = true
+    end if
+    if m.liveGuideGrid <> invalid then m.liveGuideGrid.visible = false
+    PraxiProviderLog("TV", "GUÍA: watchdog agotado; tarea local cancelada y placeholder liberado")
+end sub
+
 sub StartLiveLocalTask()
     if m.liveLocalLoaded then return
     if m.liveLocalTask <> invalid then return
+    StopLiveLocalWatchdog()
     m.liveLocalError = ""
     m.liveLocalTask = CreateObject("roSGNode", "LiveLocalTask")
     if m.liveLocalTask = invalid
@@ -6893,10 +6941,13 @@ sub StartLiveLocalTask()
         else
             SetGridError("TV en vivo", m.liveLocalError)
         end if
+        PraxiProviderLog("TV", "GUÍA: no se pudo crear LiveLocalTask")
         return
     end if
     m.liveLocalTask.cancelRequested = false
     m.liveLocalTask.ObserveField("result", "OnLiveLocalTaskResult")
+    if m.liveGuideActive = true then StartLiveLocalWatchdog()
+    PraxiProviderLog("TV", "GUÍA: LiveLocalTask iniciada")
     m.liveLocalTask.control = "RUN"
 end sub
 
@@ -6919,6 +6970,8 @@ sub OnLiveLocalTaskResult(event as Object)
         if m.liveLocalTask = invalid then return
         if not task.isSameNode(m.liveLocalTask) then return
     end if
+    StopLiveLocalWatchdog()
+    PraxiProviderLog("TV", "GUÍA: resultado de LiveLocalTask recibido")
     result = event.GetData()
     m.liveLocalTask = invalid
     if result = invalid

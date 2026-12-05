@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 8
+Fecha: 04/12/2026
+Hora: 19:36:24 (UTC-6)
+Área: TV en vivo / carga local
+Motivo / Contexto: Evitar que la guía por géneros permanezca indefinidamente en «Cargando categorías reales...» cuando la tarea local no responde o su resultado se descarta.
+Cambio:
+- Añadido watchdog independiente de 30 segundos para la carga local de TV en vivo; al vencer cancela la tarea activa, libera el placeholder y muestra una salida recuperable.
+- Detención del watchdog al recibir el resultado, cancelar la carga o detener la pantalla.
+- Añadidos registros de inicio, recepción de resultado y vencimiento para diagnosticar la ruta en Roku.
+- Se conserva la descarga M3U, el respaldo local y la construcción dinámica de categorías.
+- Incrementada build_version de 7 a 8.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 7
 Fecha: 04/12/2026
 Hora: 18:44:31 (UTC-6)
