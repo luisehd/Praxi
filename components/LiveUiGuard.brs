@@ -4,21 +4,23 @@
 sub LiveUiInit(sectionRoot as Object, videoBox as Object, channelList as Object, genreGrid as Object, playerNode as Object, videoW as Integer, videoH as Integer)
     if sectionRoot = invalid or videoBox = invalid then return
     if m.liveUi <> invalid
-        if m.liveUi.root <> invalid and m.liveUi.root.isSameNode(sectionRoot)
-            m.liveUi.videoBox = videoBox
-            m.liveUi.channelList = channelList
-            m.liveUi.genreGrid = genreGrid
-            m.liveUi.player = playerNode
-            m.liveUi.videoW = videoW
-            m.liveUi.videoH = videoH
-            m.liveUi.active = true
-            if m.liveUi.guardTimer <> invalid then m.liveUi.guardTimer.control = "start"
-            if m.liveUi.legend <> invalid then m.liveUi.legend.visible = not m.liveUi.fullscreen
-            if not m.liveUi.focusObserved
-                videoBox.ObserveField("focused", "LiveUiOnVideoFocusEvent")
-                m.liveUi.focusObserved = true
+        if m.liveUi.root <> invalid
+            if m.liveUi.root.isSameNode(sectionRoot)
+                m.liveUi.videoBox = videoBox
+                m.liveUi.channelList = channelList
+                m.liveUi.genreGrid = genreGrid
+                m.liveUi.player = playerNode
+                m.liveUi.videoW = videoW
+                m.liveUi.videoH = videoH
+                m.liveUi.active = true
+                if m.liveUi.guardTimer <> invalid then m.liveUi.guardTimer.control = "start"
+                if m.liveUi.legend <> invalid then m.liveUi.legend.visible = not m.liveUi.fullscreen
+                if not m.liveUi.focusObserved
+                    videoBox.ObserveField("focused", "LiveUiOnVideoFocusEvent")
+                    m.liveUi.focusObserved = true
+                end if
+                return
             end if
-            return
         end if
         LiveUiDeactivate()
     end if
@@ -29,6 +31,9 @@ sub LiveUiInit(sectionRoot as Object, videoBox as Object, channelList as Object,
         ring: invalid, legend: invalid, errorLabel: invalid, hint: invalid,
         guardTimer: invalid, errorTimer: invalid
     }
+    if sectionRoot.HasField("isFullscreen")
+        m.liveUi.fullscreen = (sectionRoot.isFullscreen = true)
+    end if
     videoBox.ObserveField("focused", "LiveUiOnVideoFocusEvent")
     m.liveUi.focusObserved = true
     LiveUiBuildRing()
@@ -205,9 +210,11 @@ sub LiveUiOnVideoFocusEvent(event as Object)
 end sub
 
 sub LiveUiEnsureFocus()
-    if m.liveUi = invalid or not m.liveUi.active then return
+    if m.liveUi = invalid then return
+    if not m.liveUi.active then return
     root = m.liveUi.root
-    if root = invalid or root.visible <> true then return
+    if root = invalid then return
+    if root.visible <> true then return
     if root.isInFocusChain() then return
     target = invalid
     if m.liveUi.fullscreen
@@ -237,7 +244,9 @@ sub LiveUiSetFullscreen(flag as Boolean)
     if m.liveUi = invalid then return
     m.liveUi.fullscreen = flag
     root = m.liveUi.root
-    if root <> invalid and root.HasField("isFullscreen") then root.isFullscreen = flag
+    if root <> invalid
+        if root.HasField("isFullscreen") then root.isFullscreen = flag
+    end if
     if m.liveUi.ring <> invalid then m.liveUi.ring.visible = false
     if m.liveUi.hint <> invalid then m.liveUi.hint.visible = false
     if m.liveUi.legend <> invalid then m.liveUi.legend.visible = not flag
@@ -245,7 +254,8 @@ sub LiveUiSetFullscreen(flag as Boolean)
 end sub
 
 sub LiveUiShowError(message as String)
-    if m.liveUi = invalid or m.liveUi.errorLabel = invalid then return
+    if m.liveUi = invalid then return
+    if m.liveUi.errorLabel = invalid then return
     m.liveUi.errorLabel.text = message
     m.liveUi.errorLabel.visible = not m.liveUi.fullscreen
     if m.liveUi.errorTimer <> invalid
@@ -255,7 +265,8 @@ sub LiveUiShowError(message as String)
 end sub
 
 sub LiveUiRecover(reason as String)
-    if m.liveUi = invalid or not m.liveUi.active then return
+    if m.liveUi = invalid then return
+    if not m.liveUi.active then return
     LiveUiLog("RECOVER: " + reason)
     m.liveUi.fullscreen = false
     m.liveFullscreen = false
@@ -287,7 +298,8 @@ sub LiveUiRecover(reason as String)
 end sub
 
 function LiveUiBackHandled() as Boolean
-    if m.liveUi = invalid or not m.liveUi.active then return false
+    if m.liveUi = invalid then return false
+    if not m.liveUi.active then return false
     if m.liveUi.fullscreen
         ExitLiveFullscreen()
         return true

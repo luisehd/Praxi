@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 14
+Fecha: 04/12/2026
+Hora: 21:34:00 (UTC-6)
+Área: TV en vivo / estabilidad del guard
+Motivo / Contexto: Ajustar el estado inicial del guard cuando la primera reproducción solicita pantalla completa y cerrar la vigilancia al cerrar el reproductor.
+Cambio:
+- Sincronizado el estado fullscreen inicial del guard con LiveTvScreen.isFullscreen.
+- Separadas las comprobaciones de validez antes de acceder a nodos y sus campos.
+- Detenidos observers y timers del guard al cerrar el reproductor.
+- Incrementada build_version de 13 a 14.
+Módulos: components/LiveUiGuard.brs, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 13
 Fecha: 04/12/2026
 Hora: 21:26:01 (UTC-6)

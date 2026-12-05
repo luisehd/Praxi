@@ -3676,6 +3676,7 @@ sub ClosePlayer()
         m.liveTvScreen.visible = false
         m.liveTvScreen.isFullscreen = false
     end if
+    LiveUiDeactivate()
     m.player.visible = false
     m.switchingLive = false
     m.pendingLiveSave = invalid
