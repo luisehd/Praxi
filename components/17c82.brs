@@ -5455,6 +5455,7 @@ function LiveGuideCategoryColor(bucket as String, index as Integer) as String
     if bucket = "kids" then return "0x24443FFF"
     if bucket = "doc" then return "0x283454FF"
     if bucket = "novedades" then return "0x3B2F52FF"
+    if bucket = "otros" then return "0x263C55FF"
     palette = ["0x263C55FF", "0x3C3150FF", "0x23464AFF", "0x51402FFF", "0x344A3CFF", "0x4A3343FF"]
     return palette[index mod palette.Count()]
 end function
@@ -6991,7 +6992,16 @@ end sub
 sub StartLiveLocalTask()
     if m.liveLocalLoaded then return
     if m.liveLocalTask <> invalid
-        if m.liveGuideActive = true and m.liveLocalWatchdog = invalid then StartLiveLocalWatchdog()
+        if m.liveGuideActive = true and m.liveLocalWatchdog = invalid
+            StartLiveLocalWatchdog()
+            if m.liveLocalWatchdog = invalid
+                m.liveGuideCancelledTask = m.liveLocalTask
+                m.liveLocalTask.cancelRequested = true
+                m.liveLocalTask.control = "STOP"
+                m.liveLocalTask = invalid
+                ShowLiveGuideEmpty("watchdog")
+            end if
+        end if
         return
     end if
     StopLiveLocalWatchdog()
@@ -7010,7 +7020,14 @@ sub StartLiveLocalTask()
     end if
     m.liveLocalTask.cancelRequested = false
     m.liveLocalTask.ObserveField("result", "OnLiveLocalTaskResult")
-    if m.liveGuideActive = true then StartLiveLocalWatchdog()
+    if m.liveGuideActive = true
+        StartLiveLocalWatchdog()
+        if m.liveLocalWatchdog = invalid
+            m.liveLocalTask = invalid
+            ShowLiveGuideEmpty("watchdog")
+            return
+        end if
+    end if
     m.liveLocalTask.guideEnabled = (m.liveGuideActive = true)
     PraxiProviderLog("TV", "TV TASK: iniciada")
     m.liveLocalTask.control = "RUN"

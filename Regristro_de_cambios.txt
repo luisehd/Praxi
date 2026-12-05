@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 10
+Fecha: 04/12/2026
+Hora: 20:01:26 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Cerrar la ruta excepcional en la que no pudiera crearse el temporizador de seguridad.
+Cambio:
+- Si no se puede crear el watchdog, se cancela cualquier tarea y se libera el overlay con estado reintentable.
+- La categoría «Otros» usa el color azul profundo predeterminado.
+- Incrementada build_version de 9 a 10.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 9
 Fecha: 04/12/2026
 Hora: 19:55:19 (UTC-6)
