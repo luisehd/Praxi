@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 37
+Fecha: 05/12/2026
+Hora: 02:45:43 (UTC-6)
+Área: Interfaz de error de reproducción VOD
+Motivo / Contexto: La ilustración de conectores no transmitía con suficiente fuerza visual la falla de reproducción.
+Cambio:
+- Sustituida por una pantalla de reproducción fracturada con distorsiones y fragmentos digitales en tonos cian, violeta y ámbar.
+- Conservados el panel, los mensajes y los controles existentes.
+- Incrementada build_version a 37.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 36
 Fecha: 05/12/2026
 Hora: 02:40:43 (UTC-6)

@@ -2676,52 +2676,80 @@ sub RenderVodErrorPanel(g as Object)
     brand.font = ThemeFont(25, true) : brand.color = "0xB8D0D7FF"
     brand.vertAlign = "center"
 
-    ' Ilustración de conexión interrumpida: dos conectores separados por un corte.
-    cableLeft = g.CreateChild("Rectangle")
-    cableLeft.translation = [132, 388] : cableLeft.width = 112 : cableLeft.height = 18
-    cableLeft.color = "0x78A8B8FF"
-    cableLeft.rotation = -18
+    ' Ilustración de señal perdida: pantalla de reproducción fracturada y glitch digital.
+    screenGlow = g.CreateChild("Rectangle")
+    screenGlow.translation = [92, 196] : screenGlow.width = 430 : screenGlow.height = 350
+    screenGlow.color = "0x173B50FF"
 
-    cableRight = g.CreateChild("Rectangle")
-    cableRight.translation = [382, 388] : cableRight.width = 112 : cableRight.height = 18
-    cableRight.color = "0x78A8B8FF"
-    cableRight.rotation = 18
+    screenFrame = g.CreateChild("Rectangle")
+    screenFrame.translation = [108, 212] : screenFrame.width = 398 : screenFrame.height = 318
+    screenFrame.color = "0xA9D6E5FF"
 
-    plugLeft = g.CreateChild("Rectangle")
-    plugLeft.translation = [205, 322] : plugLeft.width = 92 : plugLeft.height = 70
-    plugLeft.color = "0xD5E4E9FF"
-    plugLeft.rotation = -18
+    screenFace = g.CreateChild("Rectangle")
+    screenFace.translation = [122, 226] : screenFace.width = 370 : screenFace.height = 290
+    screenFace.color = "0x091725FF"
 
-    plugRight = g.CreateChild("Rectangle")
-    plugRight.translation = [330, 322] : plugRight.width = 92 : plugRight.height = 70
-    plugRight.color = "0xD5E4E9FF"
-    plugRight.rotation = 18
+    playGhost = g.CreateChild("Label")
+    playGhost.translation = [190, 286] : playGhost.width = 220 : playGhost.height = 150
+    playGhost.text = "▶"
+    playGhost.font = ThemeFont(132, true) : playGhost.color = "0x35647AFF"
+    playGhost.horizAlign = "center" : playGhost.vertAlign = "center"
 
-    pinLeftA = g.CreateChild("Rectangle")
-    pinLeftA.translation = [226, 296] : pinLeftA.width = 14 : pinLeftA.height = 40
-    pinLeftA.color = "0xFFB36BFF"
-    pinLeftA.rotation = -18
+    glitchTop = g.CreateChild("Rectangle")
+    glitchTop.translation = [130, 278] : glitchTop.width = 132 : glitchTop.height = 10
+    glitchTop.color = "0x37D7D0FF"
 
-    pinLeftB = g.CreateChild("Rectangle")
-    pinLeftB.translation = [258, 286] : pinLeftB.width = 14 : pinLeftB.height = 40
-    pinLeftB.color = "0xFFB36BFF"
-    pinLeftB.rotation = -18
+    glitchMid = g.CreateChild("Rectangle")
+    glitchMid.translation = [330, 338] : glitchMid.width = 148 : glitchMid.height = 13
+    glitchMid.color = "0xA477FFFF"
 
-    pinRightA = g.CreateChild("Rectangle")
-    pinRightA.translation = [350, 286] : pinRightA.width = 14 : pinRightA.height = 40
-    pinRightA.color = "0xFFB36BFF"
-    pinRightA.rotation = 18
+    glitchLow = g.CreateChild("Rectangle")
+    glitchLow.translation = [156, 438] : glitchLow.width = 206 : glitchLow.height = 8
+    glitchLow.color = "0x37D7D0FF"
 
-    pinRightB = g.CreateChild("Rectangle")
-    pinRightB.translation = [382, 296] : pinRightB.width = 14 : pinRightB.height = 40
-    pinRightB.color = "0xFFB36BFF"
-    pinRightB.rotation = 18
+    glitchCut = g.CreateChild("Rectangle")
+    glitchCut.translation = [274, 226] : glitchCut.width = 13 : glitchCut.height = 290
+    glitchCut.color = "0xFF9D63FF"
+    glitchCut.rotation = 17
 
-    breakMark = g.CreateChild("Label")
-    breakMark.translation = [274, 354] : breakMark.width = 76 : breakMark.height = 88
-    breakMark.text = "×"
-    breakMark.font = ThemeFont(76, true) : breakMark.color = "0xFFB36BFF"
-    breakMark.horizAlign = "center" : breakMark.vertAlign = "center"
+    crackA = g.CreateChild("Rectangle")
+    crackA.translation = [267, 270] : crackA.width = 18 : crackA.height = 108
+    crackA.color = "0xD8F4FFFF"
+    crackA.rotation = 17
+
+    crackB = g.CreateChild("Rectangle")
+    crackB.translation = [302, 356] : crackB.width = 15 : crackB.height = 82
+    crackB.color = "0xD8F4FFFF"
+    crackB.rotation = -42
+
+    crackC = g.CreateChild("Rectangle")
+    crackC.translation = [235, 370] : crackC.width = 14 : crackC.height = 70
+    crackC.color = "0xD8F4FFFF"
+    crackC.rotation = 58
+
+    pixelA = g.CreateChild("Rectangle")
+    pixelA.translation = [78, 260] : pixelA.width = 22 : pixelA.height = 22
+    pixelA.color = "0x37D7D0FF"
+
+    pixelB = g.CreateChild("Rectangle")
+    pixelB.translation = [520, 314] : pixelB.width = 34 : pixelB.height = 12
+    pixelB.color = "0xA477FFFF"
+
+    pixelC = g.CreateChild("Rectangle")
+    pixelC.translation = [490, 430] : pixelC.width = 16 : pixelC.height = 16
+    pixelC.color = "0xFF9D63FF"
+
+    pixelD = g.CreateChild("Rectangle")
+    pixelD.translation = [116, 500] : pixelD.width = 42 : pixelD.height = 9
+    pixelD.color = "0xA477FFFF"
+
+    stand = g.CreateChild("Rectangle")
+    stand.translation = [268, 532] : stand.width = 76 : stand.height = 18
+    stand.color = "0x668B9AFF"
+
+    standBase = g.CreateChild("Rectangle")
+    standBase.translation = [218, 550] : standBase.width = 176 : standBase.height = 10
+    standBase.color = "0x668B9AFF"
 
     leftEyebrow = g.CreateChild("Label")
     leftEyebrow.translation = [76, 690] : leftEyebrow.width = 470 : leftEyebrow.height = 42
