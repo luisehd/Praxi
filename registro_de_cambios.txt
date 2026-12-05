@@ -1,4 +1,15 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 48
+Fecha: 05/12/2026
+Hora: 10:37:05 (UTC-6)
+Área: Salir de la app; ficha de película
+Motivo / Contexto: El botón Salir del aviso no cerraba la app (MainScene no declaraba exitApp y main.brs no lo observaba), y la ficha podía mostrar datos de una respuesta tardía de otra película.
+Cambio:
+- Campo público exitApp en MainScene; main.brs observa el campo y termina la app al confirmar Salir.
+- Las respuestas de detalle (itemData, metadatos HD, episodios de Lacartoons y errores) se aplican solo si corresponden a la tarea de la ficha abierta; al abrir otra ficha se descarta la tarea anterior.
+- Incrementada build_version a 48.
+Módulos: source/main.brs, components/MainScene.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 47
 Fecha: 05/12/2026
 Hora: 10:04:05 (UTC-6)

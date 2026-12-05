@@ -2486,6 +2486,7 @@ sub OpenVodDetail(item as Object)
     m.vodDetailOverlay.visible = true
     RenderVodDetail()
     if m.detailTask <> invalid then m.detailTask.control = "STOP"
+    m.detailTask = invalid
     if item._isLacartoons = true
         m.vodDetailData = item
         lacTask = CreateObject("roSGNode", "LacartoonsTask")
@@ -2577,6 +2578,9 @@ sub SelectVodDetailSource(index as Integer)
 end sub
 
 sub OnVodDetailResp(event as Object)
+    taskNode = event.GetRoSGNode()
+    if taskNode = invalid or m.detailTask = invalid then return
+    if not taskNode.isSameNode(m.detailTask) then return
     data = Api_ParseOp(event.GetData())
     if data <> invalid
         ad = data.assetData
@@ -2595,6 +2599,9 @@ sub OnVodDetailResp(event as Object)
     RenderVodDetail()
 end sub
 sub OnVodDetailError(event as Object)
+    taskNode = event.GetRoSGNode()
+    if taskNode = invalid or m.detailTask = invalid then return
+    if not taskNode.isSameNode(m.detailTask) then return
     m.vodDetailLoading = false
     RenderVodDetail()
 end sub
@@ -7685,6 +7692,9 @@ sub OnLacartoonsCatalogResp(event as Object)
 end sub
 
 sub OnLacartoonsEpisodesResp(event as Object)
+    taskNode = event.GetRoSGNode()
+    if taskNode = invalid or m.detailTask = invalid then return
+    if not taskNode.isSameNode(m.detailTask) then return
     res = event.GetData()
     if res <> invalid
         if SafeStr(res.enrichedPoster) <> "" and m.vodDetailSeries <> invalid
