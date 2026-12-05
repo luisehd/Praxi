@@ -22,7 +22,9 @@ sub OnItemContentChanged(event as Object)
         m.logo.uri = logo
     end if
     if m.playing <> invalid
-        m.playing.visible = (SafeChannelItemString(item.shortDescriptionLine2) = "playing")
+        isPlaying = (SafeChannelItemString(item.shortDescriptionLine2) = "playing")
+        m.playing.visible = isPlaying
+        if m.border <> invalid then m.border.visible = isPlaying or (m.top.itemHasFocus = true)
     end if
 end sub
 
@@ -31,7 +33,9 @@ sub OnItemFocusChanged(event as Object)
     if m.background <> invalid
         if focused then m.background.color = "0x12365AFF" else m.background.color = "0x172438FF"
     end if
-    if m.border <> invalid then m.border.visible = focused
+    isPlaying = false
+    if m.top.itemContent <> invalid then isPlaying = (SafeChannelItemString(m.top.itemContent.shortDescriptionLine2) = "playing")
+    if m.border <> invalid then m.border.visible = focused or isPlaying
 end sub
 
 function SafeChannelItemString(value as Dynamic) as String

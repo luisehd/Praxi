@@ -3391,6 +3391,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         m.liveTvScreen.channelName = SafeStr(it.name)
     end if
     m.player.visible = true
+    if fullscreen then m.top.SetFocus(true)
     if not fullscreen
         videoNode = m.player.FindNode("video")
         bgNode = m.player.FindNode("playerBg")
@@ -4417,7 +4418,6 @@ sub ExitLiveFullscreen()
         if videoContainer <> invalid then videoContainer.SetFocus(true)
     end if
     m.region = "liveVideo"
-    m.top.SetFocus(true)
 end sub
 function HandleFullLiveKey(key as String) as Boolean
     if m.NAV = invalid then return false
