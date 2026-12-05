@@ -6,12 +6,12 @@
   </interface>
   <script type="text/brightscript" uri="pkg:/components/ChannelItem.brs" />
   <children>
-    <Rectangle id="cardBackground" width="768" height="100" color="0x172438FF" />
-    <Rectangle id="focusBorder" width="768" height="3" color="0x35D5DEFF" visible="false" />
-    <Poster id="channelLogo" translation="[20,10]" width="80" height="80" loadDisplayMode="scaleToFit" />
-    <Label id="channelName" translation="[122,10]" width="600" height="80" vertAlign="center" color="0xF2F7FFFF" ellipsisText="...">
+    <Rectangle id="cardBackground" width="720" height="100" color="0x0F3B45FF" />
+    <Rectangle id="focusBorder" width="6" height="100" color="0xF5C451FF" visible="false" />
+    <Poster id="channelLogo" translation="[24,12]" width="76" height="76" loadDisplayMode="scaleToFit" />
+    <Label id="channelName" translation="[124,10]" width="560" height="80" vertAlign="center" color="0xF4F1E8FF" ellipsisText="...">
       <Font role="font" uri="font:BoldSystemFontFile" size="23" />
     </Label>
-    <Rectangle id="playingIndicator" translation="[0,0]" width="6" height="100" color="0x42D392FF" visible="false" />
+    <Rectangle id="playingIndicator" translation="[714,0]" width="6" height="100" color="0x9DB7A2FF" visible="false" />
   </children>
 </component>

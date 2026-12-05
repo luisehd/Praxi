@@ -3374,6 +3374,8 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         end if
     end if
     StopLivePreview()
+    PauseLiveProbesForPlayback()
+    m.tvStatusMessage = ""
     m.gridIdx = idx
     m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")
     m.liveFullscreen = fullscreen
@@ -3384,6 +3386,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         m.liveTvScreen.isFullscreen = fullscreen
         m.liveTvScreen.selectedIndex = idx
         m.liveTvScreen.channelName = SafeStr(it.name)
+        m.liveTvScreen.statusText = "Sintonizando " + SafeStr(it.name) + "..."
     end if
     m.player.visible = true
     if fullscreen then m.top.SetFocus(true)
@@ -3489,6 +3492,11 @@ sub OnRecoveryWatch(event as Object)
     if t = invalid then return
     if t.generation <> m.recoveryGeneration then return
     if m.recoveryState <> "LOADING" and m.recoveryState <> "PLAYING" then return
+    if not m.liveFullscreen and m.recoveryState = "LOADING" and TvGuideContext()
+        m.tvStatusMessage = "Este canal tardó demasiado en responder. Elige otro."
+        ClosePlayer()
+        return
+    end if
     RecoveryQueue("timeout_" + SafeStr(t.kind))
 end sub
 function RecoveryKey(idx as Integer) as String
@@ -3550,6 +3558,7 @@ sub OnRecoveryTransition(event as Object)
             return
         end if
     end for
+    if TvGuideContext() then m.tvStatusMessage = "No hay más canales disponibles en este grupo."
     m.recoveryState = "FAILED"
     m.switchingLive = false
     m.player.control = "stop"
@@ -3580,6 +3589,7 @@ sub OnPlayerState(event as Object)
         m.switchingLive = false
         if IsLiveSection(m.NAV[m.navIdx].id)
             if liveFull then RecoveryQueue("codec") : return
+            if TvGuideContext() then m.tvStatusMessage = "Este canal usa un formato no compatible con este equipo."
             ClosePlayer()
             m.gridState = "nohevc"
             RenderGrid()
@@ -3604,6 +3614,7 @@ sub OnPlayerState(event as Object)
             if liveFull then RecoveryQueue("error") : return
             if m.startupPlayback and TryStartupFallback() then return
             m.startupPlayback = false
+            if TvGuideContext() then m.tvStatusMessage = "No se pudo reproducir este canal. Elige otro."
             ClosePlayer()
             return
         end if
@@ -3649,6 +3660,13 @@ sub ShowVodPlaybackError(formatError as Boolean)
 end sub
 sub ClosePlayer()
     if not m.player.visible or m.closingPlayer then return
+    tvContext = TvGuideContext()
+    ClosePlayerCore()
+    if tvContext then TvAfterPlayerClosed()
+end sub
+
+sub ClosePlayerCore()
+    if not m.player.visible or m.closingPlayer then return
     m.closingPlayer = true
     RecoveryCancel()
     if m.liveTvScreen <> invalid
@@ -3659,13 +3677,13 @@ sub ClosePlayer()
     m.switchingLive = false
     m.pendingLiveSave = invalid
     m.startupPlayback = false
-        if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP" : m.hdResolveTask = invalid
+    if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP" : m.hdResolveTask = invalid
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP" : m.lacResolveTask = invalid
     if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP" : m.portalFbTask = invalid
     if m.portalFbEpTask <> invalid then m.portalFbEpTask.control = "STOP" : m.portalFbEpTask = invalid
     m.player.statusMessage = ""
     m.player.control = "stop"
-    m.player.detectedVideoFormat = "" 
+    m.player.detectedVideoFormat = ""
     m.player.detectedVideoCodec = ""
     m.player.detectedAudioFormat = ""
     m.activeVodCodecKey = ""
@@ -3682,7 +3700,7 @@ sub ClosePlayer()
         m.content.visible = (m.liveGuideActive <> true)
         m.rail.visible = false
     end if
-    m.adultUnlocked = false   ' al cerrar el player se vuelve a pedir el PIN
+    m.adultUnlocked = false
     if HasCurrentCategory()
         if IsCatAdult(m.categories[m.catIdx]) then m.gridState = "locked"
     end if
@@ -4417,10 +4435,8 @@ sub ExitLiveFullscreen()
             bgNode.width = 1152
             bgNode.height = 648
         end if
-        videoContainer = m.liveTvScreen.FindNode("videoContainer")
-        if videoContainer <> invalid then videoContainer.SetFocus(true)
+        TvFocusVideo()
     end if
-    m.region = "liveVideo"
 end sub
 function HandleFullLiveKey(key as String) as Boolean
     if m.NAV = invalid then return false
@@ -4593,11 +4609,14 @@ function HandleRemoteKey(key as String) as Boolean
         end if
         if m.region = "liveVideo"
             if key = "right"
-                m.region = "liveList"
-                listNode = m.liveTvScreen.FindNode("channelList")
-                if listNode <> invalid then listNode.SetFocus(true)
+                TvFocusList()
                 return true
             else if key = "OK"
+                if not m.player.visible
+                    m.liveTvScreen.statusText = "Elige un canal de la lista"
+                    TvFocusList()
+                    return true
+                end if
                 m.liveFullscreen = true
                 m.liveTvScreen.isFullscreen = true
                 m.player.displayMode = "fullscreen"
@@ -4606,9 +4625,7 @@ function HandleRemoteKey(key as String) as Boolean
             end if
         else if m.region = "liveList"
             if key = "left"
-                m.region = "liveVideo"
-                videoContainer = m.liveTvScreen.FindNode("videoContainer")
-                if videoContainer <> invalid then videoContainer.SetFocus(true)
+                TvFocusVideo()
                 return true
             else if key = "OK"
                 idx = m.liveTvScreen.selectedIndex
@@ -5573,13 +5590,13 @@ function LiveGuideCategoryIcon(bucket as String) as String
 end function
 
 function LiveGuideCategoryColor(bucket as String, index as Integer) as String
-    if bucket = "cine" then return "0x1B2E4BFF"
-    if bucket = "sports" then return "0x173C4BFF"
-    if bucket = "kids" then return "0x24443FFF"
-    if bucket = "doc" then return "0x283454FF"
-    if bucket = "novedades" then return "0x3B2F52FF"
-    if bucket = "otros" then return "0x263C55FF"
-    palette = ["0x263C55FF", "0x3C3150FF", "0x23464AFF", "0x51402FFF", "0x344A3CFF", "0x4A3343FF"]
+    if bucket = "cine" then return "0x124A55FF"
+    if bucket = "sports" then return "0x17484FFF"
+    if bucket = "kids" then return "0x2B5B4DFF"
+    if bucket = "doc" then return "0x1B4651FF"
+    if bucket = "novedades" then return "0x3A4F45FF"
+    if bucket = "otros" then return "0x0F3B45FF"
+    palette = ["0x0F3B45FF", "0x14505CFF", "0x1E5A5CFF", "0x2A5E55FF", "0x1A4550FF", "0x335A4AFF"]
     return palette[index mod palette.Count()]
 end function
 
@@ -5675,15 +5692,15 @@ end sub
 sub TintLiveGuideSpinners()
     if m.liveTuneSpinner <> invalid
         tunePoster = m.liveTuneSpinner.poster
-        if tunePoster <> invalid then tunePoster.blendColor = "0x35D5DEFF"
+        if tunePoster <> invalid then tunePoster.blendColor = "0xF5C451FF"
     end if
     if m.liveLoadingSpinner <> invalid
         loadingPoster = m.liveLoadingSpinner.poster
-        if loadingPoster <> invalid then loadingPoster.blendColor = "0x35D5DEFF"
+        if loadingPoster <> invalid then loadingPoster.blendColor = "0xF5C451FF"
     end if
     if m.liveEntrySpinner <> invalid
         entryPoster = m.liveEntrySpinner.poster
-        if entryPoster <> invalid then entryPoster.blendColor = "0x35D5DEFF"
+        if entryPoster <> invalid then entryPoster.blendColor = "0xF5C451FF"
     end if
 end sub
 
@@ -5705,10 +5722,10 @@ sub ApplyLiveGuideRoundedEffect(target as Object, borderWidth as Integer, border
                             m.liveGuideEffectsSupported = true
                             m.liveGuideEffectIdle.borderRadius = [16]
                             m.liveGuideEffectIdle.borderWidth = 1
-                            m.liveGuideEffectIdle.borderColor = "0x1E3352FF"
+                            m.liveGuideEffectIdle.borderColor = "0x2A6470FF"
                             m.liveGuideEffectFocus.borderRadius = [16]
                             m.liveGuideEffectFocus.borderWidth = 3
-                            m.liveGuideEffectFocus.borderColor = "0x35D5DEFF"
+                            m.liveGuideEffectFocus.borderColor = "0xF5C451FF"
                         end if
                     end if
                 end if
@@ -5746,21 +5763,21 @@ sub RenderLiveGuideCategories()
         tile.translation = [startX + col * (tileW + gapX), row * (tileH + gapY)]
         focused = (i = m.liveGuideSelectedIndex)
         tile.scaleRotateCenter = [tileW / 2, tileH / 2]
-        tile.scale = Tern(focused, [1.04, 1.04], [1.0, 1.0])
+        tile.scale = Tern(focused, [1.03, 1.03], [1.0, 1.0])
         glow = tile.CreateChild("Rectangle")
-        glow.translation = [-6, -6]
-        glow.width = tileW + 12
-        glow.height = tileH + 12
-        glow.color = "0x35D5DE26"
+        glow.translation = [-8, -8]
+        glow.width = tileW + 16
+        glow.height = tileH + 16
+        glow.color = "0xF5C45130"
         glow.visible = focused
         bg = tile.CreateChild("Rectangle")
         bg.width = tileW
         bg.height = tileH
         bg.color = SafeStr(category.guideColor)
-        ApplyLiveGuideRoundedEffect(bg, Tern(focused, 3, 1), Tern(focused, "0x35D5DEFF", "0x1E3352FF"))
+        ApplyLiveGuideRoundedEffect(bg, Tern(focused, 3, 1), Tern(focused, "0xF5C451FF", "0x2A6470FF"))
         if focused or m.liveGuideEffectsSupported <> true
-            edgeColor = Tern(focused, "0x35D5DEFF", "0x1E3352FF")
-            edgeSize = Tern(focused, 3, 1)
+            edgeColor = Tern(focused, "0xF5C451FF", "0x2A6470FF")
+            edgeSize = Tern(focused, 4, 1)
             for edgeIndex = 0 to 3
                 edge = tile.CreateChild("Rectangle")
                 edge.color = edgeColor
@@ -5777,6 +5794,10 @@ sub RenderLiveGuideCategories()
                 end if
             end for
         end if
+        accent = tile.CreateChild("Rectangle")
+        accent.width = tileW
+        accent.height = 6
+        accent.color = Tern(focused, "0xF5C451FF", "0x9DB7A2FF")
         icon = tile.CreateChild("Poster")
         icon.uri = SafeStr(category.guideIcon)
         icon.width = 100
@@ -5786,7 +5807,7 @@ sub RenderLiveGuideCategories()
         title = tile.CreateChild("Label")
         title.text = SafeStr(category.name)
         title.font = ThemeFont(40, true)
-        title.color = "0xF2F7FFFF"
+        title.color = "0xF4F1E8FF"
         title.translation = [18, 140]
         title.width = tileW - 36
         title.height = 52
@@ -5795,7 +5816,7 @@ sub RenderLiveGuideCategories()
         count = tile.CreateChild("Label")
         count.text = SafeStr(category.channelCount) + " canales"
         count.font = ThemeFont(23, false)
-        count.color = "0xAFC3D8FF"
+        count.color = "0x9DB7A2FF"
         count.translation = [18, 196]
         count.width = tileW - 36
         count.height = 34
@@ -5827,12 +5848,6 @@ end sub
 sub SelectLiveGuideGenre(idx as Integer)
     if m.liveGuideCategories = invalid then return
     if idx < 0 or idx >= m.liveGuideCategories.Count() then return
-    if m.liveGuideContentNode = invalid then m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
-    if m.liveGuideContentNode = invalid
-        m.liveGuideStatus.text = "No se pudo preparar la parrilla de canales."
-        m.liveGuideStatus.visible = true
-        return
-    end if
     m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
     if m.liveGuideContentNode = invalid
         m.liveGuideStatus.text = "No se pudo preparar la parrilla de canales."
@@ -5845,7 +5860,7 @@ sub SelectLiveGuideGenre(idx as Integer)
     m.liveCatCursor = idx
     m.savedLiveCatIdx = idx
     m.liveGuideGenreSelected = true
-    m.region = "liveVideo"
+    m.region = "liveList"
     m.liveGuideRoot.visible = false
     m.gridArea.visible = false
     m.liveGuideBackHint.visible = false
@@ -5859,16 +5874,55 @@ sub SelectLiveGuideGenre(idx as Integer)
         m.liveTvScreen.content = m.liveGuideContentNode
         m.liveTvScreen.selectedIndex = 0
         m.liveTvScreen.channelName = ""
+        m.liveTvScreen.statusText = ""
         m.liveTvScreen.isFullscreen = false
         m.liveTvScreen.visible = true
-        videoContainer = m.liveTvScreen.FindNode("videoContainer")
-        if videoContainer <> invalid then videoContainer.SetFocus(true)
+        TvFocusList()
     end if
     m.liveTuneTitle.text = "Sintonizando " + SafeStr(m.liveGuideCategories[idx].name) + "..."
     m.liveTuneSubtitle.text = "Preparando los canales disponibles."
     m.liveTuneOverlay.visible = false
     RenderHeader()
     StartLiveChannelProbe(false)
+end sub
+
+function TvGuideContext() as Boolean
+    if m.liveGuideActive <> true then return false
+    if m.liveGuideGenreSelected <> true then return false
+    if m.liveTvScreen = invalid then return false
+    return true
+end function
+
+sub TvFocusList()
+    m.region = "liveList"
+    if m.liveTvScreen = invalid then return
+    m.liveTvScreen.focusTarget = "list"
+    listNode = m.liveTvScreen.FindNode("channelList")
+    if listNode <> invalid then listNode.SetFocus(true)
+end sub
+
+sub TvFocusVideo()
+    m.region = "liveVideo"
+    if m.liveTvScreen = invalid then return
+    m.liveTvScreen.focusTarget = "video"
+    videoContainer = m.liveTvScreen.FindNode("videoContainer")
+    if videoContainer <> invalid then videoContainer.SetFocus(true)
+end sub
+
+sub TvAfterPlayerClosed()
+    m.liveFullscreen = false
+    m.content.visible = false
+    m.rail.visible = false
+    msg = SafeStr(m.tvStatusMessage)
+    m.tvStatusMessage = ""
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.visible = true
+        m.liveTvScreen.isFullscreen = false
+        m.liveTvScreen.playerState = "stopped"
+        m.liveTvScreen.statusText = msg
+    end if
+    ResumeLiveProbesAfterPlayback()
+    TvFocusList()
 end sub
 
 sub ReturnToLiveGuide()
@@ -6742,8 +6796,11 @@ sub OnLiveValidationResult(event as Object)
     m.liveChannelStatus[channelId] = status
     message = SafeStr(result.message)
     if message = "" then message = Tern(status = "noaudio", "Este canal no transmite audio", "Este canal no transmite video")
-    if m.player.visible then ClosePlayer()
-    RefreshLiveGridFromProbe()
+    if m.player.visible
+        if TvGuideContext() then m.tvStatusMessage = message
+        ClosePlayer()
+    end if
+    if not TvGuideContext() then RefreshLiveGridFromProbe()
     ShowUiNotice(message)
 end sub
 
@@ -6854,6 +6911,7 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     if resetCache then m.liveChannelStatus = {}
 
     m.liveProbeGeneration = m.liveProbeGeneration + 1
+    m.liveProbePaused = (m.player.visible = true)
     m.liveProbeQueue = []
     m.liveProbeTasks = []
     probeChannels = LiveChannelsForCurrentCategory()
@@ -6888,6 +6946,7 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     m.liveProbeHasCompleted = false
     if m.liveGuideActive = true and resetCache
         m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
+        if m.liveTvScreen <> invalid then m.liveTvScreen.content = m.liveGuideContentNode
         m.liveGuideChannelKeys = {}
         m.items = []
         m.gridIdx = 0
@@ -6913,8 +6972,29 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     StartNextLiveChannelProbes()
 end sub
 
+sub PauseLiveProbesForPlayback()
+    if m.liveProbeActive <> true then return
+    if m.liveProbePaused = true then return
+    m.liveProbePaused = true
+    for each task in m.liveProbeTasks
+        probeUrl = SafeStr(task.url)
+        if probeUrl <> ""
+            m.liveProbeQueue.Unshift({ channelId: SafeStr(task.channelId), url: probeUrl })
+        end if
+        task.control = "STOP"
+    end for
+    m.liveProbeTasks = []
+end sub
+
+sub ResumeLiveProbesAfterPlayback()
+    if m.liveProbePaused <> true then return
+    m.liveProbePaused = false
+    if m.liveProbeActive = true then StartNextLiveChannelProbes()
+end sub
+
 sub StartNextLiveChannelProbes()
     if not m.liveProbeActive then return
+    if m.liveProbePaused = true then return
     while m.liveProbeQueue.Count() > 0 and m.liveProbeTasks.Count() < 6
         queued = m.liveProbeQueue[0]
         m.liveProbeQueue.Delete(0)

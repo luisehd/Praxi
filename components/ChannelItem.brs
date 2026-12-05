@@ -38,13 +38,13 @@ end sub
 sub UpdatePlayingIndicator(value as Dynamic)
     isPlaying = (SafeChannelItemString(value) = "playing")
     if m.playing <> invalid then m.playing.visible = isPlaying
-    if m.border <> invalid then m.border.visible = isPlaying or (m.top.itemHasFocus = true)
+    if m.border <> invalid then m.border.visible = (m.top.itemHasFocus = true)
 end sub
 
 sub OnItemFocusChanged(event as Object)
     focused = (event.GetData() = true)
     if m.background <> invalid
-        if focused then m.background.color = "0x12365AFF" else m.background.color = "0x172438FF"
+        if focused then m.background.color = "0x1D5563FF" else m.background.color = "0x0F3B45FF"
     end if
     playing = ""
     if m.currentItem <> invalid then playing = SafeChannelItemString(m.currentItem.shortDescriptionLine2)

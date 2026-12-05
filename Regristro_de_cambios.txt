@@ -1,5 +1,19 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 18
+Fecha: 04/12/2026
+Hora: 22:47:47 (UTC-6)
+Área: TV en vivo / estabilidad, foco y diseño
+Motivo / Contexto: Evitar la pantalla vacía y el bloqueo tras fallar o cancelar un canal, mostrar el foco del video y rediseñar el módulo de TV.
+Cambio:
+- Al cerrar el reproductor por error, tiempo de espera, formato no compatible o cancelación, la vista de TV vuelve con un mensaje y el foco en la lista.
+- El sondeo de canales se pausa durante la reproducción y se reanuda al cerrarla.
+- "Sin audio" solo se marca si no hay formato ni pistas de audio (antes bastaba una de las dos condiciones).
+- El recuadro de video muestra un aro amarillo al tener foco y una pista de teclas; izquierda y derecha alternan entre video y lista; OK sin canal elegido avisa en lugar de dejar la pantalla vacía.
+- Nuevo diseño de categorías, lista y superposiciones con paleta azul petróleo, verde salvia y acento amarillo cálido.
+- Incrementada build_version de 17 a 18.
+Módulos: components/17c82.brs, components/5ac93.brs, components/LiveTvScreen.xml, components/LiveTvScreen.brs, components/ChannelItem.xml, components/ChannelItem.brs, components/HomeScreen.xml, manifest, Regristro_de_cambios.txt
+
 Versión: 7.0 build 17
 Fecha: 04/12/2026
 Hora: 22:22:59 (UTC-6)

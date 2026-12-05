@@ -1,14 +1,21 @@
 sub init()
     m.channelList = m.top.FindNode("channelList")
     m.videoContainer = m.top.FindNode("videoContainer")
+    m.noSignalScrim = m.top.FindNode("noSignalScrim")
     m.noSignalPoster = m.top.FindNode("noSignalPoster")
     m.noSignalLabel = m.top.FindNode("noSignalLabel")
+    m.focusRing = m.top.FindNode("focusRing")
+    m.channelBar = m.top.FindNode("channelBar")
     m.channelNameLabel = m.top.FindNode("channelNameLabel")
+    m.channelHintLabel = m.top.FindNode("channelHintLabel")
+    m.channelPanel = m.top.FindNode("channelPanel")
     m.player = m.top.FindNode("player")
     m.top.ObserveField("content", "OnContentChanged")
     m.top.ObserveField("selectedIndex", "OnSelectedIndexChanged")
     m.top.ObserveField("channelName", "OnChannelNameChanged")
     m.top.ObserveField("isFullscreen", "OnFullscreenChanged")
+    m.top.ObserveField("statusText", "OnStatusTextChanged")
+    m.top.ObserveField("focusTarget", "OnFocusTargetChanged")
     if m.channelList <> invalid
         m.channelList.ObserveField("itemFocused", "OnItemFocused")
     end if
@@ -16,6 +23,8 @@ sub init()
         m.player.ObserveField("state", "OnPlayerStateChanged")
         m.player.ObserveField("displayMode", "OnPlayerDisplayModeChanged")
     end if
+    UpdateNoSignal()
+    UpdateFocusVisuals()
 end sub
 
 sub OnContentChanged(event as Object)
@@ -42,9 +51,18 @@ end sub
 
 sub OnFullscreenChanged(event as Object)
     fullscreen = (event.GetData() = true)
-    panel = m.top.FindNode("channelPanel")
-    if panel <> invalid then panel.visible = not fullscreen
+    if m.channelPanel <> invalid then m.channelPanel.visible = not fullscreen
     if m.videoContainer <> invalid then m.videoContainer.visible = not fullscreen
+    if m.channelBar <> invalid then m.channelBar.visible = not fullscreen
+    UpdateFocusVisuals()
+end sub
+
+sub OnFocusTargetChanged(event as Object)
+    UpdateFocusVisuals()
+end sub
+
+sub OnStatusTextChanged(event as Object)
+    UpdateNoSignal()
 end sub
 
 sub OnItemFocused(event as Object)
@@ -71,9 +89,35 @@ end sub
 sub OnPlayerStateChanged(event as Object)
     state = SafeLiveTvString(event.GetData())
     m.top.playerState = state
+    if state = "playing" then m.top.statusText = ""
+    UpdateNoSignal()
+end sub
+
+sub UpdateNoSignal()
+    state = SafeLiveTvString(m.top.playerState)
     active = (state = "playing" or state = "buffering")
-    if m.noSignalPoster <> invalid then m.noSignalPoster.visible = not active
-    if m.noSignalLabel <> invalid then m.noSignalLabel.visible = not active
+    text = SafeLiveTvString(m.top.statusText)
+    showOverlay = ((not active) or text <> "")
+    if m.noSignalLabel <> invalid
+        if text = "" then text = "Selecciona un canal para comenzar"
+        m.noSignalLabel.text = text
+    end if
+    if m.noSignalScrim <> invalid then m.noSignalScrim.visible = showOverlay
+    if m.noSignalPoster <> invalid then m.noSignalPoster.visible = showOverlay
+    if m.noSignalLabel <> invalid then m.noSignalLabel.visible = showOverlay
+end sub
+
+sub UpdateFocusVisuals()
+    target = SafeLiveTvString(m.top.focusTarget)
+    fullscreen = (m.top.isFullscreen = true)
+    if m.focusRing <> invalid then m.focusRing.visible = ((target = "video") and (not fullscreen))
+    if m.channelHintLabel <> invalid
+        if target = "video"
+            m.channelHintLabel.text = "OK: pantalla completa  ·  Derecha: lista de canales"
+        else
+            m.channelHintLabel.text = "OK: reproducir  ·  Izquierda: video"
+        end if
+    end if
 end sub
 
 function SafeLiveTvString(value as Dynamic) as String

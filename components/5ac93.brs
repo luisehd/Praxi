@@ -850,7 +850,7 @@ sub OnLiveValidationTimeout(event as Object)
     if videoFormat = "none"
         failureStatus = "novideo"
         failureMessage = "Este canal no transmite video"
-    else if audioFormat = "none" or audioTrackCount = 0
+    else if audioFormat = "none" and audioTrackCount = 0
         failureStatus = "noaudio"
         failureMessage = "Este canal no transmite audio"
     end if
