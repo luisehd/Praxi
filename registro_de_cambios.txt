@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 71
+Fecha: 06/12/2026
+Hora: 01:20:39 (UTC-6)
+Área: TV en vivo y VOD (retiro de servicios de resolución del proveedor)
+Motivo / Contexto: Se solicitó eliminar ManifestProxy, la resolución TVPlus y las operaciones slbInfo y startPlayLive, incluida la dependencia de VOD.
+Cambio:
+- Eliminadas las rutas de reproducción API de TV y VOD que dependían de slbInfo/startPlayLive; el VOD por catálogo informa que no dispone de resolvedor CDN.
+- Conservada la reproducción de canales locales/directos y VOD con URL directa; retiradas las tareas de proxy y resolución TVPlus.
+- Eliminados los componentes ManifestProxy y M3UTask, junto con PROXY_PORT y los estados, callbacks y helpers exclusivos.
+- Incrementada build_version a 71.
+Módulos: components/5ac93.brs, components/Tasks/ManifestProxy.xml, components/Tasks/68d2f.brs, components/Tasks/M3UTask.xml, components/Tasks/M3UTask.brs, source/b540f.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 70
 Fecha: 06/12/2026
 Hora: 00:48:14 (UTC-6)

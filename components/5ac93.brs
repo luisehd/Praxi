@@ -43,14 +43,7 @@ sub init()
     m.subCueIdx   = 0         ' cursor: última cue mostrada
     m.subOffset   = 2.0
     m.srtTask     = invalid
-    m.slbTask    = invalid
-    m.licTask    = invalid
     m.streamTask = invalid
-    m.proxyTask  = invalid
-    m.slbData    = invalid
-    m.liveAddr   = invalid
-    m.streamHeaders = invalid
-    m.lastDirectUrl = ""
     m.osdMode = "live"
     m.playGeneration = 0
     m.playStartedAt = 0
@@ -63,15 +56,6 @@ sub init()
     m.video.enableUI = false
     m.video.enableTrickPlay = false
     m.playingVod   = false
-    m.vodUrls      = invalid
-    m.vodUrlIdx    = 0
-    m.slbDataVod   = invalid
-    m.vodLicense   = invalid
-    m.vodMediaCode = ""
-    m.vodVariants = []
-    m.vodVariantIdx = 0
-    m.vodFallbackTimer = invalid
-    m.vodIgnoreTerminal = false
     m.hardwareInfo = Hardware_Detect()
     m.video.ObserveField("state", "OnVideoState")
     m.video.ObserveField("errorMsg", "OnVideoErrorInfo")
@@ -260,229 +244,30 @@ sub StopLivePlaybackForVod()
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
-    if m.proxyTask <> invalid
-        m.proxyTask.control = "STOP"
-        m.proxyTask = invalid
-    end if
-    if m.tvplusTask <> invalid
-        m.tvplusTask.control = "STOP"
-        m.tvplusTask = invalid
-    end if
 end sub
 
 sub OnVodContentSet(event as Object)
     contentId = event.GetData()
     if contentId = "" then return
-    mediaKind = "película"
-    if SafeStr(m.top.vodSeriesContentId) <> "" then mediaKind = "episodio de serie"
-    PraxiAudioTrackLog("Inicio de reproducción: " + mediaKind, "VOD")
     m.previousVideoState = "none"
     StopLivePlaybackForVod()
     StopVodStartupWatchdog()
     m.vodGen = m.vodGen + 1
-    m.audioTracksLoggedGeneration = -1
-    m.audioTrackIdx = -1
-    m.subtitleTrackIdx = -1
-    m.livePrebufferPending = false
-    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
-    m.video.control = "stop"
-    m.video.content = invalid
-    m.video.visible = false
-    m.video.visible = false
-    SetVodPlaybackState("PLAYBACK_LOADING")
-    StartVodStartupWatchdog(25, "consulta de licencia")
-    ClearPlaybackError()
     m.acceptLiveVideoEvents = false
     m.osdMode = "vod"
-    m.top.detectedVideoCodec = ""
-    m.liveOsd.visible = false
-    m.spinner.visible = false
-    SetBrandLoading(true)
-    m.osdTitle.text    = m.top.channelName
-    m.osdCategory.text = SafeStr(m.top.channelCategory)
-    providerId = SafeStr(m.top.vodProviderId)
-    m.vodProviderBadge.text = Tern(providerId <> "", PraxiProviderCode(providerId), "")
-    m.vodProviderBadge.color = PraxiProviderColor(providerId)
-    m.vodProviderBadge.visible = (providerId <> "")
-    m.osdChNumber.text = ""
-    m.osdLogo.uri       = SafeStr(m.top.channelLogo)
-    m.liveBadge.visible = false
-    m.liveBadgeLbl.visible = false
-    m.directoBadge.visible = false
-    m.directoLbl.visible = false
-    m.progressFill.visible = false
-    backHint = m.top.FindNode("backHint")
-    if backHint <> invalid then backHint.text = "OK: Pausar / anuncio   ·   *: Servidor   ·   ◀/▶: Avanzar   ·   Atrás: Salir"
-    m.vodUrls    = invalid
-    m.slbDataVod = invalid
-    m.vodLicense = invalid
-    columnId = m.top.columnId
-    if columnId = invalid then columnId = 87026
-    seriesContentId = SafeStr(m.top.vodSeriesContentId)   ' "" = película; <serie> = episodio
-    op = "playVod"
-    args = { contentId: contentId, columnId: columnId }
-    if IsValidStr(seriesContentId)
-        op = "playVodEp"
-        args.seriesContentId = seriesContentId
-    end if
-    slb = Api_OpTask("slbInfo", {})
-    lic = Api_OpTask(op, args)
-    if slb = invalid or lic = invalid
-        FailVodStartup("No se pudieron iniciar las consultas de reproducción")
-        return
-    end if
-    slb.generation = m.vodGen
-    lic.generation = m.vodGen
-    if m.slbTask <> invalid then m.slbTask.control = "STOP"
-    m.slbTask = slb
-    m.slbTask.ObserveField("rawResp", "OnVodSlbResp")
-    m.slbTask.ObserveField("error",   "OnVodStreamError")
-    m.slbTask.control = "RUN"
-    if m.licTask <> invalid then m.licTask.control = "STOP"
-    m.licTask = lic
-    m.licTask.ObserveField("rawResp", "OnVodLicResp")
-    m.licTask.ObserveField("error",   "OnVodStreamError")
-    m.licTask.control = "RUN"
+    ClearPlaybackError()
+    FailVodStartup("La reproducción por catálogo requiere un resolvedor CDN, retirado del reproductor")
 end sub
-sub OnVodSlbResp(event as Object)
-    src = event.GetRoSGNode()
-    if src = invalid or src.generation <> m.vodGen then return
-    data = Api_ParseOp(event.GetData())
-    PraxiAudioTrackLog("Respuesta de servidores CDN recibida", "VOD")
-    if data = invalid or data.cdn_list = invalid
-        FailVodStartup("Respuesta de servidores CDN inválida")
-        return
-    end if
-    m.slbDataVod = data
-    TryStartVod()
-end sub
-sub OnVodLicResp(event as Object)
-    src = event.GetRoSGNode()
-    if src = invalid or src.generation <> m.vodGen then return
-    lic = ExtractVodLicense(Api_ParseOp(event.GetData()))
-    if lic <> invalid then PraxiAudioTrackLog("Licencia recibida · variantes=" + lic.variants.Count().ToStr() + " · subtítulos=" + lic.subs.Count().ToStr(), "VOD")
-    if lic = invalid
-        FailVodStartup("Respuesta de licencia o fuentes inválida")
-        return
-    end if
-    m.vodVariants  = lic.variants
-    m.vodLicense   = lic.variants
-    m.vodSubs      = lic.subs        ' [{lang, url}] subtítulos .srt externos
-    m.vodDuration  = lic.duration
-    TryStartVod()
-end sub
-function ExtractVodLicense(data as Object) as Dynamic
-    if data = invalid or data.episodeList = invalid or data.episodeList.Count() = 0 then return invalid
-    ep = data.episodeList[0]
-    if ep.totalMovieList = invalid or ep.totalMovieList.Count() = 0 then return invalid
-    subs = []
-    if ep.subtitleList <> invalid
-        for each s in ep.subtitleList
-            if s.file <> invalid and s.file.Count() > 0
-                subs.Push({ lang: SafeStr(s.language), url: SafeStr(s.file[0].url) })
-            end if
-        end for
-    end if
-    variants = []
-    seen = {}
-    duration = 0
-    for each tm in ep.totalMovieList
-        if tm.movieList <> invalid
-            for each mv in tm.movieList
-                mediaCode = SafeStr(mv.contentId)
-                license = ""
-                if mv.licenseList <> invalid and mv.licenseList.Count() > 0
-                    license = SafeStr(mv.licenseList[0].license)
-                end if
-                if mediaCode <> "" and license <> "" and seen[mediaCode] = invalid
-                    seen[mediaCode] = true
-                    codec = Hardware_CodecFromMetadata(mv)
-                    if codec = "" then codec = Hardware_CodecFromMetadata(tm)
-                    if codec = "" then codec = Hardware_CodecFromMetadata(ep)
-                    itemDuration = VodDurationOf(mv, ep)
-                    if duration = 0 and itemDuration > 0 then duration = itemDuration
-                    variants.Push({ mediaCode: mediaCode, license: license, codec: codec, duration: itemDuration })
-                end if
-            end for
-        end if
-    end for
-    if variants.Count() = 0 then return invalid
-    return { variants: variants, subs: subs, duration: duration }
-end function
-function VodDurationOf(mv as Object, ep as Object) as Integer
-    for each src in [mv, ep]
-        for each k in ["duration", "timeLen", "totalTime", "time", "playTime", "length"]
-            v = src[k]
-            if v <> invalid
-                n = Int(Val(SafeStr(v)))
-                if n > 0 then return n
-            end if
-        end for
-    end for
-    return 0
-end function
-sub TryStartVod()
-    if m.slbDataVod = invalid or m.vodLicense = invalid then return
-    k = v4a21()
-    if k = invalid
-        FailVodStartup("No se pudo obtener la configuración de reproducción")
-        return
-    end if
-    ca = invalid
-    hosts = []
-    for each entry in m.slbDataVod.cdn_list
-        if entry.tag = "vod"
-            if ca = invalid and entry.url_list <> invalid and entry.url_list.Count() > 0
-                ca = entry.url_list[0].url
-            end if
-            if IsValidStr(entry.main_addr)
-                hosts.Push(HostOf(entry.main_addr))
-            end if
-        end if
-    end for
-    if ca = invalid or hosts.Count() = 0
-        FailVodStartup("No hay servidores disponibles para esta fuente")
-        return
-    end if
-    playableAvc = []
-    playableOther = []
-    for each variant in m.vodVariants
-        urls = []
-        format = ""
-        for each host in hosts
-            url = v4a28(k.vodUrl, { host: host, code: variant.mediaCode })
-            if format = "" then format = StreamFormatForUrl(url)
-            urls.Push(url)
-        end for
-        cStr = LCase(SafeStr(variant.codec) + " " + SafeStr(variant.mediaCode))
-        is4K = (Instr(1, cStr, "2160") > 0 or Instr(1, cStr, "4k") > 0 or Instr(1, cStr, "uhd") > 0)
-        supported = Hardware_CodecSupported(m.hardwareInfo, SafeStr(variant.codec))
-        if format <> "" and supported <> false and not is4K
-            entryObj = { mediaCode: variant.mediaCode, codec: variant.codec, duration: variant.duration, urls: urls, headers: StreamHeaders(k, ca, variant.license), format: format }
-            if SafeStr(variant.codec) = "H.264/AVC"
-                playableAvc.Push(entryObj)
-            else
-                playableOther.Push(entryObj)
-            end if
-        end if
-    end for
-    playable = []
-    for each pItem in playableAvc
-        playable.Push(pItem)
-    end for
-    for each pItem in playableOther
-        playable.Push(pItem)
-    end for
-    if playable.Count() = 0
-        FailVodStartup("No hay una variante compatible para reproducir")
-        return
-    end if
-    PraxiAudioTrackLog("Fuentes compatibles=" + playable.Count().ToStr() + " · servidores CDN=" + hosts.Count().ToStr(), "VOD")
-    m.vodVariants = playable
-    m.vodVariantIdx = 0
-    m.vodUrlIdx = 0
-    PlayVodUrl()
-end sub
+
+
+
+
+
+
+
+
+
+
 function StreamFormatForUrl(url as String) as String
     path = LCase(url)
     queryPos = Instr(1, path, "?")
@@ -494,60 +279,14 @@ function StreamFormatForUrl(url as String) as String
     if Right(path, 3) = ".ts" then return "ts"
     return ""
 end function
-sub PlayVodUrl()
-    if m.vodVariants = invalid or m.vodVariantIdx < 0 or m.vodVariantIdx >= m.vodVariants.Count()
-        FailVodStartup("No hay una fuente de reproducción disponible")
-        return
-    end if
-    variant = m.vodVariants[m.vodVariantIdx]
-    m.vodUrls = variant.urls
-    if m.vodUrls = invalid or m.vodUrls.Count() = 0
-        FailVodStartup("No hay una URL de reproducción disponible")
-        return
-    end if
-    m.vodHeaders = variant.headers
-    m.vodDuration = variant.duration
-    if SafeStr(variant.codec) <> "" then m.top.detectedVideoCodec = SafeStr(variant.codec)
-    m.vodUrlIdx = 0
-    m.spinner.visible = false
-    m.playingVod = true
-    PraxiAudioTrackLog("Inicio directo de fuente · variante " + (m.vodVariantIdx + 1).ToStr() + "/" + m.vodVariants.Count().ToStr() + " · URLs disponibles=" + m.vodUrls.Count().ToStr(), "VOD")
-    PlayUrl(m.vodUrls[0], m.vodHeaders, false, variant.format)
-end sub
-sub PlayVodUrlAt(idx as Integer)
-    if m.vodUrls = invalid or idx < 0 or idx >= m.vodUrls.Count()
-        FailVodStartup("La fuente alternativa no está disponible")
-        return
-    end if
-    m.playingVod = true
-    PraxiAudioTrackLog("Reintento con URL alternativa " + (idx + 1).ToStr() + "/" + m.vodUrls.Count().ToStr(), "VOD")
-    PlayUrl(m.vodUrls[idx], m.vodHeaders, false, m.vodVariants[m.vodVariantIdx].format)
-end sub
-function TryNextVodVariant(reason as String) as Boolean
-    nextIdx = m.vodVariantIdx + 1
-    if m.vodVariants = invalid then return false
-    if nextIdx >= m.vodVariants.Count() then return false
-    m.vodVariantIdx = nextIdx
-    PraxiAudioTrackLog("Cambio automático de variante · motivo=" + reason + " · variante " + (nextIdx + 1).ToStr() + "/" + m.vodVariants.Count().ToStr(), "VOD")
-    m.vodUrlIdx = 0
-    m.vodIgnoreTerminal = true
-    m.playingVod = false
-    SetVodPlaybackState("PLAYBACK_LOADING")
-    m.spinner.visible = false
-    SetBrandLoading(true)
-    if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
-    m.vodFallbackTimer = CreateObject("roSGNode", "Timer")
-    m.vodFallbackTimer.duration = 0.25
-    m.vodFallbackTimer.repeat = false
-    m.vodFallbackTimer.ObserveField("fire", "OnVodFallbackTimer")
-    m.vodFallbackTimer.control = "start"
-    return true
-end function
-sub OnVodFallbackTimer(event as Object)
-    if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
-    m.vodFallbackTimer = invalid
-    PlayVodUrl()
-end sub
+
+
+
+
+
+
+
+
 function LangName(code as String) as String
     c = LCase(code)
     if c = "es" or c = "spa" or Left(c, 3) = "es-" then return "Español"
@@ -740,10 +479,6 @@ sub OnChannelCodeSet(event as Object)
     StopVodStartupWatchdog()
     m.liveGen = m.top.requestGeneration
     m.vodGen = m.vodGen + 1
-    if m.vodFallbackTimer <> invalid
-        m.vodFallbackTimer.control = "stop"
-        m.vodFallbackTimer = invalid
-    end if
     m.acceptLiveVideoEvents = false
     m.video.control = "stop"
     m.video.content = invalid
@@ -767,8 +502,6 @@ sub OnChannelCodeSet(event as Object)
     m.directoBadge.visible = true
     m.directoLbl.visible = true
     m.progressFill.visible = true
-    m.slbData  = invalid
-    m.liveAddr = invalid
     m.localLiveActive = false
     m.localLiveUrls = []
     m.localLiveIndex = -1
@@ -785,26 +518,20 @@ sub OnChannelCodeSet(event as Object)
     if Left(channelCode, 13) = "DIRECT_MULTI:"
         rawList = Mid(channelCode, 14)
         candUrls = rawList.Split("|")
-        httpUrls = []
-        tvplusSlug = ""
         for each cu in candUrls
-            if Left(cu, 7) = "TVPLUS:"
-                if tvplusSlug = "" then tvplusSlug = Mid(cu, 8)
-            else if cu <> ""
-                httpUrls.Push(cu)
+            if Left(LCase(cu), 7) = "http://" or Left(LCase(cu), 8) = "https://"
+                directUrl = SafeStr(cu)
+                m.spinner.visible = false
+                fmt = StreamFormatForUrl(directUrl)
+                if fmt = "" then fmt = "hls"
+                PlayUrl(directUrl, invalid, true, fmt)
+                return
             end if
         end for
-        if httpUrls.Count() > 0
-            directUrl = SafeStr(httpUrls[0])
-            m.spinner.visible = false
-            fmt = StreamFormatForUrl(directUrl)
-            if fmt = "" then fmt = "hls"
-            PlayUrl(directUrl, invalid, true, fmt)
-            return
-        else if tvplusSlug <> ""
-            StartTvPlusLiveResolve(tvplusSlug)
-            return
-        end if
+        m.spinner.visible = false
+        m.top.stateGeneration = m.liveGen
+        m.top.state = "error"
+        return
     end if
     if Left(channelCode, 7) = "DIRECT:"
         directUrl = Mid(channelCode, 8)
@@ -814,27 +541,9 @@ sub OnChannelCodeSet(event as Object)
         PlayUrl(directUrl, invalid, true, fmt)
         return
     end if
-    columnId = m.top.columnId
-    if columnId = invalid then columnId = 76182
-    slb = Api_OpTask("slbInfo", {})
-    lic = Api_OpTask("startPlayLive", { channelCode: channelCode, columnId: columnId })
-    if slb = invalid or lic = invalid
-        m.top.stateGeneration = m.liveGen
-        m.top.state = "error"
-        return
-    end if
-    slb.generation = m.liveGen
-    lic.generation = m.liveGen
-    if m.slbTask <> invalid then m.slbTask.control = "STOP"
-    m.slbTask = slb
-    m.slbTask.ObserveField("rawResp", "OnSlbResp")
-    m.slbTask.ObserveField("error",   "OnStreamError")
-    m.slbTask.control = "RUN"
-    if m.licTask <> invalid then m.licTask.control = "STOP"
-    m.licTask = lic
-    m.licTask.ObserveField("rawResp", "OnLicResp")
-    m.licTask.ObserveField("error",   "OnStreamError")
-    m.licTask.control = "RUN"
+    m.spinner.visible = false
+    m.top.stateGeneration = m.liveGen
+    m.top.state = "error"
 end sub
 ' Precarga de 8 s antes de reproducir: TV en vivo, películas, series y fuentes Portal.
 sub StartPrebuffer(isLive as Boolean)
@@ -958,126 +667,30 @@ sub OnLocalLiveTimeout(event as Object)
     end if
 end sub
 
-function IsFormatError() as Boolean
-    msg = LCase(SafeStr(m.video.errorMsg))
-    if Instr(1, msg, "unsupported") > 0 then return true
-    if Instr(1, msg, "format") > 0 then return true
-    return false
-end function
-sub OnStreamError(event as Object)
-    src = event.GetRoSGNode()
-    if src = invalid then return
-    if src.generation <> m.liveGen then return
-    m.spinner.visible = false
-    m.top.stateGeneration = m.liveGen
-    m.top.state = "error"
-end sub
-sub OnVodStreamError(event as Object)
-    src = event.GetRoSGNode()
-    if src = invalid or src.generation <> m.vodGen then return
-    FailVodStartup("La consulta de reproducción no respondió correctamente")
-end sub
-sub OnSlbResp(event as Object)
-    src = event.GetRoSGNode()
-    if src = invalid then return
-    if src.generation <> m.liveGen then return
-    data = Api_ParseOp(event.GetData())
-    if data = invalid or data.cdn_list = invalid
-        m.top.stateGeneration = m.liveGen
-        m.top.state = "error"
-        return
-    end if
-    m.slbData = data
-    TryStartPlayback()
-end sub
-sub OnLicResp(event as Object)
-    src = event.GetRoSGNode()
-    if src = invalid then return
-    if src.generation <> m.liveGen then return
-    data = Api_ParseOp(event.GetData())
-    if data = invalid or data.liveAddressList = invalid or data.liveAddressList.Count() = 0
-        m.top.stateGeneration = m.liveGen
-        m.top.state = "error"
-        return
-    end if
-    m.liveAddr = data.liveAddressList[0]
-    TryStartPlayback()
-end sub
-sub TryStartPlayback()
-    if m.slbData = invalid or m.liveAddr = invalid then return
-    r = BuildStreamRequest(m.slbData, m.liveAddr)
-    m.spinner.visible = false
-    if r = invalid
-        m.top.stateGeneration = m.liveGen
-        m.top.state = "error"
-        return
-    end if
-    StartLive(r.url, r.headers)
-end sub
-sub StartLive(url as String, headers as Object)
-    m.lastDirectUrl = url
-    m.streamHeaders = headers
-    if m.proxyTask <> invalid then m.proxyTask.control = "STOP"
-    m.proxyTask = createObject("roSGNode", "ManifestProxy")
-    m.proxyTask.generation = m.liveGen
-    m.proxyTask.ObserveField("ready", "OnProxyReady")
-    m.proxyTask.ObserveField("error", "OnProxyError")
-    m.proxyTask.srcUrl  = url
-    m.proxyTask.headers = headers
-    m.proxyTask.control = "RUN"
-end sub
-sub OnProxyReady(event as Object)
-    src = event.GetRoSGNode()
-    if src = invalid then return
-    if src.generation <> m.liveGen then return
-    if event.GetData() <> true then return
-    url = "http://127.0.0.1:" + PROXY_PORT().ToStr() + "/live.m3u8"
-    PlayUrl(url, m.streamHeaders)
-end sub
-sub OnProxyError(event as Object)
-    src = event.GetRoSGNode()
-    if src = invalid then return
-    if src.generation <> m.liveGen then return
-    if m.lastDirectUrl <> invalid and m.lastDirectUrl <> ""
-        PlayUrl(m.lastDirectUrl, m.streamHeaders)
-    end if
-end sub
-function BuildStreamRequest(slbData as Object, liveAddr as Object) as Dynamic
-    k = v4a21()
-    if k = invalid or slbData.cdn_list = invalid then return invalid
-    chosen = invalid
-    for each entry in slbData.cdn_list
-        if entry.tag = "live" and entry.cdn_type = "4" and IsValidStr(entry.main_addr)
-            chosen = entry
-            exit for
-        end if
-    end for
-    if chosen = invalid then return invalid
-    if chosen.url_list = invalid or chosen.url_list.Count() = 0 then return invalid
-    mediaCode = SafeStr(liveAddr.playCode)
-    if mediaCode = "" then return invalid
-    return {
-        url:     v4a28(k.liveUrl, { host: HostOf(chosen.main_addr), code: mediaCode }),
-        headers: StreamHeaders(k, chosen.url_list[0].url, SafeStr(liveAddr.license))
-    }
-end function
-function StreamHeaders(k as Object, contentAuth as String, license as String) as Object
-    h = {}
-    if k.streamHeaders <> invalid
-        for each name in k.streamHeaders
-            h[name] = k.streamHeaders[name]
-        end for
-    end if
-    h["Content-Auth"]    = contentAuth
-    h["Content-License"] = license
-    return h
-end function
-function HostOf(mainAddr as String) as String
-    h = mainAddr.Replace("https://", "").Replace("http://", "")
-    sp = Instr(1, h, "/")
-    if sp > 0 then h = Left(h, sp - 1)
-    return h
-end function
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 sub OnVodUrlSet(event as Object)
     url = event.GetData()
     if url = "" or url = invalid
@@ -1111,24 +724,11 @@ sub OnVodUrlSet(event as Object)
     PlayUrl(url, m.top.vodHeaders, false, fmt)
 end sub
 
-sub StartTvPlusLiveResolve(slug as String)
-    if m.tvplusTask <> invalid then m.tvplusTask.control = "STOP"
-    m.tvplusTask = CreateObject("roSGNode", "M3UTask")
-    m.tvplusTask.tvplusSlug = slug
-    m.tvplusTask.ObserveField("result", "OnTvPlusLiveResolved")
-    m.tvplusTask.control = "RUN"
-end sub
 
-sub OnTvPlusLiveResolved(event as Object)
-    res = event.GetData()
-    m.spinner.visible = false
-    if res <> invalid and res.ok = true and SafeStr(res.resolvedUrl) <> ""
-        PlayUrl(SafeStr(res.resolvedUrl), { Referer: "https://deportes.ksdjugfssddeports.com/" }, true, "hls")
-        return
-    end if
-    m.top.stateGeneration = m.liveGen
-    m.top.state = "error"
-end sub
+
+
+
+
 sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolean, fmt = "hls" as String)
     if m.video.state = "error" or m.video.state = "finished"
         m.video.control = "stop"
@@ -1348,39 +948,10 @@ sub OnVideoState(event as Object)
             return
         end if
     end if
-    if m.osdMode = "vod" and m.vodIgnoreTerminal
-        if state = "error" or state = "finished" or state = "stopped" or state = "closed"
-            return
-        end if
-    end if
-    if m.osdMode = "vod" and (state = "buffering" or state = "playing") then m.vodIgnoreTerminal = false
     if m.osdMode = "vod" and m.vodPlaybackState = "PLAYBACK_FAILED"
         if state = "finished" or state = "stopped" or state = "closed"
             return
         end if
-    end if
-    if state = "error" and m.playingVod = true and IsFormatError()
-        CapturePlaybackError()
-        m.playingVod = false
-        if TryNextVodVariant("format") then return
-        PraxiAudioTrackLog("Fuentes alternativas agotadas tras error de formato", "VOD")
-        SetVodPlaybackState("PLAYBACK_FAILED")
-        StopVodStartupWatchdog()
-        SetBrandLoading(false)
-        m.spinner.visible = false
-        m.top.state = "nocodec"
-        return
-    end if
-    if state = "error" and m.playingVod = true and m.vodUrls <> invalid
-        m.vodUrlIdx = m.vodUrlIdx + 1
-        if m.vodUrlIdx < m.vodUrls.Count()
-            m.spinner.visible = false
-            SetBrandLoading(true)
-            PlayVodUrlAt(m.vodUrlIdx)
-            return
-        end if
-        if TryNextVodVariant("hosts_agotados") then return
-        PraxiAudioTrackLog("Fuentes alternativas agotadas", "VOD")
     end if
     if state = "playing" or state = "error" or state = "closed" then m.playingVod = false
     if m.osdMode = "vod"
@@ -1466,24 +1037,13 @@ sub OnControlChanged(event as Object)
         m.liveGen = m.liveGen + 1
         m.acceptLiveVideoEvents = false
         if m.vodPlaybackState <> "PLAYBACK_FAILED" then SetVodPlaybackState("PLAYBACK_CANCELLED")
-        if m.slbTask <> invalid then m.slbTask.control = "STOP"
-        if m.licTask <> invalid then m.licTask.control = "STOP"
-            if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
         if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
         m.livePrebufferPending = false
-            m.slbTask = invalid
-        m.licTask = invalid
-        m.vodFallbackTimer = invalid
-        m.vodIgnoreTerminal = false
         SetBrandLoading(false)
         m.video.control = "stop"
         m.video.content = invalid
         SubOff()
         m.subLangIdx = -1
-        if m.proxyTask <> invalid
-            m.proxyTask.control = "STOP"
-            m.proxyTask = invalid
-        end if
     end if
 end sub
 sub SetVodPlaybackState(value as String)
@@ -1524,15 +1084,9 @@ sub FailVodStartup(reason as String)
     StopVodStartupWatchdog()
     PraxiAudioTrackLog("Fallo controlado: " + reason, "VOD")
     m.vodGen = m.vodGen + 1
-    if m.slbTask <> invalid then m.slbTask.control = "STOP"
-    if m.licTask <> invalid then m.licTask.control = "STOP"
-    if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     m.livePrebufferPending = false
-    m.slbTask = invalid
-    m.licTask = invalid
     m.playingVod = false
-    m.vodIgnoreTerminal = false
     SetVodPlaybackState("PLAYBACK_FAILED")
     m.top.lastErrorMessage = reason
     m.top.lastErrorDetail = reason
@@ -1594,7 +1148,7 @@ sub CapturePlaybackError()
     m.top.lastErrorMessage = message
     m.top.lastErrorDetail = detail
 
-    errorKey = m.vodGen.ToStr() + ":" + AsInt(m.vodVariantIdx).ToStr() + ":" + AsInt(m.vodUrlIdx).ToStr() + ":" + errorCode.ToStr() + ":" + message
+    errorKey = m.vodGen.ToStr() + ":" + errorCode.ToStr() + ":" + message
     if errorKey <> m.lastLoggedVodErrorKey
         m.lastLoggedVodErrorKey = errorKey
         stage = SafeStr(m.vodStartupStage)
@@ -1602,8 +1156,6 @@ sub CapturePlaybackError()
         logMessage = "ERROR del reproductor · código=" + errorCode.ToStr() + " · etapa=" + stage
         if message <> "" then logMessage = logMessage + " · mensaje=" + message
         if detail <> "" then logMessage = logMessage + " · detalle=" + detail
-        if m.vodUrls <> invalid then logMessage = logMessage + " · fuente " + (AsInt(m.vodUrlIdx) + 1).ToStr() + "/" + m.vodUrls.Count().ToStr()
-        if m.vodVariants <> invalid and m.vodVariants.Count() > 0 then logMessage = logMessage + " · variante " + (AsInt(m.vodVariantIdx) + 1).ToStr() + "/" + m.vodVariants.Count()
         PraxiAudioTrackLog(logMessage, "VOD")
     end if
 end sub
