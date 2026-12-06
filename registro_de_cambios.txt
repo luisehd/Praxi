@@ -2,7 +2,7 @@ PRAXI — REGISTRO DE CAMBIOS
 
 Versión: 7.0 build 74
 Fecha: 06/12/2026
-Hora: 2026-12-06 01:41:16 (UTC-6)
+Hora: 01:41:16 (UTC-6)
 Área: TV en vivo / reversión de carga progresiva
 Motivo / Contexto: Las versiones 7.0.72 y 7.0.73 modificaron la inserción de canales sin resolver el desplazamiento de la lista.
 Cambio:
