@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 73
+Fecha: 06/12/2026
+Hora: 01:34:00 (UTC-6)
+Área: TV en vivo / carga progresiva y conservación de foco
+Motivo / Contexto: La versión 7.0.72 no evitó el salto al inicio al incorporar nuevos canales y desplazaba el nodo «Cargar más...».
+Cambio:
+- Restaurada la protección de foco y la notificación de cambios de contenido de 7.0.71 en LiveTvScreen.
+- Los nuevos canales se insertan en una sola operación antes del nodo «Cargar más...», sin retirarlo ni volverlo a agregar; si no existe, se anexan en lote.
+- Incrementada build_version a 73.
+Módulos: components/LiveGuideBatch.brs, components/LiveTvScreen.brs, components/LiveTvScreen.xml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 72
 Fecha: 06/12/2026
 Hora: 01:28:00 (UTC-6)
