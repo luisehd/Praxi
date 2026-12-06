@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 68
+Fecha: 05/12/2026
+Hora: 23:49:00 (UTC-6)
+Área: Estabilidad de TV en vivo (corrección de sintaxis)
+Motivo / Contexto: La versión 7.0.67 contenía dos condicionales BrightScript escritos como instrucciones de una línea y cerrados con «end if», lo que podía impedir la carga del componente.
+Cambio:
+- Convertidos a bloques «if» multilínea los dos registros de tarjetas enfocadas en la lista de canales y en la guía de TV.
+- Revisadas las condiciones de una línea añadidas en el cambio anterior; no se identificaron otros casos equivalentes con cierre inmediato incorrecto.
+- Incrementada build_version a 68.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 67
 Fecha: 05/12/2026
 Hora: 23:36:18 (UTC-6)

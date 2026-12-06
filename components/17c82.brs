@@ -6230,7 +6230,8 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
         star.translation = [520, 14]
         star.loadDisplayMode = "scaleToFit"
     end if
-    if focused then m.liveCardNodes[index.ToStr()] = card
+    if focused
+        m.liveCardNodes[index.ToStr()] = card
     end if
     if favFocused
         fav = card.CreateChild("Rectangle")
@@ -6329,7 +6330,8 @@ sub AppendLiveGuideChannelCard(list as Object, channel as Object, index as Integ
         star.translation = [526, 12]
         star.loadDisplayMode = "scaleToFit"
     end if
-    if focused then m.liveCardNodes[index.ToStr()] = card
+    if focused
+        m.liveCardNodes[index.ToStr()] = card
     end if
 end sub
 
