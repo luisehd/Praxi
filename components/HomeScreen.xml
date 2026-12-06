@@ -159,6 +159,6 @@
         <Font role="font" uri="font:SystemFontFile" size="28" />
       </Label>
     </Group>
-      <SearchScreen id="searchScreen" visible="false" width="1920" height="1080" />
+
   </children>
 </component>

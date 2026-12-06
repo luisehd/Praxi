@@ -17,6 +17,7 @@ sub init()
     m.dialogSubmitted = false
     m.dialogCanceled = false
     m.closing = false
+    m.openPending = false
     m.focusSearch = true
     m.focusKind = ""
     m.focusIndex = 0
@@ -27,31 +28,46 @@ sub init()
 end sub
 
 sub Open()
+    if m.searchDialog <> invalid
+        m.openPending = true
+        return
+    end if
+    m.openPending = false
     m.top.visible = true
     m.top.backPressed = false
     m.top.SetFocus(true)
-    if m.searchCancelled and m.searchQuery <> ""
-        StartSearch(m.searchQuery)
-    else
-        m.focusSearch = true
-        RenderSearch()
-        if m.searchQuery = "" then ShowSearchKeyboard()
-    end if
+    m.focusSearch = true
+    RenderSearch()
+    if m.searchQuery = "" then ShowSearchKeyboard()
 end sub
 
 sub Close()
     m.closing = true
-    wasSearching = not (m.movieDone and m.seriesDone and m.cartoonDone)
+    m.openPending = false
+    m.searchGeneration = m.searchGeneration + 1
     CancelSearchTasks()
-    m.searchCancelled = (wasSearching and m.searchQuery <> "")
+    m.searchQuery = ""
+    m.searchCancelled = false
+    m.movieItems = []
+    m.seriesItems = []
+    m.cartoonItems = []
+    m.focusSearch = true
+    m.focusKind = ""
+    m.focusIndex = 0
+    m.rowStarts = { movie: 0, series: 0, cartoon: 0 }
+    m.visibleRows = []
+    m.focusRings = []
+    m.searchBoxRing = invalid
     if m.searchDialog <> invalid
         m.dialogCanceled = true
         m.searchDialog.close = true
     else
         m.closing = false
     end if
+    m.top.backPressed = false
     m.top.visible = false
     m.top.SetFocus(false)
+    m.top.RemoveChildren(m.top.GetChildren(-1, 0))
 end sub
 
 sub ShowSearchKeyboard()
@@ -89,11 +105,15 @@ sub OnSearchDialogClosed(event as Object)
     term = m.dialogText.Trim()
     submitted = m.dialogSubmitted and not m.dialogCanceled
     m.searchDialog = invalid
-    m.top.SetFocus(true)
     if m.closing
         m.closing = false
+        if m.openPending
+            m.openPending = false
+            Open()
+        end if
         return
     end if
+    m.top.SetFocus(true)
     if not submitted
         RenderSearch()
         return

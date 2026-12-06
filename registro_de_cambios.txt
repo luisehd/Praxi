@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 81
+Fecha: 06/12/2026
+Hora: 13:42:08 (UTC-6)
+Área: Búsqueda global: inicialización diferida y limpieza al salir
+Motivo / Contexto: El componente de búsqueda se creaba durante el inicio de HomeScreen y podía impedir la inicialización del perfil; al salir conservaba estado y resultados.
+Cambio:
+- SearchScreen se crea únicamente al entrar en la pestaña Buscar; deja de ser un nodo obligatorio para iniciar HomeScreen.
+- Al salir de Buscar se cancelan las tres tareas, se invalidan respuestas pendientes y se limpian consulta, resultados, foco y elementos visuales.
+- La búsqueda vuelve a abrirse desde su estado inicial, sin reanudar consultas de una sesión anterior.
+- Incrementada build_version a 81.
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/SearchScreen.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 80
 Fecha: 06/12/2026
 Hora: 13:34:13 (UTC-6)

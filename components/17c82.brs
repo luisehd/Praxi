@@ -26,8 +26,8 @@ sub init()
     m.gridArea  = m.top.FindNode("gridArea")
     m.player    = m.top.FindNode("player")
     m.liveTvScreen = m.top.FindNode("liveTvScreen")
-    m.searchScreen = m.top.FindNode("searchScreen")
-    requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player, m.liveTvScreen, m.searchScreen]
+    m.searchScreen = invalid
+    requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player, m.liveTvScreen]
     for each requiredNode in requiredNodes
         if requiredNode = invalid
             PraxiProviderLog("INIT", "Falta un nodo requerido en HomeScreen.xml; se detiene la inicialización para evitar un acceso inválido")
@@ -166,8 +166,6 @@ sub init()
     m.liveCardNodes = {}
     m.player.ObserveField("state", "OnPlayerState")
     m.liveTvScreen.ObserveField("selectedIndex", "OnLiveTvSelectionChanged")
-    m.searchScreen.ObserveField("selectedItem", "OnSearchScreenItemSelected")
-    m.searchScreen.ObserveField("backPressed", "OnSearchScreenBack")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
     m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
     m.liveReconnectCount = 0
@@ -391,7 +389,18 @@ sub OnCategoriesError(event as Object)
 end sub
 sub OpenSearchScreen()
     idx = NavIndexOf("search")
-    if idx < 0 or m.searchScreen = invalid then return
+    if idx < 0 then return
+    if m.searchScreen = invalid
+        searchScreen = CreateObject("roSGNode", "SearchScreen")
+        if searchScreen = invalid
+            PraxiProviderLog("SEARCH", "No se pudo crear el componente SearchScreen")
+            return
+        end if
+        m.searchScreen = searchScreen
+        m.searchScreen.ObserveField("selectedItem", "OnSearchScreenItemSelected")
+        m.searchScreen.ObserveField("backPressed", "OnSearchScreenBack")
+        m.top.AppendChild(m.searchScreen)
+    end if
     StopLivePreview()
     m.navIdx = idx
     m.navCursor = idx
@@ -431,7 +440,7 @@ sub OnSearchScreenItemSelected(event as Object)
 end sub
 
 sub OnSearchScreenBack(event as Object)
-    if event.GetData() <> true then return
+    if event.GetData() <> true or m.searchScreen = invalid then return
     m.searchScreen.backPressed = false
     m.searchScreen.Close()
     m.top.SetFocus(true)
