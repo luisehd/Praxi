@@ -143,6 +143,12 @@ sub init()
     m.liveProbeOverlayVisible = false
     m.liveProbeOverlayExpired = false
     m.liveProbeGeneration = 0
+    m.liveProbeInitialReady = false
+    m.liveProbeInsertPaused = false
+    m.liveProbePendingChannels = []
+    m.liveProbePendingKeys = {}
+    m.liveProbeLoadedKeys = {}
+    m.liveGuideLoadMoreNode = invalid
     m.liveStartupCategoryLoading = false
     m.liveSearchProbeMode = false
     m.allPortalLiveChannels = invalid
@@ -1748,7 +1754,9 @@ sub MakeLiveBrowser()
     end if
     if m.items.Count() = 0 then return
     if m.gridIdx < 0 then m.gridIdx = 0
-    if m.gridIdx > m.items.Count() - 1 then m.gridIdx = m.items.Count() - 1
+    maxLiveIndex = m.items.Count() - 1
+    if LiveProbeHasLoadMore() then maxLiveIndex = m.items.Count()
+    if m.gridIdx > maxLiveIndex then m.gridIdx = maxLiveIndex
     firstRow = Int(m.rowOffset / 3)
     currentRow = Int(m.gridIdx / 3)
     if currentRow < firstRow then firstRow = currentRow
@@ -3362,7 +3370,7 @@ sub OnCodecWarningClosed(event as Object)
 end sub
 sub OnLiveTvSelectionChanged(event as Object)
     idx = event.GetData()
-    if idx <> invalid and idx >= 0 and idx < m.items.Count()
+    if idx <> invalid and idx >= 0 and (idx < m.items.Count() or (idx = m.items.Count() and LiveProbeHasLoadMore()))
         m.gridIdx = idx
     end if
 end sub
@@ -3393,6 +3401,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.gridIdx = idx
     m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")
     m.liveFullscreen = fullscreen
+    if fullscreen then ResumeLiveChannelInsertionForFullscreen()
     m.content.visible = false
 
     if m.liveTvScreen <> invalid
@@ -4461,6 +4470,7 @@ sub ExitLiveFullscreen()
     RecoveryCancel()
     CloseFullLivePanel()
     m.liveFullscreen = false
+    PauseLiveChannelInsertionAfterFullscreen()
     m.player.displayMode = "embedded"
     m.content.visible = false
 
@@ -4663,6 +4673,7 @@ function HandleRemoteKey(key as String) as Boolean
                     return true
                 end if
                 m.liveFullscreen = true
+                ResumeLiveChannelInsertionForFullscreen()
                 m.liveTvScreen.isFullscreen = true
                 m.player.displayMode = "fullscreen"
                 m.top.SetFocus(true)
@@ -4674,13 +4685,19 @@ function HandleRemoteKey(key as String) as Boolean
                 return true
             else if key = "OK"
                 idx = m.liveTvScreen.selectedIndex
-                if idx >= 0 and idx < m.items.Count() then PlayLiveItem(idx, false)
+                if idx = m.items.Count() and LiveProbeHasLoadMore()
+                    LoadMoreLiveChannels()
+                else if idx >= 0 and idx < m.items.Count()
+                    PlayLiveItem(idx, false)
+                end if
                 return true
             else if key = "up" or key = "down"
                 idx = m.liveTvScreen.selectedIndex
                 if key = "up" then idx = idx - 1 else idx = idx + 1
                 if idx < 0 then idx = 0
-                if m.items.Count() > 0 and idx >= m.items.Count() then idx = m.items.Count() - 1
+                listCount = m.items.Count()
+                if LiveProbeHasLoadMore() then listCount = listCount + 1
+                if listCount > 0 and idx >= listCount then idx = listCount - 1
                 m.liveTvScreen.selectedIndex = idx
                 return true
             end if
@@ -4837,6 +4854,7 @@ sub Select_()
                 if m.gridIdx >= 0 and m.gridIdx < m.items.Count()
                     if SafeStr(m.player.channelCode) = SafeStr(m.items[m.gridIdx].channelCode)
                         m.liveFullscreen = true
+                        ResumeLiveChannelInsertionForFullscreen()
                         m.fullPanelMode = ""
                         m.fullPanelFavFocus = false
                         m.fullPanelWaiting = false
@@ -4856,6 +4874,10 @@ sub Select_()
             end if
         end if
     else if m.region = "grid"
+        if IsLiveSection(m.NAV[m.navIdx].id) and m.gridIdx = m.items.Count() and LiveProbeHasLoadMore()
+            LoadMoreLiveChannels()
+            return
+        end if
         if m.gridState = "locked"
             if m.adultUnlocked
                 m.gridState = "loading"
@@ -5024,6 +5046,19 @@ sub Move(d as String)
         end if
         n = m.items.Count()
         if IsLiveSection(m.NAV[m.navIdx].id)
+            if LiveProbeHasLoadMore() then n = n + 1
+            if LiveProbeHasLoadMore() and m.gridIdx = m.items.Count()
+                if d = "left" and m.gridIdx > 0
+                    m.gridIdx = m.gridIdx - 1
+                    EnsureLiveChannelVisible()
+                    RenderGrid()
+                else if d = "up" and m.gridIdx - 3 >= 0
+                    m.gridIdx = m.gridIdx - 3
+                    EnsureLiveChannelVisible()
+                    RenderGrid()
+                end if
+                return
+            end if
             colLive = m.gridIdx mod 3
             if d = "left"
                 if colLive > 0
@@ -5876,6 +5911,7 @@ sub SelectLiveGuideGenre(idx as Integer)
     if m.liveGuideCategories = invalid then return
     if idx < 0 or idx >= m.liveGuideCategories.Count() then return
     m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
+    m.liveGuideLoadMoreNode = invalid
     if m.liveGuideContentNode = invalid
         m.liveGuideStatus.text = "No se pudo preparar la parrilla de canales."
         m.liveGuideStatus.visible = true
@@ -6075,6 +6111,7 @@ sub RefreshLiveGridFromProbe()
     if m.navIdx >= m.NAV.Count() then return
     if m.NAV[m.navIdx].id <> "vivo" then return
     if not HasCurrentCategory() then return
+    if m.liveProbeInitialReady = true and m.liveProbeInsertPaused = true then return
     oldIndex = m.gridIdx
     oldOffset = m.rowOffset
     selectedCode = ""
@@ -6105,6 +6142,13 @@ sub RefreshLiveGridFromProbe()
             m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
         end if
     end if
+    m.liveProbeLoadedKeys = {}
+    for each indexedChannel in m.items
+        indexedKey = LiveStableId(indexedChannel)
+        if indexedKey = "" then indexedKey = SafeStr(indexedChannel.id)
+        if indexedKey = "" then indexedKey = SafeStr(indexedChannel.channelCode)
+        if indexedKey <> "" then m.liveProbeLoadedKeys[indexedKey] = true
+    end for
     if m.liveGuideActive = true
         m.liveGuideChannelKeys = {}
         for each indexedChannel in m.items
@@ -6173,6 +6217,7 @@ end sub
 
 sub RemoveLiveLoadingTile()
     if m.liveGuideActive = true
+        if m.liveGuideLoadMoreNode <> invalid then LiveGuideRemoveLoadMoreNode()
         if m.liveLoadingCard <> invalid
             if m.liveLoadingCard.hasFocus() and m.items.Count() > 0
                 m.gridIdx = m.items.Count() - 1
@@ -6203,13 +6248,11 @@ end sub
 
 sub AddLiveLoadingTile()
     if m.liveGuideActive = true
-        if not m.liveProbeActive or m.liveLoadingCard = invalid then return
-        if TvGuideContext() then
+        if TvGuideContext() then return
+        if m.liveLoadingCard = invalid then return
+        if not LiveProbeHasLoadMore()
             m.liveLoadingCard.visible = false
-            return
-        end if
-        if m.liveProbeOverlayVisible = true
-            m.liveLoadingCard.visible = false
+            if m.liveLoadingSpinner <> invalid then m.liveLoadingSpinner.control = "stop"
             return
         end if
         idxGuide = m.items.Count()
@@ -6220,38 +6263,38 @@ sub AddLiveLoadingTile()
         colGuide = idxGuide mod 3
         rowGuide = Int((idxGuide - m.rowOffset) / 3)
         m.liveLoadingCard.translation = [80 + colGuide * 596, 220 + rowGuide * 260]
-        m.liveLoadingLabel.text = "Cargando más canales..."
+        m.liveLoadingLabel.text = "Cargar más..."
         m.liveLoadingCard.visible = true
-        m.liveLoadingSpinner.control = "start"
+        if m.liveLoadingSpinner <> invalid then m.liveLoadingSpinner.control = "stop"
         return
     end if
-    if not m.liveProbeActive or m.liveListGroup = invalid then return
+    if m.liveListGroup = invalid or not LiveProbeHasLoadMore() then return
     if m.liveLoadingTileNode <> invalid then return
     first = m.rowOffset
-    if m.items.Count() < first or m.items.Count() - first > 9 then return
     idx = m.items.Count()
+    if idx < first or idx >= first + 9 then return
     tile = m.liveListGroup.CreateChild("Group")
     tile.id = "liveLoadingTile"
     tile.translation = [(idx mod 3) * 596, Int((idx - first) / 3) * 228]
     m.liveLoadingTileNode = tile
+    focused = (m.region = "grid" and m.gridIdx = idx)
     bg = tile.CreateChild("Rectangle")
     bg.width = 564 : bg.height = 200
-    bg.color = "0x0F2B2EFF"
+    bg.color = Tern(focused, "0x173F42FF", "0x0F2B2EFF")
     edge = tile.CreateChild("Rectangle")
     edge.width = 564 : edge.height = 3
     edge.color = "0x7FD1C7FF"
-    spinner = tile.CreateChild("BusySpinner")
-    spinner.translation = [242, 38]
-    spinner.width = 80 : spinner.height = 80
-    spinner.poster.blendColor = "0x7FD1C7FF"
-    spinner.spinInterval = 1.1
-    spinner.control = "start"
+    if focused
+        focusBar = tile.CreateChild("Rectangle")
+        focusBar.width = 6 : focusBar.height = 200
+        focusBar.color = "0x7FD1C7FF"
+    end if
     label = tile.CreateChild("Label")
-    label.text = "Cargando más canales..."
+    label.text = "Cargar más..."
     label.font = ThemeFont(32, true)
     label.color = "0xF8F5EEFF"
-    label.translation = [24, 132]
-    label.width = 516 : label.height = 44
+    label.translation = [24, 70]
+    label.width = 516 : label.height = 60
     label.horizAlign = "center" : label.vertAlign = "center"
 end sub
 
@@ -6758,64 +6801,118 @@ sub AppendLiveGuideChannelCard(list as Object, channel as Object, index as Integ
 end sub
 
 sub AppendLiveChannels(newItems as Object)
-    if newItems = invalid then return
-    if newItems.Count() = 0 then return
-    if m.liveGuideActive = true
-        oldCount = m.items.Count()
-        if m.liveGuideChannelKeys = invalid then m.liveGuideChannelKeys = {}
-        for each guideChannel in newItems
-            stableKey = LiveStableId(guideChannel)
-            if stableKey <> "" and m.liveGuideChannelKeys[stableKey] = invalid
-                m.liveGuideChannelKeys[stableKey] = true
-                m.items.Push(guideChannel)
-                AppendLiveGuideContentNode(guideChannel)
-                newIndex = m.items.Count() - 1
-                if m.liveProbeOverlayVisible <> true and m.liveListGroup <> invalid
-                    if newIndex >= m.rowOffset and newIndex < m.rowOffset + 9
-                        AppendLiveChannelRow(m.liveListGroup, guideChannel, newIndex, Int((newIndex - m.rowOffset) / 3) * 260)
-                    end if
-                end if
-            end if
-        end for
-        if m.items.Count() > 0 then m.gridState = "ready"
-        if m.liveProbeOverlayVisible = true then return
-        if oldCount = 0 and m.items.Count() > 0
-            RenderGrid()
-        else
-            AddLiveLoadingTile()
-        end if
-        return
-    end if
-    if m.items.Count() = 0
-        m.items = []
-        for each firstChannel in newItems
-            m.items.Push(firstChannel)
-        end for
-        m.gridState = "ready"
-        m.gridIdx = 0
-        m.rowOffset = 0
-        RenderGrid()
-        return
-    end if
-    RemoveLiveLoadingTile()
+    if newItems = invalid or newItems.Count() = 0 then return
+    if m.liveProbePendingChannels = invalid then m.liveProbePendingChannels = []
+    if m.liveProbePendingKeys = invalid then m.liveProbePendingKeys = {}
+    if m.liveProbeLoadedKeys = invalid then m.liveProbeLoadedKeys = {}
     for each channel in newItems
         key = LiveStableId(channel)
-        exists = false
-        for each current in m.items
-            if LiveStableId(current) = key
-                exists = true
-                exit for
-            end if
-        end for
-        if not exists
-            m.items.Push(channel)
-            idx = m.items.Count() - 1
-            if m.liveListGroup <> invalid and idx >= m.rowOffset and idx < m.rowOffset + 9
-                AppendLiveChannelRow(m.liveListGroup, channel, idx, Int((idx - m.rowOffset) / 3) * 228)
+        if key = "" then key = SafeStr(channel.id)
+        if key = "" then key = SafeStr(channel.channelCode)
+        if key <> "" and m.liveProbeLoadedKeys[key] = invalid and m.liveProbePendingKeys[key] = invalid
+            if m.liveProbeInsertPaused = true and m.items.Count() > 0
+                m.liveProbePendingChannels.Push(channel)
+                m.liveProbePendingKeys[key] = true
+            else
+                AppendLiveProbeChannelToList(channel, key)
             end if
         end if
     end for
-    AddLiveLoadingTile()
+    UpdateLiveLoadMoreControl()
+end sub
+
+sub AppendLiveProbeChannelToList(channel as Object, key as String)
+    if channel = invalid or key = "" then return
+    if m.liveProbeLoadedKeys = invalid then m.liveProbeLoadedKeys = {}
+    if m.liveProbeLoadedKeys[key] = true then return
+    oldCount = m.items.Count()
+    m.liveProbeLoadedKeys[key] = true
+    m.items.Push(channel)
+    newIndex = m.items.Count() - 1
+    if oldCount = 0 and m.liveProbeInitialReady = true and m.liveFullscreen <> true
+        m.liveProbeInsertPaused = true
+    end if
+    if m.liveGuideActive = true
+        if m.liveGuideChannelKeys = invalid then m.liveGuideChannelKeys = {}
+        m.liveGuideChannelKeys[key] = true
+        AppendLiveGuideContentNode(channel)
+        if m.items.Count() > 0 then m.gridState = "ready"
+    else
+        if oldCount = 0
+            m.gridState = "ready"
+            m.gridIdx = 0
+            m.rowOffset = 0
+            if m.liveProbeOverlayVisible <> true then RenderGrid()
+        else if m.liveListGroup <> invalid and newIndex >= m.rowOffset and newIndex < m.rowOffset + 9
+            AppendLiveChannelRow(m.liveListGroup, channel, newIndex, Int((newIndex - m.rowOffset) / 3) * 228)
+        end if
+    end if
+end sub
+
+function LiveProbeHasLoadMore() as Boolean
+    if m.liveProbeInitialReady <> true then return false
+    if m.liveProbeInsertPaused <> true or m.liveFullscreen = true then return false
+    if m.liveProbePendingChannels = invalid then return false
+    return m.liveProbePendingChannels.Count() > 0
+end function
+
+sub UpdateLiveLoadMoreControl()
+    if not LiveProbeHasLoadMore()
+        if m.liveGuideActive = true
+            LiveGuideRemoveLoadMoreNode()
+        else
+            RemoveLiveLoadingTile()
+        end if
+        return
+    end if
+    if m.liveGuideActive = true and TvGuideContext()
+        LiveGuideAddLoadMoreNode()
+    else if m.liveGuideActive <> true
+        AddLiveLoadingTile()
+    end if
+end sub
+
+sub DrainLiveProbePendingChannels()
+    if m.liveProbePendingChannels = invalid then return
+    if m.liveProbePendingChannels.Count() = 0 then return
+    if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
+    pending = m.liveProbePendingChannels
+    m.liveProbePendingChannels = []
+    m.liveProbePendingKeys = {}
+    for each channel in pending
+        key = LiveStableId(channel)
+        if key = "" then key = SafeStr(channel.id)
+        if key = "" then key = SafeStr(channel.channelCode)
+        if key <> "" and m.liveProbeLoadedKeys[key] <> true
+            AppendLiveProbeChannelToList(channel, key)
+        end if
+    end for
+    if m.liveGuideActive = true
+        LiveGuideFlush()
+    else
+        AddLiveLoadingTile()
+    end if
+    if m.fullPanelMode = "channels" and m.liveFullscreen then RenderFullLivePanel()
+end sub
+
+sub LoadMoreLiveChannels()
+    if not LiveProbeHasLoadMore() then return
+    DrainLiveProbePendingChannels()
+    ResumeLiveProbesAfterPlayback()
+    UpdateLiveLoadMoreControl()
+end sub
+
+sub ResumeLiveChannelInsertionForFullscreen()
+    m.liveProbeInsertPaused = false
+    if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
+    DrainLiveProbePendingChannels()
+    ResumeLiveProbesAfterPlayback()
+end sub
+
+sub PauseLiveChannelInsertionAfterFullscreen()
+    if m.liveProbeInitialReady <> true then return
+    m.liveProbeInsertPaused = true
+    UpdateLiveLoadMoreControl()
 end sub
 
 sub OnLiveValidationResult(event as Object)
@@ -6878,11 +6975,19 @@ sub OnLiveProbeOverlayTimeout(event as Object)
     if not timer.isSameNode(m.liveProbeOverlayTimer) then return
     m.liveProbeOverlayVisible = false
     m.liveProbeOverlayExpired = true
+    m.liveProbeInitialReady = true
+    if m.liveFullscreen = true
+        m.liveProbeInsertPaused = false
+        ResumeLiveProbesAfterPlayback()
+    else
+        m.liveProbeInsertPaused = (m.items.Count() > 0)
+    end if
     m.liveProbeOverlayTimer = invalid
     if m.liveGuideActive = true
         if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
         if m.liveTuneSpinner <> invalid then m.liveTuneSpinner.control = "stop"
     end if
+    UpdateLiveLoadMoreControl()
     if m.liveGuideActive = true
         RenderGrid()
     else if m.NAV[m.navIdx].id = "vivo"
@@ -6957,6 +7062,11 @@ sub StartLiveChannelProbe(resetCache as Boolean)
 
     m.liveProbeGeneration = m.liveProbeGeneration + 1
     m.liveProbePaused = (m.player.visible = true)
+    m.liveProbeInitialReady = false
+    m.liveProbeInsertPaused = false
+    m.liveProbePendingChannels = []
+    m.liveProbePendingKeys = {}
+    m.liveProbeLoadedKeys = {}
     m.liveProbeQueue = []
     m.liveProbeTasks = []
     probeChannels = LiveChannelsForCurrentCategory()
@@ -6993,6 +7103,7 @@ sub StartLiveChannelProbe(resetCache as Boolean)
         m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
         if m.liveTvScreen <> invalid then m.liveTvScreen.content = m.liveGuideContentNode
         m.liveGuideChannelKeys = {}
+        m.liveGuideLoadMoreNode = invalid
         m.items = []
         m.gridIdx = 0
         m.rowOffset = 0
@@ -7137,7 +7248,7 @@ sub FinishLiveChannelProbe()
     m.liveProbeQueue = []
     m.liveProbeHasCompleted = true
     m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
-    RemoveLiveLoadingTile()
+    UpdateLiveLoadMoreControl()
     if m.liveGuideActive = true
         if m.items.Count() = 0
             m.gridState = "empty"
@@ -7160,7 +7271,7 @@ sub FinishLiveChannelProbe()
         end if
     else
         if m.liveGuideActive <> true
-            RefreshLiveGridFromProbe()
+            UpdateLiveLoadMoreControl()
         else if m.items.Count() = 0
             m.gridState = "empty"
             RenderGrid()
@@ -7170,7 +7281,12 @@ sub FinishLiveChannelProbe()
 end sub
 
 sub StopLiveChannelProbe()
-    RemoveLiveLoadingTile()
+    if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
+    m.liveProbePendingChannels = []
+    m.liveProbePendingKeys = {}
+    m.liveProbeLoadedKeys = {}
+    m.liveProbeInitialReady = false
+    m.liveProbeInsertPaused = false
     m.liveProbeActive = false
     m.liveProbeOverlayVisible = false
     m.liveProbeOverlayExpired = false

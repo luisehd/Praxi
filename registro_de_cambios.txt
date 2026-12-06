@@ -1,4 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 62
+Fecha: 05/12/2026
+Hora: 20:18:36 (UTC-6)
+Área: TV en vivo (carga progresiva de canales)
+Motivo / Contexto: Las inserciones automáticas durante la navegación reconstruían la lista y podían devolver el foco al principio.
+Cambio:
+- Separada la validación de canales de su incorporación a la lista; los resultados posteriores al periodo inicial quedan pendientes sin modificar la selección.
+- Añadido «Cargar más...» al final de la lista de canales validados, tanto en la guía como en la cuadrícula clásica.
+- Al seleccionar el control se incorporan los resultados pendientes conservando la posición; al entrar en pantalla completa se reanuda la incorporación y la validación hasta terminar.
+- Evitadas las reconstrucciones de la lista al finalizar una validación que ya se reflejó incrementalmente.
+- Incrementada build_version a 62.
+Módulos: components/17c82.brs, components/LiveGuideBatch.brs, components/ChannelItem.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 61
 Fecha: 05/12/2026
 Hora: 18:46:08 (UTC-6)

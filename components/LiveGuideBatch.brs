@@ -41,3 +41,32 @@ sub LiveGuideFlush()
     end for
     if m.liveTvScreen <> invalid then m.liveTvScreen.contentRevision = m.liveTvScreen.contentRevision + 1
 end sub
+
+
+' Elemento especial al final de la guía; no forma parte del arreglo de canales.
+sub LiveGuideAddLoadMoreNode()
+    if m.liveGuideContentNode = invalid then return
+    if m.liveGuideLoadMoreNode <> invalid then return
+    LiveGuideFlush()
+    node = CreateObject("roSGNode", "ContentNode")
+    if node = invalid then return
+    node.title = "Cargar más..."
+    node.shortDescriptionLine1 = "__PRAXI_LOAD_MORE__"
+    m.liveGuideContentNode.AppendChild(node)
+    m.liveGuideLoadMoreNode = node
+    if m.liveTvScreen <> invalid then m.liveTvScreen.contentRevision = m.liveTvScreen.contentRevision + 1
+end sub
+
+sub LiveGuideRemoveLoadMoreNode()
+    if m.liveGuideLoadMoreNode = invalid then return
+    if m.liveGuideContentNode <> invalid
+        for i = 0 to m.liveGuideContentNode.GetChildCount() - 1
+            child = m.liveGuideContentNode.GetChild(i)
+            if child <> invalid and child.isSameNode(m.liveGuideLoadMoreNode)
+                m.liveGuideContentNode.RemoveChildIndex(i)
+                exit for
+            end if
+        end for
+    end if
+    m.liveGuideLoadMoreNode = invalid
+end sub

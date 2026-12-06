@@ -104,7 +104,7 @@ sub OnContentRevisionChanged(event as Object)
         m.guardTimer.control = "start"
     end if
     if m.channelList = invalid then return
-    if m.userIndex > 0 and m.channelList.itemFocused <> m.userIndex then m.channelList.jumpToItem = m.userIndex
+    if m.userIndex >= 0 and m.channelList.itemFocused <> m.userIndex then m.channelList.jumpToItem = m.userIndex
 end sub
 
 sub OnGuardTimeout(event as Object)
