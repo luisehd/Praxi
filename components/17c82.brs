@@ -3454,9 +3454,10 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.recoveryWasPlaying = false
     m.switchingLive = true
     startupWatchSeconds = TvAttemptStartupSeconds()
-    if not m.recoveryInternal and it._isLocalLive = true and it.candidateUrls <> invalid
-        startupWatchSeconds = it.candidateUrls.Count() * 12 + 3
-        if startupWatchSeconds < 15 then startupWatchSeconds = 15
+    if it._isLocalLive = true and it.candidateUrls <> invalid
+        ' Cada URL local dispone de 15 s completos, también durante la recuperación automática.
+        startupWatchSeconds = it.candidateUrls.Count() * TvAttemptStartupSeconds() + 3
+        if startupWatchSeconds < TvAttemptStartupSeconds() then startupWatchSeconds = TvAttemptStartupSeconds()
     end if
     RecoveryWatch("startup", startupWatchSeconds)
     m.player.channelCode = it.channelCode

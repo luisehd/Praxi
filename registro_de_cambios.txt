@@ -1,4 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 61
+Fecha: 05/12/2026
+Hora: 18:46:08 (UTC-6)
+Área: TV en vivo (tiempos de fuentes alternativas)
+Motivo / Contexto: El watchdog global de 15 s podía cancelar la recuperación antes de que se probaran las URLs alternativas de canales locales.
+Cambio:
+- Cada URL alternativa local dispone de 15 s desde que comienza su carga, incluyendo precarga e inicio de reproducción.
+- El watchdog del intento espera a que todas las URLs candidatas agoten su ventana antes de declarar fallo, también en reconexiones automáticas.
+- Añadidos registros de número de alternativa, límite y resultado, sin imprimir las direcciones de las fuentes.
+- Incrementada build_version a 61.
+Módulos: components/17c82.brs, components/5ac93.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 60
 Fecha: 05/12/2026
 Hora: 17:57:31 (UTC-6)

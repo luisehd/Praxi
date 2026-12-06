@@ -105,7 +105,7 @@ sub init()
     m.localLiveIndex = -1
     m.localLiveActive = false
     m.localLiveTimer = CreateObject("roSGNode", "Timer")
-    m.localLiveTimer.duration = 12
+    m.localLiveTimer.duration = 15
     m.localLiveTimer.repeat = false
     m.localLiveTimer.ObserveField("fire", "OnLocalLiveTimeout")
     m.liveValidationTimer = CreateObject("roSGNode", "Timer")
@@ -940,10 +940,8 @@ sub StartLivePlayback()
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     m.video.control = "play"
-    if m.localLiveActive and m.localLiveTimer <> invalid
-        m.localLiveTimer.duration = 12
-        m.localLiveTimer.control = "start"
-    end if
+    ' El límite de 15 s por URL ya corre desde PlayLocalLiveUrlAt().
+    ' No reiniciarlo al terminar la precarga.
     ShowOSD()
 end sub
 
@@ -952,7 +950,11 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.localLiveIndex = index
     url = SafeStr(m.localLiveUrls[index]).Trim()
     if not (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://") then return
-    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+    if m.localLiveTimer <> invalid
+        m.localLiveTimer.control = "stop"
+        m.localLiveTimer.duration = 15
+        m.localLiveTimer.control = "start"
+    end if
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     m.spinner.visible = true
@@ -972,7 +974,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     content.playStart = 0
     m.video.visible = true
     m.video.content = content
-    print "[Praxi][TV Local] Preparando señal TV: " + SafeStr(m.top.channelName) + " | URL: " + url
+    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | límite=15 s"
     StartPrebuffer(true)
 end sub
 
@@ -1065,7 +1067,7 @@ sub OnLocalLiveTimeout(event as Object)
     if m.video.state = "playing" then return
     errorCode = m.video.errorCode
     if errorCode = invalid then errorCode = 0
-    print "[Praxi][TV Local] Falló URL para " + SafeStr(m.top.channelName) + " | Error: " + errorCode.ToStr() + " | Pasando a la siguiente..."
+    print "[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | timeout=15 s"
     if not TryNextLocalLiveUrl()
         FinishLocalLiveFailure(errorCode)
     end if
@@ -1484,7 +1486,7 @@ sub OnVideoState(event as Object)
         if m.localLiveActive and state = "error" and m.video.state = "error"
             errorCode = m.video.errorCode
             if errorCode = invalid then errorCode = 0
-            print "[Praxi][TV Local] Falló URL para " + SafeStr(m.top.channelName) + " | Error: " + errorCode.ToStr() + " | Pasando a la siguiente..."
+            print "[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | timeout=15 s"
             if TryNextLocalLiveUrl() then return
             FinishLocalLiveFailure(errorCode)
             return
