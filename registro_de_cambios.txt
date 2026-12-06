@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 75
+Fecha: 06/12/2026
+Hora: 01:48:00 (UTC-6)
+Área: TV en vivo / conservación de foco al usar «Cargar más...»
+Motivo / Contexto: Al presionar «Cargar más...», la eliminación del nodo enfocado y la inserción de nuevos canales provocaban que MarkupList desplazara el foco al primer elemento.
+Cambio:
+- Congelado y protegido el índice de foco de LiveTvScreen antes y después de retirar «Cargar más...», insertar lotes con InsertChildren/AppendChildren y reubicar el control al final.
+- Evitados los saltos al primer elemento o saltos bruscos de foco durante la ventana de actualización de contenido.
+- Incrementada build_version a 75.
+Módulos: components/LiveGuideBatch.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 74
 Fecha: 06/12/2026
 Hora: 01:41:16 (UTC-6)
@@ -845,7 +856,7 @@ Cambio:
 - Separadas las validaciones de índice antes de acceder a categorías, evitando accesos fuera de rango en perfiles con una lista reducida.
 - Cancelada la carga local al salir de TV en vivo y descartadas respuestas de tareas reemplazadas o canceladas.
 - Incrementada build_version de 3 a 4.
-Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
 
 Versión: 7.0 build 3
 Fecha: 04/12/2026

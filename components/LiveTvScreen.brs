@@ -13,6 +13,7 @@ sub init()
     m.guardTimer = m.top.FindNode("guardTimer")
     m.userIndex = 0
     m.guardActive = false
+    m.freezingFocus = false
     m.top.ObserveField("content", "OnContentChanged")
     m.top.ObserveField("selectedIndex", "OnSelectedIndexChanged")
     m.top.ObserveField("channelName", "OnChannelNameChanged")
@@ -66,6 +67,7 @@ end sub
 sub ResetLiveTvState()
     if m.guardTimer <> invalid then m.guardTimer.control = "stop"
     m.guardActive = false
+    m.freezingFocus = false
     if m.top <> invalid
         m.top.isFullscreen = false
         m.top.statusText = ""
@@ -93,19 +95,31 @@ sub OnSelectedIndexChanged(event as Object)
     m.channelList.jumpToItem = idx
 end sub
 
-' 17c82 avisa cada vez que agrega canales a la guía. Mientras dura la
-' guardia, un salto al inicio de la lista se revierte a la posición del usuario.
+' 17c82/LiveGuideBatch avisa antes (< 0) y después (> 0) de modificar el contenido.
+' Congela m.userIndex durante la mutación y restaura la posición para evitar saltos al inicio.
 sub OnContentRevisionChanged(event as Object)
+    rev = event.GetData()
     m.guardActive = true
     if m.guardTimer <> invalid
         m.guardTimer.control = "stop"
         m.guardTimer.control = "start"
     end if
+    if rev <> invalid and rev < 0
+        m.freezingFocus = true
+        return
+    end if
+    m.freezingFocus = false
     if m.channelList = invalid then return
-    if m.userIndex >= 0 and m.channelList.itemFocused <> m.userIndex then m.channelList.jumpToItem = m.userIndex
+    count = 0
+    if m.channelList.content <> invalid then count = m.channelList.content.GetChildCount()
+    if count > 0 and m.userIndex >= 0 and m.userIndex < count
+        m.top.selectedIndex = m.userIndex
+        if m.channelList.itemFocused <> m.userIndex then m.channelList.jumpToItem = m.userIndex
+    end if
 end sub
 
 sub OnGuardTimeout(event as Object)
+    m.freezingFocus = false
     m.guardActive = false
 end sub
 
@@ -138,7 +152,8 @@ sub OnItemFocused(event as Object)
     idx = event.GetData()
     if idx = invalid then return
     if idx < 0 then return
-    if m.guardActive = true and idx = 0 and m.userIndex > 0
+    if m.freezingFocus = true then return
+    if m.guardActive = true and m.userIndex > 0 and (idx = 0 or Abs(idx - m.userIndex) > 1)
         m.channelList.jumpToItem = m.userIndex
         return
     end if
