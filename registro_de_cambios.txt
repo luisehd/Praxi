@@ -1,3 +1,14 @@
+Versión: 7.0 build 85
+Fecha: 06/12/2026
+Hora: 15:07:58 (UTC-6)
+Área: Cierre de módulos y limpieza de reproducción
+Motivo / Contexto: La revisión posterior a 7.0.84 detectó que cambiar directamente entre dos módulos podía dejar el reproductor anterior activo.
+Cambio:
+- Al cambiar de sección se cierra también la reproducción del módulo anterior, incluso cuando no se viene de TV.
+- Al abandonar Buscar se cierra la sesión de búsqueda y se cancelan sus consultas antes de abrir otro módulo.
+- Incrementada build_version a 85.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 84
 Fecha: 06/12/2026
 Hora: 15:04:06 (UTC-6)

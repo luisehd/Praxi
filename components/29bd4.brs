@@ -1,17 +1,18 @@
 sub init()
-    ' Solo las pantallas de arranque y perfiles existen antes de elegir perfil.
+    ' Solo se crean las pantallas imprescindibles para el arranque y la selección de perfil.
     m.setupScreen = m.top.FindNode("setupScreen")
     m.profileScreen = m.top.FindNode("profileScreen")
-    if m.setupScreen = invalid or m.profileScreen = invalid
-        print "[Praxi] Faltan las pantallas imprescindibles de arranque"
-        return
-    end if
     m.profileScreen.ObserveField("choice", "OnProfileChosen")
     m.homeScreen = invalid
     m.debugScreen = invalid
     m.settingsScreen = invalid
     m.profileChosen = false
     m.top.ObserveField("showDebug", "OnShowDebug")
+    m.settingsScreen = m.top.FindNode("settingsScreen")
+    m.settingsScreen.ObserveField("action", "OnSettingsAction")
+    m.profileScreen = m.top.FindNode("profileScreen")
+    m.profileScreen.ObserveField("choice", "OnProfileChosen")
+    m.homeScreen.ObserveField("showProfile", "OnShowProfile")
     m.top.ObserveField("showSettings", "OnShowSettings")
     m.top.ObserveField("sessionStale", "OnSessionStale")
     if PraxiDemoMode() or v4a26()

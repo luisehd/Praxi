@@ -289,6 +289,7 @@ end sub
 sub LeaveCurrentModuleForOverlay()
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     StopSectionTasks()
+    if m.searchScreen <> invalid then m.searchScreen.Close()
     if IsLiveSection(m.NAV[m.navIdx].id)
         ExitLiveGuideToMenu()
         DestroyLiveTvScreen()
@@ -3559,7 +3560,10 @@ sub SetSection(i as Integer)
     else if IsVodSection(targetId) or targetId = "history"
         if not EnsurePlayer() then return
     end if
-    if m.NAV[m.navIdx].id <> targetId then StopSectionTasks()
+    if m.NAV[m.navIdx].id <> targetId
+        StopSectionTasks()
+        if m.NAV[m.navIdx].id = "search" and m.searchScreen <> invalid then m.searchScreen.Close()
+    end if
     leavingLive = (IsLiveSection(m.NAV[m.navIdx].id) and not IsLiveSection(targetId))
     if m.NAV[m.navIdx].id = "vivo" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
         if not IsCatAdult(m.categories[m.catIdx]) then m.savedLiveCatIdx = m.catIdx
@@ -3580,6 +3584,8 @@ sub SetSection(i as Integer)
             m.liveGuideGenreSelected = false
         end if
         DestroyLiveTvScreen()
+    else if m.player <> invalid and m.player.visible
+        ClosePlayer()
     end if
     m.navIdx     = i
     m.navCursor  = i
