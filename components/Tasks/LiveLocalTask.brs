@@ -15,17 +15,6 @@ function LiveLocalIsHttp(url as String) as Boolean
     return Left(low, 7) = "http://" or Left(low, 8) = "https://"
 end function
 
-function LiveLocalBucket(category as String) as String
-    low = LCase(category)
-    if low = "sports" or Instr(1, low, "sport") > 0 or Instr(1, low, "deport") > 0 then return "sports"
-    if low = "kids" or Instr(1, low, "kid") > 0 or Instr(1, low, "infantil") > 0 then return "kids"
-    if low = "doc" or Instr(1, low, "document") > 0 then return "doc"
-    if low = "cine" or Instr(1, low, "cine") > 0 or Instr(1, low, "movie") > 0 then return "cine"
-    if Instr(1, low, "novedad") > 0 or Instr(1, low, "new") > 0 then return "novedades"
-    if m.top.guideEnabled = true then return "otros"
-    return "novedades"
-end function
-
 function LiveLocalCategoryLabel(bucket as String) as String
     if bucket = "cine" then return "Cine y series"
     if bucket = "sports" then return "Deportes"
@@ -46,8 +35,7 @@ function LiveLocalBuildChannelIndexes(channels as Object) as Object
             if not locked
                 bucket = LCase(LiveLocalText(channel.categoryName).Trim())
                 if bucket = ""
-                    bucket = "novedades"
-                    if m.top.guideEnabled = true then bucket = "otros"
+                    bucket = "otros"
                 end if
                 bucketChannels = byCategory[bucket]
                 if bucketChannels = invalid then bucketChannels = []
@@ -72,8 +60,7 @@ function LiveLocalBuildCategories(channels as Object) as Object
             if not locked
                 bucket = LCase(LiveLocalText(channel.categoryName).Trim())
                 if bucket = ""
-                    bucket = "novedades"
-                    if m.top.guideEnabled = true then bucket = "otros"
+                    bucket = "otros"
                 end if
                 if counts[bucket] = invalid
                     counts[bucket] = 0
@@ -124,42 +111,6 @@ sub LiveLocalApplyLogos(channels as Object, logos as Object)
     end for
 end sub
 
-function LiveLocalUrls(item as Object) as Object
-    urls = []
-    seen = {}
-    source = item.candidateUrls
-    if source <> invalid and source.Count() > 0
-        for each rawUrl in source
-            url = LiveLocalText(rawUrl).Trim()
-            if LiveLocalIsHttp(url)
-                key = LCase(url)
-                if seen[key] = invalid
-                    seen[key] = true
-                    urls.Push(url)
-                end if
-            end if
-        end for
-    else
-        code = LiveLocalText(item.channelCode).Trim()
-        if Left(code, 13) = "DIRECT_MULTI:"
-            code = Mid(code, 14)
-        else if Left(code, 7) = "DIRECT:"
-            code = Mid(code, 8)
-        end if
-        for each rawUrl in code.Split("|")
-            url = rawUrl.Trim()
-            if LiveLocalIsHttp(url)
-                key = LCase(url)
-                if seen[key] = invalid
-                    seen[key] = true
-                    urls.Push(url)
-                end if
-            end if
-        end for
-    end if
-    return urls
-end function
-
 function LiveLocalLogo(item as Object, logos as Object) as String
     for each field in ["showIconUrl", "posterUrl", "showPosterUrl", "logo", "icon", "image", "poster"]
         value = LiveLocalText(item[field]).Trim()
@@ -179,15 +130,6 @@ function LiveLocalLogo(item as Object, logos as Object) as String
         end for
     end if
     return ""
-end function
-
-function LiveLocalJoin(urls as Object) as String
-    joined = ""
-    for each url in urls
-        if joined <> "" then joined = joined + "|"
-        joined = joined + url
-    end for
-    return joined
 end function
 
 function LiveLocalM3uAttribute(line as String, attribute as String) as String
@@ -254,15 +196,11 @@ function MapCategory(group as String) as String
     if Instr(1, low, "niño") > 0 or Instr(1, low, "nino") > 0 or Instr(1, low, "kid") > 0 or Instr(1, low, "infantil") > 0 then return "kids"
     if Instr(1, low, "documental") > 0 or Instr(1, low, "documentary") > 0 then return "doc"
     if Instr(1, low, "novedad") > 0 or Instr(1, low, "new") > 0 then return "novedades"
-    if m.top.guideEnabled = true then return "otros"
-    return "novedades"
+    return "otros"
 end function
 
 function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Object
     channels = []
-    byCategory = {}
-    skippedNoDirect = 0
-    excludedLanguage = 0
     seenIds = {}
     parsedChannels = ParseM3uContent(m3uContent)
     for each item in parsedChannels
@@ -273,11 +211,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
         channelName = LiveLocalText(item.name).Trim()
         if channelId = "" then channelId = channelName
         if channelName = "" then channelName = channelId
-        if PraxiLiveChannelExcluded(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage))
-            excludedLanguage = excludedLanguage + 1
-        else if not LiveLocalIsHttp(url)
-            skippedNoDirect = skippedNoDirect + 1
-        else if channelId <> "" and seenIds[LCase(channelId)] = invalid
+        if (not PraxiLiveChannelExcluded(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage))) and LiveLocalIsHttp(url) and channelId <> "" and seenIds[LCase(channelId)] = invalid
             bucket = MapCategory(LiveLocalText(item.groupTitle))
             channel = {
                 id: channelId,
@@ -296,14 +230,10 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
             channel["posterUrl"] = logo
             channels.Push(channel)
             seenIds[LCase(channelId)] = true
-            if byCategory[bucket] = invalid then byCategory[bucket] = 0
-            byCategory[bucket] = byCategory[bucket] + 1
         end if
     end for
     return {
         channels: channels,
-        skippedNoDirect: skippedNoDirect,
-        byCategory: byCategory,
         categories: LiveLocalBuildCategories(channels)
     }
 end function
@@ -336,9 +266,6 @@ function DownloadLiveLocalM3u() as String
 end function
 
 sub runLiveLocalRequest()
-    channels = []
-    byCategory = {}
-    skippedNoDirect = 0
     if m.top.cancelRequested then return
     m3uContent = DownloadLiveLocalM3u()
     if m.top.cancelRequested then return
@@ -358,9 +285,7 @@ sub runLiveLocalRequest()
                 channels: remoteData.channels,
                 categories: remoteData.categories,
                 channelIndexes: LiveLocalBuildChannelIndexes(remoteData.channels),
-                source: "remote",
-                skippedNoDirect: remoteData.skippedNoDirect,
-                byCategory: remoteData.byCategory
+                source: "remote"
             }
             return
         end if
@@ -374,8 +299,6 @@ sub runLiveLocalRequest()
         channels: [],
         categories: [],
         channelIndexes: {},
-        source: "remote",
-        skippedNoDirect: 0,
-        byCategory: {}
+        source: "remote"
     }
 end sub

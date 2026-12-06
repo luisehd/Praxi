@@ -130,7 +130,6 @@ sub init()
     m.liveGuideCategoryData = []
     m.liveLocalLoaded = false
     m.liveLocalError = ""
-    m.liveLocalSkippedNoDirect = 0
     m.liveProbeActive = false
     m.liveProbeHasCompleted = false
     m.liveProbeInitialReady = false
@@ -346,33 +345,13 @@ sub LoadCategoriesForSection()
         return
     end if
     if nav.id = "vivo"
-        if LiveGuideEnabled()
-            if StartLiveGuide() then return
-        end if
-        m.categories = ProfileLiveCategories()
-        m.catCache["vivo"] = m.categories
-        m.catIdx = m.savedLiveCatIdx
-        if m.categories.Count() = 0
-            m.catIdx = 0
-        else
-            if m.catIdx < 0 or m.catIdx >= m.categories.Count() then m.catIdx = Tern(m.categories.Count() > 2, 2, 0)
-            if m.categories.Count() > 2 and m.favList.Count() = 0
-                if m.catIdx >= 0 and m.catIdx < m.categories.Count()
-                    if IsFavCat(m.categories[m.catIdx]) or m.categories[m.catIdx].isLiveSearchCat = true then m.catIdx = 2
-                end if
-            end if
-        end if
-        m.liveCatCursor = m.catIdx
-        RefreshFavCategoryLabel()
-        RenderHeader() : RenderCategories()
-        if m.liveLocalLoaded
-            if m.startupActive then BeginLiveStartup() else LoadItemsForCurrentCategory()
-        else
-            StartLiveProbeOverlay(true)
-            m.gridState = "loading"
-            RenderGrid()
-            StartLiveLocalTask()
-        end if
+        if StartLiveGuide() then return
+        PraxiProviderLog("TV", "TV EN VIVO: no se pudo abrir la guía")
+        m.categories = []
+        m.items = []
+        m.gridState = "empty"
+        RenderHeader() : RenderCategories() : RenderGrid()
+        m.sectionSub.text = "No se pudo abrir TV en vivo"
         return
     end if
     if IsVodSection(nav.id)
@@ -5107,16 +5086,6 @@ sub OnProfileChanged(event as Object)
     RenderRail()
 end sub
 
-function ProfileLiveCategories() as Object
-    cats = LocalLiveCategories()
-    if not PraxiIsKids() then return cats
-    out = []
-    for each c in cats
-        if c.isPortalBucket = true and SafeStr(c.portalBucket) = "kids" then out.Push(c)
-    end for
-    return out
-end function
-
 sub KidsFilterGrid()
     if m.items = invalid then return
     keep = []
@@ -5297,17 +5266,6 @@ function ClassifyPortalChannelBucket(ch as Object) as String
     return "novedades"
 end function
 
-function LiveChannelIsVerified(ch as Object) as Boolean
-    return ch <> invalid
-end function
-function FilterVerifiedLiveChannels(allChannels as Object) as Object
-    out = []
-    if allChannels = invalid then return out
-    for each ch in allChannels
-        if ch <> invalid and not PraxiLiveChannelExcluded(SafeStr(ch.name), "", "") and not IsLocked(ch) then out.Push(ch)
-    end for
-    return out
-end function
 function FilterPortalChannelsByBucket(allChannels as Object, bucket as String) as Object
     out = []
     if allChannels = invalid then return out
@@ -5332,23 +5290,6 @@ function FilterPortalChannelsBySearch(allChannels as Object, query as String) as
     end for
     return out
 end function
-function LocalLiveCategories() as Object
-    return [
-        { id: -99, columnId: -99, name: "Mis Favoritos", isFavCat: true },
-        { id: -98, columnId: -98, name: "Buscar canales", isLiveSearchCat: true },
-        { id: -206, columnId: -206, name: "Todos los canales", isLocalAllChannels: true },
-        { id: -201, columnId: -201, name: "Cine y series", isPortalBucket: true, portalBucket: "cine" },
-        { id: -202, columnId: -202, name: "Deportes", isPortalBucket: true, portalBucket: "sports" },
-        { id: -203, columnId: -203, name: "Infantil", isPortalBucket: true, portalBucket: "kids" },
-        { id: -204, columnId: -204, name: "Documentales", isPortalBucket: true, portalBucket: "doc" },
-        { id: -205, columnId: -205, name: "Novedades", isPortalBucket: true, portalBucket: "novedades" }
-    ]
-end function
-
-function LiveGuideEnabled() as Boolean
-    return true
-end function
-
 function HasCurrentCategory() as Boolean
     if m.categories = invalid then return false
     if m.categories.Count() = 0 then return false
@@ -5919,79 +5860,6 @@ function LiveChannelsForCurrentCategory() as Object
     return m.allPortalLiveChannels
 end function
 
-sub RefreshLiveGridFromProbe()
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    if m.NAV[m.navIdx].id <> "vivo" then return
-    if not HasCurrentCategory() then return
-    if m.liveProbeInitialReady = true and m.liveProbeInsertPaused = true then return
-    oldIndex = m.gridIdx
-    oldOffset = m.rowOffset
-    selectedCode = ""
-    if oldIndex >= 0 and oldIndex < m.items.Count() then selectedCode = SafeStr(m.items[oldIndex].channelCode)
-    if m.liveSearchProbeMode
-        m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, SafeStr(m.lastLiveSearch))
-    else
-        cat = m.categories[m.catIdx]
-        if cat.isLocalAllChannels = true
-            m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
-        else if cat.isPortalBucket = true
-            bucketChannels = m.allPortalLiveChannels
-            if m.liveGuideActive = true and m.liveChannelsByCategory <> invalid
-                indexedChannels = m.liveChannelsByCategory[SafeStr(cat.portalBucket)]
-                if indexedChannels <> invalid
-                    m.items = FilterVerifiedLiveChannels(indexedChannels)
-                else
-                    m.items = FilterPortalChannelsByBucket(bucketChannels, SafeStr(cat.portalBucket))
-                end if
-            else
-                m.items = FilterPortalChannelsByBucket(bucketChannels, SafeStr(cat.portalBucket))
-            end if
-        else if IsFavCat(cat)
-            m.items = FilterVerifiedLiveChannels(FavItems())
-        else if cat.isLiveSearchCat = true
-            m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, SafeStr(m.lastLiveSearch))
-        else
-            m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
-        end if
-    end if
-    m.liveProbeLoadedKeys = {}
-    for each indexedChannel in m.items
-        indexedKey = LiveStableId(indexedChannel)
-        if indexedKey = "" then indexedKey = SafeStr(indexedChannel.id)
-        if indexedKey = "" then indexedKey = SafeStr(indexedChannel.channelCode)
-        if indexedKey <> "" then m.liveProbeLoadedKeys[indexedKey] = true
-    end for
-    if m.liveGuideActive = true
-        m.liveGuideChannelKeys = {}
-        for each indexedChannel in m.items
-            indexedKey = LiveStableId(indexedChannel)
-            if indexedKey <> "" then m.liveGuideChannelKeys[indexedKey] = true
-        end for
-    end if
-    m.gridIdx = -1
-    if selectedCode <> "" and m.items.Count() > 0
-        for i = 0 to m.items.Count() - 1
-            if SafeStr(m.items[i].channelCode) = selectedCode
-                m.gridIdx = i
-                exit for
-            end if
-        end for
-    end if
-    if m.gridIdx < 0 then m.gridIdx = oldIndex
-    if m.gridIdx >= m.items.Count() then m.gridIdx = m.items.Count() - 1
-    if m.gridIdx < 0 then m.gridIdx = 0
-    m.rowOffset = oldOffset
-    maxOffset = m.items.Count() - Tern(m.liveProbeActive, 10, 11)
-    if maxOffset < 0 then maxOffset = 0
-    if m.rowOffset > maxOffset then m.rowOffset = maxOffset
-    EnsureLiveChannelVisible()
-    m.gridState = Tern(m.items.Count() > 0, "ready", Tern(m.liveProbeActive, "loading", "empty"))
-    RenderHeader()
-    RenderGrid()
-end sub
-
 sub RenderLiveProbeLoadingCard()
     if m.liveGuideActive = true
         if TvGuideContext() then
@@ -6297,27 +6165,6 @@ sub AppendLiveGuideChannelCard(list as Object, channel as Object, index as Integ
     end if
 end sub
 
-sub AppendLiveChannels(newItems as Object)
-    if newItems = invalid or newItems.Count() = 0 then return
-    if m.liveProbePendingChannels = invalid then m.liveProbePendingChannels = []
-    if m.liveProbePendingKeys = invalid then m.liveProbePendingKeys = {}
-    if m.liveProbeLoadedKeys = invalid then m.liveProbeLoadedKeys = {}
-    for each channel in newItems
-        key = LiveStableId(channel)
-        if key = "" then key = SafeStr(channel.id)
-        if key = "" then key = SafeStr(channel.channelCode)
-        if key <> "" and m.liveProbeLoadedKeys[key] = invalid and m.liveProbePendingKeys[key] = invalid
-            if m.liveProbeInsertPaused = true and (m.items.Count() > 0 or m.liveFullscreen = true)
-                m.liveProbePendingChannels.Push(channel)
-                m.liveProbePendingKeys[key] = true
-            else
-                AppendLiveProbeChannelToList(channel, key)
-            end if
-        end if
-    end for
-    UpdateLiveLoadMoreControl()
-end sub
-
 sub AppendLiveProbeChannelToList(channel as Object, key as String)
     if channel = invalid or key = "" then return
     if m.liveProbeLoadedKeys = invalid then m.liveProbeLoadedKeys = {}
@@ -6419,9 +6266,6 @@ end sub
 sub PauseLiveChannelInsertionAfterFullscreen()
     PauseLiveChannelInsertionForPlayback()
 end sub
-sub StartLiveProbeOverlay(restart as Boolean)
-    ' La carga real depende únicamente de LiveLocalTask; no se inicia un verificador paralelo.
-end sub
 sub RenderLiveProbeOverlay()
 end sub
 sub StartLiveChannelProbe(resetCache as Boolean)
@@ -6508,9 +6352,6 @@ end sub
 sub PauseLiveProbesForPlayback()
     ' No existen tareas HTTP de verificación en segundo plano.
 end sub
-sub ResumeLiveProbesAfterPlayback()
-    ' La carga pendiente solo continúa mediante «Cargar más...».
-end sub
 sub StopLiveChannelProbe()
     if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
     m.liveProbePendingChannels = []
@@ -6524,43 +6365,6 @@ sub StopLiveChannelProbe()
     m.liveGuidePendingOwner = invalid
     LiveGuideCancelFlushTimer()
 end sub
-sub ApplyLiveChannelFilterToCurrentView()
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    nav = m.NAV[m.navIdx]
-    if nav.id = "vivo"
-        if m.pendingPortalBucket <> invalid then m.pendingPortalBucket = ""
-        if m.pendingPortalSearch <> invalid then m.pendingPortalSearch = ""
-        if m.categories.Count() > 0 and m.catIdx >= 0 and m.catIdx < m.categories.Count()
-            cat = m.categories[m.catIdx]
-            if cat.isLocalAllChannels = true
-                m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
-            else if cat.isPortalBucket = true
-                m.items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, SafeStr(cat.portalBucket))
-            else if IsFavCat(cat)
-                m.items = FilterVerifiedLiveChannels(FavItems())
-            else if cat.isLiveSearchCat = true
-                m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, SafeStr(m.lastLiveSearch))
-            else
-                m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
-            end if
-        end if
-    else
-        return
-    end if
-    if m.gridIdx >= m.items.Count() then m.gridIdx = m.items.Count() - 1
-    if m.gridIdx < 0 then m.gridIdx = 0
-    m.rowOffset = 0
-    m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
-    RenderHeader()
-    RenderGrid()
-    MaybeEnterPending()
-    FullCategoryLoaded()
-    ContinueLiveStartup()
-    ContinueLiveResume()
-end sub
-
 sub StopLiveLocalWatchdog()
     if m.liveLocalWatchdog <> invalid
         m.liveLocalWatchdog.control = "stop"
@@ -6641,7 +6445,6 @@ sub StartLiveLocalTask()
             return
         end if
     end if
-    m.liveLocalTask.guideEnabled = (m.liveGuideActive = true)
     PraxiProviderLog("TV", "TV TASK: iniciada")
     m.liveLocalTask.control = "RUN"
 end sub
@@ -6701,8 +6504,6 @@ sub OnLiveLocalTaskResult(event as Object)
     end if
     m.liveGuideCategoryData = result.categories
     if m.liveGuideCategoryData = invalid then m.liveGuideCategoryData = []
-    m.liveLocalSkippedNoDirect = 0
-    if result.skippedNoDirect <> invalid then m.liveLocalSkippedNoDirect = result.skippedNoDirect
     m.liveLocalLoaded = true
     if m.liveGuideActive = true
         if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
@@ -6730,9 +6531,6 @@ sub OnLiveLocalTaskResult(event as Object)
     end if
 end sub
 
-sub LoadPortalBucketCategory(bucket as String)
-    StartLiveChannelProbe(true)
-end sub
 sub ShowLiveChannelSearchDialog()
     dlg = CreateObject("roSGNode", "KeyboardDialog")
     dlg.title = "Buscar canales de TV"

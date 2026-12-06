@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 76
+Fecha: 06/12/2026
+Hora: 04:36:24 (UTC-6)
+Área: TV en vivo (limpieza de código sin cambios visibles)
+Motivo / Contexto: Retirar código sin uso del flujo de carga anterior de TV en vivo y del respaldo al que caía la guía, antes de restaurar el filtro de audio por manifiesto.
+Cambio:
+- Si la guía de TV no puede abrir, se muestra «No se pudo abrir TV en vivo» en lugar de caer al flujo anterior.
+- Eliminados el flujo anterior de TV, LiveGuideEnabled, ProfileLiveCategories, LocalLiveCategories y las funciones de carga y filtro sin referencias.
+- LiveLocalTask: eliminadas LiveLocalBucket, LiveLocalUrls y LiveLocalJoin, y los contadores y campos que no se leían (skippedNoDirect, excludedLanguage, byCategory del resultado y guideEnabled). Los canales se agrupan como «otros», igual que en la guía.
+- Eliminado screenBackground de LiveTvScreen.
+- Incrementada build_version a 76.
+Módulos: components/17c82.brs, components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/LiveTvScreen.xml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 75
 Fecha: 06/12/2026
 Hora: 01:48:00 (UTC-6)
