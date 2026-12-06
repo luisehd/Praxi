@@ -13,7 +13,6 @@ sub init()
     m.eyebrow      = m.top.FindNode("eyebrow")
     m.sectionTitle = m.top.FindNode("sectionTitle")
     m.sectionSub   = m.top.FindNode("sectionSub")
-    m.clockLabel   = m.top.FindNode("clockLabel")
     m.titleAccent  = m.top.FindNode("titleAccent")
     m.hardwareLabel = m.top.FindNode("hardwareLabel")
     m.hardwareSummary = m.top.FindNode("hardwareSummary")
@@ -28,7 +27,7 @@ sub init()
     m.gridArea  = m.top.FindNode("gridArea")
     m.player    = m.top.FindNode("player")
     m.liveTvScreen = m.top.FindNode("liveTvScreen")
-    requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.clockLabel, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player, m.liveTvScreen]
+    requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player, m.liveTvScreen]
     for each requiredNode in requiredNodes
         if requiredNode = invalid
             PraxiProviderLog("INIT", "Falta un nodo requerido en HomeScreen.xml; se detiene la inicialización para evitar un acceso inválido")
@@ -132,20 +131,8 @@ sub init()
     m.liveLocalLoaded = false
     m.liveLocalError = ""
     m.liveLocalSkippedNoDirect = 0
-    m.liveChannelStatus = {}
-    m.liveProbeQueue = []
-    m.liveProbeTasks = []
     m.liveProbeActive = false
     m.liveProbeHasCompleted = false
-    m.liveProbeLastRun = 0
-    m.liveProbeDeadlineTimer = invalid
-    m.liveProbeInsertTimer = invalid
-    m.liveProbeOverlayTimer = invalid
-    m.liveProbeOverlayNode = invalid
-    m.liveProbeOverlaySpinner = invalid
-    m.liveProbeOverlayVisible = false
-    m.liveProbeOverlayExpired = false
-    m.liveProbeGeneration = 0
     m.liveProbeInitialReady = false
     m.liveProbeInsertPaused = false
     m.liveProbePendingChannels = []
@@ -189,21 +176,6 @@ sub init()
     m.liveListTitle = invalid
     m.liveLoadingTileNode = invalid
     m.liveCardNodes = {}
-    m.livePreviewEnabled = true
-    m.livePreviewFailed = {}
-    m.livePreviewCandidates = []
-    m.livePreviewUrlIndex = 0
-    m.livePreviewKey = ""
-    m.livePreviewTargetIndex = -1
-    m.livePreviewDebounceTimer = invalid
-    m.livePreviewTimeoutTimer = invalid
-    m.livePreviewVideo = invalid
-    m.livePreviewCard = invalid
-    m.livePreviewUi = invalid
-    previewReg = CreateObject("roRegistrySection", "PraxiLive")
-    if previewReg.Read("previewEnabled") = "0" then m.livePreviewEnabled = false
-    m.top.livePreviewEnabled = m.livePreviewEnabled
-    m.top.ObserveField("livePreviewEnabled", "OnLivePreviewPreferenceChanged")
     m.player.ObserveField("state", "OnPlayerState")
     m.liveTvScreen.ObserveField("selectedIndex", "OnLiveTvSelectionChanged")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
@@ -241,25 +213,14 @@ sub init()
     m.switchingLive = false
     m.recoveryState = "IDLE"
     m.recoveryGeneration = 0
-    m.tvSignalRetries = 0
-    m.recoveryIdx = -1
     m.liveGuidePending = []
     m.liveGuidePendingOwner = invalid
     m.liveGuideFlushScheduled = false
-    m.recoveryInternal = false
-    m.recoveryWasPlaying = false
-    m.recoveryRetryUsed = false
     m.watchTimer = invalid
     m.top.hardwareInfo = Hardware_Detect()
     RenderHardwareSummary()
     m.top.ObserveField("start", "OnStart")
     m.top.ObserveField("halt",  "OnHalt")
-    m.clockTimer = CreateObject("roSGNode", "Timer")
-    m.clockTimer.duration = 15
-    m.clockTimer.repeat   = true
-    m.clockTimer.ObserveField("fire", "OnClockTick")
-    m.clockTimer.control  = "start"
-    UpdateClock()
     RenderRail()
     RenderHeader()
 end sub
@@ -278,17 +239,6 @@ function CountStarPress() as Boolean
     sc.showDebug = true
     return true
 end function
-sub OnClockTick(event as Object)
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    UpdateClock()
-end sub
-sub UpdateClock()
-    t = CreateObject("roDateTime")
-    t.ToLocalTime()
-    m.clockLabel.text = Right("0" + t.GetHours().ToStr(), 2) + ":" + Right("0" + t.GetMinutes().ToStr(), 2)
-end sub
 sub OnStart(event as Object)
     if event.GetData() <> true then return
     if m.started then return
@@ -417,16 +367,6 @@ sub LoadCategoriesForSection()
         RefreshFavCategoryLabel()
         RenderHeader() : RenderCategories()
         if m.liveLocalLoaded
-            if not m.liveProbeHasCompleted and not m.liveProbeActive
-                if m.startupActive
-                    m.liveChannelStatus = {}
-                    BeginLiveStartup()
-                else
-                    StartLiveChannelProbe(true)
-                end if
-                return
-            end if
-            if not m.liveProbeActive then StartLiveChannelProbe(false)
             if m.startupActive then BeginLiveStartup() else LoadItemsForCurrentCategory()
         else
             StartLiveProbeOverlay(true)
@@ -638,38 +578,15 @@ sub LoadItemsForCurrentCategory()
         return
     end if
     if cat.isLocalAllChannels = true
-        m.items = FilterVerifiedLiveChannels(m.allPortalLiveChannels)
-        m.gridIdx = 0
-        m.rowOffset = 0
-        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
-        RenderHeader() : RenderGrid()
-        if m.liveProbeActive and not m.liveProbeHasCompleted then return
-        MaybeEnterPending()
-        FullCategoryLoaded()
-        ContinueLiveStartup()
-        ContinueLiveResume()
+        StartLiveChannelProbe(true)
         return
     end if
     if cat.isPortalBucket = true
-        LoadPortalBucketCategory(SafeStr(cat.portalBucket))
+        StartLiveChannelProbe(true)
         return
     end if
     if IsFavCat(cat)
-        m.items = FilterVerifiedLiveChannels(FavItems())
-        m.gridIdx = 0
-        m.rowOffset = 0
-        if m.items.Count() = 0
-            if m.player.visible and not m.liveFullscreen then ClosePlayer()
-            m.gridState = "empty"
-        else
-            m.gridState = "ready"
-        end if
-        RenderHeader() : RenderGrid()
-        if m.liveProbeActive and not m.liveProbeHasCompleted then return
-        MaybeEnterPending()
-        FullCategoryLoaded()
-        ContinueLiveStartup()
-        ContinueLiveResume()
+        StartLiveChannelProbe(true)
         return
     end if
     if IsVodSection(nav.id)
@@ -851,11 +768,6 @@ sub StartLiveCategory(idx as Integer)
     m.liveCatCursor = idx
     m.gridIdx = 0 : m.rowOffset = 0
     RenderHeader() : RenderCategories()
-    if m.liveLocalLoaded and not m.liveProbeActive
-        m.liveStartupCategoryLoading = true
-        StartLiveChannelProbe(false)
-        m.liveStartupCategoryLoading = false
-    end if
     LoadItemsForCurrentCategory()
 end sub
 sub BeginLiveStartup()
@@ -1697,17 +1609,13 @@ sub RenderGrid()
     m.liveLoadingTileNode = invalid
     m.liveCardNodes = {}
     m.gridArea.RemoveChildren(m.gridArea.GetChildren(-1, 0))
-    m.liveProbeOverlayNode = invalid
-    m.liveProbeOverlaySpinner = invalid
     RenderHeader()
     if m.liveGuideActive = true and m.liveProbeActive and m.items.Count() = 0
-        MakeStatusLabel(Tern(m.liveProbeOverlayVisible, "Sintonizando canales...", "Aún no hay canales verificados"))
         RenderLiveProbeLoadingCard()
         RenderLiveProbeOverlay()
         return
     end if
     if m.liveProbeActive and m.items.Count() = 0 and m.NAV[m.navIdx].id = "vivo"
-        MakeStatusLabel(Tern(m.liveProbeOverlayVisible, "Sintonizando canales...", "Aún no hay canales verificados"))
         RenderLiveProbeLoadingCard()
         RenderLiveProbeOverlay()
         return
@@ -1741,7 +1649,6 @@ sub RenderGrid()
     if IsLiveSection(nav.id)
         MakeLiveBrowser()
         RenderLiveProbeOverlay()
-        ScheduleLivePreview()
         return
     end if
     if IsVodSection(nav.id) or nav.id = "search" or nav.id = "history"
@@ -3380,26 +3287,17 @@ sub OnLiveTvSelectionChanged(event as Object)
 end sub
 
 sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
+    if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     if idx < 0 or idx >= m.items.Count() then return
-    ' Una reproducción nueva invalida cualquier reanudación pendiente del canal anterior.
     m.resumeLiveOnLoad = false
-    if not m.recoveryInternal
-        RecoveryCancel()
-        m.recoveryRetryUsed = false
-        m.tvSignalRetries = 0
-    end if
+    RecoveryCancel()
     it = m.items[idx]
     if m.liveGuideContentNode <> invalid
         guideNodes = m.liveGuideContentNode.GetChildren(-1, 0)
         for each guideNode in guideNodes
             guideNode.shortDescriptionLine2 = ""
         end for
-        if idx >= 0 and idx < guideNodes.Count()
-            guideNodes[idx].shortDescriptionLine2 = "playing"
-        end if
+        if idx >= 0 and idx < guideNodes.Count() then guideNodes[idx].shortDescriptionLine2 = "playing"
     end if
     StopLivePreview()
     PauseLiveProbesForPlayback()
@@ -3410,7 +3308,6 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.liveFullscreen = fullscreen
     if fullscreen then PauseLiveChannelInsertionForFullscreen()
     m.content.visible = false
-
     if m.liveTvScreen <> invalid
         m.liveTvScreen.visible = true
         m.liveTvScreen.isFullscreen = fullscreen
@@ -3421,7 +3318,6 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     end if
     m.player.visible = true
     if fullscreen then m.top.SetFocus(true)
-    ' La geometría de cada modo la fija VideoPlayer (OnDisplayMode), no esta función.
     m.player.channelName = SafeStr(it.name)
     m.player.channelLogo = FirstImageUrl(it)
     catName = "TV en vivo"
@@ -3467,13 +3363,11 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.player.requestGeneration = m.recoveryGeneration
     m.recoveryState = "LOADING"
-    m.recoveryWasPlaying = false
     m.switchingLive = true
-    startupWatchSeconds = TvAttemptStartupSeconds()
+    startupWatchSeconds = 15
     if it._isLocalLive = true and it.candidateUrls <> invalid
-        ' Cada URL local dispone de 15 s completos, también durante la recuperación automática.
-        startupWatchSeconds = it.candidateUrls.Count() * TvAttemptStartupSeconds() + 3
-        if startupWatchSeconds < TvAttemptStartupSeconds() then startupWatchSeconds = TvAttemptStartupSeconds()
+        startupWatchSeconds = it.candidateUrls.Count() * 15 + 3
+        if startupWatchSeconds < 15 then startupWatchSeconds = 15
     end if
     RecoveryWatch("startup", startupWatchSeconds)
     m.player.channelCode = it.channelCode
@@ -3484,21 +3378,18 @@ end sub
 sub StopRecoveryTimers()
     if m.watchTimer <> invalid then m.watchTimer.control = "stop"
     m.watchTimer = invalid
-    if m.tvSignalTimer <> invalid then m.tvSignalTimer.control = "stop"
-    m.tvSignalTimer = invalid
-    TvStableStop()
 end sub
 sub RecoveryCancel()
     StopRecoveryTimers()
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.recoveryState = "IDLE"
-    m.tvRecoveryReason = ""
-    m.tvSignalRetries = 0
     m.player.statusMessage = ""
 end sub
 sub RecoveryWatch(kind as String, seconds as Integer)
-    if m.watchTimer <> invalid then m.watchTimer.control = "stop"
+    StopRecoveryTimers()
+    if kind <> "startup" and kind <> "buffering" then return
     t = CreateObject("roSGNode", "Timer")
+    if t = invalid then return
     t.AddField("generation", "integer", false)
     t.AddField("kind", "string", false)
     t.generation = m.recoveryGeneration
@@ -3516,91 +3407,43 @@ sub OnRecoveryWatch(event as Object)
     if t.generation <> m.recoveryGeneration then return
     kind = SafeStr(t.kind)
     m.watchTimer = invalid
+    if m.player.visible <> true then return
+    guideContext = TvGuideContext()
+    m.switchingLive = false
+    m.pendingLiveSave = invalid
     if kind = "startup"
-        PraxiProviderLog("TV", "SEÑAL: venció el plazo de inicio")
-        if AsInt(m.tvSignalRetries) > 0
-            TvAttemptFailed("timeout_inicio")
-        else
-            TvSignalRecoveryStart("error")
-        end if
-    else if kind = "buffering"
-        PraxiProviderLog("TV", "SEÑAL: venció el plazo de buffering")
-        if AsInt(m.tvSignalRetries) > 0
-            TvAttemptFailed("timeout_buffering")
-        else
-            TvBeginAttempt()
-        end if
+        PraxiProviderLog("TV", "SEÑAL: el canal no inició dentro del plazo")
+    else
+        PraxiProviderLog("TV", "SEÑAL: buffering excedió el plazo; no se reintenta")
     end if
+    msg = "No se pudo reproducir este canal. Elige otro."
+    if guideContext then m.tvStatusMessage = msg
+    ClosePlayer()
+    if not guideContext then ShowUiNotice(msg)
 end sub
 sub OnPlayerState(event as Object)
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    state = event.GetData()
+    if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
+    state = SafeStr(event.GetData())
     liveFull = (IsLiveSection(m.NAV[m.navIdx].id) and m.liveFullscreen and m.player.visible)
     if liveFull and m.player.stateGeneration <> m.recoveryGeneration then return
     if state = "playing"
-        if m.watchTimer <> invalid then m.watchTimer.control = "stop"
-        m.watchTimer = invalid
-        if m.recoveryState = "WAITING" and m.tvSignalTimer <> invalid
-            m.tvSignalTimer.control = "stop"
-            m.tvSignalTimer = invalid
-        end if
-        if m.recoveryState = "WAITING" or m.recoveryState = "RECOVERING" or m.recoveryState = "BUFFERING" or (m.recoveryState = "LOADING" and AsInt(m.tvSignalRetries) > 0)
-            m.recoveryState = "VERIFYING"
-        else
-            m.recoveryState = "PLAYING"
-        end if
-        m.recoveryWasPlaying = true
-        TvStableStart()
+        StopRecoveryTimers()
+        m.recoveryState = "PLAYING"
         m.player.statusMessage = ""
         m.switchingLive = false
         if m.liveTvScreen <> invalid
             m.liveTvScreen.playerState = "playing"
             m.liveTvScreen.statusText = ""
         end if
-        if TvGuideContext()
-            m.liveProbeOverlayVisible = false
-            m.liveProbeOverlayExpired = true
-            if m.liveProbeOverlayTimer <> invalid
-                m.liveProbeOverlayTimer.control = "stop"
-                m.liveProbeOverlayTimer = invalid
-            end if
-            if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
-            if m.liveTuneSpinner <> invalid then m.liveTuneSpinner.control = "stop"
-        end if
         if m.pendingLiveSave <> invalid then SavePendingLive()
         m.startupPlayback = false
     else if state = "buffering" and IsLiveSection(m.NAV[m.navIdx].id) and m.player.visible
-        if m.recoveryState = "PLAYING"
-            TvSignalRecoveryStart("buffering")
-        else if m.recoveryState = "VERIFYING"
-            TvStableStop()
-            m.recoveryState = "BUFFERING"
-            m.player.statusMessage = "Recuperando la señal..."
-            RecoveryWatch("buffering", TvAttemptBufferingSeconds())
-        else if m.recoveryState = "WAITING"
-            if m.tvSignalTimer <> invalid and SafeStr(m.tvSignalTimer.kind) = "next" then return
-            TvStableStop()
-            if m.tvSignalTimer <> invalid then m.tvSignalTimer.control = "stop"
-            m.tvSignalTimer = invalid
-            m.recoveryState = "BUFFERING"
-            m.player.statusMessage = "Señal débil"
-            RecoveryWatch("buffering", TvAttemptBufferingSeconds())
-        else if m.recoveryState = "LOADING" and AsInt(m.tvSignalRetries) > 0
-            ' En fuentes locales se conserva el plazo agregado de 15 s por alternativa.
-            localAlternativesPending = false
-            if m.player.localLiveUrls <> invalid
-                if m.player.localLiveUrls.Count() > 0 and m.player.localLiveExhausted <> true then localAlternativesPending = true
-            end if
-            if not localAlternativesPending
-                TvStableStop()
-                m.recoveryState = "BUFFERING"
-                m.player.statusMessage = "Recuperando la señal..."
-                if m.liveTvScreen <> invalid then m.liveTvScreen.playerState = "buffering"
-                PraxiProviderLog("TV", "SEÑAL: buffering durante intento " + AsInt(m.tvSignalRetries).ToStr() + " · plazo 12 s")
-                RecoveryWatch("buffering", TvAttemptBufferingSeconds())
-            end if
+        if m.recoveryState = "LOADING"
+            m.player.statusMessage = "Sintonizando..."
+        else
+            m.player.statusMessage = "Señal interrumpida"
+            if m.liveTvScreen <> invalid then m.liveTvScreen.statusText = "Señal interrumpida"
+            RecoveryWatch("buffering", 12)
         end if
     else if state = "nocodec"
         m.switchingLive = false
@@ -3618,11 +3461,11 @@ sub OnPlayerState(event as Object)
         m.switchingLive = false
         m.pendingLiveSave = invalid
         if IsLiveSection(m.NAV[m.navIdx].id)
-            if m.recoveryState = "VERIFYING" or (AsInt(m.tvSignalRetries) > 0 and m.recoveryState <> "PLAYING" and m.recoveryState <> "IDLE")
-                TvAttemptFailed("error")
-            else
-                RecoverOrFallback("error")
-            end if
+            guideContext = TvGuideContext()
+            msg = "No se pudo reproducir este canal. Elige otro."
+            if guideContext then m.tvStatusMessage = msg
+            ClosePlayer()
+            if not guideContext then ShowUiNotice(msg)
             return
         end if
         if TryAutoBridgeVodOnError() then return
@@ -3631,11 +3474,12 @@ sub OnPlayerState(event as Object)
     else if (state = "stopped" or state = "closed" or state = "finished") and m.player.visible
         if IsLiveSection(m.NAV[m.navIdx].id)
             if not m.switchingLive
-                if m.recoveryState = "VERIFYING" or (AsInt(m.tvSignalRetries) > 0 and m.recoveryState <> "PLAYING" and m.recoveryState <> "IDLE")
-                    TvAttemptFailed("interrupted")
-                else
-                    RecoverOrFallback("interrupted")
-                end if
+                m.pendingLiveSave = invalid
+                guideContext = TvGuideContext()
+                msg = "La reproducción se interrumpió. Elige otro canal."
+                if guideContext then m.tvStatusMessage = msg
+                ClosePlayer()
+                if not guideContext then ShowUiNotice(msg)
             end if
             return
         end if
@@ -4319,10 +4163,6 @@ sub ChooseCat(i as Integer)
     end if
     m.catIdx = i
     m.liveSearchProbeMode = false
-    if m.NAV[m.navIdx].id = "vivo" and m.liveLocalLoaded
-        StopLiveChannelProbe()
-        StartLiveChannelProbe(false)
-    end if
     RenderCategories()
     LoadItemsForCurrentCategory()
 end sub
@@ -5496,27 +5336,21 @@ function ClassifyPortalChannelBucket(ch as Object) as String
 end function
 
 function LiveChannelIsVerified(ch as Object) as Boolean
-    if ch = invalid then return false
-    channelId = SafeStr(ch.id)
-    if channelId = "" then channelId = SafeStr(ch.channelCode)
-    if channelId = "" then return false
-    return SafeStr(m.liveChannelStatus[channelId]) = "ok"
+    return ch <> invalid
 end function
-
 function FilterVerifiedLiveChannels(allChannels as Object) as Object
     out = []
     if allChannels = invalid then return out
     for each ch in allChannels
-        if not PraxiLiveChannelExcluded(SafeStr(ch.name), "", "") and not IsLocked(ch) and LiveChannelIsVerified(ch) then out.Push(ch)
+        if ch <> invalid and not PraxiLiveChannelExcluded(SafeStr(ch.name), "", "") and not IsLocked(ch) then out.Push(ch)
     end for
     return out
 end function
-
 function FilterPortalChannelsByBucket(allChannels as Object, bucket as String) as Object
     out = []
     if allChannels = invalid then return out
     for each ch in allChannels
-        if not IsLocked(ch) and LiveChannelIsVerified(ch)
+        if ch <> invalid and not IsLocked(ch)
             b = ClassifyPortalChannelBucket(ch)
             if m.liveGuideActive = true then b = LiveGuideBucket(ch)
             if b = bucket then out.Push(ch)
@@ -5524,20 +5358,18 @@ function FilterPortalChannelsByBucket(allChannels as Object, bucket as String) a
     end for
     return out
 end function
-
 function FilterPortalChannelsBySearch(allChannels as Object, query as String) as Object
     out = []
     q = LCase(query.Trim())
     if allChannels = invalid or q = "" then return out
     for each ch in allChannels
-        if not IsLocked(ch) and LiveChannelIsVerified(ch)
+        if ch <> invalid and not IsLocked(ch)
             nm = LCase(SafeStr(ch.name))
             if Instr(1, nm, q) > 0 then out.Push(ch)
         end if
     end for
     return out
 end function
-
 function LocalLiveCategories() as Object
     return [
         { id: -99, columnId: -99, name: "Mis Favoritos", isFavCat: true },
@@ -6398,51 +6230,7 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
         star.translation = [520, 14]
         star.loadDisplayMode = "scaleToFit"
     end if
-    if focused
-        ui = card.CreateChild("Group")
-        ui.id = "livePreviewUi"
-        ui.translation = [16, 194]
-        ui.visible = false
-        spinner = ui.CreateChild("BusySpinner")
-        spinner.id = "livePreviewSpinner"
-        spinner.translation = [188, 160]
-        spinner.width = 24 : spinner.height = 24
-        spinner.poster.blendColor = "0x7FD1C7FF"
-        spinner.spinInterval = 1.0
-        spinner.control = "stop"
-        previewText = ui.CreateChild("Label")
-        previewText.id = "livePreviewText"
-        previewText.text = "Vista previa"
-        previewText.font = ThemeFont(22, true)
-        previewText.color = "0xF8F5EEFF"
-        previewText.translation = [220, 154]
-        previewText.width = 190 : previewText.height = 34
-        previewBadge = ui.CreateChild("Group")
-        previewBadge.id = "livePreviewBadge"
-        previewBadge.visible = false
-        dot = previewBadge.CreateChild("Poster")
-        dot.uri = "pkg:/images/ui/circle.png"
-        dot.width = 10 : dot.height = 10
-        dot.translation = [0, 12]
-        dot.blendColor = "0xA3CFA6FF"
-        badgeText = previewBadge.CreateChild("Label")
-        badgeText.text = "EN VIVO · VISTA PREVIA"
-        badgeText.font = ThemeFont(19, true)
-        badgeText.color = "0xA3CFA6FF"
-        badgeText.translation = [16, 0]
-        badgeText.width = 272 : badgeText.height = 34
-        muteIcon = previewBadge.CreateChild("Group")
-        muteIcon.translation = [292, 7]
-        speaker = muteIcon.CreateChild("Rectangle")
-        speaker.width = 8 : speaker.height = 14
-        speaker.translation = [0, 4]
-        speaker.color = "0x7FD1C7FF"
-        slash = muteIcon.CreateChild("Rectangle")
-        slash.width = 3 : slash.height = 24
-        slash.translation = [13, 0]
-        slash.rotation = 45
-        slash.color = "0x7FD1C7FF"
-        m.liveCardNodes[index.ToStr()] = card
+    if focused then m.liveCardNodes[index.ToStr()] = card
     end if
     if favFocused
         fav = card.CreateChild("Rectangle")
@@ -6459,255 +6247,8 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
     end if
 end sub
 
-sub OnLivePreviewPreferenceChanged(event as Object)
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    enabled = (event.GetData() = true)
-    m.livePreviewEnabled = enabled
-    if not enabled
-        StopLivePreview()
-    else if not m.top.halt and IsLiveSection(m.NAV[m.navIdx].id)
-        RenderGrid()
-    end if
-end sub
-
-function ResumeLivePreview() as Boolean
-    if m.NAV = invalid then return false
-    if m.navIdx < 0 then return false
-    if m.navIdx >= m.NAV.Count() then return false
-    if m.top.halt then m.top.halt = false
-    if IsLiveSection(m.NAV[m.navIdx].id) then RenderGrid()
-    return true
-end function
-
-function CanStartLivePreview() as Boolean
-    if m.NAV = invalid then return false
-    if m.navIdx < 0 then return false
-    if m.navIdx >= m.NAV.Count() then return false
-    if not m.livePreviewEnabled or m.top.halt then return false
-    if m.region <> "grid" or m.gridState <> "ready" then return false
-    if m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return false
-    if not IsLiveSection(m.NAV[m.navIdx].id) then return false
-    if m.items.Count() = 0 or m.gridIdx < 0 or m.gridIdx >= m.items.Count() then return false
-    if m.liveProbeActive or m.liveProbeOverlayVisible or m.player.visible then return false
-    return true
-end function
-
-function LivePreviewKey(channel as Object, index as Integer) as String
-    key = LiveStableId(channel)
-    if key = "" then key = "index_" + index.ToStr()
-    return key
-end function
-
-function LivePreviewUrlExists(urls as Object, url as String) as Boolean
-    for each savedUrl in urls
-        if savedUrl = url then return true
-    end for
-    return false
-end function
-
-function GetLivePreviewUrls(channel as Object) as Object
-    urls = []
-    if channel.candidateUrls <> invalid
-        for each candidate in channel.candidateUrls
-            url = SafeStr(candidate).Trim()
-            if (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://") and not LivePreviewUrlExists(urls, url)
-                urls.Push(url)
-                if urls.Count() >= 2 then exit for
-            end if
-        end for
-    end if
-    if urls.Count() = 0
-        code = SafeStr(channel.channelCode)
-        if Left(code, 13) = "DIRECT_MULTI:"
-            code = Mid(code, 14)
-        else if Left(code, 7) = "DIRECT:"
-            code = Mid(code, 8)
-        end if
-        for each part in code.Split("|")
-            url = SafeStr(part).Trim()
-            if (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://") and not LivePreviewUrlExists(urls, url)
-                urls.Push(url)
-                if urls.Count() >= 2 then exit for
-            end if
-        end for
-    end if
-    return urls
-end function
-
-sub ScheduleLivePreview()
-    if not CanStartLivePreview() then return
-    key = LivePreviewKey(m.items[m.gridIdx], m.gridIdx)
-    if m.livePreviewFailed[key] = true then return
-    card = m.liveCardNodes[m.gridIdx.ToStr()]
-    if card = invalid then return
-    ui = card.FindNode("livePreviewUi")
-    if ui = invalid then return
-    m.livePreviewTargetIndex = m.gridIdx
-    m.livePreviewKey = key
-    m.livePreviewCard = card
-    m.livePreviewUi = ui
-    ui.visible = true
-    spinner = ui.FindNode("livePreviewSpinner")
-    if spinner <> invalid then spinner.control = "start" : spinner.visible = true
-    label = ui.FindNode("livePreviewText")
-    if label <> invalid then label.visible = true
-    badge = ui.FindNode("livePreviewBadge")
-    if badge <> invalid then badge.visible = false
-    timer = CreateObject("roSGNode", "Timer")
-    timer.duration = 0.7
-    timer.repeat = false
-    timer.ObserveField("fire", "OnLivePreviewDebounce")
-    m.livePreviewDebounceTimer = timer
-    timer.control = "start"
-end sub
-
-sub OnLivePreviewDebounce(event as Object)
-    timer = event.GetRoSGNode()
-    if m.livePreviewDebounceTimer = invalid then return
-    if timer = invalid then return
-    if not timer.isSameNode(m.livePreviewDebounceTimer) then return
-    m.livePreviewDebounceTimer = invalid
-    if not CanStartLivePreview()
-        StopLivePreview()
-        return
-    end if
-    if m.livePreviewTargetIndex < 0 or m.livePreviewTargetIndex >= m.items.Count()
-        StopLivePreview()
-        return
-    end if
-    channel = m.items[m.livePreviewTargetIndex]
-    m.livePreviewCandidates = GetLivePreviewUrls(channel)
-    m.livePreviewUrlIndex = 0
-    if m.livePreviewCandidates.Count() = 0
-        LivePreviewFail()
-        return
-    end if
-    StartLivePreviewAttempt()
-end sub
-
-sub StartLivePreviewAttempt()
-    if m.livePreviewUrlIndex < 0 or m.livePreviewUrlIndex >= m.livePreviewCandidates.Count()
-        LivePreviewFail()
-        return
-    end if
-    if m.livePreviewVideo = invalid
-        video = m.livePreviewCard.CreateChild("Video")
-        if video = invalid
-            LivePreviewFail()
-            return
-        end if
-        video.width = 168 : video.height = 95
-        video.translation = [0, 52]
-        video.enableUI = false
-        video.enableTrickPlay = false
-        video.mute = true
-        video.ObserveField("state", "OnLivePreviewVideoState")
-        m.livePreviewVideo = video
-    else
-        m.livePreviewVideo.control = "stop"
-    end if
-    content = CreateObject("roSGNode", "ContentNode")
-    content.url = m.livePreviewCandidates[m.livePreviewUrlIndex]
-    content.streamFormat = "hls"
-    content.title = "Vista previa"
-    m.livePreviewVideo.content = content
-    m.livePreviewVideo.mute = true
-    m.livePreviewVideo.control = "play"
-    if m.livePreviewTimeoutTimer <> invalid then m.livePreviewTimeoutTimer.control = "stop"
-    timeout = CreateObject("roSGNode", "Timer")
-    timeout.duration = 4
-    timeout.repeat = false
-    timeout.ObserveField("fire", "OnLivePreviewTimeout")
-    m.livePreviewTimeoutTimer = timeout
-    timeout.control = "start"
-end sub
-
-sub OnLivePreviewVideoState(event as Object)
-    video = event.GetRoSGNode()
-    if video = invalid then return
-    if m.livePreviewVideo = invalid then return
-    if not video.isSameNode(m.livePreviewVideo) then return
-    if m.livePreviewUi = invalid then return
-    state = LCase(SafeStr(event.GetData()))
-    if state = "playing"
-        if m.livePreviewTimeoutTimer <> invalid then m.livePreviewTimeoutTimer.control = "stop"
-        m.livePreviewTimeoutTimer = invalid
-        spinner = m.livePreviewUi.FindNode("livePreviewSpinner")
-        if spinner <> invalid then spinner.control = "stop" : spinner.visible = false
-        label = m.livePreviewUi.FindNode("livePreviewText")
-        if label <> invalid then label.visible = false
-        badge = m.livePreviewUi.FindNode("livePreviewBadge")
-        if badge <> invalid then badge.visible = true
-    else if state = "error" or state = "finished"
-        LivePreviewTryNext()
-    end if
-end sub
-
-sub OnLivePreviewTimeout(event as Object)
-    timer = event.GetRoSGNode()
-    if m.livePreviewTimeoutTimer = invalid then return
-    if timer = invalid then return
-    if not timer.isSameNode(m.livePreviewTimeoutTimer) then return
-    m.livePreviewTimeoutTimer = invalid
-    LivePreviewTryNext()
-end sub
-
-sub LivePreviewTryNext()
-    if m.livePreviewTimeoutTimer <> invalid then m.livePreviewTimeoutTimer.control = "stop"
-    m.livePreviewTimeoutTimer = invalid
-    if m.livePreviewVideo <> invalid then m.livePreviewVideo.control = "stop"
-    m.livePreviewUrlIndex = m.livePreviewUrlIndex + 1
-    if m.livePreviewUrlIndex >= m.livePreviewCandidates.Count()
-        LivePreviewFail()
-    else
-        StartLivePreviewAttempt()
-    end if
-end sub
-
-sub LivePreviewFail()
-    if m.livePreviewKey <> "" then m.livePreviewFailed[m.livePreviewKey] = true
-    StopLivePreview()
-end sub
-
 sub StopLivePreview()
-    if m.livePreviewDebounceTimer <> invalid
-        m.livePreviewDebounceTimer.control = "stop"
-        m.livePreviewDebounceTimer = invalid
-    end if
-    if m.livePreviewTimeoutTimer <> invalid
-        m.livePreviewTimeoutTimer.control = "stop"
-        m.livePreviewTimeoutTimer = invalid
-    end if
-    if m.livePreviewVideo <> invalid
-        m.livePreviewVideo.control = "stop"
-        if m.livePreviewCard <> invalid
-            for i = 0 to m.livePreviewCard.GetChildCount() - 1
-                child = m.livePreviewCard.GetChild(i)
-                if child <> invalid
-                    if child.isSameNode(m.livePreviewVideo)
-                        m.livePreviewCard.RemoveChildIndex(i)
-                        exit for
-                    end if
-                end if
-            end for
-        end if
-        m.livePreviewVideo = invalid
-    end if
-    if m.livePreviewUi <> invalid
-        m.livePreviewUi.visible = false
-        spinner = m.livePreviewUi.FindNode("livePreviewSpinner")
-        if spinner <> invalid then spinner.control = "stop"
-    end if
-    m.livePreviewCard = invalid
-    m.livePreviewUi = invalid
-    m.livePreviewKey = ""
-    m.livePreviewTargetIndex = -1
-    m.livePreviewCandidates = []
-    m.livePreviewUrlIndex = 0
 end sub
-
 sub AppendLiveGuideChannelCard(list as Object, channel as Object, index as Integer, y as Integer)
     cardW = 564
     cardH = 230
@@ -6788,35 +6329,7 @@ sub AppendLiveGuideChannelCard(list as Object, channel as Object, index as Integ
         star.translation = [526, 12]
         star.loadDisplayMode = "scaleToFit"
     end if
-    if focused
-        ui = card.CreateChild("Group")
-        ui.id = "livePreviewUi"
-        ui.translation = [16, 194]
-        ui.visible = false
-        spinner = ui.CreateChild("BusySpinner")
-        spinner.id = "livePreviewSpinner"
-        spinner.translation = [12, 4]
-        spinner.width = 24 : spinner.height = 24
-        spinner.poster.blendColor = "0x35D5DEFF"
-        spinner.spinInterval = 1.0
-        spinner.control = "stop"
-        previewText = ui.CreateChild("Label")
-        previewText.id = "livePreviewText"
-        previewText.text = "Vista previa"
-        previewText.font = ThemeFont(18, true)
-        previewText.color = "0xF2F7FFFF"
-        previewText.translation = [42, 0]
-        previewText.width = 150 : previewText.height = 32
-        previewBadge = ui.CreateChild("Group")
-        previewBadge.id = "livePreviewBadge"
-        previewBadge.visible = false
-        badgeText = previewBadge.CreateChild("Label")
-        badgeText.text = "EN VIVO · VISTA PREVIA"
-        badgeText.font = ThemeFont(16, true)
-        badgeText.color = "0x22C55EFF"
-        badgeText.translation = [0, 0]
-        badgeText.width = 220 : badgeText.height = 32
-        m.liveCardNodes[index.ToStr()] = card
+    if focused then m.liveCardNodes[index.ToStr()] = card
     end if
 end sub
 
@@ -6862,7 +6375,6 @@ sub AppendLiveProbeChannelToList(channel as Object, key as String)
             m.gridState = "ready"
             m.gridIdx = 0
             m.rowOffset = 0
-            if m.liveProbeOverlayVisible <> true then RenderGrid()
         else if m.liveListGroup <> invalid and newIndex >= m.rowOffset and newIndex < m.rowOffset + 9
             AppendLiveChannelRow(m.liveListGroup, channel, newIndex, Int((newIndex - m.rowOffset) / 3) * 228)
         end if
@@ -6870,18 +6382,9 @@ sub AppendLiveProbeChannelToList(channel as Object, key as String)
 end sub
 
 function LiveProbeHasLoadMore() as Boolean
-    if m.liveProbeInitialReady <> true then return false
-    if m.liveProbeInsertPaused <> true or m.liveFullscreen = true then return false
-    if m.liveProbePendingChannels <> invalid
-        if m.liveProbePendingChannels.Count() > 0 then return true
-    end if
-    if m.liveProbeActive = true
-        if m.liveProbeQueue <> invalid and m.liveProbeQueue.Count() > 0 then return true
-        if m.liveProbeTasks <> invalid and m.liveProbeTasks.Count() > 0 then return true
-    end if
-    return false
+    if m.liveProbeInitialReady <> true or m.liveFullscreen = true then return false
+    return m.liveProbePendingChannels <> invalid and m.liveProbePendingChannels.Count() > 0
 end function
-
 sub UpdateLiveLoadMoreControl()
     if not LiveProbeHasLoadMore()
         if m.liveGuideActive = true
@@ -6899,495 +6402,164 @@ sub UpdateLiveLoadMoreControl()
 end sub
 
 sub DrainLiveProbePendingChannels()
-    if m.liveProbePendingChannels = invalid then return
-    if m.liveProbePendingChannels.Count() = 0 then return
+    if m.liveProbePendingChannels = invalid or m.liveProbePendingChannels.Count() = 0 then return
     if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
     pending = m.liveProbePendingChannels
     m.liveProbePendingChannels = []
     m.liveProbePendingKeys = {}
-    for each channel in pending
+    m.liveProbeInsertPaused = true
+    limit = 24
+    count = pending.Count()
+    if count < limit then limit = count
+    for i = 0 to limit - 1
+        channel = pending[i]
         key = LiveStableId(channel)
         if key = "" then key = SafeStr(channel.id)
         if key = "" then key = SafeStr(channel.channelCode)
-        if key <> "" and m.liveProbeLoadedKeys[key] <> true
-            AppendLiveProbeChannelToList(channel, key)
-        end if
+        if key <> "" and m.liveProbeLoadedKeys[key] <> true then AppendLiveProbeChannelToList(channel, key)
     end for
-    if m.liveGuideActive = true
-        LiveGuideFlush()
-    else
-        AddLiveLoadingTile()
+    if count > limit
+        for i = limit to count - 1
+            channel = pending[i]
+            m.liveProbePendingChannels.Push(channel)
+            key = LiveStableId(channel)
+            if key = "" then key = SafeStr(channel.id)
+            if key = "" then key = SafeStr(channel.channelCode)
+            if key <> "" then m.liveProbePendingKeys[key] = true
+        end for
     end if
+    m.liveProbeInsertPaused = false
+    if m.liveGuideActive = true then LiveGuideFlush() else RenderGrid()
+    m.liveProbeInsertPaused = true
+    m.liveProbeActive = (m.liveProbePendingChannels.Count() > 0)
+    m.liveProbeHasCompleted = not m.liveProbeActive
     if m.fullPanelMode = "channels" and m.liveFullscreen then RenderFullLivePanel()
+    UpdateLiveLoadMoreControl()
 end sub
-
 sub LoadMoreLiveChannels()
     if not LiveProbeHasLoadMore() then return
     StartLiveProbeInsertWindow()
 end sub
 
 sub StartLiveProbeInsertWindow()
-    if m.liveProbeInsertTimer <> invalid
-        m.liveProbeInsertTimer.control = "stop"
-        m.liveProbeInsertTimer = invalid
-    end if
-    m.liveProbeInsertPaused = false
-    if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
     DrainLiveProbePendingChannels()
-    if m.liveGuideActive = true then LiveGuideFlush()
-    ResumeLiveProbesAfterPlayback()
-    m.liveProbeInsertTimer = CreateObject("roSGNode", "Timer")
-    if m.liveProbeInsertTimer = invalid
-        m.liveProbeInsertPaused = true
-        UpdateLiveLoadMoreControl()
-        return
-    end if
-    m.liveProbeInsertTimer.duration = Tern(m.liveGuideActive = true, 5.2, 10)
-    m.liveProbeInsertTimer.repeat = false
-    m.liveProbeInsertTimer.ObserveField("fire", "OnLiveProbeInsertTimeout")
-    m.liveProbeInsertTimer.control = "start"
-    UpdateLiveLoadMoreControl()
 end sub
-
-sub OnLiveProbeInsertTimeout(event as Object)
-    timer = event.GetRoSGNode()
-    if m.liveProbeInsertTimer = invalid or timer = invalid then return
-    if not timer.isSameNode(m.liveProbeInsertTimer) then return
-    m.liveProbeInsertTimer = invalid
-    m.liveProbeInsertPaused = true
-    UpdateLiveLoadMoreControl()
-end sub
-
 sub PauseLiveChannelInsertionForPlayback()
-    if m.liveProbeInsertTimer <> invalid
-        m.liveProbeInsertTimer.control = "stop"
-        m.liveProbeInsertTimer = invalid
-    end if
-    if m.liveProbeOverlayTimer <> invalid
-        m.liveProbeOverlayTimer.control = "stop"
-        m.liveProbeOverlayTimer = invalid
-    end if
-    m.liveProbeOverlayVisible = false
-    m.liveProbeOverlayExpired = true
-    m.liveProbeInitialReady = true
+    if m.liveGuideActive = true then LiveGuideFlush()
     m.liveProbeInsertPaused = true
-    if m.liveGuideActive = true
-        if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
-        if m.liveTuneSpinner <> invalid then m.liveTuneSpinner.control = "stop"
-        LiveGuideCancelFlushTimer()
-    end if
-    if m.liveProbeOverlayNode <> invalid then m.liveProbeOverlayNode.visible = false
-    if m.liveProbeOverlaySpinner <> invalid then m.liveProbeOverlaySpinner.control = "stop"
     UpdateLiveLoadMoreControl()
 end sub
-
 sub PauseLiveChannelInsertionForFullscreen()
-    if m.liveProbeInsertTimer <> invalid
-        m.liveProbeInsertTimer.control = "stop"
-        m.liveProbeInsertTimer = invalid
-    end if
-    m.liveProbeInsertPaused = true
-    PauseLiveProbesForPlayback()
-    UpdateLiveLoadMoreControl()
+    PauseLiveChannelInsertionForPlayback()
 end sub
-
 sub PauseLiveChannelInsertionAfterFullscreen()
-    if m.liveProbeInsertTimer <> invalid
-        m.liveProbeInsertTimer.control = "stop"
-        m.liveProbeInsertTimer = invalid
-    end if
-    m.liveProbeInsertPaused = true
-    UpdateLiveLoadMoreControl()
+    PauseLiveChannelInsertionForPlayback()
 end sub
-
 sub StartLiveProbeOverlay(restart as Boolean)
-    if restart then m.liveProbeOverlayExpired = false
-    if not restart and m.liveProbeOverlayExpired then return
-    m.liveProbeOverlayVisible = true
-    if not restart and m.liveProbeOverlayTimer <> invalid then return
-    if m.liveProbeOverlayTimer <> invalid then m.liveProbeOverlayTimer.control = "stop"
-    if m.liveGuideActive = true and m.liveGuideGenreSelected = true
-        if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = true
-        if m.liveTuneSpinner <> invalid then m.liveTuneSpinner.control = "start"
-    end if
-    m.liveProbeOverlayTimer = CreateObject("roSGNode", "Timer")
-    if m.liveProbeOverlayTimer <> invalid
-        m.liveProbeOverlayTimer.duration = Tern(m.liveGuideActive = true, 5.2, 10)
-        m.liveProbeOverlayTimer.repeat = false
-        m.liveProbeOverlayTimer.ObserveField("fire", "OnLiveProbeOverlayTimeout")
-        m.liveProbeOverlayTimer.control = "start"
-    end if
+    ' La carga real depende únicamente de LiveLocalTask; no se inicia un verificador paralelo.
 end sub
-
-sub OnLiveProbeOverlayTimeout(event as Object)
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    timer = event.GetRoSGNode()
-    if m.liveProbeOverlayTimer = invalid then return
-    if timer = invalid then return
-    if not timer.isSameNode(m.liveProbeOverlayTimer) then return
-    m.liveProbeOverlayVisible = false
-    m.liveProbeOverlayExpired = true
-    m.liveProbeInitialReady = true
-    m.liveProbeInsertPaused = true
-    m.liveProbeOverlayTimer = invalid
-    if m.liveGuideActive = true
-        if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
-        if m.liveTuneSpinner <> invalid then m.liveTuneSpinner.control = "stop"
-    end if
-    if m.liveProbeOverlayNode <> invalid then m.liveProbeOverlayNode.visible = false
-    if m.liveProbeOverlaySpinner <> invalid then m.liveProbeOverlaySpinner.control = "stop"
-    PauseLiveProbesForPlayback()
-    UpdateLiveLoadMoreControl()
-end sub
-
 sub RenderLiveProbeOverlay()
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    if m.liveGuideActive = true and m.liveGuideGenreSelected = true
-        if m.liveTuneOverlay <> invalid
-            m.liveTuneOverlay.visible = m.liveProbeOverlayVisible
-            if m.liveProbeOverlayVisible
-                genreName = "canales"
-                if m.liveGuideCategories <> invalid
-                    if m.catIdx >= 0 and m.catIdx < m.liveGuideCategories.Count()
-                        genreName = SafeStr(m.liveGuideCategories[m.catIdx].name)
-                    end if
-                end if
-                m.liveTuneTitle.text = "Sintonizando " + genreName + "..."
-                m.liveTuneSubtitle.text = "Preparando los canales disponibles."
-                m.liveTuneSpinner.control = "start"
-            else
-                m.liveTuneSpinner.control = "stop"
-            end if
-        end if
-        return
-    end if
-    if not m.liveProbeOverlayVisible or m.NAV[m.navIdx].id <> "vivo" then return
-    overlay = m.gridArea.CreateChild("Group")
-    m.liveProbeOverlayNode = overlay
-    overlay.translation = [-80, -220]
-    scrim = overlay.CreateChild("Rectangle")
-    scrim.width = 1920 : scrim.height = 1080
-    scrim.color = "0x0F2B2EE6"
-    panel = overlay.CreateChild("Rectangle")
-    panel.translation = [300, 360]
-    panel.width = 1320 : panel.height = 240
-    panel.color = "0x0F2B2EFF"
-    edge = overlay.CreateChild("Rectangle")
-    edge.translation = [300, 360]
-    edge.width = 1320 : edge.height = 4
-    edge.color = "0x7FD1C7FF"
-    spinner = overlay.CreateChild("BusySpinner")
-    m.liveProbeOverlaySpinner = spinner
-    spinner.translation = [390, 430]
-    spinner.width = 96 : spinner.height = 96
-    spinner.poster.blendColor = "0x7FD1C7FF"
-    spinner.spinInterval = 1.1
-    spinner.control = "start"
-    mainText = overlay.CreateChild("Label")
-    mainText.text = "Sintonizando canales en vivo..."
-    mainText.font = ThemeFont(44, true)
-    mainText.color = "0xF8F5EEFF"
-    mainText.translation = [530, 410]
-    mainText.width = 1000 : mainText.height = 64
-    mainText.vertAlign = "center"
-    detail = overlay.CreateChild("Label")
-    detail.text = "Mostrando los disponibles mientras verificamos el resto."
-    detail.font = ThemeFont(28, false)
-    detail.color = "0xCFE3DFFF"
-    detail.translation = [530, 482]
-    detail.width = 1000 : detail.height = 54
-    detail.vertAlign = "center"
 end sub
-
 sub StartLiveChannelProbe(resetCache as Boolean)
     if not m.liveLocalLoaded then return
     StopLivePreview()
-    if m.liveProbeActive then StopLiveChannelProbe()
-    if resetCache then m.liveChannelStatus = {}
-
-    m.liveProbeGeneration = m.liveProbeGeneration + 1
-    m.liveProbePaused = (m.player.visible = true)
-    m.liveProbeInitialReady = false
-    m.liveProbeInsertPaused = false
-    if m.liveProbeInsertTimer <> invalid
-        m.liveProbeInsertTimer.control = "stop"
-        m.liveProbeInsertTimer = invalid
-    end if
-    m.liveProbePendingChannels = []
-    m.liveProbePendingKeys = {}
-    m.liveProbeLoadedKeys = {}
-    m.liveProbeQueue = []
-    m.liveProbeTasks = []
-    probeChannels = LiveChannelsForCurrentCategory()
-    if probeChannels <> invalid
-        for each channel in probeChannels
-            channelId = SafeStr(channel.id)
-            if channelId = "" then channelId = SafeStr(channel.channelCode)
-            probeUrl = ""
-            if channel.candidateUrls <> invalid
-                if channel.candidateUrls.Count() > 0
-                    probeUrl = SafeStr(channel.candidateUrls[0])
-                end if
-            end if
-            if probeUrl = ""
-                code = SafeStr(channel.channelCode)
-                if Left(code, 13) = "DIRECT_MULTI:"
-                    code = Mid(code, 14)
-                else if Left(code, 7) = "DIRECT:"
-                    code = Mid(code, 8)
-                end if
-                urls = code.Split("|")
-                if urls.Count() > 0 then probeUrl = SafeStr(urls[0])
-            end if
-            cachedStatus = SafeStr(m.liveChannelStatus[channelId])
-            if channelId <> "" and probeUrl <> "" and cachedStatus = ""
-                m.liveProbeQueue.Push({ channelId: channelId, url: probeUrl })
-            end if
-        end for
-    end if
-
-    m.liveProbeActive = true
-    m.liveProbeHasCompleted = false
-    if m.liveGuideActive = true and resetCache
+    if m.liveGuideActive = true
+        LiveGuideRemoveLoadMoreNode()
+        LiveGuideCancelFlushTimer()
+        m.liveGuidePending = []
+        m.liveGuidePendingOwner = invalid
         m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
+        if m.liveGuideContentNode = invalid then return
         if m.liveTvScreen <> invalid then m.liveTvScreen.content = m.liveGuideContentNode
         m.liveGuideChannelKeys = {}
-        m.liveGuideLoadMoreNode = invalid
-        m.items = []
-        m.gridIdx = 0
-        m.rowOffset = 0
     end if
-    StartLiveProbeOverlay(false)
-    m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
-    StartLiveProbeDeadline()
-    RenderHeader()
-    if not resetCache or not m.liveProbeHasCompleted then RefreshLiveGridFromProbe()
-    if m.liveGuideActive = true and m.liveGuideContentNode <> invalid
-        for each cachedChannel in m.items
-            AppendLiveGuideContentNode(cachedChannel)
+    m.liveProbePendingChannels = []
+    m.liveProbePendingKeys = {}
+    m.liveProbeLoadedKeys = {}
+    m.liveProbeInitialReady = false
+    m.liveProbeInsertPaused = true
+    m.liveProbeActive = false
+    m.liveProbeHasCompleted = false
+    m.items = []
+    m.gridIdx = 0
+    m.rowOffset = 0
+    sourceChannels = LiveChannelsForCurrentCategory()
+    channels = []
+    if sourceChannels <> invalid
+        for each sourceChannel in sourceChannels
+            channels.Push(sourceChannel)
         end for
     end if
-    AddLiveLoadingTile()
-    StartNextLiveChannelProbes()
-end sub
-
-sub StartLiveProbeDeadline()
-    if m.liveProbeDeadlineTimer <> invalid
-        m.liveProbeDeadlineTimer.control = "stop"
-        m.liveProbeDeadlineTimer = invalid
-    end if
-    m.liveProbeDeadlineTimer = CreateObject("roSGNode", "Timer")
-    if m.liveProbeDeadlineTimer <> invalid
-        m.liveProbeDeadlineTimer.duration = 35
-        m.liveProbeDeadlineTimer.repeat = false
-        m.liveProbeDeadlineTimer.ObserveField("fire", "OnLiveChannelProbeTimeout")
-        m.liveProbeDeadlineTimer.control = "start"
-    end if
-end sub
-
-sub PauseLiveProbesForPlayback()
-    if m.liveProbeDeadlineTimer <> invalid
-        m.liveProbeDeadlineTimer.control = "stop"
-        m.liveProbeDeadlineTimer = invalid
-    end if
-    if m.liveProbeActive <> true then return
-    if m.liveProbePaused = true then return
-    m.liveProbePaused = true
-    ' Invalida callbacks de tareas HTTP que terminen después de solicitar STOP.
-    m.liveProbeGeneration = m.liveProbeGeneration + 1
-    for each task in m.liveProbeTasks
-        probeUrl = SafeStr(task.url)
-        if probeUrl <> ""
-            m.liveProbeQueue.Unshift({ channelId: SafeStr(task.channelId), url: probeUrl })
-        end if
-        task.control = "STOP"
-    end for
-    m.liveProbeTasks = []
-end sub
-
-sub ResumeLiveProbesAfterPlayback()
-    if m.liveProbePaused <> true then return
-    m.liveProbePaused = false
-    if m.liveProbeActive = true
-        if m.liveProbeQueue <> invalid and m.liveProbeQueue.Count() > 0 then StartLiveProbeDeadline()
-        StartNextLiveChannelProbes()
-    end if
-end sub
-
-sub StartNextLiveChannelProbes()
-    if not m.liveProbeActive then return
-    if m.liveProbePaused = true then return
-    while m.liveProbeQueue.Count() > 0 and m.liveProbeTasks.Count() < 6
-        queued = m.liveProbeQueue[0]
-        m.liveProbeQueue.Delete(0)
-        task = CreateObject("roSGNode", "LiveChannelProbeTask")
-        if task = invalid
-            m.liveChannelStatus[queued.channelId] = "offline"
-        else
-            task.url = queued.url
-            task.channelId = queued.channelId
-            task.generation = m.liveProbeGeneration
-            task.ObserveField("result", "OnLiveChannelProbeResult")
-            m.liveProbeTasks.Push(task)
-            task.control = "RUN"
-        end if
-    end while
-    if m.liveProbeQueue.Count() = 0 and m.liveProbeTasks.Count() = 0 then FinishLiveChannelProbe()
-end sub
-
-sub OnLiveChannelProbeResult(event as Object)
-    if not m.liveProbeActive then return
-    result = event.GetData()
-    if result = invalid then return
-    if result.generation <> m.liveProbeGeneration then return
-    channelId = SafeStr(result.channelId)
-    status = SafeStr(result.status)
-    if status = "noaudio"
-        codecsText = SafeStr(result.codecsText)
-        if codecsText = "" then codecsText = "(sin CODECS)"
-        PraxiProviderLog(channelId, "PROBE SIN AUDIO: " + channelId + " | CODECS: " + codecsText)
-    else if status <> "ok"
-        if result.eventReceived = true
-            responseCode = result.responseCode
-            probeUrl = SafeStr(result.url)
-            PraxiProviderLog(channelId, "PROBE FALLÓ: " + channelId + " | HTTP: " + responseCode.ToStr() + " | URL: " + probeUrl)
-        else
-            failureReason = SafeStr(result.failureReason)
-            if failureReason = "" then failureReason = "sin detalle de error"
-            PraxiProviderLog(channelId, "PROBE ERROR: " + channelId + " | Motivo: " + failureReason)
-        end if
-    end if
-    if channelId <> ""
-        if status <> "ok" and status <> "noaudio" then status = "offline"
-        m.liveChannelStatus[channelId] = status
-        if status = "ok"
-            candidate = invalid
-            if m.liveChannelsById <> invalid then candidate = m.liveChannelsById[LCase(channelId)]
-            if candidate <> invalid
-                AppendLiveChannels([candidate])
-            else
-                candidates = LiveChannelsForCurrentCategory()
-                for each fallbackCandidate in candidates
-                    candidateId = SafeStr(fallbackCandidate.id)
-                    if candidateId = "" then candidateId = SafeStr(fallbackCandidate.channelCode)
-                    if candidateId = channelId
-                        AppendLiveChannels([fallbackCandidate])
-                        exit for
-                    end if
-                end for
+    if m.startupActive and m.startupRecord <> invalid
+        wanted = SafeStr(m.startupRecord.channelId)
+        wantedCode = SafeStr(m.startupRecord.channelCode)
+        wantedApiId = SafeStr(m.startupRecord.apiId)
+        for i = 0 to channels.Count() - 1
+            channel = channels[i]
+            if channel <> invalid
+                same = (wanted <> "" and LiveStableId(channel) = wanted)
+                if not same and wantedCode <> "" then same = (SafeStr(channel.channelCode) = wantedCode)
+                if not same and wantedApiId <> "" then same = (SafeStr(channel.id) = wantedApiId)
+                if same and i > 0
+                    preferred = channel
+                    channels.Delete(i)
+                    channels.Unshift(preferred)
+                    exit for
+                end if
             end if
-            if m.startupActive then ContinueLiveStartup()
-            if m.resumeLiveOnLoad then ContinueLiveResume()
+        end for
+    end if
+    for each channel in channels
+        if channel <> invalid and not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name), "", "")
+            key = LiveStableId(channel)
+            if key = "" then key = SafeStr(channel.id)
+            if key = "" then key = SafeStr(channel.channelCode)
+            if key <> "" and m.liveProbeLoadedKeys[key] <> true and m.liveProbePendingKeys[key] <> true
+                if m.items.Count() < 24
+                    AppendLiveProbeChannelToList(channel, key)
+                else
+                    m.liveProbePendingChannels.Push(channel)
+                    m.liveProbePendingKeys[key] = true
+                end if
+            end if
         end if
-    end if
-    remaining = []
-    for each task in m.liveProbeTasks
-        if SafeStr(task.channelId) <> channelId then remaining.Push(task)
     end for
-    m.liveProbeTasks = remaining
-    StartNextLiveChannelProbes()
-end sub
-
-sub OnLiveChannelProbeTimeout(event as Object)
-    timer = event.GetRoSGNode()
-    if m.liveProbeDeadlineTimer = invalid then return
-    if timer = invalid then return
-    if not timer.isSameNode(m.liveProbeDeadlineTimer) then return
-    if not m.liveProbeActive then return
-    if m.liveProbePaused = true
-        m.liveProbeDeadlineTimer = invalid
-        return
-    end if
-    FinishLiveChannelProbe()
-end sub
-
-sub FinishLiveChannelProbe()
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    if not m.liveProbeActive then return
-    m.liveProbeActive = false
-    if m.liveProbeDeadlineTimer <> invalid
-        m.liveProbeDeadlineTimer.control = "stop"
-        m.liveProbeDeadlineTimer = invalid
-    end if
-    for each task in m.liveProbeTasks
-        task.control = "STOP"
-    end for
-    m.liveProbeTasks = []
-    m.liveProbeQueue = []
-    m.liveProbeHasCompleted = true
-    m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
+    m.liveProbeInitialReady = true
+    m.liveProbeInsertPaused = false
+    if m.liveGuideActive = true then LiveGuideFlush()
+    m.liveProbeInsertPaused = true
+    m.liveProbeActive = (m.liveProbePendingChannels.Count() > 0)
+    m.liveProbeHasCompleted = not m.liveProbeActive
+    m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
+    m.gridIdx = 0
+    m.rowOffset = 0
+    RenderHeader()
+    if m.liveGuideActive <> true then RenderGrid()
     UpdateLiveLoadMoreControl()
-    if m.liveGuideActive = true
-        if m.items.Count() = 0
-            m.gridState = "empty"
-            RenderGrid()
-        end if
-        ContinueLiveResume()
-        return
-    end if
-    if m.items.Count() = 0 and m.NAV[m.navIdx].id = "vivo"
-        m.gridState = "empty"
-        RenderGrid()
-    end if
-    if m.startupActive and m.NAV[m.navIdx].id = "vivo"
-        if not m.liveStartupCategoryLoading
-            if m.startupTriedCats.Count() = 0
-                BeginLiveStartup()
-            else
-                ContinueLiveStartup()
-            end if
-        end if
-    else
-        if m.liveGuideActive <> true
-            UpdateLiveLoadMoreControl()
-        else if m.items.Count() = 0
-            m.gridState = "empty"
-            RenderGrid()
-        end if
-        ContinueLiveResume()
-    end if
+    MaybeEnterPending()
+    FullCategoryLoaded()
+    ContinueLiveStartup()
+    ContinueLiveResume()
 end sub
-
+sub PauseLiveProbesForPlayback()
+    ' No existen tareas HTTP de verificación en segundo plano.
+end sub
+sub ResumeLiveProbesAfterPlayback()
+    ' La carga pendiente solo continúa mediante «Cargar más...».
+end sub
 sub StopLiveChannelProbe()
     if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
-    if m.liveProbeInsertTimer <> invalid
-        m.liveProbeInsertTimer.control = "stop"
-        m.liveProbeInsertTimer = invalid
-    end if
-    m.liveProbePaused = false
     m.liveProbePendingChannels = []
     m.liveProbePendingKeys = {}
     m.liveProbeLoadedKeys = {}
     m.liveProbeInitialReady = false
     m.liveProbeInsertPaused = false
     m.liveProbeActive = false
-    m.liveProbeOverlayVisible = false
-    m.liveProbeOverlayExpired = false
-    if m.liveGuideActive = true
-        if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
-        if m.liveTuneSpinner <> invalid then m.liveTuneSpinner.control = "stop"
-    end if
-    if m.liveProbeOverlayTimer <> invalid
-        m.liveProbeOverlayTimer.control = "stop"
-        m.liveProbeOverlayTimer = invalid
-    end if
-    if m.liveProbeDeadlineTimer <> invalid
-        m.liveProbeDeadlineTimer.control = "stop"
-        m.liveProbeDeadlineTimer = invalid
-    end if
-    for each task in m.liveProbeTasks
-        task.control = "STOP"
-    end for
-    m.liveProbeTasks = []
-    m.liveProbeQueue = []
+    m.liveProbeHasCompleted = true
+    m.liveGuidePending = []
+    m.liveGuidePendingOwner = invalid
+    LiveGuideCancelFlushTimer()
 end sub
-
 sub ApplyLiveChannelFilterToCurrentView()
     if m.NAV = invalid then return
     if m.navIdx < 0 then return
@@ -7588,7 +6760,6 @@ sub OnLiveLocalTaskResult(event as Object)
         end if
     end if
     if m.startupActive
-        m.liveChannelStatus = {}
         BeginLiveStartup()
     else
         StartLiveChannelProbe(true)
@@ -7596,25 +6767,8 @@ sub OnLiveLocalTaskResult(event as Object)
 end sub
 
 sub LoadPortalBucketCategory(bucket as String)
-    if m.liveLocalLoaded
-        m.items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, bucket)
-        m.gridIdx = 0
-        m.rowOffset = 0
-        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
-        RenderHeader() : RenderGrid()
-        if m.liveProbeActive and not m.liveProbeHasCompleted then return
-        MaybeEnterPending()
-        FullCategoryLoaded()
-        ContinueLiveStartup()
-        ContinueLiveResume()
-        return
-    end if
-    m.pendingPortalBucket = bucket
-    m.gridState = "loading"
-    RenderGrid()
-    StartLiveLocalTask()
+    StartLiveChannelProbe(true)
 end sub
-
 sub ShowLiveChannelSearchDialog()
     dlg = CreateObject("roSGNode", "KeyboardDialog")
     dlg.title = "Buscar canales de TV"
@@ -7661,20 +6815,8 @@ sub RunLiveChannelSearch(term as String)
     m.gridIdx = 0
     m.rowOffset = 0
     m.liveSearchProbeMode = true
-    if m.liveLocalLoaded
-        StopLiveChannelProbe()
-        StartLiveChannelProbe(false)
-        m.items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, term)
-        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
-        RenderHeader() : RenderCategories() : RenderGrid()
-        return
-    end if
-    m.pendingPortalSearch = term
-    m.gridState = "loading"
-    RenderHeader() : RenderCategories() : RenderGrid()
-    StartLiveLocalTask()
+    StartLiveChannelProbe(true)
 end sub
-
 sub ShowSectionSearchDialog(searchKind as String)
     dlg = CreateObject("roSGNode", "KeyboardDialog")
     m.activeSectionSearchKind = searchKind

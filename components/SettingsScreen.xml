@@ -48,14 +48,6 @@
       <Font role="font" uri="font:BoldSystemFontFile" size="30" />
     </Label>
 
-    <Label text="CONTROL PARENTAL (+18)" translation="[190,614]" color="0x7FD1C7FF">
-      <Font role="font" uri="font:BoldSystemFontFile" size="24" />
-    </Label>
-    <Rectangle id="optBg2" translation="[190,592]" width="1540" height="68" color="0x173F42E6" />
-    <Poster uri="pkg:/images/nav/live.png" width="38" height="38" translation="[208,607]" loadDisplayMode="scaleToFit" />
-    <Label id="opt2" text="Vistas previas de canales: Activadas" translation="[250,592]" width="1480" height="68" vertAlign="center" color="0xFFFFFFFF">
-      <Font role="font" uri="font:BoldSystemFontFile" size="30" />
-    </Label>
     <Label text="CONTROL PARENTAL (+18)" translation="[190,680]" color="0x7FD1C7FF">
       <Font role="font" uri="font:BoldSystemFontFile" size="24" />
     </Label>

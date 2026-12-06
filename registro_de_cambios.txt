@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 67
+Fecha: 05/12/2026
+Hora: 23:36:18 (UTC-6)
+Área: TV en vivo (simplificación del flujo de reproducción y carga)
+Motivo / Contexto: Se retiran procesos auxiliares que no son necesarios para navegar categorías y reproducir canales.
+Cambio:
+- Eliminados los relojes de Home y del OSD del reproductor, así como las vistas previas de video y su preferencia en Ajustes.
+- Sustituida la verificación HTTP en segundo plano por carga directa de canales desde LiveLocalTask, en lotes manuales de 24 elementos.
+- Eliminada la reconexión automática; los fallos de inicio, buffering prolongado e interrupción informan el error y permiten elegir otro canal.
+- Conservada la selección inicial de fuentes alternativas, la carga de categorías, favoritos, historial y navegación a pantalla completa.
+- Incrementada build_version a 67.
+Módulos: components/17c82.brs, components/5ac93.brs, components/HomeScreen.xml, components/VideoPlayer.xml, components/41e70.brs, components/29bd4.brs, components/SettingsScreen.xml, components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, components/LiveSignalRecovery.brs, images/ui/nexora_clock_pill.png, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 66
 Fecha: 05/12/2026
 Hora: 22:53:03 (UTC-6)

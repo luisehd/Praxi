@@ -22,7 +22,6 @@ sub init()
     m.osdLogo     = m.top.FindNode("osdLogo")
     m.osdCategory = m.top.FindNode("osdCategory")
     m.vodProviderBadge = m.top.FindNode("vodProviderBadge")
-    m.osdClock    = m.top.FindNode("osdClock")
     m.osdChNumber = m.top.FindNode("osdChNumber")
     m.liveBadge   = m.top.FindNode("liveBadge")
     m.liveBadgeLbl= m.top.FindNode("liveBadgeLbl")
@@ -64,7 +63,6 @@ sub init()
     m.acceptLiveVideoEvents = true
     m.video.enableUI = false
     m.video.enableTrickPlay = false
-    m.clockTimer = invalid
     m.playingVod   = false
     m.vodUrls      = invalid
     m.vodUrlIdx    = 0
@@ -302,7 +300,6 @@ sub OnVodContentSet(event as Object)
     ClearPlaybackError()
     m.acceptLiveVideoEvents = false
     m.osdMode = "vod"
-    StartPlayerClock()
     m.top.detectedVideoCodec = ""
     m.liveOsd.visible = false
     m.spinner.visible = false
@@ -787,7 +784,6 @@ sub OnChannelCodeSet(event as Object)
     m.playGeneration = m.playGeneration + 1
     m.playStartedAt = CreateObject("roDateTime").AsSeconds()
     m.osdMode = "live"
-    StopPlayerClock()
     SetBrandLoading(false)
     m.top.statusMessage = ""
     m.osd.visible = false
@@ -1132,7 +1128,6 @@ sub OnVodUrlSet(event as Object)
     m.acceptLiveVideoEvents = false
     m.playingVod = true
     m.osdMode = "vod"
-    StartPlayerClock()
     SetBrandLoading(true)
     m.liveOsd.visible = false
     m.spinner.visible = false
@@ -1345,7 +1340,6 @@ sub ShowOSD()
     else
         m.liveOsd.visible = false
         m.osd.visible = true
-        UpdateClock(invalid)
     end if
     if m.osdTimer <> invalid then m.osdTimer.control = "stop"
     m.osdTimer = CreateObject("roSGNode", "Timer")
@@ -1353,30 +1347,6 @@ sub ShowOSD()
     m.osdTimer.repeat   = false
     m.osdTimer.ObserveField("fire", "HideOSD")
     m.osdTimer.control  = "start"
-end sub
-sub StartPlayerClock()
-    if m.clockTimer = invalid
-        m.clockTimer = CreateObject("roSGNode", "Timer")
-        if m.clockTimer = invalid then return
-        m.clockTimer.duration = 15
-        m.clockTimer.repeat = true
-        m.clockTimer.ObserveField("fire", "UpdateClock")
-    end if
-    UpdateClock(invalid)
-    m.clockTimer.control = "start"
-end sub
-
-sub StopPlayerClock()
-    if m.clockTimer <> invalid
-        m.clockTimer.control = "stop"
-        m.clockTimer = invalid
-    end if
-end sub
-
-sub UpdateClock(event as Object)
-    t = CreateObject("roDateTime")
-    t.ToLocalTime()
-    m.osdClock.text = Right("0" + t.GetHours().ToStr(), 2) + ":" + Right("0" + t.GetMinutes().ToStr(), 2)
 end sub
 sub HideOSD(event as Object)
     m.osd.visible = false
@@ -1527,7 +1497,6 @@ sub OnControlChanged(event as Object)
             return
         end if
         StopVodStartupWatchdog()
-        StopPlayerClock()
         if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
         m.localLiveActive = false
         if m.osdTimer <> invalid
