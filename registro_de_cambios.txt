@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 80
+Fecha: 06/12/2026
+Hora: 13:34:13 (UTC-6)
+Área: TV en vivo: reconexión y leyenda del panel
+Motivo / Contexto: Un error definitivo del reproductor cerraba el canal sin reintentar, y la leyenda del panel lateral repetía la del pie de la pantalla.
+Cambio:
+- Ante un error definitivo en TV en vivo se reintenta el mismo canal 2 veces (a los 2 s y a los 5 s). Si fallan, se muestra «No se pudo reproducir este canal. Elige otro canal.». El reintento se cancela si el usuario cambia de canal, cierra el reproductor, abre un panel o sale de TV.
+- Eliminada la leyenda del panel lateral. La del pie de la pantalla pasa a 30 pt, con altura de 44 px y color más claro.
+- Incrementada build_version a 80.
+Módulos: components/17c82.brs, components/LiveTvScreen.xml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 79
 Fecha: 06/12/2026
 Hora: 13:23:47 (UTC-6)

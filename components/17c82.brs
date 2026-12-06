@@ -170,6 +170,12 @@ sub init()
     m.searchScreen.ObserveField("backPressed", "OnSearchScreenBack")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
     m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
+    m.liveReconnectCount = 0
+    m.liveReconnectIdx = -1
+    m.liveReconnectFullscreen = false
+    m.liveReconnectPending = false
+    m.liveReconnecting = false
+    m.liveReconnectTimer = invalid
     m.closingPlayer = false
     m.liveFullscreen = false
     m.fullPanelMode = ""
@@ -2832,6 +2838,9 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     if idx < 0 or idx >= m.items.Count() then return
     RecoveryCancel()
+    if m.liveReconnecting <> true then m.liveReconnectCount = 0
+    m.liveReconnectIdx = idx
+    m.liveReconnectFullscreen = fullscreen
     it = m.items[idx]
     if m.liveGuideContentNode <> invalid
         guideNodes = m.liveGuideContentNode.GetChildren(-1, 0)
@@ -2890,6 +2899,7 @@ sub RecoveryCancel()
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.recoveryState = "IDLE"
     m.player.statusMessage = ""
+    CancelLiveReconnect()
 end sub
 sub LogLivePlaybackFailure(reason as String)
     state = SafeStr(m.player.state)
@@ -2901,6 +2911,68 @@ sub LogLivePlaybackFailure(reason as String)
     if message <> "" then line = line + " · mensaje=" + message
     if detail <> "" then line = line + " · detalle=" + detail
     PraxiProviderLog("TV", line)
+end sub
+
+' Reintento de un canal tras un error definitivo del reproductor: 2 intentos (a los 2 s y a los 5 s).
+' Solo se activa desde OnPlayerState; no hay temporizadores en segundo plano.
+sub LiveReconnectSchedule()
+    m.liveReconnectCount = m.liveReconnectCount + 1
+    pausa = 2.0
+    segundos = "2"
+    if m.liveReconnectCount > 1
+        pausa = 5.0
+        segundos = "5"
+    end if
+    PraxiProviderLog("TV", "RECONEXIÓN: intento " + m.liveReconnectCount.ToStr() + " de 2 en " + segundos + " s")
+    m.liveReconnectPending = true
+    m.switchingLive = true
+    m.player.statusMessage = "Reconectando..."
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.playerState = "buffering"
+        m.liveTvScreen.statusText = "Reconectando..."
+    end if
+    if m.liveReconnectTimer = invalid
+        m.liveReconnectTimer = CreateObject("roSGNode", "Timer")
+        m.liveReconnectTimer.repeat = false
+        m.liveReconnectTimer.ObserveField("fire", "OnLiveReconnectTimer")
+    end if
+    m.liveReconnectTimer.control = "stop"
+    m.liveReconnectTimer.duration = pausa
+    m.liveReconnectTimer.control = "start"
+end sub
+
+sub OnLiveReconnectTimer(event as Object)
+    if m.liveReconnectPending <> true then return
+    m.liveReconnectPending = false
+    idx = m.liveReconnectIdx
+    if idx < 0 or idx >= m.items.Count()
+        LiveReconnectGiveUp()
+        return
+    end if
+    m.liveReconnecting = true
+    PlayLiveItem(idx, m.liveReconnectFullscreen)
+    m.liveReconnecting = false
+end sub
+
+sub LiveReconnectGiveUp()
+    m.liveReconnectPending = false
+    guideContext = TvGuideContext()
+    msg = "No se pudo reproducir este canal. Elige otro canal."
+    if guideContext then m.tvStatusMessage = msg
+    ClosePlayer()
+    if not guideContext then ShowUiNotice(msg)
+end sub
+
+' Cancela un reintento pendiente. RecoveryCancel y StopLiveChannelProbe lo llaman cuando el usuario
+' cambia de canal, cierra el reproductor, abre paneles o sale de TV.
+sub CancelLiveReconnect()
+    if m.liveReconnectTimer <> invalid then m.liveReconnectTimer.control = "stop"
+    if m.liveReconnectPending = true
+        m.liveReconnectPending = false
+        m.switchingLive = false
+        if m.liveTvScreen <> invalid then m.liveTvScreen.statusText = ""
+    end if
+    m.liveReconnectIdx = -1
 end sub
 
 sub OnPlayerState(event as Object)
@@ -2946,14 +3018,16 @@ sub OnPlayerState(event as Object)
         if m.vodErrorActive then return
         ShowVodPlaybackError(true)
     else if state = "error"
+        if IsLiveSection(m.NAV[m.navIdx].id) and m.liveReconnectPending = true then return
         m.switchingLive = false
         if IsLiveSection(m.NAV[m.navIdx].id)
             LogLivePlaybackFailure("error definitivo del reproductor")
-            guideContext = TvGuideContext()
-            msg = "No se pudo reproducir este canal. Elige otro."
-            if guideContext then m.tvStatusMessage = msg
-            ClosePlayer()
-            if not guideContext then ShowUiNotice(msg)
+            if m.liveReconnectCount < 2 and m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
+                LiveReconnectSchedule()
+                return
+            end if
+            if m.liveReconnectCount > 0 then PraxiProviderLog("TV", "RECONEXIÓN: sin éxito tras " + m.liveReconnectCount.ToStr() + " intentos")
+            LiveReconnectGiveUp()
             return
         end if
         if TryAutoBridgeVodOnError() then return
@@ -5735,6 +5809,7 @@ sub LiveProbeInterrupt()
 end sub
 
 sub StopLiveChannelProbe()
+    CancelLiveReconnect()
     m.liveProbeGen = m.liveProbeGen + 1
     if m.liveProbeInFlight <> invalid
         for each key in m.liveProbeInFlight

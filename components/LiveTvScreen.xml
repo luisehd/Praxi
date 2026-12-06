@@ -34,8 +34,8 @@
       <Label id="channelNameLabel" text="TV EN VIVO" translation="[36,12]" width="1080" height="60" color="0xF4F1E8FF" ellipsisText="...">
         <Font role="font" uri="font:BoldSystemFontFile" size="40" />
       </Label>
-      <Label id="channelHintLabel" text="" translation="[36,76]" width="1080" height="36" color="0x9DB7A2FF">
-        <Font role="font" uri="font:SystemFontFile" size="26" />
+      <Label id="channelHintLabel" text="" translation="[36,76]" width="1080" height="44" color="0xC9D9CFFF">
+        <Font role="font" uri="font:SystemFontFile" size="30" />
       </Label>
     </Group>
     <Group id="channelPanel" translation="[1152,0]">
@@ -48,9 +48,6 @@
       <MarkupList id="channelList" translation="[24,140]" itemComponentName="ChannelItem"
         itemSize="[720,100]" itemSpacing="[0,10]" numRows="6"
         drawFocusFeedback="false" focusable="true" />
-      <Label id="panelLegendLabel" text="Izquierda: video  ·  OK: reproducir" translation="[24,926]" width="720" height="44" horizAlign="center" color="0x9DB7A2FF">
-        <Font role="font" uri="font:SystemFontFile" size="26" />
-      </Label>
     </Group>
   </children>
 </component>
