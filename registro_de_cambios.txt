@@ -1,4 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
+
+Versión: 7.0 build 66
+Fecha: 05/12/2026
+Hora: 22:53:03 (UTC-6)
+Área: TV en vivo (coordinación de verificaciones y recuperación)
+Motivo / Contexto: Los resultados HTTP tardíos podían intervenir tras iniciar la reproducción y la vigilancia de buffering no distinguía el inicio de un intento de recuperación.
+Cambio:
+- Al pausar las verificaciones se incrementa la generación para descartar callbacks obsoletos; las URL interrumpidas se conservan en la cola.
+- Una reproducción nueva invalida cualquier reanudación pendiente del último canal.
+- Durante los intentos de recuperación se aplica el plazo de buffering de 12 s cuando corresponde; las fuentes locales conservan el plazo agregado de 15 s por alternativa.
+- Añadidos registros de vencimiento de inicio/buffering, espera entre intentos y recuperación confirmada.
+- Incrementada build_version a 66.
+Módulos: components/17c82.brs, components/LiveSignalRecovery.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 65
 Fecha: 05/12/2026
 Hora: 21:23:34 (UTC-6)

@@ -42,6 +42,7 @@ sub OnTvStableTimeout(event as Object)
     m.tvStableTimer = invalid
     if m.recoveryState = "VERIFYING"
         if m.player.visible <> true then return
+        PraxiProviderLog("TV", "SEÑAL: recuperación confirmada tras reproducción estable")
         m.recoveryState = "PLAYING"
         m.tvSignalRetries = 0
         m.tvRecoveryReason = ""
@@ -131,7 +132,9 @@ sub TvAttemptFailed(reason as String)
     end if
     m.recoveryState = "WAITING"
     m.player.statusMessage = "Recuperando la señal..."
-    TvScheduleSignalTimer(TvRetryDelay(m.tvSignalRetries), "next")
+    delaySeconds = TvRetryDelay(m.tvSignalRetries)
+    PraxiProviderLog("TV", "SEÑAL: siguiente intento en " + delaySeconds.ToStr() + " s")
+    TvScheduleSignalTimer(delaySeconds, "next")
 end sub
 sub OnTvSignalRetry(event as Object)
     t = event.GetRoSGNode()

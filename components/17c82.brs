@@ -3384,6 +3384,8 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     if m.navIdx < 0 then return
     if m.navIdx >= m.NAV.Count() then return
     if idx < 0 or idx >= m.items.Count() then return
+    ' Una reproducción nueva invalida cualquier reanudación pendiente del canal anterior.
+    m.resumeLiveOnLoad = false
     if not m.recoveryInternal
         RecoveryCancel()
         m.recoveryRetryUsed = false
@@ -3515,12 +3517,14 @@ sub OnRecoveryWatch(event as Object)
     kind = SafeStr(t.kind)
     m.watchTimer = invalid
     if kind = "startup"
+        PraxiProviderLog("TV", "SEÑAL: venció el plazo de inicio")
         if AsInt(m.tvSignalRetries) > 0
             TvAttemptFailed("timeout_inicio")
         else
             TvSignalRecoveryStart("error")
         end if
     else if kind = "buffering"
+        PraxiProviderLog("TV", "SEÑAL: venció el plazo de buffering")
         if AsInt(m.tvSignalRetries) > 0
             TvAttemptFailed("timeout_buffering")
         else
@@ -3583,6 +3587,20 @@ sub OnPlayerState(event as Object)
             m.recoveryState = "BUFFERING"
             m.player.statusMessage = "Señal débil"
             RecoveryWatch("buffering", TvAttemptBufferingSeconds())
+        else if m.recoveryState = "LOADING" and AsInt(m.tvSignalRetries) > 0
+            ' En fuentes locales se conserva el plazo agregado de 15 s por alternativa.
+            localAlternativesPending = false
+            if m.player.localLiveUrls <> invalid
+                if m.player.localLiveUrls.Count() > 0 and m.player.localLiveExhausted <> true then localAlternativesPending = true
+            end if
+            if not localAlternativesPending
+                TvStableStop()
+                m.recoveryState = "BUFFERING"
+                m.player.statusMessage = "Recuperando la señal..."
+                if m.liveTvScreen <> invalid then m.liveTvScreen.playerState = "buffering"
+                PraxiProviderLog("TV", "SEÑAL: buffering durante intento " + AsInt(m.tvSignalRetries).ToStr() + " · plazo 12 s")
+                RecoveryWatch("buffering", TvAttemptBufferingSeconds())
+            end if
         end if
     else if state = "nocodec"
         m.switchingLive = false
@@ -7179,6 +7197,8 @@ sub PauseLiveProbesForPlayback()
     if m.liveProbeActive <> true then return
     if m.liveProbePaused = true then return
     m.liveProbePaused = true
+    ' Invalida callbacks de tareas HTTP que terminen después de solicitar STOP.
+    m.liveProbeGeneration = m.liveProbeGeneration + 1
     for each task in m.liveProbeTasks
         probeUrl = SafeStr(task.url)
         if probeUrl <> ""
