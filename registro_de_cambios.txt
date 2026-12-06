@@ -1,3 +1,15 @@
+Versión: 7.0 build 86
+Fecha: 06/12/2026
+Hora: 15:34:06 (UTC-6)
+Área: Arranque y selección de perfil
+Motivo / Contexto: La inicialización de MainScene accedía a referencias nulas y conservaba pantallas estáticas que debían crearse bajo demanda.
+Cambio:
+- Corregido init() para validar las pantallas de arranque, registrar una sola vez los observers necesarios y no acceder a HomeScreen ni SettingsScreen antes de crearlos.
+- Retirados HomeScreen, DebugScreen y SettingsScreen del árbol inicial; se crean únicamente cuando el flujo los solicita.
+- Conservados SetupScreen y ProfileScreen para presentar el registro (cuando corresponda) y la selección de perfil antes del menú principal.
+- Incrementada build_version a 86.
+Módulos: components/MainScene.xml, components/29bd4.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 85
 Fecha: 06/12/2026
 Hora: 15:07:58 (UTC-6)
