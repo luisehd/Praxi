@@ -56,22 +56,9 @@ sub LiveGuideFlush()
     m.liveGuidePending = []
     if owner = invalid or m.liveGuideContentNode = invalid then return
     if not owner.isSameNode(m.liveGuideContentNode) then return
-    insertIndex = -1
-    loadMoreNode = m.liveGuideLoadMoreNode
-    if loadMoreNode <> invalid
-        for i = 0 to owner.GetChildCount() - 1
-            child = owner.GetChild(i)
-            if child <> invalid and child.isSameNode(loadMoreNode)
-                insertIndex = i
-                exit for
-            end if
-        end for
-    end if
-    if insertIndex >= 0
-        owner.InsertChildren(pending, insertIndex)
-    else
-        owner.AppendChildren(pending)
-    end if
+    for each node in pending
+        owner.AppendChild(node)
+    end for
     if m.liveTvScreen <> invalid then m.liveTvScreen.contentRevision = m.liveTvScreen.contentRevision + 1
 end sub
 

@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 74
+Fecha: 06/12/2026
+Hora: 01:41:16 (UTC-6)
+Área: TV en vivo / reversión de carga progresiva
+Motivo / Contexto: Las versiones 7.0.72 y 7.0.73 modificaron la inserción de canales sin resolver el desplazamiento de la lista.
+Cambio:
+- Restaurada la implementación de components/LiveGuideBatch.brs exactamente como estaba en 7.0.71; los canales vuelven a anexarse en lote al final de la lista.
+- LiveTvScreen.brs y LiveTvScreen.xml ya coincidían con 7.0.71 y no requirieron cambios.
+- Incrementada build_version a 74.
+Módulos: components/LiveGuideBatch.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 73
 Fecha: 06/12/2026
 Hora: 01:34:00 (UTC-6)
