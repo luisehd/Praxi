@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 77
+Fecha: 06/12/2026
+Hora: 05:32:34 (UTC-6)
+Área: Búsqueda global
+Motivo / Contexto: El buscador mezclaba fuentes y canales en una sola cuadrícula; Películas, Series e Infantil mantenían búsquedas separadas.
+Cambio:
+- Reconstruida la búsqueda como una pantalla única con un solo campo y consultas paralelas para Películas, Series y Caricaturas.
+- Resultados agrupados por categoría; los apartados sin coincidencias no se muestran y cada fuente termina de forma independiente.
+- Eliminadas las búsquedas específicas de secciones y el flujo global anterior que mezclaba resultados de TV en vivo y la API heredada.
+- Añadido control de cancelación y descarte de respuestas tardías, con navegación por filas y tarjetas mediante el control remoto.
+- Incrementada build_version a 77.
+Módulos: components/SearchScreen.xml, components/SearchScreen.brs, components/HomeScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 76
 Fecha: 06/12/2026
 Hora: 04:36:24 (UTC-6)

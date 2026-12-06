@@ -27,7 +27,8 @@ sub init()
     m.gridArea  = m.top.FindNode("gridArea")
     m.player    = m.top.FindNode("player")
     m.liveTvScreen = m.top.FindNode("liveTvScreen")
-    requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player, m.liveTvScreen]
+    m.searchScreen = m.top.FindNode("searchScreen")
+    requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player, m.liveTvScreen, m.searchScreen]
     for each requiredNode in requiredNodes
         if requiredNode = invalid
             PraxiProviderLog("INIT", "Falta un nodo requerido en HomeScreen.xml; se detiene la inicialización para evitar un acceso inválido")
@@ -56,24 +57,19 @@ sub init()
     ]
     m.VOD_GENRES = [
         { name: "Catálogo completo", tag: "" }
-        { name: "Buscar por título",      tag: "__SEARCH_VOD__", isSectionSearchCat: true, searchKind: "movie" }
     ]
     m.MOVIES_GENRES = [
-        { name: "Catálogo completo",       tag: "" }
-        { name: "Buscar películas",   tag: "__SEARCH_MOV__", isSectionSearchCat: true, searchKind: "movie" }
+        { name: "Catálogo completo", tag: "" }
     ]
     m.SERIES_GENRES = [
-        { name: "Catálogo completo",       tag: "" }
-        { name: "Buscar series",      tag: "__SEARCH_SER__", isSectionSearchCat: true, searchKind: "series" }
+        { name: "Catálogo completo", tag: "" }
     ]
     m.ANIME_GENRES = [
         { name: "Catálogo completo",       tag: "Animación" }
         { name: "Catálogo de JKAnime", tag: "__AN_JK__",       isTmdbDiscover: true, tmdbMode: "anime_jkanime", tmdbGenre: "", forceKind: "series" }
-        { name: "Buscar anime",      tag: "__SEARCH_ANIME__", isSectionSearchCat: true, searchKind: "anime" }
     ]
     m.LACARTOONS_GENRES = [
         { name: "Todas las caricaturas",   tag: "__LAC_ALL__",    isLacartoons: true, lacCat: "all" }
-        { name: "Buscar caricaturas", tag: "__SEARCH_LAC__", isSectionSearchCat: true, searchKind: "lacartoons" }
         { name: "Cartoon Network",              tag: "__LAC_CN__",     isLacartoons: true, lacCat: "cn" }
         { name: "Nickelodeon",                  tag: "__LAC_NICK__",   isLacartoons: true, lacCat: "nick" }
         { name: "Fox Kids y Jetix",             tag: "__LAC_FOX__",    isLacartoons: true, lacCat: "fox" }
@@ -145,6 +141,7 @@ sub init()
     m.liveChannelsById = {}
     m.liveGuideChannelKeys = {}
     m.started = false
+    m.searchReturnToScreen = false
     m.startupActive = false
     m.startupRecord = LastLiveLoad()
     m.startupTriedCats = {}
@@ -177,6 +174,8 @@ sub init()
     m.liveCardNodes = {}
     m.player.ObserveField("state", "OnPlayerState")
     m.liveTvScreen.ObserveField("selectedIndex", "OnLiveTvSelectionChanged")
+    m.searchScreen.ObserveField("selectedItem", "OnSearchScreenItemSelected")
+    m.searchScreen.ObserveField("backPressed", "OnSearchScreenBack")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
     m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
     m.closingPlayer = false
@@ -250,6 +249,7 @@ end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
     StopLivePreview()
+    if m.searchScreen <> invalid then m.searchScreen.Close()
     StopLiveChannelProbe()
     StopLiveLocalWatchdog()
     if m.liveEntryOverlay <> invalid then m.liveEntryOverlay.visible = false
@@ -453,6 +453,56 @@ sub OnCategoriesError(event as Object)
     if Api_LicenseGone(event.GetData()) then return
     SetGridError("columns", event.GetData())
 end sub
+sub OpenSearchScreen()
+    idx = NavIndexOf("search")
+    if idx < 0 or m.searchScreen = invalid then return
+    StopLivePreview()
+    m.navIdx = idx
+    m.navCursor = idx
+    m.section = "search"
+    m.region = "grid"
+    m.searchReturnToScreen = false
+    RenderRail() : RenderHeader()
+    m.searchScreen.Open()
+end sub
+
+sub OnSearchScreenItemSelected(event as Object)
+    raw = event.GetData()
+    if raw = invalid then return
+    item = raw
+    if raw._searchHd = true then item = ConvertHdOnlineItem(raw)
+    m.navIdx = NavIndexOf("search")
+    if m.navIdx < 0 then return
+    m.navCursor = m.navIdx
+    m.section = "search"
+    m.region = "grid"
+    m.items = [item]
+    m.gridIdx = 0
+    m.rowOffset = 0
+    m.gridState = "ready"
+    m.seriesMode = false
+    m.searchReturnToScreen = true
+    m.searchScreen.visible = false
+    m.searchScreen.SetFocus(false)
+    m.top.SetFocus(true)
+    m.content.visible = true
+    OpenItem(0)
+    if m.vodDetailMode = ""
+        m.searchReturnToScreen = false
+        m.searchScreen.visible = true
+        m.searchScreen.SetFocus(true)
+    end if
+end sub
+
+sub OnSearchScreenBack(event as Object)
+    if event.GetData() <> true then return
+    m.searchScreen.backPressed = false
+    m.searchScreen.Close()
+    m.top.SetFocus(true)
+    m.region = "grid"
+    MoveBack()
+end sub
+
 sub LoadVodPage(page as Integer)
     if m.NAV = invalid then return
     if m.navIdx < 0 then return
@@ -460,10 +510,6 @@ sub LoadVodPage(page as Integer)
     nav = m.NAV[m.navIdx]
     if not HasCurrentCategory() then return
     cat = m.categories[m.catIdx]
-    if cat <> invalid and cat.isSectionSearchCat = true
-        ShowSectionSearchDialog(SafeStr(cat.searchKind))
-        return
-    end if
     if cat <> invalid and cat.isLacartoons = true
         LoadLacartoonsCatalog(SafeStr(cat.lacCat), "")
         return
@@ -572,7 +618,7 @@ sub LoadItemsForCurrentCategory()
         m.gridIdx = 0
         m.rowOffset = 0
         m.vodPage = 1
-        if nav.id = "framextv" and SafeStr(cat.tmdbMode) = "framextv_movies" and cat.isSectionSearchCat <> true
+        if nav.id = "framextv" and SafeStr(cat.tmdbMode) = "framextv_movies"
             m.framextvMovieProviderStartIndex = Rnd(6) - 1
             m.vodPage = Rnd(8)
             m.shuffleVodInitialPage = true
@@ -1132,7 +1178,7 @@ sub RenderHeader()
     else if nav.id = "settings"
         m.sectionTitle.text = "Ajustes de Praxi"
     else if nav.id = "search"
-        m.sectionTitle.text = Tern(m.lastSearch <> invalid and SafeStr(m.lastSearch) <> "", "Resultados: " + SafeStr(m.lastSearch), "Buscar contenido")
+        m.sectionTitle.text = "Buscar contenido"
     else if HasCurrentCategory() and not m.seriesMode
         m.sectionTitle.text = SafeStr(m.categories[m.catIdx].name)
     else if not m.seriesMode
@@ -2133,12 +2179,6 @@ function HasSpanishAudioMetadata(item as Dynamic) as Boolean
     end for
     return false
 end function
-function IsVodSearchResult(item as Dynamic) as Boolean
-    if item = invalid then return false
-    kind = LCase(SafeStr(item.kind))
-    programType = LCase(SafeStr(item.programType))
-    return kind = "movie" or kind = "series" or programType = "movie" or programType = "teleplay" or programType = "vod"
-end function
 function PosterImageUrl(item as Dynamic, targetWidth as Integer) as String
     url = FirstImageUrl(item)
     prefix = "https://image.tmdb.org/t/p/w500/"
@@ -2497,8 +2537,13 @@ sub CloseVodDetail()
     m.seriesMode = false
     m.seriesContentId = ""
     m.content.visible = true
-
-    m.top.SetFocus(true)
+    if m.searchReturnToScreen and m.searchScreen <> invalid
+        m.searchReturnToScreen = false
+        m.searchScreen.visible = true
+        m.searchScreen.SetFocus(true)
+    else
+        m.top.SetFocus(true)
+    end if
 end sub
 sub RenderVodDetail()
     g = m.vodDetailOverlay
@@ -3785,7 +3830,6 @@ sub ClearHistoryMemory()
         m.gridIdx = 0 : m.rowOffset = 0 : m.gridState = "empty"
         RenderHeader() : RenderGrid()
     end if
-    m.lastSearch = invalid
 end sub
 sub ClearFavoritesMemory()
     if m.NAV = invalid then return
@@ -3917,7 +3961,7 @@ sub EnterContent()
             m.navIdx = m.navCursor
             m.section = target.id
             RenderRail() : RenderHeader()
-            ShowSearchDialog()
+            OpenSearchScreen()
             return
         else if target.id = "settings"
             StopLivePreview()
@@ -3934,7 +3978,7 @@ sub EnterContent()
     end if
     id = m.NAV[m.navIdx].id
     if id = "search"
-        ShowSearchDialog()
+        OpenSearchScreen()
         return
     else if id = "settings"
         scene = m.top.GetScene()
@@ -3991,89 +4035,6 @@ sub MaybeEnterPending()
     if m.gridState = "ready" or m.gridState = "locked" then EnterContent()
     ' si la sección no pudo entrar (vacía, error o sin desbloquear), se devuelve el menú para no dejar la pantalla sin foco
     if m.region = "nav" then RenderRail()
-end sub
-sub ShowSearchDialog()
-    StopLivePreview()
-    dlg = CreateObject("roSGNode", "KeyboardDialog")
-    dlg.title = "Buscar películas o series"
-    dlg.buttons = ["Buscar", "Cancelar"]
-    m.searchText = ""
-    if m.lastSearch <> invalid
-        dlg.text = m.lastSearch
-        m.searchText = m.lastSearch
-    end if
-    m.searchCancel = false
-    m.searchDlg = dlg
-    dlg.ObserveField("text",           "OnSearchText")
-    dlg.ObserveField("buttonSelected", "OnSearchButton")
-    dlg.ObserveField("wasClosed",      "OnSearchClosed")
-    m.top.GetScene().dialog = dlg
-end sub
-sub OnSearchText(event as Object)
-    m.searchText = SafeStr(event.GetData())
-end sub
-sub OnSearchButton(event as Object)
-    idx = event.GetData()
-    if idx = 1 then m.searchCancel = true   ' "Cancelar"
-    if m.searchDlg <> invalid then m.searchDlg.close = true
-end sub
-sub OnSearchClosed(event as Object)
-    term = m.searchText
-    cancel = m.searchCancel
-    m.searchDlg = invalid
-    m.top.SetFocus(true)   ' devolver el foco a HomeScreen tras cerrar el teclado
-    if not cancel and term <> invalid and Len(term) > 0 then RunSearch(term)
-end sub
-sub RunSearch(term as String)
-    m.lastSearch = term
-    m.region = "grid"
-    m.gridIdx = 0
-    m.rowOffset = 0
-    m.items = []
-    m.gridState = "loading"
-    m.sectionTitle.text = "Resultados: " + term
-    RenderHeader() : RenderRail() : RenderGrid()
-    StartMultiSourceSearch(term)
-    if m.searchTask <> invalid then m.searchTask.control = "STOP"
-    m.searchTask = Api_OpTask("search", { value: term, page: 1 })
-    if m.searchTask = invalid
-        return
-    end if
-    m.searchTask.ObserveField("rawResp", "OnSearchResp")
-    m.searchTask.ObserveField("error",   "OnSearchErr")
-    m.searchTask.control = "RUN"
-end sub
-sub OnSearchResp(event as Object)
-    raw = event.GetData()
-    data = Api_ParseOp(raw)
-    if data = invalid
-        SetGridError("search", "respuesta inválida: " + Left(SafeStr(raw), 220))
-        return
-    end if
-    items = []
-    if data <> invalid and data.resourceResult <> invalid and data.resourceResult.resourceList <> invalid
-        items = data.resourceResult.resourceList
-    end if
-    if data <> invalid and data.seriesResult <> invalid and data.seriesResult.seriesList <> invalid
-        for each s in data.seriesResult.seriesList
-            items.Push(s)
-        end for
-    end if
-    safeItems = []
-    for each result in items
-        if not IsLocked(result)
-            if IsVodSearchResult(result)
-                if HasSpanishAudioMetadata(result) then safeItems.Push(result)
-            else
-                safeItems.Push(result)
-            end if
-        end if
-    end for
-    MergeSearchItems(safeItems)
-end sub
-sub OnSearchErr(event as Object)
-    if Api_LicenseGone(event.GetData()) then return
-    SetGridError("search", event.GetData())
 end sub
 function IsCatAdult(cat as Object) as Boolean
     name = LCase(SafeStr(cat.name))
@@ -5031,7 +4992,7 @@ sub OnMenuPick(event as Object)
         m.navCursor = idx
         m.section = id
         RenderRail() : RenderHeader()
-        ShowSearchDialog()
+        OpenSearchScreen()
         return
     end if
     if id = "settings"
@@ -5056,6 +5017,8 @@ sub OnMenuPick(event as Object)
 end sub
 
 sub OnProfileChanged(event as Object)
+    if m.searchScreen <> invalid then m.searchScreen.Close()
+    m.searchReturnToScreen = false
     if m.liveGuideActive = true
         StopLiveChannelProbe()
         CancelLiveGuideLocalTask()
@@ -6579,116 +6542,6 @@ sub RunLiveChannelSearch(term as String)
     m.liveSearchProbeMode = true
     StartLiveChannelProbe(true)
 end sub
-sub ShowSectionSearchDialog(searchKind as String)
-    dlg = CreateObject("roSGNode", "KeyboardDialog")
-    m.activeSectionSearchKind = searchKind
-    if searchKind = "movie"
-        dlg.title = "Buscar películas"
-    else if searchKind = "series"
-        dlg.title = "Buscar series"
-    else if searchKind = "anime"
-        dlg.title = "Buscar anime"
-    else if searchKind = "lacartoons"
-        dlg.title = "Buscar caricaturas"
-    else if searchKind = "framextv"
-        dlg.title = "Buscar en Cine y series"
-    else
-        dlg.title = "Buscar contenido"
-    end if
-    dlg.buttons = ["Buscar", "Cancelar"]
-    m.secSearchText = ""
-    if m.lastSecSearchText <> invalid
-        dlg.text = m.lastSecSearchText
-        m.secSearchText = m.lastSecSearchText
-    end if
-    m.secSearchCancel = false
-    m.secSearchDlg = dlg
-    dlg.ObserveField("text", "OnSecSearchText")
-    dlg.ObserveField("buttonSelected", "OnSecSearchButton")
-    dlg.ObserveField("wasClosed", "OnSecSearchClosed")
-    m.top.GetScene().dialog = dlg
-end sub
-
-sub OnSecSearchText(event as Object)
-    m.secSearchText = SafeStr(event.GetData())
-end sub
-
-sub OnSecSearchButton(event as Object)
-    if event.GetData() = 1 then m.secSearchCancel = true
-    if m.secSearchDlg <> invalid then m.secSearchDlg.close = true
-end sub
-
-sub OnSecSearchClosed(event as Object)
-    term = m.secSearchText
-    cancel = m.secSearchCancel
-    sKind = SafeStr(m.activeSectionSearchKind)
-    m.secSearchDlg = invalid
-    m.top.SetFocus(true)
-    if not cancel and term <> invalid and Len(term.Trim()) > 0
-        RunSectionSearch(sKind, term.Trim())
-    else if m.items.Count() = 0 and m.categories.Count() > 0
-        m.catIdx = 0
-        RenderCategories()
-        LoadItemsForCurrentCategory()
-    end if
-end sub
-
-sub RunSectionSearch(sKind as String, term as String)
-    m.lastSecSearchText = term
-    m.region = "grid"
-    m.items = []
-    m.searchSeenIds = {}
-    m.gridIdx = 0
-    m.rowOffset = 0
-    m.gridState = "loading"
-    RenderHeader() : RenderCategories() : RenderGrid()
-
-    if sKind = "lacartoons"
-        LoadLacartoonsCatalog("all", term)
-        return
-    end if
-
-    if sKind = "anime"
-        LoadTmdbDiscoverCatalog("anime_jkanime", true, 1, term)
-        return
-    end if
-
-    if sKind = "framextv"
-        LoadTmdbDiscoverCatalog("framextv_movies", false, 1, term)
-        if m.searchHdSerTask <> invalid then m.searchHdSerTask.control = "STOP"
-        m.searchHdSerTask = CreateObject("roSGNode", "HdCatalogTask")
-        if m.searchHdSerTask <> invalid
-            m.searchHdSerTask.operation = "tmdb_discover"
-            m.searchHdSerTask.kind = "series"
-            m.searchHdSerTask.provider = "framextv_series"
-            m.searchHdSerTask.query = term
-            m.searchHdSerTask.skip = 0
-            m.searchHdSerTask.ObserveField("result", "OnSearchHdResp")
-            m.searchHdSerTask.control = "RUN"
-        end if
-        return
-    end if
-
-    if m.searchTask <> invalid then m.searchTask.control = "STOP"
-    m.searchTask = Api_OpTask("search", { value: term, page: 1 })
-    if m.searchTask <> invalid
-        m.searchTask.ObserveField("rawResp", "OnSearchResp")
-        m.searchTask.ObserveField("error",   "OnSearchErr")
-        m.searchTask.control = "RUN"
-    end if
-
-    if m.searchHdMovTask <> invalid then m.searchHdMovTask.control = "STOP"
-    m.searchHdMovTask = CreateObject("roSGNode", "HdCatalogTask")
-    if m.searchHdMovTask <> invalid
-        m.searchHdMovTask.operation = "tmdb_discover"
-        m.searchHdMovTask.kind = Tern(sKind = "series", "series", "movie")
-        m.searchHdMovTask.provider = "framextv_movies"
-        m.searchHdMovTask.query = term
-        m.searchHdMovTask.skip = 0
-        m.searchHdMovTask.ObserveField("result", "OnSearchHdResp")
-        m.searchHdMovTask.control = "RUN"
-    end if
-end sub
 
 sub LoadLacartoonsCatalog(lacCat as String, query as String)
     if m.lacTask <> invalid then m.lacTask.control = "STOP"
@@ -7315,91 +7168,6 @@ sub OnHdResolveResp(event as Object)
     m.player.vodUrl = SafeStr(res.url)
 end sub
 
-sub StartMultiSourceSearch(term as String)
-    m.searchSeenIds = {}
-    if m.allPortalLiveChannels <> invalid
-        if m.allPortalLiveChannels.Count() > 0
-            liveMatches = FilterPortalChannelsBySearch(m.allPortalLiveChannels, term)
-            liveHits = []
-            for each ch in liveMatches
-                hit = {}
-                for each k in ch
-                    hit[k] = ch[k]
-                end for
-                hit["name"] = "[TV EN VIVO] " + SafeStr(ch.name)
-                hit["_isLiveHit"] = true
-                liveHits.Push(hit)
-                if liveHits.Count() >= 40 then exit for
-            end for
-            if liveHits.Count() > 0 then MergeSearchItems(liveHits)
-        end if
-    end if
-
-    if m.searchLacTask <> invalid then m.searchLacTask.control = "STOP"
-    m.searchLacTask = CreateObject("roSGNode", "LacartoonsTask")
-    if m.searchLacTask <> invalid
-        m.searchLacTask.operation = "catalog"
-        m.searchLacTask.categoryFilter = "all"
-        m.searchLacTask.searchQuery = term
-        m.searchLacTask.ObserveField("result", "OnSearchLacResp")
-        m.searchLacTask.control = "RUN"
-    end if
-
-    if m.searchHdMovTask <> invalid then m.searchHdMovTask.control = "STOP"
-    m.searchHdMovTask = CreateObject("roSGNode", "HdCatalogTask")
-    if m.searchHdMovTask <> invalid
-        m.searchHdMovTask.operation = "tmdb_discover"
-        m.searchHdMovTask.kind = "movie"
-        m.searchHdMovTask.provider = "framextv_movies"
-        m.searchHdMovTask.query = term
-        m.searchHdMovTask.skip = 0
-        m.searchHdMovTask.ObserveField("result", "OnSearchHdResp")
-        m.searchHdMovTask.control = "RUN"
-    end if
-
-    if m.searchHdSerTask <> invalid then m.searchHdSerTask.control = "STOP"
-    m.searchHdSerTask = CreateObject("roSGNode", "HdCatalogTask")
-    if m.searchHdSerTask <> invalid
-        m.searchHdSerTask.operation = "tmdb_discover"
-        m.searchHdSerTask.kind = "series"
-        m.searchHdSerTask.provider = "framextv_series"
-        m.searchHdSerTask.query = term
-        m.searchHdSerTask.skip = 0
-        m.searchHdSerTask.ObserveField("result", "OnSearchHdResp")
-        m.searchHdSerTask.control = "RUN"
-    end if
-end sub
-
-sub OnSearchLacResp(event as Object)
-    res = event.GetData()
-    if res = invalid or res.items = invalid then return
-    if res.items.Count() > 0 then MergeSearchItems(res.items)
-end sub
-
-sub OnSearchHdResp(event as Object)
-    res = event.GetData()
-    if res = invalid or res.ok <> true or res.items = invalid then return
-    hdHits = []
-    for each raw in res.items
-        hdHits.Push(ConvertHdOnlineItem(raw))
-    end for
-    if hdHits.Count() > 0 then MergeSearchItems(hdHits)
-end sub
-
-sub MergeSearchItems(newItems as Object)
-    if m.searchSeenIds = invalid then m.searchSeenIds = {}
-    if m.items = invalid then m.items = []
-    for each it in newItems
-        key = ItemCode(it)
-        if key = "" then key = SafeStr(it.name)
-        if key <> "" and m.searchSeenIds[key] = invalid
-            m.searchSeenIds[key] = true
-            m.items.Push(it)
-        end if
-    end for
-    m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
-    RenderHeader() : RenderGrid()
-end sub
 
 sub PraxiProviderLog(providerId as String, message as String, category = "" as String)
     if category = ""
