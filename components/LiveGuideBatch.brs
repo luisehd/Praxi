@@ -9,6 +9,7 @@ sub LiveGuideQueueNode(node as Object)
     m.liveGuidePendingOwner = m.liveGuideContentNode
     if m.liveGuidePending = invalid then m.liveGuidePending = []
     m.liveGuidePending.Push(node)
+    if m.liveProbeInsertPaused = true then return
     if m.liveGuideContentNode.GetChildCount() = 0
         LiveGuideFlush()
         return
@@ -29,6 +30,7 @@ sub OnLiveGuideFlushTimer(event as Object)
 end sub
 
 sub LiveGuideFlush()
+    if m.liveProbeInsertPaused = true then return
     if m.liveGuidePending = invalid then return
     if m.liveGuidePending.Count() = 0 then return
     owner = m.liveGuidePendingOwner

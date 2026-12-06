@@ -1,4 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 64
+Fecha: 05/12/2026
+Hora: 21:04:05 (UTC-6)
+Área: TV en vivo (pausa efectiva de procesos en segundo plano)
+Motivo / Contexto: La carga inicial reconstruía la lista al vencer su temporizador y las verificaciones de canales podían seguir ejecutándose mientras el usuario veía TV.
+Cambio:
+- Eliminada la reconstrucción automática de la cuadrícula al finalizar la carga inicial; el aviso de sintonización se oculta directamente sin recrear la lista.
+- Al terminar la ventana inicial se pausan las tareas de verificación activas y sus URLs regresan a la cola para reanudarse únicamente con «Cargar más...».
+- La inserción por lotes de la guía conserva los nodos pendientes mientras la carga está pausada y los incorpora al reanudarla manualmente.
+- Incrementada build_version a 64.
+Módulos: components/17c82.brs, components/LiveGuideBatch.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 63
 Fecha: 05/12/2026
 Hora: 20:42:54 (UTC-6)

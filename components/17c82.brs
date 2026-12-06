@@ -141,6 +141,8 @@ sub init()
     m.liveProbeDeadlineTimer = invalid
     m.liveProbeInsertTimer = invalid
     m.liveProbeOverlayTimer = invalid
+    m.liveProbeOverlayNode = invalid
+    m.liveProbeOverlaySpinner = invalid
     m.liveProbeOverlayVisible = false
     m.liveProbeOverlayExpired = false
     m.liveProbeGeneration = 0
@@ -1695,6 +1697,8 @@ sub RenderGrid()
     m.liveLoadingTileNode = invalid
     m.liveCardNodes = {}
     m.gridArea.RemoveChildren(m.gridArea.GetChildren(-1, 0))
+    m.liveProbeOverlayNode = invalid
+    m.liveProbeOverlaySpinner = invalid
     RenderHeader()
     if m.liveGuideActive = true and m.liveProbeActive and m.items.Count() = 0
         MakeStatusLabel(Tern(m.liveProbeOverlayVisible, "Sintonizando canales...", "Aún no hay canales verificados"))
@@ -6912,6 +6916,7 @@ sub StartLiveProbeInsertWindow()
     m.liveProbeInsertPaused = false
     if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
     DrainLiveProbePendingChannels()
+    if m.liveGuideActive = true then LiveGuideFlush()
     ResumeLiveProbesAfterPlayback()
     m.liveProbeInsertTimer = CreateObject("roSGNode", "Timer")
     if m.liveProbeInsertTimer = invalid
@@ -6999,12 +7004,10 @@ sub OnLiveProbeOverlayTimeout(event as Object)
         if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
         if m.liveTuneSpinner <> invalid then m.liveTuneSpinner.control = "stop"
     end if
+    if m.liveProbeOverlayNode <> invalid then m.liveProbeOverlayNode.visible = false
+    if m.liveProbeOverlaySpinner <> invalid then m.liveProbeOverlaySpinner.control = "stop"
+    PauseLiveProbesForPlayback()
     UpdateLiveLoadMoreControl()
-    if m.liveGuideActive = true
-        RenderGrid()
-    else if m.NAV[m.navIdx].id = "vivo"
-        RenderGrid()
-    end if
 end sub
 
 sub RenderLiveProbeOverlay()
@@ -7032,6 +7035,7 @@ sub RenderLiveProbeOverlay()
     end if
     if not m.liveProbeOverlayVisible or m.NAV[m.navIdx].id <> "vivo" then return
     overlay = m.gridArea.CreateChild("Group")
+    m.liveProbeOverlayNode = overlay
     overlay.translation = [-80, -220]
     scrim = overlay.CreateChild("Rectangle")
     scrim.width = 1920 : scrim.height = 1080
@@ -7045,6 +7049,7 @@ sub RenderLiveProbeOverlay()
     edge.width = 1320 : edge.height = 4
     edge.color = "0x7FD1C7FF"
     spinner = overlay.CreateChild("BusySpinner")
+    m.liveProbeOverlaySpinner = spinner
     spinner.translation = [390, 430]
     spinner.width = 96 : spinner.height = 96
     spinner.poster.blendColor = "0x7FD1C7FF"
