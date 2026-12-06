@@ -1,4 +1,15 @@
-PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 83
+Fecha: 06/12/2026
+Hora: 14:44:02 (UTC-6)
+Área: Inicialización diferida de pantallas principales
+Motivo / Contexto: Evitar que los módulos y pantallas que no se utilizan se inicialicen durante el arranque y la selección de perfil.
+Cambio:
+- Diferida la creación de HomeScreen hasta seleccionar un perfil.
+- Diferida la creación de SettingsScreen y DebugScreen hasta solicitar esos módulos.
+- Añadida la gestión de creación, visualización y destrucción de las pantallas secundarias.
+- Conservada la inicialización de las pantallas imprescindibles para el arranque y la selección de perfil.
+- Incrementada build_version a 83.
+Módulos: components/MainScene.xml, components/29bd4.brs, manifest, registro_de_cambios.txt
 
 Versión: 7.0 build 82
 Fecha: 06/12/2026
