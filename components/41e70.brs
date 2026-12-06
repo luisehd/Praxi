@@ -19,8 +19,8 @@ sub init()
     m.logScrollStart = 0
     m.logFollowLatest = true
     m.showingLogs = false
-    m.labels = [m.top.FindNode("opt0"), m.top.FindNode("opt1"), m.top.FindNode("opt3"), m.top.FindNode("opt4")]
-    m.bgs = [m.top.FindNode("optBg0"), m.top.FindNode("optBg1"), m.top.FindNode("optBg3"), m.top.FindNode("optBg4")]
+    m.labels = [m.top.FindNode("opt0"), m.top.FindNode("opt3"), m.top.FindNode("opt4")]
+    m.bgs = [m.top.FindNode("optBg0"), m.top.FindNode("optBg3"), m.top.FindNode("optBg4")]
     m.idx = 0
     m.confirmAction = ""
     m.pinDlg = invalid
@@ -59,9 +59,9 @@ sub OnSettingsShown(event as Object)
         m.codec.color = "0xF2A38CFF"
         m.codec.text = "No se detectó compatibilidad con H.264 ni H.265. Algunos formatos aún podrían funcionar."
     end if
-    m.labels[2].text = Tern(v4a10(), "Cambiar PIN parental", "Crear PIN parental (+18)")
-    m.labels[3].text = "Ver registros de actividad"
-    for i = 0 to 3
+    m.labels[1].text = Tern(v4a10(), "Cambiar PIN parental", "Crear PIN parental (+18)")
+    m.labels[2].text = "Ver registros de actividad"
+    for i = 0 to 2
         m.labels[i].visible = true
         m.bgs[i].visible = true
     end for
@@ -72,7 +72,7 @@ sub OnSettingsShown(event as Object)
     m.logScrollStart = 0
     m.logFollowLatest = true
     m.logsOverlay.visible = false
-    if m.idx > 3 then m.idx = 3
+    if m.idx > 2 then m.idx = 2
     m.status.text = ""
     HighlightSettings()
 end sub
@@ -82,7 +82,7 @@ function CodecMarkColor(value as Dynamic) as String
     return "0xF2A38CFF"
 end function
 sub HighlightSettings()
-    for i = 0 to 3
+    for i = 0 to 2
         active = (i = m.idx and m.labels[i].visible)
         m.bgs[i].color = Tern(active, "0x3E9C93FF", THEME_SURFACE())
         m.labels[i].color = Tern(active, "0xFFFFFFFF", "0xF8F5EEFF")
@@ -121,8 +121,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if key = "back" then m.top.action = "close" : return true
     if key = "up" and m.idx > 0 then m.idx = m.idx - 1 : HighlightSettings() : return true
     if key = "down"
-        maxIdx = Tern(m.labels[3].visible, 3, 2)
-        if m.idx < maxIdx then m.idx = m.idx + 1
+        if m.idx < 2 then m.idx = m.idx + 1
         HighlightSettings() : return true
     end if
     if key = "OK" then ActivateSetting() : return true
@@ -133,25 +132,15 @@ sub ActivateSetting()
         m.confirmAction = "history"
         dlg = CreateObject("roSGNode", "StandardMessageDialog")
         dlg.title = "Borrar historial y búsquedas"
-        dlg.message = "¿Borrar el historial y las búsquedas guardadas en este Roku? Tus favoritos se conservarán."
+        dlg.message = "¿Borrar el historial y las búsquedas guardadas en este Roku?"
         dlg.buttons = ["Conservar", "Borrar historial"]
         m.confirmDlg = dlg
         dlg.ObserveField("buttonSelected", "OnConfirmChoice")
         dlg.ObserveField("wasClosed", "OnConfirmClosed")
         m.top.GetScene().dialog = dlg
-    else if m.idx = 1
-        m.confirmAction = "favorites"
-        dlg = CreateObject("roSGNode", "StandardMessageDialog")
-        dlg.title = "Eliminar favoritos"
-        dlg.message = "¿Eliminar todos los canales de tu lista de Favoritos?"
-        dlg.buttons = ["Cancelar", "Eliminar favoritos"]
-        m.confirmDlg = dlg
-        dlg.ObserveField("buttonSelected", "OnConfirmChoice")
-        dlg.ObserveField("wasClosed", "OnConfirmClosed")
-        m.top.GetScene().dialog = dlg
-    else if m.idx = 2 and not v4a10()
+    else if m.idx = 1 and not v4a10()
         OpenPin("create1", "Crear PIN parental (+18)", "Elige un PIN de 4 dígitos.")
-    else if m.idx = 3
+    else if m.idx = 2
         m.showingLogs = true
         m.logCategory = "TV"
         m.logActionFocus = false
@@ -167,13 +156,7 @@ end sub
 sub OnConfirmChoice(event as Object)
     dlg = event.GetRoSGNode()
     if dlg = invalid or m.confirmDlg = invalid or not dlg.isSameNode(m.confirmDlg) then return
-    if event.GetData() = 1
-        if m.confirmAction = "favorites"
-            ClearLocalFavorites()
-        else
-            ClearLocalHistory()
-        end if
-    end if
+    if event.GetData() = 1 then ClearLocalHistory()
     CloseConfirm(dlg)
 end sub
 sub OnConfirmClosed(event as Object)
@@ -194,21 +177,10 @@ sub ClearLocalHistory()
     end for
     if reg.Flush()
         m.status.color = "0xA3CFA6FF"
-        m.status.text = "Historial y búsquedas borrados. Tus favoritos siguen intactos."
+        m.status.text = "Historial y búsquedas borrados."
         m.top.action = "historyCleared"
     else
         m.status.color = "0xF2A38CFF" : m.status.text = "No se pudo borrar el historial."
-    end if
-end sub
-sub ClearLocalFavorites()
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    if reg.Exists("favorites") then reg.Delete("favorites")
-    if reg.Flush()
-        m.status.color = "0xA3CFA6FF"
-        m.status.text = "Se eliminaron todos los favoritos."
-        m.top.action = "favoritesCleared"
-    else
-        m.status.color = "0xF2A38CFF" : m.status.text = "No se pudieron eliminar los favoritos."
     end if
 end sub
 sub OpenPin(stage as String, title as String, message as String)
@@ -275,10 +247,10 @@ sub OnSettingsPinButton(event as Object)
 end sub
 sub RefreshParentalOptions()
     configured = v4a10()
-    m.labels[2].text = Tern(configured, "Cambiar PIN parental", "Crear PIN parental (+18)")
-    m.labels[3].text = "Ver Logs de proveedores"
-    m.labels[3].visible = true
-    m.bgs[3].visible = true
+    m.labels[1].text = Tern(configured, "Cambiar PIN parental", "Crear PIN parental (+18)")
+    m.labels[2].text = "Ver Logs de proveedores"
+    m.labels[2].visible = true
+    m.bgs[2].visible = true
     HighlightSettings()
 end sub
 sub OnSettingsPinClosed(event as Object)
@@ -375,31 +347,20 @@ sub RefreshProviderLogs()
     while m.logsContent.GetChildCount() > 0
         m.logsContent.RemoveChild(m.logsContent.GetChild(0))
     end while
-    reg = CreateObject("roRegistrySection", "PraxiLogs")
-    seqText = reg.Read("seq")
-    seq = 0
-    if seqText <> "" then seq = Val(seqText)
-    ringStartText = reg.Read("ring90Start")
-    first = seq - 89
-    if ringStartText <> ""
-        migratedFirst = Val(ringStartText) - 30
-        if migratedFirst > first then first = migratedFirst
-    else if seq > 30
-        first = seq - 29
-    end if
-    if first < 1 then first = 1
     m.logEntries = []
-    if seq > 0
+    if m.logCategory = "TV"
+        m.logEntries = PraxiReadTvLogEntries()
+    else
+        reg = CreateObject("roRegistrySection", "PraxiLogs")
+        seq = 0
+        seqText = reg.Read("seq")
+        if seqText <> "" then seq = Val(seqText)
+        first = seq - 89
+        if first < 1 then first = 1
         for n = first to seq
-            entry = ""
-            storedCategory = ""
-            if ringStartText <> ""
-                slot = n mod 90
-                entry = reg.Read("entry90_" + slot.ToStr())
-                storedCategory = reg.Read("cat90_" + slot.ToStr())
-            else
-                entry = reg.Read("entry" + (n mod 30).ToStr())
-            end if
+            slot = (n mod 90).ToStr()
+            entry = reg.Read("entry90_" + slot)
+            storedCategory = reg.Read("cat90_" + slot)
             if entry <> "" and ProviderLogCategory(entry, storedCategory) = m.logCategory then m.logEntries.Push(entry)
         end for
     end if
@@ -444,6 +405,21 @@ sub RefreshProviderLogs()
         end if
     end if
 end sub
+
+function PraxiReadTvLogEntries() as Object
+    out = []
+    reg = CreateObject("roRegistrySection", "PraxiTvLogs")
+    seq = 0
+    seqText = reg.Read("seq")
+    if seqText <> "" then seq = Val(seqText)
+    first = seq - 199
+    if first < 1 then first = 1
+    for n = first to seq
+        entry = reg.Read("entry_" + (n mod 200).ToStr())
+        if entry <> "" then out.Push(entry)
+    end for
+    return out
+end function
 
 sub AddProviderLogRow(line as String, code as String, row as Integer)
     label = m.logsContent.CreateChild("Label")
@@ -573,6 +549,13 @@ sub ClearProviderLogs()
     for each key in ["seq", "ring90Start"]
         if reg.Exists(key) then reg.Delete(key)
     end for
+    tvReg = CreateObject("roRegistrySection", "PraxiTvLogs")
+    for i = 0 to 199
+        tvKey = "entry_" + i.ToStr()
+        if tvReg.Exists(tvKey) then tvReg.Delete(tvKey)
+    end for
+    if tvReg.Exists("seq") then tvReg.Delete("seq")
+    tvReg.Flush()
     if reg.Flush()
         m.logEntries = []
         m.logScrollStart = 0

@@ -73,9 +73,7 @@ sub init()
     m.top.ObserveField("poke",         "OnPoke")
     m.top.ObserveField("transport",    "OnTransport")
     m.top.ObserveField("displayMode",  "OnDisplayMode")
-    m.liveOsdFavGroup = m.top.FindNode("liveOsdFavGroup")
     m.top.ObserveField("statusMessage", "OnStatusMessage")
-    m.top.ObserveField("isFavorite", "OnFavoriteChanged")
     m.vodDuration = 0
     m.localLiveUrls = []
     m.localLiveIndex = -1
@@ -97,16 +95,6 @@ sub init()
     m.vodStartupGeneration = -1
     m.vodStartupStage = ""
     m.lastLoggedVodErrorKey = ""
-end sub
-sub OnFavoriteChanged(event as Object)
-    isFav = (event.GetData() = true)
-    if m.liveOsdFavGroup <> invalid
-        m.liveOsdFavGroup.visible = isFav
-        if m.liveOsdCategory <> invalid
-            m.liveOsdCategory.translation = Tern(isFav, [446, 929], [298, 929])
-            m.liveOsdCategory.width = Tern(isFav, 560, 708)
-        end if
-    end if
 end sub
 sub OnStatusMessage(event as Object)
     msg = SafeStr(event.GetData())
@@ -437,7 +425,11 @@ sub PraxiAudioTrackLog(message as String, scope = "VOD/Audio" as String)
     if title = "" then title = "--" else title = Left(title, 7)
     line = "[" + sourceCode + "] [" + title + "] " + message
     print line
-    PraxiAppendLogEntry(line, category)
+    if category = "TV"
+        PraxiAppendTvLogEntry(line)
+    else
+        PraxiAppendLogEntry(line, category)
+    end if
 end sub
 
 function PraxiLogTimestamp() as String
@@ -446,23 +438,11 @@ function PraxiLogTimestamp() as String
     return Right("0" + dt.GetDayOfMonth().ToStr(), 2) + "/" + Right("0" + dt.GetMonth().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
 end function
 
-' Comparte el mismo anillo de 90 registros que los logs de proveedores.
-sub PraxiAppendLogEntry(line as String, category = "TV" as String)
+sub PraxiAppendLogEntry(line as String, category = "Peliculas" as String)
     reg = CreateObject("roRegistrySection", "PraxiLogs")
-    seqText = reg.Read("seq")
     seq = 0
+    seqText = reg.Read("seq")
     if seqText <> "" then seq = Val(seqText)
-    if reg.Read("ring90Start") = ""
-        if seq > 0
-            firstOld = seq - 29
-            if firstOld < 1 then firstOld = 1
-            for oldSeq = firstOld to seq
-                oldLine = reg.Read("entry" + (oldSeq mod 30).ToStr())
-                if oldLine <> "" then reg.Write("entry90_" + (oldSeq mod 90).ToStr(), oldLine)
-            end for
-        end if
-        reg.Write("ring90Start", (seq + 1).ToStr())
-    end if
     seq = seq + 1
     slot = seq mod 90
     stampedLine = PraxiLogTimestamp() + " " + line
@@ -471,6 +451,28 @@ sub PraxiAppendLogEntry(line as String, category = "TV" as String)
     reg.Write("seq", seq.ToStr())
     reg.Flush()
 end sub
+
+sub PraxiAppendTvLogEntry(line as String)
+    reg = CreateObject("roRegistrySection", "PraxiTvLogs")
+    seq = 0
+    seqText = reg.Read("seq")
+    if seqText <> "" then seq = Val(seqText)
+    seq = seq + 1
+    reg.Write("entry_" + (seq mod 200).ToStr(), PraxiLogTimestamp() + " " + PraxiTvLogClean(line))
+    reg.Write("seq", seq.ToStr())
+    reg.Flush()
+end sub
+
+function PraxiTvLogClean(text as String) as String
+    out = ""
+    for each part in text.Split(" ")
+        low = LCase(part)
+        if Instr(1, low, "://") = 0 and Instr(1, low, "http") = 0 and Instr(1, low, "direct_multi") = 0
+            out = out + part + " "
+        end if
+    end for
+    return out.Trim()
+end function
 sub OnChannelCodeSet(event as Object)
     channelCode = event.GetData()
     if channelCode = "" then return

@@ -1,5 +1,21 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 78
+Fecha: 06/12/2026
+Hora: 08:24:57 (UTC-6)
+Área: TV en vivo, historial y registros
+Motivo / Contexto: Quitar los favoritos de TV, dejar de reanudar el último canal al entrar, separar los registros de TV y descartar las listas al salir del módulo.
+Cambio:
+- Eliminados los favoritos de TV: botón de favoritos en la vista previa y en pantalla completa, estrellas en las tarjetas, categoría «Favoritos», sección «Mis Favoritos» y la opción «Eliminar todos los favoritos» de Ajustes.
+- Al iniciar la app se borran la lista de favoritos guardada y el último canal guardado.
+- Eliminada la reanudación del último canal, también al volver a entrar a TV. Entrar en TV ya no reproduce ningún canal automáticamente.
+- El historial ya no guarda canales en vivo; los que se guardaron antes quedan ocultos. Películas y series no cambian.
+- Registros de TV: búfer propio de 200 entradas sin URLs, visible en Ver Logs de proveedores (pestaña TV). Registra la selección, el inicio de carga, el tiempo hasta reproducir, el buffering y los cortes.
+- Eliminada la migración de 30 a 90 registros de proveedores; el anillo de 90 se mantiene.
+- Al salir del módulo de TV se detienen tareas y reproducción, y se descartan las listas guardadas en memoria.
+- Incrementada build_version a 78.
+Módulos: components/17c82.brs, components/5ac93.brs, components/41e70.brs, components/SettingsScreen.xml, components/29bd4.brs, components/HomeScreen.xml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 77
 Fecha: 06/12/2026
 Hora: 05:32:34 (UTC-6)

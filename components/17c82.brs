@@ -5,7 +5,6 @@ sub init()
         return
     end if
     m.menuVisible = false
-    m.liveStartupPending = false
     m.menu.ObserveField("pickId", "OnMenuPick")
     m.menu.ObserveField("backPressed", "OnMenuBackPressed")
     m.top.ObserveField("profile", "OnProfileChanged")
@@ -92,19 +91,15 @@ sub init()
     m.categories  = []
     m.catIdx      = 0
     m.liveCatCursor = 0
-    m.savedLiveCatIdx = 2
+    m.savedLiveCatIdx = 1
     m.items       = []
     m.gridIdx     = 0
     m.rowOffset   = 0
     m.gridState   = "ready"
     m.previewBtnIdx = 0
-    m.fullPanelFavFocus = false
-    m.favList     = []
-    m.favs        = {}
-    m.favToastTimer = invalid
     m.uiNotice      = ""
     m.uiNoticeTimer = invalid
-    FavLoad()
+    TvRemoveLegacyFavorites()
     m.catCache    = {}
     m.itemCache   = {}
     m.vodCodecCache = {}
@@ -134,7 +129,6 @@ sub init()
     m.liveProbePendingKeys = {}
     m.liveProbeLoadedKeys = {}
     m.liveGuideLoadMoreNode = invalid
-    m.liveStartupCategoryLoading = false
     m.liveSearchProbeMode = false
     m.allPortalLiveChannels = invalid
     m.liveChannelsByCategory = {}
@@ -142,15 +136,6 @@ sub init()
     m.liveGuideChannelKeys = {}
     m.started = false
     m.searchReturnToScreen = false
-    m.startupActive = false
-    m.startupRecord = LastLiveLoad()
-    m.startupTriedCats = {}
-    m.startupPlayback = false
-    m.pendingLiveSave = invalid
-    m.lastSavedSignature = ""
-    m.liveSessionChannelId = ""
-    m.liveSessionCatId = ""
-    m.resumeLiveOnLoad = false
     m.adultPin        = PinLoad()
     m.adultUnlocked   = false
     m.adultPendingIdx = -1
@@ -241,7 +226,6 @@ sub OnStart(event as Object)
     if m.started then return
     m.started = true
     m.top.SetFocus(true)
-    m.liveStartupPending = true
     m.region = "nav"
     m.menuVisible = false
     RenderRail()
@@ -265,13 +249,13 @@ function IsVodSection(id as String) as Boolean
     return id = "home" or id = "vod" or id = "anime" or id = "lacartoons" or id = "framextv" or id = "fxseries"
 end function
 function IsLiveSection(id as String) as Boolean
-    return id = "vivo" or id = "favs"
+    return id = "vivo"
 end function
 function PreviewBtnCount() as Integer
     if m.NAV = invalid then return 0
     if m.navIdx < 0 then return 0
     if m.navIdx >= m.NAV.Count() then return 0
-    if m.NAV[m.navIdx].id = "vivo" then return 4
+    if m.NAV[m.navIdx].id = "vivo" then return 3
     return 2
 end function
 sub SetGridError(context as String, detail as Dynamic)
@@ -288,36 +272,6 @@ sub LoadCategoriesForSection()
     m.seriesContentId = ""
     m.savedGrid       = invalid
     nav = m.NAV[m.navIdx]
-    if nav.id = "favs"
-        m.categories = [{ id: -99, columnId: -99, name: "Mis Favoritos", isFavCat: true }]
-        m.catIdx = 0
-        m.liveCatCursor = 0
-        m.items = FavItems()
-        m.gridIdx = 0
-        m.rowOffset = 0
-        if m.items.Count() = 0
-            if m.player.visible and not m.liveFullscreen then ClosePlayer()
-            m.gridState = "empty"
-        else
-            m.gridState = "ready"
-            playingCode = SafeStr(m.player.channelCode)
-            if m.player.visible and playingCode <> ""
-                for idxFav = 0 to m.items.Count() - 1
-                    if SafeStr(m.items[idxFav].channelCode) = playingCode
-                        m.gridIdx = idxFav
-                        exit for
-                    end if
-                end for
-            end if
-            EnsureLiveChannelVisible()
-            if not m.player.visible
-                PlayLiveItem(m.gridIdx, false)
-            end if
-        end if
-        RenderHeader() : RenderCategories() : RenderGrid()
-        MaybeEnterPending()
-        return
-    end if
     if nav.id = "youtube"
         m.categories = []
         m.items = []
@@ -375,11 +329,6 @@ sub LoadCategoriesForSection()
     end if
     if m.catCache[nav.id] <> invalid
         m.categories = m.catCache[nav.id]
-        RefreshFavCategoryLabel()
-        if nav.id = "vivo" and m.startupActive
-            BeginLiveStartup()
-            return
-        end if
         if nav.id = "vivo"
             m.catIdx = m.savedLiveCatIdx
             if m.categories.Count() = 0
@@ -388,7 +337,7 @@ sub LoadCategoriesForSection()
                 if m.catIdx < 0 or m.catIdx >= m.categories.Count() then m.catIdx = Tern(m.categories.Count() > 1, 1, 0)
                 if m.categories.Count() > 2
                     if m.catIdx >= 0 and m.catIdx < m.categories.Count()
-                        if IsFavCat(m.categories[m.catIdx]) or m.categories[m.catIdx].isLiveSearchCat = true then m.catIdx = 2
+                        if m.categories[m.catIdx].isLiveSearchCat = true then m.catIdx = 1
                     end if
                 end if
             end if
@@ -430,19 +379,14 @@ sub OnCategoriesResp(event as Object)
     if m.navIdx < 0 then return
     if m.navIdx >= m.NAV.Count() then return
     nav = m.NAV[m.navIdx]
-    if nav.id = "vivo" then cats = InjectFavCategory(cats)
+    if nav.id = "vivo" then cats = InjectLiveCategories(cats)
     m.catCache[nav.id] = cats
     m.categories = cats
-    RefreshFavCategoryLabel()
-    if nav.id = "vivo" and m.startupActive
-        BeginLiveStartup()
-        return
-    end if
     m.catIdx = Tern(nav.id = "vivo", m.savedLiveCatIdx, 0)
     if m.catIdx < 0 or m.catIdx >= cats.Count() then m.catIdx = Tern(nav.id = "vivo" and cats.Count() > 1, 1, 0)
-    if nav.id = "vivo" and cats.Count() > 2 and m.favList.Count() = 0
+    if nav.id = "vivo" and cats.Count() > 2
         if m.catIdx >= 0 and m.catIdx < cats.Count()
-            if IsFavCat(cats[m.catIdx]) or cats[m.catIdx].isLiveSearchCat = true then m.catIdx = 2
+            if cats[m.catIdx].isLiveSearchCat = true then m.catIdx = 1
         end if
     end if
     m.liveCatCursor = m.catIdx
@@ -609,10 +553,6 @@ sub LoadItemsForCurrentCategory()
         StartLiveChannelProbe(true)
         return
     end if
-    if IsFavCat(cat)
-        StartLiveChannelProbe(true)
-        return
-    end if
     if IsVodSection(nav.id)
         m.items = []
         m.gridIdx = 0
@@ -639,8 +579,6 @@ sub LoadItemsForCurrentCategory()
         RenderHeader() : RenderGrid()
         MaybeEnterPending()
         FullCategoryLoaded()
-        ContinueLiveStartup()
-        ContinueLiveResume()
         return
     end if
     m.gridState = "loading"
@@ -692,8 +630,6 @@ sub OnItemsResp(event as Object)
     RenderHeader() : RenderGrid()
     MaybeEnterPending()
     FullCategoryLoaded()
-    ContinueLiveStartup()
-    ContinueLiveResume()
 end sub
 sub OnVodItemsResp(event as Object)
     data = Api_ParseOp(event.GetData())
@@ -720,10 +656,6 @@ sub OnVodItemsResp(event as Object)
 end sub
 sub OnItemsError(event as Object)
     if Api_LicenseGone(event.GetData()) then return
-    if m.startupActive
-        if TryNextStartupCategory() then return
-        m.startupActive = false
-    end if
     if m.fullPanelWaiting
         m.fullPanelWaiting = false
         m.fullPanelMode = "categories"
@@ -753,225 +685,21 @@ function GetCatId(cat as Object) as Integer
     if cat.columnId <> invalid then return cat.columnId
     return 0
 end function
-function LastLiveLoad() as Dynamic
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    if not reg.Exists("lastLive") then return invalid
-    data = ParseJSON(reg.Read("lastLive"))
-    if data = invalid or Type(data) <> "roAssociativeArray" then return invalid
-    return data
-end function
-function LiveProviderId() as String
-    s = v4a25()
-    return SafeStr(s.portalCode)
-end function
 function LiveStableId(it as Object) as String
     if it = invalid then return ""
     if IsValidStr(SafeStr(it.id)) then return SafeStr(it.id)
     if IsValidStr(SafeStr(it.channelCode)) then return SafeStr(it.channelCode)
     return ""
 end function
-function FindLiveCategory(catId as String, catName as String) as Integer
-    for i = 0 to m.categories.Count() - 1
-        cat = m.categories[i]
-        if not IsCatAdult(cat)
-            if IsFavCat(cat)
-                if catId = "-99" and m.favList.Count() > 0 then return i
-            else
-                if catId <> "" and GetCatId(cat).ToStr() = catId then return i
-                if catName <> "" and LCase(SafeStr(cat.name)) = LCase(catName) then return i
-            end if
-        end if
-    end for
-    return -1
-end function
-sub StartLiveCategory(idx as Integer)
-    if idx < 0 or idx >= m.categories.Count() then return
-    m.startupTriedCats["c" + idx.ToStr()] = true
-    m.catIdx = idx
-    m.savedLiveCatIdx = idx
-    m.liveCatCursor = idx
-    m.gridIdx = 0 : m.rowOffset = 0
-    RenderHeader() : RenderCategories()
-    LoadItemsForCurrentCategory()
-end sub
-sub BeginLiveStartup()
-    if not m.startupActive then return
-    if m.categories = invalid then return
-    idx = -1
-    rec = m.startupRecord
-    if rec <> invalid
-        if SafeStr(rec.provider) = "" or SafeStr(rec.provider) = LiveProviderId()
-            idx = FindLiveCategory(SafeStr(rec.categoryId), SafeStr(rec.categoryName))
-        end if
-    end if
-    shouldFindStartupCategory = false
-    if idx < 0 then
-        shouldFindStartupCategory = true
-    else
-        if idx >= m.categories.Count()
-            shouldFindStartupCategory = true
-        else
-            if m.categories[idx].isLiveSearchCat = true or m.categories[idx].isPortalBucket = true
-                shouldFindStartupCategory = true
-            end if
-        end if
-    end if
-    if shouldFindStartupCategory
-        for i = 0 to m.categories.Count() - 1
-            if not IsCatAdult(m.categories[i]) and not IsFavCat(m.categories[i]) and m.categories[i].isLiveSearchCat <> true and m.categories[i].isPortalBucket <> true
-                idx = i
-                exit for
-            end if
-        end for
-    end if
-    if idx < 0 and m.categories.Count() > 0
-        if IsFavCat(m.categories[0]) and m.favList.Count() > 0 then idx = 0
-    end if
-    if idx < 0
-        m.startupActive = false
-        m.gridState = "empty"
-        RenderGrid()
-        return
-    end if
-    StartLiveCategory(idx)
-end sub
-function TryNextStartupCategory() as Boolean
-    if m.categories = invalid then return false
-    for i = 0 to m.categories.Count() - 1
-        if m.startupTriedCats["c" + i.ToStr()] = invalid and not IsCatAdult(m.categories[i]) and (not IsFavCat(m.categories[i]) or m.favList.Count() > 0)
-            StartLiveCategory(i)
-            return true
-        end if
-    end for
-    m.startupActive = false
-    return false
-end function
-function FindStartupChannel() as Integer
-    if not HasCurrentCategory() then return -1
-    if m.items = invalid then return -1
-    wanted = ""
-    rec = m.startupRecord
-    if rec <> invalid
-        if SafeStr(rec.categoryId) = GetCatId(m.categories[m.catIdx]).ToStr() or LCase(SafeStr(rec.categoryName)) = LCase(SafeStr(m.categories[m.catIdx].name))
-            wanted = SafeStr(rec.channelId)
-        end if
-    end if
-    if wanted <> ""
-        for i = 0 to m.items.Count() - 1
-            same = (LiveStableId(m.items[i]) = wanted)
-            if not same and SafeStr(rec.apiId) <> "" then same = (SafeStr(m.items[i].id) = SafeStr(rec.apiId))
-            if not same and SafeStr(rec.channelCode) <> "" then same = (SafeStr(m.items[i].channelCode) = SafeStr(rec.channelCode))
-            if same and not IsLocked(m.items[i]) then return i
-        end for
-    end if
-    for i = 0 to m.items.Count() - 1
-        if not IsLocked(m.items[i]) then return i
-    end for
-    return -1
-end function
-sub ContinueLiveStartup()
-    if not m.startupActive then return
-    if m.items.Count() = 0
-        if not TryNextStartupCategory()
-            m.gridState = "empty" : RenderGrid()
-        end if
-        return
-    end if
-    idx = FindStartupChannel()
-    if idx < 0
-        if not TryNextStartupCategory()
-            m.gridState = "empty" : RenderGrid()
-        end if
-        return
-    end if
-    m.startupActive = false
-    m.startupPlayback = true
-    m.region = "grid"
-    m.gridIdx = idx : m.rowOffset = 0
-    EnsureLiveChannelVisible()
-    RenderRail() : RenderCategories() : RenderGrid()
-    PlayLiveItem(idx, false)
-end sub
-sub SavePendingLive()
-    data = m.pendingLiveSave
-    m.pendingLiveSave = invalid
-    if data = invalid or data.protected = true then return
-    sig = SafeStr(data.provider) + "|" + SafeStr(data.categoryId) + "|" + SafeStr(data.channelId)
-    m.liveSessionChannelId = SafeStr(data.channelId)
-    m.liveSessionCatId = SafeStr(data.categoryId)
-    m.savedLiveCatIdx = m.catIdx
-    if sig = m.lastSavedSignature then return
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    existing = ""
-    if reg.Exists("lastLive") then existing = reg.Read("lastLive")
-    encoded = FormatJson(data)
-    if existing <> encoded
-        reg.Write("lastLive", encoded)
-        reg.Flush()
-    end if
-    m.lastSavedSignature = sig
-    m.startupRecord = data
-end sub
-sub ContinueLiveResume()
-    if not m.resumeLiveOnLoad then return
-    m.resumeLiveOnLoad = false
-    if m.liveSessionChannelId = "" then return
-    for i = 0 to m.items.Count() - 1
-        if LiveStableId(m.items[i]) = m.liveSessionChannelId and not IsLocked(m.items[i])
-            m.region = "grid" : m.gridIdx = i : m.rowOffset = 0
-            EnsureLiveChannelVisible()
-            RenderRail() : RenderCategories() : RenderGrid()
-            PlayLiveItem(i, false)
-            return
-        end if
-    end for
-end sub
-sub FavLoad()
-    m.favList = []
-    m.favs = {}
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    if not reg.Exists("favorites") then return
-    arr = ParseJSON(reg.Read("favorites"))
-    if arr = invalid or Type(arr) <> "roArray" then return
-    for each it in arr
-        code = ItemCode(it)
-        if code <> "" and not IsLocked(it) and m.favs[code] = invalid
-            m.favList.Push(it)
-            m.favs[code] = it
-        end if
-    end for
-end sub
-sub FavSave()
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    reg.Write("favorites", FormatJson(m.favList))
-    reg.Flush()
-end sub
-function FavItems() as Object
-    out = []
-    for each it in m.favList
-        out.Push(it)
-    end for
-    return out
-end function
-function IsChannelFav(it as Object) as Boolean
-    if it = invalid then return false
-    code = ItemCode(it)
-    return (code <> "" and m.favs[code] <> invalid)
-end function
-function IsFavCat(cat as Object) as Boolean
-    if cat = invalid then return false
-    return (GetCatId(cat) = -99 or cat.isFavCat = true)
-end function
-function InjectFavCategory(cats as Object) as Object
+function InjectLiveCategories(cats as Object) as Object
     out = [
-        { id: -99, columnId: -99, name: "Favoritos (" + m.favList.Count().ToStr() + ")", isFavCat: true },
         { id: -98, columnId: -98, name: "Buscar canales", isLiveSearchCat: true }
     ]
     firstPortalAdded = false
     remainingPortal = []
     if cats <> invalid
         for each c in cats
-            if not IsFavCat(c) and c.isLiveSearchCat <> true and c.isPortalBucket <> true
+            if c.isLiveSearchCat <> true and c.isPortalBucket <> true
                 if not firstPortalAdded
                     firstPortalAdded = true
                     m.masterPortalColId = GetCatId(c)
@@ -998,29 +726,6 @@ function InjectFavCategory(cats as Object) as Object
     end for
     return out
 end function
-sub RefreshFavCategoryLabel()
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    if m.catCache <> invalid
-        if m.catCache["vivo"] <> invalid
-            vivoCats = m.catCache["vivo"]
-            if vivoCats.Count() > 0
-                if IsFavCat(vivoCats[0])
-                    vivoCats[0].name = "Favoritos (" + m.favList.Count().ToStr() + ")"
-                end if
-            end if
-        end if
-    end if
-    if m.categories <> invalid
-        if m.categories.Count() > 0
-            if IsFavCat(m.categories[0]) and m.NAV[m.navIdx].id = "vivo"
-                m.categories[0].name = "Favoritos (" + m.favList.Count().ToStr() + ")"
-            end if
-        end if
-    end if
-
-end sub
 sub ShowUiNotice(msg as String)
     m.uiNotice = msg
     RenderHeader()
@@ -1036,60 +741,6 @@ sub OnUiNoticeHide(event as Object)
     m.uiNotice = ""
     RenderHeader()
 end sub
-sub ShowFavToast(msg as String)
-    m.player.statusMessage = msg
-    if m.favToastTimer <> invalid then m.favToastTimer.control = "stop"
-    t = CreateObject("roSGNode", "Timer")
-    t.duration = 2.4
-    t.repeat = false
-    t.ObserveField("fire", "OnFavToastHide")
-    m.favToastTimer = t
-    t.control = "start"
-end sub
-sub OnFavToastHide(event as Object)
-    if m.recoveryState <> "RECOVERING" and m.recoveryState <> "FAILED"
-        m.player.statusMessage = ""
-    end if
-end sub
-function ToggleFavItem(it as Object) as Boolean
-    if it = invalid or IsLocked(it) then return false
-    code = ItemCode(it)
-    if code = "" then return false
-    added = false
-    if m.favs[code] <> invalid
-        m.favs.Delete(code)
-        filtered = []
-        for each existing in m.favList
-            if ItemCode(existing) <> code then filtered.Push(existing)
-        end for
-        m.favList = filtered
-    else
-        copy = ParseJSON(FormatJson(it))
-        if copy = invalid then return false
-        if copy._favColumnId = invalid or AsInt(copy._favColumnId) <= 0
-            colId = 76182
-            catNm = "TV en vivo"
-            if HasCurrentCategory()
-                if not IsFavCat(m.categories[m.catIdx])
-                    colId = GetCatId(m.categories[m.catIdx])
-                    catNm = SafeStr(m.categories[m.catIdx].name)
-                else if it._historyColumnId <> invalid and AsInt(it._historyColumnId) > 0
-                    colId = AsInt(it._historyColumnId)
-                end if
-            else if it._historyColumnId <> invalid and AsInt(it._historyColumnId) > 0
-                colId = AsInt(it._historyColumnId)
-            end if
-            copy["_favColumnId"] = colId
-            copy["_favCategoryName"] = catNm
-        end if
-        m.favList.Unshift(copy)
-        m.favs[code] = copy
-        added = true
-    end if
-    FavSave()
-    RefreshFavCategoryLabel()
-    return added
-end function
 function HistoryItems() as Object
     reg = CreateObject("roRegistrySection", "jglcustoms")
     if not reg.Exists("history") then return []
@@ -1097,15 +748,12 @@ function HistoryItems() as Object
     if items = invalid or Type(items) <> "roArray" then return []
     safe = []
     for each item in items
-        if not IsLocked(item) then safe.Push(item)
+        if not IsLocked(item) and SafeStr(item._historyKind) <> "live" then safe.Push(item)
     end for
     return safe
 end function
 sub HistoryAdd(it as Object, kind as String)
     if IsLocked(it) then return
-    if kind = "live" and HasCurrentCategory()
-        if IsCatAdult(m.categories[m.catIdx]) then return
-    end if
     copy = ParseJSON(FormatJson(it))
     if copy = invalid then return
     copy["_historyKind"] = kind
@@ -1126,7 +774,6 @@ end sub
 sub RenderRail()
     ' La barra lateral heredada fue retirada; se conserva la sincronización del menú principal.
     SyncMenuVisibility()
-    RefreshFavCategoryLabel()
 end sub
 sub RenderHeader()
     if m.NAV = invalid then return
@@ -1152,7 +799,7 @@ sub RenderHeader()
     end if
     m.hardwareSummary.visible = IsLiveSection(nav.id)
     m.eyebrow.text = UCase(nav.label)
-    m.eyebrow.color = Tern(nav.id = "favs", THEME_GOLD(), THEME_ACCENT_LT())
+    m.eyebrow.color = THEME_ACCENT_LT()
     m.sectionTitle.visible = true
     m.titleAccent.visible = true
     m.sectionSub.visible = true
@@ -1167,7 +814,7 @@ sub RenderHeader()
         m.sectionSub.translation = [0, 98]
         m.gridArea.translation = [60, 142]
     else if IsLiveSection(nav.id)
-        m.eyebrow.text = Tern(nav.id = "favs", "MIS FAVORITOS", "PRAXI · EN VIVO")
+        m.eyebrow.text = "PRAXI · EN VIVO"
         m.sectionTitle.visible = false
         m.titleAccent.visible = false
         m.sectionSub.translation = [0, 40]
@@ -1225,16 +872,13 @@ sub RenderHeader()
     else if m.gridState = "error"
         m.sectionSub.text = "No se pudo cargar el contenido"
     else if count = 0
-        m.sectionSub.text = Tern(nav.id = "favs", "En un canal, pulsa Derecha y luego OK para guardarlo aquí", "No hay contenido disponible")
+        m.sectionSub.text = "No hay contenido disponible"
     else if IsLiveSection(nav.id)
         catTxt = ""
         if nav.id = "vivo" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
             catTxt = SafeStr(m.categories[m.catIdx].name) + "  ·  "
         end if
-        favCount = m.favList.Count()
-        favTxt = Tern(favCount > 0 and nav.id = "vivo", "  ·  " + favCount.ToStr() + " en Favoritos", "")
-        if nav.id = "favs" then favTxt = "  ·  Derecha + OK para quitar"
-        m.sectionSub.text = catTxt + count.ToStr() + Tern(count = 1, " canal", " canales") + favTxt
+        m.sectionSub.text = catTxt + count.ToStr() + Tern(count = 1, " canal", " canales")
     else
         unidad = Tern(IsVodSection(nav.id) or nav.id = "search" or nav.id = "history", " títulos", " canales")
         totalRows = Int((count - 1) / GRID_COLS()) + 1
@@ -1305,7 +949,7 @@ sub RenderCategories()
         RenderLiveCategories()
         return
     end if
-    if nav.id = "favs" or nav.id = "home" or nav.id = "history" or nav.id = "settings" or nav.id = "search" or nav.id = "youtube" or nav.id = "framextv" or nav.id = "fxseries"
+    if nav.id = "home" or nav.id = "history" or nav.id = "settings" or nav.id = "search" or nav.id = "youtube" or nav.id = "framextv" or nav.id = "fxseries"
         m.catRow.visible = false
         return
     end if
@@ -1463,7 +1107,7 @@ sub RenderFullLivePanel()
         emptyMsg = m.liveCatOverlay.CreateChild("Label")
         emptyMsg.translation = [ROW_X, 230] : emptyMsg.width = ROW_W : emptyMsg.height = 100
         emptyMsg.wrap = true : emptyMsg.font = ThemeFont(20, false) : emptyMsg.color = THEME_MUTED()
-        emptyMsg.text = "No hay canales favoritos. En cualquier canal, pulsa Derecha y selecciona la estrella para guardarlo."
+        emptyMsg.text = "No hay canales disponibles en esta categoría."
         helpEmpty = m.liveCatOverlay.CreateChild("Label")
         helpEmpty.translation = [ROW_X, 956] : helpEmpty.width = ROW_W : helpEmpty.height = 26
         helpEmpty.font = ThemeFont(17, false) : helpEmpty.color = THEME_MUTED()
@@ -1488,9 +1132,8 @@ sub RenderFullLivePanel()
         bg = row.CreateChild("Rectangle")
         bg.width = mainW : bg.height = 64
         active = (m.fullPanelMode = "channels" and i = m.gridIdx)
-        isFavCatRow = (m.fullPanelMode = "categories" and IsFavCat(entry))
-        if focusedRow and not (m.fullPanelMode = "channels" and m.fullPanelFavFocus)
-            bg.color = Tern(isFavCatRow, THEME_GOLD(), THEME_ACCENT())
+        if focusedRow
+            bg.color = THEME_ACCENT()
         else if active
             bg.color = "0x3B2A27FF"
         else
@@ -1505,11 +1148,6 @@ sub RenderFullLivePanel()
             logo.uri = FirstImageUrl(entry) : logo.translation = [14, 9]
             logo.width = 56 : logo.height = 46 : logo.loadDisplayMode = "scaleToFit"
             xText = 82
-        else if isFavCatRow
-            stCat = row.CreateChild("Poster")
-            stCat.uri = Tern(focusedRow, "pkg:/images/ui/star_dark.png", "pkg:/images/ui/star_gold.png")
-            stCat.translation = [15, 20] : stCat.width = 24 : stCat.height = 24 : stCat.loadDisplayMode = "scaleToFit"
-            xText = 48
         else
             dot = row.CreateChild("Rectangle")
             dot.translation = [18, 27] : dot.width = 8 : dot.height = 8
@@ -1518,7 +1156,7 @@ sub RenderFullLivePanel()
         end if
         textWidth = mainW - xText - 14
         if m.fullPanelMode = "categories" then textWidth = textWidth - 42
-        needsScroll = (m.fullPanelMode = "channels" and focusedRow and not m.fullPanelFavFocus and TextW(SafeStr(entry.name), 17) > textWidth)
+        needsScroll = (m.fullPanelMode = "channels" and focusedRow and TextW(SafeStr(entry.name), 17) > textWidth)
         if needsScroll
             label = row.CreateChild("ScrollingLabel")
             label.text = SafeStr(entry.name) : label.translation = [xText, 0]
@@ -1529,42 +1167,10 @@ sub RenderFullLivePanel()
             label = row.CreateChild("Label")
             label.text = SafeStr(entry.name) : label.translation = [xText, 0]
             label.width = textWidth : label.height = 64 : label.vertAlign = "center"
-            label.ellipsisText = "..." : label.font = ThemeFont(20, focusedRow or isFavCatRow)
-            if focusedRow and isFavCatRow
-                label.color = "0x3B2A27FF"
-            else if not focusedRow and isFavCatRow
-                label.color = THEME_GOLD()
-            else
-                label.color = "0xFFFFFFFF"
-            end if
+            label.ellipsisText = "..." : label.font = ThemeFont(20, focusedRow)
+            label.color = "0xFFFFFFFF"
         end if
-        if m.fullPanelMode = "channels"
-            chFav = IsChannelFav(entry)
-            favCellFocused = (focusedRow and m.fullPanelFavFocus)
-            favBg = row.CreateChild("Rectangle")
-            favBg.translation = [mainW + 6, 0]
-            favBg.width = 58 : favBg.height = 64
-            if favCellFocused
-                favBg.color = Tern(chFav, THEME_GOLD(), THEME_ACCENT())
-            else if chFav
-                favBg.color = "0x3B2A27EB"
-            else
-                favBg.color = "0x3B2A27EB"
-            end if
-            favIcon = row.CreateChild("Poster")
-            if favCellFocused and chFav
-                favIcon.uri = "pkg:/images/ui/star_dark.png"
-            else if favCellFocused
-                favIcon.uri = "pkg:/images/ui/star_white.png"
-            else if chFav
-                favIcon.uri = "pkg:/images/ui/star_gold.png"
-            else
-                favIcon.uri = "pkg:/images/ui/star_outline.png"
-            end if
-            favIcon.width = 28 : favIcon.height = 28
-            favIcon.translation = [mainW + 21, 18]
-            favIcon.loadDisplayMode = "scaleToFit"
-        else if m.fullPanelMode = "categories" and IsCatAdult(entry)
+        if m.fullPanelMode = "categories" and IsCatAdult(entry)
             lockBadge = row.CreateChild("Label")
             lockBadge.text = "+18" : lockBadge.translation = [ROW_W - 54, 0] : lockBadge.width = 48 : lockBadge.height = 64
             lockBadge.vertAlign = "center" : lockBadge.horizAlign = "center"
@@ -1573,22 +1179,20 @@ sub RenderFullLivePanel()
             arrow = row.CreateChild("Label")
             arrow.text = ">" : arrow.translation = [ROW_W - 36, 0] : arrow.width = 28 : arrow.height = 64
             arrow.vertAlign = "center" : arrow.horizAlign = "center"
-            arrow.font = ThemeFont(20, true) : arrow.color = Tern(focusedRow, Tern(isFavCatRow, "0x3B2A27FF", "0xFFFFFFFF"), THEME_MUTED())
+            arrow.font = ThemeFont(20, true) : arrow.color = Tern(focusedRow, "0xFFFFFFFF", THEME_MUTED())
         end if
     end for
     help = m.liveCatOverlay.CreateChild("Label")
     help.translation = [ROW_X, 958] : help.width = ROW_W : help.height = 26
     help.font = ThemeFont(17, false) : help.color = THEME_MUTED()
-    backLbl = Tern(m.NAV[m.navIdx].id = "favs", "Atrás Cerrar", "Atrás Categorías")
     if m.fullPanelMode = "channels"
-        help.text = Tern(m.fullPanelFavFocus, "OK Guardar/Quitar Favorito  ·  ◀ Canal", "OK Ver  ·  ▶ Favorito  ·  " + backLbl)
+        help.text = "OK Ver  ·  Atrás Categorías"
     else
         help.text = "OK Abrir carpeta  ·  Atrás Cerrar"
     end if
 end sub
-sub OpenFullLivePanel(focusFav = false as Boolean)
+sub OpenFullLivePanel()
     RecoveryCancel()
-    m.fullPanelFavFocus = focusFav
     if m.items.Count() > 0
         m.fullPanelMode = "channels"
         CalculateFullPanelWidth("channels")
@@ -1605,7 +1209,6 @@ sub OpenFullLivePanel(focusFav = false as Boolean)
 end sub
 sub CloseFullLivePanel()
     m.fullPanelMode = ""
-    m.fullPanelFavFocus = false
     m.fullPanelWaiting = false
     RenderFullLivePanel()
 end sub
@@ -1712,7 +1315,6 @@ sub MakeLivePreview()
     if m.gridIdx < 0 then m.gridIdx = 0
     if m.gridIdx > m.items.Count() - 1 then m.gridIdx = m.items.Count() - 1
     it = m.items[m.gridIdx]
-    isFav = IsChannelFav(it)
     playingCode = SafeStr(m.player.channelCode)
     isSelectedPlaying = (m.player.visible and playingCode <> "" and SafeStr(it.channelCode) = playingCode)
     preview = m.gridArea.CreateChild("Group")
@@ -1741,10 +1343,10 @@ sub MakeLivePreview()
     name.translation = [28, 500]
     name.width = 988 : name.height = 58
     name.ellipsisText = "..."
-    actions = ["Ver canal", Tern(isFav, "Quitar de favoritos", "Agregar a favoritos")]
-    widths = [300, 360]
+    actions = ["Ver canal"]
+    widths = [300]
     x = 28
-    for i = 0 to 1
+    for i = 0 to actions.Count() - 1
         focused = (m.region = "preview" and m.previewBtnIdx = i)
         btn = preview.CreateChild("Rectangle")
         btn.translation = [x, 650]
@@ -1952,10 +1554,6 @@ sub MakeEmptyState()
     if m.navIdx < 0 then return
     if m.navIdx >= m.NAV.Count() then return
     nav = m.NAV[m.navIdx]
-    isFavEmpty = (nav.id = "favs")
-    if nav.id = "vivo" and HasCurrentCategory()
-        if IsFavCat(m.categories[m.catIdx]) then isFavEmpty = true
-    end if
     g = m.gridArea.CreateChild("Group")
     g.translation = [0, 170]
     badge = g.CreateChild("Rectangle")
@@ -1963,33 +1561,22 @@ sub MakeEmptyState()
     badge.height = 92
     badge.translation = [795, 0]
     badge.color = THEME_SURFACE()
-    if isFavEmpty
-        starEmpty = g.CreateChild("Poster")
-        starEmpty.uri = "pkg:/images/ui/star_gold.png"
-        starEmpty.width = 48
-        starEmpty.height = 48
-        starEmpty.translation = [817, 22]
-        starEmpty.loadDisplayMode = "scaleToFit"
-    else
-        icon = g.CreateChild("Label")
-        icon.text = "—"
-        icon.font = ThemeFont(38, true)
-        icon.color = THEME_ACCENT_LT()
-        icon.translation = [795, 0]
-        icon.width = 92
-        icon.height = 92
-        icon.horizAlign = "center"
-        icon.vertAlign  = "center"
-    end if
+    icon = g.CreateChild("Label")
+    icon.text = "—"
+    icon.font = ThemeFont(38, true)
+    icon.color = THEME_ACCENT_LT()
+    icon.translation = [795, 0]
+    icon.width = 92
+    icon.height = 92
+    icon.horizAlign = "center"
+    icon.vertAlign  = "center"
     title = g.CreateChild("Label")
     title.font = ThemeFont(30, true)
     title.color = THEME_TEXT()
     title.translation = [0, 116]
     title.width = 1682
     title.horizAlign = "center"
-    if isFavEmpty
-        title.text = "Todavía no tienes favoritos"
-    else if nav.id = "vivo" and HasCurrentCategory()
+    if nav.id = "vivo" and HasCurrentCategory()
         if m.categories[m.catIdx].isPortalBucket = true
             title.text = "No hay canales disponibles en esta categoría en este momento"
         else
@@ -2005,11 +1592,7 @@ sub MakeEmptyState()
     sub_.width = 920
     sub_.horizAlign = "center"
     sub_.wrap = true
-    if isFavEmpty
-        sub_.text = "En TV en vivo, selecciona un canal y pulsa Derecha para elegir Agregar a favoritos."
-    else
-        sub_.text = Tern(nav.id = "history", "Aquí aparecerá lo que reproduzcas para que puedas retomarlo.", "Prueba con otra categoría.")
-    end if
+    sub_.text = Tern(nav.id = "history", "Aquí aparecerá lo que reproduzcas para que puedas retomarlo.", "Prueba con otra categoría.")
 end sub
 sub MakeTileGrid(isPoster as Boolean)
     if m.NAV = invalid then return
@@ -2124,25 +1707,15 @@ sub MakeTileGrid(isPoster as Boolean)
                 lockLbl.vertAlign  = "center"
             end if
         end if
-        code = ItemCode(it)
-        isFav = (code <> "" and m.favs[code] <> invalid)
         name = tile.CreateChild("Label")
         name.text = SafeStr(it.name)
         name.font = ThemeFont(26, true)
         name.color = THEME_TEXT()
         name.translation = [11, tileH]
-        name.width  = TILE_W() - Tern(isFav, 40, 22)
+        name.width  = TILE_W() - 22
         name.height = labelH
         name.vertAlign = "center"
         name.ellipsisText = "..."
-        if isFav
-            favPic = tile.CreateChild("Poster")
-            favPic.uri = "pkg:/images/ui/star_gold.png"
-            favPic.width = 22
-            favPic.height = 22
-            favPic.translation = [TILE_W() - 30, tileH + 16]
-            favPic.loadDisplayMode = "scaleToFit"
-        end if
     end for
 end sub
 function IsSpanishAudioLabel(value as Dynamic) as Boolean
@@ -3130,7 +2703,6 @@ sub DoOpenItem(idx as Integer)
         if samePlaying
             m.liveFullscreen = true
             m.fullPanelMode = ""
-            m.fullPanelFavFocus = false
             m.fullPanelWaiting = false
             m.content.visible = false
 
@@ -3312,7 +2884,6 @@ end sub
 sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     if idx < 0 or idx >= m.items.Count() then return
-    m.resumeLiveOnLoad = false
     RecoveryCancel()
     it = m.items[idx]
     if m.liveGuideContentNode <> invalid
@@ -3345,35 +2916,11 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.channelLogo = FirstImageUrl(it)
     catName = "TV en vivo"
     columnId = 76182
-    inFavContext = (m.NAV[m.navIdx].id = "favs")
     if m.catIdx >= 0 and m.catIdx < m.categories.Count()
         catName = SafeStr(m.categories[m.catIdx].name)
         columnId = GetCatId(m.categories[m.catIdx])
-        if IsFavCat(m.categories[m.catIdx]) then inFavContext = true
     end if
-    if columnId <= 0
-        if it._favColumnId <> invalid and AsInt(it._favColumnId) > 0
-            columnId = AsInt(it._favColumnId)
-        else if it._historyColumnId <> invalid and AsInt(it._historyColumnId) > 0
-            columnId = AsInt(it._historyColumnId)
-        else
-            columnId = 76182
-        end if
-        if IsValidStr(SafeStr(it._favCategoryName)) then catName = SafeStr(it._favCategoryName)
-    end if
-    m.player.isFavorite = IsChannelFav(it)
-    protected = IsLocked(it)
-    if m.catIdx >= 0 and m.catIdx < m.categories.Count()
-        if IsCatAdult(m.categories[m.catIdx]) then protected = true
-    end if
-    m.pendingLiveSave = invalid
-    if not protected
-        saveCatId = Tern(inFavContext, "-99", columnId.ToStr())
-        m.pendingLiveSave = {
-            channelId: LiveStableId(it), channelCode: SafeStr(it.channelCode), apiId: SafeStr(it.id),
-            categoryId: saveCatId, categoryName: catName, provider: LiveProviderId(), protected: false
-        }
-    end if
+    if columnId <= 0 then columnId = 76182
     m.player.channelCategory = catName
     m.player.channelNumber = (idx + 1).ToStr()
     m.player.columnId = columnId
@@ -3387,8 +2934,11 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.recoveryState = "LOADING"
     m.switchingLive = true
     m.player.channelCode = it.channelCode
-    it["_historyColumnId"] = columnId
-    HistoryAdd(it, "live")
+    m.tvBufferLogged = false
+    m.liveLoadClock = CreateObject("roTimespan")
+    m.liveLoadClock.Mark()
+    PraxiProviderLog("TV", "SELECCIÓN: " + SafeStr(it.name) + " · categoría " + catName)
+    PraxiProviderLog("TV", "CARGA: iniciada")
     if fullscreen then m.player.poke = true
 end sub
 sub RecoveryCancel()
@@ -3402,7 +2952,7 @@ sub LogLivePlaybackFailure(reason as String)
     detail = SafeStr(m.player.lastErrorDetail)
     errorCode = m.player.lastErrorCode
     if errorCode = invalid then errorCode = 0
-    line = "SEÑAL: " + reason + " · estado=" + state + " · código=" + errorCode.ToStr()
+    line = "CORTE: " + reason + " · estado=" + state + " · código=" + errorCode.ToStr()
     if message <> "" then line = line + " · mensaje=" + message
     if detail <> "" then line = line + " · detalle=" + detail
     PraxiProviderLog("TV", line)
@@ -3421,14 +2971,22 @@ sub OnPlayerState(event as Object)
             m.liveTvScreen.playerState = "playing"
             m.liveTvScreen.statusText = ""
         end if
-        if m.pendingLiveSave <> invalid then SavePendingLive()
-        m.startupPlayback = false
+        if IsLiveSection(m.NAV[m.navIdx].id) and m.liveLoadClock <> invalid
+            segundos = Int(m.liveLoadClock.TotalMilliseconds() / 1000)
+            PraxiProviderLog("TV", "REPRODUCE: " + segundos.ToStr() + " s desde la selección")
+            m.liveLoadClock = invalid
+        end if
+        m.tvBufferLogged = false
     else if state = "buffering" and IsLiveSection(m.NAV[m.navIdx].id) and m.player.visible
         if m.recoveryState = "LOADING"
             m.player.statusMessage = "Sintonizando..."
         else
             m.player.statusMessage = "Señal interrumpida"
             if m.liveTvScreen <> invalid then m.liveTvScreen.statusText = "Señal interrumpida"
+            if m.tvBufferLogged <> true
+                m.tvBufferLogged = true
+                PraxiProviderLog("TV", "SEÑAL DÉBIL: reproducción en buffering")
+            end if
         end if
     else if state = "nocodec"
         m.switchingLive = false
@@ -3444,7 +3002,6 @@ sub OnPlayerState(event as Object)
         ShowVodPlaybackError(true)
     else if state = "error"
         m.switchingLive = false
-        m.pendingLiveSave = invalid
         if IsLiveSection(m.NAV[m.navIdx].id)
             LogLivePlaybackFailure("error definitivo del reproductor")
             guideContext = TvGuideContext()
@@ -3460,7 +3017,7 @@ sub OnPlayerState(event as Object)
     else if (state = "stopped" or state = "closed" or state = "finished") and m.player.visible
         if IsLiveSection(m.NAV[m.navIdx].id)
             if not m.switchingLive
-                m.pendingLiveSave = invalid
+                PraxiProviderLog("TV", "CORTE: reproducción interrumpida, estado=" + state)
                 guideContext = TvGuideContext()
                 msg = "La reproducción se interrumpió. Elige otro canal."
                 if guideContext then m.tvStatusMessage = msg
@@ -3518,8 +3075,6 @@ sub ClosePlayerCore()
     end if
     m.player.visible = false
     m.switchingLive = false
-    m.pendingLiveSave = invalid
-    m.startupPlayback = false
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP" : m.hdResolveTask = invalid
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP" : m.lacResolveTask = invalid
     if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP" : m.portalFbTask = invalid
@@ -3831,65 +3386,13 @@ sub ClearHistoryMemory()
         RenderHeader() : RenderGrid()
     end if
 end sub
-sub ClearFavoritesMemory()
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    m.favList = []
-    m.favs = {}
-    RefreshFavCategoryLabel()
-    if m.player.visible then m.player.isFavorite = false
-    inFavList = (m.NAV[m.navIdx].id = "favs")
-    if m.NAV[m.navIdx].id = "vivo" and HasCurrentCategory()
-        if IsFavCat(m.categories[m.catIdx]) then inFavList = true
-    end if
-    if inFavList
-        if m.player.visible and not m.liveFullscreen then ClosePlayer()
-        m.items = []
-        m.gridIdx = 0 : m.rowOffset = 0 : m.gridState = "empty"
-    end if
-    RenderRail() : RenderHeader() : RenderGrid()
-end sub
-sub ToggleFav()
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    navId = m.NAV[m.navIdx].id
-    if (m.region <> "grid" and m.region <> "grid_fav" and m.region <> "preview") or IsVodSection(navId) or navId = "search" then return
-    if m.gridIdx < 0 or m.gridIdx >= m.items.Count() then return
-    it = m.items[m.gridIdx]
-    if navId = "history" and SafeStr(it._historyKind) = "vod" then return
-    if IsLocked(it) then return
-    if HasCurrentCategory()
-        if IsCatAdult(m.categories[m.catIdx]) then return
-    end if
-    added = ToggleFavItem(it)
-    if m.player.visible and SafeStr(m.player.channelCode) <> "" and SafeStr(m.player.channelCode) = SafeStr(it.channelCode)
-        m.player.isFavorite = added
-    end if
-    ShowUiNotice(Tern(added, "Agregado a Favoritos: " + SafeStr(it.name), "Quitado de Favoritos: " + SafeStr(it.name)))
-    viewingFavs = (navId = "favs")
-    if navId = "vivo" and HasCurrentCategory()
-        if IsFavCat(m.categories[m.catIdx]) then viewingFavs = true
-    end if
-    if viewingFavs
-        m.items = FavItems()
-        if m.items.Count() = 0
-            if m.player.visible and not m.liveFullscreen then ClosePlayer()
-            m.gridIdx = 0
-            m.rowOffset = 0
-            m.gridState = "empty"
-            m.region = "nav"
-        else
-            if m.gridIdx >= m.items.Count() then m.gridIdx = m.items.Count() - 1
-            EnsureLiveChannelVisible()
-        end if
-    end if
-    RenderRail() : RenderCategories() : RenderGrid()
-end sub
 sub ResetLiveScreenForMenu()
     ' Desmontar TV y restaurar la capa de catálogo al volver a navegación.
     StopLiveChannelProbe()
+    StopLivePreview()
+    CancelLiveGuideLocalTask()
+    RecoveryCancel()
+    ClearLiveSessionLists()
     if m.player <> invalid
         m.player.control = "stop"
         m.player.visible = false
@@ -3941,7 +3444,6 @@ sub SetSection(i as Integer)
     m.section    = m.NAV[i].id
     m.catIdx     = Tern(m.NAV[i].id = "vivo", m.savedLiveCatIdx, 0)
     m.liveCatCursor = m.catIdx
-    if m.NAV[i].id = "vivo" and not m.player.visible and m.liveSessionChannelId <> "" then m.resumeLiveOnLoad = true
     m.gridIdx    = 0
     m.region     = "nav"
     m.adultUnlocked   = false   ' al cambiar de sección se resetea el desbloqueo
@@ -4265,24 +3767,8 @@ function HandleFullLiveKey(key as String) as Boolean
             RequestFullLiveChannel(m.gridIdx - 1)
         else if key = "down"
             RequestFullLiveChannel(m.gridIdx + 1)
-        else if key = "OK" or key = "left"
-            OpenFullLivePanel(false)
-        else if key = "right"
-            OpenFullLivePanel(true)
-        else if key = "options"
-            if m.gridIdx >= 0 and m.gridIdx < m.items.Count()
-                cur = m.items[m.gridIdx]
-                adultCategory = false
-                if HasCurrentCategory()
-                    if IsCatAdult(m.categories[m.catIdx]) then adultCategory = true
-                end if
-                if not IsLocked(cur) and not adultCategory
-                    added = ToggleFavItem(cur)
-                    m.player.isFavorite = added
-                    m.player.poke = true
-                    ShowFavToast(Tern(added, "Agregado a Favoritos: " + SafeStr(cur.name), "Quitado de Favoritos: " + SafeStr(cur.name)))
-                end if
-            end if
+        else if key = "OK" or key = "left" or key = "right"
+            OpenFullLivePanel()
         else if key = "back"
             ExitLiveFullscreen()
             RenderRail() : RenderHeader() : RenderGrid()
@@ -4292,17 +3778,7 @@ function HandleFullLiveKey(key as String) as Boolean
         return true
     end if
     if key = "back"
-        if m.fullPanelMode = "channels" and m.fullPanelFavFocus
-            m.fullPanelFavFocus = false
-            RenderFullLivePanel()
-            return true
-        end if
-        if m.NAV[m.navIdx].id = "favs"
-            CloseFullLivePanel()
-            return true
-        end if
         if m.fullPanelMode = "channels" or m.fullPanelMode = "loading"
-            m.fullPanelFavFocus = false
             if m.fullPanelMode = "channels" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
                 m.fullPanelPositions[GetCatId(m.categories[m.catIdx]).ToStr()] = m.fullPanelCursor
             end if
@@ -4325,14 +3801,8 @@ function HandleFullLiveKey(key as String) as Boolean
     else if key = "down" and m.fullPanelCursor < count - 1
         m.fullPanelCursor = m.fullPanelCursor + 1
         RenderFullLivePanel()
-    else if key = "right" and m.fullPanelMode = "channels" and m.items.Count() > 0
-        m.fullPanelFavFocus = true
-        RenderFullLivePanel()
     else if key = "left" and m.fullPanelMode = "channels"
-        if m.fullPanelFavFocus
-            m.fullPanelFavFocus = false
-            RenderFullLivePanel()
-        else if m.NAV[m.navIdx].id = "vivo" and HasCurrentCategory()
+        if m.NAV[m.navIdx].id = "vivo" and HasCurrentCategory()
             m.fullPanelPositions[GetCatId(m.categories[m.catIdx]).ToStr()] = m.fullPanelCursor
             m.fullPanelMode = "categories"
             CalculateFullPanelWidth("categories")
@@ -4346,44 +3816,12 @@ function HandleFullLiveKey(key as String) as Boolean
         if m.fullPanelMode = "categories"
             SelectFullLiveCategory()
         else if m.fullPanelMode = "channels" and m.items.Count() > 0
-            if m.fullPanelFavFocus
-                if m.fullPanelCursor < 0 or m.fullPanelCursor >= m.items.Count() then m.fullPanelCursor = 0
-                cur = m.items[m.fullPanelCursor]
-                adultCategory = false
-                if HasCurrentCategory()
-                    if IsCatAdult(m.categories[m.catIdx]) then adultCategory = true
-                end if
-                if not IsLocked(cur) and not adultCategory
-                    added = ToggleFavItem(cur)
-                    if SafeStr(m.player.channelCode) = SafeStr(cur.channelCode) then m.player.isFavorite = added
-                    ShowFavToast(Tern(added, "Agregado a Favoritos: " + SafeStr(cur.name), "Quitado de Favoritos: " + SafeStr(cur.name)))
-                    isFavContext = (m.NAV[m.navIdx].id = "favs")
-                    if m.NAV[m.navIdx].id = "vivo" and HasCurrentCategory()
-                        if IsFavCat(m.categories[m.catIdx]) then isFavContext = true
-                    end if
-                    if isFavContext
-                        m.items = FavItems()
-                        if m.items.Count() = 0
-                            ExitLiveFullscreen()
-                            ClosePlayer()
-                            m.gridState = "empty"
-                            m.region = "nav"
-                            RenderRail() : RenderHeader() : RenderGrid()
-                            return true
-                        else if m.fullPanelCursor >= m.items.Count()
-                            m.fullPanelCursor = m.items.Count() - 1
-                        end if
-                    end if
-                    RenderFullLivePanel()
-                end if
-            else
-                idx = m.fullPanelCursor
-                if m.catIdx >= 0 and m.catIdx < m.categories.Count()
-                    m.fullPanelPositions[GetCatId(m.categories[m.catIdx]).ToStr()] = idx
-                end if
-                CloseFullLivePanel()
-                RequestFullLiveChannel(idx)
+            idx = m.fullPanelCursor
+            if m.catIdx >= 0 and m.catIdx < m.categories.Count()
+                m.fullPanelPositions[GetCatId(m.categories[m.catIdx]).ToStr()] = idx
             end if
+            CloseFullLivePanel()
+            RequestFullLiveChannel(idx)
         end if
     end if
     return true
@@ -4525,11 +3963,7 @@ function HandleRemoteKey(key as String) as Boolean
     end if
     if m.vodDetailMode <> "" then return HandleVodDetailKey(key)
     if key = "options"
-        if m.region = "nav"
-            if CountStarPress() then return true
-        else
-            ToggleFav()
-        end if
+        if m.region = "nav" then CountStarPress()
         return true
     else if key = "back"
         return MoveBack()
@@ -4601,17 +4035,13 @@ sub Select_()
             RenderCategories()
             RenderGrid()
         end if
-    else if m.region = "grid_fav"
-        ToggleFav()
     else if m.region = "preview"
         if IsLiveSection(m.NAV[m.navIdx].id)
-            if m.previewBtnIdx = 1
-                ToggleFav()
-            else if m.previewBtnIdx = 2 and m.NAV[m.navIdx].id = "vivo" and m.categories.Count() > 0
+            if m.previewBtnIdx = 1 and m.NAV[m.navIdx].id = "vivo" and m.categories.Count() > 0
                 m.liveCatCursor = m.catIdx
                 m.region = "cats"
                 RenderRail() : RenderCategories() : RenderGrid()
-            else if m.previewBtnIdx = 3 and m.NAV[m.navIdx].id = "vivo"
+            else if m.previewBtnIdx = 2 and m.NAV[m.navIdx].id = "vivo"
                 ShowLiveChannelSearchDialog()
             else if m.player.visible and SafeStr(m.player.channelCode) <> ""
                 if m.gridIdx >= 0 and m.gridIdx < m.items.Count()
@@ -4619,7 +4049,6 @@ sub Select_()
                         m.liveFullscreen = true
                         PauseLiveChannelInsertionForFullscreen()
                         m.fullPanelMode = ""
-                        m.fullPanelFavFocus = false
                         m.fullPanelWaiting = false
                         m.content.visible = false
 
@@ -4678,11 +4107,7 @@ function MoveBack() as Boolean
         ExitLiveGuideToMenu()
         return true
     end if
-    if m.region = "grid_fav"
-        m.region = "grid"
-        RenderGrid()
-        return true
-    else if m.region = "grid"
+    if m.region = "grid"
         if m.seriesMode
             ExitSeries()
             return true
@@ -4781,22 +4206,6 @@ sub Move(d as String)
         end if
         return
     end if
-    if r = "grid_fav"
-        n = m.items.Count()
-        if d = "left"
-            m.region = "grid"
-            RenderGrid()
-        else if d = "up" and m.gridIdx - 3 >= 0
-            m.gridIdx = m.gridIdx - 3
-            EnsureLiveChannelVisible()
-            RenderGrid()
-        else if d = "down" and m.gridIdx + 3 < n
-            m.gridIdx = m.gridIdx + 3
-            EnsureLiveChannelVisible()
-            RenderGrid()
-        end if
-        return
-    end if
     if r = "grid"
         if m.gridState <> "ready"
             if d = "left"
@@ -4837,9 +4246,6 @@ sub Move(d as String)
                 if colLive < 2 and m.gridIdx + 1 < n
                     m.gridIdx = m.gridIdx + 1
                     EnsureLiveChannelVisible()
-                    RenderGrid()
-                else
-                    m.region = "grid_fav"
                     RenderGrid()
                 end if
             else if d = "up" and m.gridIdx - 3 >= 0
@@ -5004,11 +4410,6 @@ sub OnMenuPick(event as Object)
         scene = m.top.GetScene()
         if scene <> invalid then scene.showSettings = true
         return
-    end if
-    if id = "vivo" and m.liveStartupPending = true
-        m.liveStartupPending = false
-        m.startupActive = true
-        m.startupTriedCats = {}
     end if
     m.gridState = "loading"
     m.navCursor = idx
@@ -5295,8 +4696,6 @@ function StartLiveGuide() as Boolean
     m.liveGuideContentNode = guideContent
     m.liveGuideActive = true
     m.liveGuideLoadFailed = false
-    m.startupActive = false
-    m.liveStartupCategoryLoading = false
     m.liveGuideGenreSelected = false
     m.liveGuideSelectedIndex = 0
     m.liveSearchProbeMode = false
@@ -5795,9 +5194,6 @@ function LiveChannelsForCurrentCategory() as Object
         return out
     end if
     cat = m.categories[m.catIdx]
-    if IsFavCat(cat)
-        return FavItems()
-    end if
     if cat.isPortalBucket = true
         bucket = SafeStr(cat.portalBucket)
         if m.liveGuideActive = true and m.liveChannelsByCategory <> invalid
@@ -5952,8 +5348,6 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
     card.translation = [(index mod 3) * 596, y]
     playing = (m.player.visible and SafeStr(m.player.channelCode) <> "" and SafeStr(channel.channelCode) = SafeStr(m.player.channelCode))
     focused = (m.region = "grid" and index = m.gridIdx)
-    favFocused = (m.region = "grid_fav" and index = m.gridIdx)
-    favorite = IsChannelFav(channel)
     bg = card.CreateChild("Rectangle")
     bg.width = 564 : bg.height = 200
     bg.color = Tern(focused, "0x173F42FF", "0x0F2B2EFF")
@@ -6016,28 +5410,8 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
     live.translation = [188, 158]
     live.width = 112 : live.height = 30
     live.horizAlign = "center" : live.vertAlign = "center"
-    if favorite
-        star = card.CreateChild("Poster")
-        star.uri = "pkg:/images/ui/star_gold.png"
-        star.width = 28 : star.height = 28
-        star.translation = [520, 14]
-        star.loadDisplayMode = "scaleToFit"
-    end if
     if focused
         m.liveCardNodes[index.ToStr()] = card
-    end if
-    if favFocused
-        fav = card.CreateChild("Rectangle")
-        fav.translation = [506, 0]
-        fav.width = 58 : fav.height = 200
-        fav.color = "0x7FD1C7FF"
-        favText = card.CreateChild("Label")
-        favText.text = "★"
-        favText.font = ThemeFont(30, true)
-        favText.color = "0x0F2B2EFF"
-        favText.translation = [506, 70]
-        favText.width = 58 : favText.height = 60
-        favText.horizAlign = "center" : favText.vertAlign = "center"
     end if
 end sub
 
@@ -6116,13 +5490,6 @@ sub AppendLiveGuideChannelCard(list as Object, channel as Object, index as Integ
     name.wrap = true
     name.maxLines = 2
     name.ellipsisText = "..."
-    if IsChannelFav(channel)
-        star = card.CreateChild("Poster")
-        star.uri = "pkg:/images/ui/star_gold.png"
-        star.width = 24 : star.height = 24
-        star.translation = [526, 12]
-        star.loadDisplayMode = "scaleToFit"
-    end if
     if focused
         m.liveCardNodes[index.ToStr()] = card
     end if
@@ -6261,25 +5628,6 @@ sub StartLiveChannelProbe(resetCache as Boolean)
             channels.Push(sourceChannel)
         end for
     end if
-    if m.startupActive and m.startupRecord <> invalid
-        wanted = SafeStr(m.startupRecord.channelId)
-        wantedCode = SafeStr(m.startupRecord.channelCode)
-        wantedApiId = SafeStr(m.startupRecord.apiId)
-        for i = 0 to channels.Count() - 1
-            channel = channels[i]
-            if channel <> invalid
-                same = (wanted <> "" and LiveStableId(channel) = wanted)
-                if not same and wantedCode <> "" then same = (SafeStr(channel.channelCode) = wantedCode)
-                if not same and wantedApiId <> "" then same = (SafeStr(channel.id) = wantedApiId)
-                if same and i > 0
-                    preferred = channel
-                    channels.Delete(i)
-                    channels.Unshift(preferred)
-                    exit for
-                end if
-            end if
-        end for
-    end if
     for each channel in channels
         if channel <> invalid and not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name), "", "")
             key = LiveStableId(channel)
@@ -6309,8 +5657,6 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     UpdateLiveLoadMoreControl()
     MaybeEnterPending()
     FullCategoryLoaded()
-    ContinueLiveStartup()
-    ContinueLiveResume()
 end sub
 sub PauseLiveProbesForPlayback()
     ' No existen tareas HTTP de verificación en segundo plano.
@@ -6389,7 +5735,6 @@ sub StartLiveLocalTask()
     m.liveLocalTask = CreateObject("roSGNode", "LiveLocalTask")
     if m.liveLocalTask = invalid
         m.liveLocalError = "No se pudo crear la tarea de parrilla local."
-        m.startupActive = false
         if m.liveGuideActive = true
             ShowLiveGuideEmpty("error")
         else
@@ -6449,7 +5794,6 @@ sub OnLiveLocalTaskResult(event as Object)
         m.liveLocalLoaded = false
         m.liveLocalError = "No se pudo cargar la parrilla local."
         if result <> invalid and SafeStr(result.message) <> "" then m.liveLocalError = SafeStr(result.message)
-        m.startupActive = false
         if m.liveGuideActive = true
             ShowLiveGuideEmpty("error")
         else
@@ -6487,11 +5831,7 @@ sub OnLiveLocalTaskResult(event as Object)
             return
         end if
     end if
-    if m.startupActive
-        BeginLiveStartup()
-    else
-        StartLiveChannelProbe(true)
-    end if
+    StartLiveChannelProbe(true)
 end sub
 
 sub ShowLiveChannelSearchDialog()
@@ -7196,7 +6536,11 @@ sub PraxiProviderLog(providerId as String, message as String, category = "" as S
     if title = "" and m.player <> invalid then title = SafeStr(m.player.channelName)
     line = PraxiHomeLogPrefix(sourceCode, title) + message
     print line
-    PraxiAppendLogEntry(line, category)
+    if category = "TV"
+        PraxiAppendTvLogEntry(line)
+    else
+        PraxiAppendLogEntry(line, category)
+    end if
 end sub
 
 function PraxiHomeLogPrefix(sourceCode as String, title as String) as String
@@ -7211,24 +6555,11 @@ function PraxiLogTimestamp() as String
     return Right("0" + dt.GetDayOfMonth().ToStr(), 2) + "/" + Right("0" + dt.GetMonth().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
 end function
 
-' Búfer circular persistente ampliado de 30 a 90 entradas.
-' Migra las entradas antiguas antes de escribir en el nuevo espacio.
-sub PraxiAppendLogEntry(line as String, category = "TV" as String)
+sub PraxiAppendLogEntry(line as String, category = "Peliculas" as String)
     reg = CreateObject("roRegistrySection", "PraxiLogs")
-    seqText = reg.Read("seq")
     seq = 0
+    seqText = reg.Read("seq")
     if seqText <> "" then seq = Val(seqText)
-    if reg.Read("ring90Start") = ""
-        if seq > 0
-            firstOld = seq - 29
-            if firstOld < 1 then firstOld = 1
-            for oldSeq = firstOld to seq
-                oldLine = reg.Read("entry" + (oldSeq mod 30).ToStr())
-                if oldLine <> "" then reg.Write("entry90_" + (oldSeq mod 90).ToStr(), oldLine)
-            end for
-        end if
-        reg.Write("ring90Start", (seq + 1).ToStr())
-    end if
     seq = seq + 1
     slot = seq mod 90
     stampedLine = PraxiLogTimestamp() + " " + line
@@ -7236,4 +6567,51 @@ sub PraxiAppendLogEntry(line as String, category = "TV" as String)
     reg.Write("cat90_" + slot.ToStr(), category)
     reg.Write("seq", seq.ToStr())
     reg.Flush()
+end sub
+
+sub PraxiAppendTvLogEntry(line as String)
+    reg = CreateObject("roRegistrySection", "PraxiTvLogs")
+    seq = 0
+    seqText = reg.Read("seq")
+    if seqText <> "" then seq = Val(seqText)
+    seq = seq + 1
+    reg.Write("entry_" + (seq mod 200).ToStr(), PraxiLogTimestamp() + " " + PraxiTvLogClean(line))
+    reg.Write("seq", seq.ToStr())
+    reg.Flush()
+end sub
+
+function PraxiTvLogClean(text as String) as String
+    out = ""
+    for each part in text.Split(" ")
+        low = LCase(part)
+        if Instr(1, low, "://") = 0 and Instr(1, low, "http") = 0 and Instr(1, low, "direct_multi") = 0
+            out = out + part + " "
+        end if
+    end for
+    return out.Trim()
+end function
+
+sub TvRemoveLegacyFavorites()
+    ' Favoritos de TV retirados en 7.0 build 78: se borra la clave guardada y el último canal guardado.
+    reg = CreateObject("roRegistrySection", "jglcustoms")
+    if reg.Exists("favorites") then reg.Delete("favorites")
+    if reg.Exists("lastLive") then reg.Delete("lastLive")
+    reg.Flush()
+end sub
+
+sub ClearLiveSessionLists()
+    ' Al salir del módulo de TV se descartan las listas guardadas en memoria.
+    if m.catCache <> invalid and m.catCache.DoesExist("vivo") then m.catCache.Delete("vivo")
+    keep = {}
+    if m.itemCache <> invalid
+        for each key in m.itemCache
+            if Left(key, 5) <> "vivo:" then keep[key] = m.itemCache[key]
+        end for
+    end if
+    m.itemCache = keep
+    m.allPortalLiveChannels = invalid
+    m.liveChannelsByCategory = {}
+    m.liveChannelsById = {}
+    m.liveGuideCategoryData = []
+    m.liveLocalLoaded = false
 end sub

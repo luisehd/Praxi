@@ -29,8 +29,6 @@ sub OnSettingsAction(event as Object)
     action = SafeStr(event.GetData())
     if action = "historyCleared"
         m.homeScreen.CallFunc("ClearHistoryMemory")
-    else if action = "favoritesCleared"
-        m.homeScreen.CallFunc("ClearFavoritesMemory")
     else if action = "close"
         m.settingsScreen.visible = false
         m.homeScreen.visible = true
