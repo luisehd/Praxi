@@ -1,6 +1,6 @@
 ' Lotes de canales para la lista de TV en vivo (módulo independiente).
-' Los canales validados se agregan a la lista en grupos cada 1,2 s, en lugar de
-' uno por uno, para que la lista no se redibuje con cada canal nuevo.
+' Los canales validados se agregan en un solo bloque al terminar cada lote.
+' La última fila de la lista es «Cargando canales...», «Cargar más...» o «Fin de la lista».
 sub LiveGuideQueueNode(node as Object)
     if node = invalid or m.liveGuideContentNode = invalid then return
     if m.liveGuidePendingOwner <> invalid
@@ -9,46 +9,9 @@ sub LiveGuideQueueNode(node as Object)
     m.liveGuidePendingOwner = m.liveGuideContentNode
     if m.liveGuidePending = invalid then m.liveGuidePending = []
     m.liveGuidePending.Push(node)
-    if m.liveProbeInsertPaused = true then return
-    if m.liveGuideContentNode.GetChildCount() = 0
-        LiveGuideFlush()
-        return
-    end if
-    if m.liveGuideFlushScheduled = true then return
-    m.liveGuideFlushScheduled = true
-    t = CreateObject("roSGNode", "Timer")
-    if t = invalid
-        m.liveGuideFlushScheduled = false
-        LiveGuideFlush()
-        return
-    end if
-    t.duration = 1.2
-    t.repeat = false
-    t.ObserveField("fire", "OnLiveGuideFlushTimer")
-    m.liveGuideFlushTimer = t
-    t.control = "start"
-end sub
-
-sub LiveGuideCancelFlushTimer()
-    if m.liveGuideFlushTimer <> invalid
-        m.liveGuideFlushTimer.control = "stop"
-        m.liveGuideFlushTimer = invalid
-    end if
-    m.liveGuideFlushScheduled = false
-end sub
-
-sub OnLiveGuideFlushTimer(event as Object)
-    timer = event.GetRoSGNode()
-    if timer = invalid or m.liveGuideFlushTimer = invalid then return
-    if not timer.isSameNode(m.liveGuideFlushTimer) then return
-    m.liveGuideFlushTimer = invalid
-    m.liveGuideFlushScheduled = false
-    LiveGuideFlush()
 end sub
 
 sub LiveGuideFlush()
-    if m.liveProbeInsertPaused = true then return
-    LiveGuideCancelFlushTimer()
     if m.liveGuidePending = invalid then return
     if m.liveGuidePending.Count() = 0 then return
     owner = m.liveGuidePendingOwner
@@ -58,11 +21,11 @@ sub LiveGuideFlush()
     if not owner.isSameNode(m.liveGuideContentNode) then return
     if m.liveTvScreen <> invalid then m.liveTvScreen.contentRevision = -1
     insertIndex = -1
-    loadMoreNode = m.liveGuideLoadMoreNode
-    if loadMoreNode <> invalid
+    tailNode = m.liveGuideLoadMoreNode
+    if tailNode <> invalid
         for i = 0 to owner.GetChildCount() - 1
             child = owner.GetChild(i)
-            if child <> invalid and child.isSameNode(loadMoreNode)
+            if child <> invalid and child.isSameNode(tailNode)
                 insertIndex = i
                 exit for
             end if
@@ -76,16 +39,23 @@ sub LiveGuideFlush()
     if m.liveTvScreen <> invalid then m.liveTvScreen.contentRevision = 1
 end sub
 
-
-' Elemento especial al final de la guía; no forma parte del arreglo de canales.
-sub LiveGuideAddLoadMoreNode()
-    if m.liveGuideContentNode = invalid then return
-    if m.liveGuideLoadMoreNode <> invalid then return
+' Fila final: kind «more» (Cargar más...), «end» (Fin de la lista); cualquier otro valor muestra Cargando canales...
+sub LiveGuideSetTail(kind as String)
     LiveGuideFlush()
+    LiveGuideRemoveLoadMoreNode()
+    if m.liveGuideContentNode = invalid then return
     node = CreateObject("roSGNode", "ContentNode")
     if node = invalid then return
-    node.title = "Cargar más..."
-    node.shortDescriptionLine1 = "__PRAXI_LOAD_MORE__"
+    if kind = "more"
+        node.title = "Cargar más..."
+        node.shortDescriptionLine1 = "__PRAXI_LOAD_MORE__"
+    else if kind = "end"
+        node.title = "Fin de la lista"
+        node.shortDescriptionLine1 = "__PRAXI_END__"
+    else
+        node.title = "Cargando canales..."
+        node.shortDescriptionLine1 = "__PRAXI_LOADING__"
+    end if
     if m.liveTvScreen <> invalid then m.liveTvScreen.contentRevision = -1
     m.liveGuideContentNode.AppendChild(node)
     m.liveGuideLoadMoreNode = node

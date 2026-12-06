@@ -1,5 +1,22 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 79
+Fecha: 06/12/2026
+Hora: 13:23:47 (UTC-6)
+Área: TV en vivo: comprobación por manifiesto y carga por lotes
+Motivo / Contexto: Los canales se mostraban sin comprobar su manifiesto y el filtro de nombres buscaba subcadenas. Ahora cada lote se valida antes de mostrarse, solo al pedirlo.
+Cambio:
+- Comprobación por manifiesto HLS con GET parcial y tiempo límite de 5 s. Se ocultan los canales sin respuesta o con error de red, y los que declaran en CODECS una falta de video o de audio. Sin CODECS declarados se muestran.
+- Las URL que no terminan en .m3u8 se muestran sin comprobar.
+- Lotes de 20 canales válidos, con un máximo de 60 candidatos por lote y 6 comprobaciones en paralelo. La comprobación solo corre al entrar a una categoría o al pulsar «Cargar más...»; no hay trabajo en segundo plano.
+- «Cargando canales...» aparece como fila de la lista mientras se comprueba el lote. Al final, «Cargar más...» si quedan canales, o «Fin de la lista» como texto sin botón si no quedan.
+- Si la categoría no tiene canales disponibles, se muestra «No hay canales disponibles en esta categoría.»
+- Filtro de nombres por palabra completa: United States, US, USA, EE. UU., EEUU, Estados Unidos y English. Se mantienen los filtros de tvg-country y tvg-language.
+- Si el usuario reproduce durante un lote, la comprobación se interrumpe; los canales ya validados se conservan y los pendientes vuelven a la cola.
+- Eliminados el temporizador de 1,2 s de la carga por lotes, el texto «Verificando canales...», la función InjectLiveCategories y el bloque de TV en vivo de la respuesta y la caché de categorías, que no se ejecutaba.
+- Incrementada build_version a 79.
+Módulos: components/17c82.brs, components/LiveGuideBatch.brs, components/ChannelItem.brs, components/Tasks/LiveChannelLangFilter.brs, components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 78
 Fecha: 06/12/2026
 Hora: 08:24:57 (UTC-6)

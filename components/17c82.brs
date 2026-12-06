@@ -122,11 +122,18 @@ sub init()
     m.liveLocalLoaded = false
     m.liveLocalError = ""
     m.liveProbeActive = false
-    m.liveProbeHasCompleted = false
-    m.liveProbeInitialReady = false
-    m.liveProbeInsertPaused = false
-    m.liveProbePendingChannels = []
-    m.liveProbePendingKeys = {}
+    m.liveProbeBatchActive = false
+    m.liveProbeGen = 0
+    m.liveProbeQueue = []
+    m.liveProbeNext = 0
+    m.liveProbeBatchStarted = 0
+    m.liveProbeOk = {}
+    m.liveProbeOkCount = 0
+    m.liveProbeInFlight = {}
+    m.liveProbeOrphans = []
+    m.liveProbeShownTotal = 0
+    m.liveProbeUnchecked = 0
+    m.liveProbeReasons = {}
     m.liveProbeLoadedKeys = {}
     m.liveGuideLoadMoreNode = invalid
     m.liveSearchProbeMode = false
@@ -198,7 +205,6 @@ sub init()
     m.recoveryGeneration = 0
     m.liveGuidePending = []
     m.liveGuidePendingOwner = invalid
-    m.liveGuideFlushScheduled = false
     m.top.hardwareInfo = Hardware_Detect()
     RenderHardwareSummary()
     m.top.ObserveField("start", "OnStart")
@@ -329,21 +335,7 @@ sub LoadCategoriesForSection()
     end if
     if m.catCache[nav.id] <> invalid
         m.categories = m.catCache[nav.id]
-        if nav.id = "vivo"
-            m.catIdx = m.savedLiveCatIdx
-            if m.categories.Count() = 0
-                m.catIdx = 0
-            else
-                if m.catIdx < 0 or m.catIdx >= m.categories.Count() then m.catIdx = Tern(m.categories.Count() > 1, 1, 0)
-                if m.categories.Count() > 2
-                    if m.catIdx >= 0 and m.catIdx < m.categories.Count()
-                        if m.categories[m.catIdx].isLiveSearchCat = true then m.catIdx = 1
-                    end if
-                end if
-            end if
-        else
-            m.catIdx = 0
-        end if
+        m.catIdx = 0
         m.liveCatCursor = m.catIdx
         RenderHeader() : RenderCategories()
         LoadItemsForCurrentCategory()
@@ -379,16 +371,10 @@ sub OnCategoriesResp(event as Object)
     if m.navIdx < 0 then return
     if m.navIdx >= m.NAV.Count() then return
     nav = m.NAV[m.navIdx]
-    if nav.id = "vivo" then cats = InjectLiveCategories(cats)
+    if nav.id = "vivo" then return
     m.catCache[nav.id] = cats
     m.categories = cats
-    m.catIdx = Tern(nav.id = "vivo", m.savedLiveCatIdx, 0)
-    if m.catIdx < 0 or m.catIdx >= cats.Count() then m.catIdx = Tern(nav.id = "vivo" and cats.Count() > 1, 1, 0)
-    if nav.id = "vivo" and cats.Count() > 2
-        if m.catIdx >= 0 and m.catIdx < cats.Count()
-            if cats[m.catIdx].isLiveSearchCat = true then m.catIdx = 1
-        end if
-    end if
+    m.catIdx = 0
     m.liveCatCursor = m.catIdx
     RenderHeader() : RenderCategories()
     LoadItemsForCurrentCategory()
@@ -691,41 +677,6 @@ function LiveStableId(it as Object) as String
     if IsValidStr(SafeStr(it.channelCode)) then return SafeStr(it.channelCode)
     return ""
 end function
-function InjectLiveCategories(cats as Object) as Object
-    out = [
-        { id: -98, columnId: -98, name: "Buscar canales", isLiveSearchCat: true }
-    ]
-    firstPortalAdded = false
-    remainingPortal = []
-    if cats <> invalid
-        for each c in cats
-            if c.isLiveSearchCat <> true and c.isPortalBucket <> true
-                if not firstPortalAdded
-                    firstPortalAdded = true
-                    m.masterPortalColId = GetCatId(c)
-                    otrosCat = {}
-                    for each k in c
-                        otrosCat[k] = c[k]
-                    end for
-                    otrosCat["name"] = "Otros canales"
-                    otrosCat["isMasterPortal"] = true
-                    out.Push(otrosCat)
-                else
-                    remainingPortal.Push(c)
-                end if
-            end if
-        end for
-    end if
-    out.Push({ id: -201, columnId: -201, name: "Cine y series", isPortalBucket: true, portalBucket: "cine" })
-    out.Push({ id: -202, columnId: -202, name: "Deportes",      isPortalBucket: true, portalBucket: "sports" })
-    out.Push({ id: -203, columnId: -203, name: "Infantil",      isPortalBucket: true, portalBucket: "kids" })
-    out.Push({ id: -204, columnId: -204, name: "Documentales",           isPortalBucket: true, portalBucket: "doc" })
-    out.Push({ id: -205, columnId: -205, name: "Novedades",     isPortalBucket: true, portalBucket: "novedades" })
-    for each rc in remainingPortal
-        out.Push(rc)
-    end for
-    return out
-end function
 sub ShowUiNotice(msg as String)
     m.uiNotice = msg
     RenderHeader()
@@ -855,10 +806,6 @@ sub RenderHeader()
             if m.liveGuideBackHint <> invalid then m.liveGuideBackHint.visible = false
         end if
         return
-    end if
-    if m.liveProbeActive and nav.id = "vivo"
-        m.sectionSub.color = THEME_ACCENT_LT()
-        m.sectionSub.text = "Verificando canales..."
     end if
     if m.uiNotice <> ""
         m.sectionSub.color = THEME_GOLD()
@@ -1248,7 +1195,7 @@ sub RenderGrid()
         return
     end if
     if m.gridState = "loading"
-        MakeStatusLabel(Tern(m.liveProbeActive, "Verificando canales...", "Cargando..."))
+        MakeStatusLabel(Tern(m.liveProbeActive, "Cargando canales...", "Cargando..."))
         RenderLiveProbeOverlay()
         return
     else if m.gridState = "locked"
@@ -2876,7 +2823,7 @@ sub OnCodecWarningClosed(event as Object)
 end sub
 sub OnLiveTvSelectionChanged(event as Object)
     idx = event.GetData()
-    if idx <> invalid and idx >= 0 and (idx < m.items.Count() or (idx = m.items.Count() and LiveProbeHasLoadMore()))
+    if idx <> invalid and idx >= 0 and (idx < m.items.Count() or (idx = m.items.Count() and LiveGuideTailActive()))
         m.gridIdx = idx
     end if
 end sub
@@ -2894,13 +2841,11 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         if idx >= 0 and idx < guideNodes.Count() then guideNodes[idx].shortDescriptionLine2 = "playing"
     end if
     StopLivePreview()
-    PauseLiveProbesForPlayback()
-    PauseLiveChannelInsertionForPlayback()
+    LiveProbeInterrupt()
     m.tvStatusMessage = ""
     m.gridIdx = idx
     m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")
     m.liveFullscreen = fullscreen
-    if fullscreen then PauseLiveChannelInsertionForFullscreen()
     m.content.visible = false
     if m.liveTvScreen <> invalid
         m.liveTvScreen.visible = true
@@ -3735,7 +3680,7 @@ sub ExitLiveFullscreen()
     RecoveryCancel()
     CloseFullLivePanel()
     m.liveFullscreen = false
-    PauseLiveChannelInsertionAfterFullscreen()
+    LiveProbeInterrupt()
     m.player.displayMode = "embedded"
     m.content.visible = false
 
@@ -3874,7 +3819,7 @@ function HandleRemoteKey(key as String) as Boolean
                     return true
                 end if
                 m.liveFullscreen = true
-                PauseLiveChannelInsertionForFullscreen()
+                LiveProbeInterrupt()
                 m.liveTvScreen.isFullscreen = true
                 m.player.displayMode = "fullscreen"
                 m.top.SetFocus(true)
@@ -3897,7 +3842,7 @@ function HandleRemoteKey(key as String) as Boolean
                 if key = "up" then idx = idx - 1 else idx = idx + 1
                 if idx < 0 then idx = 0
                 listCount = m.items.Count()
-                if LiveProbeHasLoadMore() then listCount = listCount + 1
+                if LiveGuideTailActive() then listCount = listCount + 1
                 if listCount > 0 and idx >= listCount then idx = listCount - 1
                 m.liveTvScreen.selectedIndex = idx
                 return true
@@ -4047,7 +3992,7 @@ sub Select_()
                 if m.gridIdx >= 0 and m.gridIdx < m.items.Count()
                     if SafeStr(m.player.channelCode) = SafeStr(m.items[m.gridIdx].channelCode)
                         m.liveFullscreen = true
-                        PauseLiveChannelInsertionForFullscreen()
+                        LiveProbeInterrupt()
                         m.fullPanelMode = ""
                         m.fullPanelWaiting = false
                         m.content.visible = false
@@ -5503,9 +5448,6 @@ sub AppendLiveProbeChannelToList(channel as Object, key as String)
     m.liveProbeLoadedKeys[key] = true
     m.items.Push(channel)
     newIndex = m.items.Count() - 1
-    if oldCount = 0 and m.liveProbeInitialReady = true and m.liveFullscreen <> true
-        m.liveProbeInsertPaused = true
-    end if
     if m.liveGuideActive = true
         if m.liveGuideChannelKeys = invalid then m.liveGuideChannelKeys = {}
         m.liveGuideChannelKeys[key] = true
@@ -5522,158 +5464,299 @@ sub AppendLiveProbeChannelToList(channel as Object, key as String)
     end if
 end sub
 
-function LiveProbeHasLoadMore() as Boolean
-    if m.liveProbeInitialReady <> true or m.liveFullscreen = true then return false
-    return m.liveProbePendingChannels <> invalid and m.liveProbePendingChannels.Count() > 0
+function LiveProbeHasMore() as Boolean
+    if m.liveProbeQueue = invalid then return false
+    return m.liveProbeNext < m.liveProbeQueue.Count()
 end function
+
+' «Cargar más...» aparece solo con el lote terminado y candidatos sin comprobar.
+function LiveProbeHasLoadMore() as Boolean
+    if m.liveFullscreen = true then return false
+    if m.liveProbeBatchActive = true then return false
+    return LiveProbeHasMore()
+end function
+
+function LiveGuideTailActive() as Boolean
+    return m.liveGuideLoadMoreNode <> invalid
+end function
+
+function LiveProbeKeyOf(channel as Object) as String
+    key = LiveStableId(channel)
+    if key = "" then key = SafeStr(channel.id)
+    if key = "" then key = SafeStr(channel.channelCode)
+    return key
+end function
+
+function LiveProbeUrlOf(channel as Object) as String
+    if channel.candidateUrls <> invalid and channel.candidateUrls.Count() > 0 then return SafeStr(channel.candidateUrls[0])
+    return SafeStr(channel.url)
+end function
+
+' Solo los manifiestos .m3u8 se piden al servidor; el resto se muestra sin comprobar.
+function LiveProbeNeedsCheck(url as String) as Boolean
+    low = LCase(url)
+    if Left(low, 7) <> "http://" and Left(low, 8) <> "https://" then return false
+    q = Instr(1, low, "?")
+    if q > 0 then low = Left(low, q - 1)
+    return Right(low, 5) = ".m3u8"
+end function
+
+function BuildLiveProbeCandidates() as Object
+    out = []
+    sourceChannels = LiveChannelsForCurrentCategory()
+    if sourceChannels = invalid then return out
+    for each channel in sourceChannels
+        if channel <> invalid and not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name), "", "")
+            key = LiveProbeKeyOf(channel)
+            if key <> "" and m.liveProbeLoadedKeys[key] <> true then out.Push(channel)
+        end if
+    end for
+    return out
+end function
+
+' Fila final de la guía según el estado del lote y de la lista.
 sub UpdateLiveLoadMoreControl()
-    if not LiveProbeHasLoadMore()
-        if m.liveGuideActive = true
-            LiveGuideRemoveLoadMoreNode()
+    if m.liveProbeBatchActive = true then return
+    if m.liveGuideActive = true
+        if not TvGuideContext() then return
+        if LiveProbeHasLoadMore()
+            LiveGuideSetTail("more")
+        else if m.liveProbeShownTotal > 0
+            LiveGuideSetTail("end")
         else
-            RemoveLiveLoadingTile()
+            LiveGuideRemoveLoadMoreNode()
+            if m.liveTvScreen <> invalid then m.liveTvScreen.statusText = "No hay canales disponibles en esta categoría."
         end if
         return
     end if
-    if m.liveGuideActive = true and TvGuideContext()
-        LiveGuideAddLoadMoreNode()
-    else if m.liveGuideActive <> true
+    if LiveProbeHasLoadMore()
         AddLiveLoadingTile()
+    else
+        RemoveLiveLoadingTile()
     end if
 end sub
 
-sub DrainLiveProbePendingChannels()
-    if m.liveProbePendingChannels = invalid or m.liveProbePendingChannels.Count() = 0 then return
-    if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
-    pending = m.liveProbePendingChannels
-    m.liveProbePendingChannels = []
-    m.liveProbePendingKeys = {}
-    m.liveProbeInsertPaused = true
-    limit = 24
-    count = pending.Count()
-    if count < limit then limit = count
-    for i = 0 to limit - 1
-        channel = pending[i]
-        key = LiveStableId(channel)
-        if key = "" then key = SafeStr(channel.id)
-        if key = "" then key = SafeStr(channel.channelCode)
-        if key <> "" and m.liveProbeLoadedKeys[key] <> true then AppendLiveProbeChannelToList(channel, key)
-    end for
-    if count > limit
-        for i = limit to count - 1
-            channel = pending[i]
-            m.liveProbePendingChannels.Push(channel)
-            key = LiveStableId(channel)
-            if key = "" then key = SafeStr(channel.id)
-            if key = "" then key = SafeStr(channel.channelCode)
-            if key <> "" then m.liveProbePendingKeys[key] = true
-        end for
-    end if
-    m.liveProbeInsertPaused = false
-    if m.liveGuideActive = true then LiveGuideFlush() else RenderGrid()
-    m.liveProbeInsertPaused = true
-    m.liveProbeActive = (m.liveProbePendingChannels.Count() > 0)
-    m.liveProbeHasCompleted = not m.liveProbeActive
-    if m.fullPanelMode = "channels" and m.liveFullscreen then RenderFullLivePanel()
-    UpdateLiveLoadMoreControl()
-end sub
 sub LoadMoreLiveChannels()
     if not LiveProbeHasLoadMore() then return
-    StartLiveProbeInsertWindow()
+    LiveProbeStartBatch()
 end sub
 
-sub StartLiveProbeInsertWindow()
-    DrainLiveProbePendingChannels()
-end sub
-sub PauseLiveChannelInsertionForPlayback()
-    if m.liveGuideActive = true then LiveGuideFlush()
-    m.liveProbeInsertPaused = true
-    UpdateLiveLoadMoreControl()
-end sub
-sub PauseLiveChannelInsertionForFullscreen()
-    PauseLiveChannelInsertionForPlayback()
-end sub
-sub PauseLiveChannelInsertionAfterFullscreen()
-    PauseLiveChannelInsertionForPlayback()
-end sub
 sub RenderLiveProbeOverlay()
 end sub
+
 sub StartLiveChannelProbe(resetCache as Boolean)
     if not m.liveLocalLoaded then return
     StopLivePreview()
+    StopLiveChannelProbe()
     if m.liveGuideActive = true
-        LiveGuideRemoveLoadMoreNode()
-        LiveGuideCancelFlushTimer()
-        m.liveGuidePending = []
-        m.liveGuidePendingOwner = invalid
         m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
         if m.liveGuideContentNode = invalid then return
         if m.liveTvScreen <> invalid then m.liveTvScreen.content = m.liveGuideContentNode
         m.liveGuideChannelKeys = {}
     end if
-    m.liveProbePendingChannels = []
-    m.liveProbePendingKeys = {}
-    m.liveProbeLoadedKeys = {}
-    m.liveProbeInitialReady = false
-    m.liveProbeInsertPaused = true
-    m.liveProbeActive = false
-    m.liveProbeHasCompleted = false
     m.items = []
     m.gridIdx = 0
     m.rowOffset = 0
-    sourceChannels = LiveChannelsForCurrentCategory()
-    channels = []
-    if sourceChannels <> invalid
-        for each sourceChannel in sourceChannels
-            channels.Push(sourceChannel)
-        end for
+    m.liveProbeQueue = BuildLiveProbeCandidates()
+    m.liveProbeNext = 0
+    m.liveProbeShownTotal = 0
+    RenderHeader()
+    LiveProbeStartBatch()
+    if m.liveProbeBatchActive <> true
+        m.gridState = "empty"
+        UpdateLiveLoadMoreControl()
+        MaybeEnterPending()
+        FullCategoryLoaded()
     end if
-    for each channel in channels
-        if channel <> invalid and not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name), "", "")
-            key = LiveStableId(channel)
-            if key = "" then key = SafeStr(channel.id)
-            if key = "" then key = SafeStr(channel.channelCode)
-            if key <> "" and m.liveProbeLoadedKeys[key] <> true and m.liveProbePendingKeys[key] <> true
-                if m.items.Count() < 24
-                    AppendLiveProbeChannelToList(channel, key)
-                else
-                    m.liveProbePendingChannels.Push(channel)
-                    m.liveProbePendingKeys[key] = true
-                end if
-            end if
+    if m.liveGuideActive <> true then RenderGrid()
+end sub
+
+' Inicia un lote: hasta 20 canales válidos, 60 candidatos como máximo y 6 comprobaciones en paralelo.
+sub LiveProbeStartBatch()
+    if m.liveProbeBatchActive = true then return
+    if not LiveProbeHasMore() then return
+    m.liveProbeBatchActive = true
+    m.liveProbeActive = true
+    m.liveProbeGen = m.liveProbeGen + 1
+    m.liveProbeBatchStarted = 0
+    m.liveProbeOk = {}
+    m.liveProbeOkCount = 0
+    m.liveProbeInFlight = {}
+    m.liveProbeOrphans = []
+    m.liveProbeUnchecked = 0
+    m.liveProbeReasons = {}
+    m.liveProbeClock = CreateObject("roTimespan")
+    if m.liveProbeClock <> invalid then m.liveProbeClock.Mark()
+    if m.liveGuideActive = true
+        LiveGuideSetTail("loading")
+    else if m.items.Count() = 0
+        m.gridState = "loading"
+    end if
+    LiveProbePump()
+end sub
+
+sub LiveProbePump()
+    if m.liveProbeBatchActive <> true then return
+    while m.liveProbeInFlight.Count() < 6 and LiveProbeHasMore() and m.liveProbeBatchStarted < 60 and (m.liveProbeOkCount + m.liveProbeInFlight.Count()) < 20
+        ch = m.liveProbeQueue[m.liveProbeNext]
+        m.liveProbeNext = m.liveProbeNext + 1
+        seq = m.liveProbeBatchStarted
+        m.liveProbeBatchStarted = seq + 1
+        url = LiveProbeUrlOf(ch)
+        if LiveProbeNeedsCheck(url)
+            LiveProbeLaunch(seq, ch, url)
+        else
+            m.liveProbeOk[seq.ToStr()] = ch
+            m.liveProbeOkCount = m.liveProbeOkCount + 1
+            m.liveProbeUnchecked = m.liveProbeUnchecked + 1
+        end if
+    end while
+    if m.liveProbeInFlight.Count() = 0 then LiveProbeFinishBatch()
+end sub
+
+sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
+    task = CreateObject("roSGNode", "LiveChannelProbeTask")
+    if task = invalid
+        LiveProbeCountReason("red")
+        return
+    end if
+    task.url = url
+    task.seq = seq.ToStr()
+    task.generation = m.liveProbeGen
+    task.ObserveField("result", "OnLiveProbeTaskResult")
+    m.liveProbeInFlight[seq.ToStr()] = { channel: ch, task: task }
+    task.control = "RUN"
+end sub
+
+sub OnLiveProbeTaskResult(event as Object)
+    res = event.GetData()
+    if res = invalid or m.liveProbeInFlight = invalid then return
+    if res.generation <> m.liveProbeGen then return
+    key = SafeStr(res.seq)
+    if not m.liveProbeInFlight.DoesExist(key) then return
+    entry = m.liveProbeInFlight[key]
+    m.liveProbeInFlight.Delete(key)
+    if res.show = true
+        m.liveProbeOk[key] = entry.channel
+        m.liveProbeOkCount = m.liveProbeOkCount + 1
+    else
+        LiveProbeCountReason(SafeStr(res.reason))
+    end if
+    LiveProbePump()
+end sub
+
+sub LiveProbeCountReason(reason as String)
+    key = "red"
+    if reason = "sin-video" or reason = "sin-audio" or reason = "tiempo" then key = reason
+    if m.liveProbeReasons.DoesExist(key)
+        m.liveProbeReasons[key] = m.liveProbeReasons[key] + 1
+    else
+        m.liveProbeReasons[key] = 1
+    end if
+end sub
+
+function LiveProbeReasonText() as String
+    text = ""
+    for each key in ["sin-video", "sin-audio", "tiempo", "red"]
+        if m.liveProbeReasons.DoesExist(key)
+            label = "error de red"
+            if key = "sin-video" then label = "sin video"
+            if key = "sin-audio" then label = "sin audio"
+            if key = "tiempo" then label = "sin respuesta"
+            if text <> "" then text = text + ", "
+            text = text + label + " " + m.liveProbeReasons[key].ToStr()
         end if
     end for
-    m.liveProbeInitialReady = true
-    m.liveProbeInsertPaused = false
+    return text
+end function
+
+sub LiveProbeFinishBatch()
+    before = m.items.Count()
+    for i = 0 to m.liveProbeBatchStarted - 1
+        key = i.ToStr()
+        if m.liveProbeOk.DoesExist(key)
+            ch = m.liveProbeOk[key]
+            AppendLiveProbeChannelToList(ch, LiveProbeKeyOf(ch))
+        end if
+    end for
+    shown = m.items.Count() - before
+    LiveProbeLogBatch(shown)
+    m.liveProbeOk = {}
+    m.liveProbeOkCount = 0
+    m.liveProbeInFlight = {}
+    m.liveProbeBatchStarted = 0
+    m.liveProbeBatchActive = false
+    m.liveProbeActive = false
+    m.liveProbeShownTotal = m.liveProbeShownTotal + shown
     if m.liveGuideActive = true then LiveGuideFlush()
-    m.liveProbeInsertPaused = true
-    m.liveProbeActive = (m.liveProbePendingChannels.Count() > 0)
-    m.liveProbeHasCompleted = not m.liveProbeActive
     m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
-    m.gridIdx = 0
-    m.rowOffset = 0
-    RenderHeader()
-    if m.liveGuideActive <> true then RenderGrid()
     UpdateLiveLoadMoreControl()
+    if m.liveGuideActive <> true then RenderGrid()
     MaybeEnterPending()
     FullCategoryLoaded()
+    if m.fullPanelMode = "channels" and m.liveFullscreen then RenderFullLivePanel()
 end sub
-sub PauseLiveProbesForPlayback()
-    ' No existen tareas HTTP de verificación en segundo plano.
+
+sub LiveProbeLogBatch(shown as Integer)
+    secs = 0
+    if m.liveProbeClock <> invalid then secs = Int(m.liveProbeClock.TotalMilliseconds() / 1000)
+    text = "COMPROBACIÓN: " + shown.ToStr() + " canales en " + secs.ToStr() + " s"
+    hidden = 0
+    for each key in m.liveProbeReasons
+        hidden = hidden + m.liveProbeReasons[key]
+    end for
+    if hidden > 0 then text = text + " · ocultos " + hidden.ToStr() + " (" + LiveProbeReasonText() + ")"
+    if m.liveProbeUnchecked > 0 then text = text + " · sin comprobar " + m.liveProbeUnchecked.ToStr()
+    remaining = m.liveProbeQueue.Count() - m.liveProbeNext
+    text = text + " · pendientes " + remaining.ToStr()
+    PraxiProviderLog("TV", text)
 end sub
+
+' Reproducir durante un lote: se conservan los canales ya validados y los pendientes vuelven a la cola.
+sub LiveProbeInterrupt()
+    if m.liveProbeBatchActive <> true then return
+    m.liveProbeGen = m.liveProbeGen + 1
+    back = []
+    for i = 0 to m.liveProbeBatchStarted - 1
+        key = i.ToStr()
+        if m.liveProbeInFlight.DoesExist(key)
+            entry = m.liveProbeInFlight[key]
+            back.Push(entry.channel)
+            m.liveProbeOrphans.Push(entry.task)
+        end if
+    end for
+    for i = m.liveProbeNext to m.liveProbeQueue.Count() - 1
+        back.Push(m.liveProbeQueue[i])
+    end for
+    m.liveProbeQueue = back
+    m.liveProbeNext = 0
+    PraxiProviderLog("TV", "COMPROBACIÓN: lote interrumpido al reproducir")
+    LiveProbeFinishBatch()
+end sub
+
 sub StopLiveChannelProbe()
-    if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
-    m.liveProbePendingChannels = []
-    m.liveProbePendingKeys = {}
-    m.liveProbeLoadedKeys = {}
-    m.liveProbeInitialReady = false
-    m.liveProbeInsertPaused = false
+    m.liveProbeGen = m.liveProbeGen + 1
+    if m.liveProbeInFlight <> invalid
+        for each key in m.liveProbeInFlight
+            entry = m.liveProbeInFlight[key]
+            m.liveProbeOrphans.Push(entry.task)
+        end for
+    end if
+    m.liveProbeInFlight = {}
+    m.liveProbeOk = {}
+    m.liveProbeOkCount = 0
+    m.liveProbeQueue = []
+    m.liveProbeNext = 0
+    m.liveProbeBatchStarted = 0
+    m.liveProbeBatchActive = false
     m.liveProbeActive = false
-    m.liveProbeHasCompleted = true
+    m.liveProbeShownTotal = 0
+    m.liveProbeLoadedKeys = {}
+    if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
     m.liveGuidePending = []
     m.liveGuidePendingOwner = invalid
-    LiveGuideCancelFlushTimer()
 end sub
+
 sub StopLiveLocalWatchdog()
     if m.liveLocalWatchdog <> invalid
         m.liveLocalWatchdog.control = "stop"
