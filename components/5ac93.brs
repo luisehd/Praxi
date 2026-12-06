@@ -46,7 +46,6 @@ sub init()
     m.slbTask    = invalid
     m.licTask    = invalid
     m.streamTask = invalid
-    m.probeTask  = invalid
     m.proxyTask  = invalid
     m.slbData    = invalid
     m.liveAddr   = invalid
@@ -71,7 +70,6 @@ sub init()
     m.vodMediaCode = ""
     m.vodVariants = []
     m.vodVariantIdx = 0
-    m.vodProbeAttempt = 0
     m.vodFallbackTimer = invalid
     m.vodIgnoreTerminal = false
     m.hardwareInfo = Hardware_Detect()
@@ -269,10 +267,6 @@ sub StopLivePlaybackForVod()
     if m.tvplusTask <> invalid
         m.tvplusTask.control = "STOP"
         m.tvplusTask = invalid
-    end if
-    if m.probeTask <> invalid
-        m.probeTask.control = "STOP"
-        m.probeTask = invalid
     end if
 end sub
 
@@ -505,43 +499,20 @@ sub PlayVodUrl()
         FailVodStartup("No hay una fuente de reproducción disponible")
         return
     end if
-    StartVodStartupWatchdog(30, "verificación de fuente")
     variant = m.vodVariants[m.vodVariantIdx]
-    PraxiAudioTrackLog("Verificación de fuente iniciada · variante " + (m.vodVariantIdx + 1).ToStr() + "/" + m.vodVariants.Count().ToStr() + " · URLs=" + variant.urls.Count().ToStr() + " · formato=" + SafeStr(variant.format) + " · codec=" + SafeStr(variant.codec), "VOD")
     m.vodUrls = variant.urls
+    if m.vodUrls = invalid or m.vodUrls.Count() = 0
+        FailVodStartup("No hay una URL de reproducción disponible")
+        return
+    end if
     m.vodHeaders = variant.headers
     m.vodDuration = variant.duration
     if SafeStr(variant.codec) <> "" then m.top.detectedVideoCodec = SafeStr(variant.codec)
-    if m.probeTask <> invalid then m.probeTask.control = "STOP"
-    m.vodProbeAttempt = m.vodProbeAttempt + 1
-    m.probeTask = createObject("roSGNode", "ProbeTask")
-    if m.probeTask = invalid
-        FailVodStartup("No se pudo iniciar la verificación de la fuente")
-        return
-    end if
-    m.probeTask.generation = m.vodGen
-    m.probeTask.attempt = m.vodProbeAttempt
-    m.probeTask.ObserveField("okUrl", "OnVodHostPicked")
-    m.probeTask.urls    = m.vodUrls
-    m.probeTask.headers = m.vodHeaders
-    m.probeTask.control = "RUN"
-end sub
-sub OnVodHostPicked(event as Object)
-    src = event.GetRoSGNode()
-    if src = invalid or src.generation <> m.vodGen or src.attempt <> m.vodProbeAttempt then return
-    url = SafeStr(event.GetData())
-    if url = ""
-        FailVodStartup("No se encontró una URL de reproducción disponible")
-        return
-    end if
     m.vodUrlIdx = 0
-    for i = 0 to m.vodUrls.Count() - 1
-        if m.vodUrls[i] = url then m.vodUrlIdx = i
-    end for
     m.spinner.visible = false
     m.playingVod = true
-    PraxiAudioTrackLog("Fuente validada · URL seleccionada " + (m.vodUrlIdx + 1).ToStr() + "/" + m.vodUrls.Count().ToStr() + " · iniciando Video", "VOD")
-    PlayUrl(url, m.vodHeaders, false, m.vodVariants[m.vodVariantIdx].format)
+    PraxiAudioTrackLog("Inicio directo de fuente · variante " + (m.vodVariantIdx + 1).ToStr() + "/" + m.vodVariants.Count().ToStr() + " · URLs disponibles=" + m.vodUrls.Count().ToStr(), "VOD")
+    PlayUrl(m.vodUrls[0], m.vodHeaders, false, variant.format)
 end sub
 sub PlayVodUrlAt(idx as Integer)
     if m.vodUrls = invalid or idx < 0 or idx >= m.vodUrls.Count()
@@ -769,10 +740,6 @@ sub OnChannelCodeSet(event as Object)
     StopVodStartupWatchdog()
     m.liveGen = m.top.requestGeneration
     m.vodGen = m.vodGen + 1
-    if m.probeTask <> invalid
-        m.probeTask.control = "STOP"
-        m.probeTask = invalid
-    end if
     if m.vodFallbackTimer <> invalid
         m.vodFallbackTimer.control = "stop"
         m.vodFallbackTimer = invalid
@@ -827,17 +794,12 @@ sub OnChannelCodeSet(event as Object)
                 httpUrls.Push(cu)
             end if
         end for
-        m.liveMultiUrls = httpUrls
-        m.liveTvPlusSlug = tvplusSlug
         if httpUrls.Count() > 0
-            if m.probeTask <> invalid then m.probeTask.control = "STOP"
-            m.probeTask = createObject("roSGNode", "ProbeTask")
-            m.probeTask.generation = m.liveGen
-            m.probeTask.attempt = 1
-            m.probeTask.ObserveField("okUrl", "OnLiveMultiHostPicked")
-            m.probeTask.urls = httpUrls
-            m.probeTask.headers = {}
-            m.probeTask.control = "RUN"
+            directUrl = SafeStr(httpUrls[0])
+            m.spinner.visible = false
+            fmt = StreamFormatForUrl(directUrl)
+            if fmt = "" then fmt = "hls"
+            PlayUrl(directUrl, invalid, true, fmt)
             return
         else if tvplusSlug <> ""
             StartTvPlusLiveResolve(tvplusSlug)
@@ -1147,27 +1109,6 @@ sub OnVodUrlSet(event as Object)
     if fmt = "" then fmt = StreamFormatForUrl(url)
     if fmt = "" then fmt = "hls"
     PlayUrl(url, m.top.vodHeaders, false, fmt)
-end sub
-
-sub OnLiveMultiHostPicked(event as Object)
-    src = event.GetRoSGNode()
-    if src = invalid or src.generation <> m.liveGen then return
-    url = SafeStr(event.GetData())
-    if url = "" and m.liveTvPlusSlug <> invalid and m.liveTvPlusSlug <> ""
-        slug = m.liveTvPlusSlug
-        m.liveTvPlusSlug = ""
-        StartTvPlusLiveResolve(slug)
-        return
-    end if
-    m.spinner.visible = false
-    if url = ""
-        m.top.stateGeneration = m.liveGen
-        m.top.state = "error"
-        return
-    end if
-    fmt = StreamFormatForUrl(url)
-    if fmt = "" then fmt = "hls"
-    PlayUrl(url, invalid, true, fmt)
 end sub
 
 sub StartTvPlusLiveResolve(slug as String)
@@ -1527,13 +1468,11 @@ sub OnControlChanged(event as Object)
         if m.vodPlaybackState <> "PLAYBACK_FAILED" then SetVodPlaybackState("PLAYBACK_CANCELLED")
         if m.slbTask <> invalid then m.slbTask.control = "STOP"
         if m.licTask <> invalid then m.licTask.control = "STOP"
-        if m.probeTask <> invalid then m.probeTask.control = "STOP"
-        if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
+            if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
         if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
         m.livePrebufferPending = false
             m.slbTask = invalid
         m.licTask = invalid
-        m.probeTask = invalid
         m.vodFallbackTimer = invalid
         m.vodIgnoreTerminal = false
         SetBrandLoading(false)
@@ -1587,13 +1526,11 @@ sub FailVodStartup(reason as String)
     m.vodGen = m.vodGen + 1
     if m.slbTask <> invalid then m.slbTask.control = "STOP"
     if m.licTask <> invalid then m.licTask.control = "STOP"
-    if m.probeTask <> invalid then m.probeTask.control = "STOP"
     if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     m.livePrebufferPending = false
     m.slbTask = invalid
     m.licTask = invalid
-    m.probeTask = invalid
     m.playingVod = false
     m.vodIgnoreTerminal = false
     SetVodPlaybackState("PLAYBACK_FAILED")

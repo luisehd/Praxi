@@ -216,7 +216,6 @@ sub init()
     m.liveGuidePending = []
     m.liveGuidePendingOwner = invalid
     m.liveGuideFlushScheduled = false
-    m.watchTimer = invalid
     m.top.hardwareInfo = Hardware_Detect()
     RenderHardwareSummary()
     m.top.ObserveField("start", "OnStart")
@@ -3355,71 +3354,23 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.channelNumber = (idx + 1).ToStr()
     m.player.columnId = columnId
     m.player.localLiveExhausted = false
-    if it._isLocalLive = true and it.candidateUrls <> invalid
-        m.player.localLiveUrls = it.candidateUrls
-    else
-        m.player.localLiveUrls = []
+    m.player.localLiveUrls = []
+    if it._isLocalLive = true and it.candidateUrls <> invalid and it.candidateUrls.Count() > 0
+        m.player.localLiveUrls = [it.candidateUrls[0]]
     end if
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.player.requestGeneration = m.recoveryGeneration
     m.recoveryState = "LOADING"
     m.switchingLive = true
-    startupWatchSeconds = 15
-    if it._isLocalLive = true and it.candidateUrls <> invalid
-        startupWatchSeconds = it.candidateUrls.Count() * 15 + 3
-        if startupWatchSeconds < 15 then startupWatchSeconds = 15
-    end if
-    RecoveryWatch("startup", startupWatchSeconds)
     m.player.channelCode = it.channelCode
     it["_historyColumnId"] = columnId
     HistoryAdd(it, "live")
     if fullscreen then m.player.poke = true
 end sub
-sub StopRecoveryTimers()
-    if m.watchTimer <> invalid then m.watchTimer.control = "stop"
-    m.watchTimer = invalid
-end sub
 sub RecoveryCancel()
-    StopRecoveryTimers()
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.recoveryState = "IDLE"
     m.player.statusMessage = ""
-end sub
-sub RecoveryWatch(kind as String, seconds as Integer)
-    StopRecoveryTimers()
-    if kind <> "startup" and kind <> "buffering" then return
-    t = CreateObject("roSGNode", "Timer")
-    if t = invalid then return
-    t.AddField("generation", "integer", false)
-    t.AddField("kind", "string", false)
-    t.generation = m.recoveryGeneration
-    t.kind = kind
-    t.duration = seconds
-    t.repeat = false
-    t.ObserveField("fire", "OnRecoveryWatch")
-    m.watchTimer = t
-    t.control = "start"
-end sub
-sub OnRecoveryWatch(event as Object)
-    t = event.GetRoSGNode()
-    if t = invalid or m.watchTimer = invalid then return
-    if not t.isSameNode(m.watchTimer) then return
-    if t.generation <> m.recoveryGeneration then return
-    kind = SafeStr(t.kind)
-    m.watchTimer = invalid
-    if m.player.visible <> true then return
-    guideContext = TvGuideContext()
-    m.switchingLive = false
-    m.pendingLiveSave = invalid
-    if kind = "startup"
-        LogLivePlaybackFailure("timeout de inicio; el canal no llegó a playing")
-    else
-        LogLivePlaybackFailure("timeout de buffering; no se reintenta")
-    end if
-    msg = "No se pudo reproducir este canal. Elige otro."
-    if guideContext then m.tvStatusMessage = msg
-    ClosePlayer()
-    if not guideContext then ShowUiNotice(msg)
 end sub
 sub LogLivePlaybackFailure(reason as String)
     state = SafeStr(m.player.state)
@@ -3439,7 +3390,6 @@ sub OnPlayerState(event as Object)
     liveFull = (IsLiveSection(m.NAV[m.navIdx].id) and m.liveFullscreen and m.player.visible)
     if liveFull and m.player.stateGeneration <> m.recoveryGeneration then return
     if state = "playing"
-        StopRecoveryTimers()
         m.recoveryState = "PLAYING"
         m.player.statusMessage = ""
         m.switchingLive = false
@@ -3455,7 +3405,6 @@ sub OnPlayerState(event as Object)
         else
             m.player.statusMessage = "Señal interrumpida"
             if m.liveTvScreen <> invalid then m.liveTvScreen.statusText = "Señal interrumpida"
-            RecoveryWatch("buffering", 12)
         end if
     else if state = "nocodec"
         m.switchingLive = false

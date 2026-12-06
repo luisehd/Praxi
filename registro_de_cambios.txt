@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 70
+Fecha: 06/12/2026
+Hora: 00:48:14 (UTC-6)
+Área: TV en vivo y VOD (eliminación de tareas de comprobación de fuentes)
+Motivo / Contexto: Se solicitó retirar la selección de fuentes alternativas en TV en vivo y eliminar ProbeTask también de películas.
+Cambio:
+- Eliminada la vigilancia RecoveryWatch de inicio y buffering en TV; el estado del reproductor y sus errores continúan observándose directamente.
+- TV utiliza solo la primera URL local o directa disponible; se elimina la comprobación de múltiples URLs mediante ProbeTask.
+- VOD inicia directamente la primera URL de la variante sin una comprobación HTTP previa; se conservan los cambios de URL y variante ante errores de reproducción.
+- Eliminados ProbeTask.xml y su implementación 7be14.brs; se mantiene localLiveTimer para el límite de espera de la primera fuente local.
+- Incrementada build_version a 70.
+Módulos: components/17c82.brs, components/5ac93.brs, components/Tasks/ProbeTask.xml, components/Tasks/7be14.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 69
 Fecha: 06/12/2026
 Hora: 00:00:07 (UTC-6)
