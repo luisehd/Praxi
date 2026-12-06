@@ -1,3 +1,17 @@
+Versión: 7.0 build 84
+Fecha: 06/12/2026
+Hora: 15:04:06 (UTC-6)
+Área: Inicialización bajo demanda y reinicio de módulos
+Motivo / Contexto: La versión 83 dejó referencias a pantallas estáticas que ya no existían y mantenía componentes de módulos en el árbol inicial.
+Cambio:
+- Corregida la inicialización de MainScene: HomeScreen, SettingsScreen y DebugScreen se crean únicamente cuando se solicitan; se eliminan referencias nulas a nodos estáticos.
+- VideoPlayer y LiveTvScreen se crean al entrar en TV o en un módulo de contenido que requiere reproducción; SearchScreen se crea al entrar en Buscar.
+- Al abandonar TV se detiene su sesión y se destruye LiveTvScreen.
+- Al salir de un módulo se cancelan tareas de catálogo y detalle; al suspender HomeScreen se detiene la reproducción y se destruyen los componentes de reproducción.
+- Se evita ejecutar la limpieza heredada de favoritos de TV durante la inicialización de HomeScreen.
+- Incrementada build_version a 84.
+Módulos: components/MainScene.xml, components/29bd4.brs, components/HomeScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 83
 Fecha: 06/12/2026
 Hora: 14:44:02 (UTC-6)

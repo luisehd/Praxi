@@ -24,18 +24,16 @@ sub init()
     m.fullPanelSlide = m.top.FindNode("fullPanelSlide")
     m.vodDetailOverlay = m.top.FindNode("vodDetailOverlay")
     m.gridArea  = m.top.FindNode("gridArea")
-    m.player    = m.top.FindNode("player")
-    m.liveTvScreen = m.top.FindNode("liveTvScreen")
-    m.searchScreen = m.top.FindNode("searchScreen")
-    requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player, m.liveTvScreen]
+    m.player = invalid
+    m.liveTvScreen = invalid
+    m.searchScreen = invalid
+    requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea]
     for each requiredNode in requiredNodes
         if requiredNode = invalid
             PraxiProviderLog("INIT", "Falta un nodo requerido en HomeScreen.xml; se detiene la inicialización para evitar un acceso inválido")
             return
         end if
     end for
-    ' Conectar explícitamente el reproductor: LiveTvScreen no busca nodos fuera de su componente.
-    m.liveTvScreen.playerNode = m.player
     m.seekHoldTimer5 = invalid
     m.seekHoldTimer10 = invalid
     m.seekHoldKey = ""
@@ -99,7 +97,6 @@ sub init()
     m.previewBtnIdx = 0
     m.uiNotice      = ""
     m.uiNoticeTimer = invalid
-    TvRemoveLegacyFavorites()
     m.catCache    = {}
     m.itemCache   = {}
     m.vodCodecCache = {}
@@ -164,14 +161,6 @@ sub init()
     m.liveListTitle = invalid
     m.liveLoadingTileNode = invalid
     m.liveCardNodes = {}
-    m.player.ObserveField("state", "OnPlayerState")
-    m.liveTvScreen.ObserveField("selectedIndex", "OnLiveTvSelectionChanged")
-    if m.searchScreen <> invalid
-        m.searchScreen.ObserveField("selectedItem", "OnSearchScreenItemSelected")
-        m.searchScreen.ObserveField("backPressed", "OnSearchScreenBack")
-    end if
-    m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
-    m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
     m.liveReconnectCount = 0
     m.liveReconnectIdx = -1
     m.liveReconnectFullscreen = false
@@ -220,6 +209,99 @@ sub init()
     RenderRail()
     RenderHeader()
 end sub
+function EnsurePlayer() as Boolean
+    if m.player <> invalid then return true
+    node = CreateObject("roSGNode", "VideoPlayer")
+    if node = invalid then return false
+    node.visible = false
+    m.player = node
+    m.top.AppendChild(node)
+    m.player.ObserveField("state", "OnPlayerState")
+    m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
+    m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
+    return true
+end function
+
+function EnsureLiveTvScreen() as Boolean
+    if m.liveTvScreen <> invalid then return true
+    if not EnsurePlayer() then return false
+    node = CreateObject("roSGNode", "LiveTvScreen")
+    if node = invalid then return false
+    node.visible = false
+    node.playerNode = m.player
+    m.liveTvScreen = node
+    m.top.AppendChild(node)
+    m.liveTvScreen.ObserveField("selectedIndex", "OnLiveTvSelectionChanged")
+    return true
+end function
+
+function EnsureSearchScreen() as Boolean
+    if m.searchScreen <> invalid then return true
+    node = CreateObject("roSGNode", "SearchScreen")
+    if node = invalid then return false
+    node.visible = false
+    m.searchScreen = node
+    m.searchScreen.ObserveField("selectedItem", "OnSearchScreenItemSelected")
+    m.searchScreen.ObserveField("backPressed", "OnSearchScreenBack")
+    m.top.AppendChild(node)
+    return true
+end function
+
+sub DestroyLiveTvScreen()
+    if m.liveTvScreen = invalid then return
+    m.liveTvScreen.visible = false
+    m.liveTvScreen.UnobserveField("selectedIndex")
+    m.top.RemoveChild(m.liveTvScreen)
+    m.liveTvScreen = invalid
+end sub
+
+sub DestroyPlayer()
+    if m.player = invalid then return
+    m.player.UnobserveField("state")
+    m.player.UnobserveField("detectedVideoCodec")
+    m.player.UnobserveField("detectedAudioFormat")
+    m.player.control = "stop"
+    m.top.RemoveChild(m.player)
+    m.player = invalid
+end sub
+
+sub StopSectionTasks()
+    if m.catTask <> invalid then m.catTask.control = "STOP" : m.catTask = invalid
+    if m.itemTask <> invalid then m.itemTask.control = "STOP" : m.itemTask = invalid
+    if m.detailTask <> invalid then m.detailTask.control = "STOP" : m.detailTask = invalid
+    if m.hdCatTask <> invalid then m.hdCatTask.control = "STOP" : m.hdCatTask = invalid
+    if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP" : m.hdResolveTask = invalid
+    if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP" : m.lacResolveTask = invalid
+    if m.lacTask <> invalid then m.lacTask.control = "STOP" : m.lacTask = invalid
+    if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP" : m.portalFbTask = invalid
+    if m.portalFbEpTask <> invalid then m.portalFbEpTask.control = "STOP" : m.portalFbEpTask = invalid
+    StopHdOptionTasks()
+    m.vodDetailLoading = false
+    m.vodDetailMode = ""
+    m.seriesMode = false
+    m.seriesContentId = ""
+    if m.vodDetailOverlay <> invalid
+        m.vodDetailOverlay.visible = false
+        m.vodDetailOverlay.RemoveChildren(m.vodDetailOverlay.GetChildren(-1, 0))
+    end if
+end sub
+
+sub LeaveCurrentModuleForOverlay()
+    if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
+    StopSectionTasks()
+    if IsLiveSection(m.NAV[m.navIdx].id)
+        ExitLiveGuideToMenu()
+        DestroyLiveTvScreen()
+    else
+        if m.player <> invalid and m.player.visible then ClosePlayer()
+        m.categories = []
+        m.items = []
+        m.catIdx = 0
+        m.gridIdx = 0
+        m.rowOffset = 0
+    end if
+end sub
+
 function CountStarPress() as Boolean
     now = CreateObject("roDateTime").AsSeconds()
     if m.lastStar = invalid or (now - m.lastStar) > 3
@@ -250,6 +332,7 @@ sub OnHalt(event as Object)
     if m.searchScreen <> invalid then m.searchScreen.Close()
     StopLiveChannelProbe()
     StopLiveLocalWatchdog()
+    CancelLiveGuideLocalTask()
     if m.liveEntryOverlay <> invalid then m.liveEntryOverlay.visible = false
     if m.liveEntrySpinner <> invalid then m.liveEntrySpinner.control = "stop"
     if m.liveLocalTask <> invalid
@@ -257,7 +340,27 @@ sub OnHalt(event as Object)
         m.liveLocalTask.control = "STOP"
         m.liveLocalTask = invalid
     end if
-    ClosePlayer()
+    if m.player <> invalid and m.player.visible then ClosePlayer()
+    StopSectionTasks()
+    if m.liveGuideActive then ResetLiveScreenForMenu()
+    DestroyLiveTvScreen()
+    DestroyPlayer()
+    m.liveGuideActive = false
+    m.liveGuideGenreSelected = false
+    m.categories = []
+    m.items = []
+    m.catIdx = 0
+    m.gridIdx = 0
+    m.rowOffset = 0
+    m.navIdx = 0
+    m.navCursor = 0
+    m.section = "vivo"
+    m.region = "nav"
+    m.pendingEnter = false
+    m.menuVisible = false
+    if m.menu <> invalid then m.menu.visible = false
+    if m.content <> invalid then m.content.visible = true
+    m.started = false
 end sub
 function IsVodSection(id as String) as Boolean
     return id = "home" or id = "vod" or id = "anime" or id = "lacartoons" or id = "framextv" or id = "fxseries"
@@ -394,8 +497,12 @@ end sub
 sub OpenSearchScreen()
     idx = NavIndexOf("search")
     if idx < 0 then return
-    if m.searchScreen = invalid
-        PraxiProviderLog("SEARCH", "No está disponible el nodo SearchScreen")
+    if not EnsurePlayer()
+        PraxiProviderLog("SEARCH", "No se pudo preparar el reproductor")
+        return
+    end if
+    if not EnsureSearchScreen()
+        PraxiProviderLog("SEARCH", "No se pudo crear SearchScreen")
         return
     end if
     StopLivePreview()
@@ -2904,7 +3011,7 @@ end sub
 sub RecoveryCancel()
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.recoveryState = "IDLE"
-    m.player.statusMessage = ""
+    if m.player <> invalid then m.player.statusMessage = ""
     CancelLiveReconnect()
 end sub
 sub LogLivePlaybackFailure(reason as String)
@@ -3084,6 +3191,7 @@ sub ShowVodPlaybackError(formatError as Boolean)
     m.top.SetFocus(true)
 end sub
 sub ClosePlayer()
+    if m.player = invalid then return
     if not m.player.visible or m.closingPlayer then return
     tvContext = TvGuideContext()
     ClosePlayerCore()
@@ -3091,6 +3199,7 @@ sub ClosePlayer()
 end sub
 
 sub ClosePlayerCore()
+    if m.player = invalid then return
     if not m.player.visible or m.closingPlayer then return
     m.closingPlayer = true
     RecoveryCancel()
@@ -3444,13 +3553,20 @@ sub SetSection(i as Integer)
     if m.navIdx < 0 then return
     if m.navIdx >= m.NAV.Count() then return
     if i < 0 or i >= m.NAV.Count() then return
-    leavingLive = (IsLiveSection(m.NAV[m.navIdx].id) and not IsLiveSection(m.NAV[i].id))
+    targetId = m.NAV[i].id
+    if targetId = "vivo"
+        if not EnsureLiveTvScreen() then return
+    else if IsVodSection(targetId) or targetId = "history"
+        if not EnsurePlayer() then return
+    end if
+    if m.NAV[m.navIdx].id <> targetId then StopSectionTasks()
+    leavingLive = (IsLiveSection(m.NAV[m.navIdx].id) and not IsLiveSection(targetId))
     if m.NAV[m.navIdx].id = "vivo" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
         if not IsCatAdult(m.categories[m.catIdx]) then m.savedLiveCatIdx = m.catIdx
     end if
     if leavingLive
         StopLivePreview()
-        if m.player.visible then ClosePlayer()
+        if m.player <> invalid and m.player.visible then ClosePlayer()
         ' Cerrar primero el reproductor: TvAfterPlayerClosed puede reactivar la capa TV.
         ' El reinicio posterior prevalece y restaura el contenedor VOD.
         ResetLiveScreenForMenu()
@@ -3463,6 +3579,7 @@ sub SetSection(i as Integer)
             m.liveGuideActive = false
             m.liveGuideGenreSelected = false
         end if
+        DestroyLiveTvScreen()
     end if
     m.navIdx     = i
     m.navCursor  = i
@@ -3484,6 +3601,7 @@ sub EnterContent()
         if m.navCursor < 0 or m.navCursor >= m.NAV.Count() then return
         target = m.NAV[m.navCursor]
         if target.id = "search"
+            LeaveCurrentModuleForOverlay()
             StopLivePreview()
             m.navIdx = m.navCursor
             m.section = target.id
@@ -3491,6 +3609,7 @@ sub EnterContent()
             OpenSearchScreen()
             return
         else if target.id = "settings"
+            LeaveCurrentModuleForOverlay()
             StopLivePreview()
             m.navIdx = m.navCursor
             m.section = target.id
@@ -3942,7 +4061,7 @@ function HandleRemoteKey(key as String) as Boolean
         return true
     end if
     if m.vodErrorActive then return HandleVodErrorKey(key)
-    if m.player.visible
+    if m.player <> invalid and m.player.visible
         navId = m.NAV[m.navIdx].id
         isVod = IsVodSection(navId) or navId = "search"
         if navId = "history" and m.gridIdx >= 0 and m.gridIdx < m.items.Count()
@@ -4382,7 +4501,7 @@ sub SyncMenuVisibility()
         if m.menuVisible = true then return
         m.menuVisible = true
         StopLivePreview()
-        if m.player.visible then ClosePlayer()
+        if m.player <> invalid and m.player.visible then ClosePlayer()
         m.menu.items = PraxiMenuItems()
         m.menu.cursorId = m.NAV[m.navIdx].id
         m.menu.visible = true
@@ -4411,13 +4530,14 @@ sub OnMenuPick(event as Object)
     if id = "" then return
     if id = "switch"
         StopLivePreview()
-        if m.player.visible then ClosePlayer()
+        if m.player <> invalid and m.player.visible then ClosePlayer()
         m.top.showProfile = true
         return
     end if
     idx = NavIndexOf(id)
     if idx < 0 then return
     if id = "search"
+        LeaveCurrentModuleForOverlay()
         StopLivePreview()
         m.navIdx = idx
         m.navCursor = idx
@@ -4427,6 +4547,7 @@ sub OnMenuPick(event as Object)
         return
     end if
     if id = "settings"
+        LeaveCurrentModuleForOverlay()
         StopLivePreview()
         m.navIdx = idx
         m.navCursor = idx
@@ -4444,6 +4565,10 @@ end sub
 
 sub OnProfileChanged(event as Object)
     if m.searchScreen <> invalid then m.searchScreen.Close()
+    StopSectionTasks()
+    StopLiveChannelProbe()
+    StopLiveLocalWatchdog()
+    CancelLiveGuideLocalTask()
     m.searchReturnToScreen = false
     if m.liveGuideActive = true
         StopLiveChannelProbe()
@@ -4471,7 +4596,9 @@ sub OnProfileChanged(event as Object)
     m.region = "nav"
     m.menuVisible = false
     StopLivePreview()
-    if m.player.visible then ClosePlayer()
+    if m.player <> invalid and m.player.visible then ClosePlayer()
+    DestroyLiveTvScreen()
+    DestroyPlayer()
     RenderRail()
 end sub
 
