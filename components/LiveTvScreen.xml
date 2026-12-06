@@ -9,12 +9,10 @@
     <field id="playerState" type="string" value="none" alwaysNotify="true" />
     <field id="statusText" type="string" value="" alwaysNotify="true" />
     <field id="focusTarget" type="string" value="list" alwaysNotify="true" />
-    <field id="contentRevision" type="integer" value="0" alwaysNotify="true" />
   </interface>
   <script type="text/brightscript" uri="pkg:/components/LiveTvScreen.brs" />
   <children>
     <Rectangle id="screenBackground" width="1920" height="1080" color="0x071E26FF" visible="false" />
-    <Timer id="guardTimer" duration="0.4" repeat="false" />
     <Group id="videoContainer" translation="[0,216]" focusable="true">
       <Rectangle id="noSignalScrim" width="1152" height="648" color="0x071E26E6" />
       <Poster id="noSignalPoster" uri="pkg:/images/praxi_logo.png" width="250" height="100" translation="[451,120]" loadDisplayMode="scaleToFit" />

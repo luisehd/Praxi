@@ -1,5 +1,16 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 72
+Fecha: 06/12/2026
+Hora: 01:28:00 (UTC-6)
+Área: TV en vivo / carga progresiva y conservación de foco
+Motivo / Contexto: El botón «Cargar más...» podía dejar de estar al final cuando llegaban nuevos lotes; la vigilancia de revisiones reposicionaba la lista durante esas inserciones.
+Cambio:
+- Al insertar canales, se retira temporalmente el mismo nodo «Cargar más...» y se vuelve a colocar al final, conservando su referencia.
+- Eliminados el temporizador y la guardia que ejecutaban saltos de foco durante cada actualización dinámica; se conserva el posicionamiento al cambiar de categoría y la selección del usuario.
+- Incrementada build_version a 72.
+Módulos: components/LiveGuideBatch.brs, components/LiveTvScreen.brs, components/LiveTvScreen.xml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 71
 Fecha: 06/12/2026
 Hora: 01:20:39 (UTC-6)

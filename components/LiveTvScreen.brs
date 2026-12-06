@@ -10,20 +10,16 @@ sub init()
     m.channelHintLabel = m.top.FindNode("channelHintLabel")
     m.channelPanel = m.top.FindNode("channelPanel")
     m.brandLogo = m.top.FindNode("praxiBrandLogo")
-    m.guardTimer = m.top.FindNode("guardTimer")
     m.userIndex = 0
-    m.guardActive = false
     m.top.ObserveField("content", "OnContentChanged")
     m.top.ObserveField("selectedIndex", "OnSelectedIndexChanged")
     m.top.ObserveField("channelName", "OnChannelNameChanged")
     m.top.ObserveField("isFullscreen", "OnFullscreenChanged")
     m.top.ObserveField("statusText", "OnStatusTextChanged")
     m.top.ObserveField("focusTarget", "OnFocusTargetChanged")
-    m.top.ObserveField("contentRevision", "OnContentRevisionChanged")
     m.top.ObserveField("visible", "OnVisibilityChanged")
     m.top.ObserveField("playerNode", "OnPlayerNodeChanged")
     AttachPlayerNode(m.top.playerNode)
-    if m.guardTimer <> invalid then m.guardTimer.ObserveField("fire", "OnGuardTimeout")
     if m.channelList <> invalid
         m.channelList.ObserveField("itemFocused", "OnItemFocused")
     end if
@@ -64,8 +60,6 @@ end sub
 
 ' Limpieza visual al ocultar la pantalla; conserva la selección para restaurarla al volver.
 sub ResetLiveTvState()
-    if m.guardTimer <> invalid then m.guardTimer.control = "stop"
-    m.guardActive = false
     if m.top <> invalid
         m.top.isFullscreen = false
         m.top.statusText = ""
@@ -91,22 +85,6 @@ sub OnSelectedIndexChanged(event as Object)
     if idx = m.userIndex then return
     m.userIndex = idx
     m.channelList.jumpToItem = idx
-end sub
-
-' 17c82 avisa cada vez que agrega canales a la guía. Mientras dura la
-' guardia, un salto al inicio de la lista se revierte a la posición del usuario.
-sub OnContentRevisionChanged(event as Object)
-    m.guardActive = true
-    if m.guardTimer <> invalid
-        m.guardTimer.control = "stop"
-        m.guardTimer.control = "start"
-    end if
-    if m.channelList = invalid then return
-    if m.userIndex >= 0 and m.channelList.itemFocused <> m.userIndex then m.channelList.jumpToItem = m.userIndex
-end sub
-
-sub OnGuardTimeout(event as Object)
-    m.guardActive = false
 end sub
 
 sub OnChannelNameChanged(event as Object)
@@ -138,10 +116,6 @@ sub OnItemFocused(event as Object)
     idx = event.GetData()
     if idx = invalid then return
     if idx < 0 then return
-    if m.guardActive = true and idx = 0 and m.userIndex > 0
-        m.channelList.jumpToItem = m.userIndex
-        return
-    end if
     m.userIndex = idx
     m.top.selectedIndex = idx
 end sub

@@ -56,10 +56,20 @@ sub LiveGuideFlush()
     m.liveGuidePending = []
     if owner = invalid or m.liveGuideContentNode = invalid then return
     if not owner.isSameNode(m.liveGuideContentNode) then return
+    loadMoreNode = m.liveGuideLoadMoreNode
+    if loadMoreNode <> invalid
+        for i = 0 to owner.GetChildCount() - 1
+            child = owner.GetChild(i)
+            if child <> invalid and child.isSameNode(loadMoreNode)
+                owner.RemoveChildIndex(i)
+                exit for
+            end if
+        end for
+    end if
     for each node in pending
         owner.AppendChild(node)
     end for
-    if m.liveTvScreen <> invalid then m.liveTvScreen.contentRevision = m.liveTvScreen.contentRevision + 1
+    if loadMoreNode <> invalid then owner.AppendChild(loadMoreNode)
 end sub
 
 
@@ -74,7 +84,6 @@ sub LiveGuideAddLoadMoreNode()
     node.shortDescriptionLine1 = "__PRAXI_LOAD_MORE__"
     m.liveGuideContentNode.AppendChild(node)
     m.liveGuideLoadMoreNode = node
-    if m.liveTvScreen <> invalid then m.liveTvScreen.contentRevision = m.liveTvScreen.contentRevision + 1
 end sub
 
 sub LiveGuideRemoveLoadMoreNode()
