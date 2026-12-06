@@ -8,6 +8,11 @@ sub init()
     m.settingsScreen = invalid
     m.profileChosen = false
     m.top.ObserveField("showDebug", "OnShowDebug")
+    m.settingsScreen = m.top.FindNode("settingsScreen")
+    m.settingsScreen.ObserveField("action", "OnSettingsAction")
+    m.profileScreen = m.top.FindNode("profileScreen")
+    m.profileScreen.ObserveField("choice", "OnProfileChosen")
+    m.homeScreen.ObserveField("showProfile", "OnShowProfile")
     m.top.ObserveField("showSettings", "OnShowSettings")
     m.top.ObserveField("sessionStale", "OnSessionStale")
     if PraxiDemoMode() or v4a26()

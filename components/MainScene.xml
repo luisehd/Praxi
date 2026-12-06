@@ -16,6 +16,9 @@
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0F2B2EFF" />
     <SetupScreen    id="setupScreen"    visible="true" />
+    <HomeScreen     id="homeScreen"     visible="false" />
+    <DebugScreen    id="debugScreen"    visible="false" />
+    <SettingsScreen id="settingsScreen" visible="false" />
     <ProfileScreen id="profileScreen" visible="false" />
   </children>
 </component>

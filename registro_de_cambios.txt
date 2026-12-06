@@ -1,0 +1,1702 @@
+PRAXI — REGISTRO DE CAMBIOS
+
+Versión: 7.0 build 82
+Fecha: 06/12/2026
+Hora: 13:54:01 (UTC-6)
+Área: Búsqueda global: restauración del nodo estático
+Motivo / Contexto: La creación dinámica de SearchScreen al entrar en Buscar coincide con el punto de bloqueo reportado durante la navegación.
+Cambio:
+- SearchScreen vuelve a declararse como hijo estático de HomeScreen, oculto e inactivo durante el arranque.
+- Los observers se conectan al nodo estático si está disponible; deja de crearse y anexarse dinámicamente al entrar en Buscar.
+- Se conserva la activación bajo demanda al abrir la pestaña y la limpieza de tareas y estado al salir.
+- Incrementada build_version a 82.
+Módulos: components/HomeScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 81
+Fecha: 06/12/2026
+Hora: 13:42:08 (UTC-6)
+Área: Búsqueda global: inicialización diferida y limpieza al salir
+Motivo / Contexto: El componente de búsqueda se creaba durante el inicio de HomeScreen y podía impedir la inicialización del perfil; al salir conservaba estado y resultados.
+Cambio:
+- SearchScreen se crea únicamente al entrar en la pestaña Buscar; deja de ser un nodo obligatorio para iniciar HomeScreen.
+- Al salir de Buscar se cancelan las tres tareas, se invalidan respuestas pendientes y se limpian consulta, resultados, foco y elementos visuales.
+- La búsqueda vuelve a abrirse desde su estado inicial, sin reanudar consultas de una sesión anterior.
+- Incrementada build_version a 81.
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/SearchScreen.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 80
+Fecha: 06/12/2026
+Hora: 13:34:13 (UTC-6)
+Área: TV en vivo: reconexión y leyenda del panel
+Motivo / Contexto: Un error definitivo del reproductor cerraba el canal sin reintentar, y la leyenda del panel lateral repetía la del pie de la pantalla.
+Cambio:
+- Ante un error definitivo en TV en vivo se reintenta el mismo canal 2 veces (a los 2 s y a los 5 s). Si fallan, se muestra «No se pudo reproducir este canal. Elige otro canal.». El reintento se cancela si el usuario cambia de canal, cierra el reproductor, abre un panel o sale de TV.
+- Eliminada la leyenda del panel lateral. La del pie de la pantalla pasa a 30 pt, con altura de 44 px y color más claro.
+- Incrementada build_version a 80.
+Módulos: components/17c82.brs, components/LiveTvScreen.xml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 79
+Fecha: 06/12/2026
+Hora: 13:23:47 (UTC-6)
+Área: TV en vivo: comprobación por manifiesto y carga por lotes
+Motivo / Contexto: Los canales se mostraban sin comprobar su manifiesto y el filtro de nombres buscaba subcadenas. Ahora cada lote se valida antes de mostrarse, solo al pedirlo.
+Cambio:
+- Comprobación por manifiesto HLS con GET parcial y tiempo límite de 5 s. Se ocultan los canales sin respuesta o con error de red, y los que declaran en CODECS una falta de video o de audio. Sin CODECS declarados se muestran.
+- Las URL que no terminan en .m3u8 se muestran sin comprobar.
+- Lotes de 20 canales válidos, con un máximo de 60 candidatos por lote y 6 comprobaciones en paralelo. La comprobación solo corre al entrar a una categoría o al pulsar «Cargar más...»; no hay trabajo en segundo plano.
+- «Cargando canales...» aparece como fila de la lista mientras se comprueba el lote. Al final, «Cargar más...» si quedan canales, o «Fin de la lista» como texto sin botón si no quedan.
+- Si la categoría no tiene canales disponibles, se muestra «No hay canales disponibles en esta categoría.»
+- Filtro de nombres por palabra completa: United States, US, USA, EE. UU., EEUU, Estados Unidos y English. Se mantienen los filtros de tvg-country y tvg-language.
+- Si el usuario reproduce durante un lote, la comprobación se interrumpe; los canales ya validados se conservan y los pendientes vuelven a la cola.
+- Eliminados el temporizador de 1,2 s de la carga por lotes, el texto «Verificando canales...», la función InjectLiveCategories y el bloque de TV en vivo de la respuesta y la caché de categorías, que no se ejecutaba.
+- Incrementada build_version a 79.
+Módulos: components/17c82.brs, components/LiveGuideBatch.brs, components/ChannelItem.brs, components/Tasks/LiveChannelLangFilter.brs, components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 78
+Fecha: 06/12/2026
+Hora: 08:24:57 (UTC-6)
+Área: TV en vivo, historial y registros
+Motivo / Contexto: Quitar los favoritos de TV, dejar de reanudar el último canal al entrar, separar los registros de TV y descartar las listas al salir del módulo.
+Cambio:
+- Eliminados los favoritos de TV: botón de favoritos en la vista previa y en pantalla completa, estrellas en las tarjetas, categoría «Favoritos», sección «Mis Favoritos» y la opción «Eliminar todos los favoritos» de Ajustes.
+- Al iniciar la app se borran la lista de favoritos guardada y el último canal guardado.
+- Eliminada la reanudación del último canal, también al volver a entrar a TV. Entrar en TV ya no reproduce ningún canal automáticamente.
+- El historial ya no guarda canales en vivo; los que se guardaron antes quedan ocultos. Películas y series no cambian.
+- Registros de TV: búfer propio de 200 entradas sin URLs, visible en Ver Logs de proveedores (pestaña TV). Registra la selección, el inicio de carga, el tiempo hasta reproducir, el buffering y los cortes.
+- Eliminada la migración de 30 a 90 registros de proveedores; el anillo de 90 se mantiene.
+- Al salir del módulo de TV se detienen tareas y reproducción, y se descartan las listas guardadas en memoria.
+- Incrementada build_version a 78.
+Módulos: components/17c82.brs, components/5ac93.brs, components/41e70.brs, components/SettingsScreen.xml, components/29bd4.brs, components/HomeScreen.xml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 77
+Fecha: 06/12/2026
+Hora: 05:32:34 (UTC-6)
+Área: Búsqueda global
+Motivo / Contexto: El buscador mezclaba fuentes y canales en una sola cuadrícula; Películas, Series e Infantil mantenían búsquedas separadas.
+Cambio:
+- Reconstruida la búsqueda como una pantalla única con un solo campo y consultas paralelas para Películas, Series y Caricaturas.
+- Resultados agrupados por categoría; los apartados sin coincidencias no se muestran y cada fuente termina de forma independiente.
+- Eliminadas las búsquedas específicas de secciones y el flujo global anterior que mezclaba resultados de TV en vivo y la API heredada.
+- Añadido control de cancelación y descarte de respuestas tardías, con navegación por filas y tarjetas mediante el control remoto.
+- Incrementada build_version a 77.
+Módulos: components/SearchScreen.xml, components/SearchScreen.brs, components/HomeScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 76
+Fecha: 06/12/2026
+Hora: 04:36:24 (UTC-6)
+Área: TV en vivo (limpieza de código sin cambios visibles)
+Motivo / Contexto: Retirar código sin uso del flujo de carga anterior de TV en vivo y del respaldo al que caía la guía, antes de restaurar el filtro de audio por manifiesto.
+Cambio:
+- Si la guía de TV no puede abrir, se muestra «No se pudo abrir TV en vivo» en lugar de caer al flujo anterior.
+- Eliminados el flujo anterior de TV, LiveGuideEnabled, ProfileLiveCategories, LocalLiveCategories y las funciones de carga y filtro sin referencias.
+- LiveLocalTask: eliminadas LiveLocalBucket, LiveLocalUrls y LiveLocalJoin, y los contadores y campos que no se leían (skippedNoDirect, excludedLanguage, byCategory del resultado y guideEnabled). Los canales se agrupan como «otros», igual que en la guía.
+- Eliminado screenBackground de LiveTvScreen.
+- Incrementada build_version a 76.
+Módulos: components/17c82.brs, components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/LiveTvScreen.xml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 75
+Fecha: 06/12/2026
+Hora: 01:48:00 (UTC-6)
+Área: TV en vivo / conservación de foco al usar «Cargar más...»
+Motivo / Contexto: Al presionar «Cargar más...», la eliminación del nodo enfocado y la inserción de nuevos canales provocaban que MarkupList desplazara el foco al primer elemento.
+Cambio:
+- Congelado y protegido el índice de foco de LiveTvScreen antes y después de retirar «Cargar más...», insertar lotes con InsertChildren/AppendChildren y reubicar el control al final.
+- Evitados los saltos al primer elemento o saltos bruscos de foco durante la ventana de actualización de contenido.
+- Incrementada build_version a 75.
+Módulos: components/LiveGuideBatch.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 74
+Fecha: 06/12/2026
+Hora: 01:41:16 (UTC-6)
+Área: TV en vivo / reversión de carga progresiva
+Motivo / Contexto: Las versiones 7.0.72 y 7.0.73 modificaron la inserción de canales sin resolver el desplazamiento de la lista.
+Cambio:
+- Restaurada la implementación de components/LiveGuideBatch.brs exactamente como estaba en 7.0.71; los canales vuelven a anexarse en lote al final de la lista.
+- LiveTvScreen.brs y LiveTvScreen.xml ya coincidían con 7.0.71 y no requirieron cambios.
+- Incrementada build_version a 74.
+Módulos: components/LiveGuideBatch.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 73
+Fecha: 06/12/2026
+Hora: 01:34:00 (UTC-6)
+Área: TV en vivo / carga progresiva y conservación de foco
+Motivo / Contexto: La versión 7.0.72 no evitó el salto al inicio al incorporar nuevos canales y desplazaba el nodo «Cargar más...».
+Cambio:
+- Restaurada la protección de foco y la notificación de cambios de contenido de 7.0.71 en LiveTvScreen.
+- Los nuevos canales se insertan en una sola operación antes del nodo «Cargar más...», sin retirarlo ni volverlo a agregar; si no existe, se anexan en lote.
+- Incrementada build_version a 73.
+Módulos: components/LiveGuideBatch.brs, components/LiveTvScreen.brs, components/LiveTvScreen.xml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 72
+Fecha: 06/12/2026
+Hora: 01:28:00 (UTC-6)
+Área: TV en vivo / carga progresiva y conservación de foco
+Motivo / Contexto: El botón «Cargar más...» podía dejar de estar al final cuando llegaban nuevos lotes; la vigilancia de revisiones reposicionaba la lista durante esas inserciones.
+Cambio:
+- Al insertar canales, se retira temporalmente el mismo nodo «Cargar más...» y se vuelve a colocar al final, conservando su referencia.
+- Eliminados el temporizador y la guardia que ejecutaban saltos de foco durante cada actualización dinámica; se conserva el posicionamiento al cambiar de categoría y la selección del usuario.
+- Incrementada build_version a 72.
+Módulos: components/LiveGuideBatch.brs, components/LiveTvScreen.brs, components/LiveTvScreen.xml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 71
+Fecha: 06/12/2026
+Hora: 01:20:39 (UTC-6)
+Área: TV en vivo y VOD (retiro de servicios de resolución del proveedor)
+Motivo / Contexto: Se solicitó eliminar ManifestProxy, la resolución TVPlus y las operaciones slbInfo y startPlayLive, incluida la dependencia de VOD.
+Cambio:
+- Eliminadas las rutas de reproducción API de TV y VOD que dependían de slbInfo/startPlayLive; el VOD por catálogo informa que no dispone de resolvedor CDN.
+- Conservada la reproducción de canales locales/directos y VOD con URL directa; retiradas las tareas de proxy y resolución TVPlus.
+- Eliminados los componentes ManifestProxy y M3UTask, junto con PROXY_PORT y los estados, callbacks y helpers exclusivos.
+- Incrementada build_version a 71.
+Módulos: components/5ac93.brs, components/Tasks/ManifestProxy.xml, components/Tasks/68d2f.brs, components/Tasks/M3UTask.xml, components/Tasks/M3UTask.brs, source/b540f.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 70
+Fecha: 06/12/2026
+Hora: 00:48:14 (UTC-6)
+Área: TV en vivo y VOD (eliminación de tareas de comprobación de fuentes)
+Motivo / Contexto: Se solicitó retirar la selección de fuentes alternativas en TV en vivo y eliminar ProbeTask también de películas.
+Cambio:
+- Eliminada la vigilancia RecoveryWatch de inicio y buffering en TV; el estado del reproductor y sus errores continúan observándose directamente.
+- TV utiliza solo la primera URL local o directa disponible; se elimina la comprobación de múltiples URLs mediante ProbeTask.
+- VOD inicia directamente la primera URL de la variante sin una comprobación HTTP previa; se conservan los cambios de URL y variante ante errores de reproducción.
+- Eliminados ProbeTask.xml y su implementación 7be14.brs; se mantiene localLiveTimer para el límite de espera de la primera fuente local.
+- Incrementada build_version a 70.
+Módulos: components/17c82.brs, components/5ac93.brs, components/Tasks/ProbeTask.xml, components/Tasks/7be14.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 69
+Fecha: 06/12/2026
+Hora: 00:00:07 (UTC-6)
+Área: TV en vivo (diagnóstico de fallos y conservación de selección)
+Motivo / Contexto: La señal se cerraba sin registrar suficiente detalle del reproductor y el ocultamiento de LiveTvScreen reiniciaba el índice seleccionado.
+Cambio:
+- Conservado el índice de la lista y el índice de foco interno al ocultar LiveTvScreen; se mantiene el reinicio explícito al entrar en una categoría nueva.
+- Capturados código, mensaje y detalle del error del reproductor en TV, con omisión de URLs en los registros.
+- Registrados por separado los errores definitivos, el timeout de inicio y el timeout de buffering; las fuentes locales identifican la alternativa que falló.
+- Limpiados los datos de error al iniciar cada fuente para evitar diagnósticos obsoletos.
+- Incrementada build_version a 69.
+Módulos: components/LiveTvScreen.brs, components/5ac93.brs, components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 68
+Fecha: 05/12/2026
+Hora: 23:49:00 (UTC-6)
+Área: Estabilidad de TV en vivo (corrección de sintaxis)
+Motivo / Contexto: La versión 7.0.67 contenía dos condicionales BrightScript escritos como instrucciones de una línea y cerrados con «end if», lo que podía impedir la carga del componente.
+Cambio:
+- Convertidos a bloques «if» multilínea los dos registros de tarjetas enfocadas en la lista de canales y en la guía de TV.
+- Revisadas las condiciones de una línea añadidas en el cambio anterior; no se identificaron otros casos equivalentes con cierre inmediato incorrecto.
+- Incrementada build_version a 68.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 67
+Fecha: 05/12/2026
+Hora: 23:36:18 (UTC-6)
+Área: TV en vivo (simplificación del flujo de reproducción y carga)
+Motivo / Contexto: Se retiran procesos auxiliares que no son necesarios para navegar categorías y reproducir canales.
+Cambio:
+- Eliminados los relojes de Home y del OSD del reproductor, así como las vistas previas de video y su preferencia en Ajustes.
+- Sustituida la verificación HTTP en segundo plano por carga directa de canales desde LiveLocalTask, en lotes manuales de 24 elementos.
+- Eliminada la reconexión automática; los fallos de inicio, buffering prolongado e interrupción informan el error y permiten elegir otro canal.
+- Conservada la selección inicial de fuentes alternativas, la carga de categorías, favoritos, historial y navegación a pantalla completa.
+- Incrementada build_version a 67.
+Módulos: components/17c82.brs, components/5ac93.brs, components/HomeScreen.xml, components/VideoPlayer.xml, components/41e70.brs, components/29bd4.brs, components/SettingsScreen.xml, components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, components/LiveSignalRecovery.brs, images/ui/nexora_clock_pill.png, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 66
+Fecha: 05/12/2026
+Hora: 22:53:03 (UTC-6)
+Área: TV en vivo (coordinación de verificaciones y recuperación)
+Motivo / Contexto: Los resultados HTTP tardíos podían intervenir tras iniciar la reproducción y la vigilancia de buffering no distinguía el inicio de un intento de recuperación.
+Cambio:
+- Al pausar las verificaciones se incrementa la generación para descartar callbacks obsoletos; las URL interrumpidas se conservan en la cola.
+- Una reproducción nueva invalida cualquier reanudación pendiente del último canal.
+- Durante los intentos de recuperación se aplica el plazo de buffering de 12 s cuando corresponde; las fuentes locales conservan el plazo agregado de 15 s por alternativa.
+- Añadidos registros de vencimiento de inicio/buffering, espera entre intentos y recuperación confirmada.
+- Incrementada build_version a 66.
+Módulos: components/17c82.brs, components/LiveSignalRecovery.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 65
+Fecha: 05/12/2026
+Hora: 21:23:34 (UTC-6)
+Área: TV en vivo (suspensión de procesos auxiliares durante reproducción)
+Motivo / Contexto: Al comenzar la reproducción podían quedar activos temporizadores de carga inicial, inserción por lotes y actualización del reloj del reproductor.
+Cambio:
+- Al iniciar TV se detienen el plazo de carga inicial, la inserción automática y los lotes pendientes programados; los canales pendientes y las verificaciones interrumpidas se conservan para «Cargar más...».
+- Se garantiza la cancelación del plazo de verificación incluso si el estado ya estaba marcado como pausado.
+- El reloj periódico del reproductor solo se activa para VOD; al detener el reproductor se cancelan también los temporizadores de alternativas locales y avisos visuales.
+- Se conserva la precarga, la recuperación de señal, los límites de alternativas locales, el OSD y la carga manual de canales.
+- Incrementada build_version a 65.
+Módulos: components/17c82.brs, components/LiveGuideBatch.brs, components/5ac93.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 64
+Fecha: 05/12/2026
+Hora: 21:04:05 (UTC-6)
+Área: TV en vivo (pausa efectiva de procesos en segundo plano)
+Motivo / Contexto: La carga inicial reconstruía la lista al vencer su temporizador y las verificaciones de canales podían seguir ejecutándose mientras el usuario veía TV.
+Cambio:
+- Eliminada la reconstrucción automática de la cuadrícula al finalizar la carga inicial; el aviso de sintonización se oculta directamente sin recrear la lista.
+- Al terminar la ventana inicial se pausan las tareas de verificación activas y sus URLs regresan a la cola para reanudarse únicamente con «Cargar más...».
+- La inserción por lotes de la guía conserva los nodos pendientes mientras la carga está pausada y los incorpora al reanudarla manualmente.
+- Incrementada build_version a 64.
+Módulos: components/17c82.brs, components/LiveGuideBatch.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 63
+Fecha: 05/12/2026
+Hora: 20:42:54 (UTC-6)
+Área: TV en vivo (verificación audiovisual y carga progresiva)
+Motivo / Contexto: El verificador periódico podía detener canales en reproducción y la carga de canales se reanudaba automáticamente al entrar en pantalla completa.
+Cambio:
+- Eliminado el verificador de audio/video que detenía la señal; se conservan la detección y los registros de formatos y pistas de audio.
+- La entrada a pantalla completa y el cierre del reproductor ya no reanudan las verificaciones de canales; «Cargar más...» es el único control que las reanuda.
+- Cada pulsación de «Cargar más...» abre una ventana de incorporación de 5.2 s en la guía (10 s en la cuadrícula clásica), igual al tiempo inicial de esa vista; después vuelve a pausar la incorporación.
+- Las tareas pausadas se conservan en cola y su plazo de 35 s se reinicia al reanudarlas manualmente.
+- Incrementada build_version a 63.
+Módulos: components/5ac93.brs, components/17c82.brs, components/VideoPlayer.xml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 62
+Fecha: 05/12/2026
+Hora: 20:18:36 (UTC-6)
+Área: TV en vivo (carga progresiva de canales)
+Motivo / Contexto: Las inserciones automáticas durante la navegación reconstruían la lista y podían devolver el foco al principio.
+Cambio:
+- Separada la validación de canales de su incorporación a la lista; los resultados posteriores al periodo inicial quedan pendientes sin modificar la selección.
+- Añadido «Cargar más...» al final de la lista de canales validados, tanto en la guía como en la cuadrícula clásica.
+- Al seleccionar el control se incorporan los resultados pendientes conservando la posición; al entrar en pantalla completa se reanuda la incorporación y la validación hasta terminar.
+- Evitadas las reconstrucciones de la lista al finalizar una validación que ya se reflejó incrementalmente.
+- Incrementada build_version a 62.
+Módulos: components/17c82.brs, components/LiveGuideBatch.brs, components/ChannelItem.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 61
+Fecha: 05/12/2026
+Hora: 18:46:08 (UTC-6)
+Área: TV en vivo (tiempos de fuentes alternativas)
+Motivo / Contexto: El watchdog global de 15 s podía cancelar la recuperación antes de que se probaran las URLs alternativas de canales locales.
+Cambio:
+- Cada URL alternativa local dispone de 15 s desde que comienza su carga, incluyendo precarga e inicio de reproducción.
+- El watchdog del intento espera a que todas las URLs candidatas agoten su ventana antes de declarar fallo, también en reconexiones automáticas.
+- Añadidos registros de número de alternativa, límite y resultado, sin imprimir las direcciones de las fuentes.
+- Incrementada build_version a 61.
+Módulos: components/17c82.brs, components/5ac93.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 60
+Fecha: 05/12/2026
+Hora: 17:57:31 (UTC-6)
+Área: TV en vivo (recuperación de señal)
+Motivo / Contexto: Unificar la recuperación ante cortes y buffering con esperas controladas y sin reconexiones simultáneas.
+Cambio:
+- Añadida espera inicial de 12 s para «Señal interrumpida» y «Señal débil», seguida de cuatro intentos del canal actual.
+- Cada intento tiene 15 s para iniciar y 12 s si vuelve a buffering; los 5 s entre intentos comienzan al terminar el intento anterior.
+- La recuperación se confirma tras 3 s continuos en playing; al agotar los intentos se vuelve a vista dividida con «No se pudo recuperar la señal».
+- Incrementada build_version a 60.
+Módulos: components/LiveSignalRecovery.brs, components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 59
+Fecha: 05/12/2026
+Hora: 16:50:51 (UTC-6)
+Área: TV en vivo (cambio a pantalla completa)
+Motivo / Contexto: La vista dividida podía impedir que VideoPlayer aplicara su propia geometría al cambiar de modo.
+Cambio:
+- Retirada la observación externa duplicada de displayMode en LiveTvScreen; VideoPlayer conserva el control exclusivo de sus dimensiones y posiciones para vista dividida y pantalla completa.
+- Se mantienen las observaciones independientes de estado y visibilidad para sincronizar el aviso de señal.
+- Incrementada build_version a 59.
+Módulos: components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 58
+Fecha: 05/12/2026
+Hora: 16:45:00 (UTC-6)
+Área: TV en vivo (sincronización de vista dividida)
+Motivo / Contexto: El aviso de selección podía permanecer visible durante la reproducción porque LiveTvScreen no tenía una referencia fiable al reproductor externo.
+Cambio:
+- La referencia VideoPlayer se inyecta explícitamente desde HomeScreen mediante el campo playerNode.
+- Los observadores de estado, modo y visibilidad se conectan al recibir la referencia; el aviso se actualiza también ante cambios de estado.
+- El cuadro de señal oculta el aviso mientras el reproductor esté visible o se encuentre reproduciendo/cargando.
+- Incrementada build_version a 58.
+Módulos: components/LiveTvScreen.brs, components/LiveTvScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 57
+Fecha: 05/12/2026
+Hora: 16:29:00 (UTC-6)
+Área: TV en vivo (pantalla completa, validación de audio/video y aviso de vista pequeña)
+Motivo / Contexto: La validación de audio/video cerraba la reproducción sin reintentar, lo que devolvía la pantalla completa a la vista pequeña. El aviso "Selecciona un canal para comenzar" aparecía durante los reintentos porque dependía del estado transitorio del reproductor.
+Cambio:
+- Sin audio o sin video se reintenta el canal actual como cualquier fallo de señal.
+- 4 reintentos con esperas de 2, 3, 4 y 5 s. Si ninguno recupera la señal, se sale a la vista dividida (señal y lista) con aviso; ninguna vista cambia de canal automáticamente.
+- Eliminados el paso automático al siguiente canal en pantalla completa y el respaldo de arranque que cambiaba de canal.
+- Los reintentos se renuevan solo tras 25 s reproduciendo sin fallo.
+- "Selecciona un canal para comenzar" solo aparece sin reproductor activo; durante la recuperación el cuadro queda libre y el estado va en la barra del reproductor.
+- Incrementada build_version a 57.
+Módulos: components/LiveSignalRecovery.brs, components/17c82.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 56
+Fecha: 05/12/2026
+Hora: 16:00:00 (UTC-6)
+Área: TV en vivo (reintentos de señal, vista pequeña y revisión de canales)
+Motivo / Contexto: La vista pequeña usaba geometría y textos de versiones anteriores, y la lista se revisaba cada 10 min durante la reproducción. Los reintentos solo funcionaban en la guía de TV y se bloqueaban tras agotar las URLs de un canal.
+Cambio:
+- Reintento unificado en guía, vista pequeña y pantalla completa: ante error, corte, carga o timeout se reintenta el canal actual 3 veces con esperas de 2, 3 y 4 s, con "Recuperando la señal..." en la barra de estado.
+- Tras los 3 intentos: pantalla completa pasa al siguiente canal; las vistas pequeñas muestran "No se pudo reproducir este canal. Elige otro.".
+- Eliminada la revisión automática de canales cada 10 minutos.
+- Vista pequeña con el mismo cuadro de la guía (1152x648 en 0,216), la misma barra de estado de pantalla completa y sin texto de guía encima del video mientras carga o reproduce.
+- Incrementada build_version a 56.
+Módulos: components/LiveSignalRecovery.brs, components/17c82.brs, components/5ac93.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 55
+Fecha: 05/12/2026
+Hora: 15:13:00 (UTC-6)
+Área: Documentación y reglas de distribución
+Motivo / Contexto: Explicitar en AGENTS.md que el paquete ZIP instalable excluya archivos Markdown y los archivos no distribuibles actuales.
+Cambio:
+- Añadida a la sección Distribución de AGENTS.md la exclusión obligatoria de *.md (incluido AGENTS.md) y de los archivos excluidos actualmente en el workflow de empaquetado.
+- Incrementada build_version a 55.
+Módulos: AGENTS.md, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 54
+Fecha: 05/12/2026
+Hora: 15:02:00 (UTC-6)
+Área: Documentación y reglas del repositorio
+Motivo / Contexto: Centralizar las instrucciones de trabajo, seguridad, flujo Git/GitHub y desarrollo Roku en la raíz del repositorio.
+Cambio:
+- Creado AGENTS.md en la raíz del repositorio con las reglas del proyecto y de desarrollo Roku.
+- Incrementada build_version a 54.
+Módulos: AGENTS.md, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 53
+Fecha: 05/12/2026
+Hora: 14:50:29 (UTC-6)
+Área: Formato y diagnóstico de logs
+Motivo / Contexto: Los registros mezclaban fecha, área y etiquetas; los errores VOD se copiaban a campos internos sin persistirse con contexto técnico.
+Cambio:
+- Unificado el formato visible como DD/MM HH:MM:SS [fuente] [título] mensaje; el título se limita a 7 caracteres y se omite el nombre del área.
+- Guardada la categoría TV/Películas/Series en metadatos independientes del anillo persistente, conservando la clasificación y compatibilidad con registros anteriores.
+- Registrados código, mensaje, detalle disponible, etapa e intento de reproducción cuando Video informa un error; añadida observación de errorMsg y deduplicación por intento.
+- Registrados los agotamientos de variantes y URLs alternativas; ocultadas las URLs presentes en mensajes de error.
+- Incrementada build_version a 53.
+Módulos: components/41e70.brs, components/17c82.brs, components/5ac93.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 52
+Fecha: 05/12/2026
+Hora: 14:16:00 (UTC-6)
+Área: Clasificación de logs de series
+Motivo / Contexto: Las rutas especiales de series podían iniciar reproducción antes de asignar el identificador de serie al reproductor, clasificando sus registros como películas.
+Cambio:
+- Asignado el contexto de serie al iniciar cualquier ruta VOD, incluidas fuentes directas y proveedores especiales; las películas limpian el identificador anterior.
+- Reiniciado el estado previo del reproductor al comenzar cada carga para registrar también el primer cambio a buffering o playing.
+- Incrementada build_version a 52.
+Módulos: components/17c82.brs, components/5ac93.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 51
+Fecha: 05/12/2026
+Hora: 14:10:00 (UTC-6)
+Área: Logs de actividad y diagnóstico de reproducción
+Motivo / Contexto: Separar los registros por tipo, facilitar su consulta y hacer visible el ciclo de carga VOD más allá de la búsqueda de opciones.
+Cambio:
+- Añadidos apartados independientes para TV, películas y series; desplazamiento de 10 registros y borrado de logs con confirmación.
+- Los registros nuevos guardan fecha y hora local; se conserva el historial anterior y se clasifica de forma aproximada cuando no contiene tipo explícito.
+- Instrumentadas las etapas de reproducción VOD: inicio, respuesta CDN, licencia, fuentes compatibles, verificación, selección de URL, carga del reproductor, buffering, reproducción, errores, reintentos y finalización.
+- Incrementada build_version a 51.
+Módulos: components/SettingsScreen.xml, components/41e70.brs, components/17c82.brs, components/5ac93.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 50
+Fecha: 05/12/2026
+Hora: 13:28:00 (UTC-6)
+Área: Logs, diagnóstico de audio TV y estabilidad VOD
+Motivo / Contexto: Ampliar la trazabilidad y evitar clasificaciones prematuras de audio y esperas indefinidas al seleccionar fuentes VOD.
+Cambio:
+- Ampliado el búfer persistente de logs de 30 a 90 entradas, con migración del historial existente; añadida navegación vertical/paginada y barra de desplazamiento.
+- Validación de audio TV cada 5 segundos; exige tres muestras consecutivas sin audio antes de clasificar un canal y se aplica a todas las rutas de TV en vivo.
+- Añadidos watchdogs por etapa para consultas de licencia, resolución de fuente y arranque VOD; al agotar el plazo se cancelan tareas y se muestra el error sin bloquear la interfaz.
+- Incrementada build_version a 50.
+Módulos: components/17c82.brs, components/5ac93.brs, components/41e70.brs, components/SettingsScreen.xml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 49
+Fecha: 05/12/2026
+Hora: 10:39:51 (UTC-6)
+Área: Reproducción VOD (películas y series)
+Motivo / Contexto: El video de películas y series arrancaba de inmediato, mientras que TV en vivo usa precarga de 8 s.
+Cambio:
+- Películas, series, episodios y fuentes Portal usan la misma precarga de 8 s que TV: control prebuffer, arranque al terminar la precarga o al cumplirse 8 s.
+- La precarga se identifica por su generación (liveGen para TV, vodGen para VOD); se cancela al detener, al cambiar de contenido y ante error o fin.
+- Incrementada build_version a 49.
+Módulos: components/5ac93.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 48
+Fecha: 05/12/2026
+Hora: 10:37:05 (UTC-6)
+Área: Salir de la app; ficha de película
+Motivo / Contexto: El botón Salir del aviso no cerraba la app (MainScene no declaraba exitApp y main.brs no lo observaba), y la ficha podía mostrar datos de una respuesta tardía de otra película.
+Cambio:
+- Campo público exitApp en MainScene; main.brs observa el campo y termina la app al confirmar Salir.
+- Las respuestas de detalle (itemData, metadatos HD, episodios de Lacartoons y errores) se aplican solo si corresponden a la tarea de la ficha abierta; al abrir otra ficha se descarta la tarea anterior.
+- Incrementada build_version a 48.
+Módulos: source/main.brs, components/MainScene.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 47
+Fecha: 05/12/2026
+Hora: 10:04:05 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Al cerrar la reproducción del TV la señal y la lista se borraban y la lista quedaba vacía.
+Cambio:
+- Al cerrar el reproductor se restaura el contenido guardado de la lista de canales y la posición del canal reproducido, en lugar de dejar la lista vacía.
+- Incrementada build_version a 47.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 46
+Fecha: 05/12/2026
+Hora: 04:26:02 (UTC-6)
+Área: Película, error VOD y TV en vivo
+Motivo / Contexto: Quitar el aviso de Portal Directo al cargar películas, cambiar la ilustración de error por una nube sin conexión y evitar que TV muestre "Selecciona un canal" durante la reproducción.
+Cambio:
+- Carga de película: el texto "Conectando servidor Portal Directo 1080p..." se sustituye por el aviso "Tú solo disfruta. Nosotros nos encargamos de todo." que ya se muestra.
+- Error de reproducción VOD: la pantalla fracturada con glitch se sustituye por una nube blanca con ojos en X y boca abierta con lengua, sin animación.
+- TV en vivo: al sintonizar el estado pasa a buffering y, al reproducir, a playing; el texto de sintonización se limpia solo con el canal reproduciéndose.
+- Incrementada build_version a 46.
+Módulos: components/17c82.brs, images/ui/error_cloud.png, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 45
+Fecha: 05/12/2026
+Hora: 04:08:46 (UTC-6)
+Área: Restauración integral
+Motivo / Contexto: Solicitud de regresar Praxi al estado de código y recursos de la versión 7.0.37.
+Cambio:
+- Restaurado el árbol completo de archivos y recursos al commit c87853d (versión 7.0.37).
+- Conservado el historial del registro de cambios y actualizado build_version a 45 para no reutilizar compilaciones publicadas.
+Módulos: repositorio completo, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 44
+Fecha: 05/12/2026
+Hora: 04:03:52 (UTC-6)
+Área: Ilustración del aviso de error VOD
+Motivo / Contexto: La nube estática provocaba un fallo al renderizar por asignaciones a campos no admitidos en nodos Group.
+Cambio:
+- Retiradas únicamente las asignaciones width/height inválidas de los dos grupos de la ilustración.
+- Conservados la imagen de nube, el panel, los mensajes, los controles y el flujo de error.
+- Incrementada build_version a 44.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 43
+Fecha: 05/12/2026
+Hora: 03:54:50 (UTC-6)
+Área: Interfaz de error de reproducción VOD
+Motivo / Contexto: Sustituir la ilustración de pantalla glitch restaurada en 7.0.37 por la nube, sin movimiento.
+Cambio:
+- Reemplazada la pantalla fracturada por la ilustración de nube con ojos en X, boca mareada, gota de sudor y partículas estáticas.
+- Eliminados todos los nodos y controles de animación; conservados el panel, los mensajes y los controles del aviso.
+- Incrementada build_version a 43.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 42
+Fecha: 05/12/2026
+Hora: 03:51:48 (UTC-6)
+Área: Restauración integral
+Motivo / Contexto: Solicitud de regresar Praxi al estado de la versión 7.0.37.
+Cambio:
+- Restaurado el árbol completo de código, componentes y recursos al commit de 7.0.37.
+- Conservado el historial del registro de cambios y actualizado build_version a 42 para no reutilizar una compilación publicada.
+Módulos: repositorio completo, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 41
+Fecha: 05/12/2026
+Hora: 03:47:00 (UTC-6)
+Área: Resolución de reproducción VOD
+Motivo / Contexto: La resolución waterfall realiza una llamada interna adicional; su inicialización no debe restaurar el límite estándar de 40 segundos.
+Cambio:
+- Conservado el plazo de 15 segundos durante las llamadas internas de la resolución VOD, sin reiniciar el presupuesto global.
+- Incrementada build_version a 41.
+Módulos: components/Tasks/HdCatalogTask.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 40
+Fecha: 05/12/2026
+Hora: 03:45:32 (UTC-6)
+Área: Resolución de reproducción VOD
+Motivo / Contexto: El aviso de error tardaba en aparecer por varios intentos automáticos de resolución y se mostraba un mensaje redundante de Portal Directo.
+Cambio:
+- Limitada la resolución waterfall VOD a 15 segundos por intento y a un único reintento automático antes de pasar al respaldo Portal.
+- Eliminado el mensaje «Conectando servidor Portal Directo 1080p...»; se conserva la búsqueda de respaldo sin superponer otro texto al aviso de carga de Praxi.
+- Incrementada build_version a 40.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 39
+Fecha: 05/12/2026
+Hora: 03:16:02 (UTC-6)
+Área: Animación de ilustración de error VOD
+Motivo / Contexto: Ajustar la implementación a los campos y unidades reales de SceneGraph antes de distribuirla.
+Cambio:
+- Corregida la referencia de los interpoladores a los campos de los grupos mediante sus identificadores.
+- Ajustadas las inclinaciones y la rotación a radianes, unidad utilizada por Group.rotation; retiradas dimensiones no aplicables a Group.
+- Incrementada build_version a 39.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 38
+Fecha: 05/12/2026
+Hora: 03:14:19 (UTC-6)
+Área: Ilustración animada de error VOD
+Motivo / Contexto: La pantalla fracturada no representaba con claridad la caída del proveedor y su animación resultaba rígida.
+Cambio:
+- Sustituida la ilustración de pantalla/glitch por una nube con ojos en X, boca mareada y detalles de vértigo; sin servidor ni símbolos de pérdida de internet del usuario.
+- Añadidas animaciones nativas SceneGraph de flotación, inclinación y giro independiente de partículas.
+- Incrementada build_version a 38.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 37
+Fecha: 05/12/2026
+Hora: 02:45:43 (UTC-6)
+Área: Interfaz de error de reproducción VOD
+Motivo / Contexto: La ilustración de conectores no transmitía con suficiente fuerza visual la falla de reproducción.
+Cambio:
+- Sustituida por una pantalla de reproducción fracturada con distorsiones y fragmentos digitales en tonos cian, violeta y ámbar.
+- Conservados el panel, los mensajes y los controles existentes.
+- Incrementada build_version a 37.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 36
+Fecha: 05/12/2026
+Hora: 02:40:43 (UTC-6)
+Área: Interfaz de error de reproducción VOD
+Motivo / Contexto: Retirar el acento cian lateral y sustituir el icono de advertencia genérico por una representación visual de conexión interrumpida.
+Cambio:
+- Eliminada la franja cian del borde izquierdo.
+- Sustituidos el recuadro y el signo de exclamación por una ilustración construida con elementos SceneGraph que representa dos conectores separados.
+- Incrementada build_version a 36.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 35
+Fecha: 05/12/2026
+Hora: 02:34:00 (UTC-6)
+Área: Interfaz de error de reproducción VOD
+Motivo / Contexto: El rediseño anterior seguía pareciéndose al panel previo y mostraba un mensaje incorrecto durante los intentos automáticos de recuperación.
+Cambio:
+- Sustituida la tarjeta anterior por una composición asimétrica de pantalla completa, con jerarquía tipográfica y mensajes reescritos para televisión.
+- Eliminados los textos e identificadores de servidores del aviso «Saltando anuncio»; los intentos automáticos ya no presentan ese mensaje engañoso.
+- Incrementada build_version a 35.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+
+Versión: 7.0 build 34
+Fecha: 05/12/2026
+Hora: 02:45:00 (UTC-6)
+Área: Interfaz de error de reproducción VOD
+Motivo / Contexto: La pantalla de fallo conservaba el logotipo lateral heredado y textos pequeños, difíciles de leer en televisión.
+Cambio:
+- Rediseñado el panel de error con identidad visual actual, sin imágenes heredadas y con jerarquía tipográfica ampliada.
+- Aumentado el tamaño de los mensajes de diagnóstico, recomendaciones y controles; conservada la navegación por control remoto.
+- Incrementada build_version a 34.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 33
+Fecha: 05/12/2026
+Hora: 02:18:19 (UTC-6)
+Área: Restauración integral
+Motivo / Contexto: Revertir el código y los recursos al estado estable de 7.0.30 tras las regresiones de las compilaciones 7.0.31 y 7.0.32.
+Cambio:
+- Restaurado el árbol completo de la aplicación al contenido de 7.0.30; se conserva el historial de cambios.
+- Actualizado build_version a 33 para no reutilizar una versión publicada.
+Módulos: repositorio completo, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 32
+Fecha: 05/12/2026
+Hora: 02:13:44 (UTC-6)
+Área: TV en vivo / reproducción VOD
+Motivo / Contexto: Estados internos transitorios del nodo Video podían mantener el aviso de TV; la precarga VOD introducida en build 31 impedía iniciar algunos contenidos.
+Cambio:
+- La interfaz de TV acepta el estado playing del nodo Video como confirmación positiva, sin permitir que estados internos transitorios sobrescriban un reproductor que ya reproduce.
+- Restaurado el inicio directo de películas y episodios mediante control="play"; TV conserva su precarga independiente.
+- Retirados el temporizador y los estados auxiliares de precarga VOD que bloqueaban el inicio.
+- Incrementada build_version de 31 a 32.
+Módulos: components/5ac93.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 31
+Fecha: 05/12/2026
+Hora: 02:00:16 (UTC-6)
+Área: Reproductor VOD / estado de TV en vivo
+Motivo / Contexto: VOD iniciaba directamente sin la precarga usada por TV; el overlay de TV dependía solo del estado de VideoPlayer y podía no reflejar el nodo Video activo.
+Cambio:
+- Añadida precarga VOD con Video.control="prebuffer", espera de bufferingStatus.prebufferDone y respaldo automático tras 8 segundos.
+- Integrada la precarga en la ruta común PlayUrl para películas, episodios y VOD directo; TV conserva su secuencia independiente.
+- Cancelación de precargas VOD ante cambio de canal, nueva fuente, detención o estado terminal.
+- LiveTvScreen observa también el estado del nodo Video real y lo prioriza para ocultar el aviso cuando ya hay imagen en reproducción.
+- Incrementada build_version de 30 a 31.
+Módulos: components/5ac93.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 30
+Fecha: 05/12/2026
+Hora: 01:55:00 (UTC-6)
+Área: Menú principal / navegación
+Motivo / Contexto: La retirada de la barra lateral heredada eliminó también la llamada que sincronizaba la visibilidad del menú principal.
+Cambio:
+- Restaurada la llamada SyncMenuVisibility() en RenderRail(), sin recuperar ni renderizar la barra lateral antigua.
+- Conservada la actualización de etiquetas de Favoritos.
+- Incrementada build_version de 29 a 30.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 29
+Fecha: 05/12/2026
+Hora: 01:51:37 (UTC-6)
+Área: TV en vivo / navegación heredada / reproducción VOD
+Motivo / Contexto: La pantalla de TV podía conservar el estado vacío durante una reproducción activa; la barra lateral anterior seguía declarada y el avance VOD no tenía saltos progresivos por pulsación.
+Cambio:
+- Sincronizado el estado de LiveTvScreen con el estado real del VideoPlayer al mostrarse; la imagen en reproducción prevalece sobre los mensajes de sintonización o selección.
+- Eliminada la barra lateral heredada (rail) de HomeScreen y retiradas sus referencias de renderizado; se conservan las vistas y navegación actuales.
+- El avance y retroceso VOD usa 2, 2, 4, 4 y 8 minutos en pulsaciones consecutivas; cambia de dirección o deja de pulsar durante 1,4 segundos para reiniciar la secuencia.
+- Incrementada build_version de 28 a 29.
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/5ac93.brs, components/LiveTvScreen.brs, components/VideoPlayer.xml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 28
+Fecha: 05/12/2026
+Hora: 01:33:00 (UTC-6)
+Área: TV en vivo / navegación principal
+Motivo / Contexto: El aviso de sintonización podía permanecer visible después de iniciar la reproducción; Favoritos seguía ocupando un acceso en el menú principal.
+Cambio:
+- Al confirmarse el estado playing en la guía de TV, se oculta la capa «Sintonizando…» y se detiene únicamente su temporizador/animación; la detección de canales continúa en segundo plano.
+- Retirado el acceso «Favoritos» de la navegación lateral y del menú de selección de secciones. Se conserva la gestión de favoritos desde las opciones de canal en TV.
+- Reducida y validada la colección de navegación de nueve a ocho elementos.
+- Incrementada build_version de 27 a 28.
+Módulos: components/HomeScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 27
+Fecha: 05/12/2026
+Hora: 01:26:42 (UTC-6)
+Área: Reproductor / arquitectura TV y VOD
+Motivo / Contexto: Al ocultarse LiveTvScreen también quedaba oculto su VideoPlayer hijo, aunque VOD continuaba reproduciendo audio.
+Cambio:
+- Movido el VideoPlayer compartido a HomeScreen como hermano de LiveTvScreen, manteniendo la capa visual de TV por encima de la imagen y los overlays por encima de ambas.
+- LiveTvScreen obtiene la referencia al reproductor desde HomeScreen; al ocultarse limpia únicamente su estado y observers, sin detener ni ocultar el reproductor compartido.
+- ResetLiveScreenForMenu detiene y oculta explícitamente el reproductor al abandonar TV, conservando el cierre de la sesión en vivo.
+- Incrementada build_version de 26 a 27.
+Módulos: components/HomeScreen.xml, components/LiveTvScreen.xml, components/LiveTvScreen.brs, components/17c82.brs, manifest, registro_de_cambios.txt
+Versión: 7.0 build 26
+Fecha: 05/12/2026
+Hora: 01:09:49 (UTC-6)
+Área: Navegación / transición TV a VOD
+Motivo / Contexto: La pantalla podía permanecer vacía al volver de TV porque el contenedor de contenido seguía oculto y el reproductor interno conservaba su estado.
+Cambio:
+- Al salir de TV, se detiene primero el reproductor principal y después se reinicia LiveTvScreen; se restaura la visibilidad del contenedor, la cuadrícula y las categorías.
+- LiveTvScreen detiene su VideoPlayer interno y el temporizador de guardia cuando se oculta; limpia canal, contenido, selección y estado transitorio sin agregar interfaces XML públicas.
+- Al entrar a Películas/Series se conserva la ruta existente de reconstrucción: reinicio de items/paginación y nueva carga del catálogo desde LoadItemsForCurrentCategory.
+- Incrementada build_version de 25 a 26.
+Módulos: components/17c82.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 25
+Fecha: 05/12/2026
+Hora: 00:56:25 (UTC-6)
+Área: TV en vivo / recuperación de navegación
+Motivo / Contexto: Evitar que la capa de TV permanezca sobre Películas y Series después de volver al menú principal.
+Cambio:
+- Añadido un reinicio interno de LiveTvScreen al regresar a navegación: se oculta, sale de pantalla completa, limpia el estado transitorio y detiene el sondeo de TV.
+- La limpieza se aplica al volver desde la guía, desde la lista de TV o al cambiar de TV a otra sección; Películas y Series vuelven a solicitar su catálogo al entrar.
+- Incrementada build_version de 24 a 25.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 24
+Fecha: 05/12/2026
+Hora: 00:49:22 (UTC-6)
+Área: Navegación / transición TV a VOD
+Motivo / Contexto: Corregir la salida desde el menú principal y evitar que la pantalla de TV cubra el catálogo VOD después de una sesión en vivo.
+Cambio:
+- MenuScreen intercepta Atrás y comunica el evento a HomeScreen, que muestra el diálogo existente Salir/Cancelar.
+- Al iniciar VOD se oculta LiveTvScreen y se desactiva su modo de pantalla completa; las rutas de reproducción en vivo conservan su activación explícita.
+- Incrementada build_version de 23 a 24.
+Módulos: components/MenuScreen.brs, components/MenuScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 23
+Fecha: 05/12/2026
+Hora: 00:33:00 (UTC-6)
+Área: TV en vivo / navegación / reproducción VOD
+Motivo / Contexto: Ocultar el conteo en el mosaico de categorías, confirmar la salida desde el menú principal y evitar que el cierre de la sesión de TV cancele el arranque de VOD.
+Cambio:
+- Retirada la cantidad de canales de las tarjetas del mosaico de TV; se conservan nombre, icono y navegación.
+- Al pulsar Atrás desde la navegación principal se muestra una confirmación Salir/Cancelar; el resto de las pantallas conserva su navegación.
+- Añadida una señal explícita de transferencia a VOD para que el evento de detención del reproductor no cancele las tareas recién iniciadas; se detienen los recursos exclusivos de TV al iniciar contenido VOD.
+- Incrementada build_version de 22 a 23.
+Módulos: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 22
+Fecha: 05/12/2026
+Hora: 00:23:55 (UTC-6)
+Área: TV en vivo / precarga de señal
+Motivo / Contexto: Evitar mostrar el canal antes de que Roku tenga suficiente contenido preparado y conservar una salida ante precargas lentas.
+Cambio:
+- La reproducción en vivo usa Video.control="prebuffer" y espera bufferingStatus.prebufferDone antes de iniciar; límite de espera de 8 segundos con inicio de respaldo.
+- El recuadro mantiene el overlay "Preparando señal..." hasta que el reproductor confirma estado playing.
+- El temporizador de recuperación de URL local comienza después de iniciar la reproducción, no durante la precarga.
+- Verificada la eliminación de LoadCableJson y de referencias activas a cable_premium.json en M3UTask y 5ac93; se conserva la resolución TVPlus y el parser M3U.
+- Se conserva el logo alineado a la izquierda introducido en build 21.
+- Incrementada build_version de 21 a 22.
+Módulos: components/5ac93.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 21
+Fecha: 05/12/2026
+Hora: 00:18:01 (UTC-6)
+Área: TV en vivo / interfaz y fuentes
+Motivo / Contexto: Alinear el logo de Praxi y retirar código obsoleto que dependía del catálogo local de canales.
+Cambio:
+- Alineado el logo principal de Praxi a la izquierda en la pantalla de TV en vivo.
+- Eliminada de M3UTask la carga de cable_premium.json y las ramas de búsqueda/categorías asociadas; se conservan la resolución TVPlus y la lectura de listas M3U por URL.
+- Conservada sin cambios la interfaz XML pública de M3UTask.
+- Incrementada build_version de 20 a 21.
+Módulos: components/LiveTvScreen.xml, components/Tasks/M3UTask.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 20
+Fecha: 04/12/2026
+Hora: 23:31:31 (UTC-6)
+Área: TV en vivo / señal, lista y menú
+Motivo / Contexto: Recuperar la señal cortada en la vista dividida, evitar que la lista se trabe o desaparezca al cargar canales, y mostrar el logo de Praxi.
+Cambio:
+- Recuperación de señal en la vista dividida: espera hasta 12 s de búfer y reintenta el mismo canal hasta 3 veces, con el texto "Recuperando la señal...". Si los reintentos fallan, vuelve al menú principal con aviso. Cada reintento queda en el log de TV.
+- La lista agrega canales en lotes cada 1,2 s; la posición del usuario solo se restaura si cambia.
+- El refresco automático de canales cada 10 minutos no corre mientras se ve la TV, así la lista ya no desaparece.
+- Oculto el aviso de carga de la vista anterior dentro de la TV.
+- Logo de Praxi arriba a la derecha, sobre la caja de señal.
+- Incrementada build_version de 19 a 20.
+Módulos: components/17c82.brs, components/LiveSignalRecovery.brs, components/LiveGuideBatch.brs, components/LiveTvScreen.brs, components/LiveTvScreen.xml, components/HomeScreen.xml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 19
+Fecha: 04/12/2026
+Hora: 23:16:16 (UTC-6)
+Área: TV en vivo / fuentes, filtro de idioma y lista
+Motivo / Contexto: Usar solo iptv-org en la TV, ocultar canales en inglés o de Estados Unidos, y evitar que la lista regrese al inicio al llegar canales nuevos.
+Cambio:
+- El registro se renombró a registro_de_cambios.txt y el ZIP lo sigue excluyendo con ese nombre.
+- La TV usa solo la lista de iptv-org; se quitó el respaldo local data/cable_premium.json de LiveLocalTask.
+- Nuevo filtro components/Tasks/LiveChannelLangFilter.brs: oculta canales cuyo nombre contenga "United States" o "English", cuyo tvg-country sea US o cuyo tvg-language sea English. Se aplica al cargar la lista y a favoritos y listas filtradas.
+- Guardia de índice en LiveTvScreen: al llegar canales nuevos, la lista conserva la posición del usuario en lugar de volver al inicio.
+- Textos de la señal, nombre del canal y leyenda más grandes para TV.
+- Incrementada build_version de 18 a 19.
+Módulos: components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/Tasks/LiveChannelLangFilter.brs, components/17c82.brs, components/HomeScreen.xml, components/LiveTvScreen.brs, components/LiveTvScreen.xml, .github/workflows/roku-package.yml, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 18
+Fecha: 04/12/2026
+Hora: 22:47:47 (UTC-6)
+Área: TV en vivo / estabilidad, foco y diseño
+Motivo / Contexto: Evitar la pantalla vacía y el bloqueo tras fallar o cancelar un canal, mostrar el foco del video y rediseñar el módulo de TV.
+Cambio:
+- Al cerrar el reproductor por error, tiempo de espera, formato no compatible o cancelación, la vista de TV vuelve con un mensaje y el foco en la lista.
+- El sondeo de canales se pausa durante la reproducción y se reanuda al cerrarla.
+- "Sin audio" solo se marca si no hay formato ni pistas de audio (antes bastaba una de las dos condiciones).
+- El recuadro de video muestra un aro amarillo al tener foco y una pista de teclas; izquierda y derecha alternan entre video y lista; OK sin canal elegido avisa en lugar de dejar la pantalla vacía.
+- Nuevo diseño de categorías, lista y superposiciones con paleta azul petróleo, verde salvia y acento amarillo cálido.
+- Incrementada build_version de 17 a 18.
+Módulos: components/17c82.brs, components/5ac93.brs, components/LiveTvScreen.xml, components/LiveTvScreen.brs, components/ChannelItem.xml, components/ChannelItem.brs, components/HomeScreen.xml, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 17
+Fecha: 04/12/2026
+Hora: 22:22:59 (UTC-6)
+Área: Arranque
+Motivo / Contexto: La app se cierra al iniciar desde 7.0 build 13; se revierte a la base funcional 7.0 build 12.
+Cambio:
+- Revertidos HomeScreen.xml, 17c82.brs y 5ac93.brs al estado del commit de 7.0 build 12 y eliminado el archivo auxiliar de interfaz introducido después.
+- Conservada la vista dividida LiveTvScreen, ChannelItem y el reproductor compartido con VOD.
+- Incrementada build_version de 16 a 17.
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/5ac93.brs, archivo auxiliar de interfaz eliminado, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 16
+Fecha: 04/12/2026
+Hora: 21:31:04 (UTC-6)
+Área: TV en vivo / foco de respaldo
+Motivo / Contexto: Evitar que el guard intente enfocar una lista vacía o robe el foco a un diálogo abierto.
+Cambio:
+- La vigilancia no altera el foco mientras hay un diálogo activo.
+- La recuperación enfoca la lista solo si contiene canales; si está vacía, transfiere el foco al recuadro de video.
+- Incrementada build_version de 15 a 16.
+Módulos: manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 15
+Fecha: 04/12/2026
+Hora: 21:29:41 (UTC-6)
+Área: TV en vivo / recuperación y foco
+Motivo / Contexto: Completar la recuperación para todas las vistas LiveTvScreen y ocultar la leyenda en el primer arranque a pantalla completa.
+Cambio:
+- La recuperación de error, cancelación y validación se aplica a cualquier LiveTvScreen con guard activo, no solo a la guía por géneros.
+- La leyenda se crea oculta cuando la primera reproducción entra directamente en pantalla completa.
+- Limpiado el mensaje anterior del reproductor al recuperar la vista dividida.
+- Corregida la hora de registro de la versión 7.0 build 14 al timestamp real de su commit.
+- Incrementada build_version de 14 a 15.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 14
+Fecha: 04/12/2026
+Hora: 21:28:32 (UTC-6)
+Área: TV en vivo / estabilidad del guard
+Motivo / Contexto: Ajustar el estado inicial del guard cuando la primera reproducción solicita pantalla completa y cerrar la vigilancia al cerrar el reproductor.
+Cambio:
+- Sincronizado el estado fullscreen inicial del guard con LiveTvScreen.isFullscreen.
+- Separadas las comprobaciones de validez antes de acceder a nodos y sus campos.
+- Detenidos observers y timers del guard al cerrar el reproductor.
+- Incrementada build_version de 13 a 14.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 13
+Fecha: 04/12/2026
+Hora: 21:26:01 (UTC-6)
+Área: TV en vivo / foco y recuperación
+Motivo / Contexto: Tras un fallo o cancelación de reproducción, la pantalla podía quedar sin controles visibles ni foco; el foco del video tampoco era perceptible.
+Cambio:
+- Añadida vigilancia auxiliar de foco sobre la pantalla real LiveTvScreen y restauración a la lista, al mosaico o al video cuando la sección pierde la cadena de foco.
+- Añadida recuperación de errores, validación sin audio/video, URLs agotadas e interrupciones mediante los observers existentes del reproductor, conservando la vista dividida y devolviendo el foco a la lista.
+- Añadido aro cian y leyenda "OK: pantalla completa" al enfocar el video.
+- Añadidas leyendas de navegación debajo del recuadro de TV.
+- Los errores del proxy live sin respaldo ahora notifican el estado de error para activar la recuperación de interfaz; no se altera la ruta de VOD.
+- Incrementada build_version de 12 a 13.
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/5ac93.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 12
+Fecha: 04/12/2026
+Hora: 21:00:22 (UTC-6)
+Área: TV en vivo / interfaz y navegación
+Motivo / Contexto: Rediseñar la selección y reproducción de canales con una vista dividida compatible con control remoto, preservando el reproductor compartido con VOD.
+Cambio:
+- Añadida pantalla LiveTvScreen con reproductor a la izquierda y lista vertical de canales a la derecha; ChannelItem presenta logo, nombre, foco y estado de reproducción.
+- Integrada la navegación entre video, lista, pantalla completa y categorías, incluida navegación vertical explícita.
+- Se conserva visible el reproductor compartido durante VOD y se oculta la pantalla de TV al cerrar VOD.
+- Incrementada build_version de 11 a 12.
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/LiveTvScreen.xml, components/LiveTvScreen.brs, components/ChannelItem.xml, components/ChannelItem.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 11
+Fecha: 04/12/2026
+Hora: 20:36:00 (UTC-6)
+Área: TV en vivo / rendimiento de selección
+Motivo / Contexto: Reducir el trabajo síncrono al elegir un género y al incorporar resultados progresivos.
+Cambio:
+- La tarea LiveLocalTask prepara índices por categoría e identificador para evitar recorrer y reclasificar toda la parrilla al seleccionar un género.
+- La actualización progresiva usa un índice de canales ya verificados y deduplicación asociativa, evitando búsquedas lineales repetidas.
+- El ContentNode de la guía se reemplaza al cambiar o reiniciar una categoría en vez de eliminar hijos uno por uno.
+- Incrementada build_version de 10 a 11.
+Módulos: components/17c82.brs, components/Tasks/LiveLocalTask.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 10
+Fecha: 04/12/2026
+Hora: 20:01:26 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Cerrar la ruta excepcional en la que no pudiera crearse el temporizador de seguridad.
+Cambio:
+- Si no se puede crear el watchdog, se cancela cualquier tarea y se libera el overlay con estado reintentable.
+- La categoría «Otros» usa el color azul profundo predeterminado.
+- Incrementada build_version de 9 a 10.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 9
+Fecha: 04/12/2026
+Hora: 19:55:19 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Evitar el trabajo de agrupación de canales en el hilo de render y garantizar una salida visual de la carga.
+Cambio:
+- La tarea local devuelve canales normalizados y categorías agrupadas; los logos se cargan en Task solo cuando hacen falta.
+- Overlay de carga a pantalla completa con foco, timeout de 15 segundos, cancelación al salir y reintento desde el estado vacío.
+- El mosaico construye solo tarjetas de categorías; los canales se procesan al elegir un género.
+- Se conserva la clasificación anterior cuando LiveGuideEnabled() está desactivado.
+- Añadidos registros de entrada, inicio/resultado de Task, mosaico, retirada de overlay y estado vacío.
+- Incrementada build_version de 8 a 9.
+Módulos: components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/17c82.brs, components/HomeScreen.xml, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 8
+Fecha: 04/12/2026
+Hora: 19:36:24 (UTC-6)
+Área: TV en vivo / carga local
+Motivo / Contexto: Evitar que la guía por géneros permanezca indefinidamente en «Cargando categorías reales...» cuando la tarea local no responde o su resultado se descarta.
+Cambio:
+- Añadido watchdog independiente de 30 segundos para la carga local de TV en vivo; al vencer cancela la tarea activa, libera el placeholder y muestra una salida recuperable.
+- Detención del watchdog al recibir el resultado, cancelar la carga o detener la pantalla.
+- Añadidos registros de inicio, recepción de resultado y vencimiento para diagnosticar la ruta en Roku.
+- Se conserva la descarga M3U, el respaldo local y la construcción dinámica de categorías.
+- Incrementada build_version de 7 a 8.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 7
+Fecha: 04/12/2026
+Hora: 18:44:31 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Reintroducir la guía por géneros sin ejecutar lógica de TV durante el arranque y con un interruptor de emergencia de una línea.
+Cambio:
+- Añadido LiveGuideEnabled() como interruptor; la guía solo se activa al entrar explícitamente a TV en vivo.
+- Declarados en HomeScreen.xml 17 nodos para el mosaico, la sintonización y la carga progresiva; permanecen ocultos y vacíos al iniciar, con spinners detenidos y sin observers nuevos.
+- Categorías dinámicas derivadas de los datos, con tarjetas de color, icono, conteo disponible y foco visible.
+- Overlay de sintonización de 5.2 segundos como mínimo, hasta seis probes simultáneos y acumulación de resultados durante la animación.
+- ContentNode persistente con AppendChild incremental; las tarjetas se agregan sin reasignar grid.content y la tarjeta de carga se retira al finalizar.
+- Añadida cancelación de tareas obsoletas y validación de nodos e índices antes de acceder.
+- Spinner cian mediante BusySpinner.poster; esquinas redondeadas con Effect solo en Roku OS 16+ compatible y fallback en versiones anteriores.
+- Conservadas las correcciones de Parte A y las funciones específicas de VOD HD sin cambios.
+- Incrementada build_version de 6 a 7.
+Módulos: components/HomeScreen.xml, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 6
+Fecha: 04/12/2026
+Hora: 17:55:00 (UTC-6)
+Área: Interfaz / Perfiles
+Motivo / Contexto: Corregir la pérdida de foco al entrar a Películas/Series y asegurar que el perfil Niño gobierne menú y listados antes de construirlos.
+Cambio:
+- Declarados MenuScreen y gridArea como nodos enfocables; al completar la carga de contenido se oculta el menú, se fija la sección y la región grid, y se transfiere el foco a gridArea.
+- Añadida comprobación de gridArea antes de enfocarlo y registro PraxiProviderLog si no existe.
+- ProfileScreen guarda el perfil elegido en GetGlobalAA().praxiProfile antes de emitir choice; MainScene deja de escribir una segunda copia.
+- Se conserva el filtrado de elementos marcados como bloqueados/restringidos en los listados del perfil Niño.
+- Incrementada build_version de 5 a 6.
+Módulos: components/HomeScreen.xml, components/17c82.brs, components/ProfileScreen.brs, components/29bd4.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 5
+Fecha: 04/12/2026
+Hora: 17:52:31 (UTC-6)
+Área: Arranque / estabilidad
+Motivo / Contexto: La versión 7.0.4 vuelve a cerrar al iniciar antes de mostrar perfiles; se recupera la base funcional 7.0.3.
+Cambio:
+- Restaurado components/17c82.brs exactamente al estado estable utilizado en 7.0.3 (base 16874e7).
+- Retirada temporalmente la guía por géneros y los cambios asociados de TV en vivo de la 7.0.4 para recuperar el arranque.
+- Incrementada build_version de 4 a 5.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 4
+Fecha: 04/12/2026
+Hora: 17:46:29 (UTC-6)
+Área: TV en vivo / estabilidad de arranque
+Motivo / Contexto: Reintroducir la guía por géneros sobre la base estable 7.0.3 sin repetir el riesgo de acceso fuera de rango ni aceptar resultados de tareas obsoletas.
+Cambio:
+- Restaurada la guía de cinco géneros con navegación en mosaicos; al elegir uno inicia la verificación de canales con overlay de cinco segundos.
+- Conservada la aparición progresiva de canales verificados, el máximo de seis probes simultáneos y la tarjeta de carga mientras continúa la detección.
+- Separadas las validaciones de índice antes de acceder a categorías, evitando accesos fuera de rango en perfiles con una lista reducida.
+- Cancelada la carga local al salir de TV en vivo y descartadas respuestas de tareas reemplazadas o canceladas.
+- Incrementada build_version de 3 a 4.
+Módulos: components/17c82.brs, manifest, registro_de_cambios.txt
+
+Versión: 7.0 build 3
+Fecha: 04/12/2026
+Hora: 17:38:19 (UTC-6)
+Área: Arranque
+Motivo / Contexto: La versión 7.0.2 se cierra inmediatamente al iniciar; 7.0.1 arrancaba correctamente.
+Cambio:
+- Revertido components/17c82.brs al estado de 7.0.1 (commit 16874e7) para restaurar el arranque.
+- La guía por géneros de TV en vivo introducida en 7.0.2 queda retirada temporalmente y pendiente de reintroducir en una publicación aparte.
+Módulos: components/17c82.brs, manifest
+Versión: 7.0 build 2
+Fecha: 04/12/2026
+Hora: 17:14:19 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Convertir la entrada de TV en vivo en una guía de géneros y hacer visible la parrilla después de una sintonización breve.
+Cambio:
+- La entrada a TV en vivo presenta primero cinco categorías reales en mosaicos grandes; la selección de un género inicia la verificación de sus canales.
+- La animación de sintonización dura cinco segundos como mínimo visual y después deja visibles los canales confirmados mientras continúan las comprobaciones en segundo plano.
+- Se conserva el máximo de seis verificaciones simultáneas, el filtrado de canales no disponibles, la actualización progresiva y la invalidación de pruebas al cambiar de categoría.
+- Se evita reproducir automáticamente el último canal al entrar en TV en vivo; se conserva la selección de género al regresar.
+- Incrementada build_version de 1 a 2.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 7.0 build 1
+Fecha: 04/12/2026
+Hora: 15:32:32 (UTC-6)
+Área: Rediseño general de la interfaz
+Motivo / Contexto: Rediseño total de la interfaz para navegar con el control remoto de Roku, separar el uso para niños y adultos y adoptar una paleta de colores basada en psicología del color (calma, tranquilidad y felicidad). La carga de TV en vivo, películas, series y búsqueda no se modificó.
+Cambio:
+- Añadida pantalla de perfil al abrir la app: «Adulto» (acceso completo; el contenido +18 sigue pidiendo PIN) y «Niño» (contenido infantil; sin contenido +18).
+- Añadida opción «Cambiar perfil» en el menú para cambiar de perfil sin PIN.
+- Eliminada la barra lateral. La navegación pasa a un menú a pantalla completa con mosaicos (flechas y OK).
+- Añadido indicador «ATRÁS: MENÚ» en la parte superior para volver al menú principal desde cualquier sección. ATRÁS dentro del menú cierra la app.
+- Perfil Niño: menú simplificado con TV en vivo y Caricaturas. Ocultos: Películas, Series, Youtube Premium, Buscar, Favoritos e Historial. Los títulos bloqueados (+18) no se muestran en listados.
+- Perfil Adulto: menú completo, incluido el contenido infantil.
+- Nueva paleta de colores: azul petróleo y verde salvia para calma; acentos en amarillo cálido para felicidad. Perfil Niño con variante más alegre (amarillo, rosa y menta).
+- Nuevo fondo calmado (images/ui/app-background-calm.png); el fondo original se conserva.
+- Cuadrícula de contenido ampliada de 5 a 6 columnas.
+- La TV en vivo se carga al elegirla desde el menú, ya no al abrir la app.
+- Incrementada versión mayor de 6 a 7 y build_version de 1142 a 1.
+Módulos: manifest, Regristro_de_cambios.txt, components/MainScene.xml, components/29bd4.brs, components/HomeScreen.xml, components/17c82.brs, components/MenuScreen.xml, components/MenuScreen.brs, components/ProfileScreen.xml, components/ProfileScreen.brs, components/SettingsScreen.xml, components/DebugScreen.xml, components/SetupScreen.xml, components/VideoPlayer.xml, components/03fa1.brs, components/41e70.brs, source/b540f.brs, images/ui/app-background-calm.png
+
+Versión: 6.0 build 1142
+Fecha: 04/12/2026
+Hora: 14:43:40 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Añadir vistas previas silenciosas de canales al mantener el foco en una tarjeta de la parrilla.
+Cambio:
+- Añadida reproducción de vista previa con silencio, espera de foco de 700 ms, un único Video activo y timeout de cuatro segundos por URL; se prueban como máximo dos URLs por canal.
+- Añadido caché de fallos por sesión y detención de vistas previas al cambiar de sección, abrir búsqueda o ajustes, detener la pantalla, iniciar el reproductor principal o ejecutar probes.
+- Añadida la preferencia persistente «Vistas previas de canales» en Ajustes, activada por defecto y almacenada en PraxiLive/previewEnabled.
+- Incrementada build_version de 1141 a 1142.
+Módulos: components/17c82.brs, components/HomeScreen.xml, components/SettingsScreen.xml, components/41e70.brs, components/29bd4.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1141
+Fecha: 04/12/2026
+Hora: 14:34:00 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Ajustar los estados de navegación y la vista de acciones para el nuevo lienzo a pantalla completa.
+Cambio:
+- Restaurado el acceso visual al rail cuando el foco vuelve a la navegación principal desde TV en vivo.
+- Separada la vista de acciones del canal de la parrilla; se evita insertar tarjetas incrementales en el panel de detalle mientras se consulta la lista.
+- Incrementada build_version de 1140 a 1141.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1140
+Fecha: 04/12/2026
+Hora: 14:28:00 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Completar la adaptación de la carga progresiva y el overlay al nuevo diseño de parrilla de tres columnas.
+Cambio:
+- Alineado el append incremental con la geometría de tres columnas, manteniendo la posición de foco y el desplazamiento existente.
+- Rediseñada la tarjeta de carga progresiva para usar el mismo formato de 564x200 que las tarjetas de canal.
+- Rediseñada la tarjeta inicial y el overlay de verificación con scrim, panel centrado, spinner de 96 px y tipografía ampliada.
+- Incrementada build_version de 1139 a 1140.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1139
+Fecha: 04/12/2026
+Hora: 14:20:00 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Rediseñar la experiencia visual de TV en vivo con una interfaz azul profundo, mejor legibilidad y navegación por parrilla de tres columnas.
+Cambio:
+- Aplicada una paleta azul profundo exclusiva de TV en vivo; las demás secciones conservan su presentación.
+- Ocultado el rail durante TV en vivo y ampliado el lienzo a pantalla completa; las categorías se presentan en chips horizontales.
+- Sustituida la lista compacta por tarjetas de canal de 564x200 en una parrilla de tres columnas, con panel de logo, nombre, categoría y estado EN VIVO.
+- Adaptada la navegación por filas/columnas y el append incremental para conservar índice y desplazamiento; la tarjeta de carga se mantiene al final de los resultados visibles.
+- Incrementada build_version de 1138 a 1139.
+Módulos: components/17c82.brs, components/HomeScreen.xml, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1138
+Fecha: 04/12/2026
+Hora: 13:49:52 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Ocultar canales sin pistas de audio/video y evitar que la actualización progresiva de la parrilla altere la selección del usuario.
+Cambio:
+- El probe HLS lee el manifest y analiza CODECS de todas las variantes; solo clasifica como noaudio cuando todas declaran CODECS y ninguna contiene un códec de audio.
+- Añadida validación acotada a cuatro segundos después de iniciar la reproducción del canal elegido; los estados noaudio y novideo se guardan en el caché de sesión y se excluyen de las vistas de TV en vivo.
+- Los canales verificados se agregan progresivamente a la lista visual sin reiniciar el índice ni el desplazamiento; se añade y retira una tarjeta de carga al final mientras hay probes pendientes.
+- Incrementada build_version de 1137 a 1138.
+Módulos: components/Tasks/LiveChannelProbeTask.brs, components/5ac93.brs, components/VideoPlayer.xml, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1137
+Fecha: 04/12/2026
+Hora: 13:10:45 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Implementar renderizado progresivo con overlay de sintonización para mostrar los canales verificados sin esperar a que termine toda la cola.
+Cambio:
+- Añadido overlay de sintonización con BusySpinner, acento Praxi y mensajes principal/secundario; se oculta automáticamente a los 10 segundos.
+- La grilla se actualiza inmediatamente cuando cada probe confirma un canal con status ok; los resultados offline se omiten.
+- Las verificaciones se limitan a la categoría seleccionada y se conservan estados en caché al cambiar de categoría; se consultan solo canales sin estado conocido.
+- Se mantiene un máximo de seis tareas simultáneas, timeout individual de 10 segundos y límite global de 35 segundos.
+- Añadido identificador de generación para descartar resultados de tareas canceladas al cambiar de categoría.
+- Conservados los encabezados HTTP y los logs de diagnóstico introducidos en 6.0.1136.
+- Ajustado el flujo de inicio y reanudación para continuar por categorías sin esperar a que se completen todas las comprobaciones.
+- Incrementada build_version de 1136 a 1137.
+Módulos: components/17c82.brs, components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1136
+Fecha: 04/12/2026
+Hora: 12:55:53 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Corregir falsos negativos en el probe de señal, que marcaba canales válidos como offline por la espera corta y encabezados insuficientes.
+Cambio:
+- Aumentada la espera individual del probe de 3 a 10 segundos; se mantienen hasta seis tareas concurrentes.
+- Añadidos User-Agent de navegador y Accept para manifests HLS; se conservan Range y la configuración de certificados.
+- Aceptados HTTP 200, 206, 301 y 302 como respuesta válida.
+- Añadidos logs PraxiProviderLog para registrar código HTTP y URL de fallos, o el motivo de errores/timeout.
+- Ampliado el límite global de verificación de 20 a 35 segundos.
+- Incrementada build_version de 1135 a 1136.
+Módulos: components/Tasks/LiveChannelProbeTask.brs, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1135
+Fecha: 04/12/2026
+Hora: 12:36:00 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Evitar mostrar canales sin señal disponible mediante comprobaciones HLS asíncronas al entrar a TV en vivo.
+Cambio:
+- Añadido LiveChannelProbeTask, que consulta el manifest HLS mediante GET parcial, User-Agent Praxi/6.0 y espera máxima de 3 segundos; acepta HTTP 200/206.
+- La parrilla verifica canales en segundo plano con hasta seis tareas simultáneas y un límite global de 20 segundos; los estados confirmados se guardan en memoria.
+- La parrilla, búsqueda y categorías locales excluyen canales pendientes u offline; se muestra un indicador y un mensaje cuando una categoría no tiene canales confirmados.
+- Al entrar a TV en vivo se ejecuta la verificación y se actualiza cada 10 minutos mientras permanece abierta la sección.
+- Incrementada build_version de 1134 a 1135.
+Módulos: components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1134
+Fecha: 04/12/2026
+Hora: 00:10:24 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Sustituir la lista estática de TV en vivo por una parrilla M3U pública actualizada, manteniendo una fuente local de respaldo.
+Cambio:
+- LiveLocalTask intenta descargar la lista en español de iptv-org mediante roUrlTransfer, con HTTPS, certificados y espera máxima de 10 segundos.
+- Añadido parser M3U que extrae nombre, tvg-id, logo y grupo desde #EXTINF; normaliza categorías, elimina duplicados y conserva únicamente URLs HTTP/HTTPS.
+- Si la descarga falla o no produce canales válidos, se carga data/cable_premium.json y se conserva la resolución local de logos.
+- Incrementada build_version de 1133 a 1134.
+Módulos: components/Tasks/LiveLocalTask.brs, manifest, Regristro_de_cambios.txt
+
+
+Versión: 6.0 build 1133
+Fecha: 03/12/2026
+Hora: 23:55 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Los canales locales aparecían en la parrilla, pero el reproductor no iniciaba la señal HLS.
+Cambio:
+- La reproducción local crea un ContentNode con URL candidata, streamFormat hls y título del canal; limpia los encabezados VOD y usa un agente HTTP sin encabezados heredados.
+- El reintento avanza entre candidateUrls al recibir state error o al vencer el plazo por URL; al agotarse, detiene el video y muestra el error LIVE-004 sin activar la recuperación hacia otro canal.
+- Añadidos logs temporales para intentos, fallos y agotamiento de URLs.
+- Incrementada build_version de 1132 a 1133.
+Módulos: components/5ac93.brs, components/17c82.brs, components/VideoPlayer.xml, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1132
+Fecha: 03/12/2026
+Hora: 20:56:04 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Mantener la selección de categoría y el contador de favoritos del menú anterior al pasar a la parrilla local.
+Cambio:
+- La entrada a TV en vivo conserva la categoría seleccionada, incluidos Favoritos y Buscar cuando corresponde; si no hay favoritos, evita iniciar en una categoría vacía.
+- Actualizada la etiqueta de Favoritos con el conteo actual.
+- Incrementada build_version de 1131 a 1132.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1131
+Fecha: 03/12/2026
+Hora: 20:54:54 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Evitar que la recuperación general cambie de canal antes de terminar los reintentos de URLs locales.
+Cambio:
+- El plazo de vigilancia inicial del reproductor ahora contempla 12 segundos por cada URL local candidata, para no interrumpir la secuencia de reintentos.
+- El logo genérico cat_pluto.png ya no se considera un logo específico; se intenta resolver el identificador en channel-logos.json.
+- Incrementada build_version de 1130 a 1131.
+Módulos: components/17c82.brs, components/Tasks/LiveLocalTask.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1130
+Fecha: 03/12/2026
+Hora: 20:51:13 (UTC-6)
+Área: TV en vivo
+Motivo / Contexto: Recuperar la parrilla de TV en vivo desde los datos locales, sin depender del backend.
+Cambio:
+- Añadida LiveLocalTask para leer cable_premium.json y channel-logos.json localmente, normalizar canales y excluir los que no tengan URLs HTTP/HTTPS directas.
+- TV en vivo carga categorías, todos los canales y búsquedas desde la parrilla local; estos flujos dejan de consultar el backend y muestran estado vacío/error cuando corresponde.
+- Los canales locales reproducen sus URLs HLS en orden, con reintento ante error o falta de inicio durante 12 segundos por URL y sin reutilizar encabezados VOD.
+- Incrementada build_version de 1129 a 1130.
+Módulos: components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1129
+Fecha: 03/12/2026
+Hora: 20:11:44 (UTC-6)
+Área: Menú lateral / Películas, Series, Youtube Premium / Historial
+Motivo / Contexto: Separar Series de Películas en el menú, quitar los botones de esas secciones, dejar Youtube Premium en mantenimiento y corregir las tarjetas del historial que no mostraban imagen.
+Cambio:
+- Menú lateral: TV en vivo, Youtube Premium, Películas, Series, Infantil, Buscar, Historial, Favoritos y Ajustes. Series pasa a ser entrada propia.
+- Youtube Premium muestra "Mantenimiento" al entrar.
+- Películas y Series muestran solo la cuadrícula de carátulas, sin fila de botones. Al quitar esa fila se retiran el acceso a Anime y el botón "Buscar en Cine y series"; la búsqueda sigue en la entrada Buscar.
+- Historial: cada elemento guarda su póster en un campo propio al reproducirse. Si la imagen no carga o no existe, el recuadro muestra el título sobre un fondo.
+- Ajuste de tamaño de la etiqueta en el menú para nombres largos (más de 13 caracteres).
+- Incrementada build_version de 1128 a 1129.
+Módulos: components/17c82.brs, components/HomeScreen.xml, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1128
+Fecha: 03/12/2026
+Hora: 19:47:23 (UTC-6)
+Área: Reproducción VOD / audio y orden de fuentes
+Motivo / Contexto: Algunas películas arrancaban en inglés porque la app ya no elegía el audio en español al iniciar.
+Cambio:
+- En VOD, la preferencia de audio del reproductor pasa a es-419, es, spa y es-* con prioridad de la app, para elegir latino y después español.
+- Si el video empieza con otro audio, se elige una pista en latino o español disponible, una vez por reproducción. Si el usuario cambia el audio con ↑/↓, no se vuelve a forzar en esa reproducción.
+- Las fuentes cuyo metadato de audio declara otro idioma se ordenan al final de la lista; las que no declaran idioma conservan su orden.
+- Incrementada build_version de 1127 a 1128.
+Módulos: components/5ac93.brs, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1127
+Fecha: 03/12/2026
+Hora: 19:33:12 (UTC-6)
+Área: Repositorio / Distribución
+Motivo / Contexto: Retirar del repositorio los volcados HTML de páginas de pelixia.com, sin uso en el código desde la eliminación de ese proveedor.
+Cambio:
+- Eliminados del repositorio los archivos HTML catalogo peliculas.txt, HTML catalogo series, HTML de una serie y html serie 1x1. Siguen disponibles en el historial de Git.
+- Incrementada build_version de 1126 a 1127.
+Módulos: HTML catalogo peliculas.txt, HTML catalogo series, HTML de una serie, html serie 1x1, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1126
+Fecha: 03/12/2026
+Hora: 19:26:01 (UTC-6)
+Área: VOD / Distribución
+Motivo / Contexto: Evitar fallos intermitentes en la validación del ZIP Roku y excluir del paquete los archivos que no forman parte de la app.
+Cambio:
+- Reemplazada la comprobación de manifest por una lectura del listado del ZIP en variable con grep, sin tubería a unzip, para evitar SIGPIPE con pipefail.
+- Excluidos del ZIP los volcados HTML (HTML catalogo peliculas.txt, HTML catalogo series, HTML de una serie, html serie 1x1), .DS_Store y .gitattributes. Los archivos siguen en el repositorio.
+- Incrementada build_version de 1125 a 1126.
+Módulos: .github/workflows/roku-package.yml, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1125
+Fecha: 03/12/2026
+Hora: 19:11:23 (UTC-6)
+Área: VOD / Distribución
+Motivo / Contexto: Corregir la numeración de prioridades de los cinco proveedores y permitir ejecutar el empaquetado Roku manualmente cuando el evento push no inicia Actions.
+Cambio:
+- Renumeradas las prioridades de LaMovie, AllCalidad, Cinecalidad, Seriesmetro y Cinehax a 0, 1, 2, 3 y 4, conservando su orden.
+- Añadido el disparador workflow_dispatch al empaquetado Roku, además del disparador push en main.
+- Reforzada la validación del ZIP para confirmar que manifest está en su raíz antes de publicar el asset.
+Módulos: components/17c82.brs, .github/workflows/roku-package.yml, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1124
+Fecha: 03/12/2026
+Hora: 19:06:15 (UTC-6)
+Área: VOD
+Motivo / Contexto: Consolidar sistema de proveedores eliminando Pelixia que no respondía correctamente.
+Cambio:
+- Eliminado proveedor Pelixia del sistema de búsqueda múltiple.
+- Sistema consolidado en 5 proveedores activos: LaMovie, AllCalidad, Cinecalidad, Seriesmetro, Cinehax.
+- Eliminado código específico de Pelixia (adaptador, funciones de catálogo y resolución).
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, components/Tasks/HdOnlineData.brs, components/Tasks/HdCatalogTask.xml, source/ProviderBadge.brs, components/41e70.brs, manifest, components/Tasks/HdPelixiaData.brs, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1123
+Fecha: 03/12/2026
+Hora: 18:22:26 (UTC-6)
+Área: VOD/Pelixia
+Motivo / Contexto: La búsqueda de Pelixia no enviaba el término consultado en la URL.
+Cambio:
+- Enviada la query mediante ?s= en las búsquedas; la paginación de resultados usa &paged=.
+- Conservado el endpoint de catálogo por tipo y página cuando la query está vacía.
+Módulos: components/Tasks/HdPelixiaData.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1122
+Fecha: 03/12/2026
+Hora: 18:03:05 (UTC-6)
+Área: Interfaz
+Motivo / Contexto: Identificar visualmente las fuentes sin exponer sus nombres reales al usuario.
+Cambio:
+- Creado source/ProviderBadge.brs con códigos internos y colores/tintes por proveedor.
+- Añadidos distintivos de color y chips de código a las opciones de reproducción; el texto principal permanece como “Opción N”.
+- Añadido el código coloreado de la fuente en el reproductor y registros de proveedores con prefijo [XX]; los logs históricos se sanitizan y se muestran en filas coloreadas independientes.
+- Eliminados los nombres/IDs de proveedor de los mensajes visibles de los logs de nuevas búsquedas.
+Módulos: source/ProviderBadge.brs, components/17c82.brs, components/41e70.brs, components/5ac93.brs, components/HomeScreen.xml, components/SettingsScreen.xml, components/VideoPlayer.xml, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1121
+Fecha: 03/12/2026
+Hora: 17:41:00 (UTC-6)
+Área: Reproducción VOD / audio, subtítulos y catálogo de películas
+Motivo / Contexto: Sustituir la selección automática de audio por controles explícitos y variar el proveedor inicial del catálogo combinado en cada apertura.
+Cambio:
+- Asignadas las flechas ↑ y ↓ al cambio cíclico de pistas de audio y subtítulos nativos del nodo Video; los rótulos muestran la pista seleccionada y los subtítulos activan globalCaptionMode.
+- Retirada la preferencia automática de idioma; activada seamlessAudioTrackSelection para HLS y añadidos registros PraxiLogs con el conteo, idioma, nombre e identificador de las pistas de audio al iniciar.
+- Aleatorizado en cada apertura el índice inicial de los seis proveedores del catálogo de películas FrameXTV; el orden round-robin rota desde ese índice y se conserva durante la paginación. Búsquedas y orden de opciones de reproducción permanecen intactos.
+Módulos: components/5ac93.brs, components/17c82.brs, components/Tasks/HdCatalogTask.brs, components/Tasks/HdCatalogTask.xml, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1120
+Fecha: 03/12/2026
+Hora: 17:31:23 (UTC-6)
+Área: Reproducción VOD / controles de audio
+Motivo / Contexto: Integrar el cambio de audio sin interferir con la recuperación existente durante errores o cargas.
+Cambio:
+- Conservada la acción de recuperación VOD del botón * cuando hay un mensaje de estado; durante la reproducción activa, el mismo botón recorre las pistas de audio.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1119
+Fecha: 03/12/2026
+Hora: 17:30:19 (UTC-6)
+Área: Reproducción VOD / selección de audio
+Motivo / Contexto: Priorizar el audio en español y permitir cambiar manualmente de pista durante la película.
+Cambio:
+- Configuradas las preferencias de audio del Video para priorizar es-419, es y spa antes de iniciar VOD, con selección fluida.
+- Añadido un respaldo al entrar en estado playing que detecta pistas en español por Language o Name y selecciona la opción latina cuando está disponible.
+- La tecla * recorre las pistas de audio disponibles y muestra el idioma seleccionado; la ficha de películas indica cómo utilizarla.
+Módulos: components/17c82.brs, components/5ac93.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1118
+Fecha: 03/12/2026
+Hora: 17:19:14 (UTC-6)
+Área: Catálogo de películas
+Motivo / Contexto: Variar el contenido mostrado al entrar al catálogo sin alterar las búsquedas ni la continuidad de la paginación.
+Cambio:
+- La entrada inicial a Películas selecciona aleatoriamente una página entre la 1 y la 8.
+- Barajados los elementos de esa primera página con Fisher-Yates antes de convertirlos y renderizarlos.
+- La selección aleatoria y el barajado se limitan al catálogo inicial de películas; las búsquedas y las páginas siguientes conservan su flujo.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1117
+Fecha: 03/12/2026
+Hora: 17:06:06 (UTC-6)
+Área: Reproducción VOD / salto escalonado
+Motivo / Contexto: Ajustar la navegación temporal para que las pulsaciones repetidas de avance y retroceso aumenten progresivamente el intervalo.
+Cambio:
+- Cambiados los saltos iniciales de 15 a 60 segundos; conservados los saltos de 300 segundos y añadidos saltos de 600 segundos.
+- Incorporados temporizadores independientes de 5 y 10 segundos; el nivel pasa de 60 a 300 y después a 600 segundos mientras se mantiene la misma flecha.
+- Al soltar la flecha se detienen ambos temporizadores y se reinicia el nivel; se descarta la pulsación de la dirección opuesta mientras hay una pulsación activa.
+Módulos: components/5ac93.brs, components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1116
+Fecha: 03/12/2026
+Hora: 16:50:40 (UTC-6)
+Área: Arranque
+Motivo / Contexto: Tres comillas dobles sobrantes en llamadas de registro provocaban un error de sintaxis y cerraban la app al iniciar.
+Cambio:
+- Eliminadas únicamente las comillas dobles finales de las tres llamadas PraxiProviderLog en StartHdMovieOptionSearch y OnHdOptionResp.
+- Revisado completo components/17c82.brs: no quedan comillas desbalanceadas ni llamadas PraxiProviderLog con caracteres después del paréntesis de cierre; el único print restante es la salida de la función central PraxiProviderLog.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1115
+Fecha: 03/12/2026
+Hora: 16:40:36 (UTC-6)
+Área: Ajustes
+Motivo / Contexto: La actualización de las opciones parentales no debe ocultar la nueva entrada de depuración.
+Cambio:
+- Conservada la opción «Ver Logs de proveedores» visible después de crear o cambiar el PIN parental.
+Módulos: components/41e70.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1114
+Fecha: 03/12/2026
+Hora: 16:40:01 (UTC-6)
+Área: VOD/Player
+Motivo / Contexto: Asegurar que las repeticiones de la flecha mantengan el salto de cinco minutos después de alcanzar el umbral de pulsación prolongada.
+Cambio:
+- Conservado el modo de salto de 300 segundos mientras la misma flecha siga presionada, aunque el temporizador inicial ya haya vencido.
+- El evento de liberación solo reinicia el temporizador de la dirección correspondiente, evitando cancelar una pulsación opuesta simultánea.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1113
+Fecha: 03/12/2026
+Hora: 16:38:50 (UTC-6)
+Área: VOD/Player
+Motivo / Contexto: Facilitar el diagnóstico de respuestas de proveedores y permitir búsquedas de reproducción más largas sin pulsaciones repetidas.
+Cambio:
+- Añadida la opción «Ver Logs de proveedores» en Ajustes; muestra los últimos 14 registros y permite refrescarlos desde la pantalla.
+- Persistidos en el registro PraxiLogs los eventos temporales de lanzamiento, respuesta, éxito y finalización de las búsquedas de proveedores, manteniendo también su salida print.
+- Añadido un temporizador de 5 segundos al mantener izquierda/derecha durante VOD; al alcanzar el umbral cambia el salto de 15 segundos a 300 segundos y se restablece al soltar la tecla.
+Módulos: components/SettingsScreen.xml, components/41e70.brs, components/17c82.brs, components/5ac93.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1112
+Fecha: 03/12/2026
+Hora: 16:23:00 (UTC-6)
+Área: VOD
+Motivo: La búsqueda de fuentes necesitaba un indicador animado superpuesto y se debía precisar el diagnóstico de las tres tarjetas visibles.
+Cambio:
+- Sustituido el Label estático por un popup superpuesto con BusySpinner animado y el mensaje «Estamos buscando en múltiples fuentes...».
+- El popup se muestra mientras existan tareas movie_option pendientes y desaparece al recibirse la última respuesta.
+- Confirmado que la ficha muestra hasta tres tarjetas simultáneas como ventana visual; el resto de opciones se recorren con ↑/↓. El total se conserva en m.vodDetailSources y los logs de v6.0.1111 registran cada proveedor y sus respuestas ok.
+Módulos: components/17c82.brs, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1111
+Fecha: 03/12/2026
+Hora: 16:13:58 (UTC-6)
+Área: VOD
+Motivo: Las opciones de fuentes podían quedar incompletas y el indicador de búsqueda no reflejaba de forma fiable el ciclo de vida de las tareas.
+Cambio:
+- Lanzadas en paralelo las búsquedas de todos los proveedores distintos del proveedor de origen, sin filtrar por sourceOptions ya existentes; las respuestas duplicadas se siguen deduplicando por proveedor.
+- Preparadas todas las tareas antes de iniciarlas y añadidos contadores y logs de lanzamiento, respuesta, éxito y finalización.
+- Movido el indicador a RenderVodDetail para dibujarlo al final de la ficha mientras existan tareas pendientes; desaparece al terminar la última respuesta.
+- Ampliado a 60 segundos el límite exclusivo de cada búsqueda movie_option, sin modificar el límite de otras operaciones.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, manifest
+
+Versión: 6.0 build 1110
+Fecha: 03/12/2026
+Hora: 16:07:44 (UTC-6)
+Área: VOD
+Motivo: La lista central de proveedores también alimenta las consultas combinadas y debía respetar el orden solicitado.
+Cambio:
+- Alineado rpHdOnlineProviderIds con el orden lamovie, allcalidad, pelixia, cinecalidad, seriesmetro y cinehax.
+Módulos: components/Tasks/HdOnlineData.brs, manifest
+
+Versión: 6.0 build 1109
+Fecha: 03/12/2026
+Hora: 16:06:59 (UTC-6)
+Área: VOD
+Motivo: El indicador de búsqueda múltiple debe aparecer desde que se lanzan las consultas, no esperar a la primera respuesta de un proveedor.
+Cambio:
+- Actualizada la ficha inmediatamente después de iniciar las tareas de búsqueda para mostrar «Estamos buscando en múltiples fuentes...» durante toda la consulta.
+Módulos: components/17c82.brs, manifest
+
+Versión: 6.0 build 1108
+Fecha: 03/12/2026
+Hora: 16:04:28 (UTC-6)
+Área: VOD
+Motivo: Unificar el orden de búsqueda, hacer visible el estado de búsqueda múltiple y asegurar encabezados y formato HLS antes de iniciar el reproductor.
+Cambio:
+- Ordenados los proveedores como lamovie, allcalidad, pelixia, cinecalidad, seriesmetro y cinehax; Lamovie queda primero en el catálogo inicial y en las búsquedas de respaldo.
+- Ordenadas las opciones por prioridad interna y ocultada la identidad del proveedor; las etiquetas se mantienen como Opción 1, Opción 2, etc.
+- Añadido el mensaje de búsqueda múltiple mientras existan tareas activas y retiradas las tareas al recibir su respuesta, incluso si falla.
+- Inyectados User-Agent, encabezados disponibles del resolvedor y streamFormat HLS antes de asignar la URL; conservado el descarte de respuestas tardías.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest
+
+Versión: 6.0 build 1107
+Fecha: 03/12/2026
+Hora: 15:34:00 (UTC-6)
+Área: Catálogo HD / tiempo de carga inicial
+Motivo / Contexto: La carga equilibrada entre proveedores no debía multiplicar el límite de espera por cada proveedor.
+Cambio:
+- Unificado el presupuesto de tiempo de 40 segundos para toda la consulta inicial entre proveedores HD.
+- Repartido el tiempo restante entre las fuentes consultadas, conservando la carga equilibrada y el límite de tarjetas.
+Módulos: components/Tasks/HdCatalogTask.brs, manifest
+
+Versión: 6.0 build 1106
+Fecha: 03/12/2026
+Hora: 15:31:14 (UTC-6)
+Área: Catálogo HD / selección y configuración de reproducción
+Motivo / Contexto: El catálogo inicial debía cargar contenido de varios proveedores y la ficha debía identificar alternativas aunque los IDs internos de los proveedores no coincidieran.
+Cambio:
+- Equilibrada la carga inicial entre proveedores HD y añadido Pelixia; Cinecalidad se consulta para películas y se omite para series.
+- La búsqueda al abrir una película acepta coincidencias por título y año cuando los identificadores de proveedor difieren, manteniendo la validación del año.
+- Declarado vodHeaders en la interfaz del reproductor, se reemplaza el agente HTTP en cada reproducción y se descartan respuestas tardías de resoluciones anteriores.
+Módulos: components/Tasks/HdCatalogTask.brs, components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest
+
+Versión: 6.0 build 1105
+Fecha: 03/12/2026
+Hora: 15:23:37 (UTC-6)
+Área: Reproducción VOD / selección de fuente y límite de resolución
+Motivo / Contexto: Al cambiar entre opciones, la ficha reiniciaba sus tareas y la resolución podía permanecer indefinidamente en «Buscando fuentes».
+Cambio:
+- El cambio de opción conserva la ficha y la lista de fuentes; solo actualiza los detalles del proveedor elegido.
+- Se descartan respuestas tardías de tareas de detalle que ya fueron reemplazadas.
+- Aplicado un plazo global real de 40 segundos a toda la resolución waterfall, sin reiniciarlo entre proveedores o peticiones.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, manifest
+
+Versión: 6.0 build 1104
+Fecha: 03/12/2026
+Hora: 15:12:41 (UTC-6)
+Área: Detalle de películas VOD / opciones de fuente
+Motivo / Contexto: La ficha solo mostraba las copias presentes en las páginas de catálogo ya cargadas.
+Cambio:
+- Al abrir una película, se consulta en paralelo a los demás proveedores para localizar copias adicionales y mostrarlas como opciones.
+- La coincidencia prioriza TMDB; si falta, compara título y año, incluso cuando el año viene incluido en el título.
+- Las búsquedas de opciones y los detalles tienen un límite global de 40 segundos por tarea, sin reiniciar el plazo entre peticiones.
+- Al salir de la ficha se detienen las búsquedas; cambiar de opción reutiliza la lista obtenida y no vuelve a buscar.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, manifest
+
+Versión: 6.0 build 1103
+Fecha: 03/12/2026
+Hora: 14:40:00 (UTC-6)
+Área: Restauración integral
+Motivo / Contexto: Solicitud del usuario de regresar Praxi al estado funcional de 6.0.1094.
+Cambio:
+- Restaurado el árbol completo de archivos de la aplicación desde el commit 6.0.1094: código, componentes XML, recursos e imágenes.
+- Conservado el historial del registro de cambios y actualizado el número de compilación para no reutilizar una versión publicada.
+Módulos: repositorio completo, manifest, Regristro_de_cambios.txt
+
+Versión: 6.0 build 1102
+Fecha: 03/12/2026
+Hora: 14:37:00 (UTC-6)
+Área: Arranque / diagnóstico
+Motivo / Contexto: La versión 6.0.1101 sigue cerrándose al iniciar en el Roku donde 6.0.1097 funciona.
+Cambio:
+- Retirada la presentación automática del último paso de diagnóstico durante OnStart y eliminadas las rutinas del diálogo.
+- Conservado DiagStep() y sus registros persistentes para seguir identificando el último paso antes de un bloqueo.
+Módulos: components/17c82.brs, manifest
+
+Versión: 6.0 build 1101
+Fecha: 03/12/2026
+Hora: 14:31:11 (UTC-6)
+Área: Arranque / diagnóstico
+Motivo / Contexto: La app no inicia después de incorporar el aviso del último paso de diagnóstico; el diálogo se intentaba abrir durante init, antes de garantizar que la escena estuviera disponible.
+Cambio:
+- Movida la lectura y presentación del diagnóstico desde init() hasta OnStart(), cuando la pantalla ya está incorporada a la escena.
+- Añadida una comprobación de escena válida antes de leer/consumir el diagnóstico y mostrar el diálogo.
+- El indicador se marca como OK después de asignar el diálogo; el cierre también comprueba que la escena siga disponible.
+Módulos: components/17c82.brs, manifest
+
+Versión: 6.0 build 1100
+Fecha: 03/12/2026
+Hora: 14:23:17 (UTC-6)
+Área: Reproducción VOD / diagnóstico de bloqueo al iniciar
+Motivo / Contexto: Al elegir una película, aparece «Buscando una fuente disponible» y la app se congela; no se puede retroceder y no hay audio.
+Cambio:
+- Registro de pasos temporales (diagLastStep) en el registro del sistema: inicio de HistoryAdd, lectura, escritura y fin; inicio de la búsqueda HD, lanzamiento y resultado; recepción de la URL VOD, antes de play y reproducción.
+- Al abrir la app, si el último paso registrado no fue «OK», se muestra un aviso con ese paso.
+- Sin cambios en la lógica de búsqueda, resolución ni reproducción.
+Módulos: components/17c82.brs, components/5ac93.brs, manifest
+
+Versión: 6.0 build 1099
+Fecha: 03/12/2026
+Hora: 14:05:00 (UTC-6)
+Área: Detalle de películas VOD / opciones de fuente HD
+Motivo / Contexto: Al abrir una película solo aparecía una opción, porque el catálogo solo reunía las copias que estaban en las páginas cargadas.
+Cambio:
+- Al abrir una película se busca el mismo título en los seis proveedores; cada copia encontrada se agrega como Opción 1, Opción 2, etc.
+- La coincidencia usa el identificador TMDB cuando existe; si no, el título y el año.
+- La búsqueda de opciones y la carga de detalles tienen un límite total de 40 segundos.
+- Al cambiar de opción no se repite la búsqueda; al cerrar la ficha se cancela.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, manifest
+
+Versión: 6.0 build 1098
+Fecha: 03/12/2026
+Hora: 13:56:00 (UTC-6)
+Área: Catálogo VOD / fuentes HD y búsqueda de reproducción
+Motivo / Contexto: Solo se usaba una fuente, la lista podía repetir títulos y la búsqueda de fuente podía extenderse sin límite.
+Cambio:
+- El catálogo de películas y series consulta también Pelixia y ya no se corta al reunir 36 resultados; cada fuente recibe una parte justa del tiempo de 40 segundos.
+- Los títulos se unifican aunque un proveedor escriba el año o etiquetas distintas («Título (2014)», «Título [Latino]»).
+- Cada fuente de una película es una opción: si no responde se muestra el error y el usuario elige otra; ya no cambia de fuente en silencio ni reintenta automáticamente.
+- La búsqueda de una fuente HD tiene un límite total de 40 segundos; antes el límite se reiniciaba en cada paso.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, manifest
+
+Versión: 6.0 build 1097
+Fecha: 03/12/2026
+Hora: 13:15:08 (UTC-6)
+Área: Reproducción VOD / inicio de video y gestión de carga
+Motivo / Contexto: Las películas permanecían en la pantalla de conexión y no completaban el inicio de reproducción.
+Cambio:
+- Declarado vodHeaders en la interfaz del componente VideoPlayer para que los encabezados HTTP de la fuente seleccionada lleguen al reproductor.
+- Reforzado PlayUrl: valida URL HTTP(S), libera el contenido anterior, reemplaza el agente HTTP y asigna URL, título y formato al ContentNode antes de ordenar la reproducción.
+- Evitado reutilizar encabezados HTTP de un proveedor anterior al cambiar de película o alternativa.
+- Ampliado el watchdog de resolución a 55 segundos, por encima del límite de 40 segundos de las tareas HD; el watchdog de buffering no se reinicia con cada notificación.
+- Añadidos logs temporales de estado, errorCode, errorMsg, host, formato y título para diagnóstico en Roku.
+- Actualizado el texto principal de carga para indicar preparación de reproducción.
+Módulos: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest
+
+Versión: 6.0 build 1096
+Fecha: 03/12/2026
+Hora: 12:58:00 (UTC-6)
+Área: Catálogo VOD / fuentes y estabilidad de reproducción
+Motivo / Contexto: Evitar que un mismo título aparezca repetido por proveedor y que la pantalla de carga quede indefinidamente sin progreso.
+Cambio:
+- Unificadas las entradas HD del mismo título mediante identificador TMDB cuando está disponible, conservando las fuentes de cada proveedor dentro de una sola ficha.
+- Aplicada la misma consolidación a resultados HD recibidos desde búsquedas y catálogos, evitando duplicar carátulas por proveedor.
+- Conservadas las opciones de reproducción por proveedor y descartadas repeticiones de una misma fuente.
+- Reducido a 30 segundos el watchdog de inicio y recuperación VOD para que una resolución atascada avance antes a otra alternativa o termine en el error de reproducción.
+- Sustituido el mensaje estático de carga por “Conectando con una fuente disponible...” para reflejar el estado real.
+Módulos: components/Tasks/HdCatalogTask.brs, components/17c82.brs, components/VideoPlayer.xml, manifest
+
+Versión: 6.0 build 1095
+Fecha: 03/12/2026
+Hora: 12:53:16 (UTC-6)
+Área: Reproducción VOD / recuperación y errores
+Motivo / Contexto: Evitar que las pulsaciones del control remoto interrumpan la carga y corregir la recuperación cuando el video no inicia.
+Cambio:
+- Eliminado el cambio manual de intento al pulsar OK durante la carga; OK solo pausa o reanuda cuando el video ya está reproduciéndose.
+- Restringido el cambio manual de alternativa a reproducción activa.
+- Sustituidos los nombres internos de intentos y el mensaje incorrecto de salto de anuncios por estados de recuperación comprensibles.
+- Añadido watchdog de 45 segundos para resolver cargas o buffering VOD atascados; intenta alternativas automáticamente y muestra un error específico si no consigue iniciar.
+- Ignorados resultados tardíos de tareas HD reemplazadas para evitar que una respuesta antigua sobrescriba el intento vigente.
+- Rediseñado el popup de error con identidad visual Praxi, tipografía grande, causas y acciones en paneles y botones de foco claramente visibles.
+- Añadido el código VOD-006 para tiempos de espera agotados y estado dinámico en la pantalla de carga.
+Módulos: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, source/f08ac.brs, manifest
+
+Versión: 6.0 build 1094
+Fecha: 03/12/2026
+Hora: 12:37:38 (UTC-6)
+Área: Interfaz VOD / identidad de carga
+Motivo / Contexto: Hacer visible la selección de fuentes y dar una experiencia de carga de marca con mejor legibilidad en televisión.
+Cambio:
+- Corregida la ficha para mostrar al menos una tarjeta de fuente cuando el catálogo entrega un título sin el arreglo sourceOptions.
+- Rediseñada la ficha VOD con fondo azul profundo, acento de marca, poster ampliado y tipografía de mayor tamaño.
+- Ampliadas las tarjetas anónimas de opciones y sus indicaciones de selección.
+- Sustituido el mensaje genérico de conexión por “Tú solo disfruta. Nosotros nos encargamos de todo.”
+- Añadida una pantalla de carga Praxi con partículas animadas y fundido del mensaje; se oculta al comenzar la reproducción y se conserva para estados de buffering VOD.
+Módulos: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest
+
+Versión: 6.0 build 1093
+Fecha: 03/12/2026
+Hora: 12:24:27 (UTC-6)
+Área: Interfaz VOD / selección de servidores
+Motivo / Contexto: Hacer visible la selección de fuentes y mejorar la legibilidad de la ficha de reproducción.
+Cambio:
+- Rediseñada la ficha de películas con título, metadatos y sinopsis de mayor tamaño para lectura en televisión.
+- Añadidas tarjetas visibles de Opción 1, Opción 2, etc., con estado seleccionado e indicación de navegación mediante flechas.
+- La ficha conserva y muestra también la única fuente encontrada, sin simular alternativas.
+- Corregida la selección para que al cambiar de opción se cargue el proveedor elegido y no se reinicie a la primera fuente.
+- Se mantiene oculta la identidad de los proveedores dentro de la aplicación.
+Módulos: components/17c82.brs, manifest
+
+Versión: 6.0 build 1092
+Fecha: 03/12/2026
+Hora: 12:05:54 (UTC-6)
+Área: Catálogo VOD / integración Pelixia
+Motivo / Contexto: Incorporar una fuente adicional de películas y series y eliminar la restricción obligatoria de audio español.
+Cambio:
+- Añadido adaptador Pelixia para catálogos de películas y series, fichas, temporadas, episodios y resolución DooPlay mediante admin-ajax.php.
+- Añadida extracción dinámica del reproductor paulinito.com y selección de variante HLS compatible con Roku.
+- Retirado el filtro obligatorio de audio español en los catálogos VOD y en la selección de variantes HLS.
+- Unificados títulos coincidentes del catálogo combinado y añadida selección de fuentes anónimas como Opción 1, Opción 2, etc.
+- Conservada la integración existente de CineHax y sus funciones de anime.
+Módulos: components/Tasks/HdPelixiaData.brs, components/Tasks/HdCatalogTask.brs, components/Tasks/HdOnlineData.brs, components/Tasks/HdCatalogTask.xml, components/17c82.brs, manifest
+
+
+Versión: 6.0 build 1091
+Fecha: 03/12/2026
+Hora: 10:53:11 (UTC-6)
+Área: Arranque / corrección de sintaxis BrightScript
+Motivo / Contexto: La aplicación se instalaba, pero no abría debido a un bloque If sin cierre en el renderizado de tarjetas.
+Cambio:
+- Eliminada la condición If duplicada en MakeTileGrid para restablecer el cierre correcto de la estructura BrightScript.
+Módulos: components/17c82.brs, manifest
+
+Versión: 6.0 build 1090
+Fecha: 03/12/2026
+Hora: 10:37:05 (UTC-6)
+Área: Interfaz / legibilidad, catálogo en español y rendimiento multimedia
+Motivo / Contexto: Rediseño de navegación y detalle VOD con prioridad en lectura a distancia y selección exclusiva de títulos con audio español confirmado.
+Cambio:
+- Aumentados los tamaños de títulos, metadatos, descripciones, botones, categorías y navegación para facilitar su lectura en televisión.
+- Rediseñada la ficha previa a la reproducción con poster ampliado, tipografía de mayor tamaño, etiquetas de audio y botón principal más visible.
+- Limitada la carga de carátulas y miniaturas al tamaño de visualización; las imágenes TMDB de tarjetas y episodios usan variantes de menor resolución.
+- Aplicado un filtro estricto que solo lista películas y series con metadatos explícitos de audio español, latino o español latino; el idioma original no se usa como sustituto.
+- Eliminado el fallback de reproducción que podía aceptar variantes sin pista de audio español confirmada.
+Módulos: components/17c82.brs, components/Tasks/HdCatalogTask.brs, components/Tasks/HdOnlineData.brs, components/Tasks/HdCinehaxData.brs, components/Tasks/HdSeriesmetroData.brs, manifest
+
+
+Versión: 6.0 build 1089
+Fecha: 03/12/2026
+Hora: 10:23:03 (UTC-6)
+Área: Interfaz / legibilidad y recuperación de reproducción
+Cambio:
+- Aumentados los tamaños de texto en categorías, submenús, tarjetas, indicadores, detalles y mensajes del dashboard.
+- Ampliados los indicadores pequeños y los iconos de navegación y Ajustes para mejorar su lectura a distancia.
+- Unificada la salida ante errores definitivos de VOD: detener el reproductor y las tareas de resolución antes de mostrar las opciones de recuperación.
+- Corregida la navegación del error para volver al detalle o al catálogo, incluso cuando la reproducción se inicia desde un acceso sin pantalla de detalle.
+- Ignorados callbacks de resolución tardíos después de presentar el error definitivo.
+Módulos: components/17c82.brs, components/HomeScreen.xml, components/SettingsScreen.xml, components/VideoPlayer.xml, manifest
+
+Versión: 6.0 build 1088
+Fecha: 03/12/2026
+Hora: 10:14:59 (UTC-6)
+Área: Interfaz / navegación, legibilidad y red
+Cambio:
+- Aumentado el tamaño de textos secundarios y categorías para mejorar la lectura en televisión.
+- Reforzado el indicador visual de foco y el contraste de opciones inactivas en el menú lateral.
+- Mejorada la legibilidad y el contraste de las opciones de Ajustes.
+- Añadida una nota informativa sobre la configuración externa de AdGuard DNS; Praxi no modifica la configuración DNS del Roku.
+Módulos: components/HomeScreen.xml, components/SettingsScreen.xml, components/17c82.brs, components/41e70.brs, manifest
+
+Versión: 6.0 build 1087
+Fecha: 03/12/2026
+Hora: 09:44:32 (UTC-6)
+Área: Arranque / modo demo permanente
+Cambio:
+- Activado el modo demo permanente: Praxi inicia sin registrar ni validar cuentas mediante el backend.
+- El inicio y la recuperación de sesión omiten el flujo de alta y renovación de cuenta.
+- Añadido un indicador visible de modo demo en la pantalla principal.
+Módulos: source/a7f19.brs, components/29bd4.brs, components/HomeScreen.xml, manifest
+
+
+Versión: 6.0 build 1086
+Fecha: 03/12/2026
+Hora: 09:35:43 (UTC-6)
+Área: Arranque / autenticación
+Cambio:
+- Desactivado el modo demo temporal; el inicio vuelve a requerir la validación de cuenta mediante el backend.
+- Retirado el indicador de acceso de prueba de la pantalla principal.
+Módulos: source/a7f19.brs, components/HomeScreen.xml, manifest
+
+
+Versión: 6.0 build 1082
+Fecha: 2026-12-03
+Hora: 13:33:14 UTC
+Área: Arranque / modo de prueba
+Cambios:
+- Añadido modo demo temporal para abrir la interfaz sin depender de la validación remota.
+- No se generan ni guardan tokens, userId o credenciales ficticias.
+- Añadido indicador visible de modo demo en la pantalla principal.
+- La activación real permanece en el código y puede reactivarse deshabilitando PraxiDemoMode().
+
+
+Versión: 6.0 build 1083
+Fecha: 2026-12-03
+Hora: 13:41:51 UTC
+Área: Interfaz de TV / navegación y arte
+Cambios:
+- Ampliado el rail lateral a 360 px y los botones a 324 × 76 px, con separación y áreas de foco mayores.
+- Aumentados iconos a 48 px y etiquetas a 31 px; reorganizadas las secciones Descubrir y Mi biblioteca.
+- Desplazado el contenido para respetar el nuevo ancho de navegación.
+- Sustituido el fondo y las pantallas de inicio por arte cinematográfico original de Praxi.
+- Redibujados los iconos de navegación con trazos gruesos, alto contraste y acento cian.
+- Conservado el modo demo temporal y la lógica de películas/TV existente.
+
+
+Versión: 6.0 build 1084
+Fecha: 2026-12-03
+Hora: 14:39:41 UTC
+Área: Interfaz / textos, navegación y controles
+Cambios:
+- Unificados y simplificados los textos de navegación, categorías, búsquedas, estados vacíos, errores y reproducción en español.
+- Renombradas las entradas principales a Infantil y Cine y series; añadida la agrupación visual Preferencias para Ajustes.
+- Rediseñados los botones de Ajustes con iconos, áreas de foco consistentes y etiquetas más claras.
+- Eliminado el botón duplicado de cambio de PIN; la acción queda disponible en una única opción contextual.
+- Simplificadas las confirmaciones y mensajes del PIN parental, historial y favoritos.
+- Mejoradas las indicaciones del reproductor para el control remoto y la legibilidad de sus etiquetas.
+- Conservadas las funciones de reproducción, búsqueda, favoritos, historial y control parental.
+
+
+Versión: 6.0 build 1085
+Fecha: 2026-12-03
+Hora: 15:03:40 UTC
+Área: Interfaz / textos y controles
+Cambios:
+- Eliminadas referencias internas de FrameXTV en las categorías visibles; se usan nombres coherentes con Cine y series.
+- Sustituida la etiqueta obsoleta de 1083 canales por un nombre neutral y vigente.
+- Unificados nombres de categorías de TV en vivo, incluida la búsqueda de canales y Documentales.
+- Simplificados los mensajes de compatibilidad de video para el usuario.
+- Aclarado que la limpieza de historial también elimina búsquedas guardadas.
+- Traducido y mejorado el aviso de sincronización de subtítulos.
