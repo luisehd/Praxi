@@ -108,14 +108,6 @@ sub init()
     m.localLiveTimer.duration = 15
     m.localLiveTimer.repeat = false
     m.localLiveTimer.ObserveField("fire", "OnLocalLiveTimeout")
-    m.liveValidationTimer = CreateObject("roSGNode", "Timer")
-    m.liveValidationTimer.duration = 5
-    m.liveValidationTimer.repeat = true
-    m.liveValidationTimer.ObserveField("fire", "OnLiveValidationTimeout")
-    m.liveValidationDoneGeneration = -1
-    m.liveValidationMissingAudioSamples = 0
-    m.liveValidationMissingVideoSamples = 0
-    m.liveAudioLastStatus = "unknown"
     m.livePrebufferPending = false
     m.livePrebufferGeneration = -1
     m.livePrebufferTimer = CreateObject("roSGNode", "Timer")
@@ -275,7 +267,6 @@ sub StopLivePlaybackForVod()
     m.localLiveActive = false
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
-    if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
     if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
     if m.proxyTask <> invalid
         m.proxyTask.control = "STOP"
@@ -781,12 +772,6 @@ sub OnChannelCodeSet(event as Object)
     if channelCode = "" then return
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
-    if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
-    m.top.liveValidationResult = invalid
-    m.liveValidationDoneGeneration = -1
-    m.liveValidationMissingAudioSamples = 0
-    m.liveValidationMissingVideoSamples = 0
-    m.liveAudioLastStatus = "unknown"
     StopVodStartupWatchdog()
     m.liveGen = m.top.requestGeneration
     m.vodGen = m.vodGen + 1
@@ -1000,66 +985,6 @@ sub FinishLocalLiveFailure(errorCode as Integer)
     m.top.localLiveExhausted = true
     m.top.stateGeneration = m.liveGen
     m.top.state = "error"
-end sub
-
-sub OnLiveValidationTimeout(event as Object)
-    if m.osdMode <> "live" or not m.acceptLiveVideoEvents then return
-    if m.video.state <> "playing" then return
-    if m.liveValidationDoneGeneration = m.liveGen then return
-
-    videoFormat = LCase(SafeStr(m.video.videoFormat))
-    audioFormat = LCase(SafeStr(m.video.audioFormat))
-    audioTracks = m.video.availableAudioTracks
-    audioTrackCount = 0
-    if audioTracks <> invalid then audioTrackCount = audioTracks.Count()
-
-    if videoFormat = "none"
-        m.liveValidationMissingVideoSamples = m.liveValidationMissingVideoSamples + 1
-    else
-        m.liveValidationMissingVideoSamples = 0
-    end if
-
-    audioMissing = (audioFormat = "none" and audioTrackCount = 0)
-    if audioMissing
-        m.liveValidationMissingAudioSamples = m.liveValidationMissingAudioSamples + 1
-        if m.liveAudioLastStatus <> "missing"
-            PraxiAudioTrackLog("Sin audio reportado; se volverá a comprobar en 5 s", "TV/Audio")
-            m.liveAudioLastStatus = "missing"
-        end if
-    else
-        if m.liveAudioLastStatus = "missing" and (audioTrackCount > 0 or audioFormat <> "")
-            PraxiAudioTrackLog("Audio detectado en una comprobación posterior", "TV/Audio")
-        end if
-        m.liveAudioLastStatus = "present"
-        m.liveValidationMissingAudioSamples = 0
-    end if
-
-    failureStatus = ""
-    failureMessage = ""
-    if m.liveValidationMissingVideoSamples >= 3
-        failureStatus = "novideo"
-        failureMessage = "Este canal no transmite video"
-    else if m.liveValidationMissingAudioSamples >= 3
-        failureStatus = "noaudio"
-        failureMessage = "Este canal no transmite audio"
-        PraxiAudioTrackLog("Sin audio confirmado tras 3 comprobaciones", "TV/Audio")
-    end if
-    if failureStatus = "" then return
-
-    m.liveValidationDoneGeneration = m.liveGen
-    if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
-    m.acceptLiveVideoEvents = false
-    m.spinner.visible = false
-    m.top.liveValidationResult = {
-        channelCode: SafeStr(m.top.channelCode),
-        status: failureStatus,
-        message: failureMessage,
-        generation: m.liveGen
-    }
-    m.video.control = "stop"
-    m.video.content = invalid
-    m.top.stateGeneration = m.liveGen
-    m.top.state = "livevalidationerror"
 end sub
 
 sub OnLocalLiveTimeout(event as Object)
@@ -1473,15 +1398,6 @@ sub OnVideoState(event as Object)
     if m.osdMode = "live"
         if state = "playing"
             if m.localLiveActive and m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
-            if m.liveValidationTimer <> invalid and m.liveValidationDoneGeneration <> m.liveGen
-                m.liveValidationTimer.duration = 5
-                m.liveValidationTimer.repeat = true
-                m.liveValidationTimer.control = "start"
-            end if
-        else
-            if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
-            m.liveValidationMissingAudioSamples = 0
-            m.liveValidationMissingVideoSamples = 0
         end if
         if m.localLiveActive and state = "error" and m.video.state = "error"
             errorCode = m.video.errorCode
@@ -1603,8 +1519,7 @@ sub OnControlChanged(event as Object)
         if m.vodFallbackTimer <> invalid then m.vodFallbackTimer.control = "stop"
         if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
         m.livePrebufferPending = false
-        if m.liveValidationTimer <> invalid then m.liveValidationTimer.control = "stop"
-        m.slbTask = invalid
+            m.slbTask = invalid
         m.licTask = invalid
         m.probeTask = invalid
         m.vodFallbackTimer = invalid

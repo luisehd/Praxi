@@ -139,6 +139,7 @@ sub init()
     m.liveProbeHasCompleted = false
     m.liveProbeLastRun = 0
     m.liveProbeDeadlineTimer = invalid
+    m.liveProbeInsertTimer = invalid
     m.liveProbeOverlayTimer = invalid
     m.liveProbeOverlayVisible = false
     m.liveProbeOverlayExpired = false
@@ -203,7 +204,6 @@ sub init()
     m.top.ObserveField("livePreviewEnabled", "OnLivePreviewPreferenceChanged")
     m.player.ObserveField("state", "OnPlayerState")
     m.liveTvScreen.ObserveField("selectedIndex", "OnLiveTvSelectionChanged")
-    m.player.ObserveField("liveValidationResult", "OnLiveValidationResult")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
     m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
     m.closingPlayer = false
@@ -3397,11 +3397,12 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     end if
     StopLivePreview()
     PauseLiveProbesForPlayback()
+    PauseLiveChannelInsertionForPlayback()
     m.tvStatusMessage = ""
     m.gridIdx = idx
     m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")
     m.liveFullscreen = fullscreen
-    if fullscreen then ResumeLiveChannelInsertionForFullscreen()
+    if fullscreen then PauseLiveChannelInsertionForFullscreen()
     m.content.visible = false
 
     if m.liveTvScreen <> invalid
@@ -3530,9 +3531,7 @@ sub OnPlayerState(event as Object)
     state = event.GetData()
     liveFull = (IsLiveSection(m.NAV[m.navIdx].id) and m.liveFullscreen and m.player.visible)
     if liveFull and m.player.stateGeneration <> m.recoveryGeneration then return
-    if state = "livevalidationerror"
-        return
-    else if state = "playing"
+    if state = "playing"
         if m.watchTimer <> invalid then m.watchTimer.control = "stop"
         m.watchTimer = invalid
         if m.recoveryState = "WAITING" and m.tvSignalTimer <> invalid
@@ -4673,7 +4672,7 @@ function HandleRemoteKey(key as String) as Boolean
                     return true
                 end if
                 m.liveFullscreen = true
-                ResumeLiveChannelInsertionForFullscreen()
+                PauseLiveChannelInsertionForFullscreen()
                 m.liveTvScreen.isFullscreen = true
                 m.player.displayMode = "fullscreen"
                 m.top.SetFocus(true)
@@ -4854,7 +4853,7 @@ sub Select_()
                 if m.gridIdx >= 0 and m.gridIdx < m.items.Count()
                     if SafeStr(m.player.channelCode) = SafeStr(m.items[m.gridIdx].channelCode)
                         m.liveFullscreen = true
-                        ResumeLiveChannelInsertionForFullscreen()
+                        PauseLiveChannelInsertionForFullscreen()
                         m.fullPanelMode = ""
                         m.fullPanelFavFocus = false
                         m.fullPanelWaiting = false
@@ -5991,7 +5990,6 @@ sub TvAfterPlayerClosed()
         m.liveTvScreen.playerState = "stopped"
         m.liveTvScreen.statusText = msg
     end if
-    ResumeLiveProbesAfterPlayback()
     TvFocusList()
 end sub
 
@@ -6810,7 +6808,7 @@ sub AppendLiveChannels(newItems as Object)
         if key = "" then key = SafeStr(channel.id)
         if key = "" then key = SafeStr(channel.channelCode)
         if key <> "" and m.liveProbeLoadedKeys[key] = invalid and m.liveProbePendingKeys[key] = invalid
-            if m.liveProbeInsertPaused = true and m.items.Count() > 0
+            if m.liveProbeInsertPaused = true and (m.items.Count() > 0 or m.liveFullscreen = true)
                 m.liveProbePendingChannels.Push(channel)
                 m.liveProbePendingKeys[key] = true
             else
@@ -6852,8 +6850,14 @@ end sub
 function LiveProbeHasLoadMore() as Boolean
     if m.liveProbeInitialReady <> true then return false
     if m.liveProbeInsertPaused <> true or m.liveFullscreen = true then return false
-    if m.liveProbePendingChannels = invalid then return false
-    return m.liveProbePendingChannels.Count() > 0
+    if m.liveProbePendingChannels <> invalid
+        if m.liveProbePendingChannels.Count() > 0 then return true
+    end if
+    if m.liveProbeActive = true
+        if m.liveProbeQueue <> invalid and m.liveProbeQueue.Count() > 0 then return true
+        if m.liveProbeTasks <> invalid and m.liveProbeTasks.Count() > 0 then return true
+    end if
+    return false
 end function
 
 sub UpdateLiveLoadMoreControl()
@@ -6897,53 +6901,66 @@ end sub
 
 sub LoadMoreLiveChannels()
     if not LiveProbeHasLoadMore() then return
-    DrainLiveProbePendingChannels()
-    ResumeLiveProbesAfterPlayback()
-    UpdateLiveLoadMoreControl()
+    StartLiveProbeInsertWindow()
 end sub
 
-sub ResumeLiveChannelInsertionForFullscreen()
+sub StartLiveProbeInsertWindow()
+    if m.liveProbeInsertTimer <> invalid
+        m.liveProbeInsertTimer.control = "stop"
+        m.liveProbeInsertTimer = invalid
+    end if
     m.liveProbeInsertPaused = false
     if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
     DrainLiveProbePendingChannels()
     ResumeLiveProbesAfterPlayback()
+    m.liveProbeInsertTimer = CreateObject("roSGNode", "Timer")
+    if m.liveProbeInsertTimer = invalid
+        m.liveProbeInsertPaused = true
+        UpdateLiveLoadMoreControl()
+        return
+    end if
+    m.liveProbeInsertTimer.duration = Tern(m.liveGuideActive = true, 5.2, 10)
+    m.liveProbeInsertTimer.repeat = false
+    m.liveProbeInsertTimer.ObserveField("fire", "OnLiveProbeInsertTimeout")
+    m.liveProbeInsertTimer.control = "start"
+    UpdateLiveLoadMoreControl()
 end sub
 
-sub PauseLiveChannelInsertionAfterFullscreen()
-    if m.liveProbeInitialReady <> true then return
+sub OnLiveProbeInsertTimeout(event as Object)
+    timer = event.GetRoSGNode()
+    if m.liveProbeInsertTimer = invalid or timer = invalid then return
+    if not timer.isSameNode(m.liveProbeInsertTimer) then return
+    m.liveProbeInsertTimer = invalid
     m.liveProbeInsertPaused = true
     UpdateLiveLoadMoreControl()
 end sub
 
-sub OnLiveValidationResult(event as Object)
-    result = event.GetData()
-    if result = invalid then return
-    channelCode = SafeStr(result.channelCode)
-    status = SafeStr(result.status)
-    if channelCode = "" or (status <> "noaudio" and status <> "novideo") then return
-    if AsInt(result.generation) <> m.recoveryGeneration then return
-    if SafeStr(m.player.channelCode) <> channelCode then return
-    channelId = channelCode
-    if m.allPortalLiveChannels <> invalid
-        for each channel in m.allPortalLiveChannels
-            if SafeStr(channel.channelCode) = channelCode
-                channelId = SafeStr(channel.id)
-                if channelId = "" then channelId = channelCode
-                exit for
-            end if
-        end for
+sub PauseLiveChannelInsertionForPlayback()
+    if m.liveProbeInsertTimer <> invalid
+        m.liveProbeInsertTimer.control = "stop"
+        m.liveProbeInsertTimer = invalid
     end if
-    m.liveChannelStatus[channelId] = status
-    ' Sin audio o sin video sigue el mismo criterio que una pérdida de señal en todas las vistas:
-    ' reintentos del canal actual. Si se agotan, RecoveryGiveUp sale a la vista dividida con el aviso
-    ' de este caso; ninguna vista cambia de canal.
-    if m.recoveryState = "VERIFYING" or (AsInt(m.tvSignalRetries) > 0 and m.recoveryState <> "PLAYING" and m.recoveryState <> "IDLE")
-        TvAttemptFailed(status)
-    else
-        RecoverOrFallback("error")
+    if m.liveProbeInitialReady = true then m.liveProbeInsertPaused = true
+    UpdateLiveLoadMoreControl()
+end sub
+
+sub PauseLiveChannelInsertionForFullscreen()
+    if m.liveProbeInsertTimer <> invalid
+        m.liveProbeInsertTimer.control = "stop"
+        m.liveProbeInsertTimer = invalid
     end if
-    ' Con el reproductor cerrado se refresca la guía; en pantalla completa no se reordena la lista en reproducción.
-    if m.player.visible <> true and not TvGuideContext() then RefreshLiveGridFromProbe()
+    m.liveProbeInsertPaused = true
+    PauseLiveProbesForPlayback()
+    UpdateLiveLoadMoreControl()
+end sub
+
+sub PauseLiveChannelInsertionAfterFullscreen()
+    if m.liveProbeInsertTimer <> invalid
+        m.liveProbeInsertTimer.control = "stop"
+        m.liveProbeInsertTimer = invalid
+    end if
+    m.liveProbeInsertPaused = true
+    UpdateLiveLoadMoreControl()
 end sub
 
 sub StartLiveProbeOverlay(restart as Boolean)
@@ -6976,12 +6993,7 @@ sub OnLiveProbeOverlayTimeout(event as Object)
     m.liveProbeOverlayVisible = false
     m.liveProbeOverlayExpired = true
     m.liveProbeInitialReady = true
-    if m.liveFullscreen = true
-        m.liveProbeInsertPaused = false
-        ResumeLiveProbesAfterPlayback()
-    else
-        m.liveProbeInsertPaused = (m.items.Count() > 0)
-    end if
+    m.liveProbeInsertPaused = true
     m.liveProbeOverlayTimer = invalid
     if m.liveGuideActive = true
         if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
@@ -7064,6 +7076,10 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     m.liveProbePaused = (m.player.visible = true)
     m.liveProbeInitialReady = false
     m.liveProbeInsertPaused = false
+    if m.liveProbeInsertTimer <> invalid
+        m.liveProbeInsertTimer.control = "stop"
+        m.liveProbeInsertTimer = invalid
+    end if
     m.liveProbePendingChannels = []
     m.liveProbePendingKeys = {}
     m.liveProbeLoadedKeys = {}
@@ -7110,13 +7126,7 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     end if
     StartLiveProbeOverlay(false)
     m.liveProbeLastRun = CreateObject("roDateTime").AsSeconds()
-    m.liveProbeDeadlineTimer = CreateObject("roSGNode", "Timer")
-    if m.liveProbeDeadlineTimer <> invalid
-        m.liveProbeDeadlineTimer.duration = 35
-        m.liveProbeDeadlineTimer.repeat = false
-        m.liveProbeDeadlineTimer.ObserveField("fire", "OnLiveChannelProbeTimeout")
-        m.liveProbeDeadlineTimer.control = "start"
-    end if
+    StartLiveProbeDeadline()
     RenderHeader()
     if not resetCache or not m.liveProbeHasCompleted then RefreshLiveGridFromProbe()
     if m.liveGuideActive = true and m.liveGuideContentNode <> invalid
@@ -7128,10 +7138,28 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     StartNextLiveChannelProbes()
 end sub
 
+sub StartLiveProbeDeadline()
+    if m.liveProbeDeadlineTimer <> invalid
+        m.liveProbeDeadlineTimer.control = "stop"
+        m.liveProbeDeadlineTimer = invalid
+    end if
+    m.liveProbeDeadlineTimer = CreateObject("roSGNode", "Timer")
+    if m.liveProbeDeadlineTimer <> invalid
+        m.liveProbeDeadlineTimer.duration = 35
+        m.liveProbeDeadlineTimer.repeat = false
+        m.liveProbeDeadlineTimer.ObserveField("fire", "OnLiveChannelProbeTimeout")
+        m.liveProbeDeadlineTimer.control = "start"
+    end if
+end sub
+
 sub PauseLiveProbesForPlayback()
     if m.liveProbeActive <> true then return
     if m.liveProbePaused = true then return
     m.liveProbePaused = true
+    if m.liveProbeDeadlineTimer <> invalid
+        m.liveProbeDeadlineTimer.control = "stop"
+        m.liveProbeDeadlineTimer = invalid
+    end if
     for each task in m.liveProbeTasks
         probeUrl = SafeStr(task.url)
         if probeUrl <> ""
@@ -7145,7 +7173,10 @@ end sub
 sub ResumeLiveProbesAfterPlayback()
     if m.liveProbePaused <> true then return
     m.liveProbePaused = false
-    if m.liveProbeActive = true then StartNextLiveChannelProbes()
+    if m.liveProbeActive = true
+        if m.liveProbeQueue <> invalid and m.liveProbeQueue.Count() > 0 then StartLiveProbeDeadline()
+        StartNextLiveChannelProbes()
+    end if
 end sub
 
 sub StartNextLiveChannelProbes()
@@ -7228,6 +7259,10 @@ sub OnLiveChannelProbeTimeout(event as Object)
     if timer = invalid then return
     if not timer.isSameNode(m.liveProbeDeadlineTimer) then return
     if not m.liveProbeActive then return
+    if m.liveProbePaused = true
+        m.liveProbeDeadlineTimer = invalid
+        return
+    end if
     FinishLiveChannelProbe()
 end sub
 
@@ -7282,6 +7317,11 @@ end sub
 
 sub StopLiveChannelProbe()
     if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
+    if m.liveProbeInsertTimer <> invalid
+        m.liveProbeInsertTimer.control = "stop"
+        m.liveProbeInsertTimer = invalid
+    end if
+    m.liveProbePaused = false
     m.liveProbePendingChannels = []
     m.liveProbePendingKeys = {}
     m.liveProbeLoadedKeys = {}

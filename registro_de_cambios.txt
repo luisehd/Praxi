@@ -1,4 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 63
+Fecha: 05/12/2026
+Hora: 20:42:54 (UTC-6)
+Área: TV en vivo (verificación audiovisual y carga progresiva)
+Motivo / Contexto: El verificador periódico podía detener canales en reproducción y la carga de canales se reanudaba automáticamente al entrar en pantalla completa.
+Cambio:
+- Eliminado el verificador de audio/video que detenía la señal; se conservan la detección y los registros de formatos y pistas de audio.
+- La entrada a pantalla completa y el cierre del reproductor ya no reanudan las verificaciones de canales; «Cargar más...» es el único control que las reanuda.
+- Cada pulsación de «Cargar más...» abre una ventana de incorporación de 5.2 s en la guía (10 s en la cuadrícula clásica), igual al tiempo inicial de esa vista; después vuelve a pausar la incorporación.
+- Las tareas pausadas se conservan en cola y su plazo de 35 s se reinicia al reanudarlas manualmente.
+- Incrementada build_version a 63.
+Módulos: components/5ac93.brs, components/17c82.brs, components/VideoPlayer.xml, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 62
 Fecha: 05/12/2026
 Hora: 20:18:36 (UTC-6)
