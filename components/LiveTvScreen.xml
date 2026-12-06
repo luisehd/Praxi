@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LiveTvScreen" extends="Group">
+  <interface>
+    <field id="content" type="node" />
+    <field id="playerNode" type="node" />
+    <field id="selectedIndex" type="integer" value="0" alwaysNotify="true" />
+    <field id="channelName" type="string" value="" alwaysNotify="true" />
+    <field id="isFullscreen" type="boolean" value="false" alwaysNotify="true" />
+    <field id="playerState" type="string" value="none" alwaysNotify="true" />
+    <field id="statusText" type="string" value="" alwaysNotify="true" />
+    <field id="focusTarget" type="string" value="list" alwaysNotify="true" />
+    <field id="contentRevision" type="integer" value="0" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/LiveTvScreen.brs" />
+  <children>
+    <Timer id="guardTimer" duration="0.4" repeat="false" />
+    <Group id="videoContainer" translation="[0,216]" focusable="true">
+      <Rectangle id="noSignalScrim" width="1152" height="648" color="0x071E26E6" />
+      <Poster id="noSignalPoster" uri="pkg:/images/praxi_logo.png" width="250" height="100" translation="[451,120]" loadDisplayMode="scaleToFit" />
+      <Label id="noSignalLabel" text="Selecciona un canal para comenzar" translation="[96,250]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF4F1E8FF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="38" />
+      </Label>
+      <Group id="focusRing" visible="false">
+        <Rectangle width="1152" height="6" color="0xF5C451FF" />
+        <Rectangle translation="[0,642]" width="1152" height="6" color="0xF5C451FF" />
+        <Rectangle width="6" height="648" color="0xF5C451FF" />
+        <Rectangle translation="[1146,0]" width="6" height="648" color="0xF5C451FF" />
+      </Group>
+    </Group>
+    <Poster id="praxiBrandLogo" uri="pkg:/images/praxi_logo.png" translation="[40,40]" width="280" height="76" loadDisplayMode="scaleToFit" />
+    <Group id="channelBar" translation="[0,880]">
+      <Rectangle id="channelBarBg" width="1152" height="120" color="0x0F3B45FF" />
+      <Rectangle id="channelBarAccent" width="6" height="120" color="0xF5C451FF" />
+      <Label id="channelNameLabel" text="TV EN VIVO" translation="[36,12]" width="1080" height="60" color="0xF4F1E8FF" ellipsisText="...">
+        <Font role="font" uri="font:BoldSystemFontFile" size="40" />
+      </Label>
+      <Label id="channelHintLabel" text="" translation="[36,76]" width="1080" height="44" color="0xC9D9CFFF">
+        <Font role="font" uri="font:SystemFontFile" size="30" />
+      </Label>
+    </Group>
+    <Group id="channelPanel" translation="[1152,0]">
+      <Rectangle width="768" height="1080" color="0x0B2F38FF" />
+      <Rectangle width="2" height="1080" color="0x9DB7A240" />
+      <Label text="CANALES" translation="[40,44]" width="688" height="56" color="0xF4F1E8FF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="36" />
+      </Label>
+      <Rectangle width="56" height="4" translation="[40,112]" color="0xF5C451FF" />
+      <MarkupList id="channelList" translation="[24,140]" itemComponentName="ChannelItem"
+        itemSize="[720,100]" itemSpacing="[0,10]" numRows="6"
+        drawFocusFeedback="false" focusable="true" />
+    </Group>
+  </children>
+</component>

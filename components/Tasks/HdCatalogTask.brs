@@ -9,6 +9,7 @@ sub runHdCatalogRequest()
     m.hdElapsed.mark()
     request = {
         operation:m.top.operation, kind:m.top.kind, provider:m.top.provider
+        providerStartIndex:m.top.providerStartIndex
         query:m.top.query, skip:m.top.skip, item:m.top.item, season:m.top.season
         requestId:m.top.requestId, attempt:m.top.attempt
     }
@@ -33,6 +34,7 @@ function rpHdTaskExecute(request as object, fetcher = invalid as dynamic, decode
         answer.message = "Elige una fuente HD válida."
         return answer
     end if
+    if operation = "movie_option" then return rpHdTaskMovieOption(request,answer,fetcher)
     if operation = "catalog"
         if kind <> "movie" and kind <> "series" then return answer
         if provider = "all" then return rpHdTaskCombinedCatalog(request,answer,fetcher,catalogSources)
@@ -146,20 +148,9 @@ function rpHdTaskResolveEmbeds(embeds as object, provider as string, answer as o
                     master = rpHdOnlineMaster(response.body,masterUrl)
                     candidates = {variants:[],audioTracks:master.audioTracks,encrypted:false}
                     for each variant in master.variants
-                        if rpHdTaskSpanishAudio(master,variant) then candidates.variants.push(variant)
+                        candidates.variants.push(variant)
                     end for
-                    if candidates.variants.count() = 0 then candidates.variants = master.variants
                     choices = rpHdTaskStableVariants(candidates,decoderAccept)
-                    if choices.count() = 0 and masterUrl <> ""
-                        answer.url = masterUrl
-                        answer.streamFormat = "hls"
-                        answer.mediaHeaders = {Referer:mediaReferer, "User-Agent":rpHdTaskUserAgent()}
-                        answer.description = "Español · H.264 · 1080p"
-                        answer.ok = true
-                        answer.message = ""
-                        m.hdProviderDeadline = 0
-                        return answer
-                    end if
                     variantOffset = 0
                     if choices.count() > 0 then variantOffset = (retry \ count) mod choices.count()
                     for qualityAttempt = 0 to choices.count()-1
@@ -174,7 +165,7 @@ function rpHdTaskResolveEmbeds(embeds as object, provider as string, answer as o
                             answer.url = selected.url
                             answer.streamFormat = "hls"
                             answer.mediaHeaders = {Referer:mediaReferer, "User-Agent":rpHdTaskUserAgent()}
-                            answer.description = "Español · H.264 · "+selected.height.toStr()+"p"
+                            answer.description = "H.264 · "+selected.height.toStr()+"p"
                             answer.language = embed.language
                             answer.width = selected.width
                             answer.height = selected.height
@@ -192,7 +183,7 @@ function rpHdTaskResolveEmbeds(embeds as object, provider as string, answer as o
         end if
     end for
     m.hdProviderDeadline = 0
-    answer.message = "No hay una fuente H.264 en español compatible disponible para este título. Prueba otra opción de la misma película."
+    answer.message = "No hay una fuente H.264 compatible disponible para este título. Prueba otra opción."
     return answer
 end function
 
@@ -241,6 +232,113 @@ end function
 ' skip encodes source-page rounds in steps of twenty, not displayed-card count.
 ' JSON providers request twenty records; SSR pages may contain more cards.
 ' Round-robin output preserves duplicate titles belonging to different sources.
+function rpHdTaskCatalogIdentity(item as dynamic) as string
+    if type(item) <> "roAssociativeArray" then return ""
+    title = lcase(orbitText(item.title,200).trim())
+    for each pair in [["á","a"],["é","e"],["í","i"],["ó","o"],["ú","u"],["ü","u"],["ñ","n"]]
+        title = title.replace(pair[0],pair[1])
+    end for
+    title = CreateObject("roRegex","[^a-z0-9]","").replaceAll(title,"")
+    if title = "" then return ""
+    return orbitText(item.kind,10)+"|"+title+"|"+orbitText(item.year,4)
+end function
+
+function rpHdTaskCopyCatalogItem(item as object) as object
+    copy = {}
+    for each key in item
+        copy[key] = item[key]
+    end for
+    return copy
+end function
+
+
+' Busca una copia de la película en un proveedor concreto.
+function rpHdTaskMovieOption(request as object, answer as object, fetcher as dynamic) as object
+    m.hdOverallElapsed = CreateObject("roTimespan")
+    m.hdOverallElapsed.mark()
+    rawItem = request.item
+    provider = orbitText(answer.provider,30)
+    if type(rawItem) <> "roAssociativeArray" or provider = "" or provider = "all" then return answer
+    if orbitText(rawItem.kind,10) <> "movie" then return answer
+    print "[Praxi][VOD] Tarea iniciada para: " + provider
+    queries = []
+    cleanT = rpHdTaskCleanTitle(orbitText(rawItem.title,200))
+    if cleanT <> "" then queries.push(cleanT)
+    origT = rpHdTaskCleanTitle(orbitText(rawItem.originalTitle,200))
+    if origT <> "" and lcase(origT) <> lcase(cleanT) then queries.push(origT)
+    for each qTerm in queries
+        if rpHdTaskMovieOptionExpired()
+            print "[Praxi][VOD] Tiempo agotado para: " + provider
+            exit for
+        end if
+        catPage = rpHdTaskCatalogPage(provider,"movie",1,qTerm,fetcher)
+        if catPage.ok and type(catPage.items) = "roArray"
+            for each cand in catPage.items
+                if type(cand) = "roAssociativeArray" and rpHdTaskSameMovie(rawItem,cand)
+                    answer.ok = true
+                    answer.item = cand
+                    answer.message = ""
+                    print "[Praxi][VOD] Coincidencia encontrada en: " + provider
+                    return answer
+                end if
+            end for
+        end if
+    end for
+    answer.message = "Esta fuente no tiene esta película."
+    return answer
+end function
+
+' La búsqueda de opciones es paralela por proveedor; concede hasta 60 s
+' a cada tarea, sin heredar el slice de 40 s de otras operaciones del catálogo.
+function rpHdTaskMovieOptionExpired() as boolean
+    if m.hdOverallElapsed <> invalid and m.hdOverallElapsed.totalMilliseconds() >= 60000 then return true
+    if m.hdElapsed <> invalid and m.hdElapsed.totalMilliseconds() >= 60000 then return true
+    return false
+end function
+
+function rpHdTaskSameMovie(card as object, cand as object) as boolean
+    cardTmdb = orbitText(card.tmdbId,20)
+    if cardTmdb = "" then cardTmdb = orbitText(card.providerTmdbId,20)
+    candTmdb = orbitText(cand.tmdbId,20)
+    if candTmdb = "" then candTmdb = orbitText(cand.providerTmdbId,20)
+    if cardTmdb <> "" and candTmdb <> "" and cardTmdb = candTmdb then return true
+    ' Los IDs pueden ser propios de cada proveedor; si difieren, validar título y año.
+    cardYear = rpHdTaskMovieYear(card)
+    candYear = rpHdTaskMovieYear(cand)
+    if cardYear <> "" and candYear <> "" and cardYear <> candYear then return false
+    cardKey = rpHdTaskTitleKey(orbitText(card.title,200))
+    if cardKey = "" then return false
+    candKey = rpHdTaskTitleKey(orbitText(cand.title,200))
+    candOrig = rpHdTaskTitleKey(orbitText(cand.originalTitle,200))
+    cardOrig = rpHdTaskTitleKey(orbitText(card.originalTitle,200))
+    if cardKey = candKey then return true
+    if candOrig <> "" and candOrig = cardKey then return true
+    if cardOrig <> "" and cardOrig = candKey then return true
+    return false
+end function
+
+function rpHdTaskMovieYear(item as object) as string
+    year = orbitText(item.year,4)
+    if year <> "" then return year
+    title = orbitText(item.title,200)
+    match = CreateObject("roRegex","\\(([0-9]{4})\\)","").Match(title)
+    if match.Count() > 1 then return match[1]
+    return ""
+end function
+
+function rpHdTaskCleanTitle(text as string) as string
+    clean = CreateObject("roRegex","\\s*[\\(\\[][^\\)\\]]*[\\)\\]]","").replaceAll(text,"")
+    return clean.trim()
+end function
+
+function rpHdTaskTitleKey(text as string) as string
+    key = lcase(rpHdTaskCleanTitle(text))
+    for each pair in [["á","a"],["é","e"],["í","i"],["ó","o"],["ú","u"],["ü","u"],["ñ","n"]]
+        key = key.replace(pair[0],pair[1])
+    end for
+    return CreateObject("roRegex","[^a-z0-9]","").replaceAll(key,"")
+end function
+
 function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as dynamic, sources = invalid as dynamic) as object
     skip = orbitInteger(request.skip,200000)
     page = (skip \ 20)+1
@@ -262,6 +360,7 @@ function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as
     totalKnown = true
     more = false
     rows = 0
+    nextSkip = page*20
     count = sources.count()
     if count > 8 then count = 8
     for i = 0 to count-1
@@ -273,6 +372,7 @@ function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as
             if response.cancelled then return rpHdTaskFailure(answer,response)
             if response.ok
                 catalog = response
+                if response.nextSkip > nextSkip then nextSkip = response.nextSkip
                 pages.push(catalog.items)
                 if catalog.items.count() > rows then rows = catalog.items.count()
                 successes.push(source)
@@ -292,9 +392,20 @@ function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as
         for each entries in pages
             if row < entries.count()
                 item = entries[row]
-                if not seen.doesExist(item.id)
-                    answer.items.push(item)
-                    seen[item.id] = true
+                identity = rpHdTaskCatalogIdentity(item)
+                if identity <> ""
+                    if not seen.doesExist(identity)
+                        item.sourceOptions = [rpHdTaskCopyCatalogItem(item)]
+                        answer.items.push(item)
+                        seen[identity] = answer.items.count()-1
+                    else
+                        existing = answer.items[seen[identity]]
+                        duplicate = true
+                        for each sourceOption in existing.sourceOptions
+                            if sourceOption.provider = item.provider then duplicate = false
+                        end for
+                        if duplicate then existing.sourceOptions.push(rpHdTaskCopyCatalogItem(item))
+                    end if
                 end if
             end if
         end for
@@ -307,7 +418,7 @@ function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as
     answer.total = 0
     if totalKnown then answer.total = total
     answer.hasMore = more
-    answer.nextSkip = page*20
+    answer.nextSkip = nextSkip
     answer.ok = successes.count() > 0
     if answer.ok
         answer.message = ""
@@ -318,32 +429,45 @@ function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as
     return answer
 end function
 
+function rpHdTaskSpanishCatalogItems(items as dynamic) as object
+    result = []
+    if type(items) <> "roArray" then return result
+    for each item in items
+        if rpHdOnlineHasSpanishAudio(item) then result.push(item)
+    end for
+    return result
+end function
+
 function rpHdTaskCatalogPage(provider as string, kind as string, page as integer, query as string, fetcher as dynamic) as object
-    if provider = "seriesmetro"
-        response = rpHdSeriesmetroCatalogRequest({operation:"catalog",provider:provider,kind:kind,skip:(page-1)*20,query:query},fetcher)
-        response.totalKnown = false
-        if response.ok then response.totalKnown = response.items.count() = 0 and not response.hasMore
-        return response
-    end if
-    if provider = "cinecalidad"
-        response = rpHdCinecalidadCatalogRequest({operation:"catalog",provider:provider,kind:kind,skip:(page-1)*20,query:query},fetcher)
-        response.totalKnown = false
-        if response.ok then response.totalKnown = response.items.count() = 0 and not response.hasMore
-        return response
-    end if
-    action = "catalog"
-    if query <> "" then action = "search"
-    endpoint = rpHdOnlineEndpoint(provider,action,{kind:kind,page:page,query:query})
-    response = rpHdTaskFetchCatalog(endpoint,provider,fetcher)
-    if not response.ok then return response
-    catalog = rpHdOnlineCatalog(response.data,provider,kind,page)
-    totalKnown = true
-    if catalog.total = 0 and (catalog.items.count() > 0 or catalog.hasMore) then totalKnown = false
-    ' CineHax search paginates a mixed movie/series response before filtering.
-    if provider = "cinehax" and query <> "" then totalKnown = false
-    total = 0
-    if totalKnown then total = catalog.total
-    return {ok:true,cancelled:false,message:"",items:catalog.items,hasMore:catalog.hasMore,nextSkip:(catalog.nextPage-1)*20,total:total,totalKnown:totalKnown}
+    currentPage = page
+    catalog = {items:[],hasMore:false,nextPage:page+1,total:0}
+    filtered = []
+    for scan = 1 to 2
+        if provider = "seriesmetro"
+            response = rpHdSeriesmetroCatalogRequest({operation:"catalog",provider:provider,kind:kind,skip:(currentPage-1)*20,query:query},fetcher)
+            if not response.ok then return response
+            catalog = response
+        else if provider = "cinecalidad"
+            response = rpHdCinecalidadCatalogRequest({operation:"catalog",provider:provider,kind:kind,skip:(currentPage-1)*20,query:query},fetcher)
+            if not response.ok then return response
+            catalog = response
+        else
+            action = "catalog"
+            if query <> "" then action = "search"
+            endpoint = rpHdOnlineEndpoint(provider,action,{kind:kind,page:currentPage,query:query})
+            response = rpHdTaskFetchCatalog(endpoint,provider,fetcher)
+            if not response.ok then return response
+            catalog = rpHdOnlineCatalog(response.data,provider,kind,currentPage)
+        end if
+        filtered = catalog.items
+        if filtered.count() > 0 or not catalog.hasMore then exit for
+        nextPage = orbitInteger(catalog.nextPage,100000,currentPage+1)
+        if nextPage <= currentPage then exit for
+        currentPage = nextPage
+    end for
+    nextPage = orbitInteger(catalog.nextPage,100000,currentPage+1)
+    if nextPage <= currentPage then nextPage = currentPage+1
+    return {ok:true,cancelled:false,message:"",items:filtered,hasMore:catalog.hasMore,nextSkip:(nextPage-1)*20,total:0,totalKnown:false}
 end function
 
 ' Reserve a fair share of the remaining operation deadline for each source.
@@ -360,6 +484,8 @@ sub rpHdTaskBeginSlice(remaining as integer)
 end sub
 
 function rpHdTaskSliceExpired() as boolean
+    ' El límite global no se reinicia al iniciar otra petición HTTP.
+    if m.hdOverallElapsed <> invalid and m.hdOverallElapsed.totalMilliseconds() >= 40000 then return true
     if m.hdElapsed = invalid then return false
     now = m.hdElapsed.totalMilliseconds()
     if now >= 40000 then return true
@@ -503,15 +629,13 @@ end function
 ' The sampled Vimeos variants mux Spanish AAC; when external audio is declared,
 ' require a Spanish default for the selected group as an additional guard.
 function rpHdTaskSpanishAudio(master as object, variant as object) as boolean
-    if variant.audioGroup = "" then return true
+    if variant.audioGroup = "" then return false
     for each track in master.audioTracks
         if track.group = variant.audioGroup
-            if track.default
-                language = lcase(track.language)
-                name = lcase(track.name)
-                if language <> "" then return language = "es" or language = "spa" or left(language,3) = "es-"
-                return instr(1,name,"español") > 0 or instr(1,name,"spanish") > 0 or instr(1,name,"latino") > 0 or instr(1,name,"castellano") > 0
-            end if
+            language = lcase(orbitText(track.language,20)).replace("_","-")
+            name = lcase(orbitText(track.name,120))
+            if language = "es" or language = "spa" or left(language,3) = "es-" then return true
+            if instr(1,name,"español") > 0 or instr(1,name,"espanol") > 0 or instr(1,name,"spanish") > 0 or instr(1,name,"latino") > 0 or instr(1,name,"castellano") > 0 then return true
         end if
     end for
     return false
@@ -636,7 +760,8 @@ function rpHdTaskDownloadText(endpoint as string, role as string, referer as str
     transfer.setMessagePort(port)
     transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.initClientCertificates()
-    transfer.addHeader("User-Agent",rpHdTaskUserAgent())
+    userAgent = rpHdTaskUserAgent()
+    transfer.addHeader("User-Agent",userAgent)
     if role = "api"
         transfer.addHeader("Accept","application/json")
         if referer = "" and instr(1,endpoint,"https://cinehax.org/api/rest/v1/") = 1 then referer = "https://cinehax.org/"
@@ -654,6 +779,7 @@ function rpHdTaskDownloadText(endpoint as string, role as string, referer as str
     requestFile = ""
     if role = "seriesmetro-season"
         post = rpHdTaskSeasonPost(endpoint)
+        if post = invalid then return answer
         transfer.setUrl(post.url)
         transfer.addHeader("Content-Type","application/x-www-form-urlencoded")
         requestFile = filename+".request"
@@ -854,6 +980,13 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
     query = orbitText(request.query, 120).trim()
     isFramex = (instr(1, mode, "framextv") > 0)
     isAnime = (instr(1, mode, "anime") > 0)
+    providerIds = rpHdOnlineProviderIds()
+    startIndex = orbitInteger(request.providerStartIndex, 5)
+    if startIndex < 0 or startIndex >= providerIds.count() then startIndex = 0
+    providerOrder = []
+    for offset = 0 to providerIds.count() - 1
+        providerOrder.push(providerIds[(startIndex + offset) mod providerIds.count()])
+    end for
 
     items = []
     seen = {}
@@ -953,26 +1086,38 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
                 rpScrapeJkAnimeHtml(jkResp.body, seen, items)
             end if
         else
-            for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro", "cinecalidad"]
+            ' Catálogo inicial equilibrado: contenido de varios proveedores, sin que uno solo
+            ' consuma el límite de tarjetas antes de consultar a los demás.
+            providerPages = []
+            remainingProviders = 6
+            if kind = "series" then remainingProviders = 5
+            for each srcProv in providerOrder
                 if kind <> "series" or srcProv <> "cinecalidad"
-                    rpResetTimerBudget()
+                    rpHdTaskBeginSlice(remainingProviders)
                     catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
+                    remainingProviders = remainingProviders - 1
                     if catPage.ok and type(catPage.items) = "roArray"
-                        for each it in catPage.items
-                            if type(it) = "roAssociativeArray"
-                                it.isFramex = true
-                                if orbitText(it.providerTmdbId, 20) <> ""
-                                    it.tmdbId = orbitText(it.providerTmdbId, 20)
-                                end if
-                                if not seen.doesExist(it.id)
-                                    seen[it.id] = true
-                                    items.push(it)
-                                end if
-                            end if
-                        end for
+                        providerPages.push(catPage.items)
                     end if
-                    if items.count() >= 36 then exit for
                 end if
+            end for
+            for row = 0 to 19
+                for each entries in providerPages
+                    if row < entries.count()
+                        it = entries[row]
+                        if type(it) = "roAssociativeArray"
+                            it.isFramex = true
+                            if orbitText(it.providerTmdbId, 20) <> ""
+                                it.tmdbId = orbitText(it.providerTmdbId, 20)
+                            end if
+                            if not seen.doesExist(it.id)
+                                seen[it.id] = true
+                                items.push(it)
+                            end if
+                        end if
+                    end if
+                end for
+                if items.count() >= 36 then exit for
             end for
         end if
 
@@ -991,17 +1136,29 @@ function rpHdTmdbDiscoverTask(request as object, fetcher as dynamic) as object
         }
     end if
 
-    for each srcProv in ["cinehax", "lamovie", "allcalidad", "seriesmetro"]
-        rpResetTimerBudget()
-        catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
-        if catPage.ok and type(catPage.items) = "roArray"
-            for each it in catPage.items
+    providerPages = []
+    remainingProviders = 6
+    if kind = "series" then remainingProviders = 5
+    for each srcProv in providerOrder
+        if kind <> "series" or srcProv <> "cinecalidad"
+            rpHdTaskBeginSlice(remainingProviders)
+            catPage = rpHdTaskCatalogPage(srcProv, kind, page, query, fetcher)
+            remainingProviders = remainingProviders - 1
+            if catPage.ok and type(catPage.items) = "roArray"
+                providerPages.push(catPage.items)
+            end if
+        end if
+    end for
+    for row = 0 to 19
+        for each entries in providerPages
+            if row < entries.count()
+                it = entries[row]
                 if type(it) = "roAssociativeArray" and not seen.doesExist(it.id)
                     seen[it.id] = true
                     items.push(it)
                 end if
-            end for
-        end if
+            end if
+        end for
         if items.count() >= 30 then exit for
     end for
 
@@ -1022,6 +1179,8 @@ end function
 
 function rpHdTmdbMetaTask(request as object, fetcher as dynamic) as object
     rpResetTimerBudget()
+    m.hdOverallElapsed = CreateObject("roTimespan")
+    m.hdOverallElapsed.mark()
     answer = { ok: false, cancelled: false, message: "No se pudieron cargar los detalles." }
     rawItem = request.item
     if type(rawItem) <> "roAssociativeArray" then return answer
@@ -1297,6 +1456,9 @@ function rpResolveJkAnimeSlugEp(slug as string, epNum as integer, fetcher as dyn
 end function
 
 function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoderAccept as dynamic) as object
+    ' Un solo plazo para toda la resolución, aunque cambie de proveedor o URL.
+    m.hdOverallElapsed = CreateObject("roTimespan")
+    m.hdOverallElapsed.mark()
     rpResetTimerBudget()
     answer = { ok: false, cancelled: false, message: "Buscando en repositorios de respaldo...", url: "", mediaHeaders: {} }
     rawItem = request.item
@@ -1391,8 +1553,8 @@ function rpHdWaterfallResolveTask(request as object, fetcher as dynamic, decoder
     if searchMain <> "" then queries.push(searchMain)
     if origTitle <> "" and lcase(origTitle) <> lcase(searchMain) then queries.push(origTitle)
 
-    repoList = ["cinehax", "lamovie", "allcalidad", "seriesmetro", "cinecalidad"]
-    if kind = "episode" then repoList = ["cinehax", "lamovie", "allcalidad", "seriesmetro"]
+    repoList = ["lamovie", "allcalidad", "cinecalidad", "seriesmetro", "cinehax"]
+    if kind = "episode" then repoList = ["lamovie", "allcalidad", "seriesmetro", "cinehax"]
 
     for each qTerm in queries
         for each rProv in repoList

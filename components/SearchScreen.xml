@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SearchScreen" extends="Group">
+    <interface>
+        <field id="selectedItem" type="assocarray" alwaysNotify="true" />
+        <field id="backPressed" type="boolean" alwaysNotify="true" />
+        <function name="Open" />
+        <function name="Close" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/SearchScreen.brs" />
+</component>

@@ -4,6 +4,7 @@
         <field id="operation" type="string" value="catalog" />
         <field id="kind" type="string" value="movie" />
         <field id="provider" type="string" value="all" />
+        <field id="providerStartIndex" type="integer" value="0" />
         <field id="query" type="string" value="" />
         <field id="skip" type="integer" value="0" />
         <field id="item" type="assocarray" />

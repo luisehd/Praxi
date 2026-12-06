@@ -1,11 +1,13 @@
 sub init()
+    ' Solo se crean las pantallas imprescindibles para el arranque y la selección de perfil.
     m.setupScreen = m.top.FindNode("setupScreen")
-    m.homeScreen  = m.top.FindNode("homeScreen")
-    m.debugScreen = m.top.FindNode("debugScreen")
-    m.debugScreen.ObserveField("action", "OnDebugAction")
+    m.profileScreen = m.top.FindNode("profileScreen")
+    m.profileScreen.ObserveField("choice", "OnProfileChosen")
+    m.homeScreen = invalid
+    m.debugScreen = invalid
+    m.settingsScreen = invalid
+    m.profileChosen = false
     m.top.ObserveField("showDebug", "OnShowDebug")
-    m.settingsScreen = m.top.FindNode("settingsScreen")
-    m.settingsScreen.ObserveField("action", "OnSettingsAction")
     m.top.ObserveField("showSettings", "OnShowSettings")
     m.top.ObserveField("sessionStale", "OnSessionStale")
     if PraxiDemoMode() or v4a26()
@@ -14,23 +16,76 @@ sub init()
         ShowSetup()
     end if
 end sub
+
+function EnsureHomeScreen() as Boolean
+    if m.homeScreen <> invalid then return true
+    node = CreateObject("roSGNode", "HomeScreen")
+    if node = invalid
+        print "[Praxi] No se pudo crear HomeScreen"
+        return false
+    end if
+    m.homeScreen = node
+    m.homeScreen.visible = false
+    m.homeScreen.ObserveField("showProfile", "OnShowProfile")
+    m.top.AppendChild(m.homeScreen)
+    return true
+end function
+
+function EnsureSettingsScreen() as Boolean
+    if m.settingsScreen <> invalid then return true
+    node = CreateObject("roSGNode", "SettingsScreen")
+    if node = invalid then return false
+    m.settingsScreen = node
+    m.settingsScreen.visible = false
+    m.settingsScreen.ObserveField("action", "OnSettingsAction")
+    m.top.AppendChild(m.settingsScreen)
+    return true
+end function
+
+function EnsureDebugScreen() as Boolean
+    if m.debugScreen <> invalid then return true
+    node = CreateObject("roSGNode", "DebugScreen")
+    if node = invalid then return false
+    m.debugScreen = node
+    m.debugScreen.visible = false
+    m.debugScreen.ObserveField("action", "OnDebugAction")
+    m.top.AppendChild(m.debugScreen)
+    return true
+end function
+
+sub DestroySettingsScreen()
+    if m.settingsScreen = invalid then return
+    m.settingsScreen.UnobserveField("action")
+    m.top.RemoveChild(m.settingsScreen)
+    m.settingsScreen = invalid
+end sub
+
+sub DestroyDebugScreen()
+    if m.debugScreen = invalid then return
+    m.debugScreen.UnobserveField("action")
+    m.top.RemoveChild(m.debugScreen)
+    m.debugScreen = invalid
+end sub
 sub OnShowSettings(event as Object)
     if event.GetData() <> true then return
     m.top.showSettings = false
-    m.homeScreen.halt = true
+    if not EnsureSettingsScreen() then return
+    if m.homeScreen <> invalid then m.homeScreen.halt = true
     m.settingsScreen.visible = true
     m.settingsScreen.SetFocus(true)
 end sub
 sub OnSettingsAction(event as Object)
     action = SafeStr(event.GetData())
     if action = "historyCleared"
-        m.homeScreen.CallFunc("ClearHistoryMemory")
-    else if action = "favoritesCleared"
-        m.homeScreen.CallFunc("ClearFavoritesMemory")
+        if m.homeScreen <> invalid then m.homeScreen.CallFunc("ClearHistoryMemory")
     else if action = "close"
-        m.settingsScreen.visible = false
-        m.homeScreen.visible = true
-        m.homeScreen.SetFocus(true)
+        DestroySettingsScreen()
+        if m.homeScreen <> invalid
+            m.homeScreen.visible = true
+            m.homeScreen.SetFocus(true)
+            m.homeScreen.start = true
+            m.homeScreen.CallFunc("RefocusMenu")
+        end if
     end if
 end sub
 sub ShowSetup()
@@ -38,7 +93,10 @@ sub ShowSetup()
         ShowHome()
         return
     end if
-    m.homeScreen.visible  = false
+    if m.homeScreen <> invalid
+        m.homeScreen.halt = true
+        m.homeScreen.visible = false
+    end if
     m.setupScreen.visible = true
     m.setupScreen.SetFocus(true)
     m.setupScreen.status = "Conectando con Praxi · Preparando tu entretenimiento..."
@@ -48,14 +106,51 @@ sub ShowSetup()
 end sub
 sub ShowHome()
     m.setupScreen.visible = false
+    if not m.profileChosen
+        ShowProfile()
+        return
+    end if
+    if not EnsureHomeScreen() then return
     m.homeScreen.visible = true
     m.homeScreen.SetFocus(true)
     m.homeScreen.start = true
 end sub
+
+sub ShowProfile()
+    m.setupScreen.visible = false
+    if m.homeScreen <> invalid
+        m.homeScreen.halt = true
+        m.homeScreen.visible = false
+    end if
+    m.profileScreen.visible = true
+    m.profileScreen.SetFocus(true)
+end sub
+
+sub OnProfileChosen(event as Object)
+    profile = SafeStr(event.GetData())
+    if profile <> "kids" and profile <> "adult" then return
+    if not EnsureHomeScreen()
+        m.profileScreen.visible = true
+        m.profileScreen.SetFocus(true)
+        return
+    end if
+    m.profileChosen = true
+    m.profileScreen.visible = false
+    m.homeScreen.profile = profile
+    m.homeScreen.visible = true
+    m.homeScreen.SetFocus(true)
+    m.homeScreen.start = true
+end sub
+
+sub OnShowProfile(event as Object)
+    if event.GetData() <> true then return
+    ShowProfile()
+end sub
 sub OnShowDebug(event as Object)
     if event.GetData() <> true then return
     m.top.showDebug = false
-    m.homeScreen.halt = true          ' que no siga sonando nada de fondo
+    if m.homeScreen <> invalid then m.homeScreen.halt = true
+    if not EnsureDebugScreen() then return
     m.debugScreen.visible = true
     m.debugScreen.SetFocus(true)
 end sub
@@ -74,7 +169,7 @@ sub OnDebugAction(event as Object)
     end if
 end sub
 sub CloseDebug()
-    m.debugScreen.visible = false
+    DestroyDebugScreen()
 end sub
 sub OnSessionStale(event as Object)
     if event.GetData() <> true then return
