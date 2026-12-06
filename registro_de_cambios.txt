@@ -1,5 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 82
+Fecha: 06/12/2026
+Hora: 13:54:01 (UTC-6)
+Área: Búsqueda global: restauración del nodo estático
+Motivo / Contexto: La creación dinámica de SearchScreen al entrar en Buscar coincide con el punto de bloqueo reportado durante la navegación.
+Cambio:
+- SearchScreen vuelve a declararse como hijo estático de HomeScreen, oculto e inactivo durante el arranque.
+- Los observers se conectan al nodo estático si está disponible; deja de crearse y anexarse dinámicamente al entrar en Buscar.
+- Se conserva la activación bajo demanda al abrir la pestaña y la limpieza de tareas y estado al salir.
+- Incrementada build_version a 82.
+Módulos: components/HomeScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 81
 Fecha: 06/12/2026
 Hora: 13:42:08 (UTC-6)

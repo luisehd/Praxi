@@ -26,7 +26,7 @@ sub init()
     m.gridArea  = m.top.FindNode("gridArea")
     m.player    = m.top.FindNode("player")
     m.liveTvScreen = m.top.FindNode("liveTvScreen")
-    m.searchScreen = invalid
+    m.searchScreen = m.top.FindNode("searchScreen")
     requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea, m.player, m.liveTvScreen]
     for each requiredNode in requiredNodes
         if requiredNode = invalid
@@ -166,6 +166,10 @@ sub init()
     m.liveCardNodes = {}
     m.player.ObserveField("state", "OnPlayerState")
     m.liveTvScreen.ObserveField("selectedIndex", "OnLiveTvSelectionChanged")
+    if m.searchScreen <> invalid
+        m.searchScreen.ObserveField("selectedItem", "OnSearchScreenItemSelected")
+        m.searchScreen.ObserveField("backPressed", "OnSearchScreenBack")
+    end if
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
     m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
     m.liveReconnectCount = 0
@@ -391,15 +395,8 @@ sub OpenSearchScreen()
     idx = NavIndexOf("search")
     if idx < 0 then return
     if m.searchScreen = invalid
-        searchScreen = CreateObject("roSGNode", "SearchScreen")
-        if searchScreen = invalid
-            PraxiProviderLog("SEARCH", "No se pudo crear el componente SearchScreen")
-            return
-        end if
-        m.searchScreen = searchScreen
-        m.searchScreen.ObserveField("selectedItem", "OnSearchScreenItemSelected")
-        m.searchScreen.ObserveField("backPressed", "OnSearchScreenBack")
-        m.top.AppendChild(m.searchScreen)
+        PraxiProviderLog("SEARCH", "No está disponible el nodo SearchScreen")
+        return
     end if
     StopLivePreview()
     m.navIdx = idx
