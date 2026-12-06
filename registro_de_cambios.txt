@@ -1,4 +1,17 @@
 PRAXI — REGISTRO DE CAMBIOS
+Versión: 7.0 build 65
+Fecha: 05/12/2026
+Hora: 21:23:34 (UTC-6)
+Área: TV en vivo (suspensión de procesos auxiliares durante reproducción)
+Motivo / Contexto: Al comenzar la reproducción podían quedar activos temporizadores de carga inicial, inserción por lotes y actualización del reloj del reproductor.
+Cambio:
+- Al iniciar TV se detienen el plazo de carga inicial, la inserción automática y los lotes pendientes programados; los canales pendientes y las verificaciones interrumpidas se conservan para «Cargar más...».
+- Se garantiza la cancelación del plazo de verificación incluso si el estado ya estaba marcado como pausado.
+- El reloj periódico del reproductor solo se activa para VOD; al detener el reproductor se cancelan también los temporizadores de alternativas locales y avisos visuales.
+- Se conserva la precarga, la recuperación de señal, los límites de alternativas locales, el OSD y la carga manual de canales.
+- Incrementada build_version a 65.
+Módulos: components/17c82.brs, components/LiveGuideBatch.brs, components/5ac93.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 64
 Fecha: 05/12/2026
 Hora: 21:04:05 (UTC-6)

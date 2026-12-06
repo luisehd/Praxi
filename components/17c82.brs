@@ -6945,7 +6945,21 @@ sub PauseLiveChannelInsertionForPlayback()
         m.liveProbeInsertTimer.control = "stop"
         m.liveProbeInsertTimer = invalid
     end if
-    if m.liveProbeInitialReady = true then m.liveProbeInsertPaused = true
+    if m.liveProbeOverlayTimer <> invalid
+        m.liveProbeOverlayTimer.control = "stop"
+        m.liveProbeOverlayTimer = invalid
+    end if
+    m.liveProbeOverlayVisible = false
+    m.liveProbeOverlayExpired = true
+    m.liveProbeInitialReady = true
+    m.liveProbeInsertPaused = true
+    if m.liveGuideActive = true
+        if m.liveTuneOverlay <> invalid then m.liveTuneOverlay.visible = false
+        if m.liveTuneSpinner <> invalid then m.liveTuneSpinner.control = "stop"
+        LiveGuideCancelFlushTimer()
+    end if
+    if m.liveProbeOverlayNode <> invalid then m.liveProbeOverlayNode.visible = false
+    if m.liveProbeOverlaySpinner <> invalid then m.liveProbeOverlaySpinner.control = "stop"
     UpdateLiveLoadMoreControl()
 end sub
 
@@ -7158,13 +7172,13 @@ sub StartLiveProbeDeadline()
 end sub
 
 sub PauseLiveProbesForPlayback()
-    if m.liveProbeActive <> true then return
-    if m.liveProbePaused = true then return
-    m.liveProbePaused = true
     if m.liveProbeDeadlineTimer <> invalid
         m.liveProbeDeadlineTimer.control = "stop"
         m.liveProbeDeadlineTimer = invalid
     end if
+    if m.liveProbeActive <> true then return
+    if m.liveProbePaused = true then return
+    m.liveProbePaused = true
     for each task in m.liveProbeTasks
         probeUrl = SafeStr(task.url)
         if probeUrl <> ""

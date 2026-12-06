@@ -17,6 +17,11 @@ sub LiveGuideQueueNode(node as Object)
     if m.liveGuideFlushScheduled = true then return
     m.liveGuideFlushScheduled = true
     t = CreateObject("roSGNode", "Timer")
+    if t = invalid
+        m.liveGuideFlushScheduled = false
+        LiveGuideFlush()
+        return
+    end if
     t.duration = 1.2
     t.repeat = false
     t.ObserveField("fire", "OnLiveGuideFlushTimer")
@@ -24,13 +29,26 @@ sub LiveGuideQueueNode(node as Object)
     t.control = "start"
 end sub
 
+sub LiveGuideCancelFlushTimer()
+    if m.liveGuideFlushTimer <> invalid
+        m.liveGuideFlushTimer.control = "stop"
+        m.liveGuideFlushTimer = invalid
+    end if
+    m.liveGuideFlushScheduled = false
+end sub
+
 sub OnLiveGuideFlushTimer(event as Object)
+    timer = event.GetRoSGNode()
+    if timer = invalid or m.liveGuideFlushTimer = invalid then return
+    if not timer.isSameNode(m.liveGuideFlushTimer) then return
+    m.liveGuideFlushTimer = invalid
     m.liveGuideFlushScheduled = false
     LiveGuideFlush()
 end sub
 
 sub LiveGuideFlush()
     if m.liveProbeInsertPaused = true then return
+    LiveGuideCancelFlushTimer()
     if m.liveGuidePending = invalid then return
     if m.liveGuidePending.Count() = 0 then return
     owner = m.liveGuidePendingOwner
