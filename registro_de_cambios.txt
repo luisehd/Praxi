@@ -1,5 +1,18 @@
 PRAXI — REGISTRO DE CAMBIOS
 
+Versión: 7.0 build 69
+Fecha: 06/12/2026
+Hora: 00:00:07 (UTC-6)
+Área: TV en vivo (diagnóstico de fallos y conservación de selección)
+Motivo / Contexto: La señal se cerraba sin registrar suficiente detalle del reproductor y el ocultamiento de LiveTvScreen reiniciaba el índice seleccionado.
+Cambio:
+- Conservado el índice de la lista y el índice de foco interno al ocultar LiveTvScreen; se mantiene el reinicio explícito al entrar en una categoría nueva.
+- Capturados código, mensaje y detalle del error del reproductor en TV, con omisión de URLs en los registros.
+- Registrados por separado los errores definitivos, el timeout de inicio y el timeout de buffering; las fuentes locales identifican la alternativa que falló.
+- Limpiados los datos de error al iniciar cada fuente para evitar diagnósticos obsoletos.
+- Incrementada build_version a 69.
+Módulos: components/LiveTvScreen.brs, components/5ac93.brs, components/17c82.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 68
 Fecha: 05/12/2026
 Hora: 23:49:00 (UTC-6)

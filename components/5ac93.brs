@@ -927,6 +927,9 @@ end sub
 sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
     m.localLiveIndex = index
+    m.top.lastErrorCode = 0
+    m.top.lastErrorMessage = ""
+    m.top.lastErrorDetail = ""
     url = SafeStr(m.localLiveUrls[index]).Trim()
     if not (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://") then return
     if m.localLiveTimer <> invalid
@@ -984,6 +987,7 @@ end sub
 sub OnLocalLiveTimeout(event as Object)
     if not m.localLiveActive or m.osdMode <> "live" then return
     if m.video.state = "playing" then return
+    CaptureLivePlaybackError("timeout de 15 s")
     errorCode = m.video.errorCode
     if errorCode = invalid then errorCode = 0
     print "[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | timeout=15 s"
@@ -1192,7 +1196,11 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     agent = CreateObject("roHttpAgent")
     if headers <> invalid then agent.SetHeaders(headers)
     m.video.SetHttpAgent(agent)
-    if not isLive
+    if isLive
+        m.top.lastErrorCode = 0
+        m.top.lastErrorMessage = ""
+        m.top.lastErrorDetail = ""
+    else
         PraxiAudioTrackLog("URL entregada al reproductor · formato=" + fmt + " · duración=" + SafeStr(m.vodDuration), "VOD")
         m.video.audioSelectionPreferences = { values: [{ language: ["es-419", "es", "spa", "es-*"] }], overrideSystem: true }
         m.video.seamlessAudioTrackSelection = (fmt = "hls")
@@ -1386,6 +1394,9 @@ sub OnVideoState(event as Object)
     if m.osdMode = "live"
         if state = "playing"
             if m.localLiveActive and m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+        end if
+        if state = "error" and m.video.state = "error"
+            CaptureLivePlaybackError("error informado por el reproductor")
         end if
         if m.localLiveActive and state = "error" and m.video.state = "error"
             errorCode = m.video.errorCode
@@ -1614,6 +1625,26 @@ function PraxiSafeLogErrorText(value as String) as String
     if Len(safe) > 180 then safe = Left(safe, 180) + "..."
     return safe
 end function
+
+sub CaptureLivePlaybackError(reason as String)
+    errorCode = m.video.errorCode
+    if errorCode = invalid then errorCode = 0
+    message = PraxiSafeLogErrorText(SafeStr(m.video.errorMsg))
+    detail = ""
+    if m.video.HasField("errorStr") then detail = PraxiSafeLogErrorText(SafeStr(m.video.GetField("errorStr")))
+    if detail = "" and m.video.HasField("errorInfo") then detail = PraxiSafeLogErrorText(SafeStr(m.video.GetField("errorInfo")))
+    if reason <> ""
+        if detail <> "" then detail = reason + " · " + detail else detail = reason
+    end if
+    if m.localLiveActive and m.localLiveUrls <> invalid
+        localSource = "alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr()
+        if detail <> "" then detail = detail + " · "
+        detail = detail + localSource
+    end if
+    m.top.lastErrorCode = errorCode
+    m.top.lastErrorMessage = message
+    m.top.lastErrorDetail = detail
+end sub
 
 sub CapturePlaybackError()
     errorCode = m.video.errorCode

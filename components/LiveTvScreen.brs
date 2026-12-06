@@ -62,7 +62,7 @@ sub SyncVisiblePlayerState()
     UpdateNoSignal()
 end sub
 
-' Limpieza interna al ocultar la pantalla; no agrega interfaces XML públicas.
+' Limpieza visual al ocultar la pantalla; conserva la selección para restaurarla al volver.
 sub ResetLiveTvState()
     if m.guardTimer <> invalid then m.guardTimer.control = "stop"
     m.guardActive = false
@@ -72,10 +72,8 @@ sub ResetLiveTvState()
         m.top.channelName = ""
         m.top.playerState = "stopped"
         m.top.focusTarget = "list"
-        m.top.selectedIndex = 0
         m.top.content = invalid
     end if
-    m.userIndex = 0
 end sub
 
 sub OnContentChanged(event as Object)

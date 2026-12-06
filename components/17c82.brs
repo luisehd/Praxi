@@ -3412,15 +3412,27 @@ sub OnRecoveryWatch(event as Object)
     m.switchingLive = false
     m.pendingLiveSave = invalid
     if kind = "startup"
-        PraxiProviderLog("TV", "SEÑAL: el canal no inició dentro del plazo")
+        LogLivePlaybackFailure("timeout de inicio; el canal no llegó a playing")
     else
-        PraxiProviderLog("TV", "SEÑAL: buffering excedió el plazo; no se reintenta")
+        LogLivePlaybackFailure("timeout de buffering; no se reintenta")
     end if
     msg = "No se pudo reproducir este canal. Elige otro."
     if guideContext then m.tvStatusMessage = msg
     ClosePlayer()
     if not guideContext then ShowUiNotice(msg)
 end sub
+sub LogLivePlaybackFailure(reason as String)
+    state = SafeStr(m.player.state)
+    message = SafeStr(m.player.lastErrorMessage)
+    detail = SafeStr(m.player.lastErrorDetail)
+    errorCode = m.player.lastErrorCode
+    if errorCode = invalid then errorCode = 0
+    line = "SEÑAL: " + reason + " · estado=" + state + " · código=" + errorCode.ToStr()
+    if message <> "" then line = line + " · mensaje=" + message
+    if detail <> "" then line = line + " · detalle=" + detail
+    PraxiProviderLog("TV", line)
+end sub
+
 sub OnPlayerState(event as Object)
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     state = SafeStr(event.GetData())
@@ -3461,6 +3473,7 @@ sub OnPlayerState(event as Object)
         m.switchingLive = false
         m.pendingLiveSave = invalid
         if IsLiveSection(m.NAV[m.navIdx].id)
+            LogLivePlaybackFailure("error definitivo del reproductor")
             guideContext = TvGuideContext()
             msg = "No se pudo reproducir este canal. Elige otro."
             if guideContext then m.tvStatusMessage = msg
