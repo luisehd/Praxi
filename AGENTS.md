@@ -38,7 +38,7 @@ Responde solo con este formato:
 
 ## 7. Versionado, registro y distribución (solo si el repositorio usa este esquema)
 - Si existe archivo `manifest` en el repositorio, confirma antes de editar `major_version`, `minor_version` y `build_version`. Cada publicación incrementa `build_version` en `+1` sin reutilizar números; si el siguiente valor no está claro, pregunta.
-- Si existe `registro_de_cambios.txt` en la raíz, úsalo como registro oficial: lee las últimas 10 entradas antes de iniciar y, en cada publicación, agrega una entrada al inicio (después de la cabecera) con: `Versión`, `Fecha (DD/MM/AAAA)`, `Hora (UTC-6)`, `Área`, `Motivo / Contexto` (máx. 2 líneas), `Cambio` y `Módulos`. Registra solo cambios verificables.
+- Si existe `registro_de_cambios.txt` en la raíz, úsalo como registro oficial: lee las entradas necesarias antes de iniciar y, en cada publicación, agrega una entrada al inicio (después de la cabecera) con: `Versión`, `Fecha (DD/MM/AAAA)`, `Hora (UTC-6)`, `Área`, `Motivo / Contexto` (máx. 2 líneas), `Cambio` y `Módulos`. Registra solo cambios verificables.
 - Si el repositorio distribuye releases mediante paquete ZIP estándar, incluye en el apartado `Publicación` de la sección 6 la versión publicada y la URL `https://github.com/<propietario>/<repositorio>/releases/download/latest/<repositorio>-<versión>.zip`.
 
 ---
