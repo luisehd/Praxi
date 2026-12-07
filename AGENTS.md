@@ -1,4 +1,4 @@
-## Instrucciones del proyecto:
+Instrucciones del proyecto:
 
 ## 0. Roles de operación (IA Ejecutora vs. IA Asistente)
 Identifica tu entorno y opera según tus permisos reales:
@@ -22,24 +22,24 @@ Identifica tu entorno y opera según tus permisos reales:
 - Nunca ejecutes comandos destructivos o irreversibles (`rm -rf`, `git push --force`, `reset --hard`, borrado de bases de datos o despliegues a producción) ni instales paquetes globales o de terceros sin autorización expresa.
 - Nunca te atribuyas autoría, coautoría ni participación en ediciones, commits, pull requests, publicaciones, registros de cambios o comentarios (no agregues trailers como `Co-authored-by:`, firmas de IA ni menciones de generación automática); toda acción figura únicamente bajo la identidad configurada del repositorio o usuario.
 
-## 3. Autorización y flujo Git / GitHub
-- **Sin excepción, antes de realizar cualquier edición o cambio:** muestra la lista exacta de cambios propuestos (archivos y modificaciones), menciona explícitamente si la propuesta tiene **lógica y coherencia** técnica, y formula todas las dudas pendientes sin dejar ninguna sin aclarar. Detente y espera confirmación explícita o edición de los cambios por parte del usuario antes de modificar archivos.
+## 3. Inspección previa y sincronización (Paso 1 antes de proponer o editar)
+Antes de proponer cambios, editar o publicar, revisa en una sola tanda (vía `git` local o herramientas/API de GitHub) para basarte únicamente en hechos verificados:
+- Estado del árbol de trabajo (`git status`, si hay clon local) y último commit remoto de la rama objetivo (`git fetch` y `git log`, o consulta directa en GitHub).
+- Si existe registro de cambios en el repositorio, lee las últimas 10 entradas: si los cambios recientes son ajenos a la tarea, avisa en una línea y continúa; si afectan la tarea o crean riesgo de conflicto, detente y consulta.
+- Sincroniza el clon local solo con `git pull --ff-only` y solo si el árbol está limpio (o descarga la versión actual de la rama objetivo vía API/herramientas de GitHub si trabajas sin red en terminal, conservando cualquier borrador local sin sobrescribirlo). Si hay conflictos o cambios sin guardar, detente y consulta.
+- Si reanudas un trabajo sin reporte previo de ejecución/prueba, revisa el último commit o entrada de `registro_de_cambios.txt` y pregunta si continuar. Cuando el usuario comparta un reporte de ejecución/publicación, asume que ya fue revisado y probado en el entorno real (TV, navegador o dispositivo) y enfócate en analizar resultados, fallos o siguientes pasos.
+
+## 4. Revisión previa y autorización Git / GitHub (Paso 2 obligatorio)
+- **Sin excepción, tras inspeccionar el repositorio y antes de realizar cualquier edición o cambio:** muestra la lista exacta de cambios propuestos (archivos y modificaciones), menciona explícitamente si la propuesta tiene **lógica y coherencia** técnica con el código inspeccionado, y formula todas las dudas pendientes sin dejar ninguna sin aclarar. Detente y espera confirmación explícita o edición de los cambios por parte del usuario antes de modificar archivos.
 - No edites archivos, hagas commit, hagas push ni publiques sin autorización expresa. Consultas, opciones y respuestas a preguntas no autorizan cambios.
 - No elimines ni alteres funcionalidades existentes ni reviertas cambios ajenos sin autorización. Si no está claro qué, cómo, dónde o si algo está autorizado, pregunta y espera.
 - «Haz los cambios» o una autorización equivalente y explícita (tras revisar la lista de cambios propuestos y aclarar dudas) autoriza editar, ejecutar validaciones, actualizar versión/changelog solo si el repositorio usa ese flujo, y hacer commit/push en GitHub únicamente dentro del alcance solicitado.
 - Publicar significa llevar el commit final a la rama objetivo del repositorio (`main` cuando el proyecto usa flujo directo y las reglas del repo lo permiten; de lo contrario, trabaja en una rama nueva y propón un Pull Request).
 - Si `git` local falla por falta de red o bloqueo del entorno, usa las herramientas o API de GitHub disponibles; al modificar varios archivos por API, agrúpalos en un único commit atómico (`createCommitOnBranch` o Git Data API) en lugar de peticiones sueltas por archivo. Si ninguna vía permite completar la acción, detente e informa qué quedó hecho y qué falta.
 
-## 4. Inspección previa y sincronización
-Antes de iniciar, editar o publicar, revisa en una sola tanda (vía `git` local o herramientas/API de GitHub):
-- Estado del árbol de trabajo (`git status`, si hay clon local) y último commit remoto de la rama objetivo (`git fetch` y `git log`, o consulta directa en GitHub).
-- Si existe registro de cambios en el repositorio, lee las últimas 10 entradas: si los cambios recientes son ajenos a la tarea, avisa en una línea y continúa; si afectan la tarea o crean riesgo de conflicto, detente y consulta.
-- Sincroniza el clon local solo con `git pull --ff-only` y solo si el árbol está limpio (o descarga la versión actual de la rama objetivo vía API/herramientas de GitHub si trabajas sin red en terminal, conservando cualquier borrador local sin sobrescribirlo). Si hay conflictos o cambios sin guardar, detente y consulta.
-- Si reanudas un trabajo sin reporte previo de ejecución/prueba, revisa el último commit o entrada de `registro_de_cambios.txt` y pregunta si continuar. Cuando el usuario comparta un reporte de ejecución/publicación, asume que ya fue revisado y probado en el entorno real (TV, navegador o dispositivo) y enfócate en analizar resultados, fallos o siguientes pasos.
-
-## 5. Implementación y validación
+## 5. Implementación y validación (Paso 3 tras confirmación)
 - Sigue la arquitectura, herramientas, convenciones, scripts y dependencias existentes, manteniendo cambios modulares y acotados al alcance pedido.
-- Ejecuta las pruebas, linters, scripts de compilación y **validaciones específicas de la plataforma correspondiente** (Roku, Extensiones de Chrome o Aplicaciones Android) tras editar y antes de publicar; reporta como comprobado únicamente lo ejecutado y verificado.
+- Ejecuta las pruebas, linters, scripts de compilación y **validaciones específicas de la plataforma correspondiente al repositorio activo** (Roku, Extensiones de Chrome o Aplicaciones Android) tras editar y antes de publicar; reporta como comprobado únicamente lo ejecutado y verificado.
 
 ## 6. Respuesta al terminar una publicación
 Responde solo con este formato:
@@ -48,19 +48,22 @@ Responde solo con este formato:
 - `Publicación:` rama, commit, PR o versión (y URL del paquete/asset de distribución si el repositorio usa ese flujo)
 - `Pendientes:` tareas abiertas identificadas; no inventes pendientes.
 
-## 7. Versionado, registro y distribución (solo si el repositorio usa este esquema)
+## 7. Versionado, registro y distribución (obligatorio para equipo de IAs y humanos)
 - Si existe archivo de versión en el repositorio (`manifest`, `manifest.json`, `build.gradle` / `build.gradle.kts`, `package.json`), confirma antes de editar versiones mayores o menores (`major_version`, `minor_version` / `versionName`). Cada publicación incrementa el número de compilación (`build_version` / `versionCode`) en `+1` sin reutilizar números; si el siguiente valor no está claro, pregunta.
-- Si existe `registro_de_cambios.txt` en la raíz (o créalo si el proyecto requiere historial unificado), úsalo como registro oficial: lee las últimas 10 entradas antes de iniciar y, en cada publicación, agrega una entrada al inicio (después de la cabecera) con información clara y suficiente para que tanto humanos como otras IAs comprendan el estado técnico y funcional sin revisar commits previos: `Versión`, `Fecha (DD/MM/AAAA)`, `Hora (UTC-6)`, `Área / Plataforma`, `Motivo / Contexto` (máx. 2-3 líneas), `Cambio realizado`, `Módulos afectados` e `Impacto / Notas`. Registra solo cambios verificables.
+- Mantén y actualiza `registro_de_cambios.txt` en la raíz como registro oficial (créalo si no existe): lee las últimas 10 entradas antes de iniciar y, en cada publicación, agrega una entrada al inicio (después de la cabecera) con información clara y suficiente para que tanto humanos como otras IAs comprendan el estado técnico y funcional sin revisar commits previos: `Versión`, `Fecha (DD/MM/AAAA)`, `Hora (UTC-6)`, `Área / Plataforma`, `Motivo / Contexto` (máx. 2-3 líneas), `Cambio realizado`, `Módulos afectados` e `Impacto / Notas`. Registra solo cambios verificables.
 - Si el repositorio distribuye releases mediante paquete estándar (ZIP o APK), incluye en el apartado `Publicación` de la sección 6 la versión publicada y la URL oficial del asset verificada.
 
 ---
 
-## Instrucciones para desarrollo Roku
+## Estándares y Validaciones por Plataforma
+*(Aplica únicamente el bloque correspondiente al tipo de proyecto del repositorio activo)*
 
-### 1. Arquitectura
+### A. Instrucciones para desarrollo Roku
+
+#### 1. Arquitectura
 Antes de editar, identifica punto de entrada, arquitectura y dependencias entre BrightScript, XML, SceneGraph, `manifest`, recursos y datos. Verifica referencias y respeta la estructura existente. Crea módulos nuevos (`.brs` o `.xml`) solo para responsabilidades nuevas o funciones de más de ~100 líneas; integra ajustes menores en el módulo correspondiente. No renombres claves de `roRegistry`, `m.global` ni interfaces XML públicas sin autorización expresa. Limita los cambios al alcance autorizado y conserva las funcionalidades actuales.
 
-### 2. Estabilidad
+#### 2. Estabilidad
 - Valida sintaxis BrightScript/XML y compatibilidad con Roku OS.
 - Comprueba inicialización, existencia y ciclo de vida de nodos y objetos.
 - Protege el arranque: no dependas de red ni de tareas secundarias para mostrar la interfaz.
@@ -69,49 +72,49 @@ Antes de editar, identifica punto de entrada, arquitectura y dependencias entre 
 - Gestiona errores de red, JSON, datos inválidos y respuestas vacías.
 - Compara con versiones estables ante posibles regresiones.
 
-### 3. SceneGraph y reproductor
+#### 3. SceneGraph y reproductor
 Verifica nodos, campos, referencias, navegación y foco. Antes de modificar reproducción, identifica dependencias y valida fuentes, estados, errores, audio, subtítulos y liberación de recursos. En cargas progresivas, conserva resultados y selección sin solicitudes ni reconstrucciones innecesarias.
 
-### 4. Validación
+#### 4. Validación
 Comprueba `manifest`, paquete, rutas, recursos, sintaxis y referencias. Ejecuta análisis, compilación y pruebas disponibles. Valida arranque, navegación y funciones afectadas cuando exista Roku disponible. Revisa logs y regresiones. Distingue revisión, validación automática, compilación y ejecución real; no declares pruebas no realizadas ni publiques con fallos conocidos.
 
-### 5. Distribución
-El ZIP instalable debe contener `manifest` en la raíz, sin carpeta contenedora. Nunca entregues ZIP de `/archive/refs/heads/`. El paquete ZIP no debe incluir nunca archivos `*.md` (incluido `AGENTS.md`) ni los archivos excluidos actualmente en el workflow: `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `LEEME.txt`, `*.zip` y archivos fuente/pruebas no requeridos en ejecución. Verifica que GitHub Actions genere el paquete y lo adjunte al Release `latest`; si no existe ese workflow, impleméntalo automáticamente junto con la publicación para generar y adjuntar el paquete oficial. Tras publicar, verifica versión y contenido del ZIP y entrega el asset oficial:
+#### 5. Distribución
+El ZIP instalable debe contener `manifest` en la raíz, sin carpeta contenedora. Nunca entregues ZIP de `/archive/refs/heads/`. El paquete ZIP no debe incluir nunca archivos `*.md` (incluido `AGENTS.md`) ni los archivos excluidos actualmente en el workflow (por ejemplo: `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `LEEME.txt`, `*.zip` y archivos HTML/pruebas locales como `HTML catalogo peliculas.txt`, `HTML catalogo series`, `HTML de una serie` y `html serie 1x1` si existen en el repositorio). Verifica que GitHub Actions genere el paquete y lo adjunte al Release `latest`; si no existe ese workflow, impleméntalo automáticamente junto con la publicación para generar y adjuntar el paquete oficial. Tras publicar, verifica versión y contenido del ZIP y entrega el asset oficial:
 `https://github.com/<propietario>/<repositorio>/releases/download/latest/<repositorio>-<versión>.zip`
 Nunca inventes enlaces ni afirmes disponibilidad sin verificarla.
 
 ---
 
-## Instrucciones para desarrollo de Extensiones de Chrome
+### B. Instrucciones para desarrollo de Extensiones de Chrome
 
-### 1. Arquitectura
+#### 1. Arquitectura
 Antes de editar, identifica `manifest.json`, Service Worker (`background`), `content_scripts`, vistas (`popup`, `options`, `sidepanel`) y módulos compartidos. Mantén diseño modular: las funciones nuevas se implementan en módulos separados y solo se unen a archivos existentes si es imposible hacerlo por separado. No modifiques `permissions`, `host_permissions` ni claves de `chrome.storage` sin autorización expresa.
 
-### 2. Estabilidad y seguridad
+#### 2. Estabilidad y seguridad
 - Respeta estrictamente la versión del manifest (Manifest V3) y evita depender de variables globales volátiles en el Service Worker; persiste el estado en `chrome.storage.local` o `chrome.storage.sync`.
 - Prohibido usar `eval()`, `new Function()`, scripts remotos o inyección insegura de HTML (`innerHTML` sin sanitizar; prioriza `textContent` o creación segura de nodos DOM).
 - Controla mensajería entre contextos (`chrome.runtime.sendMessage` / `chrome.tabs.sendMessage`), listeners duplicados, errores de red/CORS y manejo de promesas rechazadas.
 
-### 3. Validación
+#### 3. Validación
 Comprueba validez de JSON y esquema de `manifest.json`, rutas de iconos/scripts/recursos, sintaxis JS/TS y ausencia de errores en linters o build si existen. Valida comunicación entre Service Worker, content scripts y UI, así como manejo de permisos y almacenamiento. Distingue revisión estática, build/linter y prueba cargada en el navegador (`chrome://extensions`); no declares pruebas no realizadas ni publiques con fallos conocidos.
 
-### 4. Distribución
+#### 4. Distribución
 Si el repositorio distribuye releases mediante paquete ZIP, este debe contener `manifest.json` en la raíz, sin carpeta contenedora, excluyendo `*.md` (incluido `AGENTS.md`), `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `LEEME.txt`, `*.zip` y archivos fuente/pruebas no requeridos en ejecución. Verifica workflow y URL oficial del asset antes de entregarla.
 
 ---
 
-## Instrucciones para desarrollo de Aplicaciones Android (APK)
+### C. Instrucciones para desarrollo de Aplicaciones Android (APK)
 
-### 1. Arquitectura
+#### 1. Arquitectura
 Antes de editar, identifica lenguaje (`Kotlin` o `Java`), patrón arquitectónico (`MVVM`, `Clean Architecture`, capas UI / Domain / Data), puntos de entrada (`Application`, `Activity`, `Fragment`, `Compose`) y archivos Gradle. Mantén cambios modulares por clase o archivo. Prohibido modificar `AndroidManifest.xml`, permisos, `ProGuard/R8` o dependencias en `build.gradle` / `build.gradle.kts` sin autorización expresa.
 
-### 2. Estabilidad y rendimiento
+#### 2. Estabilidad y rendimiento
 - Respeta el ciclo de vida de componentes Android (`Activity`, `Fragment`, `ViewModel`, `Service`) evitando fugas de memoria (`Context` estático) y actualizaciones de UI tras destruir la vista.
 - Nunca bloquees el hilo principal (Main/UI Thread): usa corrutinas (`Dispatchers.IO`) o hilos de fondo para red, base de datos y operaciones I/O.
 - Gestiona estados de carga, red nula, respuestas HTTP fallidas, deserialización y valores nulos sin provocar cierres inesperados (`NullPointerException` o excepciones no capturadas).
 
-### 3. Validación
+#### 3. Validación
 Comprueba sintaxis, tipos, recursos XML (`res/`), referencias y configuración Gradle. Ejecuta compilación (`./gradlew assembleDebug` o tarea equivalente), tests unitarios y `./gradlew lint` cuando el entorno lo permita. Verifica ausencia de advertencias críticas o errores de compilación antes de publicar. Distingue revisión de código, compilación Gradle/lint y ejecución real en dispositivo/emulador; no declares pruebas no realizadas ni publiques con fallos conocidos.
 
-### 4. Distribución
+#### 4. Distribución
 Nunca incluyas archivos `.keystore`, `.jks` ni credenciales de firma en el repositorio. Si el proyecto genera APKs mediante GitHub Actions o releases, verifica que el artefacto/asset (`*.apk`) se genere correctamente y entrega únicamente la URL oficial verificada del release.
