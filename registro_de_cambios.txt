@@ -1,3 +1,17 @@
+Versión: 7.0 build 87
+Fecha: 07/12/2026
+Hora: 06:26:11 (UTC-6)
+Área: TV en vivo: aviso de carga, estado en negro y detección de atasco
+Motivo / Contexto: En pantalla dividida no había aviso de carga, y un canal atascado en negro no mostraba motivo ni se reintentaba hasta el error definitivo.
+Cambio:
+- Aviso de pantalla completa al entrar a pantalla dividida desde la guía, con el diseño del aviso del mosaico. «Cargar más...» no lo muestra.
+- Texto de estado sobre el video mientras no reproduce, en pantalla dividida y completa: «Cargando canal...», «Esta transmisión tarda más de lo normal. Reconectando...», «Reconectando...» y «Sin señal en este canal. Elige otro canal.».
+- Atasco: si después de «play» no hay progreso de bufferingStatus durante 10 s, se reintenta con los mismos 2 intentos. Sustituye el límite fijo de 15 s. El reintento se cancela si el canal empieza a reproducirse.
+- Registro de TV: cambios de estado del reproductor con segundos desde la carga, y atascos con el último porcentaje.
+- Los reintentos y temporizadores se cancelan al destruir LiveTvScreen y el reproductor.
+- Incrementada build_version a 87.
+Módulos: components/5ac93.brs, components/17c82.brs, components/LiveTvScreen.xml, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+
 Versión: 7.0 build 86
 Fecha: 06/12/2026
 Hora: 15:34:06 (UTC-6)

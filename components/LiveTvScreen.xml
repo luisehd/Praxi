@@ -10,6 +10,9 @@
     <field id="statusText" type="string" value="" alwaysNotify="true" />
     <field id="focusTarget" type="string" value="list" alwaysNotify="true" />
     <field id="contentRevision" type="integer" value="0" alwaysNotify="true" />
+    <field id="loadingVisible" type="boolean" value="false" alwaysNotify="true" />
+    <field id="loadingTitle" type="string" value="" alwaysNotify="true" />
+    <field id="loadingSubtitle" type="string" value="" alwaysNotify="true" />
   </interface>
   <script type="text/brightscript" uri="pkg:/components/LiveTvScreen.brs" />
   <children>
@@ -48,6 +51,22 @@
       <MarkupList id="channelList" translation="[24,140]" itemComponentName="ChannelItem"
         itemSize="[720,100]" itemSpacing="[0,10]" numRows="6"
         drawFocusFeedback="false" focusable="true" />
+    </Group>
+    <Group id="statusLayer" visible="false">
+      <Rectangle id="statusScrim" translation="[0,216]" width="1152" height="648" color="0x071E26E6" />
+      <Label id="statusLabel" text="" translation="[96,300]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF4F1E8FF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="38" />
+      </Label>
+    </Group>
+    <Group id="loadingOverlay" visible="false" translation="[0,0]">
+      <Rectangle width="1920" height="1080" color="0x071E26FF" />
+      <BusySpinner id="loadingSpinner" width="120" height="120" translation="[900,340]" control="stop" />
+      <Label id="loadingTitleLabel" text="" translation="[160,510]" width="1600" height="64" horizAlign="center" vertAlign="center" color="0xF4F1E8FF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="44" />
+      </Label>
+      <Label id="loadingSubtitleLabel" text="" translation="[160,590]" width="1600" height="48" horizAlign="center" vertAlign="center" color="0x9DB7A2FF">
+        <Font role="font" uri="font:SystemFontFile" size="28" />
+      </Label>
     </Group>
   </children>
 </component>

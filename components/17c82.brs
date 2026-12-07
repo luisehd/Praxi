@@ -248,6 +248,7 @@ function EnsureSearchScreen() as Boolean
 end function
 
 sub DestroyLiveTvScreen()
+    CancelLiveReconnect()
     if m.liveTvScreen = invalid then return
     m.liveTvScreen.visible = false
     m.liveTvScreen.UnobserveField("selectedIndex")
@@ -256,6 +257,7 @@ sub DestroyLiveTvScreen()
 end sub
 
 sub DestroyPlayer()
+    CancelLiveReconnect()
     if m.player = invalid then return
     m.player.UnobserveField("state")
     m.player.UnobserveField("detectedVideoCodec")
@@ -2777,6 +2779,7 @@ sub DoOpenItem(idx as Integer)
             m.player.displayMode = "fullscreen"
             m.player.poke = true
         else
+            m.liveSplitEntry = true
             PlayLiveItem(idx, false)
             RenderGrid()
         end if
@@ -2949,6 +2952,8 @@ sub OnLiveTvSelectionChanged(event as Object)
 end sub
 
 sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
+    isSplitEntry = (m.liveSplitEntry = true)
+    m.liveSplitEntry = false
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     if idx < 0 or idx >= m.items.Count() then return
     RecoveryCancel()
@@ -2976,7 +2981,10 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         m.liveTvScreen.selectedIndex = idx
         m.liveTvScreen.channelName = SafeStr(it.name)
         m.liveTvScreen.playerState = "buffering"
-        m.liveTvScreen.statusText = "Sintonizando " + SafeStr(it.name) + "..."
+        m.liveTvScreen.statusText = "Cargando canal..."
+        m.liveTvScreen.loadingTitle = "Cargando " + SafeStr(it.name) + "..."
+        m.liveTvScreen.loadingSubtitle = "Preparando la transmisión."
+        m.liveTvScreen.loadingVisible = (isSplitEntry and not fullscreen)
     end if
     m.player.visible = true
     if fullscreen then m.top.SetFocus(true)
@@ -3013,6 +3021,7 @@ sub RecoveryCancel()
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.recoveryState = "IDLE"
     if m.player <> invalid then m.player.statusMessage = ""
+    if m.liveTvScreen <> invalid then m.liveTvScreen.loadingVisible = false
     CancelLiveReconnect()
 end sub
 sub LogLivePlaybackFailure(reason as String)
@@ -3029,7 +3038,7 @@ end sub
 
 ' Reintento de un canal tras un error definitivo del reproductor: 2 intentos (a los 2 s y a los 5 s).
 ' Solo se activa desde OnPlayerState; no hay temporizadores en segundo plano.
-sub LiveReconnectSchedule()
+sub LiveReconnectSchedule(textoEstado as String)
     m.liveReconnectCount = m.liveReconnectCount + 1
     pausa = 2.0
     segundos = "2"
@@ -3040,10 +3049,11 @@ sub LiveReconnectSchedule()
     PraxiProviderLog("TV", "RECONEXIÓN: intento " + m.liveReconnectCount.ToStr() + " de 2 en " + segundos + " s")
     m.liveReconnectPending = true
     m.switchingLive = true
-    m.player.statusMessage = "Reconectando..."
+    m.player.statusMessage = textoEstado
     if m.liveTvScreen <> invalid
         m.liveTvScreen.playerState = "buffering"
-        m.liveTvScreen.statusText = "Reconectando..."
+        m.liveTvScreen.loadingVisible = false
+        m.liveTvScreen.statusText = textoEstado
     end if
     if m.liveReconnectTimer = invalid
         m.liveReconnectTimer = CreateObject("roSGNode", "Timer")
@@ -3071,8 +3081,9 @@ end sub
 sub LiveReconnectGiveUp()
     m.liveReconnectPending = false
     guideContext = TvGuideContext()
-    msg = "No se pudo reproducir este canal. Elige otro canal."
+    msg = "Sin señal en este canal. Elige otro canal."
     if guideContext then m.tvStatusMessage = msg
+    if m.liveTvScreen <> invalid then m.liveTvScreen.statusText = msg
     ClosePlayer()
     if not guideContext then ShowUiNotice(msg)
 end sub
@@ -3096,6 +3107,11 @@ sub OnPlayerState(event as Object)
     if liveFull and m.player.stateGeneration <> m.recoveryGeneration then return
     if state = "playing"
         m.recoveryState = "PLAYING"
+        if m.liveReconnectPending = true
+            m.liveReconnectPending = false
+            if m.liveReconnectTimer <> invalid then m.liveReconnectTimer.control = "stop"
+        end if
+        if m.liveTvScreen <> invalid then m.liveTvScreen.loadingVisible = false
         m.player.statusMessage = ""
         m.switchingLive = false
         if m.liveTvScreen <> invalid
@@ -3137,7 +3153,7 @@ sub OnPlayerState(event as Object)
         if IsLiveSection(m.NAV[m.navIdx].id)
             LogLivePlaybackFailure("error definitivo del reproductor")
             if m.liveReconnectCount < 2 and m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
-                LiveReconnectSchedule()
+                LiveReconnectSchedule("Reconectando...")
                 return
             end if
             if m.liveReconnectCount > 0 then PraxiProviderLog("TV", "RECONEXIÓN: sin éxito tras " + m.liveReconnectCount.ToStr() + " intentos")
@@ -3147,6 +3163,19 @@ sub OnPlayerState(event as Object)
         if TryAutoBridgeVodOnError() then return
         if m.vodErrorActive then return
         ShowVodPlaybackError(false)
+    else if state = "stalled"
+        if IsLiveSection(m.NAV[m.navIdx].id)
+            if m.liveReconnectPending = true then return
+            m.switchingLive = false
+            if m.liveTvScreen <> invalid then m.liveTvScreen.loadingVisible = false
+            LogLivePlaybackFailure("sin progreso durante 10 s después de play")
+            if m.liveReconnectCount < 2 and m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
+                LiveReconnectSchedule("Esta transmisión tarda más de lo normal. Reconectando...")
+                return
+            end if
+            if m.liveReconnectCount > 0 then PraxiProviderLog("TV", "RECONEXIÓN: sin éxito tras " + m.liveReconnectCount.ToStr() + " intentos")
+            LiveReconnectGiveUp()
+        end if
     else if (state = "stopped" or state = "closed" or state = "finished") and m.player.visible
         if IsLiveSection(m.NAV[m.navIdx].id)
             if not m.switchingLive

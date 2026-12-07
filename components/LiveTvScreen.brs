@@ -23,12 +23,23 @@ sub init()
     m.top.ObserveField("contentRevision", "OnContentRevisionChanged")
     m.top.ObserveField("visible", "OnVisibilityChanged")
     m.top.ObserveField("playerNode", "OnPlayerNodeChanged")
+    m.statusLayer = m.top.FindNode("statusLayer")
+    m.statusScrim = m.top.FindNode("statusScrim")
+    m.statusLabel = m.top.FindNode("statusLabel")
+    m.loadingOverlay = m.top.FindNode("loadingOverlay")
+    m.loadingSpinner = m.top.FindNode("loadingSpinner")
+    m.loadingTitleLabel = m.top.FindNode("loadingTitleLabel")
+    m.loadingSubtitleLabel = m.top.FindNode("loadingSubtitleLabel")
+    m.top.ObserveField("loadingVisible", "OnLoadingChanged")
+    m.top.ObserveField("loadingTitle", "OnLoadingChanged")
+    m.top.ObserveField("loadingSubtitle", "OnLoadingChanged")
     AttachPlayerNode(m.top.playerNode)
     if m.guardTimer <> invalid then m.guardTimer.ObserveField("fire", "OnGuardTimeout")
     if m.channelList <> invalid
         m.channelList.ObserveField("itemFocused", "OnItemFocused")
     end if
     UpdateNoSignal()
+    UpdateLoadingOverlay()
     UpdateFocusVisuals()
 end sub
 
@@ -137,6 +148,7 @@ sub OnFullscreenChanged(event as Object)
     if m.videoContainer <> invalid then m.videoContainer.visible = not fullscreen
     if m.channelBar <> invalid then m.channelBar.visible = not fullscreen
     if m.brandLogo <> invalid then m.brandLogo.visible = not fullscreen
+    UpdateNoSignal()
     UpdateFocusVisuals()
 end sub
 
@@ -177,7 +189,8 @@ end sub
 sub UpdateNoSignal()
     playerVisible = (m.player <> invalid and m.player.visible = true)
     playerState = SafeLiveTvString(m.top.playerState)
-    playerActive = (playerState = "playing" or playerState = "buffering")
+    playing = (playerState = "playing")
+    playerActive = (playing or playerState = "buffering")
     showOverlay = (not playerVisible and not playerActive)
     text = SafeLiveTvString(m.top.statusText)
     if text = "" then text = "Selecciona un canal para comenzar"
@@ -185,6 +198,55 @@ sub UpdateNoSignal()
     if m.noSignalScrim <> invalid then m.noSignalScrim.visible = showOverlay
     if m.noSignalPoster <> invalid then m.noSignalPoster.visible = showOverlay
     if m.noSignalLabel <> invalid then m.noSignalLabel.visible = showOverlay
+    UpdateStatusLayer(playerVisible, playing, SafeLiveTvString(m.top.statusText))
+end sub
+
+' Texto de estado sobre el video mientras no está en "playing". En pantalla dividida cubre el cuadro
+' del video; en pantalla completa cubre toda la pantalla (el contenedor del video se oculta ahí).
+sub UpdateStatusLayer(playerVisible as Boolean, playing as Boolean, text as String)
+    if m.statusLayer = invalid then return
+    m.statusLayer.visible = (playerVisible and not playing and text <> "")
+    if m.statusLabel <> invalid then m.statusLabel.text = text
+    fullscreen = (m.top.isFullscreen = true)
+    if m.statusScrim <> invalid
+        if fullscreen
+            m.statusScrim.translation = [0, 0]
+            m.statusScrim.width = 1920
+            m.statusScrim.height = 1080
+        else
+            m.statusScrim.translation = [0, 216]
+            m.statusScrim.width = 1152
+            m.statusScrim.height = 648
+        end if
+    end if
+    if m.statusLabel <> invalid
+        if fullscreen
+            m.statusLabel.translation = [160, 440]
+            m.statusLabel.width = 1600
+        else
+            m.statusLabel.translation = [96, 300]
+            m.statusLabel.width = 960
+        end if
+    end if
+end sub
+
+sub OnLoadingChanged(event as Object)
+    UpdateLoadingOverlay()
+end sub
+
+' Aviso de pantalla completa al entrar a pantalla dividida, con el mismo diseño del aviso del mosaico.
+sub UpdateLoadingOverlay()
+    show = (m.top.loadingVisible = true)
+    if m.loadingOverlay <> invalid then m.loadingOverlay.visible = show
+    if m.loadingTitleLabel <> invalid then m.loadingTitleLabel.text = SafeLiveTvString(m.top.loadingTitle)
+    if m.loadingSubtitleLabel <> invalid then m.loadingSubtitleLabel.text = SafeLiveTvString(m.top.loadingSubtitle)
+    if m.loadingSpinner <> invalid
+        if show
+            m.loadingSpinner.control = "start"
+        else
+            m.loadingSpinner.control = "stop"
+        end if
+    end if
 end sub
 
 sub OnPlayerVisibleChanged(event as Object)

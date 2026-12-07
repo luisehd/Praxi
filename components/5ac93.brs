@@ -507,7 +507,7 @@ sub OnChannelCodeSet(event as Object)
     m.localLiveActive = false
     m.localLiveUrls = []
     m.localLiveIndex = -1
-    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+    LiveStallDisarm()
     if m.top.localLiveUrls <> invalid and m.top.localLiveUrls.Count() > 0
         m.localLiveUrls = m.top.localLiveUrls
         m.localLiveActive = true
@@ -572,6 +572,7 @@ end function
 
 ' Estas funciones sirven a TV y VOD; cada precarga se identifica por livePrebufferPending y su generación.
 sub OnLiveBufferingStatusChanged(event as Object)
+    if m.liveStallWatching = true then LiveStallProgress(event.GetData())
     if not m.livePrebufferPending then return
     if m.livePrebufferGeneration <> PrebufferGeneration() then return
     status = event.GetData()
@@ -592,8 +593,7 @@ sub StartLivePlayback()
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     m.video.control = "play"
-    ' El límite de 15 s por URL ya corre desde PlayLocalLiveUrlAt().
-    ' No reiniciarlo al terminar la precarga.
+    if m.osdMode = "live" then LiveStallArm()
     ShowOSD()
 end sub
 
@@ -605,11 +605,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.top.lastErrorDetail = ""
     url = SafeStr(m.localLiveUrls[index]).Trim()
     if not (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://") then return
-    if m.localLiveTimer <> invalid
-        m.localLiveTimer.control = "stop"
-        m.localLiveTimer.duration = 15
-        m.localLiveTimer.control = "start"
-    end if
+    LiveStallDisarm()
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     m.spinner.visible = true
@@ -629,7 +625,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     content.playStart = 0
     m.video.visible = true
     m.video.content = content
-    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | límite=15 s"
+    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | atasco=10 s tras play"
     StartPrebuffer(true)
 end sub
 
@@ -646,7 +642,7 @@ end function
 sub FinishLocalLiveFailure(errorCode as Integer)
     if not m.localLiveActive then return
     m.localLiveActive = false
-    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+    LiveStallDisarm()
     m.spinner.visible = false
     m.acceptLiveVideoEvents = false
     print "[Praxi][TV Local] Agotadas URLs para: " + SafeStr(m.top.channelName)
@@ -657,16 +653,46 @@ sub FinishLocalLiveFailure(errorCode as Integer)
     m.top.state = "error"
 end sub
 
-sub OnLocalLiveTimeout(event as Object)
-    if not m.localLiveActive or m.osdMode <> "live" then return
-    if m.video.state = "playing" then return
-    CaptureLivePlaybackError("timeout de 15 s")
-    errorCode = m.video.errorCode
-    if errorCode = invalid then errorCode = 0
-    print "[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | timeout=15 s"
-    if not TryNextLocalLiveUrl()
-        FinishLocalLiveFailure(errorCode)
+' Vigilancia de atasco en TV en vivo: 10 s sin progreso de bufferingStatus después de "play".
+' Solo corre durante la carga inicial. Se apaga al llegar a "playing", al cambiar de canal y al cerrar.
+sub LiveStallArm()
+    m.liveStallWatching = true
+    m.liveStallLastPct = -1
+    LiveStallRestart()
+end sub
+
+sub LiveStallRestart()
+    if m.localLiveTimer = invalid then return
+    m.liveStallClock = CreateObject("roTimespan")
+    m.liveStallClock.Mark()
+    m.localLiveTimer.control = "stop"
+    m.localLiveTimer.duration = 10
+    m.localLiveTimer.control = "start"
+end sub
+
+sub LiveStallDisarm()
+    m.liveStallWatching = false
+    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+end sub
+
+' Cada cambio en bufferingStatus es progreso: reinicia el conteo de 10 s.
+sub LiveStallProgress(status as Dynamic)
+    if type(status) = "roAssociativeArray"
+        if status.DoesExist("percentage") then m.liveStallLastPct = status.percentage
     end if
+    LiveStallRestart()
+end sub
+
+sub OnLocalLiveTimeout(event as Object)
+    if m.liveStallWatching <> true then return
+    ' Un disparo que ya estaba en cola antes de un reinicio por progreso se ignora.
+    if m.liveStallClock <> invalid and m.liveStallClock.TotalMilliseconds() < 9500 then return
+    LiveStallDisarm()
+    if m.osdMode <> "live" or m.video.state = "playing" then return
+    m.localLiveActive = false
+    PraxiAppendTvLogEntry("ATASCO: sin progreso durante 10 s después de play · estado=" + SafeStr(m.video.state) + " · último porcentaje=" + SafeStr(m.liveStallLastPct))
+    m.top.stateGeneration = m.liveGen
+    m.top.state = "stalled"
 end sub
 
 
@@ -916,6 +942,11 @@ sub OnVideoState(event as Object)
     end if
     previousState = m.previousVideoState
     m.previousVideoState = state
+    if m.osdMode = "live" and state <> previousState
+        if state = "buffering" or state = "playing" or state = "error" or state = "stopped" or state = "finished" or state = "closed"
+            PraxiAppendTvLogEntry("ESTADO: " + state + " a los " + elapsed.ToStr() + " s desde la carga")
+        end if
+    end if
     if m.osdMode = "vod" and state <> previousState
         if state = "buffering"
             PraxiAudioTrackLog("Reproductor en buffering", "VOD")
@@ -933,11 +964,10 @@ sub OnVideoState(event as Object)
     if state = "error" or state = "finished" or state = "closed"
         m.livePrebufferPending = false
         if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+        LiveStallDisarm()
     end if
     if m.osdMode = "live"
-        if state = "playing"
-            if m.localLiveActive and m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
-        end if
+        if state = "playing" then LiveStallDisarm()
         if state = "error" and m.video.state = "error"
             CaptureLivePlaybackError("error informado por el reproductor")
         end if
@@ -1022,7 +1052,7 @@ sub OnControlChanged(event as Object)
             return
         end if
         StopVodStartupWatchdog()
-        if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+        LiveStallDisarm()
         m.localLiveActive = false
         if m.osdTimer <> invalid
             m.osdTimer.control = "stop"
