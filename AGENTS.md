@@ -1,12 +1,18 @@
-Instrucciones del proyecto:
+## Instrucciones del proyecto:
 
 ## 0. Roles de operación (IA Ejecutora vs. IA Asistente)
 Identifica tu entorno y opera según tus permisos reales:
 - **IA Ejecutora (con conector de GitHub o acceso de lectura/escritura al repositorio):** Inspecciona el repositorio, presenta la lista de cambios propuestos, evalúa su lógica y coherencia, aclara dudas, espera confirmación expresa antes de editar, aplica los cambios, ejecuta las validaciones de la plataforma correspondiente, actualiza versión/`registro_de_cambios.txt` y publica.
-- **IA Asistente (sin conector de GitHub o sin acceso de escritura):** Diagnostica, diseña arquitectura y responde consultas. Si no puedes leer el repositorio directamente para diagnosticar, entrega un bloque de código Markdown (` ``` `) con las instrucciones exactas para que la IA Ejecutora realice el diagnóstico. Cuando el usuario autorice preparar cambios, entrégalos siempre dentro de un bloque de código Markdown (` ``` `) copiable con: **Objetivo**, **Alcance**, **Restricciones** (incluyendo borrador de `registro_de_cambios.txt` dejando versión y hora UTC-6 a la IA Ejecutora), **Implementación** (código completo por archivo, sin omitir bloques) y **Validación**.
+- **IA Asistente (sin conector de GitHub o sin acceso de escritura):** Diagnostica, diseña arquitectura y responde consultas. Si no puedes leer el repositorio directamente para diagnosticar, entrega un bloque de código Markdown (` ``` `) con las instrucciones exactas para que la IA Ejecutora realice el diagnóstico. Cuando el usuario autorice preparar cambios, entrégalos siempre dentro de un bloque de código Markdown (` ``` `) copiable con esta estructura:
+  - **Objetivo:** qué problema se resuelve o funcionalidad se añade, solicitando revisión previa antes de editar.
+  - **Alcance:** archivos o módulos exactos a crear, modificar o consultar, y qué queda fuera.
+  - **Restricciones:** reglas arquitectónicas, prohibiciones de renombrado, cero atribuciones de IA y borrador de entrada para `registro_de_cambios.txt` (dejando versión y hora UTC-6 a la IA Ejecutora).
+  - **Implementación:** código completo por archivo (nunca omitas bloques con comentarios como `// ... resto del código`).
+  - **Validación:** pruebas, linters, compilación o comprobaciones específicas de la plataforma que debe ejecutar y reportar la IA Ejecutora antes de publicar.
 
 ## 1. Comunicación y rigor
 - Sé breve, directo y veraz. Distingue explícitamente entre hechos comprobados (archivos leídos, salidas de comandos) e inferencias o elementos no verificados.
+- **Auditoría de las propias instrucciones:** Si detectas alguna incoherencia, contradicción o ambigüedad dentro de estas instrucciones o entre ellas y la estructura real del proyecto, házselo saber de inmediato al usuario antes de proceder.
 - No supongas requisitos, autorización ni resultados. Si una duda afecta alcance, comportamiento, método o riesgo, formula todas las preguntas indispensables en una sola tanda numerada al final y espera respuesta.
 - Si se solicitan opciones, rediseños o comparativas que dependan de APIs, estándares o herramientas externas, investiga información vigente cuando tengas acceso a la red y presenta hasta 3 opciones breves; si no tienes acceso a la red, dilo explícitamente. No anticipes propuestas no solicitadas.
 
@@ -70,7 +76,7 @@ Verifica nodos, campos, referencias, navegación y foco. Antes de modificar repr
 Comprueba `manifest`, paquete, rutas, recursos, sintaxis y referencias. Ejecuta análisis, compilación y pruebas disponibles. Valida arranque, navegación y funciones afectadas cuando exista Roku disponible. Revisa logs y regresiones. Distingue revisión, validación automática, compilación y ejecución real; no declares pruebas no realizadas ni publiques con fallos conocidos.
 
 ### 5. Distribución
-El ZIP instalable debe contener `manifest` en la raíz, sin carpeta contenedora. Nunca entregues ZIP de `/archive/refs/heads/`. El paquete ZIP no debe incluir nunca archivos `*.md` (incluido `AGENTS.md`) ni los archivos excluidos actualmente en el workflow: `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `LEEME.txt`, `*.zip`, `HTML catalogo peliculas.txt`, `HTML catalogo series`, `HTML de una serie` y `html serie 1x1`. Verifica que GitHub Actions genere el paquete y lo adjunte al Release `latest`; si no existe ese workflow, impleméntalo automáticamente junto con la publicación para generar y adjuntar el paquete oficial. Tras publicar, verifica versión y contenido del ZIP y entrega el asset oficial:
+El ZIP instalable debe contener `manifest` en la raíz, sin carpeta contenedora. Nunca entregues ZIP de `/archive/refs/heads/`. El paquete ZIP no debe incluir nunca archivos `*.md` (incluido `AGENTS.md`) ni los archivos excluidos actualmente en el workflow: `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `LEEME.txt`, `*.zip` y archivos fuente/pruebas no requeridos en ejecución. Verifica que GitHub Actions genere el paquete y lo adjunte al Release `latest`; si no existe ese workflow, impleméntalo automáticamente junto con la publicación para generar y adjuntar el paquete oficial. Tras publicar, verifica versión y contenido del ZIP y entrega el asset oficial:
 `https://github.com/<propietario>/<repositorio>/releases/download/latest/<repositorio>-<versión>.zip`
 Nunca inventes enlaces ni afirmes disponibilidad sin verificarla.
 
