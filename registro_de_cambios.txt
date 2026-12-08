@@ -1,3 +1,16 @@
+Versión: 7.0 build 97
+Fecha: 07/12/2026
+Hora: 22:28:51 (UTC-6)
+Área / Plataforma: Roku · Estándar global de carátulas
+Motivo / Contexto: Se establece como regla global que las carátulas de contenido en cuadrículas y listas utilicen las dimensiones del apartado Películas.
+Cambio realizado:
+- Definido el estándar global: imagen de 282 × 350 px, área de título de 282 × 54 px y bloque total de 282 × 404 px; separación de 22 px y borde de foco de 6 px por lado.
+- Eliminada la consideración de Búsqueda como una excepción de diseño. Su tamaño actual de 192 × 244 px queda documentado como una diferencia pendiente de adecuación, no como una regla alternativa.
+- Aclarado que los pósteres de las pantallas de detalle VOD conservan sus dimensiones específicas.
+- Incrementada build_version de 96 a 97.
+Módulos afectados: reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio documental. No se modificó el código de interfaz; por tanto, las carátulas que aún no cumplen el estándar no cambian visualmente en esta build. La adecuación de Búsqueda y otros módulos queda para sus respectivas tareas de interfaz. No se realizó prueba en dispositivo Roku.
+
 Versión: 7.0 build 96
 Fecha: 07/12/2026
 Hora: 22:25:53 (UTC-6)
