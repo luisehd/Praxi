@@ -1,3 +1,22 @@
+Versión: 7.0 build 88
+Fecha: 07/12/2026
+Hora: 20:12:00 (UTC-6)
+Área / Plataforma: Roku · Buscar: ciclo de vida, fuentes y filas por categoría
+Motivo / Contexto: Buscar se congelaba al entrar desde el menú principal, el menú de mosaicos aparecía durante la entrada y la búsqueda solo consultaba películas y series HD y caricaturas. Se pidió buscar en todo el contenido excepto TV en vivo y Youtube Premium, con filas persistentes por categoría y navegación con flechas.
+Cambio realizado:
+- El arranque no deja ningún módulo activo. El menú principal no inicia carga de catálogo ni de TV en vivo (revisado en el código). Salir de un módulo deja su estado inicial.
+- Buscar se crea al entrar y se libera al salir. Ya no crea el reproductor al entrar; lo crea solo al reproducir un título.
+- Al entrar a Buscar desde el menú principal, el menú de mosaicos no se muestra.
+- Retirados de HomeScreen.xml los nodos estáticos de reproductor, TV en vivo y búsqueda, que no se usaban.
+- Fuentes: películas y series HD, anime (JKAnime), caricaturas (Lacartoons), búsqueda del backend (operación search) e historial local.
+- Cada fila muestra su estado: esqueleto mientras carga, «Sin resultados», «No se pudo consultar esta fuente» o «Tiempo agotado». Un vencimiento de 30 s cancela las fuentes pendientes.
+- Filas persistentes por categoría (Películas, Series, Anime, Caricaturas, Historial): tarjetas recicladas, izquierda y derecha dentro de la fila, arriba y abajo entre filas, y fondo cargado una sola vez.
+- Registros SEARCH con tiempos por fuente y al terminar la búsqueda.
+- La depuración localiza la pantalla principal y el reproductor real.
+- Incrementada build_version a 88.
+Módulos afectados: components/17c82.brs, components/HomeScreen.xml, components/SearchScreen.brs, components/SearchScreen.xml, components/03fa1.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: No verificado en dispositivo. Si el congelamiento persiste, los registros SEARCH indican el último paso completado. La operación search del backend es nueva en la búsqueda y su respuesta no está verificada; si no aporta Películas o Series del menú, los registros lo mostrarán. Los títulos repetidos se quitan solo dentro de cada fila. Pendiente: no revisé si la búsqueda filtra contenido adulto con el perfil infantil. TV en vivo y Youtube Premium quedan fuera de la búsqueda.
+
 Versión: 7.0 build 87
 Fecha: 07/12/2026
 Hora: 06:26:11 (UTC-6)
