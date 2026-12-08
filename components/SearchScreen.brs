@@ -448,29 +448,29 @@ sub SearchBuildStage()
         messageLabel.translation = [80, 70] : messageLabel.width = 1700 : messageLabel.height = 64
         messageLabel.font = SearchFont(24, false) : messageLabel.color = "0xB9D3CEFF"
         cards = []
-        for col = 0 to 7
+        for col = 0 to 4
             cardNode = rowGroup.CreateChild("Group")
-            cardNode.translation = [80 + col * 218, 42]
+            cardNode.translation = [211 + col * 304, 42]
             ringNode = cardNode.CreateChild("Rectangle")
-            ringNode.translation = [-7, -7] : ringNode.width = 214 : ringNode.height = 330
+            ringNode.translation = [-6, -6] : ringNode.width = 294 : ringNode.height = 416
             ringNode.color = "0x7FD1C7FF"
             ringNode.visible = false
             cardBg = cardNode.CreateChild("Rectangle")
-            cardBg.width = 200 : cardBg.height = 252
+            cardBg.width = 282 : cardBg.height = 404
             cardBg.color = "0x173F42FF"
             skeletonNode = cardNode.CreateChild("Rectangle")
-            skeletonNode.translation = [4, 4] : skeletonNode.width = 192 : skeletonNode.height = 244
+            skeletonNode.width = 282 : skeletonNode.height = 350
             skeletonNode.color = "0x25595DFF"
             posterNode = cardNode.CreateChild("Poster")
-            posterNode.translation = [4, 4] : posterNode.width = 192 : posterNode.height = 244
-            posterNode.loadWidth = 192 : posterNode.loadHeight = 244
+            posterNode.width = 282 : posterNode.height = 350
+            posterNode.loadWidth = 282 : posterNode.loadHeight = 350
             posterNode.loadDisplayMode = "limitSize"
             nameNode = cardNode.CreateChild("Label")
-            nameNode.translation = [0, 260] : nameNode.width = 200 : nameNode.height = 58
-            nameNode.font = SearchFont(21, true) : nameNode.color = "0xF8F5EEFF"
+            nameNode.translation = [0, 350] : nameNode.width = 282 : nameNode.height = 54
+            nameNode.font = SearchFont(26, true) : nameNode.color = "0xF8F5EEFF"
             nameNode.maxLines = 2 : nameNode.wrap = true
             nameNode.ellipsisText = "..."
-            nameNode.vertAlign = "top"
+            nameNode.vertAlign = "center"
             cards.Push({ cardNode: cardNode, ringNode: ringNode, skeletonNode: skeletonNode, posterNode: posterNode, nameNode: nameNode })
         end for
         m.rowNodes[def.kind] = { groupNode: rowGroup, headingLabel: headingLabel, countLabel: countLabel, messageLabel: messageLabel, cards: cards }
@@ -573,23 +573,17 @@ sub SearchEnsureFocus()
     if m.focusIndex < 0 then m.focusIndex = 0
 end sub
 
-' Ventana de 2 filas visibles: la fila enfocada siempre queda dentro.
+' Búsqueda muestra una categoría a la vez para conservar el tamaño global de carátula.
 function SearchRowScroll() as Integer
-    kinds = SearchRowKinds()
-    rowIndex = SearchIndexOf(kinds, m.focusKind)
-    if rowIndex < 1 then return 0
-    scroll = rowIndex - 1
-    maxScroll = kinds.Count() - 2
-    if scroll > maxScroll then scroll = maxScroll
-    if scroll < 0 then scroll = 0
-    return scroll
+    return 0
 end function
 
 sub SearchRenderRow(kind as String, rowIndex as Integer)
     node = m.rowNodes[kind]
-    slot = rowIndex - m.rowScroll
-    node.groupNode.visible = (slot >= 0 and slot < 2)
-    node.groupNode.translation = [0, slot * 380]
+    activeKind = m.focusKind
+    if activeKind = "" then activeKind = "movie"
+    node.groupNode.visible = (kind = activeKind)
+    node.groupNode.translation = [0, 0]
     items = SearchRowItems(kind)
     loading = SearchRowLoading(kind)
     countText = ""
@@ -611,7 +605,7 @@ sub SearchRenderRow(kind as String, rowIndex as Integer)
     if start > items.Count() - 1 then start = items.Count() - 1
     if start < 0 then start = 0
     m.rowStarts[kind] = start
-    for col = 0 to 7
+    for col = 0 to 4
         cell = node.cards[col]
         idx = start + col
         if idx < items.Count()
@@ -620,7 +614,7 @@ sub SearchRenderRow(kind as String, rowIndex as Integer)
             cell.posterNode.visible = true
             cell.posterNode.uri = SearchItemPoster(items[idx])
             cell.nameNode.text = SearchItemTitle(items[idx])
-        else if loading and items.Count() = 0 and col < 6
+        else if loading and items.Count() = 0 and col < 5
             cell.cardNode.visible = true
             cell.skeletonNode.visible = true
             cell.posterNode.visible = false
@@ -638,7 +632,7 @@ sub UpdateSearchFocus()
         node = m.rowNodes[kind]
         start = m.rowStarts[kind]
         if start = invalid then start = 0
-        for col = 0 to 7
+        for col = 0 to 4
             cell = node.cards[col]
             cell.ringNode.visible = (not m.focusSearch and kind = m.focusKind and (start + col) = m.focusIndex and cell.cardNode.visible)
         end for
@@ -653,7 +647,7 @@ sub SearchKeepFocusVisible()
     start = m.rowStarts[m.focusKind]
     if start = invalid then start = 0
     if m.focusIndex < start then start = m.focusIndex
-    if m.focusIndex >= start + 8 then start = m.focusIndex - 7
+    if m.focusIndex >= start + 5 then start = m.focusIndex - 4
     m.rowStarts[m.focusKind] = start
 end sub
 

@@ -1,3 +1,16 @@
+Versión: 7.0 build 99
+Fecha: 07/12/2026
+Hora: 22:46:35 (UTC-6)
+Área / Plataforma: Roku · Búsqueda y estándar global de carátulas
+Motivo / Contexto: Se solicita unificar las dimensiones de las carátulas de Búsqueda con las que ya utiliza Películas y hacer cumplir el estándar global en todas las categorías.
+Cambio realizado:
+- Ajustadas las carátulas de Películas, Series, Anime y Caricaturas en Búsqueda a 282 × 350 px, con título de 282 × 54 px, tipografía de 26 px y borde de foco de 6 px por lado.
+- Reorganizada la presentación de Búsqueda para mostrar una sola categoría por vez y hasta cinco carátulas centradas en una fila; se conserva la navegación vertical entre categorías y horizontal entre resultados.
+- Actualizada la sección 8 de las reglas globales para documentar la conformidad de Búsqueda con el estándar de la sección 6.
+- Incrementada build_version de 98 a 99.
+Módulos afectados: components/SearchScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio de presentación y navegación visual dentro de Búsqueda. No modifica consultas, proveedores, datos de resultados ni reproducción. No se ha probado en un dispositivo Roku.
+
 Versión: 7.0 build 98
 Fecha: 07/12/2026
 Hora: 22:38:46 (UTC-6)

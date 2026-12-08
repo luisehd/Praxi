@@ -104,9 +104,10 @@ Valores actuales de components/SearchScreen.brs:
 - Instrucciones de navegación: 20 px, negrita; color #D4E5E1.
 - Encabezados de fila: 29 px, negrita; color #F8F5EE.
 - Contadores: 20 px, regular; color #9DB7A2.
-- Estado actual comprobado: las carátulas de Búsqueda siguen implementadas a 192 × 244 px; el área de tarjeta es 200 × 252 px, con título de 21 px en un área de 200 × 58 px.
-- Ese tamaño es una diferencia pendiente de adecuación respecto al estándar global de la sección 6; se documenta únicamente para describir el código actual y no constituye una excepción aprobada.
-- Cuando se modifique la interfaz de Búsqueda, sus carátulas deberán adecuarse al estándar global de 282 × 350 px y al área de título de 282 × 54 px, revisando la distribución para evitar solapamientos y conservar navegación y legibilidad.
+- Las carátulas de las cuatro categorías (Películas, Series, Anime y Caricaturas) cumplen el estándar global: imagen de 282 × 350 px, título en un área de 282 × 54 px y bloque total de 282 × 404 px.
+- Se muestran hasta cinco carátulas simultáneas en una única fila, centradas horizontalmente y separadas 22 px; el foco añade 6 px por cada lado.
+- Se muestra una categoría a la vez. Arriba/abajo cambia entre categorías; izquierda/derecha recorre los resultados en grupos visibles de cinco, manteniendo el elemento enfocado dentro de la ventana.
+- Los encabezados, contadores, campo de búsqueda y leyendas conservan sus jerarquías y dimensiones documentadas en esta sección.
 - Mantener las categorías de resultados existentes y no reintroducir una fila de historial dentro de Búsqueda sin autorización.
 
 9. TEXTO SECUNDARIO, LEYENDAS E INDICACIONES
