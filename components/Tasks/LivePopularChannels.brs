@@ -68,26 +68,37 @@ function LivePopularNormalize(value as String) as String
     return low
 end function
 
-function LivePopularMatches(value as String, entry as Object) as Boolean
-    normalized = LivePopularNormalize(value)
-    if normalized = "" then return false
-    for each alias in entry.aliases
-        if normalized = LivePopularNormalize(alias) then return true
+' Construye una tabla de consulta directa; los alias se normalizan una sola vez.
+function LivePopularBuildIndex() as Object
+    index = {}
+    for each entry in LivePopularCatalog()
+        canonicalName = LivePopularSafeText(entry.name)
+        aliases = entry.aliases
+        for each alias in aliases
+            normalized = LivePopularNormalize(LivePopularSafeText(alias))
+            if normalized <> "" and not index.DoesExist(normalized)
+                index[normalized] = canonicalName
+            end if
+        end for
+        normalizedCanonical = LivePopularNormalize(canonicalName)
+        if normalizedCanonical <> "" and not index.DoesExist(normalizedCanonical)
+            index[normalizedCanonical] = canonicalName
+        end if
     end for
-    return false
+    return index
 end function
 
-function LivePopularChannelName(item as Object) as String
-    if item = invalid then return ""
+' Consulta directa por cada nombre/alias, sin recorrer el catálogo por canal.
+function LivePopularChannelName(item as Object, index as Object) as String
+    if item = invalid or index = invalid then return ""
     values = [
         LivePopularSafeText(item.tvgName),
         LivePopularSafeText(item.name),
         LivePopularSafeText(item.id)
     ]
-    for each entry in LivePopularCatalog()
-        for each value in values
-            if LivePopularMatches(value, entry) then return entry.name
-        end for
+    for each value in values
+        normalized = LivePopularNormalize(value)
+        if normalized <> "" and index.DoesExist(normalized) then return index[normalized]
     end for
     return ""
 end function
@@ -109,7 +120,7 @@ end function
 
 ' Reduce cada M3U a las entradas que coinciden exactamente con el catálogo editorial.
 ' Solo conserva los metadatos y encabezados de los canales seleccionados.
-function LivePopularFilterM3uContent(content as String) as String
+function LivePopularFilterM3uContent(content as String, popularIndex as Object) as String
     filtered = ""
     lines = content.Replace(Chr(13), "").Split(Chr(10))
     currentExtinf = ""
@@ -128,12 +139,14 @@ function LivePopularFilterM3uContent(content as String) as String
             if commaPos = 0 then commaPos = Instr(1, currentExtinf, ",")
             channelName = ""
             if commaPos > 0 then channelName = Mid(currentExtinf, commaPos + 1).Trim()
-            tvgName = LiveLocalM3uAttribute(currentExtinf, "tvg-name")
-            channelId = LiveLocalM3uAttribute(currentExtinf, "tvg-id")
-            if channelName = "" then channelName = tvgName
-            if channelName = "" then channelName = channelId
-            item = { name: channelName, tvgName: tvgName, id: channelId }
-            if LivePopularChannelName(item) <> ""
+            item = { name: channelName, tvgName: "", id: "" }
+            matchedName = LivePopularChannelName(item, popularIndex)
+            if matchedName = ""
+                item.tvgName = LiveLocalM3uAttribute(currentExtinf, "tvg-name")
+                item.id = LiveLocalM3uAttribute(currentExtinf, "tvg-id")
+                matchedName = LivePopularChannelName(item, popularIndex)
+            end if
+            if matchedName <> ""
                 filtered = filtered + currentExtinf + Chr(10) + currentHeaders + line + Chr(10)
             end if
             currentExtinf = ""

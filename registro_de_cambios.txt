@@ -13,6 +13,21 @@ Cambio realizado:
 Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LivePopularChannels.brs, manifest, registro_de_cambios.txt
 Impacto / Notas: La concurrencia se limita a la selección «popular». El límite de descarga global es 12 segundos; el watchdog superior de la tarea no se modifica. Se requiere validar en Roku que las cuatro fuentes responden y que el parser selectivo conserva las alternativas/encabezados. No se ha compilado BrightScript ni probado en Roku físico.
 
+Versión: 7.1 build 116
+Fecha: 08/12/2026
+Hora: 03:18:34 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · optimización del filtrado de «Canales populares»
+Motivo / Contexto: En build 115 las cuatro descargas concluían con HTTP 200, pero el filtrado de IPTV-SV no terminaba antes del watchdog de 45 segundos. La búsqueda comparaba cada nombre contra todos los alias y volvía a normalizar repetidamente el catálogo.
+Cambio realizado:
+- Se construye una sola vez por tarea un índice asociativo de nombres y alias normalizados; la búsqueda por canal consulta ese índice directamente, sin recorrer las 30 entradas ni normalizar sus alias en cada comparación.
+- El filtro M3U consulta primero el nombre visible y solo extrae tvg-name/tvg-id si ese nombre no coincide, evitando lecturas de atributos innecesarias.
+- El mismo índice se reutiliza al filtrar y al agregar canales. El parser genérico sigue procesando las entradas coincidentes y conserva metadatos, encabezados y URLs alternativas.
+- Se agregan tiempos de descarga, filtrado y agregación por fuente para localizar cualquier cuello de botella restante.
+- La concurrencia, el límite global de descarga, el watchdog, el catálogo editorial y el flujo de categorías normales/países no cambian.
+- Incrementada build_version de 115 a 116.
+Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LivePopularChannels.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Optimización acotada a «Canales populares». No se ha compilado BrightScript ni probado en Roku físico; la validación estática y el resultado de GitHub Actions se reportarán por separado.
+
 Versión: 7.1 build 113
 Fecha: 08/12/2026
 Hora: 02:49:24 (UTC-6)

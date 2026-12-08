@@ -310,7 +310,7 @@ function LiveLocalNormalizeChannelName(value as String) as String
     return low
 end function
 
-function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countryCode as String, channels as Object, seenIds as Object, filterCountry as Boolean, sourceName as String) as Object
+function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countryCode as String, channels as Object, seenIds as Object, filterCountry as Boolean, sourceName as String, popularIndex as Object) as Object
     parsedChannels = ParseM3uContent(m3uContent)
     addedCount = 0
     for each item in parsedChannels
@@ -324,7 +324,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
         if channelName = "" then channelName = channelId
         if channelId = "" then channelId = channelName
         if LCase(LiveLocalText(m.top.sourceKey).Trim()) = "popular"
-            popularName = LivePopularChannelName(item)
+            popularName = LivePopularChannelName(item, popularIndex)
             if popularName = "" then
                 url = ""
             else
@@ -452,7 +452,7 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object) as Object
                 responseCode = msg.GetResponseCode()
                 results[transferInfo.index].responseCode = responseCode
                 results[transferInfo.index].ok = (responseCode = 200)
-                print "[Praxi][TV Popular] DESCARGA terminada | fuente="; LiveLocalText(sources[transferInfo.index].name); " | http="; responseCode
+                print "[Praxi][TV Popular] DESCARGA terminada | fuente="; LiveLocalText(sources[transferInfo.index].name); " | http="; responseCode; " | msDesdeInicio="; timer.TotalMilliseconds()
                 pending.Delete(identity)
                 remaining = remaining - 1
             end if
@@ -512,7 +512,9 @@ sub runLiveLocalRequest()
     successfulSources = 0
     failedSources = 0
     downloadedSources = []
+    popularIndex = {}
     if sourceKey = "popular"
+        popularIndex = LivePopularBuildIndex()
         concurrentResult = DownloadLiveLocalM3uSourcesConcurrent(sources)
         for sourceIndex = 0 to concurrentResult.results.Count() - 1
             if m.top.cancelRequested
@@ -526,12 +528,17 @@ sub runLiveLocalRequest()
                 m3uContent = ReadAsciiFile(download.path)
                 if m3uContent <> ""
                     print "[Praxi][TV Popular] PARSEO iniciado | fuente="; LiveLocalText(sources[sourceIndex].name); " | bytes="; Len(m3uContent)
-                    filteredM3u = LivePopularFilterM3uContent(m3uContent)
-                    print "[Praxi][TV Popular] PARSEO filtrado | fuente="; LiveLocalText(sources[sourceIndex].name); " | bytesCoincidentes="; Len(filteredM3u)
+                    filterTimer = CreateObject("roTimespan")
+                    filterTimer.Mark()
+                    filteredM3u = LivePopularFilterM3uContent(m3uContent, popularIndex)
+                    print "[Praxi][TV Popular] FILTRADO terminado | fuente="; LiveLocalText(sources[sourceIndex].name); " | ms="; filterTimer.TotalMilliseconds(); " | bytesCoincidentes="; Len(filteredM3u)
                     successfulSources = successfulSources + 1
                     downloadedSources.Push(LiveLocalText(sources[sourceIndex].name))
                     if filteredM3u <> ""
-                        BuildLiveLocalM3uChannels(filteredM3u, {}, countryCode, channels, seenIds, sources[sourceIndex].filterCountry = true, LiveLocalText(sources[sourceIndex].name))
+                        parseTimer = CreateObject("roTimespan")
+                        parseTimer.Mark()
+                        BuildLiveLocalM3uChannels(filteredM3u, {}, countryCode, channels, seenIds, sources[sourceIndex].filterCountry = true, LiveLocalText(sources[sourceIndex].name), popularIndex)
+                        print "[Praxi][TV Popular] AGREGACION terminada | fuente="; LiveLocalText(sources[sourceIndex].name); " | ms="; parseTimer.TotalMilliseconds()
                     end if
                 else
                     failedSources = failedSources + 1
@@ -550,7 +557,7 @@ sub runLiveLocalRequest()
             if m3uContent <> ""
                 successfulSources = successfulSources + 1
                 downloadedSources.Push(LiveLocalText(source.name))
-                BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, source.filterCountry = true, LiveLocalText(source.name))
+                BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, source.filterCountry = true, LiveLocalText(source.name), {})
             else
                 failedSources = failedSources + 1
             end if
