@@ -5449,14 +5449,14 @@ sub RenderLiveGuideCategories()
     scrollRows = 0
     firstIndex = 0
     lastIndex = n - 1
-    if m.liveGuideMode = "allCategories"
-        visibleRows = 2
-        selectedRow = Int(m.liveGuideSelectedIndex / cols)
-        if selectedRow >= visibleRows then scrollRows = selectedRow - visibleRows + 1
-        firstIndex = scrollRows * cols
-        lastIndex = (scrollRows + visibleRows) * cols - 1
-        if lastIndex >= n then lastIndex = n - 1
-    end if
+    ' Mantiene visible el foco en todos los mosaicos; las tarjetas de países son más compactas.
+    visibleRows = 2
+    if m.liveGuideMode = "countries" or m.liveGuideMode = "allCountries" then visibleRows = 5
+    selectedRow = Int(m.liveGuideSelectedIndex / cols)
+    if selectedRow >= visibleRows then scrollRows = selectedRow - visibleRows + 1
+    firstIndex = scrollRows * cols
+    lastIndex = (scrollRows + visibleRows) * cols - 1
+    if lastIndex >= n then lastIndex = n - 1
     m.liveGuideGrid.translation = [80, 250]
     totalW = cols * tileW + (cols - 1) * gapX
     startX = Int((1760 - totalW) / 2)

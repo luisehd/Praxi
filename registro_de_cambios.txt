@@ -1,3 +1,16 @@
+Versión: 7.1 build 141
+Fecha: 08/12/2026
+Hora: 17:20:42 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · navegación de categorías, filtros y catálogo de Películas
+Motivo / Contexto: Algunas tarjetas del mosaico de TV quedaban fuera del área visible porque el renderizado solo desplazaba el menú dinámico de «Todos los canales». Se solicita excluir términos de plataformas de video y señales de Brasil, además de ampliar la reserva de Películas.
+Cambio realizado:
+- Generalizado el desplazamiento del mosaico: las tarjetas estándar muestran hasta dos filas y la ventana sigue el foco en los menús de entrada, categorías populares y grupos de «Todos los canales». Los submenús de países muestran hasta cinco filas por usar tarjetas compactas.
+- Ampliado el filtro por palabra completa con TWITCH, TWICH, TTV, YOUTUBE, BR y BRAZIL; tvg-country también excluye BR y Brazil.
+- Añadidas 20 entradas de reserva a Películas: Fox Premium Action/Cinema/Comedy/Family/Classics; Star Premium Action/Cinema/Comedy/Family/Classics; MGM HD; TCM; Syfy; Lifetime; A&E; Sundance TV; Europa Europa; Film&Arts; Cine Latino y Multipremier.
+- Actualizadas las reglas globales y aumentado el build_version de 140 a 141. Se conserva el objetivo de 40 canales válidos para Películas.
+Módulos afectados: components/17c82.brs, components/Tasks/LiveChannelLangFilter.brs, components/Tasks/LivePopularChannels.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Las 20 señales son entradas editoriales persistentes; solo aparecerán si una fuente M3U publica una coincidencia que supere filtros y sonda. Las 39 entradas anteriores mantienen prioridad. Validación estática; el workflow genera el ZIP, pero no compila BrightScript. No se ha probado en Roku físico.
+
 Versión: 7.1 build 140
 Fecha: 08/12/2026
 Hora: 17:03:04 (UTC-6)

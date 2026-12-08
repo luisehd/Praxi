@@ -1,14 +1,13 @@
 ' Filtro de idioma y país para la TV en vivo (módulo independiente).
-' Excluye canales de Estados Unidos, Reino Unido, Australia, Nueva Zelanda, Irlanda
-' y señales identificadas como inglés.
+' Excluye señales en inglés, de países angloparlantes, Brasil y plataformas de video social.
 ' EN/ENG/INGLÉS se aceptan como códigos o nombres de idioma en metadatos; en el nombre,
 ' EN solo se interpreta como etiqueta cuando aparece al final para no excluir "Canal en vivo".
 ' Los parámetros de metadatos pueden venir vacíos.
 function PraxiLiveChannelExcluded(name as String, tvgCountry as String, tvgLanguage as String) as Boolean
-    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ENG", "ENGLISH", "INGLES", "ESPANA"]) then return true
+    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ENG", "ENGLISH", "INGLES", "ESPANA", "TWITCH", "TWICH", "TTV", "YOUTUBE", "BR", "BRAZIL"]) then return true
     if PraxiLiveNameHasFinalWord(name, ["EN"]) then return true
     codes = "," + LCase(tvgCountry).Replace(" ", "").Replace(";", ",") + ","
-    for each tag in ["us", "usa", "uk", "gb", "au", "nz", "ie"]
+    for each tag in ["us", "usa", "uk", "gb", "au", "nz", "ie", "br", "brazil"]
         if Instr(1, codes, "," + tag + ",") > 0 then return true
     end for
     if PraxiLiveNameHasWord(tvgLanguage, ["EN", "ENG", "ENGLISH", "INGLES"]) then return true

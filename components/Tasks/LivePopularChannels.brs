@@ -41,6 +41,26 @@ function LivePopularCatalog() as Object
         { name: "AMC", category: "peliculas", aliases: [] }
         { name: "Cinemax", category: "peliculas", aliases: [] }
         { name: "De Película", category: "peliculas", aliases: ["de pelicula"] }
+        { name: "Fox Premium Action", category: "peliculas", aliases: ["fox premium action hd"] }
+        { name: "Fox Premium Cinema", category: "peliculas", aliases: ["fox premium cinema hd"] }
+        { name: "Fox Premium Comedy", category: "peliculas", aliases: ["fox premium comedy hd"] }
+        { name: "Fox Premium Family", category: "peliculas", aliases: ["fox premium family hd"] }
+        { name: "Fox Premium Classics", category: "peliculas", aliases: ["fox premium classics hd"] }
+        { name: "Star Premium Action", category: "peliculas", aliases: ["star premium action hd"] }
+        { name: "Star Premium Cinema", category: "peliculas", aliases: ["star premium cinema hd"] }
+        { name: "Star Premium Comedy", category: "peliculas", aliases: ["star premium comedy hd"] }
+        { name: "Star Premium Family", category: "peliculas", aliases: ["star premium family hd"] }
+        { name: "Star Premium Classics", category: "peliculas", aliases: ["star premium classics hd"] }
+        { name: "MGM HD", category: "peliculas", aliases: ["mgm channel", "mgm hd latino"] }
+        { name: "TCM", category: "peliculas", aliases: ["tcm latino", "tcm movies"] }
+        { name: "Syfy", category: "peliculas", aliases: ["syfy latino"] }
+        { name: "Lifetime", category: "peliculas", aliases: ["lifetime latino"] }
+        { name: "A&E", category: "peliculas", aliases: ["a and e", "ae latino"] }
+        { name: "Sundance TV", category: "peliculas", aliases: ["sundance", "sundance channel"] }
+        { name: "Europa Europa", category: "peliculas", aliases: ["europa europa hd"] }
+        { name: "Film&Arts", category: "peliculas", aliases: ["film arts", "film and arts"] }
+        { name: "Cine Latino", category: "peliculas", aliases: ["cinelatino", "cine latino hd"] }
+        { name: "Multipremier", category: "peliculas", aliases: ["multipremier hd"] }
         { name: "TNT Series", category: "series", aliases: ["tnt series latino"] }
         { name: "AMC Series", category: "series", aliases: ["amc series latino","amc series hd"] }
         { name: "ATRES Series", category: "series", aliases: ["atreseries","atres series"] }
