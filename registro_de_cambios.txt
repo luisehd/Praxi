@@ -1,3 +1,14 @@
+Versión: 7.1 build 123
+Fecha: 08/12/2026
+Hora: 05:23:42 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · categoría Películas y series
+Motivo / Contexto: La revisión de la categoría combinada detectó que completar los 24 lugares restantes solo en el orden Cine seguido de Series podía dejar fuera las señales no ENT de Series.
+Cambio realizado:
+- Ajustada la selección de los 30 canales combinados: primero los seis canales ENT y después alternancia entre los catálogos Cine y Series, conservando el orden editorial interno de ambas listas.
+- Añadida identificación de categoría de origen a las entradas Cine/Series y deduplicación de nombres dentro de la categoría combinada.
+- Actualizada la regla global para reflejar el reparto intercalado y aumentada build_version de 122 a 123.
+Módulos afectados: components/Tasks/LivePopularChannels.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: La categoría combinada puede mostrar canales de Cine y de Series dentro del límite de 30, con prioridad ENT. Las demás categorías y sus listas no cambian. No se ha compilado con BrightScript ni probado en un dispositivo Roku.
 Versión: 7.1 build 122
 Fecha: 08/12/2026
 Hora: 05:22:43 (UTC-6)
