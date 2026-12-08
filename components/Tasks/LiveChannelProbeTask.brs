@@ -140,10 +140,17 @@ function LiveProbeVerdict(body as String) as Object
     declared = 0
     hasVideo = false
     hasAudio = false
+    resolvedVariants = 0
+    squareVariants = 0
     for each rawLine in body.Split(chr(10))
         line = rawLine.Trim()
         if Instr(1, line, "#EXT-X-STREAM-INF") = 1
             variants = variants + 1
+            ratio = LiveProbeResolutionRatio(line)
+            if ratio > 0
+                resolvedVariants = resolvedVariants + 1
+                if ratio >= 0.95 and ratio <= 1.05 then squareVariants = squareVariants + 1
+            end if
             matches = codecRegex.Match(line)
             if matches <> invalid and matches.Count() > 1
                 declared = declared + 1
@@ -162,6 +169,10 @@ function LiveProbeVerdict(body as String) as Object
             verdict.reason = "sin-audio"
         end if
     end if
+    if verdict.show and resolvedVariants > 0 and squareVariants = resolvedVariants
+        verdict.show = false
+        verdict.reason = "formato-cuadrado"
+    end if
     return verdict
 end function
 
@@ -170,6 +181,17 @@ function LiveProbeHasAny(text as String, codes as Object) as Boolean
         if Instr(1, text, code) > 0 then return true
     end for
     return false
+end function
+
+' Relación ancho/alto de la RESOLUTION declarada en una variante; 0 si no la declara.
+function LiveProbeResolutionRatio(line as String) as Float
+    resRegex = CreateObject("roRegex", "RESOLUTION=(\d+)x(\d+)", "i")
+    matches = resRegex.Match(line)
+    if matches = invalid or matches.Count() < 3 then return 0.0
+    resWidth = matches[1].ToInt()
+    resHeight = matches[2].ToInt()
+    if resWidth <= 0 or resHeight <= 0 then return 0.0
+    return (resWidth * 1.0) / resHeight
 end function
 
 ' Oculta un manifiesto maestro cuyas pistas de audio declaradas están todas en inglés.

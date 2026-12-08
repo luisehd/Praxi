@@ -6765,7 +6765,7 @@ end sub
 
 sub LiveProbeCountReason(reason as String)
     key = "red"
-    if reason = "sin-video" or reason = "sin-audio" or reason = "audio-ingles" or reason = "tiempo" then key = reason
+    if reason = "sin-video" or reason = "sin-audio" or reason = "audio-ingles" or reason = "formato-cuadrado" or reason = "tiempo" then key = reason
     if m.liveProbeReasons.DoesExist(key)
         m.liveProbeReasons[key] = m.liveProbeReasons[key] + 1
     else
@@ -6775,12 +6775,13 @@ end sub
 
 function LiveProbeReasonText() as String
     text = ""
-    for each key in ["sin-video", "sin-audio", "audio-ingles", "tiempo", "red"]
+    for each key in ["sin-video", "sin-audio", "audio-ingles", "formato-cuadrado", "tiempo", "red"]
         if m.liveProbeReasons.DoesExist(key)
             label = "error de red"
             if key = "sin-video" then label = "sin video"
             if key = "sin-audio" then label = "sin audio"
             if key = "audio-ingles" then label = "audio en inglés"
+            if key = "formato-cuadrado" then label = "formato cuadrado"
             if key = "tiempo" then label = "sin respuesta"
             if text <> "" then text = text + ", "
             text = text + label + " " + m.liveProbeReasons[key].ToStr()
