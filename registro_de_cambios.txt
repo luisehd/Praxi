@@ -14,6 +14,20 @@ Cambio realizado:
 Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LiveCountryCatalog.brs, components/17c82.brs, manifest, registro_de_cambios.txt
 Impacto / Notas: Se mantiene el mosaico, la navegación y la caché general + un país. Las listas generales se filtran usando tvg-country, group-title, tvg-id y nombre; canales sin metadatos de país pueden no aparecer en la tarjeta nacional. Las alternativas pueden incluir URLs HTTP o señales caídas publicadas por terceros. Validación pendiente de análisis estático, compilación BrightScript y prueba en Roku físico.
 
+Versión: 7.1 build 114
+Fecha: 08/12/2026
+Hora: 03:02:00 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · selección de canales populares
+Motivo / Contexto: Se incorpora una selección directa de canales conocidos sin presentarla como un ranking de audiencia, ya que las listas M3U no proporcionan estadísticas de visualización.
+Cambio realizado:
+- Añadida la tarjeta «Canales populares» después de «Otros» y antes de «Por país»; no aparece en el perfil infantil.
+- Al entrar se muestra un aviso de pantalla completa mientras se descargan y examinan IPTV-SV, Alplox, iptv-org LATAM e iptv-org Español.
+- Nuevo catálogo de 30 canales con alias acotados y normalización de acentos, calidad y región; se conservan las URLs alternativas y sus encabezados mediante el agregador existente.
+- Los canales se ordenan según la lista solicitada y pasan por la sonda de disponibilidad existente. El reintento de reproducción vuelve a consultar las cuatro listas mediante la clave «popular».
+- Incrementada build_version de 113 a 114.
+Módulos afectados: components/17c82.brs, components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/Tasks/LivePopularChannels.brs (nuevo), manifest, registro_de_cambios.txt
+Impacto / Notas: El catálogo representa una selección editorial, no un ranking real de audiencia. La sonda actual comprueba la primera URL candidata de cada canal; las URLs alternativas se conservan para la reproducción y recuperación, pero no se prueban todas durante la carga inicial. Las fuentes son listas de terceros y su disponibilidad puede variar. No se ha compilado BrightScript ni probado en Roku físico.
+
 Versión: 7.1 build 112
 Fecha: 08/12/2026
 Hora: 01:55:33 (UTC-6)

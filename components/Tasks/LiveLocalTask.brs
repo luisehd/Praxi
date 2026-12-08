@@ -323,6 +323,15 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
         if tvgName <> "" then channelName = tvgName
         if channelName = "" then channelName = channelId
         if channelId = "" then channelId = channelName
+        if LCase(LiveLocalText(m.top.sourceKey).Trim()) = "popular"
+            popularName = LivePopularChannelName(item)
+            if popularName = "" then
+                url = ""
+            else
+                channelName = popularName
+                channelId = "popular:" + LCase(popularName)
+            end if
+        end if
         if filterCountry and not LiveLocalCountryItemMatches(item, countryCode) then url = ""
         if (not PraxiLiveChannelExcluded(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage))) and LiveLocalIsHttp(url) and channelId <> ""
             idKey = "id:" + LCase(channelId)
@@ -419,7 +428,11 @@ sub runLiveLocalRequest()
     if sourceKey = "" then sourceKey = "spa"
     countryCode = ""
     if sourceKey <> "spa" then countryCode = sourceKey
-    sources = LiveSourceList(sourceKey)
+    if sourceKey = "popular"
+        sources = LiveSourceList("spa")
+    else
+        sources = LiveSourceList(sourceKey)
+    end if
     channels = []
     seenIds = {}
     successfulSources = 0
@@ -440,6 +453,7 @@ sub runLiveLocalRequest()
     end for
     if m.top.cancelRequested then return
     if successfulSources > 0
+        if sourceKey = "popular" then channels = LivePopularSortChannels(channels)
         if LiveLocalNeedsLogos(channels)
             logos = LiveLocalLoadLogos()
             if m.top.cancelRequested then return

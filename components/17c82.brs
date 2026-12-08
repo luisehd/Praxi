@@ -5100,6 +5100,8 @@ function ResolveLiveGuideNodes() as Boolean
     if m.liveGuideRoot = invalid then m.liveGuideRoot = m.top.FindNode("liveGuideRoot")
     if m.liveEntryOverlay = invalid then m.liveEntryOverlay = m.top.FindNode("liveEntryOverlay")
     if m.liveEntrySpinner = invalid then m.liveEntrySpinner = m.top.FindNode("liveEntrySpinner")
+    if m.liveEntryTitle = invalid then m.liveEntryTitle = m.top.FindNode("liveEntryTitle")
+    if m.liveEntrySubtitle = invalid then m.liveEntrySubtitle = m.top.FindNode("liveEntrySubtitle")
     if m.liveGuideGrid = invalid then m.liveGuideGrid = m.top.FindNode("liveGuideGrid")
     if m.liveGuideTitle = invalid then m.liveGuideTitle = m.top.FindNode("liveGuideTitle")
     if m.liveGuideSubtitle = invalid then m.liveGuideSubtitle = m.top.FindNode("liveGuideSubtitle")
@@ -5112,7 +5114,7 @@ function ResolveLiveGuideNodes() as Boolean
     if m.liveLoadingCard = invalid then m.liveLoadingCard = m.top.FindNode("liveLoadingCard")
     if m.liveLoadingSpinner = invalid then m.liveLoadingSpinner = m.top.FindNode("liveLoadingSpinner")
     if m.liveLoadingLabel = invalid then m.liveLoadingLabel = m.top.FindNode("liveLoadingLabel")
-    if m.liveGuideRoot = invalid or m.liveEntryOverlay = invalid or m.liveEntrySpinner = invalid or m.liveGuideGrid = invalid or m.liveGuideTitle = invalid or m.liveGuideSubtitle = invalid or m.liveGuideStatus = invalid or m.liveGuideBackHint = invalid or m.liveTuneOverlay = invalid or m.liveTuneSpinner = invalid or m.liveTuneTitle = invalid or m.liveTuneSubtitle = invalid or m.liveLoadingCard = invalid or m.liveLoadingSpinner = invalid or m.liveLoadingLabel = invalid
+    if m.liveGuideRoot = invalid or m.liveEntryOverlay = invalid or m.liveEntrySpinner = invalid or m.liveEntryTitle = invalid or m.liveEntrySubtitle = invalid or m.liveGuideGrid = invalid or m.liveGuideTitle = invalid or m.liveGuideSubtitle = invalid or m.liveGuideStatus = invalid or m.liveGuideBackHint = invalid or m.liveTuneOverlay = invalid or m.liveTuneSpinner = invalid or m.liveTuneTitle = invalid or m.liveTuneSubtitle = invalid or m.liveLoadingCard = invalid or m.liveLoadingSpinner = invalid or m.liveLoadingLabel = invalid
         PraxiProviderLog("TV", "GUÍA: falta un nodo declarado en HomeScreen.xml; se usa el flujo anterior")
         return false
     end if
@@ -5236,6 +5238,15 @@ sub BuildLiveGuideCategories()
         mosaic.Push(tile)
     end for
     if not PraxiIsKids()
+        popularIndex = mosaic.Count()
+        mosaic.Push({
+            id: -3200,
+            columnId: -3200,
+            name: "Canales populares",
+            isPopularEntry: true,
+            guideColor: LiveGuideCategoryColor("popular", popularIndex),
+            guideIcon: LiveGuideCategoryIcon("popular")
+        })
         countryIndex = mosaic.Count()
         mosaic.Push({
             id: -3100,
@@ -5299,6 +5310,13 @@ sub RetryLiveGuideLoad()
     if SafeStr(m.livePendingSource) = "" then return
     LiveGuideApplyTexts()
     m.liveLocalError = ""
+    if m.livePendingKind = "popular"
+        m.liveEntryTitle.text = "Buscando canales populares"
+        m.liveEntrySubtitle.text = "Revisando cuatro fuentes para encontrar los canales de esta selección. Espera, por favor."
+    else
+        m.liveEntryTitle.text = "Cargando canales..."
+        m.liveEntrySubtitle.text = "Preparando los canales disponibles."
+    end if
     ShowLiveEntryOverlay()
     StartLiveLocalTask(m.livePendingSource)
 end sub
@@ -5487,6 +5505,10 @@ sub SelectLiveGuideGenre(idx as Integer)
         ShowLiveCountryTiles()
         return
     end if
+    if tile.isPopularEntry = true
+        RequestLiveSelection("popular", "popular", idx)
+        return
+    end if
     RequestLiveSelection("spa", "bucket", idx)
 end sub
 
@@ -5559,6 +5581,13 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
         return
     end if
     m.liveGuideLoadFailed = false
+    if kind = "popular"
+        m.liveEntryTitle.text = "Buscando canales populares"
+        m.liveEntrySubtitle.text = "Revisando cuatro fuentes para encontrar los canales de esta selección. Espera, por favor."
+    else
+        m.liveEntryTitle.text = "Cargando canales..."
+        m.liveEntrySubtitle.text = "Preparando los canales disponibles."
+    end if
     ShowLiveEntryOverlay()
     StartLiveLocalTask(sourceKey)
 end sub
@@ -5573,7 +5602,11 @@ sub OpenLivePendingSelection()
     m.liveChannelsById = cache.byId
     m.liveLocalLoaded = true
     idx = m.livePendingIdx
-    if m.livePendingKind = "country"
+    if m.livePendingKind = "popular"
+        m.categories = []
+        m.catIdx = 0
+        title = "Canales populares"
+    else if m.livePendingKind = "country"
         m.categories = []
         m.catIdx = 0
         title = LiveCountryName(m.livePendingSource)
