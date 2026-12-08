@@ -1,3 +1,18 @@
+Versión: 7.1 build 119
+Fecha: 08/12/2026
+Hora: 04:35:43 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · catálogo de canales populares
+Motivo / Contexto: El usuario define ocho categorías fijas y sus canales correspondientes, con 30 canales en cada categoría salvo Música, que contiene 5. Algunos canales deben aparecer intencionalmente en más de una categoría.
+Cambio realizado:
+- Sustituido el catálogo anterior por las ocho categorías y los 215 registros exactos proporcionados, respetando el orden de cada lista.
+- Las categorías Cine, Series, Deportes, Infantil, Documentales, Comedia y Variedades y Noticias contienen 30 entradas cada una; Música contiene 5.
+- La coincidencia M3U admite que un mismo nombre se asigne a varias categorías. Se crea una entrada independiente por pertenencia y se combinan para ella las URLs alternativas y sus encabezados entre fuentes, sin cruzar señales entre categorías.
+- El submenú muestra los nombres exactos de las ocho categorías. El primer lote se amplía a 30 señales, excepto Música, que mantiene 5.
+- Se incorpora el catálogo y la regla de pertenencia múltiple a reglas_globales_del_proyecto.txt.
+- Incrementada build_version de 118 a 119.
+Módulos afectados: components/17c82.brs, components/Tasks/LivePopularChannels.brs, components/Tasks/LiveLocalTask.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Solo se mostrarán señales reconocidas y disponibles en las fuentes M3U. Las repeticiones entre categorías son intencionales; no representan duplicación dentro de una misma categoría. No se ha probado en dispositivo Roku.
+
 Versión: 7.1 build 118
 Fecha: 08/12/2026
 Hora: 04:14:15 (UTC-6)

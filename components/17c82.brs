@@ -5611,13 +5611,14 @@ sub ShowLivePopularTiles()
     m.liveGuideMode = "popular"
     tiles = []
     categoryCatalog = [
-        { id: "cine", name: "Cine y series", iconBucket: "cine" }
+        { id: "cine", name: "Cine", iconBucket: "cine" }
+        { id: "series", name: "Series", iconBucket: "cine" }
         { id: "deportes", name: "Deportes", iconBucket: "sports" }
-        { id: "infantil", name: "Infantil y juvenil", iconBucket: "kids" }
+        { id: "infantil", name: "Infantil", iconBucket: "kids" }
         { id: "documentales", name: "Documentales", iconBucket: "doc" }
+        { id: "comedia", name: "Comedia y Variedades", iconBucket: "otros" }
         { id: "noticias", name: "Noticias", iconBucket: "novedades" }
         { id: "musica", name: "Música", iconBucket: "otros" }
-        { id: "entretenimiento", name: "Entretenimiento y estilo de vida", iconBucket: "otros" }
     ]
     for each category in categoryCatalog
         index = tiles.Count()
@@ -6400,7 +6401,7 @@ end sub
 
 function LiveProbeTargetBatchSize() as Integer
     if SafeStr(m.liveActivePopularCategory) = "musica" then return 5
-    if SafeStr(m.liveActivePopularCategory) <> "" then return 25
+    if SafeStr(m.liveActivePopularCategory) <> "" then return 30
     return 20
 end function
 

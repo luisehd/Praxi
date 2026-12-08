@@ -1,316 +1,222 @@
 ' Catálogo editorial por categoría. No representa estadísticas de audiencia.
-' Matching exacto tras normalizar calidad y región; cada señal tiene una categoría primaria.
+' Matching exacto tras normalizar calidad y región; una señal puede pertenecer a varias categorías.
 function LivePopularCatalog() as Object
     return [
-        { name: "HBO", category: "cine", aliases: ["hbo", "hbo latino"] }
-
-        { name: "HBO 2", category: "cine", aliases: ["hbo 2", "hbo2"] }
-
-        { name: "HBO Plus", category: "cine", aliases: ["hbo plus"] }
-
-        { name: "HBO Family", category: "cine", aliases: ["hbo family"] }
-
-        { name: "HBO Signature", category: "cine", aliases: ["hbo signature"] }
-
-        { name: "HBO Mundi", category: "cine", aliases: ["hbo mundi"] }
-
-        { name: "HBO Xtreme", category: "cine", aliases: ["hbo xtreme"] }
-
-        { name: "Cinemax", category: "cine", aliases: ["cinemax"] }
-
-        { name: "TNT", category: "cine", aliases: ["tnt", "tnt latino", "tnt latam", "tnt mexico"] }
-
-        { name: "Space", category: "cine", aliases: ["space", "space latino", "space latam", "space mexico"] }
-
-        { name: "Warner Channel", category: "cine", aliases: ["warner channel", "warner"] }
-
-        { name: "Universal TV", category: "cine", aliases: ["universal tv", "universal channel", "universal tv latino"] }
-
-        { name: "Studio Universal", category: "cine", aliases: ["studio universal"] }
-
-        { name: "Star Channel", category: "cine", aliases: ["star channel", "fox channel", "fox channel latam"] }
-
-        { name: "FX", category: "cine", aliases: ["fx", "fx latino"] }
-
-        { name: "Cinecanal", category: "cine", aliases: ["cinecanal"] }
-
-        { name: "Golden", category: "cine", aliases: ["golden", "golden latino"] }
-
-        { name: "Golden Edge", category: "cine", aliases: ["golden edge"] }
-
-        { name: "AMC", category: "cine", aliases: ["amc"] }
-
-        { name: "Sony Channel", category: "cine", aliases: ["sony channel", "sony"] }
-
-        { name: "AXN", category: "cine", aliases: ["axn"] }
-
-        { name: "A&E", category: "cine", aliases: ["a e", "ae", "a and e"] }
-
-        { name: "Paramount Network", category: "cine", aliases: ["paramount network", "paramount channel"] }
-
-        { name: "TLNovelas", category: "cine", aliases: ["tlnovelas", "tl novelas"] }
-
-        { name: "TCM", category: "cine", aliases: ["tcm", "turner classic movies"] }
-
-        { name: "ESPN", category: "deportes", aliases: ["espn", "espn latino"] }
-
-        { name: "ESPN 2", category: "deportes", aliases: ["espn 2", "espn2"] }
-
-        { name: "ESPN 3", category: "deportes", aliases: ["espn 3", "espn3"] }
-
-        { name: "ESPN 4", category: "deportes", aliases: ["espn 4", "espn4"] }
-
-        { name: "ESPN Premium", category: "deportes", aliases: ["espn premium"] }
-
-        { name: "Fox Sports", category: "deportes", aliases: ["fox sports", "fox sports latino"] }
-
-        { name: "Fox Sports 2", category: "deportes", aliases: ["fox sports 2", "fox sports2"] }
-
-        { name: "Fox Sports 3", category: "deportes", aliases: ["fox sports 3", "fox sports3"] }
-
-        { name: "TUDN", category: "deportes", aliases: ["tudn"] }
-
-        { name: "Claro Sports", category: "deportes", aliases: ["claro sports"] }
-
-        { name: "DSports", category: "deportes", aliases: ["dsports", "directv sports"] }
-
-        { name: "DSports 2", category: "deportes", aliases: ["dsports 2", "dsports2", "directv sports 2"] }
-
-        { name: "DSports+", category: "deportes", aliases: ["dsports plus", "dsports+"] }
-
-        { name: "TyC Sports", category: "deportes", aliases: ["tyc sports", "tyc"] }
-
-        { name: "Win Sports", category: "deportes", aliases: ["win sports"] }
-
-        { name: "Gol Perú", category: "deportes", aliases: ["gol peru"] }
-
-        { name: "GolTV", category: "deportes", aliases: ["goltv", "gol tv"] }
-
-        { name: "beIN Sports", category: "deportes", aliases: ["bein sports", "bein"] }
-
-        { name: "NBA TV", category: "deportes", aliases: ["nba tv"] }
-
-        { name: "NFL Network", category: "deportes", aliases: ["nfl network"] }
-
-        { name: "MLB Network", category: "deportes", aliases: ["mlb network"] }
-
-        { name: "NHL Network", category: "deportes", aliases: ["nhl network"] }
-
-        { name: "Tennis Channel", category: "deportes", aliases: ["tennis channel"] }
-
-        { name: "Golf Channel", category: "deportes", aliases: ["golf channel"] }
-
-        { name: "Eurosport 1", category: "deportes", aliases: ["eurosport 1", "eurosport"] }
-
-        { name: "Disney Channel", category: "infantil", aliases: ["disney channel", "disney"] }
-
-        { name: "Disney Junior", category: "infantil", aliases: ["disney junior"] }
-
-        { name: "Nickelodeon", category: "infantil", aliases: ["nickelodeon", "nick"] }
-
+        { name: "HBO", category: "cine", aliases: ["hbo latino"] }
+        { name: "HBO 2", category: "cine", aliases: ["hbo2"] }
+        { name: "HBO Plus", category: "cine", aliases: [] }
+        { name: "HBO Family", category: "cine", aliases: [] }
+        { name: "HBO Signature", category: "cine", aliases: [] }
+        { name: "HBO Mundi", category: "cine", aliases: [] }
+        { name: "HBO Pop", category: "cine", aliases: ["hbo pop latino"] }
+        { name: "HBO Xtreme", category: "cine", aliases: ["hbo xtreme latino"] }
+        { name: "Universal Premiere", category: "cine", aliases: ["universal premiere hd"] }
+        { name: "Universal Cinema", category: "cine", aliases: ["universal cinema hd"] }
+        { name: "Universal Crime", category: "cine", aliases: ["universal crime hd"] }
+        { name: "Universal Comedy", category: "cine", aliases: ["universal comedy hd"] }
+        { name: "Universal Reality", category: "cine", aliases: ["universal reality hd"] }
+        { name: "Golden Premier", category: "cine", aliases: [] }
+        { name: "Golden", category: "cine", aliases: ["golden latino"] }
+        { name: "Golden Edge", category: "cine", aliases: [] }
+        { name: "Cinecanal", category: "cine", aliases: [] }
+        { name: "TNT", category: "cine", aliases: ["tnt latino", "tnt latam", "tnt mexico"] }
+        { name: "Space", category: "cine", aliases: ["space latino", "space latam", "space mexico"] }
+        { name: "FX", category: "cine", aliases: ["fx latino"] }
+        { name: "Star Channel", category: "cine", aliases: ["fox channel", "fox channel latam"] }
+        { name: "Studio Universal", category: "cine", aliases: [] }
+        { name: "Paramount Network", category: "cine", aliases: ["paramount channel"] }
+        { name: "AMC", category: "cine", aliases: [] }
+        { name: "Cinemax", category: "cine", aliases: [] }
+        { name: "De Película", category: "cine", aliases: ["de pelicula"] }
+        { name: "ENT Movies", category: "cine", aliases: [] }
+        { name: "ENT Extreme", category: "cine", aliases: [] }
+        { name: "ENT Classic", category: "cine", aliases: [] }
+        { name: "ENT Life", category: "cine", aliases: [] }
+        { name: "Warner Channel", category: "series", aliases: ["warner"] }
+        { name: "Sony Channel", category: "series", aliases: ["sony"] }
+        { name: "AXN", category: "series", aliases: [] }
+        { name: "Universal TV", category: "series", aliases: ["universal channel", "universal tv latino"] }
+        { name: "TNT Series", category: "series", aliases: [] }
+        { name: "A&E", category: "series", aliases: ["a e", "ae", "a and e"] }
+        { name: "USA Network", category: "series", aliases: [] }
+        { name: "Lifetime", category: "series", aliases: [] }
+        { name: "Syfy", category: "series", aliases: [] }
+        { name: "TNT Novelas", category: "series", aliases: [] }
+        { name: "Las Estrellas", category: "series", aliases: [] }
+        { name: "TLNovelas", category: "series", aliases: ["tl novelas"] }
+        { name: "Pasiones", category: "series", aliases: [] }
+        { name: "Kanal D Drama", category: "series", aliases: [] }
+        { name: "ZEE Mundo", category: "series", aliases: [] }
+        { name: "Telemundo", category: "series", aliases: [] }
+        { name: "Telemundo Internacional", category: "series", aliases: ["telemundo international"] }
+        { name: "Univision", category: "series", aliases: [] }
+        { name: "UniMás", category: "series", aliases: [] }
+        { name: "Galavisión", category: "series", aliases: [] }
+        { name: "Estrella TV", category: "series", aliases: ["estrella television"] }
+        { name: "BitMe", category: "series", aliases: [] }
+        { name: "Star TVE", category: "series", aliases: [] }
+        { name: "Azteca Internacional", category: "series", aliases: [] }
+        { name: "Caracol Internacional", category: "series", aliases: [] }
+        { name: "RCN Nuestra Tele", category: "series", aliases: ["nuestra tele"] }
+        { name: "Cine Latino", category: "series", aliases: [] }
+        { name: "Azteca Uno", category: "series", aliases: [] }
+        { name: "ENT Channel", category: "series", aliases: [] }
+        { name: "ENT Drama", category: "series", aliases: [] }
+        { name: "Fox Sports Premium", category: "deportes", aliases: [] }
+        { name: "Fox Sports", category: "deportes", aliases: ["fox sports latino"] }
+        { name: "Fox Sports 2", category: "deportes", aliases: ["fox sports2"] }
+        { name: "Fox Sports 3", category: "deportes", aliases: ["fox sports3"] }
+        { name: "ESPN", category: "deportes", aliases: ["espn latino"] }
+        { name: "ESPN 2", category: "deportes", aliases: ["espn2"] }
+        { name: "ESPN 3", category: "deportes", aliases: ["espn3"] }
+        { name: "ESPN 4", category: "deportes", aliases: ["espn4"] }
+        { name: "ESPN 5", category: "deportes", aliases: ["espn5"] }
+        { name: "ESPN 6", category: "deportes", aliases: ["espn6"] }
+        { name: "ESPN 7", category: "deportes", aliases: ["espn7"] }
+        { name: "TUDN", category: "deportes", aliases: [] }
+        { name: "ViX+ Deportes", category: "deportes", aliases: ["vix deportes", "vix plus deportes"] }
+        { name: "Sky Sports LaLiga", category: "deportes", aliases: ["sky laliga"] }
+        { name: "Sky Sports Bundesliga", category: "deportes", aliases: [] }
+        { name: "Sky Sports Premier League", category: "deportes", aliases: ["sky sports epl"] }
+        { name: "TNT Sports", category: "deportes", aliases: [] }
+        { name: "Claro Sports", category: "deportes", aliases: [] }
+        { name: "TyC Sports", category: "deportes", aliases: ["tyc"] }
+        { name: "GolTV", category: "deportes", aliases: ["gol tv"] }
+        { name: "DSports", category: "deportes", aliases: ["directv sports"] }
+        { name: "DSports 2", category: "deportes", aliases: ["dsports2", "directv sports 2"] }
+        { name: "DSports+", category: "deportes", aliases: ["dsports plus"] }
+        { name: "Golf Channel", category: "deportes", aliases: [] }
+        { name: "UFC Network", category: "deportes", aliases: [] }
+        { name: "Adrenalina Sports Network", category: "deportes", aliases: ["adrenalina sports"] }
+        { name: "beIN Sports Ñ", category: "deportes", aliases: ["bein sports n", "bein sports"] }
+        { name: "Win Sports+", category: "deportes", aliases: ["win sports plus", "win sports"] }
+        { name: "PX Sports", category: "deportes", aliases: [] }
+        { name: "TV Azteca Deportes Network", category: "deportes", aliases: ["azteca deportes network", "tv azteca deportes"] }
+        { name: "Disney Channel", category: "infantil", aliases: ["disney"] }
+        { name: "Disney Junior", category: "infantil", aliases: [] }
+        { name: "Cartoon Network", category: "infantil", aliases: ["cartoon network latino"] }
+        { name: "Cartoonito", category: "infantil", aliases: [] }
+        { name: "Nickelodeon", category: "infantil", aliases: ["nick"] }
         { name: "Nick Jr.", category: "infantil", aliases: ["nick jr", "nick junior"] }
-
-        { name: "Nicktoons", category: "infantil", aliases: ["nicktoons"] }
-
-        { name: "Cartoon Network", category: "infantil", aliases: ["cartoon network", "cartoon network latino"] }
-
-        { name: "Cartoonito", category: "infantil", aliases: ["cartoonito"] }
-
-        { name: "Discovery Kids", category: "infantil", aliases: ["discovery kids", "discovery kids latino"] }
-
-        { name: "BabyTV", category: "infantil", aliases: ["babytv", "baby tv"] }
-
-        { name: "CBeebies", category: "infantil", aliases: ["cbeebies"] }
-
-        { name: "Tooncast", category: "infantil", aliases: ["tooncast"] }
-
-        { name: "DreamWorks Channel", category: "infantil", aliases: ["dreamworks channel", "dreamworks"] }
-
-        { name: "Disney XD", category: "infantil", aliases: ["disney xd"] }
-
-        { name: "Boomerang", category: "infantil", aliases: ["boomerang"] }
-
-        { name: "Nick Music", category: "infantil", aliases: ["nick music"] }
-
-        { name: "Baby First", category: "infantil", aliases: ["baby first", "babyfirst"] }
-
-        { name: "ZooMoo", category: "infantil", aliases: ["zoomoo"] }
-
-        { name: "Nat Geo Kids", category: "infantil", aliases: ["nat geo kids", "national geographic kids"] }
-
-        { name: "Paka Paka", category: "infantil", aliases: ["paka paka", "pakapaka"] }
-
+        { name: "TeenNick", category: "infantil", aliases: [] }
+        { name: "Discovery Kids", category: "infantil", aliases: ["discovery kids latino"] }
+        { name: "BabyTV", category: "infantil", aliases: ["baby tv"] }
+        { name: "BabyFirst", category: "infantil", aliases: ["baby first"] }
+        { name: "DreamWorks Channel", category: "infantil", aliases: ["dreamworks"] }
+        { name: "Tooncast", category: "infantil", aliases: [] }
+        { name: "ZooMoo", category: "infantil", aliases: [] }
+        { name: "Nat Geo Kids", category: "infantil", aliases: ["national geographic kids"] }
+        { name: "Plim Plim TV", category: "infantil", aliases: ["plim plim"] }
+        { name: "Lolly Kids", category: "infantil", aliases: [] }
         { name: "Once Niñas y Niños", category: "infantil", aliases: ["once ninas y ninos", "once ninos"] }
-
-        { name: "Clan", category: "infantil", aliases: ["clan", "clan tve"] }
-
-        { name: "CBBC", category: "infantil", aliases: ["cbbc"] }
-
-        { name: "Canal Panda", category: "infantil", aliases: ["canal panda", "panda channel"] }
-
-        { name: "Gloob", category: "infantil", aliases: ["gloob"] }
-
-        { name: "TV Rá Tim Bum", category: "infantil", aliases: ["tv ra tim bum", "tv ratimbum"] }
-
-        { name: "Discovery Channel", category: "documentales", aliases: ["discovery channel"] }
-
-        { name: "Discovery Science", category: "documentales", aliases: ["discovery science"] }
-
-        { name: "Discovery Civilization", category: "documentales", aliases: ["discovery civilization", "discovery civ"] }
-
-        { name: "Discovery Turbo", category: "documentales", aliases: ["discovery turbo"] }
-
-        { name: "Discovery Theater", category: "documentales", aliases: ["discovery theater", "discovery theatre"] }
-
-        { name: "History", category: "documentales", aliases: ["history", "history channel"] }
-
-        { name: "History 2", category: "documentales", aliases: ["history 2", "history2", "h2"] }
-
-        { name: "National Geographic", category: "documentales", aliases: ["national geographic", "nat geo"] }
-
-        { name: "Nat Geo Wild", category: "documentales", aliases: ["nat geo wild", "national geographic wild"] }
-
-        { name: "Animal Planet", category: "documentales", aliases: ["animal planet"] }
-
-        { name: "Investigation Discovery", category: "documentales", aliases: ["investigation discovery", "discovery investigation", "id"] }
-
-        { name: "Travel Channel", category: "documentales", aliases: ["travel channel"] }
-
-        { name: "Smithsonian Channel", category: "documentales", aliases: ["smithsonian channel", "smithsonian"] }
-
-        { name: "Love Nature", category: "documentales", aliases: ["love nature"] }
-
-        { name: "BBC Earth", category: "documentales", aliases: ["bbc earth"] }
-
-        { name: "Outdoor Channel", category: "documentales", aliases: ["outdoor channel"] }
-
-        { name: "Discovery World", category: "documentales", aliases: ["discovery world"] }
-
-        { name: "Nat Geo Mundo", category: "documentales", aliases: ["nat geo mundo", "national geographic mundo"] }
-
-        { name: "Curiosity Channel", category: "documentales", aliases: ["curiosity channel", "curiositystream"] }
-
-        { name: "Discovery Familia", category: "documentales", aliases: ["discovery familia"] }
-
-        { name: "Discovery Life", category: "documentales", aliases: ["discovery life"] }
-
-        { name: "EarthxTV", category: "documentales", aliases: ["earthxtv", "earth x tv"] }
-
-        { name: "NASA TV", category: "documentales", aliases: ["nasa tv", "nasa television"] }
-
-        { name: "Viasat History", category: "documentales", aliases: ["viasat history"] }
-
-        { name: "Viasat Nature", category: "documentales", aliases: ["viasat nature"] }
-
-        { name: "CNN en Español", category: "noticias", aliases: ["cnn en espanol", "cnn espanol", "cnn spanish"] }
-
-        { name: "CNN International", category: "noticias", aliases: ["cnn international"] }
-
-        { name: "BBC News", category: "noticias", aliases: ["bbc news"] }
-
-        { name: "DW Español", category: "noticias", aliases: ["dw espanol", "dw spanish", "deutsche welle espanol"] }
-
-        { name: "France 24 Español", category: "noticias", aliases: ["france 24 espanol", "france 24 spanish"] }
-
-        { name: "Euronews", category: "noticias", aliases: ["euronews"] }
-
-        { name: "Bloomberg Television", category: "noticias", aliases: ["bloomberg television", "bloomberg tv"] }
-
-        { name: "CNBC", category: "noticias", aliases: ["cnbc"] }
-
-        { name: "Fox News", category: "noticias", aliases: ["fox news"] }
-
-        { name: "NTN24", category: "noticias", aliases: ["ntn24"] }
-
-        { name: "Telesur", category: "noticias", aliases: ["telesur", "tele sur"] }
-
-        { name: "Canal 24 Horas", category: "noticias", aliases: ["canal 24 horas", "24 horas tve"] }
-
+        { name: "Canal 5", category: "infantil", aliases: ["canal 5 mexico", "canal cinco"] }
+        { name: "Pakapaka", category: "infantil", aliases: ["paka paka"] }
+        { name: "Semillitas", category: "infantil", aliases: [] }
+        { name: "Sorpresa TV", category: "infantil", aliases: [] }
+        { name: "Duck TV", category: "infantil", aliases: [] }
+        { name: "Kids Street", category: "infantil", aliases: [] }
+        { name: "FunBox", category: "infantil", aliases: ["fun box"] }
+        { name: "Mi Señal", category: "infantil", aliases: ["mi senal", "mi señal tv"] }
+        { name: "Baby Shark TV", category: "infantil", aliases: ["baby shark"] }
+        { name: "Nick Clásico", category: "infantil", aliases: ["nick clasico", "nickelodeon clasico"] }
+        { name: "Crunchyroll Channel Español", category: "infantil", aliases: ["crunchyroll channel espanol"] }
+        { name: "Anime Onegai", category: "infantil", aliases: [] }
+        { name: "ENT Family", category: "infantil", aliases: [] }
+        { name: "Discovery Channel", category: "documentales", aliases: [] }
+        { name: "Discovery Turbo", category: "documentales", aliases: [] }
+        { name: "Discovery Science", category: "documentales", aliases: [] }
+        { name: "Discovery Theater", category: "documentales", aliases: ["discovery theatre"] }
+        { name: "Discovery World", category: "documentales", aliases: [] }
+        { name: "Discovery Home & Health", category: "documentales", aliases: ["discovery home and health", "discovery home health"] }
+        { name: "Investigation Discovery", category: "documentales", aliases: ["discovery investigation", "id"] }
+        { name: "Animal Planet", category: "documentales", aliases: [] }
+        { name: "National Geographic", category: "documentales", aliases: ["nat geo"] }
+        { name: "Nat Geo Wild", category: "documentales", aliases: ["national geographic wild"] }
+        { name: "History", category: "documentales", aliases: ["history channel"] }
+        { name: "History 2", category: "documentales", aliases: ["history2", "h2"] }
+        { name: "Smithsonian Channel", category: "documentales", aliases: ["smithsonian"] }
+        { name: "Love Nature", category: "documentales", aliases: [] }
+        { name: "BBC Earth", category: "documentales", aliases: [] }
+        { name: "Crime + Investigation", category: "documentales", aliases: ["crime and investigation", "crime investigation"] }
+        { name: "TLC", category: "documentales", aliases: [] }
+        { name: "HGTV", category: "documentales", aliases: [] }
+        { name: "Food Network", category: "documentales", aliases: [] }
+        { name: "El Gourmet", category: "documentales", aliases: ["gourmet"] }
+        { name: "Sun Channel", category: "documentales", aliases: [] }
+        { name: "Film & Arts", category: "documentales", aliases: [] }
+        { name: "DW Español", category: "documentales", aliases: ["dw espanol", "dw spanish", "deutsche welle espanol"] }
+        { name: "RT Documentales", category: "documentales", aliases: ["rt documentaries"] }
+        { name: "Canal Once", category: "documentales", aliases: [] }
+        { name: "Canal 22", category: "documentales", aliases: [] }
+        { name: "TV UNAM", category: "documentales", aliases: [] }
+        { name: "Encuentro", category: "documentales", aliases: [] }
+        { name: "Construir TV", category: "documentales", aliases: [] }
+        { name: "Curiosity Channel Español", category: "documentales", aliases: ["curiosity channel", "curiositystream"] }
+        { name: "Comedy Central", category: "comedia", aliases: [] }
+        { name: "Distrito Comedia", category: "comedia", aliases: [] }
+        { name: "Unicable", category: "comedia", aliases: [] }
+        { name: "Adult Swim", category: "comedia", aliases: [] }
+        { name: "TBS", category: "comedia", aliases: [] }
+        { name: "TruTV", category: "comedia", aliases: ["tru tv"] }
+        { name: "E! Entertainment", category: "comedia", aliases: ["e entertainment", "e television"] }
+        { name: "¡Hola! TV", category: "comedia", aliases: ["hola tv", "hola television"] }
+        { name: "Mas Chic", category: "comedia", aliases: ["más chic"] }
+        { name: "Multimedios", category: "comedia", aliases: [] }
+        { name: "Azteca 7", category: "comedia", aliases: ["azteca siete"] }
+        { name: "MTV", category: "comedia", aliases: ["mtv latino"] }
+        { name: "Universal Comedy", category: "comedia", aliases: ["universal comedy hd"] }
+        { name: "Warner Channel", category: "comedia", aliases: ["warner"] }
+        { name: "Sony Channel", category: "comedia", aliases: ["sony"] }
+        { name: "Paramount Network", category: "comedia", aliases: ["paramount channel"] }
+        { name: "Star Channel", category: "comedia", aliases: ["fox channel", "fox channel latam"] }
+        { name: "FX", category: "comedia", aliases: ["fx latino"] }
+        { name: "BitMe", category: "comedia", aliases: [] }
+        { name: "USA Network", category: "comedia", aliases: [] }
+        { name: "Pluto TV Comedy", category: "comedia", aliases: [] }
+        { name: "La Familia P. Luche 24/7", category: "comedia", aliases: [] }
+        { name: "El Chavo 24/7", category: "comedia", aliases: [] }
+        { name: "Vecinos 24/7", category: "comedia", aliases: [] }
+        { name: "40 y 20 24/7", category: "comedia", aliases: [] }
+        { name: "Me Caigo de Risa 24/7", category: "comedia", aliases: [] }
+        { name: "Stand-Up Comedy 24/7", category: "comedia", aliases: [] }
+        { name: "Televisa Regional", category: "comedia", aliases: [] }
+        { name: "Mexiquense TV", category: "comedia", aliases: [] }
+        { name: "ENT Comedy", category: "comedia", aliases: [] }
+        { name: "CNN en Español", category: "noticias", aliases: ["cnn espanol", "cnn spanish", "cnn en espanol"] }
         { name: "Milenio Televisión", category: "noticias", aliases: ["milenio television", "milenio tv"] }
-
-        { name: "Foro TV", category: "noticias", aliases: ["foro tv", "foro television"] }
-
-        { name: "ADN 40", category: "noticias", aliases: ["adn 40", "adn40"] }
-
-        { name: "Meganoticias", category: "noticias", aliases: ["meganoticias"] }
-
-        { name: "TVE Internacional", category: "noticias", aliases: ["tve internacional", "tve"] }
-
-        { name: "Al Jazeera English", category: "noticias", aliases: ["al jazeera english", "aljazeera english"] }
-
-        { name: "Canal 26", category: "noticias", aliases: ["canal 26"] }
-
-        { name: "C5N", category: "noticias", aliases: ["c5n"] }
-
-        { name: "TN", category: "noticias", aliases: ["tn", "todo noticias"] }
-
-        { name: "Canal N", category: "noticias", aliases: ["canal n"] }
-
-        { name: "RPP TV", category: "noticias", aliases: ["rpp tv", "rpp television"] }
-
-        { name: "TV Perú", category: "noticias", aliases: ["tv peru"] }
-
-        { name: "Sky News", category: "noticias", aliases: ["sky news"] }
-
-        { name: "MTV", category: "musica", aliases: ["mtv", "mtv latino"] }
-
-        { name: "MTV 00s", category: "musica", aliases: ["mtv 00s", "mtv 0s"] }
-
-        { name: "MTV Live", category: "musica", aliases: ["mtv live"] }
-
-        { name: "Telehit", category: "musica", aliases: ["telehit"] }
-
-        { name: "Bandamax", category: "musica", aliases: ["bandamax"] }
-
-        { name: "E!", category: "entretenimiento", aliases: ["e", "e entertainment", "e television"] }
-
-        { name: "Comedy Central", category: "entretenimiento", aliases: ["comedy central"] }
-
-        { name: "Universal Reality", category: "entretenimiento", aliases: ["universal reality"] }
-
-        { name: "TLC", category: "entretenimiento", aliases: ["tlc"] }
-
-        { name: "Lifetime", category: "entretenimiento", aliases: ["lifetime"] }
-
-        { name: "El Gourmet", category: "entretenimiento", aliases: ["el gourmet", "gourmet"] }
-
-        { name: "Food Network", category: "entretenimiento", aliases: ["food network"] }
-
-        { name: "HGTV", category: "entretenimiento", aliases: ["hgtv"] }
-
-        { name: "Fashion TV", category: "entretenimiento", aliases: ["fashion tv", "ftv"] }
-
-        { name: "Glitz", category: "entretenimiento", aliases: ["glitz"] }
-
-        { name: "Más Chic", category: "entretenimiento", aliases: ["mas chic"] }
-
-        { name: "Discovery Home & Health", category: "entretenimiento", aliases: ["discovery home and health", "discovery home health"] }
-
-        { name: "TruTV", category: "entretenimiento", aliases: ["trutv", "tru tv"] }
-
-        { name: "Lifetime Movies", category: "entretenimiento", aliases: ["lifetime movies"] }
-
-        { name: "TBS", category: "entretenimiento", aliases: ["tbs"] }
-
-        { name: "Distrito Comedia", category: "entretenimiento", aliases: ["distrito comedia"] }
-
-        { name: "Hola TV", category: "entretenimiento", aliases: ["hola tv", "hola television"] }
-
-        { name: "Unicable", category: "entretenimiento", aliases: ["unicable"] }
-
-        { name: "Telemundo Internacional", category: "entretenimiento", aliases: ["telemundo internacional"] }
-
-        { name: "Las Estrellas", category: "entretenimiento", aliases: ["las estrellas"] }
-
-        { name: "Canal 5", category: "entretenimiento", aliases: ["canal 5 mexico", "canal cinco"] }
-
-        { name: "Azteca 7", category: "entretenimiento", aliases: ["azteca 7", "azteca siete"] }
-
-        { name: "A3Series", category: "entretenimiento", aliases: ["a3series", "atreseries"] }
-
-        { name: "Cosmopolitan TV", category: "entretenimiento", aliases: ["cosmopolitan tv", "cosmo tv"] }
-
-        { name: "Canal 13", category: "entretenimiento", aliases: ["canal 13", "trece tv"] }
+        { name: "Foro TV", category: "noticias", aliases: ["foro television"] }
+        { name: "ADN 40", category: "noticias", aliases: ["adn40"] }
+        { name: "Imagen Televisión", category: "noticias", aliases: [] }
+        { name: "Excélsior TV", category: "noticias", aliases: [] }
+        { name: "El Financiero Bloomberg", category: "noticias", aliases: [] }
+        { name: "DW Español", category: "noticias", aliases: ["dw espanol", "dw spanish", "deutsche welle espanol"] }
+        { name: "France 24 Español", category: "noticias", aliases: ["france 24 espanol", "france 24 spanish"] }
+        { name: "RT en Español", category: "noticias", aliases: ["rt espanol", "rt spanish"] }
+        { name: "CGTN Español", category: "noticias", aliases: ["cgtn espanol", "cgtn spanish"] }
+        { name: "Euronews Español", category: "noticias", aliases: ["euronews espanol", "euronews"] }
+        { name: "NTN24", category: "noticias", aliases: [] }
+        { name: "TN", category: "noticias", aliases: ["todo noticias"] }
+        { name: "C5N", category: "noticias", aliases: [] }
+        { name: "A24", category: "noticias", aliases: [] }
+        { name: "Crónica TV", category: "noticias", aliases: [] }
+        { name: "Canal 26", category: "noticias", aliases: [] }
+        { name: "Caracol Noticias", category: "noticias", aliases: [] }
+        { name: "RCN Noticias", category: "noticias", aliases: [] }
+        { name: "TeleSUR", category: "noticias", aliases: ["tele sur"] }
+        { name: "Canal N", category: "noticias", aliases: [] }
+        { name: "24 Horas", category: "noticias", aliases: ["canal 24 horas", "24 horas tve"] }
+        { name: "Meganoticias", category: "noticias", aliases: [] }
+        { name: "CNN Chile", category: "noticias", aliases: [] }
+        { name: "Telemundo Noticias", category: "noticias", aliases: [] }
+        { name: "Noticias Univision 24/7", category: "noticias", aliases: ["univision noticias 24 7", "noticias univision"] }
+        { name: "Estrella News", category: "noticias", aliases: [] }
+        { name: "La Octava", category: "noticias", aliases: [] }
+        { name: "N+ Media", category: "noticias", aliases: ["n mas media"] }
+        { name: "MTV", category: "musica", aliases: ["mtv latino"] }
+        { name: "Telehit", category: "musica", aliases: [] }
+        { name: "Telehit Música", category: "musica", aliases: ["telehit musica"] }
+        { name: "Bandamax", category: "musica", aliases: [] }
+        { name: "HTV", category: "musica", aliases: [] }
     ]
 end function
 
@@ -333,7 +239,7 @@ function LivePopularNormalize(value as String) as String
         low = low.Replace(suffix, " ")
     end for
     low = low.Trim()
-    regions = ["latin america", "central america", "latino", "latam", "mexico", "argentina", "colombia", "chile", "peru", "venezuela", "ecuador", "south", "north", "east", "west", "international", "usa", "us", "mx", "ar", "co", "cl", "pe", "ve", "ec"]
+    regions = ["latin america", "central america", "latino", "latam", "mexico", "argentina", "colombia", "chile", "peru", "venezuela", "ecuador", "south", "north", "east", "west", "usa", "us", "mx", "ar", "co", "cl", "pe", "ve", "ec"]
     for pass = 0 to 2
         for each region in regions
             suffix = " " + region
@@ -349,38 +255,56 @@ function LivePopularBuildIndex() as Object
     index = {}
     for each entry in LivePopularCatalog()
         canonicalName = LivePopularSafeText(entry.name)
-        for each alias in entry.aliases
+        aliases = entry.aliases
+        aliases.Push(canonicalName)
+        for each alias in aliases
             normalized = LivePopularNormalize(LivePopularSafeText(alias))
-            if normalized <> "" and not index.DoesExist(normalized) then index[normalized] = canonicalName
+            if normalized <> ""
+                if not index.DoesExist(normalized) then index[normalized] = []
+                matches = index[normalized]
+                duplicate = false
+                for each existing in matches
+                    if existing.name = canonicalName and existing.category = entry.category
+                        duplicate = true
+                        exit for
+                    end if
+                end for
+                if not duplicate then matches.Push({ name: canonicalName, category: entry.category })
+            end if
         end for
-        normalizedCanonical = LivePopularNormalize(canonicalName)
-        if normalizedCanonical <> "" and not index.DoesExist(normalizedCanonical) then index[normalizedCanonical] = canonicalName
     end for
     return index
 end function
 
-function LivePopularChannelName(item as Object, index as Object) as String
-    if item = invalid or index = invalid then return ""
+function LivePopularMatches(item as Object, index as Object) as Object
+    matches = []
+    if item = invalid or index = invalid then return matches
     values = [LivePopularSafeText(item.tvgName), LivePopularSafeText(item.name), LivePopularSafeText(item.id)]
     for each value in values
         normalized = LivePopularNormalize(value)
-        if normalized <> "" and index.DoesExist(normalized) then return index[normalized]
+        if normalized <> "" and index.DoesExist(normalized)
+            for each entry in index[normalized]
+                key = entry.category + "|" + LCase(entry.name)
+                found = false
+                for each existing in matches
+                    if existing.category + "|" + LCase(existing.name) = key
+                        found = true
+                        exit for
+                    end if
+                end for
+                if not found then matches.Push(entry)
+            end for
+            if matches.Count() > 0 then return matches
+        end if
     end for
-    return ""
-end function
-
-function LivePopularCategoryForName(canonicalName as String) as String
-    for each entry in LivePopularCatalog()
-        if LCase(LivePopularSafeText(entry.name)) = LCase(canonicalName.Trim()) then return LivePopularSafeText(entry.category)
-    end for
-    return ""
+    return matches
 end function
 
 function LivePopularSortChannels(channels as Object) as Object
     ordered = []
     for each entry in LivePopularCatalog()
         for each channel in channels
-            if LCase(LivePopularSafeText(channel.name)) = LCase(entry.name)
+            if LCase(LivePopularSafeText(channel.name)) = LCase(entry.name) and LCase(LivePopularSafeText(channel.categoryName)) = LCase(entry.category)
                 ordered.Push(channel)
                 exit for
             end if
@@ -408,14 +332,9 @@ function LivePopularFilterM3uContent(content as String, popularIndex as Object) 
             if commaPos = 0 then commaPos = Instr(1, currentExtinf, ",")
             channelName = ""
             if commaPos > 0 then channelName = Mid(currentExtinf, commaPos + 1).Trim()
-            item = { name: channelName, tvgName: "", id: "" }
-            matchedName = LivePopularChannelName(item, popularIndex)
-            if matchedName = ""
-                item.tvgName = LiveLocalM3uAttribute(currentExtinf, "tvg-name")
-                item.id = LiveLocalM3uAttribute(currentExtinf, "tvg-id")
-                matchedName = LivePopularChannelName(item, popularIndex)
-            end if
-            if matchedName <> "" then filtered = filtered + currentExtinf + Chr(10) + currentHeaders + line + Chr(10)
+            item = { name: channelName, tvgName: LiveLocalM3uAttribute(currentExtinf, "tvg-name"), id: LiveLocalM3uAttribute(currentExtinf, "tvg-id") }
+            matchedEntries = LivePopularMatches(item, popularIndex)
+            if matchedEntries.Count() > 0 then filtered = filtered + currentExtinf + Chr(10) + currentHeaders + line + Chr(10)
             currentExtinf = ""
             currentHeaders = ""
         end if

@@ -313,89 +313,96 @@ end function
 function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countryCode as String, channels as Object, seenIds as Object, filterCountry as Boolean, sourceName as String, popularIndex as Object) as Object
     parsedChannels = ParseM3uContent(m3uContent)
     addedCount = 0
+    isPopular = (LCase(LiveLocalText(m.top.sourceKey).Trim()) = "popular")
     for each item in parsedChannels
         if m.top.cancelRequested then exit for
         if channels.Count() >= 6000 then exit for
         url = LiveLocalText(item.url).Trim()
-        channelId = LiveLocalText(item.id).Trim()
-        channelName = LiveLocalText(item.name).Trim()
+        originalId = LiveLocalText(item.id).Trim()
+        originalName = LiveLocalText(item.name).Trim()
         tvgName = LiveLocalText(item.tvgName).Trim()
-        if tvgName <> "" then channelName = tvgName
-        if channelName = "" then channelName = channelId
-        if channelId = "" then channelId = channelName
-        popularCategory = ""
-        if LCase(LiveLocalText(m.top.sourceKey).Trim()) = "popular"
-            popularName = LivePopularChannelName(item, popularIndex)
-            if popularName = "" then
-                url = ""
-            else
-                channelName = popularName
-                channelId = "popular:" + LCase(popularName)
-                popularCategory = LivePopularCategoryForName(popularName)
-                if popularCategory = "" then url = ""
-            end if
+        if tvgName <> "" then originalName = tvgName
+        if originalName = "" then originalName = originalId
+        if originalId = "" then originalId = originalName
+        matches = []
+        if isPopular
+            matches = LivePopularMatches(item, popularIndex)
+        else
+            matches.Push({ name: originalName, category: "" })
         end if
+        if matches.Count() = 0 then url = ""
         if filterCountry and not LiveLocalCountryItemMatches(item, countryCode) then url = ""
-        if (not PraxiLiveChannelExcluded(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage))) and LiveLocalIsHttp(url) and channelId <> ""
-            idKey = "id:" + LCase(channelId)
-            nameKey = "name:" + LiveLocalNormalizeChannelName(channelName)
-            existingIndex = invalid
-            if seenIds.DoesExist(idKey) then existingIndex = seenIds[idKey]
-            if existingIndex = invalid and nameKey <> "name:"
-                if seenIds.DoesExist(nameKey) then existingIndex = seenIds[nameKey]
-            end if
-            headers = item.headers
-            if type(headers) <> "roAssociativeArray" then headers = {}
-            if existingIndex <> invalid
-                existingChannel = channels[existingIndex]
-                urlExists = false
-                for urlIndex = 0 to existingChannel.candidateUrls.Count() - 1
-                    if existingChannel.candidateUrls[urlIndex] = url
-                        urlExists = true
-                        exit for
-                    end if
-                end for
-                if not urlExists
-                    existingChannel.candidateUrls.Push(url)
-                    existingChannel.candidateHeaders.Push(headers)
-                end if
-                seenIds[idKey] = existingIndex
-                if nameKey <> "name:" then seenIds[nameKey] = existingIndex
-                if LiveLocalText(existingChannel.showIconUrl).Trim() = ""
-                    logo = LiveLocalLogo(item, logos)
-                    if logo <> ""
-                        existingChannel["showIconUrl"] = logo
-                        existingChannel["posterUrl"] = logo
-                    end if
-                end if
-            else
+        if LiveLocalIsHttp(url)
+            for each popularMatch in matches
+                channelName = LiveLocalText(popularMatch.name).Trim()
+                popularCategory = LiveLocalText(popularMatch.category).Trim()
+                channelId = originalId
                 bucket = MapCategory(LiveLocalText(item.groupTitle) + " " + channelName)
-                if LCase(LiveLocalText(m.top.sourceKey).Trim()) = "popular" then bucket = popularCategory
-                channel = {
-                    id: channelId,
-                    name: channelName,
-                    tvgId: LiveLocalText(item.tvgId),
-                    tvgName: tvgName,
-                    groupTitle: LiveLocalText(item.groupTitle),
-                    categoryName: bucket,
-                    group: bucket,
-                    category: bucket,
-                    candidateUrls: [url],
-                    candidateHeaders: [headers],
-                    channelCode: "DIRECT_MULTI:" + url,
-                    countryCode: countryCode,
-                    sourceName: sourceName,
-                    _isLocalLive: true
-                }
-                logo = LiveLocalLogo(item, logos)
-                channel["showIconUrl"] = logo
-                channel["posterUrl"] = logo
-                channels.Push(channel)
-                newIndex = channels.Count() - 1
-                seenIds[idKey] = newIndex
-                if nameKey <> "name:" then seenIds[nameKey] = newIndex
-                addedCount = addedCount + 1
-            end if
+                if isPopular
+                    channelId = "popular:" + popularCategory + ":" + LCase(channelName)
+                    bucket = popularCategory
+                end if
+                if not PraxiLiveChannelExcluded(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage)) and channelId <> ""
+                    idKey = "id:" + LCase(channelId)
+                    nameKey = "name:" + LCase(popularCategory) + ":" + LiveLocalNormalizeChannelName(channelName)
+                    if not isPopular then nameKey = "name:" + LiveLocalNormalizeChannelName(channelName)
+                    existingIndex = invalid
+                    if seenIds.DoesExist(idKey) then existingIndex = seenIds[idKey]
+                    if existingIndex = invalid and nameKey <> "name:"
+                        if seenIds.DoesExist(nameKey) then existingIndex = seenIds[nameKey]
+                    end if
+                    headers = item.headers
+                    if type(headers) <> "roAssociativeArray" then headers = {}
+                    if existingIndex <> invalid
+                        existingChannel = channels[existingIndex]
+                        urlExists = false
+                        for urlIndex = 0 to existingChannel.candidateUrls.Count() - 1
+                            if existingChannel.candidateUrls[urlIndex] = url
+                                urlExists = true
+                                exit for
+                            end if
+                        end for
+                        if not urlExists
+                            existingChannel.candidateUrls.Push(url)
+                            existingChannel.candidateHeaders.Push(headers)
+                        end if
+                        seenIds[idKey] = existingIndex
+                        if nameKey <> "name:" then seenIds[nameKey] = existingIndex
+                        if LiveLocalText(existingChannel.showIconUrl).Trim() = ""
+                            logo = LiveLocalLogo(item, logos)
+                            if logo <> ""
+                                existingChannel["showIconUrl"] = logo
+                                existingChannel["posterUrl"] = logo
+                            end if
+                        end if
+                    else
+                        channel = {
+                            id: channelId,
+                            name: channelName,
+                            tvgId: LiveLocalText(item.tvgId),
+                            tvgName: tvgName,
+                            groupTitle: LiveLocalText(item.groupTitle),
+                            categoryName: bucket,
+                            group: bucket,
+                            category: bucket,
+                            candidateUrls: [url],
+                            candidateHeaders: [headers],
+                            channelCode: "DIRECT_MULTI:" + url,
+                            countryCode: countryCode,
+                            sourceName: sourceName,
+                            _isLocalLive: true
+                        }
+                        logo = LiveLocalLogo(item, logos)
+                        channel["showIconUrl"] = logo
+                        channel["posterUrl"] = logo
+                        channels.Push(channel)
+                        newIndex = channels.Count() - 1
+                        seenIds[idKey] = newIndex
+                        if nameKey <> "name:" then seenIds[nameKey] = newIndex
+                        addedCount = addedCount + 1
+                    end if
+                end if
+            end for
         end if
     end for
     return { channels: channels, addedCount: addedCount }
