@@ -3111,7 +3111,14 @@ sub LogLivePlaybackFailure(reason as String)
     detail = SafeStr(m.player.lastErrorDetail)
     errorCode = m.player.lastErrorCode
     if errorCode = invalid then errorCode = 0
-    line = "CORTE: " + reason + " · estado=" + state + " · código=" + errorCode.ToStr()
+    fase = "no determinada"
+    detailLower = LCase(detail)
+    if InStr(1, detailLower, "fase=posterior a playing") > 0
+        fase = "posterior a playing"
+    else if InStr(1, detailLower, "fase=antes de playing") > 0
+        fase = "antes de playing"
+    end if
+    line = "CORTE: " + reason + " · estado=" + state + " · código=" + errorCode.ToStr() + " · fase=" + fase
     if message <> "" then line = line + " · mensaje=" + message
     if detail <> "" then line = line + " · detalle=" + detail
     PraxiProviderLog("TV", line)

@@ -78,6 +78,8 @@ sub init()
     m.localLiveUrls = []
     m.localLiveIndex = -1
     m.localLiveActive = false
+    m.localLiveEverPlayed = false
+    m.localLiveLastBufferSignature = ""
     m.localLiveStartGeneration = -1
     m.localLiveStartTimer = CreateObject("roSGNode", "Timer")
     if m.localLiveStartTimer <> invalid
@@ -589,11 +591,41 @@ function PrebufferGeneration()
 end function
 
 ' Estas funciones sirven a TV y VOD; cada precarga se identifica por livePrebufferPending y su generación.
+function LocalLiveBufferingSummary(status as Dynamic) as String
+    if status = invalid then return "invalid"
+    if type(status) <> "roAssociativeArray" then return "tipo=" + type(status)
+    summary = ""
+    if status.DoesExist("percentage") then summary = summary + "porcentaje=" + SafeStr(status.percentage)
+    if status.DoesExist("isUnderrun")
+        if summary <> "" then summary = summary + " · "
+        summary = summary + "underrun=" + SafeStr(status.isUnderrun)
+    end if
+    if status.DoesExist("isInProgress")
+        if summary <> "" then summary = summary + " · "
+        summary = summary + "enProgreso=" + SafeStr(status.isInProgress)
+    end if
+    if status.DoesExist("prebufferDone")
+        if summary <> "" then summary = summary + " · "
+        summary = summary + "prebufferDone=" + SafeStr(status.prebufferDone)
+    end if
+    if summary = "" then summary = "sin campos reconocidos"
+    return summary
+end function
+
 sub OnLiveBufferingStatusChanged(event as Object)
-    if m.liveStallWatching = true then LiveStallProgress(event.GetData())
+    status = event.GetData()
+    if m.osdMode = "live" and m.localLiveActive and status <> invalid
+        summary = LocalLiveBufferingSummary(status)
+        if summary <> m.localLiveLastBufferSignature
+            m.localLiveLastBufferSignature = summary
+            fase = "antes de playing"
+            if m.localLiveEverPlayed then fase = "posterior a playing"
+            PraxiAppendTvLogEntry("BUFFERING LOCAL: " + summary + " · estado=" + SafeStr(m.video.state) + " · fase=" + fase + " · generación=" + m.liveGen.ToStr())
+        end if
+    end if
+    if m.liveStallWatching = true then LiveStallProgress(status)
     if not m.livePrebufferPending then return
     if m.livePrebufferGeneration <> PrebufferGeneration() then return
-    status = event.GetData()
     if status = invalid then return
     if status.prebufferDone = true
         if m.livePrebufferIsLive then PraxiAppendTvLogEntry("PREBUFFER: completado · generación=" + m.liveGen.ToStr())
@@ -637,6 +669,8 @@ end sub
 sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
     m.localLiveIndex = index
+    m.localLiveEverPlayed = false
+    m.localLiveLastBufferSignature = ""
     m.top.lastErrorCode = 0
     m.top.lastErrorMessage = ""
     m.top.lastErrorDetail = ""
@@ -662,7 +696,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     content.playStart = 0
     m.video.visible = true
     m.video.content = content
-    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | atasco=10 s tras play"
+    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | vigilancia=solo inicio hasta playing"
     StartPrebuffer(true)
 end sub
 
@@ -982,6 +1016,10 @@ sub OnVideoState(event as Object)
     end if
     previousState = m.previousVideoState
     m.previousVideoState = state
+    if m.osdMode = "live" and m.localLiveActive and state = "playing"
+        m.localLiveEverPlayed = true
+        PraxiAppendTvLogEntry("REPRODUCCIÓN LOCAL: estado playing confirmado · generación=" + m.liveGen.ToStr())
+    end if
     if m.osdMode = "live" and state <> previousState
         if state = "buffering" or state = "playing" or state = "error" or state = "stopped" or state = "finished" or state = "closed"
             PraxiAppendTvLogEntry("ESTADO: " + state + " a los " + elapsed.ToStr() + " s desde la carga · generación=" + m.liveGen.ToStr() + " · precarga=" + Tern(m.livePrebufferPending, "pendiente", "finalizada"))
@@ -1009,12 +1047,14 @@ sub OnVideoState(event as Object)
     if m.osdMode = "live"
         if state = "playing" then LiveStallDisarm()
         if state = "error" and m.video.state = "error"
-            CaptureLivePlaybackError("error informado por el reproductor")
+            CaptureLivePlaybackError("error informado por el reproductor", previousState)
         end if
         if m.localLiveActive and state = "error" and m.video.state = "error"
             errorCode = m.video.errorCode
             if errorCode = invalid then errorCode = 0
-            print "[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | timeout=15 s"
+            fase = "antes de playing"
+            if m.localLiveEverPlayed then fase = "posterior a playing"
+            print "[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | fase=" + fase"
             if TryNextLocalLiveUrl() then return
             FinishLocalLiveFailure(errorCode)
             return
@@ -1191,7 +1231,7 @@ function PraxiSafeLogErrorText(value as String) as String
     return safe
 end function
 
-sub CaptureLivePlaybackError(reason as String)
+sub CaptureLivePlaybackError(reason as String, previousState as String)
     errorCode = m.video.errorCode
     if errorCode = invalid then errorCode = 0
     message = PraxiSafeLogErrorText(SafeStr(m.video.errorMsg))
@@ -1201,10 +1241,16 @@ sub CaptureLivePlaybackError(reason as String)
     if reason <> ""
         if detail <> "" then detail = reason + " · " + detail else detail = reason
     end if
-    if m.localLiveActive and m.localLiveUrls <> invalid
-        localSource = "alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr()
+    if m.localLiveActive
+        fase = "antes de playing"
+        if m.localLiveEverPlayed then fase = "posterior a playing"
         if detail <> "" then detail = detail + " · "
-        detail = detail + localSource
+        detail = detail + "fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · buffering=" + LocalLiveBufferingSummary(m.video.bufferingStatus)
+        if m.localLiveUrls <> invalid
+            localSource = "alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr()
+            detail = detail + " · " + localSource
+        end if
+        PraxiAppendTvLogEntry("ERROR LOCAL: código=" + errorCode.ToStr() + " · fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · mensaje=" + message + " · detalle=" + detail)
     end if
     m.top.lastErrorCode = errorCode
     m.top.lastErrorMessage = message

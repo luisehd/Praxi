@@ -1,3 +1,18 @@
+Versión: 7.0 build 103
+Fecha: 07/12/2026
+Hora: 23:24:27 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · diagnóstico de cortes en canales locales
+Motivo / Contexto: Se reporta que una transmisión local se interrumpe después de haber mostrado video; los registros previos no distinguían un error de inicio de uno posterior a la reproducción establecida.
+Cambio realizado:
+- Registrado el estado de bufferingStatus de canales locales cuando cambia, incluyendo porcentaje, underrun, progreso y prebufferDone cuando el reproductor los proporciona.
+- Marcado explícitamente cuándo el reproductor confirma el estado playing y clasificados los errores como anteriores o posteriores a esa confirmación.
+- Capturados en el momento del error el estado previo, código, mensaje, detalle y resumen del bufferingStatus, antes de detener y liberar el reproductor.
+- Corregido el texto del log de alternativa local: deja de afirmar un timeout fijo de 15 s y describe la vigilancia de inicio sin atribuir causalidad.
+- El controlador de TV registra la fase de reproducción junto con el error reportado.
+- Incrementada build_version de 102 a 103.
+Módulos afectados: components/5ac93.brs, components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio de instrumentación diagnóstica. No modifica URLs, fuentes, temporizadores de recuperación, política de reconexión ni comandos de reproducción. La causa del corte no se considera determinada hasta revisar los nuevos registros. Requiere validación en Roku físico.
+
 Versión: 7.0 build 102
 Fecha: 07/12/2026
 Hora: 23:12:36 (UTC-6)
