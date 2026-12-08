@@ -255,7 +255,7 @@ sub DestroySearchScreen()
     m.searchReturnToScreen = false
     CancelSearchBackendTask()
     if m.searchScreen = invalid then return
-    m.searchScreen.Close()
+    m.searchScreen.CallFunc("Close")
     m.searchScreen.UnobserveField("selectedItem")
     m.searchScreen.UnobserveField("backPressed")
     m.searchScreen.visible = false
@@ -592,7 +592,7 @@ sub OpenSearchScreen()
     if m.menu <> invalid then m.menu.visible = false
     RenderRail() : RenderHeader()
     m.searchScreen.historyItems = HistoryItems()
-    m.searchScreen.Open()
+    m.searchScreen.CallFunc("Open")
 end sub
 
 sub OnSearchScreenItemSelected(event as Object)

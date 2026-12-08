@@ -1,3 +1,14 @@
+Versión: 7.0 build 92
+Fecha: 07/12/2026
+Hora: 21:37:47 (UTC-6)
+Área / Plataforma: Roku · Ciclo de vida de Búsqueda
+Motivo / Contexto: El registro de Roku muestra un cierre al entrar en la pestaña Buscar: Open() se invoca como método directo de un nodo SceneGraph y provoca «Member function not found». La misma forma de llamada se utiliza al cerrar la pantalla.
+Cambio realizado:
+- Sustituidas las llamadas directas m.searchScreen.Open() y m.searchScreen.Close() por m.searchScreen.CallFunc("Open") y m.searchScreen.CallFunc("Close"), respetando las funciones públicas declaradas en SearchScreen.xml.
+- Incrementada build_version a 92.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección acotada a la invocación de apertura y cierre de SearchScreen; no modifica consultas, fuentes, resultados, historial ni navegación. Los avisos de BusySpinner quedan fuera de este cambio. Pendiente validar entrada y salida de Búsqueda en Roku.
+
 Versión: 7.0 build 91
 Fecha: 07/12/2026
 Hora: 21:32:12 (UTC-6)
