@@ -2,43 +2,131 @@
 ' Matching exacto tras normalizar calidad y región; una señal puede pertenecer a varias categorías.
 function LivePopularCatalog() as Object
     return [
-        { name: "HBO", category: "peliculas_series", aliases: ["hbo latino"] }
-        { name: "HBO 2", category: "peliculas_series", aliases: ["hbo2"] }
-        { name: "HBO Plus", category: "peliculas_series", aliases: [] }
-        { name: "HBO Family", category: "peliculas_series", aliases: [] }
-        { name: "HBO Signature", category: "peliculas_series", aliases: [] }
-        { name: "HBO Mundi", category: "peliculas_series", aliases: [] }
-        { name: "HBO Pop", category: "peliculas_series", aliases: ["hbo pop latino"] }
-        { name: "HBO Xtreme", category: "peliculas_series", aliases: ["hbo xtreme latino"] }
-        { name: "Universal Premiere", category: "peliculas_series", aliases: ["universal premiere hd"] }
-        { name: "Universal Cinema", category: "peliculas_series", aliases: ["universal cinema hd"] }
-        { name: "Universal Crime", category: "peliculas_series", aliases: ["universal crime hd"] }
-        { name: "Universal Comedy", category: "peliculas_series", aliases: ["universal comedy hd"] }
-        { name: "Universal Reality", category: "peliculas_series", aliases: ["universal reality hd"] }
-        { name: "ENT Channel", category: "peliculas_series", aliases: [] }
-        { name: "ENT Movies", category: "peliculas_series", aliases: [] }
-        { name: "ENT Extreme", category: "peliculas_series", aliases: [] }
-        { name: "ENT Classic", category: "peliculas_series", aliases: [] }
-        { name: "ENT Drama", category: "peliculas_series", aliases: [] }
-        { name: "ENT Life", category: "peliculas_series", aliases: [] }
-        { name: "Golden Premier", category: "peliculas_series", aliases: [] }
-        { name: "Golden", category: "peliculas_series", aliases: ["golden latino"] }
-        { name: "Golden Edge", category: "peliculas_series", aliases: [] }
-        { name: "Cinecanal", category: "peliculas_series", aliases: [] }
-        { name: "TNT", category: "peliculas_series", aliases: ["tnt latino", "tnt latam", "tnt mexico"] }
-        { name: "Space", category: "peliculas_series", aliases: ["space latino", "space latam", "space mexico"] }
-        { name: "FX", category: "peliculas_series", aliases: ["fx latino"] }
-        { name: "Star Channel", category: "peliculas_series", aliases: ["fox channel", "fox channel latam"] }
-        { name: "Warner Channel", category: "peliculas_series", aliases: ["warner"] }
-        { name: "Sony Channel", category: "peliculas_series", aliases: ["sony"] }
-        { name: "AXN", category: "peliculas_series", aliases: [] }
-        { name: "Universal TV", category: "peliculas_series", aliases: ["universal channel", "universal tv latino"] }
-        { name: "TNT Series", category: "peliculas_series", aliases: [] }
-        { name: "Paramount Network", category: "peliculas_series", aliases: ["paramount channel"] }
-        { name: "Studio Universal", category: "peliculas_series", aliases: [] }
-        { name: "AMC", category: "peliculas_series", aliases: [] }
-        { name: "Cinemax", category: "peliculas_series", aliases: [] }
-        { name: "De Película", category: "peliculas_series", aliases: ["de pelicula"] }
+        { name: "HBO", category: "peliculas", aliases: ["hbo latino"] }
+        { name: "HBO 2", category: "peliculas", aliases: ["hbo2"] }
+        { name: "HBO Plus", category: "peliculas", aliases: [] }
+        { name: "HBO Family", category: "peliculas", aliases: [] }
+        { name: "HBO Signature", category: "peliculas", aliases: [] }
+        { name: "HBO Mundi", category: "peliculas", aliases: [] }
+        { name: "HBO Pop", category: "peliculas", aliases: ["hbo pop latino"] }
+        { name: "HBO Xtreme", category: "peliculas", aliases: ["hbo xtreme latino"] }
+        { name: "Universal Premiere", category: "peliculas", aliases: ["universal premiere hd"] }
+        { name: "Universal Cinema", category: "peliculas", aliases: ["universal cinema hd"] }
+        { name: "Universal Crime", category: "peliculas", aliases: ["universal crime hd"] }
+        { name: "Universal Comedy", category: "peliculas", aliases: ["universal comedy hd"] }
+        { name: "Universal Reality", category: "peliculas", aliases: ["universal reality hd"] }
+        { name: "ENT Channel", category: "peliculas", aliases: [] }
+        { name: "ENT Movies", category: "peliculas", aliases: [] }
+        { name: "ENT Extreme", category: "peliculas", aliases: [] }
+        { name: "ENT Classic", category: "peliculas", aliases: [] }
+        { name: "ENT Drama", category: "peliculas", aliases: [] }
+        { name: "ENT Life", category: "peliculas", aliases: [] }
+        { name: "Golden Premier", category: "peliculas", aliases: [] }
+        { name: "Golden", category: "peliculas", aliases: ["golden latino"] }
+        { name: "Golden Edge", category: "peliculas", aliases: [] }
+        { name: "Cinecanal", category: "peliculas", aliases: [] }
+        { name: "TNT", category: "peliculas", aliases: ["tnt latino", "tnt latam", "tnt mexico"] }
+        { name: "Space", category: "peliculas", aliases: ["space latino", "space latam", "space mexico"] }
+        { name: "FX", category: "peliculas", aliases: ["fx latino"] }
+        { name: "Star Channel", category: "peliculas", aliases: ["fox channel", "fox channel latam"] }
+        { name: "Warner Channel", category: "peliculas", aliases: ["warner"] }
+        { name: "Sony Channel", category: "peliculas", aliases: ["sony"] }
+        { name: "AXN", category: "peliculas", aliases: [] }
+        { name: "Universal TV", category: "peliculas", aliases: ["universal channel", "universal tv latino"] }
+        { name: "MegaHits", category: "peliculas", aliases: ["megahits hd", "mega hits", "mega hits hd"] }
+        { name: "Sony Movies", category: "peliculas", aliases: ["sony movies hd", "sony movie"] }
+        { name: "Sony One Hits Acción", category: "peliculas", aliases: ["sony one hits accion", "sony one action hits", "sony one accion"] }
+        { name: "Paramount Network", category: "peliculas", aliases: ["paramount channel"] }
+        { name: "Studio Universal", category: "peliculas", aliases: [] }
+        { name: "AMC", category: "peliculas", aliases: [] }
+        { name: "Cinemax", category: "peliculas", aliases: [] }
+        { name: "De Película", category: "peliculas", aliases: ["de pelicula"] }
+        { name: "TNT Series", category: "series", aliases: ["tnt series latino"] }
+        { name: "AMC Series", category: "series", aliases: ["amc series latino","amc series hd"] }
+        { name: "ATRES Series", category: "series", aliases: ["atreseries","atres series"] }
+        { name: "FilmRise Series Gratis", category: "series", aliases: ["filmrise series","filmrise series free"] }
+        { name: "Sony One Series Comedia", category: "series", aliases: ["sony one series comedy","sony one comedy series"] }
+        { name: "RUN:TIME Series", category: "series", aliases: ["runtime series","run time series"] }
+        { name: "Mundo Series", category: "series", aliases: ["mundo series latino"] }
+        { name: "Series K-Comedia Romántica", category: "series", aliases: ["series k comedia romantica","k comedy romance series"] }
+        { name: "Los Simpson", category: "series", aliases: ["los simpson latino","los simpsons","los simpsons latino","the simpsons","the simpsons latino","simpsons","los simpson 24/7","los simpson latino 24/7","the simpsons 24/7"] }
+        { name: "El Chavo", category: "series", aliases: ["el chavo tv","el chavo del 8","el chavo del ocho","el chavo 24/7","el chavo tv latino"] }
+        { name: "Chespirito", category: "series", aliases: ["chespirito tv","chespirito 24/7"] }
+        { name: "La Familia P. Luche", category: "series", aliases: ["la familia p luche 24/7","familia peluche","la familia peluche"] }
+        { name: "Vecinos", category: "series", aliases: ["vecinos 24/7","vecinos tv"] }
+        { name: "El Chapulín Colorado", category: "series", aliases: ["el chapulin colorado","chapulin colorado","chapulin"] }
+        { name: "La CQ", category: "series", aliases: ["la cq nueva escuela","la cq tv"] }
+        { name: "Friends", category: "series", aliases: ["friends latino","friends 24/7"] }
+        { name: "The Big Bang Theory", category: "series", aliases: ["big bang theory","the big bang theory latino","big bang"] }
+        { name: "Seinfeld", category: "series", aliases: ["seinfeld latino"] }
+        { name: "Malcolm in the Middle", category: "series", aliases: ["malcolm","malcolm el de en medio","malcolm in the middle latino"] }
+        { name: "The Office", category: "series", aliases: ["the office us","the office latino"] }
+        { name: "Brooklyn Nine-Nine", category: "series", aliases: ["brooklyn 99","brooklyn nine nine"] }
+        { name: "Two and a Half Men", category: "series", aliases: ["two and half men","dos hombres y medio"] }
+        { name: "How I Met Your Mother", category: "series", aliases: ["how i met your mother latino","himym"] }
+        { name: "Modern Family", category: "series", aliases: ["modern family latino"] }
+        { name: "Everybody Loves Raymond", category: "series", aliases: ["everybody loves raymond latino"] }
+        { name: "Married with Children", category: "series", aliases: ["married... with children","matrimonio con hijos"] }
+        { name: "The Nanny", category: "series", aliases: ["la niñera","la ninera"] }
+        { name: "ALF", category: "series", aliases: ["alf latino"] }
+        { name: "The Fresh Prince of Bel-Air", category: "series", aliases: ["fresh prince","el principe del rap"] }
+        { name: "Una familia de diez", category: "series", aliases: ["una familia de 10"] }
+        { name: "40 y 20", category: "series", aliases: ["cuarenta y veinte"] }
+        { name: "Nosotros los Guapos", category: "series", aliases: ["nosotros los guapos 24/7"] }
+        { name: "Drake & Josh", category: "series", aliases: ["drake and josh"] }
+        { name: "iCarly", category: "series", aliases: ["icarly latino"] }
+        { name: "Victorious", category: "series", aliases: ["victorious latino"] }
+        { name: "Primired Anime", category: "anime_animacion", aliases: ["primired anime tv"] }
+        { name: "Max Anime", category: "anime_animacion", aliases: ["maxanime"] }
+        { name: "Anime TV", category: "anime_animacion", aliases: ["anime tv america latina","anime tv latino","anime tv latam"] }
+        { name: "BitMe", category: "anime_animacion", aliases: ["bit me"] }
+        { name: "Adult Swim", category: "anime_animacion", aliases: ["adult swim latino"] }
+        { name: "ETC TV", category: "anime_animacion", aliases: ["etc television","etc chile"] }
+        { name: "EnerGeek Retro", category: "anime_animacion", aliases: ["energeek retro tv"] }
+        { name: "EnerGeek Fan", category: "anime_animacion", aliases: ["energeek fan tv"] }
+        { name: "Janimotion", category: "anime_animacion", aliases: ["jani motion"] }
+        { name: "Animash", category: "anime_animacion", aliases: ["ani mash"] }
+        { name: "Anime Presente", category: "anime_animacion", aliases: ["animepresente"] }
+        { name: "Animotion", category: "anime_animacion", aliases: ["ani motion"] }
+        { name: "Macross TV", category: "anime_animacion", aliases: ["macross television"] }
+        { name: "Dragon Ball", category: "anime_animacion", aliases: ["dragon ball z","dragon ball super","dragon ball latino","dragon ball z latino","dragon ball super latino","dragon ball / dragon ball z"] }
+        { name: "Death Note - Elfen Lied", category: "anime_animacion", aliases: ["death note elfen lied","death note / elfen lied"] }
+        { name: "TALTAL TV", category: "anime_animacion", aliases: ["taltal television"] }
+        { name: "Animax", category: "anime_animacion", aliases: ["animax latino"] }
+        { name: "Naruto", category: "anime_animacion", aliases: ["naruto latino"] }
+        { name: "Naruto Shippuden", category: "anime_animacion", aliases: ["naruto shippuden latino"] }
+        { name: "One Piece", category: "anime_animacion", aliases: ["one piece latino"] }
+        { name: "Bleach", category: "anime_animacion", aliases: ["bleach latino"] }
+        { name: "Death Note", category: "anime_animacion", aliases: ["death note latino"] }
+        { name: "Elfen Lied", category: "anime_animacion", aliases: ["elfen lied latino"] }
+        { name: "Attack on Titan", category: "anime_animacion", aliases: ["shingeki no kyojin","attack on titan latino"] }
+        { name: "My Hero Academia", category: "anime_animacion", aliases: ["boku no hero academia","my hero academia latino"] }
+        { name: "Jujutsu Kaisen", category: "anime_animacion", aliases: ["jujutsu kaisen latino"] }
+        { name: "Demon Slayer", category: "anime_animacion", aliases: ["kimetsu no yaiba","demon slayer latino"] }
+        { name: "Sailor Moon", category: "anime_animacion", aliases: ["sailor moon latino"] }
+        { name: "Saint Seiya", category: "anime_animacion", aliases: ["caballeros del zodiaco","saint seiya latino"] }
+        { name: "Captain Tsubasa", category: "anime_animacion", aliases: ["super campeones","captain tsubasa latino"] }
+        { name: "Inuyasha", category: "anime_animacion", aliases: ["inuyasha latino"] }
+        { name: "Ranma 1/2", category: "anime_animacion", aliases: ["ranma","ranma 1 2"] }
+        { name: "Detective Conan", category: "anime_animacion", aliases: ["case closed","detective conan latino"] }
+        { name: "Macross", category: "anime_animacion", aliases: ["macross latino"] }
+        { name: "Cowboy Bebop", category: "anime_animacion", aliases: ["cowboy bebop latino"] }
+        { name: "Fullmetal Alchemist", category: "anime_animacion", aliases: ["full metal alchemist","fullmetal alchemist brotherhood"] }
+        { name: "Tokyo Ghoul", category: "anime_animacion", aliases: ["tokyo ghoul latino"] }
+        { name: "Sword Art Online", category: "anime_animacion", aliases: ["sao","sword art online latino"] }
+        { name: "Hunter x Hunter", category: "anime_animacion", aliases: ["hunter hunter","hunter x hunter latino"] }
+        { name: "One Punch Man", category: "anime_animacion", aliases: ["one punch man latino"] }
+        { name: "Fairy Tail", category: "anime_animacion", aliases: ["fairy tail latino"] }
+        { name: "Boruto", category: "anime_animacion", aliases: ["boruto naruto next generations"] }
+        { name: "Rurouni Kenshin", category: "anime_animacion", aliases: ["samurai x","rurouni kenshin latino"] }
+        { name: "Neon Genesis Evangelion", category: "anime_animacion", aliases: ["evangelion","neon genesis evangelion latino"] }
+        { name: "South Park", category: "anime_animacion", aliases: ["south park latino"] }
+        { name: "Futurama", category: "anime_animacion", aliases: ["futurama latino"] }
+        { name: "Rick and Morty", category: "anime_animacion", aliases: ["rick & morty","rick and morty latino"] }
+        { name: "Family Guy", category: "anime_animacion", aliases: ["padre de familia","family guy latino"] }
+        { name: "American Dad", category: "anime_animacion", aliases: ["american dad latino"] }
+        { name: "Bob’s Burgers", category: "anime_animacion", aliases: ["bobs burgers","bob’s burgers","bob's burgers"] }
+        { name: "BoJack Horseman", category: "anime_animacion", aliases: ["bojack horseman latino"] }
         { name: "Fox Sports Premium", category: "deportes", aliases: [] }
         { name: "Fox Sports", category: "deportes", aliases: ["fox sports latino"] }
         { name: "Fox Sports 2", category: "deportes", aliases: ["fox sports2"] }
@@ -324,7 +412,7 @@ function LivePopularFilterM3uContent(content as String, popularIndex as Object) 
             item = { name: channelName, tvgName: LiveLocalM3uAttribute(currentExtinf, "tvg-name"), id: LiveLocalM3uAttribute(currentExtinf, "tvg-id") }
             matchedEntries = LivePopularMatches(item, popularIndex)
             ' Un canal fuera del catálogo se conserva solo si su group-title corresponde a una categoría de relleno.
-            if matchedEntries.Count() > 0 or LivePopularFillCategory(LiveLocalM3uAttribute(currentExtinf, "group-title")) <> "" then filtered = filtered + currentExtinf + Chr(10) + currentHeaders + line + Chr(10)
+            if matchedEntries.Count() > 0 or LivePopularFillCategory(LiveLocalM3uAttribute(currentExtinf, "group-title"), channelName) <> "" then filtered = filtered + currentExtinf + Chr(10) + currentHeaders + line + Chr(10)
             currentExtinf = ""
             currentHeaders = ""
         end if
@@ -347,18 +435,22 @@ function LivePopularTextHasAny(text as String, words as Object) as Boolean
     return false
 end function
 
-' Relleno de listas fijas: group-title de la lista M3U → categoría editorial, sin filtro de nombre.
-' Las palabras son las de ClassifyPortalChannelBucket; el orden resuelve los empates entre categorías.
-function LivePopularFillCategory(groupTitle as String) as String
+' Relleno de listas fijas: group-title M3U → categoría editorial; Series excluye dramas y Anime/Animación excluye señales infantiles.
+' La prioridad es Anime/Animación, Series, Comedia, Noticias, Música, Deportes, Infantil, Documentales y Películas.
+function LivePopularFillCategory(groupTitle as String, channelName as String) as String
     text = LivePopularFoldText(LivePopularSafeText(groupTitle))
+    name = LivePopularFoldText(LivePopularSafeText(channelName))
     if text = "" then return ""
+    if LivePopularTextHasAny(text, ["series", "serie"]) and LivePopularTextHasAny(text, ["cine", "movie", "pelicula", "film"]) then return ""
+    if LivePopularTextHasAny(text, ["anime", "animacion", "animation", "manga"]) and not LivePopularTextHasAny(text, ["infantil", "kids", "children", "baby", "junior", "preschool"]) and not LivePopularTextHasAny(name, ["pokemon", "digimon", "doraemon", "beyblade", "peppa", "baby shark", "nick jr", "disney junior"]) then return "anime_animacion"
+    if LivePopularTextHasAny(text, ["series", "serie", "sitcom"]) and not LivePopularTextHasAny(text + " " + name, ["telenovela", "novela", "dorama", "k drama", "kdrama", "drama", "blacklist"]) then return "series"
     if LivePopularTextHasAny(text, ["comedia", "comedy", "humor", "variedad"]) then return "comedia"
     if LivePopularTextHasAny(text, ["noticia", "news", "informativo"]) then return "noticias"
     if LivePopularTextHasAny(text, ["musica", "music"]) then return "musica"
     if LivePopularTextHasAny(text, ["espn", "fox sport", "tudn", "tyc", "directv", "dsport", "win ", "futbol", "ufc", "wwe", "nba", "nfl", "mlb", "f1", "formula", "dazn", "bein", "claro sport", "sky sport", "afizzionados", "aym", "px ", "adrenalina", "tnt sport", "tenis", "box", "fight", "deport", "sport", "liga", "champions", "motor"]) then return "deportes"
-    if LivePopularTextHasAny(text, ["cartoon", "disney", "nick", "junior", "boomerang", "tooncast", "cartoonito", "baby", "dreamworks", "bitme", "discovery kids", "clan", "pakapaka", "semillitas", "plim", "pocoyo", "peppa", "infantil", "kid", "nino", "nina", "locomotion", "etc tv", "senpai", "animax"]) then return "infantil"
+    if LivePopularTextHasAny(text, ["cartoon", "disney", "nick", "junior", "boomerang", "tooncast", "cartoonito", "baby", "dreamworks", "discovery kids", "clan", "pakapaka", "semillitas", "plim", "pocoyo", "peppa", "infantil", "kid", "nino", "nina", "senpai"]) then return "infantil"
     if LivePopularTextHasAny(text, ["discovery", "history", "nat geo", "national geographic", "animal planet", "investigacion", "id ", "turbo", "science", "tlc", "gourmet", "food", "cocina", "love nature", "smithsonian", "odisea", "cultura", "once", "unam", "dw", "nasa", "curiosity", "wild", "planeta", "mundo", "biograf", "arte", "doc"]) then return "documentales"
-    if LivePopularTextHasAny(text, ["cine", "movie", "pelicula", "film", "serie", "novela", "tlnovelas", "pasiones", "atreseries", "space", "cinecanal", "tnt", "star", "warner", "hbo", "cinemax", "golden", "de pelicula", "multipremier", "axn", "fx", "amc", "sony", "universal", "studio", "paramount", "syfy", "tcm", "lifetime", "cinelatino", "europa", "sundance", "hollywood", "mc ", "dhe", "azi"]) then return "peliculas_series"
+    if LivePopularTextHasAny(text, ["cine", "movie", "pelicula", "film", "tlnovelas", "pasiones", "space", "cinecanal", "tnt", "star", "warner", "hbo", "cinemax", "golden", "de pelicula", "multipremier", "axn", "fx", "amc", "sony", "universal", "studio", "paramount", "syfy", "tcm", "lifetime", "cinelatino", "europa", "sundance", "hollywood", "mc ", "dhe", "azi"]) then return "peliculas"
     return ""
 end function
 

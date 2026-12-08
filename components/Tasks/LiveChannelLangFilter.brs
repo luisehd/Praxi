@@ -5,7 +5,7 @@
 ' EN solo se interpreta como etiqueta cuando aparece al final para no excluir "Canal en vivo".
 ' Los parámetros de metadatos pueden venir vacíos.
 function PraxiLiveChannelExcluded(name as String, tvgCountry as String, tvgLanguage as String) as Boolean
-    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ENG", "ENGLISH", "INGLES"]) then return true
+    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ENG", "ENGLISH", "INGLES", "ESPANA"]) then return true
     if PraxiLiveNameHasFinalWord(name, ["EN"]) then return true
     codes = "," + LCase(tvgCountry).Replace(" ", "").Replace(";", ",") + ","
     for each tag in ["us", "usa", "uk", "gb", "au", "nz", "ie"]
@@ -40,7 +40,7 @@ end function
 function PraxiLiveNormalizeName(name as String) as String
     text = UCase(name)
     ' Unifica la É acentuada con la E para que "Inglés" y "INGLES" coincidan.
-    text = text.Replace("é", "E").Replace("É", "E")
+    text = text.Replace("á", "A").Replace("Á", "A").Replace("é", "E").Replace("É", "E").Replace("í", "I").Replace("Í", "I").Replace("ó", "O").Replace("Ó", "O").Replace("ú", "U").Replace("Ú", "U").Replace("ü", "U").Replace("Ü", "U").Replace("ñ", "N").Replace("Ñ", "N")
     for each sep in [".", ",", "-", "_", "(", ")", "[", "]", "|", "/", ":", ";", "+", "&", "!", "?", chr(34)]
         text = text.Replace(sep, " ")
     end for

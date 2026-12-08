@@ -427,7 +427,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
         if isPopular
             matches = LivePopularMatches(item, popularIndex)
             if matches.Count() = 0
-                fillCategory = LivePopularFillCategory(LiveLocalText(item.groupTitle))
+                fillCategory = LivePopularFillCategory(LiveLocalText(item.groupTitle), originalName)
                 if fillCategory <> "" then matches.Push({ name: LiveLocalStripOptionAndQuality(originalName), category: fillCategory, isFill: true })
             end if
         else

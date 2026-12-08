@@ -5609,20 +5609,7 @@ sub SelectLivePopularCategory(tile as Object, idx as Integer)
     m.livePendingPopularCategory = categoryId
     m.liveActivePopularCategory = categoryId
     m.liveSearchProbeMode = false
-    cache = invalid
-    if m.liveSourceCache <> invalid then cache = m.liveSourceCache["popular"]
-    if cache = invalid
-        RequestLiveSelection("popular", "popularCategory", idx)
-        return
-    end if
-    channels = cache.byCategory[categoryId]
-    if channels = invalid then channels = []
-    m.allPortalLiveChannels = channels
-    m.liveChannelsByCategory = cache.byCategory
-    m.liveChannelsById = cache.byId
-    m.categories = []
-    m.catIdx = 0
-    OpenLiveChannelList(SafeStr(tile.name), idx)
+    RequestLiveSelection("popular", "popularCategory", idx)
 end sub
 
 function LiveGuideCols() as Integer
@@ -5695,7 +5682,9 @@ sub ShowLivePopularTiles()
     m.liveGuideMode = "popular"
     tiles = []
     categoryCatalog = [
-        { id: "peliculas_series", name: "Películas y series", iconBucket: "cine" }
+        { id: "peliculas", name: "Películas", iconBucket: "cine" }
+        { id: "series", name: "Series", iconBucket: "cine" }
+        { id: "anime_animacion", name: "Anime/Animación", iconBucket: "cine" }
         { id: "deportes", name: "Deportes", iconBucket: "sports" }
         { id: "infantil", name: "Infantil", iconBucket: "kids" }
         { id: "documentales", name: "Documentales", iconBucket: "doc" }
@@ -5881,6 +5870,9 @@ sub SelectLiveAllChannelCountry(tile as Object, idx as Integer)
     m.liveChannelsById = cache.byId
     m.categories = []
     m.catIdx = 0
+    m.liveEntryTitle.text = "Cargando canales..."
+    m.liveEntrySubtitle.text = "Comprobando las señales disponibles."
+    ShowLiveEntryOverlay()
     OpenLiveChannelList(SafeStr(tile.name), idx)
 end sub
 
@@ -5903,6 +5895,9 @@ sub SelectLiveAllChannelCategory(tile as Object, idx as Integer)
         groupKey: groupKey
     }]
     m.catIdx = 0
+    m.liveEntryTitle.text = "Cargando canales..."
+    m.liveEntrySubtitle.text = "Comprobando las señales disponibles."
+    ShowLiveEntryOverlay()
     OpenLiveChannelList(SafeStr(tile.name), idx)
 end sub
 
@@ -5912,23 +5907,10 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
     m.livePendingSource = sourceKey
     m.livePendingKind = kind
     m.livePendingIdx = idx
-    if m.liveSourceCache.DoesExist(sourceKey)
-        ' Entrar a una lista fija muestra el aviso aunque la fuente ya esté en memoria.
-        if kind = "popularCategory"
-            m.liveEntryTitle.text = "Cargando canales..."
-            m.liveEntrySubtitle.text = "Preparando los canales disponibles."
-            ShowLiveEntryOverlay()
-        end if
-        OpenLivePendingSelection()
-        return
-    end if
     m.liveGuideLoadFailed = false
     if kind = "popular"
         m.liveEntryTitle.text = "Buscando canales populares"
         m.liveEntrySubtitle.text = "Cargando las señales de esta categoría desde las fuentes disponibles."
-    else if kind = "popularCategory"
-        m.liveEntryTitle.text = "Cargando canales..."
-        m.liveEntrySubtitle.text = "Preparando los canales disponibles."
     else if kind = "allChannels"
         m.liveEntryTitle.text = "Cargando todos los canales"
         m.liveEntrySubtitle.text = "Descargando las listas completas y sus categorías originales."
@@ -5939,14 +5921,18 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
         m.liveEntryTitle.text = "Cargando canales..."
         m.liveEntrySubtitle.text = "Preparando los canales disponibles."
     end if
+    ' Mostrarlo en cada entrada, también cuando la fuente ya está en caché.
     ShowLiveEntryOverlay()
+    if m.liveSourceCache.DoesExist(sourceKey)
+        OpenLivePendingSelection()
+        return
+    end if
     StartLiveLocalTask(sourceKey)
 end sub
 
 ' Activa la fuente pendiente y abre su lista. «Por país» usa la lista del país; las categorías, la de idioma.
 sub OpenLivePendingSelection()
-    ' Las listas fijas conservan el aviso hasta tener sus primeros 25 canales válidos (LiveProbeFinishBatch).
-    if m.livePendingKind <> "popularCategory" then HideLiveEntryOverlay("fuente")
+    ' Las listas mantienen el aviso hasta el primer lote validado; los menús lo retiran al quedar listos.
     ' Solo la búsqueda usa el modo de búsqueda; cualquier otra apertura lo desactiva.
     if m.livePendingKind <> "liveSearch" then m.liveSearchProbeMode = false
     cache = m.liveSourceCache[m.livePendingSource]
@@ -5960,6 +5946,7 @@ sub OpenLivePendingSelection()
     m.liveLocalLoaded = true
     idx = m.livePendingIdx
     if m.livePendingKind = "popular"
+        HideLiveEntryOverlay("categorias listas")
         m.categories = []
         m.catIdx = 0
         ShowLivePopularTiles()
@@ -5983,6 +5970,7 @@ sub OpenLivePendingSelection()
         OpenLiveChannelList(title, idx)
         return
     else if m.livePendingKind = "allChannels"
+        HideLiveEntryOverlay("categorias listas")
         m.liveGuideCategoryData = cache.categories
         ShowLiveAllCategoryTiles()
         return
@@ -6660,7 +6648,12 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     LiveProbeStartBatch()
     if m.liveProbeBatchActive <> true
         m.gridState = "empty"
-        if LiveFixedListActive() then HideLiveFixedNotice("sin candidatos")
+        if LiveFixedListActive()
+            HideLiveFixedNotice("sin candidatos")
+        else if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible = true
+            HideLiveEntryOverlay("sin candidatos")
+            if m.liveTvScreen <> invalid then m.liveTvScreen.visible = true
+        end if
         UpdateLiveLoadMoreControl()
         MaybeEnterPending()
         FullCategoryLoaded()
@@ -6723,12 +6716,13 @@ sub LiveProbePump()
     if m.liveProbeInFlight.Count() = 0 then LiveProbeFinishBatch()
 end sub
 
-' Listas fijas: 40 canales (Música, 10). El aviso se quita al llegar a 25 válidos (Música, al total).
+' Listas fijas: 40 canales (Anime/Animación, 51; Música, 10). El aviso se quita al llegar a 25 válidos (Música, al total).
 function LiveFixedListTotal() as Integer
     if m.liveSearchProbeMode = true then return 0
     categoryId = LCase(SafeStr(m.liveActivePopularCategory))
     if categoryId = "musica" then return 10
-    if categoryId = "peliculas_series" or categoryId = "deportes" or categoryId = "infantil" or categoryId = "documentales" or categoryId = "comedia" or categoryId = "noticias" then return 40
+    if categoryId = "anime_animacion" then return 51
+    if categoryId = "peliculas" or categoryId = "series" or categoryId = "deportes" or categoryId = "infantil" or categoryId = "documentales" or categoryId = "comedia" or categoryId = "noticias" then return 40
     return 0
 end function
 
@@ -6866,8 +6860,13 @@ sub LiveProbeFinishBatch()
     m.liveProbeBatchActive = false
     m.liveProbeActive = false
     m.liveProbeShownTotal = m.liveProbeShownTotal + shown
-    ' Listas fijas: el aviso se quita al llegar al hito de 25 o al agotar las fuentes.
-    if LiveFixedListActive() and (m.liveProbeShownTotal >= LiveFixedFirstMilestone() or not LiveProbeHasMore()) then HideLiveFixedNotice("fijos")
+    ' Listas fijas conservan el aviso hasta 25 válidos; las demás listas lo quitan al terminar su primer lote.
+    if LiveFixedListActive()
+        if m.liveProbeShownTotal >= LiveFixedFirstMilestone() or not LiveProbeHasMore() then HideLiveFixedNotice("fijos")
+    else if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible = true
+        HideLiveEntryOverlay("primer lote")
+        if m.liveTvScreen <> invalid then m.liveTvScreen.visible = true
+    end if
     if m.liveGuideActive = true
         LiveGuideFlush()
         LiveGuideCompleteInitialFocus()
@@ -7155,6 +7154,9 @@ sub RunLiveChannelSearch(term as String)
     m.liveChannelsById = cache.byId
     m.categories = []
     m.catIdx = 0
+    m.liveEntryTitle.text = "Preparando la búsqueda"
+    m.liveEntrySubtitle.text = "Comprobando las señales disponibles."
+    ShowLiveEntryOverlay()
     OpenLiveChannelList("Resultados: " + term, m.liveGuideSelectedIndex)
 end sub
 

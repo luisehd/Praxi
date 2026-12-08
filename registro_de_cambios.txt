@@ -1,3 +1,18 @@
+Versión: 7.1 build 138
+Fecha: 08/12/2026
+Hora: 15:44:48 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · categorías editoriales, alias persistentes, filtros y aviso de carga
+Motivo / Contexto: Se solicita separar Películas, Series y Anime/Animación; conservar los nombres investigados aunque las fuentes todavía no los publiquen; y mostrar el aviso de carga al entrar a cualquier lista, incluso con caché.
+Cambio realizado:
+- Separadas las categorías editoriales Películas, Series y Anime/Animación. Películas incorpora MegaHits, Sony Movies y Sony One Hits Acción; Sony se conserva como alias de Sony Channel para evitar duplicados.
+- Añadidos los canales y programas investigados, incluidos alias de nombres alternativos y regionales para señales como Los Simpson, El Chavo y franquicias de anime. El catálogo conserva entradas sin disponibilidad actual; solo se muestran cuando una fuente publica una coincidencia que supera filtros y sonda.
+- Añadido relleno independiente por group-title para Películas, Series y Anime/Animación. Se excluyen grupos y señales de novelas, telenovelas y dramas; Anime/Animación no toma grupos ni señales infantiles. La lista Anime/Animación admite hasta 51 entradas para que ninguna referencia editorial quede fuera del límite.
+- El aviso de pantalla completa se muestra en cada entrada a listas editoriales, grupos M3U, países y Búsqueda, también cuando la fuente está en caché; se oculta según el primer lote validado o el hito de las listas fijas.
+- Añadida la palabra España/ESPANA al filtro general de nombres, usando comparación por palabra completa y normalización de acentos.
+- Actualizadas las secciones 13, 13.1 y 13.2 de las reglas globales; incrementada build_version de 137 a 138.
+Módulos afectados: components/17c82.brs, components/Tasks/LivePopularChannels.brs, components/Tasks/LiveLocalTask.brs, components/Tasks/LiveChannelLangFilter.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva el filtrado de idioma/audio, la sonda de disponibilidad, las alternativas OPC y la prioridad HD. Validación estática completada; el workflow empaqueta el ZIP, pero no compila BrightScript. No se ha probado en Roku físico.
+
 Versión: 7.1 build 137
 Fecha: 08/12/2026
 Hora: 14:40:37 (UTC-6)
