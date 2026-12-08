@@ -122,6 +122,13 @@ sub init()
     m.liveGuideCategoryData = []
     m.liveLocalLoaded = false
     m.liveLocalError = ""
+    m.liveSourceCache = {}
+    m.livePendingSource = ""
+    m.livePendingKind = ""
+    m.livePendingIdx = 0
+    m.liveGuideMode = "mosaic"
+    m.liveGuideMosaicTiles = []
+    m.liveGuideBucketTiles = []
     m.liveProbeActive = false
     m.liveProbeBatchActive = false
     m.liveProbeGen = 0
@@ -3196,6 +3203,10 @@ function StartLiveLocalRefresh(idx as Integer) as Boolean
     m.liveLocalRefreshGeneration = m.liveLocalRefreshGeneration + 1
     task.refreshGeneration = m.liveLocalRefreshGeneration
     task.playbackGeneration = m.recoveryGeneration
+    ' La lista se vuelve a descargar de la misma fuente del canal (idioma o país).
+    refreshSource = SafeStr(m.items[idx].countryCode)
+    if refreshSource = "" then refreshSource = "spa"
+    task.sourceKey = refreshSource
     task.refreshChannelId = SafeStr(m.items[idx].id)
     if task.refreshChannelId = "" then task.refreshChannelId = SafeStr(m.items[idx].tvgId)
     task.cancelRequested = false
@@ -4242,7 +4253,7 @@ function HandleRemoteKey(key as String) as Boolean
     if m.navIdx >= m.NAV.Count() then return false
     if m.liveGuideActive = true and m.region = "guide"
         if key = "back"
-            ExitLiveGuideToMenu()
+            if m.liveGuideMode = "countries" then ShowLiveMosaic() else ExitLiveGuideToMenu()
         else if m.liveGuideLoadFailed = true and key = "OK"
             RetryLiveGuideLoad()
         else if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible
@@ -4514,7 +4525,7 @@ function MoveBack() as Boolean
         ReturnToLiveGuide()
         return true
     else if m.liveGuideActive = true and m.region = "guide"
-        ExitLiveGuideToMenu()
+        if m.liveGuideMode = "countries" then ShowLiveMosaic() else ExitLiveGuideToMenu()
         return true
     end if
     if m.region = "grid"
@@ -5154,20 +5165,10 @@ function StartLiveGuide() as Boolean
     m.eyebrow.visible = false
     m.sectionTitle.visible = false
     m.sectionSub.visible = false
-    if m.liveLocalLoaded and m.liveGuideCategoryData <> invalid and m.liveGuideCategoryData.Count() > 0
-        BuildLiveGuideCategories(m.liveGuideCategoryData)
-        if m.liveGuideCategories.Count() > 0
-            m.liveGuideGrid.visible = true
-            m.liveGuideGrid.SetFocus(true)
-            PraxiProviderLog("TV", "TV MOSAIC: construido con " + m.liveGuideCategories.Count().ToStr() + " tarjetas")
-        else
-            ShowLiveGuideEmpty("cache")
-        end if
-    else
-        m.liveLocalLoaded = false
-        ShowLiveEntryOverlay()
-        StartLiveLocalTask()
-    end if
+    ' El mosaico es fijo: no descarga nada. Cada tarjeta carga su fuente al elegirla.
+    BuildLiveGuideCategories()
+    HideLiveEntryOverlay("mosaico")
+    m.liveGuideGrid.SetFocus(true)
     return true
 end function
 
@@ -5211,51 +5212,53 @@ function LiveGuideCategoryColor(bucket as String, index as Integer) as String
     return palette[index mod palette.Count()]
 end function
 
-sub BuildLiveGuideCategories(taskCategories as Dynamic)
-    m.liveGuideCategories = []
-    m.categories = []
-    if taskCategories = invalid then taskCategories = []
-    index = 0
-    for each taskCategory in taskCategories
-        if taskCategory <> invalid
-            bucket = LCase(SafeStr(taskCategory.id).Trim())
-            if bucket = "" then bucket = "otros"
-            if not (PraxiIsKids() and bucket <> "kids")
-                label = SafeStr(taskCategory.label)
-                if label = "" then label = LiveGuideCategoryName(bucket)
-                count = AsInt(taskCategory.count)
-                if count > 0
-                    category = {
-                        id: -3000 - index,
-                        columnId: -3000 - index,
-                        name: label,
-                        isPortalBucket: true,
-                        portalBucket: bucket,
-                        channelCount: count,
-                        guideColor: LiveGuideCategoryColor(bucket, index),
-                        guideIcon: LiveGuideCategoryIcon(bucket)
-                    }
-                    m.liveGuideCategories.Push(category)
-                    m.categories.Push(category)
-                    index = index + 1
-                end if
-            end if
+' Mosaico fijo: seis categorías de contenido y, salvo en el perfil infantil, «Por país».
+' Las categorías de contenido salen de la lista de idioma español al elegirlas (sin conteo previo).
+sub BuildLiveGuideCategories()
+    buckets = ["cine", "sports", "kids", "doc", "novedades", "otros"]
+    bucketTiles = []
+    for each bucket in buckets
+        if not (PraxiIsKids() and bucket <> "kids")
+            index = bucketTiles.Count()
+            bucketTiles.Push({
+                id: -3000 - index,
+                columnId: -3000 - index,
+                name: LiveGuideCategoryName(bucket),
+                isPortalBucket: true,
+                portalBucket: bucket,
+                guideColor: LiveGuideCategoryColor(bucket, index),
+                guideIcon: LiveGuideCategoryIcon(bucket)
+            })
         end if
     end for
+    mosaic = []
+    for each tile in bucketTiles
+        mosaic.Push(tile)
+    end for
+    if not PraxiIsKids()
+        countryIndex = mosaic.Count()
+        mosaic.Push({
+            id: -3100,
+            columnId: -3100,
+            name: "Por país",
+            isCountryEntry: true,
+            guideColor: LiveGuideCategoryColor("paises", countryIndex),
+            guideIcon: LiveGuideCategoryIcon("paises")
+        })
+    end if
+    m.liveGuideBucketTiles = bucketTiles
+    m.liveGuideMosaicTiles = mosaic
+    m.liveGuideCategories = mosaic
+    m.categories = bucketTiles
+    m.liveGuideMode = "mosaic"
+    m.liveGuideSelectedIndex = 0
     m.catIdx = 0
     m.liveCatCursor = 0
-    m.liveGuideSelectedIndex = 0
-    if m.categories.Count() = 0
-        m.liveGuideGrid.visible = false
-        m.liveGuideStatus.text = "No se pudieron cargar las categorías. OK: Reintentar"
-        m.liveGuideStatus.visible = true
-        m.liveGuideLoadFailed = true
-    else
-        m.liveGuideGrid.visible = true
-        m.liveGuideStatus.text = ""
-        m.liveGuideStatus.visible = false
-        RenderLiveGuideCategories()
-    end if
+    LiveGuideApplyTexts()
+    m.liveGuideStatus.visible = false
+    m.liveGuideGrid.visible = true
+    RenderLiveGuideCategories()
+    PraxiProviderLog("TV", "TV MOSAIC: " + mosaic.Count().ToStr() + " tarjetas fijas")
 end sub
 
 sub ShowLiveEntryOverlay()
@@ -5292,12 +5295,12 @@ end sub
 sub RetryLiveGuideLoad()
     if m.liveGuideActive <> true or m.liveGuideLoadFailed <> true then return
     if m.liveLocalTask <> invalid then return
-    m.liveLocalLoaded = false
     m.liveGuideLoadFailed = false
-    m.liveGuideCategoryData = []
+    if SafeStr(m.livePendingSource) = "" then return
+    LiveGuideApplyTexts()
     m.liveLocalError = ""
     ShowLiveEntryOverlay()
-    StartLiveLocalTask()
+    StartLiveLocalTask(m.livePendingSource)
 end sub
 
 sub TintLiveGuideSpinners()
@@ -5358,12 +5361,18 @@ sub RenderLiveGuideCategories()
     m.liveGuideGrid.RemoveChildren(m.liveGuideGrid.GetChildren(-1, 0))
     n = m.liveGuideCategories.Count()
     if n = 0 then return
-    cols = 3
+    cols = LiveGuideCols()
     if n < cols then cols = n
     tileW = 520
     tileH = 240
     gapX = 40
     gapY = 24
+    if m.liveGuideMode = "countries"
+        tileW = 300
+        tileH = 110
+        gapX = 30
+        gapY = 20
+    end if
     totalW = cols * tileW + (cols - 1) * gapX
     startX = Int((1760 - totalW) / 2)
     for i = 0 to n - 1
@@ -5409,21 +5418,36 @@ sub RenderLiveGuideCategories()
         accent.width = tileW
         accent.height = 6
         accent.color = Tern(focused, "0xF5C451FF", "0x9DB7A2FF")
-        icon = tile.CreateChild("Poster")
-        icon.uri = SafeStr(category.guideIcon)
-        icon.width = 100
-        icon.height = 100
-        icon.translation = [210, 28]
-        icon.loadDisplayMode = "scaleToFit"
-        title = tile.CreateChild("Label")
-        title.text = SafeStr(category.name)
-        title.font = ThemeFont(40, true)
-        title.color = "0xF4F1E8FF"
-        title.translation = [18, 158]
-        title.width = tileW - 36
-        title.height = 58
-        title.horizAlign = "center"
-        title.vertAlign = "center"
+        if category.isCountryTile = true
+            ' Tarjeta de país: sin icono, nombre centrado (hasta dos líneas).
+            title = tile.CreateChild("Label")
+            title.text = SafeStr(category.name)
+            title.font = ThemeFont(28, true)
+            title.color = "0xF4F1E8FF"
+            title.translation = [12, 0]
+            title.width = tileW - 24
+            title.height = tileH
+            title.horizAlign = "center"
+            title.vertAlign = "center"
+            title.wrap = true
+            title.maxLines = 2
+        else
+            icon = tile.CreateChild("Poster")
+            icon.uri = SafeStr(category.guideIcon)
+            icon.width = 100
+            icon.height = 100
+            icon.translation = [210, 28]
+            icon.loadDisplayMode = "scaleToFit"
+            title = tile.CreateChild("Label")
+            title.text = SafeStr(category.name)
+            title.font = ThemeFont(40, true)
+            title.color = "0xF4F1E8FF"
+            title.translation = [18, 158]
+            title.width = tileW - 36
+            title.height = 58
+            title.horizAlign = "center"
+            title.vertAlign = "center"
+        end if
 
     end for
 end sub
@@ -5432,7 +5456,8 @@ sub MoveLiveGuide(direction as String)
     if m.liveGuideCategories = invalid then return
     n = m.liveGuideCategories.Count()
     if n = 0 then return
-    cols = 3
+    LiveGuideClearFailure()
+    cols = LiveGuideCols()
     if n < cols then cols = n
     idx = m.liveGuideSelectedIndex
     if idx < 0 or idx >= n then idx = 0
@@ -5448,9 +5473,154 @@ sub MoveLiveGuide(direction as String)
     RenderLiveGuideCategories()
 end sub
 
+' Elegir una tarjeta del mosaico («Por país» o una categoría) o un país de su lista.
 sub SelectLiveGuideGenre(idx as Integer)
     if m.liveGuideCategories = invalid then return
     if idx < 0 or idx >= m.liveGuideCategories.Count() then return
+    if m.liveGuideMode = "countries"
+        country = m.liveGuideCategories[idx]
+        RequestLiveSelection(SafeStr(country.countryCode), "country", idx)
+        return
+    end if
+    tile = m.liveGuideCategories[idx]
+    if tile.isCountryEntry = true
+        ShowLiveCountryTiles()
+        return
+    end if
+    RequestLiveSelection("spa", "bucket", idx)
+end sub
+
+function LiveGuideCols() as Integer
+    if m.liveGuideMode = "countries" then return 5
+    return 3
+end function
+
+' Subtítulo normal del mosaico. Se usa también para volver desde la lista de países.
+sub LiveGuideApplyTexts()
+    m.liveGuideTitle.text = "TV EN VIVO"
+    if m.liveGuideMode = "countries"
+        m.liveGuideSubtitle.text = "Elige un país para ver sus canales."
+    else
+        m.liveGuideSubtitle.text = "Elige una categoría para explorar los canales disponibles."
+    end if
+end sub
+
+sub LiveGuideClearFailure()
+    if m.liveGuideLoadFailed <> true then return
+    m.liveGuideLoadFailed = false
+    LiveGuideApplyTexts()
+end sub
+
+' Muestra la lista de países en el mismo mosaico (cinco columnas, sin icono).
+sub ShowLiveCountryTiles()
+    tiles = []
+    for each country in LiveCountryCatalog()
+        index = tiles.Count()
+        tiles.Push({
+            id: -4000 - index,
+            columnId: -4000 - index,
+            name: country.name,
+            countryCode: country.code,
+            isCountryTile: true,
+            guideColor: LiveGuideCategoryColor("paises", index),
+            guideIcon: ""
+        })
+    end for
+    m.liveGuideMode = "countries"
+    m.liveGuideCategories = tiles
+    m.liveGuideSelectedIndex = 0
+    LiveGuideApplyTexts()
+    m.liveGuideStatus.visible = false
+    m.liveGuideGrid.visible = true
+    RenderLiveGuideCategories()
+    m.liveGuideGrid.SetFocus(true)
+end sub
+
+' Vuelve del listado de países al mosaico, con el foco en «Por país».
+sub ShowLiveMosaic()
+    m.liveGuideMode = "mosaic"
+    m.liveGuideCategories = m.liveGuideMosaicTiles
+    m.liveGuideSelectedIndex = m.liveGuideMosaicTiles.Count() - 1
+    LiveGuideApplyTexts()
+    m.liveGuideStatus.visible = false
+    m.liveGuideGrid.visible = true
+    RenderLiveGuideCategories()
+    m.liveGuideGrid.SetFocus(true)
+end sub
+
+' Abre una tarjeta: si su fuente ya está en memoria se abre al instante; si no, se descarga primero.
+sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
+    if sourceKey = "" then return
+    m.livePendingSource = sourceKey
+    m.livePendingKind = kind
+    m.livePendingIdx = idx
+    if m.liveSourceCache.DoesExist(sourceKey)
+        OpenLivePendingSelection()
+        return
+    end if
+    m.liveGuideLoadFailed = false
+    ShowLiveEntryOverlay()
+    StartLiveLocalTask(sourceKey)
+end sub
+
+' Activa la fuente pendiente y abre su lista. «Por país» usa la lista del país; las categorías, la de idioma.
+sub OpenLivePendingSelection()
+    HideLiveEntryOverlay("fuente")
+    cache = m.liveSourceCache[m.livePendingSource]
+    if cache = invalid then return
+    m.allPortalLiveChannels = cache.channels
+    m.liveChannelsByCategory = cache.byCategory
+    m.liveChannelsById = cache.byId
+    m.liveLocalLoaded = true
+    idx = m.livePendingIdx
+    if m.livePendingKind = "country"
+        m.categories = []
+        m.catIdx = 0
+        title = LiveCountryName(m.livePendingSource)
+    else
+        m.categories = m.liveGuideBucketTiles
+        m.catIdx = idx
+        title = SafeStr(m.liveGuideMosaicTiles[idx].name)
+    end if
+    OpenLiveChannelList(title, idx)
+end sub
+
+' Guarda la lista descargada. Se conservan en memoria la de idioma y solo un país a la vez.
+sub LiveGuideStoreSource(sourceKey as String, result as Object)
+    if sourceKey = "" then return
+    if m.liveSourceCache = invalid then m.liveSourceCache = {}
+    toDelete = []
+    for each key in m.liveSourceCache
+        if key <> "spa" and key <> sourceKey then toDelete.Push(key)
+    end for
+    for each key in toDelete
+        m.liveSourceCache.Delete(key)
+    end for
+    byCategory = {}
+    byId = {}
+    if result.channelIndexes <> invalid
+        if result.channelIndexes.byCategory <> invalid then byCategory = result.channelIndexes.byCategory
+        if result.channelIndexes.byId <> invalid then byId = result.channelIndexes.byId
+    end if
+    channels = result.channels
+    if channels = invalid then channels = []
+    m.liveSourceCache[sourceKey] = { channels: channels, byCategory: byCategory, byId: byId }
+    if sourceKey = "spa" then m.liveGuideCategoryData = result.categories
+end sub
+
+' Fallo al cargar una tarjeta: el mosaico queda visible y OK reintenta la misma tarjeta.
+sub ShowLiveSourceFailed(reason as String)
+    HideLiveEntryOverlay(reason)
+    m.liveGuideLoadFailed = true
+    m.liveGuideStatus.visible = false
+    m.liveGuideSubtitle.text = "No se pudo cargar esta sección. OK: Reintentar"
+    m.liveGuideGrid.visible = true
+    m.liveGuideGrid.SetFocus(true)
+    PraxiProviderLog("TV", "TV FUENTE: fallo, motivo=" + reason)
+end sub
+
+' Abre la lista de canales de la tarjeta elegida (la fuente ya está cargada).
+sub OpenLiveChannelList(title as String, idx as Integer)
     m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
     m.liveGuideLoadMoreNode = invalid
     if m.liveGuideContentNode = invalid
@@ -5460,7 +5630,6 @@ sub SelectLiveGuideGenre(idx as Integer)
     end if
     m.liveGuideChannelKeys = {}
     m.liveGuideSelectedIndex = idx
-    m.catIdx = idx
     m.liveCatCursor = idx
     m.savedLiveCatIdx = idx
     m.liveGuideGenreSelected = true
@@ -5483,7 +5652,7 @@ sub SelectLiveGuideGenre(idx as Integer)
         m.liveTvScreen.visible = true
         TvFocusList()
     end if
-    m.liveTuneTitle.text = "Sintonizando " + SafeStr(m.liveGuideCategories[idx].name) + "..."
+    m.liveTuneTitle.text = "Sintonizando " + title + "..."
     m.liveTuneSubtitle.text = "Preparando los canales disponibles."
     m.liveTuneOverlay.visible = false
     RenderHeader()
@@ -5550,6 +5719,7 @@ sub ReturnToLiveGuide()
     m.liveGuideBackHint.visible = false
     m.liveGuideStatus.visible = false
     RenderHeader()
+    LiveGuideApplyTexts()
     RenderLiveGuideCategories()
     m.liveGuideGrid.SetFocus(true)
 end sub
@@ -6273,12 +6443,12 @@ sub OnLiveLocalWatchdog(event as Object)
     end if
     m.liveLocalError = "La carga superó 15 segundos."
     m.liveLocalLoaded = false
-    ShowLiveGuideEmpty("timeout")
+    ShowLiveSourceFailed("timeout")
     PraxiProviderLog("TV", "TV TASK: timeout de 15 segundos; tarea cancelada")
 end sub
 
-sub StartLiveLocalTask()
-    if m.liveLocalLoaded then return
+' Descarga una fuente: "spa" (idioma español) o el código de un país.
+sub StartLiveLocalTask(sourceKey as String)
     if m.liveLocalTask <> invalid
         if m.liveGuideActive = true and m.liveLocalWatchdog = invalid
             StartLiveLocalWatchdog()
@@ -6287,7 +6457,7 @@ sub StartLiveLocalTask()
                 m.liveLocalTask.cancelRequested = true
                 m.liveLocalTask.control = "STOP"
                 m.liveLocalTask = invalid
-                ShowLiveGuideEmpty("watchdog")
+                ShowLiveSourceFailed("watchdog")
             end if
         end if
         return
@@ -6298,24 +6468,25 @@ sub StartLiveLocalTask()
     if m.liveLocalTask = invalid
         m.liveLocalError = "No se pudo crear la tarea de parrilla local."
         if m.liveGuideActive = true
-            ShowLiveGuideEmpty("error")
+            ShowLiveSourceFailed("error")
         else
             SetGridError("TV en vivo", m.liveLocalError)
         end if
         PraxiProviderLog("TV", "GUÍA: no se pudo crear LiveLocalTask")
         return
     end if
+    m.liveLocalTask.sourceKey = sourceKey
     m.liveLocalTask.cancelRequested = false
     m.liveLocalTask.ObserveField("result", "OnLiveLocalTaskResult")
     if m.liveGuideActive = true
         StartLiveLocalWatchdog()
         if m.liveLocalWatchdog = invalid
             m.liveLocalTask = invalid
-            ShowLiveGuideEmpty("watchdog")
+            ShowLiveSourceFailed("watchdog")
             return
         end if
     end if
-    PraxiProviderLog("TV", "TV TASK: iniciada")
+    PraxiProviderLog("TV", "TV TASK: iniciada, fuente=" + sourceKey)
     m.liveLocalTask.control = "RUN"
 end sub
 
@@ -6357,9 +6528,21 @@ sub OnLiveLocalTaskResult(event as Object)
         m.liveLocalError = "No se pudo cargar la parrilla local."
         if result <> invalid and SafeStr(result.message) <> "" then m.liveLocalError = SafeStr(result.message)
         if m.liveGuideActive = true
-            ShowLiveGuideEmpty("error")
+            ShowLiveSourceFailed("error")
         else
             SetGridError("TV en vivo", m.liveLocalError)
+        end if
+        return
+    end if
+    if m.liveGuideActive = true
+        loadedKey = SafeStr(result.sourceKey)
+        if loadedKey = "" then loadedKey = SafeStr(m.livePendingSource)
+        LiveGuideStoreSource(loadedKey, result)
+        m.liveLocalLoaded = true
+        if loadedKey <> "" and loadedKey = SafeStr(m.livePendingSource)
+            OpenLivePendingSelection()
+        else
+            HideLiveEntryOverlay("resultado")
         end if
         return
     end if
@@ -6374,25 +6557,6 @@ sub OnLiveLocalTaskResult(event as Object)
     m.liveGuideCategoryData = result.categories
     if m.liveGuideCategoryData = invalid then m.liveGuideCategoryData = []
     m.liveLocalLoaded = true
-    if m.liveGuideActive = true
-        if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
-        if m.NAV[m.navIdx].id = "vivo"
-            if m.liveGuideCategoryData.Count() = 0
-                ShowLiveGuideEmpty("sin-categorias")
-                return
-            end if
-            BuildLiveGuideCategories(m.liveGuideCategoryData)
-            if m.liveGuideCategories.Count() = 0
-                ShowLiveGuideEmpty("sin-categorias-visibles")
-                return
-            end if
-            PraxiProviderLog("TV", "TV MOSAIC: construido con " + m.liveGuideCategories.Count().ToStr() + " tarjetas")
-            HideLiveEntryOverlay("resultado")
-            m.liveGuideGrid.visible = true
-            m.liveGuideGrid.SetFocus(true)
-            return
-        end if
-    end if
     StartLiveChannelProbe(true)
 end sub
 
@@ -7177,4 +7341,6 @@ sub ClearLiveSessionLists()
     m.liveChannelsById = {}
     m.liveGuideCategoryData = []
     m.liveLocalLoaded = false
+    m.liveSourceCache = {}
+    m.livePendingSource = ""
 end sub

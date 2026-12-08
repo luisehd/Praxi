@@ -6,7 +6,9 @@
         <field id="refreshGeneration" type="integer" value="-1" />
         <field id="playbackGeneration" type="integer" value="-1" />
         <field id="refreshChannelId" type="string" value="" />
+        <field id="sourceKey" type="string" value="spa" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Tasks/LiveLocalTask.brs" />
     <script type="text/brightscript" uri="pkg:/components/Tasks/LiveChannelLangFilter.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Tasks/LiveCountryCatalog.brs" />
 </component>

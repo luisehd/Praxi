@@ -271,7 +271,8 @@ function MapCategory(group as String) as String
     return "otros"
 end function
 
-function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Object
+' countryCode vacío = lista de idioma (spa); con código = lista de ese país.
+function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countryCode as String) as Object
     channels = []
     seenIds = {}
     parsedChannels = ParseM3uContent(m3uContent)
@@ -315,6 +316,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
                     candidateUrls: [url],
                     candidateHeaders: [item.headers],
                     channelCode: "DIRECT_MULTI:" + url,
+                    countryCode: countryCode,
                     _isLocalLive: true
                 }
                 logo = LiveLocalLogo(item, logos)
@@ -331,8 +333,9 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
     }
 end function
 
-function DownloadLiveLocalM3u() as String
-    m3uUrl = "https://iptv-org.github.io/iptv/languages/spa.m3u"
+function DownloadLiveLocalM3u(sourceKey as String) as String
+    m3uUrl = LiveSourceUrl(sourceKey)
+    if m3uUrl = "" then return ""
     tempFile = "tmp:/iptv_temp.m3u"
     port = CreateObject("roMessagePort")
     transfer = CreateObject("roUrlTransfer")
@@ -360,12 +363,17 @@ end function
 
 sub runLiveLocalRequest()
     if m.top.cancelRequested then return
-    m3uContent = DownloadLiveLocalM3u()
+    sourceKey = LCase(LiveLocalText(m.top.sourceKey).Trim())
+    if sourceKey = "" then sourceKey = "spa"
+    countryCode = ""
+    if sourceKey <> "spa" then countryCode = sourceKey
+    m3uContent = DownloadLiveLocalM3u(sourceKey)
     if m.top.cancelRequested then return
     if m3uContent <> ""
-        remoteData = BuildLiveLocalM3uChannels(m3uContent, {})
+        remoteData = BuildLiveLocalM3uChannels(m3uContent, {}, countryCode)
         if m.top.cancelRequested then return
-        if remoteData.channels.Count() > 0
+        ' Una lista descargada sin canales válidos sigue siendo correcta: el país muestra "sin canales".
+        if remoteData.channels.Count() > 0 or m3uContent <> ""
             if LiveLocalNeedsLogos(remoteData.channels)
                 logos = LiveLocalLoadLogos()
                 if m.top.cancelRequested then return
@@ -374,6 +382,7 @@ sub runLiveLocalRequest()
             if m.top.cancelRequested then return
             m.top.result = {
                 ok: true,
+                sourceKey: sourceKey,
                 message: "Lista M3U cargada desde internet.",
                 channels: remoteData.channels,
                 categories: remoteData.categories,
@@ -390,6 +399,7 @@ sub runLiveLocalRequest()
     if m3uContent <> "" then msg = "La lista de canales de iptv-org no tiene canales disponibles."
     m.top.result = {
         ok: false,
+        sourceKey: sourceKey,
         message: msg,
         channels: [],
         categories: [],

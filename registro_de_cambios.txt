@@ -1,3 +1,20 @@
+Versión: 7.1 build 112
+Fecha: 08/12/2026
+Hora: 01:55:33 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · mosaico fijo, carga por tarjeta y lista por país
+Motivo / Contexto: La TV en vivo descargaba una sola lista de idioma al abrirse, sin opción para elegir país. Ahora el mosaico tiene tarjetas fijas y cada una carga solo lo que necesita, y se añade «Por país» con las listas de países de habla hispana.
+Cambio realizado:
+- Mosaico fijo: Cine y series, Deportes, Infantil, Documentales, Novedades, Otros y Por país. Dibujarlo no descarga nada. «Por país» no aparece en el perfil infantil.
+- Las categorías de contenido cargan la lista de idioma español (languages/spa.m3u) al primer ingreso; las siguientes usan la copia en memoria.
+- Por país muestra 21 países: Argentina, Bolivia, Chile, Colombia, Costa Rica, Cuba, Ecuador, El Salvador, España, Guatemala, Guinea Ecuatorial, Honduras, México, Nicaragua, Panamá, Paraguay, Perú, Puerto Rico, República Dominicana, Uruguay y Venezuela. Al elegir uno se descarga countries/<código>.m3u. Atrás vuelve a la lista de países y luego al mosaico.
+- En memoria se conservan la lista de idioma y solo un país a la vez.
+- Si una descarga falla, el mosaico sigue visible y OK reintenta la misma tarjeta.
+- La reconexión de un canal vuelve a descargar la lista de su propia fuente (idioma o país).
+- Nuevo módulo components/Tasks/LiveCountryCatalog.brs con la tabla de países y la URL de cada fuente.
+- Incrementada build_version de 111 a 112 y minor_version de 0 a 1.
+Módulos afectados: components/17c82.brs, components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/Tasks/LiveCountryCatalog.brs (nuevo), components/HomeScreen.xml, manifest, registro_de_cambios.txt
+Impacto / Notas: El menú principal y reglas_globales_del_proyecto.txt no cambian. Como el número de canales solo se conoce tras cargar, las tarjetas ya no muestran conteo y las categorías vacías no se ocultan; una categoría sin canales muestra «No hay canales disponibles en esta categoría». Las listas de iptv-org son enlaces de usuarios a streams de terceros, sin garantía de disponibilidad; el contenido y la fiabilidad de cada país no se han verificado desde el sandbox. Puerto Rico y Guinea Ecuatorial pueden tener pocos canales. Validación: revisión estática (bloques sub/function balanceados, sin nombres duplicados entre scripts); no se ha compilado en BrightScript ni probado en un Roku físico. El tope de 2000 canales por carga se mantiene.
+
 Versión: 7.0 build 111
 Fecha: 08/12/2026
 Hora: 01:23:12 (UTC-6)
