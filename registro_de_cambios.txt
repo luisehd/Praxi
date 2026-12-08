@@ -1,3 +1,16 @@
+Versión: 7.0 build 107
+Fecha: 07/12/2026
+Hora: 23:49:12 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · inicio HLS y alternativas de fuentes locales
+Motivo / Contexto: El diagnóstico de History Latin America South mostró un error multimedia posterior a playing con HTTP 404 en el demux. La lista M3U puede contener varias URLs para un mismo tvg-id, pero la implementación anterior descartaba las duplicadas y solo entregaba una alternativa al reproductor.
+Cambio realizado:
+- La reproducción HLS de TV local solicita el inicio cerca del borde en vivo mediante playStart=9999, en lugar de forzar playStart=0.
+- La carga de la lista M3U agrupa las entradas que comparten tvg-id y conserva sus URLs HTTP(S) únicas en candidateUrls.
+- La selección del canal entrega todas las URLs candidatas al reproductor, que ya dispone de lógica para probarlas secuencialmente.
+- Incrementada build_version de 106 a 107.
+Módulos afectados: components/5ac93.brs, components/Tasks/LiveLocalTask.brs, components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: El ajuste de playStart permite al reproductor buscar el borde de la transmisión, pero no corrige un 404 persistente del servidor. Las alternativas solo estarán disponibles si la lista M3U publica varias URLs para el mismo tvg-id. No se modifican fuentes externas, categorías, interfaz ni reproducción VOD. Requiere validación en Roku físico con History Latin America South y revisión del log de reconexión/alternativas.
+
 Versión: 7.0 build 106
 Fecha: 07/12/2026
 Hora: 23:43:57 (UTC-6)

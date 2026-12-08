@@ -693,7 +693,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     content.streamFormat = "hls"
     content.title = SafeStr(m.top.channelName)
     content.live = true
-    content.playStart = 0
+    content.playStart = 9999
     m.video.visible = true
     m.video.content = content
     print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | vigilancia=solo inicio hasta playing"

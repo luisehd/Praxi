@@ -3084,7 +3084,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.localLiveExhausted = false
     m.player.localLiveUrls = []
     if it._isLocalLive = true and it.candidateUrls <> invalid and it.candidateUrls.Count() > 0
-        m.player.localLiveUrls = [it.candidateUrls[0]]
+        m.player.localLiveUrls = it.candidateUrls
     end if
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.player.requestGeneration = m.recoveryGeneration

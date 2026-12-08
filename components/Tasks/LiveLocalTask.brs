@@ -211,25 +211,40 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
         channelName = LiveLocalText(item.name).Trim()
         if channelId = "" then channelId = channelName
         if channelName = "" then channelName = channelId
-        if (not PraxiLiveChannelExcluded(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage))) and LiveLocalIsHttp(url) and channelId <> "" and seenIds[LCase(channelId)] = invalid
-            bucket = MapCategory(LiveLocalText(item.groupTitle))
-            channel = {
-                id: channelId,
-                name: channelName,
-                tvgId: LiveLocalText(item.tvgId),
-                groupTitle: LiveLocalText(item.groupTitle),
-                categoryName: bucket,
-                group: bucket,
-                category: bucket,
-                candidateUrls: [url],
-                channelCode: "DIRECT_MULTI:" + url,
-                _isLocalLive: true
-            }
-            logo = LiveLocalLogo(item, logos)
-            channel["showIconUrl"] = logo
-            channel["posterUrl"] = logo
-            channels.Push(channel)
-            seenIds[LCase(channelId)] = true
+        if (not PraxiLiveChannelExcluded(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage))) and LiveLocalIsHttp(url) and channelId <> ""
+            channelKey = LCase(channelId)
+            existingIndex = seenIds[channelKey]
+            if existingIndex <> invalid
+                ' Un mismo tvg-id puede publicar varias URLs; conservarlas como alternativas del canal.
+                existingChannel = channels[existingIndex]
+                urlExists = false
+                for each existingUrl in existingChannel.candidateUrls
+                    if existingUrl = url
+                        urlExists = true
+                        exit for
+                    end if
+                end for
+                if not urlExists then existingChannel.candidateUrls.Push(url)
+            else
+                bucket = MapCategory(LiveLocalText(item.groupTitle))
+                channel = {
+                    id: channelId,
+                    name: channelName,
+                    tvgId: LiveLocalText(item.tvgId),
+                    groupTitle: LiveLocalText(item.groupTitle),
+                    categoryName: bucket,
+                    group: bucket,
+                    category: bucket,
+                    candidateUrls: [url],
+                    channelCode: "DIRECT_MULTI:" + url,
+                    _isLocalLive: true
+                }
+                logo = LiveLocalLogo(item, logos)
+                channel["showIconUrl"] = logo
+                channel["posterUrl"] = logo
+                channels.Push(channel)
+                seenIds[channelKey] = channels.Count() - 1
+            end if
         end if
     end for
     return {
