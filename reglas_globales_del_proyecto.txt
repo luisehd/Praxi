@@ -95,8 +95,8 @@ Detalle de serie (RenderVodSeriesDetail en components/17c82.brs):
 - Etiquetas de fuente y estado: 19 px, negrita; color THEME_MUTED o THEME_ACCENT según selección.
 - Los tamaños y posiciones son los actuales del código; cualquier ajuste debe revisar solapamientos, áreas disponibles y navegación por foco.
 
-8. BÚSQUEDA — ESTADO ACTUAL Y CONFORMIDAD CON EL ESTÁNDAR GLOBAL
-Valores actuales de components/SearchScreen.brs:
+8. BÚSQUEDA — PRESENTACIÓN Y NAVEGACIÓN
+Valores de interfaz en components/SearchScreen.brs:
 - Título BUSCAR: 40 px, negrita; color #7FD1C7.
 - Subtítulo de categorías: 22 px, regular; color #B9D3CE.
 - Campo de búsqueda: 1760 × 72 px; texto 27 px, negrita.
@@ -104,10 +104,12 @@ Valores actuales de components/SearchScreen.brs:
 - Instrucciones de navegación: 20 px, negrita; color #D4E5E1.
 - Encabezados de fila: 29 px, negrita; color #F8F5EE.
 - Contadores: 20 px, regular; color #9DB7A2.
-- Las carátulas de las cuatro categorías (Películas, Series, Anime y Caricaturas) cumplen el estándar global: imagen de 282 × 350 px, título en un área de 282 × 54 px y bloque total de 282 × 404 px.
-- Se muestran hasta cinco carátulas simultáneas en una única fila, centradas horizontalmente y separadas 22 px; el foco añade 6 px por cada lado.
-- Se muestra una categoría a la vez. Arriba/abajo cambia entre categorías; izquierda/derecha recorre los resultados en grupos visibles de cinco, manteniendo el elemento enfocado dentro de la ventana.
-- Los encabezados, contadores, campo de búsqueda y leyendas conservan sus jerarquías y dimensiones documentadas en esta sección.
+- Las carátulas de las cuatro categorías (Películas, Series, Anime y Caricaturas) cumplen el estándar global de la sección 6: imagen de 282 × 350 px, título en un área de 282 × 54 px y bloque total de 282 × 404 px.
+- Se muestran hasta cinco carátulas simultáneas, centradas horizontalmente y separadas 22 px; el foco añade 6 px por cada lado.
+- La categoría enfocada ocupa la primera fila. La siguiente categoría con resultados se muestra parcialmente debajo como indicación visual de contenido adicional; al llegar a la última categoría se utiliza la categoría anterior como referencia visual.
+- Los indicadores laterales aparecen cuando existen resultados anteriores o siguientes. El contador muestra el rango visible y el total de resultados.
+- El título de cada carátula se alinea a la izquierda, admite hasta dos líneas y conserva la tipografía global de 26 px en negrita.
+- Arriba/abajo cambia entre categorías; izquierda/derecha recorre resultados en grupos visibles de cinco; OK abre el título.
 - Mantener las categorías de resultados existentes y no reintroducir una fila de historial dentro de Búsqueda sin autorización.
 
 9. TEXTO SECUNDARIO, LEYENDAS E INDICACIONES

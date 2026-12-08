@@ -1,4 +1,18 @@
 Versión: 7.0 build 99
+Versión: 7.0 build 100
+Fecha: 07/12/2026
+Hora: 22:54:01 (UTC-6)
+Área / Plataforma: Roku · Búsqueda y presentación de resultados
+Motivo / Contexto: Se solicita mejorar la comprensión visual de que existen más categorías y resultados, y corregir la presentación de los títulos bajo las carátulas.
+Cambio realizado:
+- La categoría enfocada conserva la primera fila y la siguiente categoría con resultados aparece parcialmente debajo; al llegar a la última categoría se utiliza la anterior como referencia visual.
+- Añadidos indicadores laterales de desplazamiento cuando hay resultados antes o después y un contador con el rango visible y el total.
+- Mejorada la alineación y el ajuste de los títulos bajo los pósteres, conservando el tamaño global de carátula y tipografía.
+- Actualizada la sección 8 de las reglas globales para documentar el diseño y navegación de Búsqueda.
+- Incrementada build_version de 99 a 100.
+Módulos afectados: components/SearchScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio de presentación en Búsqueda. No modifica consultas, proveedores, datos de resultados ni reproducción. La validación en dispositivo Roku queda pendiente.
+
 Fecha: 07/12/2026
 Hora: 22:46:35 (UTC-6)
 Área / Plataforma: Roku · Búsqueda y estándar global de carátulas

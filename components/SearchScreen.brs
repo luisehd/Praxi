@@ -447,6 +447,16 @@ sub SearchBuildStage()
         messageLabel = rowGroup.CreateChild("Label")
         messageLabel.translation = [80, 70] : messageLabel.width = 1700 : messageLabel.height = 64
         messageLabel.font = SearchFont(24, false) : messageLabel.color = "0xB9D3CEFF"
+        leftArrow = rowGroup.CreateChild("Label")
+        leftArrow.translation = [78, 190] : leftArrow.width = 72 : leftArrow.height = 76
+        leftArrow.text = "‹" : leftArrow.font = SearchFont(54, true)
+        leftArrow.color = "0x7FD1C7FF" : leftArrow.horizAlign = "center" : leftArrow.vertAlign = "center"
+        leftArrow.visible = false
+        rightArrow = rowGroup.CreateChild("Label")
+        rightArrow.translation = [1770, 190] : rightArrow.width = 72 : rightArrow.height = 76
+        rightArrow.text = "›" : rightArrow.font = SearchFont(54, true)
+        rightArrow.color = "0x7FD1C7FF" : rightArrow.horizAlign = "center" : rightArrow.vertAlign = "center"
+        rightArrow.visible = false
         cards = []
         for col = 0 to 4
             cardNode = rowGroup.CreateChild("Group")
@@ -466,14 +476,14 @@ sub SearchBuildStage()
             posterNode.loadWidth = 282 : posterNode.loadHeight = 350
             posterNode.loadDisplayMode = "limitSize"
             nameNode = cardNode.CreateChild("Label")
-            nameNode.translation = [0, 350] : nameNode.width = 282 : nameNode.height = 54
+            nameNode.translation = [12, 350] : nameNode.width = 258 : nameNode.height = 54
             nameNode.font = SearchFont(26, true) : nameNode.color = "0xF8F5EEFF"
             nameNode.maxLines = 2 : nameNode.wrap = true
-            nameNode.ellipsisText = "..."
-            nameNode.vertAlign = "center"
+            nameNode.ellipsisText = "…"
+            nameNode.horizAlign = "left" : nameNode.vertAlign = "center"
             cards.Push({ cardNode: cardNode, ringNode: ringNode, skeletonNode: skeletonNode, posterNode: posterNode, nameNode: nameNode })
         end for
-        m.rowNodes[def.kind] = { groupNode: rowGroup, headingLabel: headingLabel, countLabel: countLabel, messageLabel: messageLabel, cards: cards }
+        m.rowNodes[def.kind] = { groupNode: rowGroup, headingLabel: headingLabel, countLabel: countLabel, messageLabel: messageLabel, leftArrow: leftArrow, rightArrow: rightArrow, cards: cards }
     end for
 end sub
 
@@ -573,7 +583,7 @@ sub SearchEnsureFocus()
     if m.focusIndex < 0 then m.focusIndex = 0
 end sub
 
-' Búsqueda muestra una categoría a la vez para conservar el tamaño global de carátula.
+' La categoría enfocada ocupa la primera fila; la siguiente queda parcialmente visible.
 function SearchRowScroll() as Integer
     return 0
 end function
@@ -582,29 +592,56 @@ sub SearchRenderRow(kind as String, rowIndex as Integer)
     node = m.rowNodes[kind]
     activeKind = m.focusKind
     if activeKind = "" then activeKind = "movie"
-    node.groupNode.visible = (kind = activeKind)
-    node.groupNode.translation = [0, 0]
+    kinds = SearchNonEmptyKinds()
+    activePosition = SearchIndexOf(kinds, activeKind)
+    if kinds.Count() = 0 and SearchRowLoading("movie")
+        activePosition = 0
+        kinds = ["movie"]
+    end if
+    previewKind = ""
+    if activePosition >= 0
+        if activePosition + 1 < kinds.Count()
+            previewKind = kinds[activePosition + 1]
+        else if activePosition > 0
+            previewKind = kinds[activePosition - 1]
+        end if
+    end if
+    isActive = (kind = activeKind)
+    isPreview = (kind = previewKind)
+    node.groupNode.visible = (isActive or isPreview)
+    if isActive
+        node.groupNode.translation = [0, 0]
+    else
+        node.groupNode.translation = [0, 470]
+    end if
+
     items = SearchRowItems(kind)
     loading = SearchRowLoading(kind)
+    start = m.rowStarts[kind]
+    if start = invalid then start = 0
+    if start > items.Count() - 1 then start = items.Count() - 1
+    if start < 0 then start = 0
+    m.rowStarts[kind] = start
+
     countText = ""
     if items.Count() > 0
-        countText = items.Count().ToStr() + " resultados"
+        lastVisible = start + 5
+        if lastVisible > items.Count() then lastVisible = items.Count()
+        countText = (start + 1).ToStr() + "–" + lastVisible.ToStr() + " de " + items.Count().ToStr() + " resultados"
         if loading then countText = countText + "  ·  buscando…"
     else if loading
         countText = "Buscando…"
     end if
     node.countLabel.text = countText
+    node.leftArrow.visible = isActive and start > 0
+    node.rightArrow.visible = isActive and (start + 5 < items.Count())
     node.messageLabel.visible = false
     if items.Count() = 0 and not loading
         node.messageLabel.visible = true
         node.messageLabel.text = "Sin resultados"
         if SearchRowFailed(kind) then node.messageLabel.text = SearchRowFailureText(kind)
     end if
-    start = m.rowStarts[kind]
-    if start = invalid then start = 0
-    if start > items.Count() - 1 then start = items.Count() - 1
-    if start < 0 then start = 0
-    m.rowStarts[kind] = start
+
     for col = 0 to 4
         cell = node.cards[col]
         idx = start + col
