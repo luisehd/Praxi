@@ -1,3 +1,14 @@
+Versión: 7.1 build 134
+Fecha: 08/12/2026
+Hora: 13:11:09 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · corrección de compilación de la sonda HLS
+Motivo / Contexto: La build 133 no compilaba. El log de Roku reportó cinco errores en LiveChannelProbeTask.brs (líneas 205 a 209) y la aplicación salía al arrancar con EXIT_APP_ERROR. La causa fue usar «pos» como nombre de variable; es una función integrada de BrightScript.
+Cambio realizado:
+- En LiveProbeMediaAttribute, la variable «pos» se renombró a «foundAt». No hay cambio de comportamiento.
+- Incrementada build_version de 133 a 134.
+Módulos afectados: components/Tasks/LiveChannelProbeTask.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: La build 133 queda sin efecto: no compila. Esta build corrige únicamente el error reportado en el log; no se revisó la compilación de otros componentes más allá de ese log. Validación estática (bloques balanceados y nombres nuevos comparados con funciones integradas) sin compilación en Roku; pendiente validar en Roku físico.
+
 Versión: 7.1 build 133
 Fecha: 08/12/2026
 Hora: 07:09:39 (UTC-6)

@@ -202,14 +202,14 @@ function LiveProbeMediaAttribute(line as String, attribute as String) as String
     startPos = 0
     searchFrom = 1
     while startPos = 0
-        pos = Instr(searchFrom, lowerLine, token)
-        if pos = 0 then return ""
-        if pos = 1
-            startPos = pos
-        else if Mid(lowerLine, pos - 1, 1) = "," or Mid(lowerLine, pos - 1, 1) = ":"
-            startPos = pos
+        foundAt = Instr(searchFrom, lowerLine, token)
+        if foundAt = 0 then return ""
+        if foundAt = 1
+            startPos = foundAt
+        else if Mid(lowerLine, foundAt - 1, 1) = "," or Mid(lowerLine, foundAt - 1, 1) = ":"
+            startPos = foundAt
         else
-            searchFrom = pos + 1
+            searchFrom = foundAt + 1
         end if
     end while
     valueStart = startPos + Len(token)
