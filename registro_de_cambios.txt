@@ -1,3 +1,17 @@
+Versión: 7.1 build 140
+Fecha: 08/12/2026
+Hora: 17:03:04 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · rendimiento de catálogo popular
+Motivo / Contexto: La carga combinada de cuatro fuentes M3U agotó el watchdog de 45 segundos después de descargar correctamente. El procesamiento recorría y reconstruía las listas en una pasada de filtrado y otra de parseo/agregación.
+Cambio realizado:
+- Integrado el filtrado de candidatos en el parseo M3U de una sola pasada; solo se materializan canales editoriales o de relleno, sin generar ni volver a parsear un M3U intermedio.
+- Reutilizadas las coincidencias editoriales obtenidas durante el parseo para evitar normalizar y buscar los mismos nombres otra vez durante la agregación.
+- Indexada la ordenación editorial por categoría y nombre normalizado para sustituir la búsqueda anidada y conservar la primera coincidencia encontrada.
+- Añadidas mediciones separadas de índice editorial, parseo/filtro, agregación por fuente, ordenación, logotipos, categorías, índices y tiempo total de la tarea. El watchdog de 45 segundos y los filtros/criterios funcionales se mantienen sin cambios.
+- Incrementada build_version de 139 a 140.
+Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LivePopularChannels.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Se mantienen el orden de las fuentes, las categorías, alias, relleno, unión OPC, región, calidad HD, encabezados y filtros existentes. Las mediciones en Roku permitirán confirmar el ahorro real; no se declara compilación ni prueba física en esta publicación.
+
 Versión: 7.1 build 139
 Fecha: 08/12/2026
 Hora: 15:50:22 (UTC-6)

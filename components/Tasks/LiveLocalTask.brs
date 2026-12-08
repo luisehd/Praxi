@@ -232,43 +232,57 @@ function LiveLocalExtinfCommaPos(line as String) as Integer
     return 0
 end function
 
-function ParseM3uContent(content as String) as Object
+function ParseM3uContent(content as String, popularIndex as Dynamic) as Object
     channels = []
     lines = content.Replace(Chr(13), "").Split(Chr(10))
     currentChannel = invalid
     currentHeaders = {}
+    currentExtinf = ""
     for each rawLine in lines
         if m.top.cancelRequested then return []
         line = rawLine.Trim()
         if Left(line, 8) = "#EXTINF:"
+            currentExtinf = line
             commaPos = LiveLocalExtinfCommaPos(line)
             if commaPos = 0 then commaPos = Instr(1, line, ",")
             if commaPos > 0
-                channelName = Mid(line, commaPos + 1).Trim()
+                rawChannelName = Mid(line, commaPos + 1).Trim()
                 tvgId = LiveLocalM3uAttribute(line, "tvg-id")
                 tvgName = LiveLocalM3uAttribute(line, "tvg-name")
-                tvgLogo = LiveLocalM3uAttribute(line, "tvg-logo")
                 groupTitle = LiveLocalM3uAttribute(line, "group-title")
-                tvgCountry = LiveLocalM3uAttribute(line, "tvg-country")
-                tvgLanguage = LiveLocalM3uAttribute(line, "tvg-language")
+                channelName = rawChannelName
                 if channelName = "" then channelName = tvgName
                 if channelName = "" then channelName = tvgId
-                currentChannel = {
-                    id: tvgId,
-                    tvgId: tvgId,
-                    tvgName: tvgName,
-                    name: channelName,
-                    logo: tvgLogo,
-                    groupTitle: groupTitle,
-                    tvgCountry: tvgCountry,
-                    tvgLanguage: tvgLanguage,
-                    headers: {},
-                    url: ""
-                }
+                if popularIndex <> invalid
+                    currentChannel = {
+                        id: tvgId,
+                        tvgId: tvgId,
+                        tvgName: tvgName,
+                        name: channelName,
+                        rawName: rawChannelName,
+                        groupTitle: groupTitle,
+                        headers: {},
+                        url: ""
+                    }
+                else
+                    currentChannel = {
+                        id: tvgId,
+                        tvgId: tvgId,
+                        tvgName: tvgName,
+                        name: channelName,
+                        logo: LiveLocalM3uAttribute(line, "tvg-logo"),
+                        groupTitle: groupTitle,
+                        tvgCountry: LiveLocalM3uAttribute(line, "tvg-country"),
+                        tvgLanguage: LiveLocalM3uAttribute(line, "tvg-language"),
+                        headers: {},
+                        url: ""
+                    }
+                end if
                 currentHeaders = {}
             else
                 currentChannel = invalid
                 currentHeaders = {}
+                currentExtinf = ""
             end if
         else if currentChannel <> invalid and Left(UCase(line), 11) = "#EXTVLCOPT:"
             LiveLocalApplyVlcHeader(currentHeaders, Mid(line, 12))
@@ -277,11 +291,29 @@ function ParseM3uContent(content as String) as Object
             LiveLocalApplyExtHttp(currentHeaders, Mid(line, 10))
             currentChannel.headers = currentHeaders
         else if line <> "" and Left(line, 1) <> "#" and currentChannel <> invalid
-            currentChannel.url = line
-            currentChannel.headers = currentHeaders
-            channels.Push(currentChannel)
+            keepChannel = true
+            if popularIndex <> invalid
+                popularMatches = LivePopularMatches(currentChannel, popularIndex)
+                fillCandidate = ""
+                if popularMatches.Count() = 0
+                    fillCandidate = LivePopularFillCategory(LiveLocalText(currentChannel.groupTitle), LiveLocalText(currentChannel.rawName))
+                end if
+                if popularMatches.Count() = 0 and fillCandidate = "" then keepChannel = false
+                if keepChannel
+                    currentChannel.popularMatches = popularMatches
+                    currentChannel.logo = LiveLocalM3uAttribute(currentExtinf, "tvg-logo")
+                    currentChannel.tvgCountry = LiveLocalM3uAttribute(currentExtinf, "tvg-country")
+                    currentChannel.tvgLanguage = LiveLocalM3uAttribute(currentExtinf, "tvg-language")
+                end if
+            end if
+            if keepChannel
+                currentChannel.url = line
+                currentChannel.headers = currentHeaders
+                channels.Push(currentChannel)
+            end if
             currentChannel = invalid
             currentHeaders = {}
+            currentExtinf = ""
         end if
     end for
     return channels
@@ -408,11 +440,26 @@ function LiveLocalChannelQuality(value as String) as String
 end function
 
 function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countryCode as String, channels as Object, seenIds as Object, filterCountry as Boolean, sourceName as String, popularIndex as Object) as Object
-    parsedChannels = ParseM3uContent(m3uContent)
-    addedCount = 0
     sourceKey = LCase(LiveLocalText(m.top.sourceKey).Trim())
     isPopular = (sourceKey = "popular")
     isAllChannels = (sourceKey = "all")
+    parseTimer = invalid
+    if isPopular
+        parseTimer = CreateObject("roTimespan")
+        parseTimer.Mark()
+    end if
+    parseIndex = invalid
+    if isPopular then parseIndex = popularIndex
+    parsedChannels = ParseM3uContent(m3uContent, parseIndex)
+    if isPopular
+        print "[Praxi][TV Popular] PARSEO+FILTRO terminado | fuente="; sourceName; " | ms="; parseTimer.TotalMilliseconds(); " | candidatos="; parsedChannels.Count()
+    end if
+    aggregationTimer = invalid
+    if isPopular
+        aggregationTimer = CreateObject("roTimespan")
+        aggregationTimer.Mark()
+    end if
+    addedCount = 0
     for each item in parsedChannels
         if m.top.cancelRequested then exit for
         if channels.Count() >= 6000 then exit for
@@ -425,7 +472,8 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
         if originalId = "" then originalId = originalName
         matches = []
         if isPopular
-            matches = LivePopularMatches(item, popularIndex)
+            matches = item.popularMatches
+            if matches = invalid then matches = []
             if matches.Count() = 0
                 fillCategory = LivePopularFillCategory(LiveLocalText(item.groupTitle), originalName)
                 if fillCategory <> "" then matches.Push({ name: LiveLocalStripOptionAndQuality(originalName), category: fillCategory, isFill: true })
@@ -527,6 +575,9 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
             end for
         end if
     end for
+    if isPopular
+        print "[Praxi][TV Popular] AGREGACION terminada | fuente="; sourceName; " | ms="; aggregationTimer.TotalMilliseconds(); " | canalesAcumulados="; channels.Count(); " | nuevos="; addedCount
+    end if
     return { channels: channels, addedCount: addedCount }
 end function
 
@@ -631,6 +682,11 @@ end function
 
 sub runLiveLocalRequest()
     if m.top.cancelRequested then return
+    totalTimer = invalid
+    if LCase(LiveLocalText(m.top.sourceKey).Trim()) = "popular"
+        totalTimer = CreateObject("roTimespan")
+        totalTimer.Mark()
+    end if
     sourceKey = LCase(LiveLocalText(m.top.sourceKey).Trim())
     if sourceKey = "" then sourceKey = "spa"
     countryCode = ""
@@ -647,7 +703,10 @@ sub runLiveLocalRequest()
     downloadedSources = []
     popularIndex = {}
     if sourceKey = "popular"
+        indexTimer = CreateObject("roTimespan")
+        indexTimer.Mark()
         popularIndex = LivePopularBuildIndex()
+        print "[Praxi][TV Popular] INDICE editorial terminado | ms="; indexTimer.TotalMilliseconds()
         concurrentResult = DownloadLiveLocalM3uSourcesConcurrent(sources)
         for sourceIndex = 0 to concurrentResult.results.Count() - 1
             if m.top.cancelRequested
@@ -660,19 +719,10 @@ sub runLiveLocalRequest()
             if download.ok
                 m3uContent = ReadAsciiFile(download.path)
                 if m3uContent <> ""
-                    print "[Praxi][TV Popular] PARSEO iniciado | fuente="; LiveLocalText(sources[sourceIndex].name); " | bytes="; Len(m3uContent)
-                    filterTimer = CreateObject("roTimespan")
-                    filterTimer.Mark()
-                    filteredM3u = LivePopularFilterM3uContent(m3uContent, popularIndex)
-                    print "[Praxi][TV Popular] FILTRADO terminado | fuente="; LiveLocalText(sources[sourceIndex].name); " | ms="; filterTimer.TotalMilliseconds(); " | bytesCoincidentes="; Len(filteredM3u)
+                    print "[Praxi][TV Popular] PROCESAMIENTO iniciado | fuente="; LiveLocalText(sources[sourceIndex].name); " | bytes="; Len(m3uContent)
                     successfulSources = successfulSources + 1
                     downloadedSources.Push(LiveLocalText(sources[sourceIndex].name))
-                    if filteredM3u <> ""
-                        parseTimer = CreateObject("roTimespan")
-                        parseTimer.Mark()
-                        BuildLiveLocalM3uChannels(filteredM3u, {}, countryCode, channels, seenIds, sources[sourceIndex].filterCountry = true, LiveLocalText(sources[sourceIndex].name), popularIndex)
-                        print "[Praxi][TV Popular] AGREGACION terminada | fuente="; LiveLocalText(sources[sourceIndex].name); " | ms="; parseTimer.TotalMilliseconds()
-                    end if
+                    BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, sources[sourceIndex].filterCountry = true, LiveLocalText(sources[sourceIndex].name), popularIndex)
                 else
                     failedSources = failedSources + 1
                 end if
@@ -698,21 +748,48 @@ sub runLiveLocalRequest()
     end if
     if m.top.cancelRequested then return
     if successfulSources > 0
-        if sourceKey = "popular" then channels = LivePopularSortChannels(channels)
+        if sourceKey = "popular"
+            sortTimer = CreateObject("roTimespan")
+            sortTimer.Mark()
+            channels = LivePopularSortChannels(channels)
+            print "[Praxi][TV Popular] ORDENACION terminada | ms="; sortTimer.TotalMilliseconds(); " | canales="; channels.Count()
+        end if
+        logoTimer = invalid
+        if sourceKey = "popular"
+            logoTimer = CreateObject("roTimespan")
+            logoTimer.Mark()
+        end if
         if LiveLocalNeedsLogos(channels)
             logos = LiveLocalLoadLogos()
             if m.top.cancelRequested then return
             LiveLocalApplyLogos(channels, logos)
         end if
+        if sourceKey = "popular" then print "[Praxi][TV Popular] LOGOTIPOS terminados | ms="; logoTimer.TotalMilliseconds()
         if m.top.cancelRequested then return
+        categoryTimer = invalid
+        if sourceKey = "popular"
+            categoryTimer = CreateObject("roTimespan")
+            categoryTimer.Mark()
+        end if
         categories = LiveLocalBuildCategories(channels)
+        if sourceKey = "popular" then print "[Praxi][TV Popular] CATEGORIAS terminadas | ms="; categoryTimer.TotalMilliseconds()
+        indexTimer = invalid
+        if sourceKey = "popular"
+            indexTimer = CreateObject("roTimespan")
+            indexTimer.Mark()
+        end if
+        channelIndexes = LiveLocalBuildChannelIndexes(channels)
+        if sourceKey = "popular"
+            print "[Praxi][TV Popular] INDICES de canales terminados | ms="; indexTimer.TotalMilliseconds()
+            print "[Praxi][TV Popular] TAREA completa | ms="; totalTimer.TotalMilliseconds(); " | canales="; channels.Count(); " | fuentesOk="; successfulSources; " | fuentesFallidas="; failedSources
+        end if
         m.top.result = {
             ok: true,
             sourceKey: sourceKey,
             message: "Catálogo combinado. Fuentes disponibles: " + successfulSources.ToStr() + "; fallidas: " + failedSources.ToStr(),
             channels: channels,
             categories: categories,
-            channelIndexes: LiveLocalBuildChannelIndexes(channels),
+            channelIndexes: channelIndexes,
             source: "combined",
             successfulSources: successfulSources,
             failedSources: failedSources,

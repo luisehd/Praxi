@@ -373,17 +373,26 @@ end function
 
 function LivePopularSortChannels(channels as Object) as Object
     ordered = []
+    channelIndex = {}
+    ' Indexa una sola vez; si hay varias regiones con la misma clave se conserva la primera,
+    ' igual que en la búsqueda secuencial anterior.
+    for each channel in channels
+        if channel.isPopularFill <> true
+            channelName = LivePopularNormalize(LivePopularSafeText(channel.name))
+            channelCategory = LCase(LivePopularSafeText(channel.categoryName))
+            if channelName <> "" and channelCategory <> ""
+                key = channelCategory + "|" + channelName
+                if not channelIndex.DoesExist(key) then channelIndex[key] = channel
+            end if
+        end if
+    end for
     ' Recorre el catálogo editorial tal como lo definió el usuario.
     ' Las pertenencias repetidas en categorías distintas se conservan.
     for each entry in LivePopularCatalog()
-        wantedName = LCase(LivePopularSafeText(entry.name))
+        wantedName = LivePopularNormalize(LivePopularSafeText(entry.name))
         wantedCategory = LCase(LivePopularSafeText(entry.category))
-        for each channel in channels
-            if channel.isPopularFill <> true and LivePopularNormalize(LivePopularSafeText(channel.name)) = LivePopularNormalize(wantedName) and LCase(LivePopularSafeText(channel.categoryName)) = wantedCategory
-                ordered.Push(channel)
-                exit for
-            end if
-        end for
+        key = wantedCategory + "|" + wantedName
+        if channelIndex.DoesExist(key) then ordered.Push(channelIndex[key])
     end for
     ' El relleno va después de los fijos, en el orden en que llegó desde las fuentes.
     for each channel in channels
@@ -392,35 +401,7 @@ function LivePopularSortChannels(channels as Object) as Object
     return ordered
 end function
 
-function LivePopularFilterM3uContent(content as String, popularIndex as Object) as String
-    filtered = ""
-    lines = content.Replace(Chr(13), "").Split(Chr(10))
-    currentExtinf = ""
-    currentHeaders = ""
-    for each rawLine in lines
-        line = rawLine.Trim()
-        if Left(line, 8) = "#EXTINF:"
-            currentExtinf = line
-            currentHeaders = ""
-        else if currentExtinf <> "" and Left(UCase(line), 11) = "#EXTVLCOPT:"
-            currentHeaders = currentHeaders + line + Chr(10)
-        else if currentExtinf <> "" and Left(UCase(line), 9) = "#EXTHTTP:"
-            currentHeaders = currentHeaders + line + Chr(10)
-        else if currentExtinf <> "" and line <> "" and Left(line, 1) <> "#"
-            commaPos = LiveLocalExtinfCommaPos(currentExtinf)
-            if commaPos = 0 then commaPos = Instr(1, currentExtinf, ",")
-            channelName = ""
-            if commaPos > 0 then channelName = Mid(currentExtinf, commaPos + 1).Trim()
-            item = { name: channelName, tvgName: LiveLocalM3uAttribute(currentExtinf, "tvg-name"), id: LiveLocalM3uAttribute(currentExtinf, "tvg-id") }
-            matchedEntries = LivePopularMatches(item, popularIndex)
-            ' Un canal fuera del catálogo se conserva solo si su group-title corresponde a una categoría de relleno.
-            if matchedEntries.Count() > 0 or LivePopularFillCategory(LiveLocalM3uAttribute(currentExtinf, "group-title"), channelName) <> "" then filtered = filtered + currentExtinf + Chr(10) + currentHeaders + line + Chr(10)
-            currentExtinf = ""
-            currentHeaders = ""
-        end if
-    end for
-    return filtered
-end function
+
 
 ' Minúsculas sin acentos para comparar group-title del relleno.
 function LivePopularFoldText(value as String) as String
