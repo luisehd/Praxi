@@ -76,6 +76,7 @@ sub init()
     m.top.ObserveField("statusMessage", "OnStatusMessage")
     m.vodDuration = 0
     m.localLiveUrls = []
+    m.localLiveHeaders = []
     m.localLiveIndex = -1
     m.localLiveActive = false
     m.localLiveEverPlayed = false
@@ -518,10 +519,12 @@ sub OnChannelCodeSet(event as Object)
     m.progressFill.visible = true
     m.localLiveActive = false
     m.localLiveUrls = []
+    m.localLiveHeaders = []
     m.localLiveIndex = -1
     LiveStallDisarm()
     if m.top.localLiveUrls <> invalid and m.top.localLiveUrls.Count() > 0
         m.localLiveUrls = m.top.localLiveUrls
+        if m.top.localLiveHeaders <> invalid then m.localLiveHeaders = m.top.localLiveHeaders
         m.localLiveActive = true
         m.localLiveIndex = 0
         m.top.vodHeaders = invalid
@@ -685,6 +688,11 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.video.control = "stop"
     m.video.content = invalid
     agent = CreateObject("roHttpAgent")
+    headers = invalid
+    if m.localLiveHeaders <> invalid and index < m.localLiveHeaders.Count()
+        headers = m.localLiveHeaders[index]
+    end if
+    if type(headers) = "roAssociativeArray" and headers.Count() > 0 then agent.SetHeaders(headers)
     m.video.SetHttpAgent(agent)
     m.video.enableTrickPlay = false
     m.acceptLiveVideoEvents = true
@@ -696,7 +704,9 @@ sub PlayLocalLiveUrlAt(index as Integer)
     content.playStart = 9999
     m.video.visible = true
     m.video.content = content
-    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | vigilancia=solo inicio hasta playing"
+    headerCount = 0
+    if type(headers) = "roAssociativeArray" then headerCount = headers.Count()
+    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | encabezados=" + headerCount.ToStr() + " | vigilancia=solo inicio hasta playing"
     StartPrebuffer(true)
 end sub
 

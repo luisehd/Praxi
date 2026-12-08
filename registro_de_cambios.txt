@@ -1,4 +1,18 @@
 Versión: 7.0 build 108
+Versión: 7.0 build 109
+Fecha: 08/12/2026
+Hora: 00:17:52 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · encabezados HTTP y renovación de fuentes HLS locales
+Motivo / Contexto: History Latin America South inicia correctamente, pero el reproductor termina con HTTP 404 durante el demux y la recuperación anterior repetía la misma URL sin volver a consultar la lista M3U.
+Cambio realizado:
+- El parser M3U conserva directivas #EXTVLCOPT de User-Agent, Referer, Origin, Cookie y Authorization, además de encabezados JSON declarados mediante #EXTHTTP; los valores se asocian a cada URL candidata.
+- VideoPlayer aplica los encabezados correspondientes a cada alternativa local mediante roHttpAgent, sin imprimir sus valores en los registros.
+- Antes de cada reintento automático de un canal local se vuelve a descargar la lista M3U, se busca el canal por su identificador y se sustituyen las alternativas por las más recientes cuando están disponibles.
+- Si la actualización falla o el canal ya no aparece, se conserva la fuente previa para no interrumpir el mecanismo de recuperación.
+- Incrementada build_version de 108 a 109.
+Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/5ac93.brs, components/17c82.brs, components/VideoPlayer.xml, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva la reproducción VOD y la interfaz. Renovar la lista no garantiza corregir un HTTP 404 si el servidor de origen sigue publicando una URL cuyo recurso no existe; la nueva ruta permite detectar cambios de URL y aplicar los encabezados publicados. No se ha probado en un Roku físico ni se ha verificado que la fuente de History South publique encabezados HTTP específicos.
+
 Fecha: 07/12/2026
 Hora: 23:57:53 (UTC-6)
 Área / Plataforma: Roku · TV en vivo · notificación de fallos y reconexión de canales locales

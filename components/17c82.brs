@@ -113,6 +113,8 @@ sub init()
     m.catTask     = invalid
     m.itemTask    = invalid
     m.liveLocalTask = invalid
+    m.liveLocalRefreshTask = invalid
+    m.liveLocalRefreshGeneration = 0
     m.liveLocalWatchdog = invalid
     m.liveEntryOverlay = invalid
     m.liveEntrySpinner = invalid
@@ -414,6 +416,7 @@ sub OnHalt(event as Object)
     DestroySearchScreen()
     StopLiveChannelProbe()
     StopLiveLocalWatchdog()
+    CancelLiveLocalRefresh()
     CancelLiveGuideLocalTask()
     if m.liveEntryOverlay <> invalid then m.liveEntryOverlay.visible = false
     if m.liveEntrySpinner <> invalid then m.liveEntrySpinner.control = "stop"
@@ -3084,8 +3087,10 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.columnId = columnId
     m.player.localLiveExhausted = false
     m.player.localLiveUrls = []
+    m.player.localLiveHeaders = []
     if it._isLocalLive = true and it.candidateUrls <> invalid and it.candidateUrls.Count() > 0
         m.player.localLiveUrls = it.candidateUrls
+        if it.candidateHeaders <> invalid then m.player.localLiveHeaders = it.candidateHeaders
     end if
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.player.requestGeneration = m.recoveryGeneration
@@ -3101,6 +3106,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
 end sub
 sub RecoveryCancel()
     m.recoveryGeneration = m.recoveryGeneration + 1
+    CancelLiveLocalRefresh()
     m.recoveryState = "IDLE"
     if m.player <> invalid then m.player.statusMessage = ""
     if m.liveTvScreen <> invalid then m.liveTvScreen.loadingVisible = false
@@ -3162,10 +3168,107 @@ sub OnLiveReconnectTimer(event as Object)
         LiveReconnectGiveUp()
         return
     end if
+    if idx >= 0 and idx < m.items.Count() and m.items[idx]._isLocalLive = true
+        if StartLiveLocalRefresh(idx) then return
+    end if
+    ExecuteLiveReconnect(idx)
+end sub
+
+sub ExecuteLiveReconnect(idx as Integer)
+    if idx < 0 or idx >= m.items.Count()
+        LiveReconnectGiveUp()
+        return
+    end if
     m.liveReconnecting = true
     PraxiProviderLog("TV", "RECONEXIÓN: ejecutando intento " + m.liveReconnectCount.ToStr() + " · índice=" + idx.ToStr())
     PlayLiveItem(idx, m.liveReconnectFullscreen)
     m.liveReconnecting = false
+end sub
+
+function StartLiveLocalRefresh(idx as Integer) as Boolean
+    if idx < 0 or idx >= m.items.Count() then return false
+    CancelLiveLocalRefresh()
+    task = CreateObject("roSGNode", "LiveLocalTask")
+    if task = invalid
+        PraxiProviderLog("TV", "RECONEXIÓN: no se pudo crear tarea de actualización de fuentes; se usará la fuente actual")
+        return false
+    end if
+    m.liveLocalRefreshGeneration = m.liveLocalRefreshGeneration + 1
+    task.refreshGeneration = m.liveLocalRefreshGeneration
+    task.playbackGeneration = m.recoveryGeneration
+    task.refreshChannelId = SafeStr(m.items[idx].id)
+    if task.refreshChannelId = "" then task.refreshChannelId = SafeStr(m.items[idx].tvgId)
+    task.cancelRequested = false
+    task.ObserveField("result", "OnLiveLocalRefreshResult")
+    m.liveLocalRefreshTask = task
+    PraxiProviderLog("TV", "RECONEXIÓN: actualizando fuentes locales desde M3U antes de repetir el canal")
+    task.control = "RUN"
+    return true
+end function
+
+sub CancelLiveLocalRefresh()
+    m.liveLocalRefreshGeneration = m.liveLocalRefreshGeneration + 1
+    if m.liveLocalRefreshTask <> invalid
+        m.liveLocalRefreshTask.cancelRequested = true
+        m.liveLocalRefreshTask.control = "STOP"
+        m.liveLocalRefreshTask = invalid
+    end if
+end sub
+
+sub OnLiveLocalRefreshResult(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.liveLocalRefreshTask = invalid then return
+    if not task.isSameNode(m.liveLocalRefreshTask) then return
+    if task.refreshGeneration <> m.liveLocalRefreshGeneration or task.playbackGeneration <> m.recoveryGeneration
+        m.liveLocalRefreshTask = invalid
+        return
+    end if
+    m.liveLocalRefreshTask = invalid
+    idx = m.liveReconnectIdx
+    if idx < 0 or idx >= m.items.Count()
+        LiveReconnectGiveUp()
+        return
+    end if
+    result = event.GetData()
+    refreshed = invalid
+    wantedId = SafeStr(task.refreshChannelId)
+    if result <> invalid and result.ok = true and result.channels <> invalid
+        for each candidate in result.channels
+            candidateId = SafeStr(candidate.id)
+            if candidateId = "" then candidateId = SafeStr(candidate.tvgId)
+            if wantedId <> "" and LCase(candidateId) = LCase(wantedId)
+                refreshed = candidate
+                exit for
+            end if
+        end for
+    end if
+    if refreshed <> invalid and refreshed.candidateUrls <> invalid and refreshed.candidateUrls.Count() > 0
+        previous = m.items[idx]
+        urlsChanged = false
+        if previous.candidateUrls = invalid or previous.candidateUrls.Count() <> refreshed.candidateUrls.Count()
+            urlsChanged = true
+        else
+            for urlIndex = 0 to refreshed.candidateUrls.Count() - 1
+                if SafeStr(previous.candidateUrls[urlIndex]) <> SafeStr(refreshed.candidateUrls[urlIndex])
+                    urlsChanged = true
+                    exit for
+                end if
+            end for
+        end if
+        if FirstImageUrl(refreshed) = "" and FirstImageUrl(previous) <> ""
+            refreshed.showIconUrl = FirstImageUrl(previous)
+            refreshed.posterUrl = FirstImageUrl(previous)
+        end if
+        m.items[idx] = refreshed
+        if urlsChanged
+            PraxiProviderLog("TV", "RECONEXIÓN: M3U renovada; alternativas URL actualizadas=" + refreshed.candidateUrls.Count().ToStr())
+        else
+            PraxiProviderLog("TV", "RECONEXIÓN: M3U renovada; la URL publicada no cambió")
+        end if
+    else
+        PraxiProviderLog("TV", "RECONEXIÓN: no se encontró una fuente renovada para el canal; se conserva la URL anterior")
+    end if
+    ExecuteLiveReconnect(idx)
 end sub
 
 sub LiveReconnectGiveUp()
@@ -7060,6 +7163,7 @@ end sub
 
 sub ClearLiveSessionLists()
     ' Al salir del módulo de TV se descartan las listas guardadas en memoria.
+    CancelLiveLocalRefresh()
     if m.catCache <> invalid and m.catCache.DoesExist("vivo") then m.catCache.Delete("vivo")
     keep = {}
     if m.itemCache <> invalid

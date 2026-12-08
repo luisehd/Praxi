@@ -132,6 +132,50 @@ function LiveLocalLogo(item as Object, logos as Object) as String
     return ""
 end function
 
+function LiveLocalSafeHeaderValue(value as Dynamic) as String
+    out = LiveLocalText(value).Replace(Chr(13), "").Replace(Chr(10), "").Trim()
+    if Len(out) > 2048 then out = Left(out, 2048)
+    return out
+end function
+
+sub LiveLocalApplyVlcHeader(headers as Object, optionText as String)
+    splitPos = Instr(1, optionText, "=")
+    if splitPos <= 1 then return
+    optionName = LCase(Left(optionText, splitPos - 1).Trim())
+    optionValue = Mid(optionText, splitPos + 1).Trim()
+    if Len(optionValue) >= 2
+        if Left(optionValue, 1) = Chr(34) and Right(optionValue, 1) = Chr(34)
+            optionValue = Mid(optionValue, 2, Len(optionValue) - 2)
+        end if
+    end if
+    headerName = ""
+    if optionName = "http-user-agent"
+        headerName = "User-Agent"
+    else if optionName = "http-referrer" or optionName = "http-referer"
+        headerName = "Referer"
+    else if optionName = "http-origin"
+        headerName = "Origin"
+    else if optionName = "http-cookie"
+        headerName = "Cookie"
+    else if optionName = "http-authorization"
+        headerName = "Authorization"
+    end if
+    safeValue = LiveLocalSafeHeaderValue(optionValue)
+    if headerName <> "" and safeValue <> "" then headers[headerName] = safeValue
+end sub
+
+sub LiveLocalApplyExtHttp(headers as Object, jsonText as String)
+    parsed = ParseJSON(jsonText)
+    if type(parsed) <> "roAssociativeArray" then return
+    for each headerName in parsed
+        safeName = LiveLocalSafeHeaderValue(headerName)
+        safeValue = LiveLocalSafeHeaderValue(parsed[headerName])
+        if safeName <> "" and safeValue <> "" and Len(safeName) <= 128
+            headers[safeName] = safeValue
+        end if
+    end for
+end sub
+
 function LiveLocalM3uAttribute(line as String, attribute as String) as String
     token = LCase(attribute) + "="
     startPos = Instr(1, LCase(line), token)
@@ -152,6 +196,7 @@ function ParseM3uContent(content as String) as Object
     channels = []
     lines = content.Replace(Chr(13), "").Split(Chr(10))
     currentChannel = invalid
+    currentHeaders = {}
     for each rawLine in lines
         if m.top.cancelRequested then return []
         line = rawLine.Trim()
@@ -175,15 +220,26 @@ function ParseM3uContent(content as String) as Object
                     groupTitle: groupTitle,
                     tvgCountry: tvgCountry,
                     tvgLanguage: tvgLanguage,
+                    headers: {},
                     url: ""
                 }
+                currentHeaders = {}
             else
                 currentChannel = invalid
+                currentHeaders = {}
             end if
+        else if currentChannel <> invalid and Left(UCase(line), 11) = "#EXTVLCOPT:"
+            LiveLocalApplyVlcHeader(currentHeaders, Mid(line, 12))
+            currentChannel.headers = currentHeaders
+        else if currentChannel <> invalid and Left(UCase(line), 9) = "#EXTHTTP:"
+            LiveLocalApplyExtHttp(currentHeaders, Mid(line, 10))
+            currentChannel.headers = currentHeaders
         else if line <> "" and Left(line, 1) <> "#" and currentChannel <> invalid
             currentChannel.url = line
+            currentChannel.headers = currentHeaders
             channels.Push(currentChannel)
             currentChannel = invalid
+            currentHeaders = {}
         end if
     end for
     return channels
@@ -218,13 +274,18 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
                 ' Un mismo tvg-id puede publicar varias URLs; conservarlas como alternativas del canal.
                 existingChannel = channels[existingIndex]
                 urlExists = false
-                for each existingUrl in existingChannel.candidateUrls
-                    if existingUrl = url
+                for existingIndex = 0 to existingChannel.candidateUrls.Count() - 1
+                    if existingChannel.candidateUrls[existingIndex] = url
                         urlExists = true
                         exit for
                     end if
                 end for
-                if not urlExists then existingChannel.candidateUrls.Push(url)
+                if not urlExists
+                    existingChannel.candidateUrls.Push(url)
+                    headers = item.headers
+                    if type(headers) <> "roAssociativeArray" then headers = {}
+                    existingChannel.candidateHeaders.Push(headers)
+                end if
             else
                 bucket = MapCategory(LiveLocalText(item.groupTitle))
                 channel = {
@@ -236,6 +297,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
                     group: bucket,
                     category: bucket,
                     candidateUrls: [url],
+                    candidateHeaders: [item.headers],
                     channelCode: "DIRECT_MULTI:" + url,
                     _isLocalLive: true
                 }
@@ -300,7 +362,9 @@ sub runLiveLocalRequest()
                 channels: remoteData.channels,
                 categories: remoteData.categories,
                 channelIndexes: LiveLocalBuildChannelIndexes(remoteData.channels),
-                source: "remote"
+                source: "remote",
+                refreshGeneration: m.top.refreshGeneration,
+                refreshChannelId: m.top.refreshChannelId
             }
             return
         end if
@@ -314,6 +378,8 @@ sub runLiveLocalRequest()
         channels: [],
         categories: [],
         channelIndexes: {},
-        source: "remote"
+        source: "remote",
+        refreshGeneration: m.top.refreshGeneration,
+        refreshChannelId: m.top.refreshChannelId
     }
 end sub
