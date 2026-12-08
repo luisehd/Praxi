@@ -27,6 +27,8 @@ sub init()
     m.player = invalid
     m.liveTvScreen = invalid
     m.searchScreen = invalid
+    m.searchBackendTask = invalid
+    m.searchBackendGen = 0
     requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea]
     for each requiredNode in requiredNodes
         if requiredNode = invalid
@@ -243,12 +245,15 @@ function EnsureSearchScreen() as Boolean
     m.searchScreen = node
     m.searchScreen.ObserveField("selectedItem", "OnSearchScreenItemSelected")
     m.searchScreen.ObserveField("backPressed", "OnSearchScreenBack")
+    m.searchScreen.ObserveField("backendRequest", "OnSearchBackendRequest")
+    m.searchScreen.ObserveField("logLine", "OnSearchScreenLog")
     m.top.AppendChild(node)
     return true
 end function
 
 sub DestroySearchScreen()
     m.searchReturnToScreen = false
+    CancelSearchBackendTask()
     if m.searchScreen = invalid then return
     m.searchScreen.Close()
     m.searchScreen.UnobserveField("selectedItem")
@@ -257,6 +262,66 @@ sub DestroySearchScreen()
     m.top.RemoveChild(m.searchScreen)
     m.searchScreen = invalid
     PraxiProviderLog("SEARCH", "Pantalla de busqueda liberada al salir")
+end sub
+
+sub CancelSearchBackendTask()
+    if m.searchBackendTask <> invalid
+        m.searchBackendTask.control = "STOP"
+        m.searchBackendTask = invalid
+    end if
+end sub
+
+sub OnSearchBackendRequest(event as Object)
+    req = event.GetData()
+    if req = invalid then return
+    CancelSearchBackendTask()
+    term = SafeStr(req.term).Trim()
+    if term = "" then return
+    m.searchBackendGen = req.generation
+    task = Api_OpTask("search", { value: term, page: 1 })
+    if task = invalid
+        SendSearchBackendResult(m.searchBackendGen, false, [])
+        return
+    end if
+    m.searchBackendTask = task
+    m.searchBackendTask.ObserveField("rawResp", "OnSearchBackendResp")
+    m.searchBackendTask.ObserveField("error", "OnSearchBackendError")
+    m.searchBackendTask.control = "RUN"
+end sub
+
+sub OnSearchBackendResp(event as Object)
+    gen = m.searchBackendGen
+    m.searchBackendTask = invalid
+    data = Api_ParseOp(event.GetData())
+    hits = []
+    if data <> invalid and data.assetList <> invalid then hits = data.assetList
+    if data <> invalid and data.list <> invalid and hits.Count() = 0 then hits = data.list
+    if type(hits) <> "roArray" then hits = []
+    items = []
+    for each a in hits
+        if type(a) = "roAssociativeArray" and not IsLocked(a)
+            a["_searchPoster"] = FirstImageUrl(a)
+            a["_searchKind"] = "movie"
+            if IsSeries(a) then a["_searchKind"] = "series"
+            items.Push(a)
+        end if
+    end for
+    SendSearchBackendResult(gen, true, items)
+end sub
+
+sub OnSearchBackendError(event as Object)
+    gen = m.searchBackendGen
+    m.searchBackendTask = invalid
+    SendSearchBackendResult(gen, false, [])
+end sub
+
+sub SendSearchBackendResult(gen as Integer, ok as Boolean, items as Object)
+    if m.searchScreen = invalid then return
+    m.searchScreen.backendResult = { generation: gen, ok: ok, items: items }
+end sub
+
+sub OnSearchScreenLog(event as Object)
+    PraxiProviderLog("SEARCH", SafeStr(event.GetData()))
 end sub
 
 sub DestroyLiveTvScreen()
@@ -526,6 +591,7 @@ sub OpenSearchScreen()
     m.menuVisible = false
     if m.menu <> invalid then m.menu.visible = false
     RenderRail() : RenderHeader()
+    m.searchScreen.historyItems = HistoryItems()
     m.searchScreen.Open()
 end sub
 
