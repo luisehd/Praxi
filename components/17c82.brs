@@ -4253,7 +4253,7 @@ function HandleRemoteKey(key as String) as Boolean
     if m.navIdx >= m.NAV.Count() then return false
     if m.liveGuideActive = true and m.region = "guide"
         if key = "back"
-            if m.liveGuideMode = "countries" then ShowLiveMosaic() else ExitLiveGuideToMenu()
+            if m.liveGuideMode = "countries" or m.liveGuideMode = "popular" then ShowLiveMosaic() else ExitLiveGuideToMenu()
         else if m.liveGuideLoadFailed = true and key = "OK"
             RetryLiveGuideLoad()
         else if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible
@@ -5501,6 +5501,10 @@ sub SelectLiveGuideGenre(idx as Integer)
         return
     end if
     tile = m.liveGuideCategories[idx]
+    if m.liveGuideMode = "popular"
+        if tile.isPopularCategory = true then SelectLivePopularCategory(tile, idx)
+        return
+    end if
     if tile.isCountryEntry = true
         ShowLiveCountryTiles()
         return
@@ -5510,6 +5514,26 @@ sub SelectLiveGuideGenre(idx as Integer)
         return
     end if
     RequestLiveSelection("spa", "bucket", idx)
+end sub
+
+sub SelectLivePopularCategory(tile as Object, idx as Integer)
+    if tile = invalid then return
+    cache = invalid
+    if m.liveSourceCache <> invalid then cache = m.liveSourceCache["popular"]
+    if cache = invalid
+        m.liveGuideStatus.text = "La selección de canales populares ya no está disponible. Vuelve a entrar para cargarla."
+        m.liveGuideStatus.visible = true
+        return
+    end if
+    categoryId = LCase(SafeStr(tile.popularCategory))
+    channels = cache.byCategory[categoryId]
+    if channels = invalid then channels = []
+    m.allPortalLiveChannels = channels
+    m.liveChannelsByCategory = cache.byCategory
+    m.liveChannelsById = cache.byId
+    m.categories = []
+    m.catIdx = 0
+    OpenLiveChannelList(SafeStr(tile.name), idx)
 end sub
 
 function LiveGuideCols() as Integer
@@ -5522,6 +5546,8 @@ sub LiveGuideApplyTexts()
     m.liveGuideTitle.text = "TV EN VIVO"
     if m.liveGuideMode = "countries"
         m.liveGuideSubtitle.text = "Elige un país para ver sus canales."
+    else if m.liveGuideMode = "popular"
+        m.liveGuideSubtitle.text = "Elige una categoría para ver sus canales populares."
     else
         m.liveGuideSubtitle.text = "Elige una categoría para explorar los canales disponibles."
     end if
@@ -5570,6 +5596,33 @@ sub ShowLiveMosaic()
     m.liveGuideGrid.SetFocus(true)
 end sub
 
+sub ShowLivePopularTiles()
+    tiles = []
+    for each category in LivePopularCategoryCatalog()
+        index = tiles.Count()
+        iconBucket = SafeStr(category.iconBucket)
+        tiles.Push({
+            id: -5000 - index,
+            columnId: -5000 - index,
+            name: SafeStr(category.name),
+            isPopularCategory: true,
+            popularCategory: SafeStr(category.id),
+            guideColor: LiveGuideCategoryColor(iconBucket, index),
+            guideIcon: LiveGuideCategoryIcon(iconBucket)
+        })
+    end for
+    m.liveGuideMode = "popular"
+    m.liveGuideCategories = tiles
+    m.liveGuideSelectedIndex = 0
+    m.categories = []
+    m.catIdx = 0
+    LiveGuideApplyTexts()
+    m.liveGuideStatus.visible = false
+    m.liveGuideGrid.visible = true
+    RenderLiveGuideCategories()
+    m.liveGuideGrid.SetFocus(true)
+end sub
+
 ' Abre una tarjeta: si su fuente ya está en memoria se abre al instante; si no, se descarga primero.
 sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
     if sourceKey = "" then return
@@ -5605,7 +5658,8 @@ sub OpenLivePendingSelection()
     if m.livePendingKind = "popular"
         m.categories = []
         m.catIdx = 0
-        title = "Canales populares"
+        ShowLivePopularTiles()
+        return
     else if m.livePendingKind = "country"
         m.categories = []
         m.catIdx = 0
@@ -5742,6 +5796,17 @@ sub ReturnToLiveGuide()
     if m.liveTvScreen <> invalid then m.liveTvScreen.visible = false
     StopLivePreview()
     StopLiveChannelProbe()
+    if m.liveGuideMode = "popular"
+        cache = invalid
+        if m.liveSourceCache <> invalid then cache = m.liveSourceCache["popular"]
+        if cache <> invalid
+            m.allPortalLiveChannels = cache.channels
+            m.liveChannelsByCategory = cache.byCategory
+            m.liveChannelsById = cache.byId
+        end if
+        m.categories = []
+        m.catIdx = 0
+    end if
     m.liveGuideGenreSelected = false
     m.region = "guide"
     m.items = []

@@ -323,6 +323,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
         if tvgName <> "" then channelName = tvgName
         if channelName = "" then channelName = channelId
         if channelId = "" then channelId = channelName
+        popularCategory = ""
         if LCase(LiveLocalText(m.top.sourceKey).Trim()) = "popular"
             popularName = LivePopularChannelName(item, popularIndex)
             if popularName = "" then
@@ -330,6 +331,8 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
             else
                 channelName = popularName
                 channelId = "popular:" + LCase(popularName)
+                popularCategory = LivePopularCategoryForName(popularName)
+                if popularCategory = "" then url = ""
             end if
         end if
         if filterCountry and not LiveLocalCountryItemMatches(item, countryCode) then url = ""
@@ -367,6 +370,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                 end if
             else
                 bucket = MapCategory(LiveLocalText(item.groupTitle) + " " + channelName)
+                if LCase(LiveLocalText(m.top.sourceKey).Trim()) = "popular" then bucket = popularCategory
                 channel = {
                     id: channelId,
                     name: channelName,
