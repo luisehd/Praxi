@@ -1,3 +1,18 @@
+Versión: 7.1 build 115
+Fecha: 08/12/2026
+Hora: 03:11:40 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · optimización de «Canales populares»
+Motivo / Contexto: La carga agotaba el watchdog porque descargaba cuatro listas secuencialmente y materializaba todos sus canales antes de filtrar los 30 seleccionados.
+Cambio realizado:
+- En «Canales populares», las cuatro fuentes se solicitan concurrentemente con transferencias roUrlTransfer independientes y un único puerto de eventos; cada evento se identifica mediante GetSourceIdentity y cada archivo temporal tiene una ruta propia.
+- Se aplica un límite global de espera de 12 segundos para el conjunto de descargas, con cancelación de transferencias pendientes y limpieza de archivos temporales.
+- Nuevo filtro M3U selectivo: examina las líneas y solo conserva entradas coincidentes con el catálogo de 30 canales, incluidos sus metadatos y encabezados EXTVLCOPT/EXTHTTP. El parser y agregador existentes reciben únicamente esas entradas, por lo que las URLs alternativas y encabezados siguen integrándose como antes.
+- La descarga secuencial y el parser genérico de las categorías y países permanecen sin cambios.
+- Añadidos registros de inicio/fin de descarga, códigos HTTP, timeout y tamaño de la entrada filtrada.
+- Incrementada build_version de 114 a 115.
+Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LivePopularChannels.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: La concurrencia se limita a la selección «popular». El límite de descarga global es 12 segundos; el watchdog superior de la tarea no se modifica. Se requiere validar en Roku que las cuatro fuentes responden y que el parser selectivo conserva las alternativas/encabezados. No se ha compilado BrightScript ni probado en Roku físico.
+
 Versión: 7.1 build 113
 Fecha: 08/12/2026
 Hora: 02:49:24 (UTC-6)

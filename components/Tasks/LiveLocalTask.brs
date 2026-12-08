@@ -397,6 +397,80 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
     return { channels: channels, addedCount: addedCount }
 end function
 
+
+' Descarga simultánea exclusiva para «Canales populares».
+' Conserva cada transferencia viva y correlaciona roUrlEvent por GetSourceIdentity().
+function DownloadLiveLocalM3uSourcesConcurrent(sources as Object) as Object
+    port = CreateObject("roMessagePort")
+    if port = invalid then return { results: [], started: 0 }
+
+    transfers = []
+    results = []
+    pending = {}
+    startedCount = 0
+
+    for sourceIndex = 0 to sources.Count() - 1
+        if m.top.cancelRequested then exit for
+        source = sources[sourceIndex]
+        tempFile = "tmp:/iptv_popular_" + sourceIndex.ToStr() + ".m3u"
+        DeleteFile(tempFile)
+        transfer = CreateObject("roUrlTransfer")
+        if transfer <> invalid
+            transfer.setUrl(LiveLocalText(source.url))
+            transfer.setMessagePort(port)
+            transfer.addHeader("User-Agent", "Praxi/6.0")
+            transfer.enableEncodings(true)
+            transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
+            transfer.initClientCertificates()
+            transfers.Push(transfer)
+            if transfer.asyncGetToFile(tempFile)
+                identity = transfer.GetIdentity().ToStr()
+                pending[identity] = { index: sourceIndex, path: tempFile }
+                results.Push({ ok: false, path: tempFile, responseCode: 0 })
+                startedCount = startedCount + 1
+                print "[Praxi][TV Popular] DESCARGA iniciada | fuente="; LiveLocalText(source.name)
+            else
+                results.Push({ ok: false, path: tempFile, responseCode: -1 })
+                print "[Praxi][TV Popular] DESCARGA no iniciada | fuente="; LiveLocalText(source.name)
+            end if
+        else
+            results.Push({ ok: false, path: tempFile, responseCode: -1 })
+        end if
+    end for
+
+    timer = CreateObject("roTimespan")
+    timer.Mark()
+    remaining = pending.Count()
+    while remaining > 0 and not m.top.cancelRequested
+        remainingMs = 12000 - timer.TotalMilliseconds()
+        if remainingMs <= 0 then exit while
+        msg = wait(remainingMs, port)
+        if type(msg) = "roUrlEvent"
+            identity = msg.GetSourceIdentity().ToStr()
+            if pending.DoesExist(identity)
+                transferInfo = pending[identity]
+                responseCode = msg.GetResponseCode()
+                results[transferInfo.index].responseCode = responseCode
+                results[transferInfo.index].ok = (responseCode = 200)
+                print "[Praxi][TV Popular] DESCARGA terminada | fuente="; LiveLocalText(sources[transferInfo.index].name); " | http="; responseCode
+                pending.Delete(identity)
+                remaining = remaining - 1
+            end if
+        end if
+    end while
+
+    ' Cancelar únicamente las transferencias que no concluyeron y borrar sus archivos parciales.
+    for each transfer in transfers
+        identity = transfer.GetIdentity().ToStr()
+        if pending.DoesExist(identity) then transfer.asyncCancel()
+    end for
+    for each identity in pending
+        print "[Praxi][TV Popular] DESCARGA timeout/cancelada | fuente="; LiveLocalText(sources[pending[identity].index].name)
+        DeleteFile(pending[identity].path)
+    end for
+    return { results: results, started: startedCount }
+end function
+
 function DownloadLiveLocalM3u(m3uUrl as String, sourceIndex as Integer) as String
     if m3uUrl = "" then return ""
     tempFile = "tmp:/iptv_source_" + sourceIndex.ToStr() + ".m3u"
@@ -438,19 +512,50 @@ sub runLiveLocalRequest()
     successfulSources = 0
     failedSources = 0
     downloadedSources = []
-    for sourceIndex = 0 to sources.Count() - 1
-        if m.top.cancelRequested then return
-        source = sources[sourceIndex]
-        m3uContent = DownloadLiveLocalM3u(LiveLocalText(source.url), sourceIndex)
-        if m.top.cancelRequested then return
-        if m3uContent <> ""
-            successfulSources = successfulSources + 1
-            downloadedSources.Push(LiveLocalText(source.name))
-            BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, source.filterCountry = true, LiveLocalText(source.name))
-        else
-            failedSources = failedSources + 1
-        end if
-    end for
+    if sourceKey = "popular"
+        concurrentResult = DownloadLiveLocalM3uSourcesConcurrent(sources)
+        for sourceIndex = 0 to concurrentResult.results.Count() - 1
+            if m.top.cancelRequested
+                for each pendingDownload in concurrentResult.results
+                    DeleteFile(pendingDownload.path)
+                end for
+                return
+            end if
+            download = concurrentResult.results[sourceIndex]
+            if download.ok
+                m3uContent = ReadAsciiFile(download.path)
+                if m3uContent <> ""
+                    print "[Praxi][TV Popular] PARSEO iniciado | fuente="; LiveLocalText(sources[sourceIndex].name); " | bytes="; Len(m3uContent)
+                    filteredM3u = LivePopularFilterM3uContent(m3uContent)
+                    print "[Praxi][TV Popular] PARSEO filtrado | fuente="; LiveLocalText(sources[sourceIndex].name); " | bytesCoincidentes="; Len(filteredM3u)
+                    successfulSources = successfulSources + 1
+                    downloadedSources.Push(LiveLocalText(sources[sourceIndex].name))
+                    if filteredM3u <> ""
+                        BuildLiveLocalM3uChannels(filteredM3u, {}, countryCode, channels, seenIds, sources[sourceIndex].filterCountry = true, LiveLocalText(sources[sourceIndex].name))
+                    end if
+                else
+                    failedSources = failedSources + 1
+                end if
+            else
+                failedSources = failedSources + 1
+            end if
+            DeleteFile(download.path)
+        end for
+    else
+        for sourceIndex = 0 to sources.Count() - 1
+            if m.top.cancelRequested then return
+            source = sources[sourceIndex]
+            m3uContent = DownloadLiveLocalM3u(LiveLocalText(source.url), sourceIndex)
+            if m.top.cancelRequested then return
+            if m3uContent <> ""
+                successfulSources = successfulSources + 1
+                downloadedSources.Push(LiveLocalText(source.name))
+                BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, source.filterCountry = true, LiveLocalText(source.name))
+            else
+                failedSources = failedSources + 1
+            end if
+        end for
+    end if
     if m.top.cancelRequested then return
     if successfulSources > 0
         if sourceKey = "popular" then channels = LivePopularSortChannels(channels)

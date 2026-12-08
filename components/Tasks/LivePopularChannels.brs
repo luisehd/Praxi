@@ -106,6 +106,43 @@ function LivePopularSortChannels(channels as Object) as Object
     return ordered
 end function
 
+
+' Reduce cada M3U a las entradas que coinciden exactamente con el catálogo editorial.
+' Solo conserva los metadatos y encabezados de los canales seleccionados.
+function LivePopularFilterM3uContent(content as String) as String
+    filtered = ""
+    lines = content.Replace(Chr(13), "").Split(Chr(10))
+    currentExtinf = ""
+    currentHeaders = ""
+    for each rawLine in lines
+        line = rawLine.Trim()
+        if Left(line, 8) = "#EXTINF:"
+            currentExtinf = line
+            currentHeaders = ""
+        else if currentExtinf <> "" and Left(UCase(line), 11) = "#EXTVLCOPT:"
+            currentHeaders = currentHeaders + line + Chr(10)
+        else if currentExtinf <> "" and Left(UCase(line), 9) = "#EXTHTTP:"
+            currentHeaders = currentHeaders + line + Chr(10)
+        else if currentExtinf <> "" and line <> "" and Left(line, 1) <> "#"
+            commaPos = LiveLocalExtinfCommaPos(currentExtinf)
+            if commaPos = 0 then commaPos = Instr(1, currentExtinf, ",")
+            channelName = ""
+            if commaPos > 0 then channelName = Mid(currentExtinf, commaPos + 1).Trim()
+            tvgName = LiveLocalM3uAttribute(currentExtinf, "tvg-name")
+            channelId = LiveLocalM3uAttribute(currentExtinf, "tvg-id")
+            if channelName = "" then channelName = tvgName
+            if channelName = "" then channelName = channelId
+            item = { name: channelName, tvgName: tvgName, id: channelId }
+            if LivePopularChannelName(item) <> ""
+                filtered = filtered + currentExtinf + Chr(10) + currentHeaders + line + Chr(10)
+            end if
+            currentExtinf = ""
+            currentHeaders = ""
+        end if
+    end for
+    return filtered
+end function
+
 function LivePopularSafeText(value as Dynamic) as String
     if value = invalid then return ""
     return value.ToStr().Trim()
