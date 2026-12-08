@@ -27,6 +27,7 @@ sub init()
     m.watchdog.ObserveField("fire", "OnSearchWatchdog")
     m.top.AppendChild(m.watchdog)
     m.top.ObserveField("backendResult", "OnBackendResult")
+    SearchBuildStage()
 end sub
 
 sub Open()
@@ -49,9 +50,6 @@ sub Close()
     m.openPending = false
     m.searchGeneration = m.searchGeneration + 1
     SearchReset()
-    m.visibleRows = []
-    m.focusRings = []
-    m.searchBoxRing = invalid
     if m.searchDialog <> invalid
         m.dialogCanceled = true
         m.searchDialog.close = true
@@ -61,7 +59,6 @@ sub Close()
     m.top.backPressed = false
     m.top.visible = false
     m.top.SetFocus(false)
-    m.view.RemoveChildren(m.view.GetChildren(-1, 0))
     SearchLog("Pantalla de busqueda cerrada")
 end sub
 
@@ -136,7 +133,7 @@ end function
 function SearchNewSources() as Object
     sources = {}
     for each id in ["hdMovie", "hdSeries", "anime", "cartoon", "backend", "history"]
-        sources[id] = { status: "idle", items: [], ms: 0 }
+        sources[id] = { status: "idle", items: [], ms: 0, reason: "" }
     end for
     return sources
 end function
@@ -330,6 +327,7 @@ sub SearchSourceFinished(id as String, ok as Boolean, items as Object, reason as
     if reason <> "" then detail = reason
     src.items = tagged
     src.ms = ms
+    src.reason = reason
     SearchLog("Busqueda " + m.searchGeneration.ToStr() + " · " + id + ": " + detail + ", " + tagged.Count().ToStr() + " resultados, " + Int(ms).ToStr() + " ms")
     if not SearchIsLoading()
         m.watchdog.control = "stop"
@@ -402,14 +400,15 @@ function SearchRows() as Object
     return rows
 end function
 
-sub RenderSearch()
-    m.view.RemoveChildren(m.view.GetChildren(-1, 0))
-    m.focusRings = []
-    m.searchBoxRing = invalid
-    bg = m.view.CreateChild("Poster")
-    bg.uri = "pkg:/images/ui/app-background-calm.png"
-    bg.width = 1920 : bg.height = 1080
-    bg.loadDisplayMode = "scaleToFill"
+' ---------- Interfaz persistente: los nodos se crean una vez y las tarjetas se reciclan ----------
+sub SearchBuildStage()
+    base = m.view.CreateChild("Rectangle")
+    base.width = 1920 : base.height = 1080
+    base.color = "0x07101FFF"
+    m.bg = m.view.CreateChild("Poster")
+    m.bg.uri = "pkg:/images/ui/app-background-calm.png"
+    m.bg.width = 1920 : m.bg.height = 1080
+    m.bg.loadDisplayMode = "scaleToFill"
     shade = m.view.CreateChild("Rectangle")
     shade.width = 1920 : shade.height = 1080
     shade.color = "0x0F2B2EE8"
@@ -433,107 +432,232 @@ sub RenderSearch()
     searchBg = m.view.CreateChild("Rectangle")
     searchBg.translation = [80, 138] : searchBg.width = 1760 : searchBg.height = 72
     searchBg.color = "0x173F42FF"
-    searchText = m.view.CreateChild("Label")
-    searchText.translation = [108, 138] : searchText.width = 1400 : searchText.height = 72
-    searchText.font = SearchFont(27, true) : searchText.color = "0xF8F5EEFF"
-    searchText.vertAlign = "center"
-    if m.searchQuery = ""
-        searchText.text = "Escribe el título que quieres encontrar"
-        searchText.color = "0xB9D3CEFF"
-    else
-        searchText.text = m.searchQuery
-    end if
+    m.searchText = m.view.CreateChild("Label")
+    m.searchText.translation = [108, 138] : m.searchText.width = 1400 : m.searchText.height = 72
+    m.searchText.font = SearchFont(27, true)
+    m.searchText.vertAlign = "center"
     searchHint = m.view.CreateChild("Label")
     searchHint.translation = [1510, 138] : searchHint.width = 300 : searchHint.height = 72
     searchHint.text = "OK  ·  Editar búsqueda"
     searchHint.font = SearchFont(19, true) : searchHint.color = "0x7FD1C7FF"
     searchHint.horizAlign = "right" : searchHint.vertAlign = "center"
 
-    m.visibleRows = SearchRows()
-    if m.visibleRows.Count() = 0
-        m.focusSearch = true
-    else
-        foundFocus = false
-        for each row in m.visibleRows
-            if row.kind = m.focusKind then foundFocus = true
-        end for
-        if not foundFocus then m.focusKind = m.visibleRows[0].kind
-        m.focusSearch = false
-        currentItems = SearchItemsForKind(m.focusKind)
-        if m.focusIndex < 0 then m.focusIndex = 0
-        if m.focusIndex >= currentItems.Count() then m.focusIndex = currentItems.Count() - 1
-    end if
+    m.hintLabel = m.view.CreateChild("Label")
+    m.hintLabel.translation = [120, 360] : m.hintLabel.width = 1680 : m.hintLabel.height = 100
+    m.hintLabel.font = SearchFont(30, true) : m.hintLabel.color = "0xF8F5EEFF"
+    m.hintLabel.horizAlign = "center" : m.hintLabel.vertAlign = "center"
 
-    if m.visibleRows.Count() = 0
-        status = m.view.CreateChild("Label")
-        status.translation = [120, 360] : status.width = 1680 : status.height = 100
-        status.font = SearchFont(30, true) : status.color = "0xF8F5EEFF"
-        status.horizAlign = "center" : status.vertAlign = "center"
-        if m.searchQuery = ""
-            status.text = "Busca películas, series, anime, caricaturas e historial desde un solo lugar."
-        else if SearchIsLoading()
-            status.text = "Buscando en todo el catálogo…"
-        else
-            status.text = "No se encontraron resultados para «" + m.searchQuery + "»."
-        end if
-    else
-        if SearchIsLoading()
-            pending = m.view.CreateChild("Label")
-            pending.translation = [80, 216] : pending.width = 1200 : pending.height = 26
-            pending.text = "Consultando las fuentes restantes…"
-            pending.font = SearchFont(17, false) : pending.color = "0x9DB7A2FF"
-        end if
-        for rowIndex = 0 to m.visibleRows.Count() - 1
-            row = m.visibleRows[rowIndex]
-            rowY = 244 + rowIndex * 260
-            heading = m.view.CreateChild("Label")
-            heading.translation = [80, rowY] : heading.width = 700 : heading.height = 34
-            heading.text = row.title
-            heading.font = SearchFont(25, true) : heading.color = "0xF8F5EEFF"
-            count = m.view.CreateChild("Label")
-            count.translation = [750, rowY] : count.width = 240 : count.height = 34
-            count.text = row.items.Count().ToStr() + " resultados"
-            count.font = SearchFont(17, false) : count.color = "0x9DB7A2FF"
-            startAt = m.rowStarts[row.kind]
-            if startAt = invalid then startAt = 0
-            if startAt < 0 then startAt = 0
-            if startAt >= row.items.Count() then startAt = row.items.Count() - 1
-            lastAt = startAt + 7
-            if lastAt >= row.items.Count() then lastAt = row.items.Count() - 1
-            for itemIndex = startAt to lastAt
-                col = itemIndex - startAt
-                card = m.view.CreateChild("Group")
-                card.translation = [80 + col * 214, rowY + 42]
-                ring = card.CreateChild("Rectangle")
-                ring.translation = [-7, -7] : ring.width = 190 : ring.height = 254
-                ring.color = "0x7FD1C7FF"
-                ring.visible = false
-                m.focusRings.Push({ kind: row.kind, index: itemIndex, node: ring })
-                cardBg = card.CreateChild("Rectangle")
-                cardBg.width = 176 : cardBg.height = 214
-                cardBg.color = "0x173F42FF"
-                poster = card.CreateChild("Poster")
-                poster.translation = [4, 4] : poster.width = 168 : poster.height = 206
-                poster.loadWidth = 168 : poster.loadHeight = 206
-                poster.loadDisplayMode = "limitSize"
-                poster.uri = SearchItemPoster(row.items[itemIndex])
-                name = card.CreateChild("Label")
-                name.translation = [0, 218] : name.width = 184 : name.height = 40
-                name.text = SearchItemTitle(row.items[itemIndex])
-                name.font = SearchFont(17, true) : name.color = "0xF8F5EEFF"
-                name.maxLines = 2 : name.wrap = true
-                name.ellipsisText = "..."
-                name.vertAlign = "top"
-            end for
+    m.rowsGroup = m.view.CreateChild("Group")
+    m.rowsGroup.translation = [0, 244]
+    m.rowNodes = {}
+    m.rowScroll = 0
+    for each def in SearchRowDefs()
+        rowGroup = m.rowsGroup.CreateChild("Group")
+        headingLabel = rowGroup.CreateChild("Label")
+        headingLabel.translation = [80, 0] : headingLabel.width = 700 : headingLabel.height = 34
+        headingLabel.text = def.title
+        headingLabel.font = SearchFont(25, true) : headingLabel.color = "0xF8F5EEFF"
+        countLabel = rowGroup.CreateChild("Label")
+        countLabel.translation = [750, 0] : countLabel.width = 700 : countLabel.height = 34
+        countLabel.font = SearchFont(17, false) : countLabel.color = "0x9DB7A2FF"
+        messageLabel = rowGroup.CreateChild("Label")
+        messageLabel.translation = [80, 60] : messageLabel.width = 1680 : messageLabel.height = 60
+        messageLabel.font = SearchFont(22, false) : messageLabel.color = "0xB9D3CEFF"
+        cards = []
+        for col = 0 to 7
+            cardNode = rowGroup.CreateChild("Group")
+            cardNode.translation = [80 + col * 214, 42]
+            ringNode = cardNode.CreateChild("Rectangle")
+            ringNode.translation = [-7, -7] : ringNode.width = 190 : ringNode.height = 254
+            ringNode.color = "0x7FD1C7FF"
+            ringNode.visible = false
+            cardBg = cardNode.CreateChild("Rectangle")
+            cardBg.width = 176 : cardBg.height = 214
+            cardBg.color = "0x173F42FF"
+            skeletonNode = cardNode.CreateChild("Rectangle")
+            skeletonNode.translation = [4, 4] : skeletonNode.width = 168 : skeletonNode.height = 206
+            skeletonNode.color = "0x25595DFF"
+            posterNode = cardNode.CreateChild("Poster")
+            posterNode.translation = [4, 4] : posterNode.width = 168 : posterNode.height = 206
+            posterNode.loadWidth = 168 : posterNode.loadHeight = 206
+            posterNode.loadDisplayMode = "limitSize"
+            nameNode = cardNode.CreateChild("Label")
+            nameNode.translation = [0, 218] : nameNode.width = 184 : nameNode.height = 40
+            nameNode.font = SearchFont(17, true) : nameNode.color = "0xF8F5EEFF"
+            nameNode.maxLines = 2 : nameNode.wrap = true
+            nameNode.ellipsisText = "..."
+            nameNode.vertAlign = "top"
+            cards.Push({ cardNode: cardNode, ringNode: ringNode, skeletonNode: skeletonNode, posterNode: posterNode, nameNode: nameNode })
         end for
+        m.rowNodes[def.kind] = { groupNode: rowGroup, headingLabel: headingLabel, countLabel: countLabel, messageLabel: messageLabel, cards: cards }
+    end for
+end sub
+
+function SearchRowKinds() as Object
+    return ["movie", "series", "anime", "cartoon", "history"]
+end function
+
+function SearchNonEmptyKinds() as Object
+    out = []
+    for each kind in SearchRowKinds()
+        if SearchRowItems(kind).Count() > 0 then out.Push(kind)
+    end for
+    return out
+end function
+
+function SearchIndexOf(list as Object, value as String) as Integer
+    for i = 0 to list.Count() - 1
+        if list[i] = value then return i
+    end for
+    return -1
+end function
+
+function SearchRowSourceIds(kind as String) as Object
+    if kind = "movie" then return ["hdMovie", "backend"]
+    if kind = "series" then return ["hdSeries", "backend"]
+    if kind = "anime" then return ["anime"]
+    if kind = "cartoon" then return ["cartoon"]
+    return ["history"]
+end function
+
+function SearchRowLoading(kind as String) as Boolean
+    for each id in SearchRowSourceIds(kind)
+        if m.sources[id].status = "loading" then return true
+    end for
+    return false
+end function
+
+' Una fila falla solo si todas sus fuentes terminaron con error y ninguna quedo bien.
+function SearchRowFailed(kind as String) as Boolean
+    failed = false
+    for each id in SearchRowSourceIds(kind)
+        st = m.sources[id].status
+        if st = "done" then return false
+        if st = "error" then failed = true
+    end for
+    return failed
+end function
+
+function SearchRowFailureText(kind as String) as String
+    for each id in SearchRowSourceIds(kind)
+        if m.sources[id].reason = "tiempo agotado" then return "Tiempo agotado: esta fuente tardó demasiado."
+    end for
+    return "No se pudo consultar esta fuente."
+end function
+
+sub RenderSearch()
+    if m.searchQuery = ""
+        m.searchText.text = "Escribe el título que quieres encontrar"
+        m.searchText.color = "0xB9D3CEFF"
+    else
+        m.searchText.text = m.searchQuery
+        m.searchText.color = "0xF8F5EEFF"
     end if
+    if m.searchQuery = ""
+        m.rowsGroup.visible = false
+        m.hintLabel.visible = true
+        m.hintLabel.text = "Busca películas, series, anime, caricaturas e historial desde un solo lugar."
+        m.focusSearch = true
+        UpdateSearchFocus()
+        return
+    end if
+    m.rowsGroup.visible = true
+    m.hintLabel.visible = false
+    SearchEnsureFocus()
+    m.rowScroll = SearchRowScroll()
+    rowIndex = 0
+    for each kind in SearchRowKinds()
+        SearchRenderRow(kind, rowIndex)
+        rowIndex = rowIndex + 1
+    end for
     UpdateSearchFocus()
+end sub
+
+sub SearchEnsureFocus()
+    if m.focusSearch then return
+    kinds = SearchNonEmptyKinds()
+    if kinds.Count() = 0
+        m.focusSearch = true
+        return
+    end if
+    if SearchIndexOf(kinds, m.focusKind) < 0
+        m.focusKind = kinds[0]
+        m.focusIndex = 0
+    end if
+    count = SearchRowItems(m.focusKind).Count()
+    if m.focusIndex >= count then m.focusIndex = count - 1
+    if m.focusIndex < 0 then m.focusIndex = 0
+end sub
+
+' Ventana de 3 filas visibles: la fila enfocada siempre queda dentro.
+function SearchRowScroll() as Integer
+    kinds = SearchRowKinds()
+    rowIndex = SearchIndexOf(kinds, m.focusKind)
+    if rowIndex < 1 then return 0
+    scroll = rowIndex - 1
+    maxScroll = kinds.Count() - 3
+    if scroll > maxScroll then scroll = maxScroll
+    if scroll < 0 then scroll = 0
+    return scroll
+end function
+
+sub SearchRenderRow(kind as String, rowIndex as Integer)
+    node = m.rowNodes[kind]
+    slot = rowIndex - m.rowScroll
+    node.groupNode.visible = (slot >= 0 and slot < 3)
+    node.groupNode.translation = [0, slot * 260]
+    items = SearchRowItems(kind)
+    loading = SearchRowLoading(kind)
+    countText = ""
+    if items.Count() > 0
+        countText = items.Count().ToStr() + " resultados"
+        if loading then countText = countText + "  ·  buscando…"
+    else if loading
+        countText = "Buscando…"
+    end if
+    node.countLabel.text = countText
+    node.messageLabel.visible = false
+    if items.Count() = 0 and not loading
+        node.messageLabel.visible = true
+        node.messageLabel.text = "Sin resultados"
+        if SearchRowFailed(kind) then node.messageLabel.text = SearchRowFailureText(kind)
+    end if
+    start = m.rowStarts[kind]
+    if start = invalid then start = 0
+    if start > items.Count() - 1 then start = items.Count() - 1
+    if start < 0 then start = 0
+    m.rowStarts[kind] = start
+    for col = 0 to 7
+        cell = node.cards[col]
+        idx = start + col
+        if idx < items.Count()
+            cell.cardNode.visible = true
+            cell.skeletonNode.visible = false
+            cell.posterNode.visible = true
+            cell.posterNode.uri = SearchItemPoster(items[idx])
+            cell.nameNode.text = SearchItemTitle(items[idx])
+        else if loading and items.Count() = 0 and col < 6
+            cell.cardNode.visible = true
+            cell.skeletonNode.visible = true
+            cell.posterNode.visible = false
+            cell.nameNode.text = ""
+        else
+            cell.cardNode.visible = false
+            cell.ringNode.visible = false
+        end if
+    end for
 end sub
 
 sub UpdateSearchFocus()
     if m.searchBoxRing <> invalid then m.searchBoxRing.visible = m.focusSearch
-    for each entry in m.focusRings
-        entry.node.visible = (not m.focusSearch and entry.kind = m.focusKind and entry.index = m.focusIndex)
+    for each kind in SearchRowKinds()
+        node = m.rowNodes[kind]
+        start = m.rowStarts[kind]
+        if start = invalid then start = 0
+        for col = 0 to 7
+            cell = node.cards[col]
+            cell.ringNode.visible = (not m.focusSearch and kind = m.focusKind and (start + col) = m.focusIndex and cell.cardNode.visible)
+        end for
     end for
 end sub
 
@@ -541,54 +665,45 @@ function SearchItemsForKind(kind as String) as Object
     return SearchRowItems(kind)
 end function
 
-function SearchRowIndex(kind as String) as Integer
-    for i = 0 to m.visibleRows.Count() - 1
-        if m.visibleRows[i].kind = kind then return i
-    end for
-    return -1
-end function
+sub SearchKeepFocusVisible()
+    start = m.rowStarts[m.focusKind]
+    if start = invalid then start = 0
+    if m.focusIndex < start then start = m.focusIndex
+    if m.focusIndex >= start + 8 then start = m.focusIndex - 7
+    m.rowStarts[m.focusKind] = start
+end sub
 
 sub MoveSearchRow(direction as Integer)
-    rowIndex = SearchRowIndex(m.focusKind)
-    target = rowIndex + direction
+    kinds = SearchNonEmptyKinds()
+    pos = SearchIndexOf(kinds, m.focusKind)
+    if pos < 0 then return
+    target = pos + direction
     if target < 0
         m.focusSearch = true
         UpdateSearchFocus()
         return
     end if
-    if target >= m.visibleRows.Count() then return
-    m.focusKind = m.visibleRows[target].kind
-    items = SearchItemsForKind(m.focusKind)
-    if m.focusIndex >= items.Count() then m.focusIndex = items.Count() - 1
+    if target >= kinds.Count() then return
+    m.focusKind = kinds[target]
+    count = SearchRowItems(m.focusKind).Count()
+    if m.focusIndex >= count then m.focusIndex = count - 1
     if m.focusIndex < 0 then m.focusIndex = 0
-    startAt = m.rowStarts[m.focusKind]
-    if startAt = invalid then startAt = 0
-    if m.focusIndex < startAt then m.rowStarts[m.focusKind] = m.focusIndex
-    if m.focusIndex >= startAt + 8 then m.rowStarts[m.focusKind] = m.focusIndex - 7
+    SearchKeepFocusVisible()
     RenderSearch()
 end sub
 
 sub MoveSearchItem(direction as Integer)
-    items = SearchItemsForKind(m.focusKind)
-    if items.Count() = 0 then return
+    count = SearchRowItems(m.focusKind).Count()
     nextIndex = m.focusIndex + direction
-    if nextIndex < 0 or nextIndex >= items.Count() then return
+    if nextIndex < 0 or nextIndex >= count then return
     m.focusIndex = nextIndex
-    startAt = m.rowStarts[m.focusKind]
-    if startAt = invalid then startAt = 0
-    if m.focusIndex < startAt
-        m.rowStarts[m.focusKind] = m.focusIndex
-        RenderSearch()
-    else if m.focusIndex >= startAt + 8
-        m.rowStarts[m.focusKind] = m.focusIndex - 7
-        RenderSearch()
-    else
-        UpdateSearchFocus()
-    end if
+    SearchKeepFocusVisible()
+    SearchRenderRow(m.focusKind, SearchIndexOf(SearchRowKinds(), m.focusKind))
+    UpdateSearchFocus()
 end sub
 
 sub SelectSearchItem()
-    items = SearchItemsForKind(m.focusKind)
+    items = SearchRowItems(m.focusKind)
     if m.focusIndex < 0 or m.focusIndex >= items.Count() then return
     m.top.selectedItem = items[m.focusIndex]
 end sub
@@ -616,11 +731,12 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     end if
     if key = "down"
         if m.focusSearch
-            if m.visibleRows.Count() > 0
+            kinds = SearchNonEmptyKinds()
+            if kinds.Count() > 0
                 m.focusSearch = false
-                m.focusKind = m.visibleRows[0].kind
+                m.focusKind = kinds[0]
                 m.focusIndex = 0
-                UpdateSearchFocus()
+                RenderSearch()
             end if
         else
             MoveSearchRow(1)
