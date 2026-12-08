@@ -1,3 +1,17 @@
+Versión: 7.1 build 132
+Fecha: 08/12/2026
+Hora: 07:07:47 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · filtro de idioma y países
+Motivo / Contexto: Siguen apareciendo canales con audio en inglés en TV en vivo. El filtro solo revisaba EE. UU. y las etiquetas EN/ENG/ENGLISH; países de habla inglesa y nombres como «Inglés» o «UK» no se excluían.
+Cambio realizado:
+- Se excluyen las señales con tvg-country UK, GB, AU, NZ, IE o USA, además de US.
+- Se excluyen nombres con UK, UNITED KINGDOM, GREAT BRITAIN, BRITISH e INGLES como palabras completas, y tvg-language INGLES.
+- La comparación de nombres normaliza la É acentuada para que «Inglés» y «INGLES» coincidan.
+- Actualizada la regla 13.1 de reglas_globales_del_proyecto.txt con el alcance del filtro.
+- Incrementada build_version de 131 a 132.
+Módulos afectados: components/Tasks/LiveChannelLangFilter.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt
+Impacto / Notas: Solo cambia la exclusión por metadatos y nombre; no modifica la sonda, la reproducción ni las fuentes. Un canal cuyo nombre contenga «Inglés» (por ejemplo, de enseñanza de inglés) también se excluirá. No detecta audio en inglés cuando el canal no declara idioma ni nombre; eso lo aborda la build 133 (sonda de audio HLS). Validación estática (bloques y palabras reservadas) sin compilación en Roku; pendiente validar en Roku físico.
+
 Versión: 7.1 build 123
 
 Versión: 7.1 build 131

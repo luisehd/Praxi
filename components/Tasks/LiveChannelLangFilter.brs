@@ -1,14 +1,17 @@
 ' Filtro de idioma y país para la TV en vivo (módulo independiente).
-' Excluye canales de Estados Unidos y señales identificadas como inglés.
-' EN/ENG se aceptan como códigos de idioma en metadatos; en el nombre, EN solo
-' se interpreta como etiqueta cuando aparece al final para no excluir "Canal en vivo".
+' Excluye canales de Estados Unidos, Reino Unido, Australia, Nueva Zelanda, Irlanda
+' y señales identificadas como inglés.
+' EN/ENG/INGLÉS se aceptan como códigos o nombres de idioma en metadatos; en el nombre,
+' EN solo se interpreta como etiqueta cuando aparece al final para no excluir "Canal en vivo".
 ' Los parámetros de metadatos pueden venir vacíos.
 function PraxiLiveChannelExcluded(name as String, tvgCountry as String, tvgLanguage as String) as Boolean
-    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "ENG", "ENGLISH"]) then return true
+    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ENG", "ENGLISH", "INGLES"]) then return true
     if PraxiLiveNameHasFinalWord(name, ["EN"]) then return true
     codes = "," + LCase(tvgCountry).Replace(" ", "").Replace(";", ",") + ","
-    if Instr(1, codes, ",us,") > 0 then return true
-    if PraxiLiveNameHasWord(tvgLanguage, ["EN", "ENG", "ENGLISH"]) then return true
+    for each tag in ["us", "usa", "uk", "gb", "au", "nz", "ie"]
+        if Instr(1, codes, "," + tag + ",") > 0 then return true
+    end for
+    if PraxiLiveNameHasWord(tvgLanguage, ["EN", "ENG", "ENGLISH", "INGLES"]) then return true
     return false
 end function
 
@@ -36,6 +39,8 @@ end function
 
 function PraxiLiveNormalizeName(name as String) as String
     text = UCase(name)
+    ' Unifica la É acentuada con la E para que "Inglés" y "INGLES" coincidan.
+    text = text.Replace("é", "E").Replace("É", "E")
     for each sep in [".", ",", "-", "_", "(", ")", "[", "]", "|", "/", ":", ";", "+", "&", "!", "?", chr(34)]
         text = text.Replace(sep, " ")
     end for
