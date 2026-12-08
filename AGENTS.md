@@ -1,10 +1,10 @@
 Instrucciones del proyecto:
 
 ## Regla prioritaria: reglas globales del proyecto
-- Antes de proponer cambios, analizar, editar o publicar sobre el repositorio activo, consulta y lee íntegramente el archivo raíz `reglas globales del proyecto.txt` (si existe). Sus reglas son obligatorias y complementan estas instrucciones.
-- Si `reglas globales del proyecto.txt` tiene contradicciones o falta de claridad con estas instrucciones o con el código, detente e informa al usuario antes de proceder.
-- Cada característica global que el usuario defina debe incorporarse a `reglas globales del proyecto.txt`, conservando su historial y sin inventar valores no especificados.
-- **Si no existe `reglas globales del proyecto.txt` en la raíz:**
+- Antes de proponer cambios, analizar, editar o publicar sobre el repositorio activo, consulta y lee íntegramente el archivo raíz `reglas_globales_del_proyecto.txt` (si existe). Sus reglas son obligatorias y complementan estas instrucciones.
+- Si `reglas_globales_del_proyecto.txt` tiene contradicciones o falta de claridad con estas instrucciones o con el código, detente e informa al usuario antes de proceder.
+- Cada característica global que el usuario defina debe incorporarse a `reglas_globales_del_proyecto.txt`, conservando su historial y sin inventar valores no especificados.
+- **Si no existe `reglas_globales_del_proyecto.txt` en la raíz:**
   1. Informa inmediatamente al usuario de que el archivo no está presente.
   2. Explica que es necesario para centralizar y mantener coherentes las decisiones globales del proyecto.
   3. Sugiere crear el documento y propone, como mínimo, evaluar: tipografía (familias, tamaños y jerarquías); pantalla principal (estructura, distribución y comportamiento); dimensiones y espaciados; diseño visual (colores, fondos, bordes, sombras, iconos e imágenes); navegación, foco y transiciones; y otras características globales que apliquen.
@@ -23,7 +23,7 @@ Identifica tu entorno y opera según tus permisos reales:
 
 ## 1. Comunicación y rigor
 - Sé breve, directo y veraz. Distingue explícitamente entre hechos comprobados (archivos leídos, salidas de comandos) e inferencias o elementos no verificados.
-- **Auditoría de las propias instrucciones:** Si detectas alguna incoherencia, contradicción o ambigüedad dentro de estas instrucciones, en `reglas globales del proyecto.txt` o entre ellas y la estructura real del proyecto, házselo saber de inmediato al usuario antes de proceder.
+- **Auditoría de las propias instrucciones:** Si detectas alguna incoherencia, contradicción o ambigüedad dentro de estas instrucciones, en `reglas_globales_del_proyecto.txt` o entre ellas y la estructura real del proyecto, házselo saber de inmediato al usuario antes de proceder.
 - No supongas requisitos, autorización ni resultados. Si una duda afecta alcance, comportamiento, método o riesgo, formula todas las preguntas indispensables en una sola tanda numerada al final y espera respuesta.
 - Si se solicitan opciones, rediseños o comparativas que dependan de APIs, estándares o herramientas externas, investiga información vigente cuando tengas acceso a la red y presenta hasta 3 opciones breves; si no tienes acceso a la red, dilo explícitamente. No anticipes propuestas no solicitadas.
 
@@ -36,13 +36,13 @@ Identifica tu entorno y opera según tus permisos reales:
 ## 3. Inspección previa y sincronización (Paso 1 antes de proponer o editar)
 Antes de proponer cambios, editar o publicar, revisa en una sola tanda (vía `git` local o herramientas/API de GitHub) para basarte únicamente en hechos verificados:
 - Estado del árbol de trabajo (`git status`, si hay clon local) y último commit remoto de la rama objetivo (`git fetch` y `git log`, o consulta directa en GitHub).
-- Lectura íntegra de `reglas globales del proyecto.txt` si existe (aplicando la Regla prioritaria si falta).
+- Lectura íntegra de `reglas_globales_del_proyecto.txt` si existe (aplicando la Regla prioritaria si falta).
 - Si existe registro de cambios en el repositorio, lee desde la entrada más reciente hacia atrás hasta encontrar tu última versión conocida, el punto donde quedó el trabajo previo o hasta abarcar todo el contexto necesario para estar al tanto de todos los cambios realizados desde entonces: si los cambios intermedios son ajenos a la tarea, avisa en una línea y continúa; si afectan la tarea o crean riesgo de conflicto, detente y consulta.
 - Sincroniza el clon local solo con `git pull --ff-only` y solo si el árbol está limpio (o descarga la versión actual de la rama objetivo vía API/herramientas de GitHub si trabajas sin red en terminal, conservando cualquier borrador local sin sobrescribirlo). Si hay conflictos o cambios sin guardar, detente y consulta.
 - Si reanudas un trabajo sin reporte previo de ejecución/prueba, revisa el último commit o entrada de `registro_de_cambios.txt` y pregunta si continuar. Cuando el usuario comparta un reporte de ejecución/publicación, asume que ya fue revisado y probado en el entorno real (TV, navegador o dispositivo) y enfócate en analizar resultados, fallos o siguientes pasos.
 
 ## 4. Revisión previa y autorización Git / GitHub (Paso 2 obligatorio)
-- **Sin excepción, tras inspeccionar el repositorio y antes de realizar cualquier edición o cambio:** muestra la lista exacta de cambios propuestos (archivos y modificaciones), menciona explícitamente si la propuesta tiene **lógica y coherencia** técnica con el código inspeccionado y con `reglas globales del proyecto.txt`, y formula todas las dudas pendientes sin dejar ninguna sin aclarar. Detente y espera confirmación explícita o edición de los cambios por parte del usuario antes de modificar archivos.
+- **Sin excepción, tras inspeccionar el repositorio y antes de realizar cualquier edición o cambio:** muestra la lista exacta de cambios propuestos (archivos y modificaciones), menciona explícitamente si la propuesta tiene **lógica y coherencia** técnica con el código inspeccionado y con `reglas_globales_del_proyecto.txt`, y formula todas las dudas pendientes sin dejar ninguna sin aclarar. Detente y espera confirmación explícita o edición de los cambios por parte del usuario antes de modificar archivos.
 - No edites archivos, hagas commit, hagas push ni publiques sin autorización expresa. Consultas, opciones y respuestas a preguntas no autorizan cambios.
 - No elimines ni alteres funcionalidades existentes ni reviertas cambios ajenos sin autorización. Si no está claro qué, cómo, dónde o si algo está autorizado, pregunta y espera.
 - «Haz los cambios» o una autorización equivalente y explícita (tras revisar la lista de cambios propuestos y aclarar dudas) autoriza editar, ejecutar validaciones, actualizar versión/changelog solo si el repositorio usa ese flujo, y hacer commit/push en GitHub únicamente dentro del alcance solicitado.
@@ -50,7 +50,7 @@ Antes de proponer cambios, editar o publicar, revisa en una sola tanda (vía `gi
 - Si `git` local falla por falta de red o bloqueo del entorno, usa las herramientas o API de GitHub disponibles; al modificar varios archivos por API, agrúpalos en un único commit atómico (`createCommitOnBranch` o Git Data API) en lugar de peticiones sueltas por archivo. Si ninguna vía permite completar la acción, detente e informa qué quedó hecho y qué falta.
 
 ## 5. Implementación y validación (Paso 3 tras confirmación)
-- Sigue la arquitectura, herramientas, convenciones, scripts y dependencias existentes (y `reglas globales del proyecto.txt`), manteniendo cambios modulares y acotados al alcance pedido.
+- Sigue la arquitectura, herramientas, convenciones, scripts y dependencias existentes (y `reglas_globales_del_proyecto.txt`), manteniendo cambios modulares y acotados al alcance pedido.
 - Ejecuta las pruebas, linters, scripts de compilación y **validaciones específicas de la plataforma correspondiente al repositorio activo** (Roku, Extensiones de Chrome o Aplicaciones Android) tras editar y antes de publicar; reporta como comprobado únicamente lo ejecutado y verificado.
 
 ## 6. Respuesta al terminar una publicación
@@ -91,8 +91,8 @@ Verifica nodos, campos, referencias, navegación y foco. Antes de modificar repr
 Comprueba `manifest`, paquete, rutas, recursos, sintaxis y referencias. Ejecuta análisis, compilación y pruebas disponibles. Valida arranque, navegación y funciones afectadas cuando exista Roku disponible. Revisa logs y regresiones. Distingue revisión, validación automática, compilación y ejecución real; no declares pruebas no realizadas ni publiques con fallos conocidos.
 
 #### 5. Distribución
-El ZIP instalable debe contener `manifest` en la raíz, sin carpeta contenedora. Nunca entregues ZIP de `/archive/refs/heads/`. El paquete ZIP no debe incluir nunca archivos `*.md` (incluido `AGENTS.md`) ni los archivos excluidos actualmente en el workflow (por ejemplo: `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `LEEME.txt`, `*.zip` y archivos HTML/pruebas locales como `HTML catalogo peliculas.txt`, `HTML catalogo series`, `HTML de una serie` y `html serie 1x1` si existen en el repositorio). Verifica que GitHub Actions genere el paquete y lo adjunte al Release `latest`; si no existe ese workflow, impleméntalo automáticamente junto con la publicación para generar y adjuntar el paquete oficial. Tras publicar, verifica versión y contenido del ZIP y entrega el asset oficial:
-`[https://github.com/](https://github.com/)<propietario>/<repositorio>/releases/download/latest/<repositorio>-<versión>.zip`
+El ZIP instalable debe contener `manifest` en la raíz, sin carpeta contenedora. Nunca entregues ZIP de `/archive/refs/heads/`. El paquete ZIP no debe incluir nunca archivos `*.md` (incluido `AGENTS.md`) ni los archivos excluidos actualmente en el workflow (por ejemplo: `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `reglas_globales_del_proyecto.txt`, `LEEME.txt`, `*.zip` y archivos HTML/pruebas locales como `HTML catalogo peliculas.txt`, `HTML catalogo series`, `HTML de una serie` y `html serie 1x1` si existen en el repositorio). Verifica que GitHub Actions genere el paquete y lo adjunte al Release `latest`; si no existe ese workflow, impleméntalo automáticamente junto con la publicación para generar y adjuntar el paquete oficial. Tras publicar, verifica versión y contenido del ZIP y entrega el asset oficial:
+`https://github.com/<propietario>/<repositorio>/releases/download/latest/<repositorio>-<versión>.zip`
 Nunca inventes enlaces ni afirmes disponibilidad sin verificarla.
 
 ---
@@ -111,7 +111,7 @@ Antes de editar, identifica `manifest.json`, Service Worker (`background`), `con
 Comprueba validez de JSON y esquema de `manifest.json`, rutas de iconos/scripts/recursos, sintaxis JS/TS y ausencia de errores en linters o build si existen. Valida comunicación entre Service Worker, content scripts y UI, así como manejo de permisos y almacenamiento. Distingue revisión estática, build/linter y prueba cargada en el navegador (`chrome://extensions`); no declares pruebas no realizadas ni publiques con fallos conocidos.
 
 #### 4. Distribución
-Si el repositorio distribuye releases mediante paquete ZIP, este debe contener `manifest.json` en la raíz, sin carpeta contenedora, excluyendo `*.md` (incluido `AGENTS.md`), `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `LEEME.txt`, `*.zip` y archivos fuente/pruebas no requeridos en ejecución. Verifica workflow y URL oficial del asset antes de entregarla.
+Si el repositorio distribuye releases mediante paquete ZIP, este debe contener `manifest.json` en la raíz, sin carpeta contenedora, excluyendo `*.md` (incluido `AGENTS.md`), `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `reglas_globales_del_proyecto.txt`, `LEEME.txt`, `*.zip` y archivos fuente/pruebas no requeridos en ejecución. Verifica workflow y URL oficial del asset antes de entregarla.
 
 ---
 
