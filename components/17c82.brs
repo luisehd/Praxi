@@ -591,7 +591,6 @@ sub OpenSearchScreen()
     m.menuVisible = false
     if m.menu <> invalid then m.menu.visible = false
     RenderRail() : RenderHeader()
-    m.searchScreen.historyItems = HistoryItems()
     m.searchScreen.CallFunc("Open")
 end sub
 

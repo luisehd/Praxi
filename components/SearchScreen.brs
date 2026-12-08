@@ -13,7 +13,7 @@ sub init()
     m.focusSearch = true
     m.focusKind = ""
     m.focusIndex = 0
-    m.rowStarts = { movie: 0, series: 0, anime: 0, cartoon: 0, history: 0 }
+    m.rowStarts = { movie: 0, series: 0, anime: 0, cartoon: 0 }
     m.visibleRows = []
     m.focusRings = []
     m.searchBoxRing = invalid
@@ -132,7 +132,7 @@ end function
 
 function SearchNewSources() as Object
     sources = {}
-    for each id in ["hdMovie", "hdSeries", "anime", "cartoon", "backend", "history"]
+    for each id in ["hdMovie", "hdSeries", "anime", "cartoon", "backend"]
         sources[id] = { status: "idle", items: [], ms: 0, reason: "" }
     end for
     return sources
@@ -146,7 +146,7 @@ sub SearchReset()
     m.focusSearch = true
     m.focusKind = ""
     m.focusIndex = 0
-    m.rowStarts = { movie: 0, series: 0, anime: 0, cartoon: 0, history: 0 }
+    m.rowStarts = { movie: 0, series: 0, anime: 0, cartoon: 0 }
 end sub
 
 function SearchIsLoading() as Boolean
@@ -179,7 +179,7 @@ sub StartSearch(term as String)
     m.focusSearch = false
     m.focusKind = ""
     m.focusIndex = 0
-    m.rowStarts = { movie: 0, series: 0, anime: 0, cartoon: 0, history: 0 }
+    m.rowStarts = { movie: 0, series: 0, anime: 0, cartoon: 0 }
     m.sources = SearchNewSources()
     m.sourceClock = {}
     m.searchClock = SearchNewClock()
@@ -189,7 +189,6 @@ sub StartSearch(term as String)
     SearchStartHd("anime", "series")
     SearchStartCartoon()
     SearchStartBackend()
-    SearchStartHistory()
     m.watchdog.control = "start"
     RenderSearch()
 end sub
@@ -241,14 +240,6 @@ sub SearchStartBackend()
     m.sourceClock["backend"] = SearchNewClock()
     m.sources["backend"].status = "loading"
     m.top.backendRequest = { generation: m.searchGeneration, term: m.searchQuery }
-end sub
-
-sub SearchStartHistory()
-    m.sourceClock["history"] = SearchNewClock()
-    m.sources["history"].items = SearchHistoryMatches(m.searchQuery)
-    m.sources["history"].status = "done"
-    m.sources["history"].ms = m.sourceClock["history"].TotalMilliseconds()
-    SearchLog("Busqueda " + m.searchGeneration.ToStr() + " · historial: " + m.sources["history"].items.Count().ToStr() + " resultados")
 end sub
 
 function SearchIsCurrentTask(id as String, taskNode as Object) as Boolean
@@ -343,8 +334,7 @@ function SearchRowDefs() as Object
         { kind: "movie", title: "Películas" },
         { kind: "series", title: "Series" },
         { kind: "anime", title: "Anime" },
-        { kind: "cartoon", title: "Caricaturas" },
-        { kind: "history", title: "Historial" }
+        { kind: "cartoon", title: "Caricaturas" }
     ]
 end function
 
@@ -376,19 +366,7 @@ function SearchRowItems(kind as String) as Object
     if kind = "series" then return SearchMergeItems(m.sources["hdSeries"].items, SearchBackendOfKind("series"))
     if kind = "anime" then return m.sources["anime"].items
     if kind = "cartoon" then return m.sources["cartoon"].items
-    if kind = "history" then return m.sources["history"].items
     return []
-end function
-
-function SearchHistoryMatches(term as String) as Object
-    out = []
-    hist = m.top.historyItems
-    if type(hist) <> "roArray" then return out
-    q = LCase(term.Trim())
-    for each it in hist
-        if Instr(1, LCase(SearchItemTitle(it)), q) > 0 then out.Push(it)
-    end for
-    return out
 end function
 
 function SearchRows() as Object
@@ -422,7 +400,7 @@ sub SearchBuildStage()
     title.font = SearchFont(40, true) : title.color = "0x7FD1C7FF"
     subtitle = m.view.CreateChild("Label")
     subtitle.translation = [80, 94] : subtitle.width = 1200 : subtitle.height = 32
-    subtitle.text = "Películas  ·  Series  ·  Anime  ·  Caricaturas  ·  Historial"
+    subtitle.text = "Películas  ·  Series  ·  Anime  ·  Caricaturas"
     subtitle.font = SearchFont(22, false) : subtitle.color = "0xB9D3CEFF"
 
     m.searchBoxRing = m.view.CreateChild("Rectangle")
@@ -443,12 +421,18 @@ sub SearchBuildStage()
     searchHint.horizAlign = "right" : searchHint.vertAlign = "center"
 
     m.hintLabel = m.view.CreateChild("Label")
-    m.hintLabel.translation = [120, 360] : m.hintLabel.width = 1680 : m.hintLabel.height = 100
-    m.hintLabel.font = SearchFont(30, true) : m.hintLabel.color = "0xF8F5EEFF"
+    m.hintLabel.translation = [120, 390] : m.hintLabel.width = 1680 : m.hintLabel.height = 100
+    m.hintLabel.font = SearchFont(32, true) : m.hintLabel.color = "0xF8F5EEFF"
     m.hintLabel.horizAlign = "center" : m.hintLabel.vertAlign = "center"
 
+    navHint = m.view.CreateChild("Label")
+    navHint.translation = [80, 218] : navHint.width = 1760 : navHint.height = 32
+    navHint.text = "← / → Recorrer resultados     ↑ / ↓ Cambiar categoría     OK Abrir título"
+    navHint.font = SearchFont(20, true) : navHint.color = "0xD4E5E1FF"
+    navHint.horizAlign = "center" : navHint.vertAlign = "center"
+
     m.rowsGroup = m.view.CreateChild("Group")
-    m.rowsGroup.translation = [0, 244]
+    m.rowsGroup.translation = [0, 260]
     m.rowNodes = {}
     m.rowScroll = 0
     for each def in SearchRowDefs()
@@ -456,34 +440,34 @@ sub SearchBuildStage()
         headingLabel = rowGroup.CreateChild("Label")
         headingLabel.translation = [80, 0] : headingLabel.width = 700 : headingLabel.height = 34
         headingLabel.text = def.title
-        headingLabel.font = SearchFont(25, true) : headingLabel.color = "0xF8F5EEFF"
+        headingLabel.font = SearchFont(29, true) : headingLabel.color = "0xF8F5EEFF"
         countLabel = rowGroup.CreateChild("Label")
         countLabel.translation = [750, 0] : countLabel.width = 700 : countLabel.height = 34
-        countLabel.font = SearchFont(17, false) : countLabel.color = "0x9DB7A2FF"
+        countLabel.font = SearchFont(20, false) : countLabel.color = "0x9DB7A2FF"
         messageLabel = rowGroup.CreateChild("Label")
-        messageLabel.translation = [80, 60] : messageLabel.width = 1680 : messageLabel.height = 60
-        messageLabel.font = SearchFont(22, false) : messageLabel.color = "0xB9D3CEFF"
+        messageLabel.translation = [80, 70] : messageLabel.width = 1700 : messageLabel.height = 64
+        messageLabel.font = SearchFont(24, false) : messageLabel.color = "0xB9D3CEFF"
         cards = []
         for col = 0 to 7
             cardNode = rowGroup.CreateChild("Group")
-            cardNode.translation = [80 + col * 214, 42]
+            cardNode.translation = [80 + col * 218, 42]
             ringNode = cardNode.CreateChild("Rectangle")
-            ringNode.translation = [-7, -7] : ringNode.width = 190 : ringNode.height = 254
+            ringNode.translation = [-7, -7] : ringNode.width = 214 : ringNode.height = 330
             ringNode.color = "0x7FD1C7FF"
             ringNode.visible = false
             cardBg = cardNode.CreateChild("Rectangle")
-            cardBg.width = 176 : cardBg.height = 214
+            cardBg.width = 200 : cardBg.height = 252
             cardBg.color = "0x173F42FF"
             skeletonNode = cardNode.CreateChild("Rectangle")
-            skeletonNode.translation = [4, 4] : skeletonNode.width = 168 : skeletonNode.height = 206
+            skeletonNode.translation = [4, 4] : skeletonNode.width = 192 : skeletonNode.height = 244
             skeletonNode.color = "0x25595DFF"
             posterNode = cardNode.CreateChild("Poster")
-            posterNode.translation = [4, 4] : posterNode.width = 168 : posterNode.height = 206
-            posterNode.loadWidth = 168 : posterNode.loadHeight = 206
+            posterNode.translation = [4, 4] : posterNode.width = 192 : posterNode.height = 244
+            posterNode.loadWidth = 192 : posterNode.loadHeight = 244
             posterNode.loadDisplayMode = "limitSize"
             nameNode = cardNode.CreateChild("Label")
-            nameNode.translation = [0, 218] : nameNode.width = 184 : nameNode.height = 40
-            nameNode.font = SearchFont(17, true) : nameNode.color = "0xF8F5EEFF"
+            nameNode.translation = [0, 260] : nameNode.width = 200 : nameNode.height = 58
+            nameNode.font = SearchFont(21, true) : nameNode.color = "0xF8F5EEFF"
             nameNode.maxLines = 2 : nameNode.wrap = true
             nameNode.ellipsisText = "..."
             nameNode.vertAlign = "top"
@@ -494,7 +478,7 @@ sub SearchBuildStage()
 end sub
 
 function SearchRowKinds() as Object
-    return ["movie", "series", "anime", "cartoon", "history"]
+    return ["movie", "series", "anime", "cartoon"]
 end function
 
 function SearchNonEmptyKinds() as Object
@@ -517,7 +501,7 @@ function SearchRowSourceIds(kind as String) as Object
     if kind = "series" then return ["hdSeries", "backend"]
     if kind = "anime" then return ["anime"]
     if kind = "cartoon" then return ["cartoon"]
-    return ["history"]
+    return []
 end function
 
 function SearchRowLoading(kind as String) as Boolean
@@ -556,7 +540,7 @@ sub RenderSearch()
     if m.searchQuery = ""
         m.rowsGroup.visible = false
         m.hintLabel.visible = true
-        m.hintLabel.text = "Busca películas, series, anime, caricaturas e historial desde un solo lugar."
+        m.hintLabel.text = "Busca películas, series, anime y caricaturas desde un solo lugar."
         m.focusSearch = true
         UpdateSearchFocus()
         return
@@ -589,13 +573,13 @@ sub SearchEnsureFocus()
     if m.focusIndex < 0 then m.focusIndex = 0
 end sub
 
-' Ventana de 3 filas visibles: la fila enfocada siempre queda dentro.
+' Ventana de 2 filas visibles: la fila enfocada siempre queda dentro.
 function SearchRowScroll() as Integer
     kinds = SearchRowKinds()
     rowIndex = SearchIndexOf(kinds, m.focusKind)
     if rowIndex < 1 then return 0
     scroll = rowIndex - 1
-    maxScroll = kinds.Count() - 3
+    maxScroll = kinds.Count() - 2
     if scroll > maxScroll then scroll = maxScroll
     if scroll < 0 then scroll = 0
     return scroll
@@ -604,8 +588,8 @@ end function
 sub SearchRenderRow(kind as String, rowIndex as Integer)
     node = m.rowNodes[kind]
     slot = rowIndex - m.rowScroll
-    node.groupNode.visible = (slot >= 0 and slot < 3)
-    node.groupNode.translation = [0, slot * 260]
+    node.groupNode.visible = (slot >= 0 and slot < 2)
+    node.groupNode.translation = [0, slot * 380]
     items = SearchRowItems(kind)
     loading = SearchRowLoading(kind)
     countText = ""

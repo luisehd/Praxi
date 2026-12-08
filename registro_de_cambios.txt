@@ -1,3 +1,15 @@
+Versión: 7.0 build 95
+Fecha: 07/12/2026
+Hora: 22:01:04 (UTC-6)
+Área / Plataforma: Roku · Módulo Búsqueda
+Motivo / Contexto: Se solicitó mejorar la legibilidad y navegación visual de Búsqueda y evitar mostrar un historial dentro de sus resultados.
+Cambio realizado:
+- Rediseñada la distribución de resultados para mostrar dos filas simultáneas, con pósteres, títulos, encabezados y contadores más grandes y mayor separación vertical.
+- Añadidas instrucciones visibles para recorrer resultados con izquierda/derecha, cambiar de categoría con arriba/abajo y abrir con OK.
+- Eliminada la fila de historial del módulo Búsqueda y su transferencia de datos; el historial general de reproducción permanece intacto.
+- Incrementada build_version de 94 a 95.
+Módulos afectados: components/SearchScreen.brs, components/SearchScreen.xml, components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: El cambio se limita a la presentación y navegación de Búsqueda. No modifica los proveedores, las consultas ni el reproductor. La validación en dispositivo Roku queda pendiente.
 Versión: 7.0 build 94
 Fecha: 07/12/2026
 Hora: 21:51:19 (UTC-6)
