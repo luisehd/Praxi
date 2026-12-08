@@ -130,6 +130,11 @@ end sub
 function LiveProbeVerdict(body as String) as Object
     verdict = { show: true, reason: "" }
     if Instr(1, body, "#EXT-X-STREAM-INF") = 0 then return verdict
+    if LiveProbeAudioIsEnglishOnly(body)
+        verdict.show = false
+        verdict.reason = "audio-ingles"
+        return verdict
+    end if
     codecRegex = CreateObject("roRegex", "CODECS=""([^""]+)""", "i")
     variants = 0
     declared = 0
@@ -165,4 +170,57 @@ function LiveProbeHasAny(text as String, codes as Object) as Boolean
         if Instr(1, text, code) > 0 then return true
     end for
     return false
+end function
+
+' Oculta un manifiesto maestro cuyas pistas de audio declaradas están todas en inglés.
+' Si alguna pista no declara idioma o no es inglesa, el canal se conserva.
+function LiveProbeAudioIsEnglishOnly(body as String) as Boolean
+    audioTracks = 0
+    englishTracks = 0
+    for each rawLine in body.Split(chr(10))
+        line = rawLine.Trim()
+        if Instr(1, UCase(line), "#EXT-X-MEDIA:") = 1 and Instr(1, UCase(line), "TYPE=AUDIO") > 0
+            audioTracks = audioTracks + 1
+            if LiveProbeIsEnglishTag(LiveProbeMediaAttribute(line, "LANGUAGE")) then englishTracks = englishTracks + 1
+        end if
+    end for
+    return (audioTracks > 0) and (englishTracks = audioTracks)
+end function
+
+function LiveProbeIsEnglishTag(value as String) as Boolean
+    tag = LCase(value.Trim())
+    if tag = "en" or tag = "eng" or tag = "english" then return true
+    if Left(tag, 3) = "en-" or Left(tag, 3) = "en_" or Left(tag, 4) = "eng-" then return true
+    return false
+end function
+
+' Lee un atributo de una línea #EXT-X-MEDIA, con valor entre comillas o sin ellas.
+' No coincide con sufijos como ASSOC-LANGUAGE: el nombre debe empezar la línea o seguir a "," o ":".
+function LiveProbeMediaAttribute(line as String, attribute as String) as String
+    token = LCase(attribute) + "="
+    lowerLine = LCase(line)
+    startPos = 0
+    searchFrom = 1
+    while startPos = 0
+        pos = Instr(searchFrom, lowerLine, token)
+        if pos = 0 then return ""
+        if pos = 1
+            startPos = pos
+        else if Mid(lowerLine, pos - 1, 1) = "," or Mid(lowerLine, pos - 1, 1) = ":"
+            startPos = pos
+        else
+            searchFrom = pos + 1
+        end if
+    end while
+    valueStart = startPos + Len(token)
+    if Mid(line, valueStart, 1) = Chr(34)
+        valueStart = valueStart + 1
+        valueEnd = Instr(valueStart, line, Chr(34))
+        if valueEnd = 0 then return ""
+    else
+        valueEnd = Instr(valueStart, line, ",")
+        if valueEnd = 0 then valueEnd = Len(line) + 1
+    end if
+    if valueEnd <= valueStart then return ""
+    return Mid(line, valueStart, valueEnd - valueStart).Trim()
 end function

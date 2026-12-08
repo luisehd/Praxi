@@ -1,3 +1,15 @@
+Versión: 7.1 build 133
+Fecha: 08/12/2026
+Hora: 07:09:39 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · sonda de disponibilidad (audio en inglés)
+Motivo / Contexto: Canales con señal en español pero audio en inglés seguían apareciendo. El filtro de nombre y metadatos no ve el audio; la sonda HLS sí puede leer las pistas de audio declaradas en el manifiesto maestro.
+Cambio realizado:
+- La sonda oculta un manifiesto maestro HLS cuyas pistas #EXT-X-MEDIA TYPE=AUDIO están todas en inglés (en, eng, english y variantes con región). Si alguna pista no declara idioma o no es inglesa, el canal se conserva.
+- Nuevo motivo «audio-ingles», contado y mostrado como «audio en inglés» en el resumen de comprobación.
+- Incrementada build_version de 132 a 133.
+Módulos afectados: components/Tasks/LiveChannelProbeTask.brs, components/17c82.brs (contador y texto de motivos), manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt (sección 13.1)
+Impacto / Notas: No cubre canales con una sola pista de audio sin idioma declarado, ni flujos directos sin manifiesto maestro. Si un canal tiene pista en inglés por defecto y una en español, se conserva; el idioma que se reproduce depende del Roku, y la selección automática de español en vivo no está implementada. Validación estática sin compilación en Roku; pendiente validar en Roku físico.
+
 Versión: 7.1 build 132
 Fecha: 08/12/2026
 Hora: 07:07:47 (UTC-6)
