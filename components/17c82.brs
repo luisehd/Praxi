@@ -5398,6 +5398,13 @@ sub RenderLiveGuideCategories()
         gapX = 30
         gapY = 20
     end if
+    scrollRows = 0
+    if m.liveGuideMode = "allCategories"
+        visibleRows = 2
+        selectedRow = Int(m.liveGuideSelectedIndex / cols)
+        if selectedRow >= visibleRows then scrollRows = selectedRow - visibleRows + 1
+    end if
+    m.liveGuideGrid.translation = [80, 250 - scrollRows * (tileH + gapY)]
     totalW = cols * tileW + (cols - 1) * gapX
     startX = Int((1760 - totalW) / 2)
     for i = 0 to n - 1
@@ -5443,19 +5450,18 @@ sub RenderLiveGuideCategories()
         accent.width = tileW
         accent.height = 6
         accent.color = Tern(focused, "0xF5C451FF", "0x9DB7A2FF")
-        if category.isCountryTile = true
-            ' Tarjeta de país: sin icono, nombre centrado (hasta dos líneas).
+        if category.isCountryTile = true or category.isAllChannelCategory = true
             title = tile.CreateChild("Label")
             title.text = SafeStr(category.name)
-            title.font = ThemeFont(28, true)
+            title.font = ThemeFont(Tern(category.isAllChannelCategory = true, 28, 28), true)
             title.color = "0xF4F1E8FF"
-            title.translation = [12, 0]
-            title.width = tileW - 24
-            title.height = tileH
+            title.translation = [18, 8]
+            title.width = tileW - 36
+            title.height = tileH - 16
             title.horizAlign = "center"
             title.vertAlign = "center"
             title.wrap = true
-            title.maxLines = 2
+            title.maxLines = Tern(category.isAllChannelCategory = true, 3, 2)
         else
             icon = tile.CreateChild("Poster")
             icon.uri = SafeStr(category.guideIcon)
@@ -5473,7 +5479,6 @@ sub RenderLiveGuideCategories()
             title.horizAlign = "center"
             title.vertAlign = "center"
         end if
-
     end for
 end sub
 

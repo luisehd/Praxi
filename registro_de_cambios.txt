@@ -1,3 +1,15 @@
+Versión: 7.1 build 122
+Fecha: 08/12/2026
+Hora: 05:22:43 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · navegación del catálogo completo
+Motivo / Contexto: La revisión del menú dinámico de Todos los canales detectó que las categorías M3U podían superar las filas visibles de la pantalla y quedar fuera del área navegable.
+Cambio realizado:
+- Añadido desplazamiento vertical al mosaico de categorías originales de Todos los canales; el desplazamiento sigue el foco y mantiene la tarjeta seleccionada dentro del área visible.
+- Ajustada la presentación de nombres de grupo largos para mostrarlos sin icono y con hasta tres líneas dentro de la tarjeta.
+- Corregido el metadato countryCode para la fuente general «all», que ahora permanece vacío en vez de recibir el literal «all».
+- Incrementada build_version de 121 a 122.
+Módulos afectados: components/17c82.brs, components/Tasks/LiveLocalTask.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: El ajuste afecta únicamente la navegación por grupos de Todos los canales y la metadata de esa fuente; no cambia el catálogo editorial, las señales ni el mecanismo de carga progresiva. No se ha compilado con BrightScript ni probado en un dispositivo Roku.
 Versión: 7.1 build 121
 Fecha: 08/12/2026
 Hora: 05:19:47 (UTC-6)

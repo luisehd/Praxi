@@ -529,7 +529,7 @@ sub runLiveLocalRequest()
     sourceKey = LCase(LiveLocalText(m.top.sourceKey).Trim())
     if sourceKey = "" then sourceKey = "spa"
     countryCode = ""
-    if sourceKey <> "spa" then countryCode = sourceKey
+    if sourceKey <> "spa" and sourceKey <> "all" then countryCode = sourceKey
     if sourceKey = "popular"
         sources = LiveSourceList("spa")
     else
