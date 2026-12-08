@@ -205,6 +205,9 @@ end sub
 ' del video; en pantalla completa cubre toda la pantalla (el contenedor del video se oculta ahí).
 sub UpdateStatusLayer(playerVisible as Boolean, playing as Boolean, text as String)
     if m.statusLayer = invalid then return
+    if m.top.playerState = "error" and text = "Cargando canal..."
+        text = "La señal no respondió. Reintentando..."
+    end if
     m.statusLayer.visible = (playerVisible and not playing and text <> "")
     if m.statusLabel <> invalid then m.statusLabel.text = text
     fullscreen = (m.top.isFullscreen = true)

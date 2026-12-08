@@ -3184,8 +3184,8 @@ end sub
 sub OnPlayerState(event as Object)
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     state = SafeStr(event.GetData())
-    liveFull = (IsLiveSection(m.NAV[m.navIdx].id) and m.liveFullscreen and m.player.visible)
-    if liveFull and m.player.stateGeneration <> m.recoveryGeneration then return
+    liveActive = (IsLiveSection(m.NAV[m.navIdx].id) and m.player.visible)
+    if liveActive and m.player.stateGeneration <> m.recoveryGeneration then return
     if state = "playing"
         m.recoveryState = "PLAYING"
         if m.liveReconnectPending = true

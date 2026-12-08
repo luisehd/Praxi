@@ -78,6 +78,13 @@ sub init()
     m.localLiveUrls = []
     m.localLiveIndex = -1
     m.localLiveActive = false
+    m.localLiveStartGeneration = -1
+    m.localLiveStartTimer = CreateObject("roSGNode", "Timer")
+    if m.localLiveStartTimer <> invalid
+        m.localLiveStartTimer.duration = 0.25
+        m.localLiveStartTimer.repeat = false
+        m.localLiveStartTimer.ObserveField("fire", "OnLocalLiveStartTimer")
+    end if
     m.localLiveTimer = CreateObject("roSGNode", "Timer")
     m.localLiveTimer.duration = 15
     m.localLiveTimer.repeat = false
@@ -478,6 +485,8 @@ sub OnChannelCodeSet(event as Object)
     if channelCode = "" then return
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
+    m.localLiveStartGeneration = -1
     StopVodStartupWatchdog()
     m.liveGen = m.top.requestGeneration
     m.vodGen = m.vodGen + 1
@@ -485,6 +494,7 @@ sub OnChannelCodeSet(event as Object)
     m.video.control = "stop"
     m.video.content = invalid
     m.video.visible = false
+    m.previousVideoState = "none"
     m.playGeneration = m.playGeneration + 1
     m.playStartedAt = CreateObject("roDateTime").AsSeconds()
     m.osdMode = "live"
@@ -514,7 +524,14 @@ sub OnChannelCodeSet(event as Object)
         m.localLiveIndex = 0
         m.top.vodHeaders = invalid
         m.top.localLiveExhausted = false
-        PlayLocalLiveUrlAt(0)
+        m.localLiveStartGeneration = m.liveGen
+        if m.localLiveStartTimer <> invalid
+            m.localLiveStartTimer.control = "stop"
+            m.localLiveStartTimer.duration = 0.25
+            m.localLiveStartTimer.control = "start"
+        else
+            PlayLocalLiveUrlAt(0)
+        end if
         return
     end if
     if Left(channelCode, 13) = "DIRECT_MULTI:"
@@ -597,6 +614,19 @@ sub StartLivePlayback()
     ShowOSD()
 end sub
 
+sub OnLocalLiveStartTimer(event as Object)
+    timer = event.GetRoSGNode()
+    if timer = invalid or m.localLiveStartTimer = invalid then return
+    if not timer.isSameNode(m.localLiveStartTimer) then return
+    if m.localLiveActive <> true then return
+    if m.localLiveStartGeneration <> m.liveGen then return
+    if m.localLiveStartGeneration <> m.top.requestGeneration then return
+    if m.osdMode <> "live" then return
+    m.localLiveStartGeneration = -1
+    PraxiAppendTvLogEntry("INICIO: sesión anterior liberada; iniciando canal local")
+    PlayLocalLiveUrlAt(0)
+end sub
+
 sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
     m.localLiveIndex = index
@@ -642,6 +672,8 @@ end function
 sub FinishLocalLiveFailure(errorCode as Integer)
     if not m.localLiveActive then return
     m.localLiveActive = false
+    m.localLiveStartGeneration = -1
+    if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
     LiveStallDisarm()
     m.spinner.visible = false
     m.acceptLiveVideoEvents = false
@@ -1052,6 +1084,8 @@ sub OnControlChanged(event as Object)
             return
         end if
         StopVodStartupWatchdog()
+        if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
+        m.localLiveStartGeneration = -1
         LiveStallDisarm()
         m.localLiveActive = false
         if m.osdTimer <> invalid

@@ -1,3 +1,17 @@
+Versión: 7.0 build 101
+Fecha: 07/12/2026
+Hora: 23:03:00 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · inicio de canales locales
+Motivo / Contexto: Se reporta que algunos canales locales quedan en «Cargando canal» en el primer intento, pero comienzan inmediatamente al seleccionarlos por segunda vez. El registro muestra que el reproductor informa error al primer intento.
+Cambio realizado:
+- Separado el cierre de la sesión anterior y el inicio de una nueva reproducción local mediante un temporizador de una sola ejecución (250 ms); se cancela si cambia el canal o se detiene el reproductor.
+- Reiniciado el estado de seguimiento de reproducción al cambiar de canal.
+- Ampliada la validación de generación para descartar estados obsoletos tanto en reproducción embebida como en pantalla completa.
+- Evitado que la pantalla dividida conserve el texto «Cargando canal...» cuando el reproductor ya informó un error y está reintentando.
+- Incrementada build_version de 100 a 101.
+Módulos afectados: components/17c82.brs, components/5ac93.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: La corrección conserva la URL del canal y no agrega procesos permanentes ni cambia fuentes, consultas, categorías o reproducción VOD. El comportamiento deberá validarse en Roku físico.
+
 Versión: 7.0 build 99
 Versión: 7.0 build 100
 Fecha: 07/12/2026
