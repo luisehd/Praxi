@@ -6509,7 +6509,7 @@ end function
 function LiveProbeHasLoadMore() as Boolean
     if m.liveFullscreen = true then return false
     if m.liveProbeBatchActive = true then return false
-    if m.liveGuideActive = true and m.liveGuideMode <> "allCategories" then return false
+    if m.liveGuideActive = true and m.liveGuideMode <> "allCategories" and m.liveGuideMode <> "allCountries" then return false
     return LiveProbeHasMore()
 end function
 
@@ -6553,7 +6553,7 @@ sub UpdateLiveLoadMoreControl()
     if m.liveProbeBatchActive = true then return
     if m.liveGuideActive = true
         if not TvGuideContext() then return
-        if m.liveGuideMode <> "allCategories"
+        if m.liveGuideMode <> "allCategories" and m.liveGuideMode <> "allCountries"
             LiveGuideRemoveLoadMoreNode()
             return
         end if
@@ -6635,7 +6635,7 @@ sub LiveProbeStartBatch()
     m.liveProbeReasons = {}
     m.liveProbeClock = CreateObject("roTimespan")
     if m.liveProbeClock <> invalid then m.liveProbeClock.Mark()
-    if m.liveGuideActive = true and m.liveGuideMode = "allCategories"
+    if m.liveGuideActive = true and (m.liveGuideMode = "allCategories" or m.liveGuideMode = "allCountries")
         LiveGuideSetTail("loading")
     else if m.liveGuideActive = true
         LiveGuideRemoveLoadMoreNode()

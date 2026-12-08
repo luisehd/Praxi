@@ -1,5 +1,18 @@
 Versión: 7.1 build 123
 
+Versión: 7.1 build 125
+Fecha: 08/12/2026
+Hora: 05:49:18 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · carga progresiva por país
+Motivo / Contexto: La revisión de la agrupación por países detectó que el control de carga progresiva de «Todos los canales» estaba limitado al modo de categorías generales.
+Cambio realizado:
+- Habilitada la fila de estado y «Cargar más...» también al abrir un país desde el submenú «Países».
+- Conservado el tamaño de lote de 20 señales y la incorporación progresiva sin borrar las señales ya mostradas.
+- Incrementada build_version de 124 a 125.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Ajuste complementario para que las listas de países no queden limitadas al primer lote. No se ha compilado con BrightScript ni probado en un dispositivo Roku.
+
+
 Versión: 7.1 build 124
 Fecha: 08/12/2026
 Hora: 05:47:47 (UTC-6)
