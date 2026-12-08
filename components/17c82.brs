@@ -4319,9 +4319,9 @@ function HandleRemoteKey(key as String) as Boolean
                 TvFocusList()
                 return true
             else if key = "up" or key = "down"
-                step = -1
-                if key = "down" then step = 1
-                ChangeLiveAlternative(step)
+                direction = -1
+                if key = "down" then direction = 1
+                ChangeLiveAlternative(direction)
                 return true
             else if key = "OK"
                 if not m.player.visible

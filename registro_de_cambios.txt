@@ -1,5 +1,18 @@
 Versión: 7.1 build 123
 
+Versión: 7.1 build 130
+Fecha: 08/12/2026
+Hora: 06:33:52 (UTC-6)
+Área / Plataforma: Roku · corrección de compilación de TV en vivo
+Motivo / Contexto: El registro de Roku de la build 129 reportó tres errores de sintaxis en el controlador de teclas de la vista dividida. La variable local «step» seguía usando una palabra reservada de BrightScript.
+Cambio realizado:
+- Renombrada la variable local «step» a «direction» en la navegación Arriba/Abajo de las alternativas de señal.
+- Conservada la dirección de navegación y la llamada a ChangeLiveAlternative; no se modifica la lógica de reproducción.
+- Incrementada build_version de 129 a 130.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección acotada a las tres referencias que impedían compilar HomeScreen. Pendiente confirmar compilación y arranque en dispositivo Roku.
+
+
 Versión: 7.1 build 129
 Fecha: 08/12/2026
 Hora: 06:31:13 (UTC-6)
