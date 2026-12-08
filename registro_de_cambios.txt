@@ -1,3 +1,15 @@
+Versión: 7.0 build 94
+Fecha: 07/12/2026
+Hora: 21:51:19 (UTC-6)
+Área / Plataforma: Roku · Instrucciones del proyecto
+Motivo / Contexto: Se define el procedimiento que debe seguirse cuando falta el documento que concentra las reglas globales de Praxi.
+Cambio realizado:
+- Actualizado `AGENTS.md` para exigir que se avise al usuario si `reglas globales del proyecto.txt` no existe, explicar por qué se necesita, sugerir su creación y proponer las secciones que convendría incluir.
+- Se especifica que las secciones son propuestas y no reglas aprobadas, que no deben inventarse valores y que se requiere autorización expresa para crear el documento; las tareas dependientes quedan en pausa hasta que exista y se lea.
+- Incrementada `build_version` de 93 a 94.
+Módulos afectados: AGENTS.md, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio documental; no modifica el código de ejecución de la aplicación. No se alteró el documento de reglas globales porque ya existe.
+
 Versión: 7.0 build 93
 Fecha: 07/12/2026
 Hora: 21:48:00 (UTC-6)

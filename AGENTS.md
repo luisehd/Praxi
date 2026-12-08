@@ -3,6 +3,13 @@ Instrucciones del proyecto:
 ## Regla prioritaria: reglas globales del proyecto
 Antes de cualquier consulta técnica, análisis, diagnóstico, propuesta, revisión, edición, modificación, validación o publicación relacionada con Praxi, consulta y lee íntegramente el archivo raíz `reglas globales del proyecto.txt`. Sus reglas son obligatorias y complementan estas instrucciones. Si existe una contradicción o falta de claridad, detente e informa al usuario antes de proceder. Cada característica global que el usuario defina debe incorporarse a ese documento, conservando su historial y evitando inventar valores no especificados.
 
+### Si no existe el archivo de reglas globales
+Si `reglas globales del proyecto.txt` no existe en la raíz del repositorio:
+- Informa inmediatamente al usuario de que el archivo no está presente.
+- Explica que es necesario para centralizar y mantener coherentes las decisiones globales de Praxi.
+- Sugiere crear el documento y propone, como mínimo, evaluar estas secciones: tipografía (familias, tamaños y jerarquías); pantalla principal (estructura, distribución y comportamiento); dimensiones y espaciados; diseño visual (colores, fondos, bordes, sombras, iconos e imágenes); navegación, foco y transiciones; y otras características que deban aplicarse globalmente.
+- Presenta esos temas como propuestas, no como reglas ya aprobadas. No inventes valores ni completes decisiones que el usuario no haya definido.
+- Espera la autorización expresa del usuario para crear el documento. No continúes con tareas que dependan de reglas globales hasta que el archivo exista y haya sido leído íntegramente.
 
 ## 0. Roles de operación (IA Ejecutora vs. IA Asistente)
 Identifica tu entorno y opera según tus permisos reales:
@@ -83,7 +90,8 @@ Verifica nodos, campos, referencias, navegación y foco. Antes de modificar repr
 Comprueba `manifest`, paquete, rutas, recursos, sintaxis y referencias. Ejecuta análisis, compilación y pruebas disponibles. Valida arranque, navegación y funciones afectadas cuando exista Roku disponible. Revisa logs y regresiones. Distingue revisión, validación automática, compilación y ejecución real; no declares pruebas no realizadas ni publiques con fallos conocidos.
 
 #### 5. Distribución
-El ZIP instalable debe contener `manifest` en la raíz, sin carpeta contenedora. Nunca entregues ZIP de `/archive/refs/heads/`. El paquete ZIP no debe incluir nunca archivos `*.md` (incluido `AGENTS.md`) ni los archivos excluidos actualmente en el workflow (por ejemplo: `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `LEEME.txt`, `*.zip` y archivos HTML/pruebas locales como `HTML catalogo peliculas.txt`, `HTML catalogo series`, `HTML de una serie` y `html serie 1x1` si existen en el repositorio). Verifica que GitHub Actions genere el paquete y lo adjunte al Release `latest`; si no existe ese workflow, impleméntalo automáticamente junto con la publicación para generar y adjuntar el paquete oficial. Tras publicar, verifica versión y contenido del ZIP y entrega el asset oficial:
+- El ZIP instalable debe contener `manifest` en la raíz, sin carpeta contenedora. Nunca entregues ZIP de `/archive/refs/heads/`. El paquete ZIP no debe incluir nunca archivos `*.md` (incluido `AGENTS.md`) ni los archivos excluidos actualmente en el workflow (por ejemplo: `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `registro_de_cambios.txt`, `LEEME.txt`, `*.zip` y archivos HTML/pruebas locales como `HTML catalogo peliculas.txt`, `HTML catalogo series`, `HTML de una serie` y `html serie 1x1` si existen en el repositorio).
+- Verifica que GitHub Actions genere el paquete y lo adjunte al Release `latest`; si no existe ese workflow, impleméntalo automáticamente junto con la publicación para generar y adjuntar el paquete oficial. Tras publicar, verifica versión y contenido del ZIP y entrega el asset oficial:
 `https://github.com/<propietario>/<repositorio>/releases/download/latest/<repositorio>-<versión>.zip`
 Nunca inventes enlaces ni afirmes disponibilidad sin verificarla.
 
@@ -121,4 +129,4 @@ Antes de editar, identifica lenguaje (`Kotlin` o `Java`), patrón arquitectónic
 Comprueba sintaxis, tipos, recursos XML (`res/`), referencias y configuración Gradle. Ejecuta compilación (`./gradlew assembleDebug` o tarea equivalente), tests unitarios y `./gradlew lint` cuando el entorno lo permita. Verifica ausencia de advertencias críticas o errores de compilación antes de publicar. Distingue revisión de código, compilación Gradle/lint y ejecución real en dispositivo/emulador; no declares pruebas no realizadas ni publiques con fallos conocidos.
 
 #### 4. Distribución
-Nunca incluyas archivos `.keystore`, `.jks` ni credenciales de firma en el repositorio. Si el proyecto genera APKs mediante GitHub Actions o releases, verifica que el artefacto/asset (`*.apk`) se genere correctamente y entrega únicamente la URL oficial verificada del release.
+Nunca incluyas archivos `.keystore`, `.jks` ni credenciales de firma en el repositorio. Si el repositorio genera APKs mediante GitHub Actions o releases, verifica que el artefacto/asset (`*.apk`) se genere correctamente y entrega únicamente la URL oficial verificada del release.
