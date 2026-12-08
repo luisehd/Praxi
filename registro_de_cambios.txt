@@ -1,3 +1,16 @@
+Versión: 7.0 build 105
+Fecha: 07/12/2026
+Hora: 23:37:23 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · diagnóstico de errores y recuperación continua
+Motivo / Contexto: La build 104 confirma que History Latin America South llega a playing y después termina con error -5. El registro anterior no exponía los detalles estructurados del error multimedia ni los segmentos asociados.
+Cambio realizado:
+- Ampliado el diagnóstico de errores de canales locales con los campos documentados de errorInfo, completedStreamInfo, streamingSegment y downloadedSegment, además de formatos de audio/video cuando estén disponibles.
+- Omitidos deliberadamente los campos que contienen URLs o rutas de segmentos para no registrar direcciones completas ni parámetros.
+- Reiniciado el contador de reconexiones al confirmarse nuevamente el estado playing, de modo que cada recuperación exitosa habilite dos nuevos intentos ante cortes posteriores.
+- Incrementada build_version de 104 a 105.
+Módulos afectados: components/5ac93.brs, components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: El cambio mejora el diagnóstico y permite recuperación repetida tras reproducciones que vuelven a estar operativas. No modifica URLs, fuentes, códecs, proveedores, tiempos de espera, reproducción VOD ni interfaz. El código -5 sigue requiriendo interpretar errorInfo.dbgmsg y los datos de segmentos; esta build no puede corregir por sí sola un flujo multimedia incompatible del proveedor. Validar en Roku físico.
+
 Versión: 7.0 build 104
 Fecha: 07/12/2026
 Hora: 23:28:50 (UTC-6)

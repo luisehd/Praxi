@@ -3203,6 +3203,12 @@ sub OnPlayerState(event as Object)
         end if
     end if
     if state = "playing"
+        if IsLiveSection(m.NAV[m.navIdx].id)
+            if m.liveReconnectCount > 0
+                PraxiProviderLog("TV", "RECONEXIÓN: reproducción recuperada; contador reiniciado")
+            end if
+            m.liveReconnectCount = 0
+        end if
         m.recoveryState = "PLAYING"
         if m.liveReconnectPending = true
             m.liveReconnectPending = false

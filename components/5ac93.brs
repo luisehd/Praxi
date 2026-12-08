@@ -1231,6 +1231,66 @@ function PraxiSafeLogErrorText(value as String) as String
     return safe
 end function
 
+function LocalLiveInfoFields(info as Dynamic, keys as Object) as String
+    if info = invalid or type(info) <> "roAssociativeArray" then return ""
+    out = ""
+    for each key in keys
+        if info.DoesExist(key)
+            value = SafeStr(info[key])
+            if value <> "" and value <> "invalid"
+                if out <> "" then out = out + ", "
+                out = out + key + "=" + PraxiSafeLogErrorText(value)
+            end if
+        end if
+    end for
+    return out
+end function
+
+function LocalLiveDiagnosticSummary() as String
+    summary = ""
+    if m.video.HasField("errorInfo")
+        fields = LocalLiveInfoFields(m.video.GetField("errorInfo"), ["category", "errcode", "source", "drmerrcode", "ignored", "clipId", "dbgmsg"])
+        if fields <> "" then summary = "errorInfo{" + fields + "}"
+    end if
+    if m.video.HasField("completedStreamInfo")
+        fields = LocalLiveInfoFields(m.video.GetField("completedStreamInfo"), ["isFullResult", "isUnderrun", "streamBitrate", "measuredBItrate"])
+        if fields <> ""
+            if summary <> "" then summary = summary + " · "
+            summary = summary + "completedStream{" + fields + "}"
+        end if
+    end if
+    if m.video.HasField("streamingSegment")
+        fields = LocalLiveInfoFields(m.video.GetField("streamingSegment"), ["segSequence", "segTypeStr", "segBitrateBps", "width", "height", "segStart", "latency", "hdrModeStr"])
+        if fields <> ""
+            if summary <> "" then summary = summary + " · "
+            summary = summary + "streamingSegment{" + fields + "}"
+        end if
+    end if
+    if m.video.HasField("downloadedSegment")
+        fields = LocalLiveInfoFields(m.video.GetField("downloadedSegment"), ["segSequence", "segType", "segDuration", "segSize", "downloadDuration", "status", "bitrateBPS", "width", "height"])
+        if fields <> ""
+            if summary <> "" then summary = summary + " · "
+            summary = summary + "downloadedSegment{" + fields + "}"
+        end if
+    end if
+    if m.video.HasField("videoFormat")
+        value = SafeStr(m.video.GetField("videoFormat"))
+        if value <> "" and value <> "invalid"
+            if summary <> "" then summary = summary + " · "
+            summary = summary + "videoFormat=" + PraxiSafeLogErrorText(value)
+        end if
+    end if
+    if m.video.HasField("audioFormat")
+        value = SafeStr(m.video.GetField("audioFormat"))
+        if value <> "" and value <> "invalid"
+            if summary <> "" then summary = summary + " · "
+            summary = summary + "audioFormat=" + PraxiSafeLogErrorText(value)
+        end if
+    end if
+    if Len(summary) > 900 then summary = Left(summary, 900) + "..."
+    return summary
+end function
+
 sub CaptureLivePlaybackError(reason as String, previousState as String)
     errorCode = m.video.errorCode
     if errorCode = invalid then errorCode = 0
@@ -1238,6 +1298,11 @@ sub CaptureLivePlaybackError(reason as String, previousState as String)
     detail = ""
     if m.video.HasField("errorStr") then detail = PraxiSafeLogErrorText(SafeStr(m.video.GetField("errorStr")))
     if detail = "" and m.video.HasField("errorInfo") then detail = PraxiSafeLogErrorText(SafeStr(m.video.GetField("errorInfo")))
+    diagnostics = LocalLiveDiagnosticSummary()
+    if diagnostics <> ""
+        if detail <> "" then detail = detail + " · "
+        detail = detail + "diagnóstico=" + diagnostics
+    end if
     if reason <> ""
         if detail <> "" then detail = reason + " · " + detail else detail = reason
     end if
