@@ -1,3 +1,16 @@
+Versión: 7.1 build 120
+Fecha: 08/12/2026
+Hora: 04:50:05 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · navegación inicial por categorías populares
+Motivo / Contexto: Se solicita utilizar como pantalla principal del apartado TV el mosaico de categorías que antes estaba dentro de «Canales populares», eliminando el menú intermedio.
+Cambio realizado:
+- TV abre directamente las ocho categorías populares en el perfil estándar, sin mostrar el mosaico anterior ni la opción independiente «Canales populares» o «Por país».
+- La selección de una categoría mantiene la carga M3U bajo demanda y la caché combinada; al volver desde la lista de canales se recupera el mosaico de categorías y Atrás desde este mosaico sale de TV.
+- Se conserva la restricción del perfil infantil: únicamente se muestra Infantil.
+- Actualizada la sección 13 de las reglas globales y aumentada build_version de 119 a 120.
+Módulos afectados: components/17c82.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican las fuentes M3U, el catálogo editorial, la selección de alternativas ni el reproductor. No se ha probado en un dispositivo Roku.
+
 Versión: 7.1 build 119
 Fecha: 08/12/2026
 Hora: 04:35:43 (UTC-6)

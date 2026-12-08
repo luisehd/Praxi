@@ -4255,7 +4255,7 @@ function HandleRemoteKey(key as String) as Boolean
     if m.navIdx >= m.NAV.Count() then return false
     if m.liveGuideActive = true and m.region = "guide"
         if key = "back"
-            if m.liveGuideMode = "countries" or m.liveGuideMode = "popular" then ShowLiveMosaic() else ExitLiveGuideToMenu()
+            if m.liveGuideMode = "countries" then ShowLiveMosaic() else ExitLiveGuideToMenu()
         else if m.liveGuideLoadFailed = true and key = "OK"
             RetryLiveGuideLoad()
         else if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible
@@ -5169,10 +5169,9 @@ function StartLiveGuide() as Boolean
     m.eyebrow.visible = false
     m.sectionTitle.visible = false
     m.sectionSub.visible = false
-    ' El mosaico es fijo: no descarga nada. Cada tarjeta carga su fuente al elegirla.
-    BuildLiveGuideCategories()
-    HideLiveEntryOverlay("mosaico")
-    m.liveGuideGrid.SetFocus(true)
+    ' Las categorías populares son la pantalla inicial de TV; no se consulta M3U hasta elegir una.
+    ShowLivePopularTiles()
+    HideLiveEntryOverlay("categorias populares")
     return true
 end function
 
@@ -5621,17 +5620,20 @@ sub ShowLivePopularTiles()
         { id: "musica", name: "Música", iconBucket: "otros" }
     ]
     for each category in categoryCatalog
-        index = tiles.Count()
-        iconBucket = SafeStr(category.iconBucket)
-        tiles.Push({
-            id: -5000 - index,
-            columnId: -5000 - index,
-            name: SafeStr(category.name),
-            isPopularCategory: true,
-            popularCategory: SafeStr(category.id),
-            guideColor: LiveGuideCategoryColor(iconBucket, index),
-            guideIcon: LiveGuideCategoryIcon(iconBucket)
-        })
+        ' El perfil infantil conserva su restricción: únicamente muestra la categoría Infantil.
+        if not PraxiIsKids() or SafeStr(category.id) = "infantil"
+            index = tiles.Count()
+            iconBucket = SafeStr(category.iconBucket)
+            tiles.Push({
+                id: -5000 - index,
+                columnId: -5000 - index,
+                name: SafeStr(category.name),
+                isPopularCategory: true,
+                popularCategory: SafeStr(category.id),
+                guideColor: LiveGuideCategoryColor(iconBucket, index),
+                guideIcon: LiveGuideCategoryIcon(iconBucket)
+            })
+        end if
     end for
     m.liveGuideMode = "popular"
     m.liveGuideCategories = tiles
