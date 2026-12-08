@@ -51,11 +51,15 @@ sub AttachPlayerNode(playerNode as Object)
     if m.player <> invalid
         m.player.UnobserveField("state")
         m.player.UnobserveField("visible")
+        m.player.UnobserveField("localLiveAlternativeIndex")
+        m.player.UnobserveField("localLiveAlternativeCount")
     end if
     m.player = playerNode
     if m.player <> invalid
         m.player.ObserveField("state", "OnPlayerStateChanged")
         m.player.ObserveField("visible", "OnPlayerVisibleChanged")
+        m.player.ObserveField("localLiveAlternativeIndex", "OnPlayerAlternativeChanged")
+        m.player.ObserveField("localLiveAlternativeCount", "OnPlayerAlternativeChanged")
     end if
     SyncVisiblePlayerState()
 end sub
@@ -267,13 +271,27 @@ sub OnPlayerVisibleChanged(event as Object)
     UpdateNoSignal()
 end sub
 
+sub OnPlayerAlternativeChanged(event as Object)
+    UpdateFocusVisuals()
+end sub
+
 sub UpdateFocusVisuals()
     target = SafeLiveTvString(m.top.focusTarget)
     fullscreen = (m.top.isFullscreen = true)
     if m.focusRing <> invalid then m.focusRing.visible = ((target = "video") and (not fullscreen))
     if m.channelHintLabel <> invalid
         if target = "video"
-            m.channelHintLabel.text = "OK: pantalla completa  ·  Derecha: lista de canales"
+            alternativeCount = 0
+            alternativeIndex = -1
+            if m.player <> invalid
+                alternativeCount = m.player.localLiveAlternativeCount
+                alternativeIndex = m.player.localLiveAlternativeIndex
+            end if
+            if alternativeCount <> invalid and alternativeCount > 1 and alternativeIndex <> invalid and alternativeIndex >= 0
+                m.channelHintLabel.text = "Opción " + (alternativeIndex + 1).ToStr() + "/" + alternativeCount.ToStr() + "  ·  Arriba/Abajo: cambiar señal  ·  OK: pantalla completa  ·  Derecha: canales"
+            else
+                m.channelHintLabel.text = "OK: pantalla completa  ·  Derecha: lista de canales"
+            end if
         else
             m.channelHintLabel.text = "OK: reproducir  ·  Izquierda: video"
         end if

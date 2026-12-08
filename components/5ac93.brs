@@ -74,6 +74,7 @@ sub init()
     m.top.ObserveField("transport",    "OnTransport")
     m.top.ObserveField("displayMode",  "OnDisplayMode")
     m.top.ObserveField("statusMessage", "OnStatusMessage")
+    m.top.ObserveField("localLiveSelectAlternative", "OnLocalLiveSelectAlternative")
     m.vodDuration = 0
     m.localLiveUrls = []
     m.localLiveHeaders = []
@@ -488,6 +489,9 @@ end function
 sub OnChannelCodeSet(event as Object)
     channelCode = event.GetData()
     if channelCode = "" then return
+    m.top.localLiveAlternativeIndex = -1
+    m.top.localLiveAlternativeCount = 0
+    m.top.localLiveSelectAlternative = -1
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
@@ -529,6 +533,7 @@ sub OnChannelCodeSet(event as Object)
         if m.top.localLiveHeaders <> invalid then m.localLiveHeaders = m.top.localLiveHeaders
         m.localLiveActive = true
         m.localLiveIndex = 0
+        m.top.localLiveAlternativeCount = m.localLiveUrls.Count()
         m.top.vodHeaders = invalid
         m.top.localLiveExhausted = false
         m.localLiveStartGeneration = m.liveGen
@@ -679,6 +684,8 @@ end function
 sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
     m.localLiveIndex = index
+    m.top.localLiveAlternativeIndex = index
+    m.top.localLiveAlternativeCount = m.localLiveUrls.Count()
     m.localLiveEverPlayed = false
     m.localLivePlayingAt = 0
     m.localLiveLastBufferSignature = ""
@@ -722,6 +729,16 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.video.content = content
     print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | vigilancia=solo inicio hasta playing"
     StartPrebuffer(true)
+end sub
+
+sub OnLocalLiveSelectAlternative(event as Object)
+    if not m.localLiveActive or m.localLiveUrls = invalid then return
+    requestedIndex = event.GetData()
+    if requestedIndex = invalid or requestedIndex < 0 or requestedIndex >= m.localLiveUrls.Count() then return
+    if requestedIndex = m.localLiveIndex then return
+    PraxiAppendTvLogEntry("CAMBIO MANUAL: alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · generación=" + m.liveGen.ToStr())
+    print "[Praxi][TV Local] Cambio manual a alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName)
+    PlayLocalLiveUrlAt(requestedIndex)
 end sub
 
 function TryNextLocalLiveUrl() as Boolean

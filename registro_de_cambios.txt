@@ -1,5 +1,18 @@
 Versión: 7.1 build 123
 
+Versión: 7.1 build 128
+Fecha: 08/12/2026
+Hora: 06:22:13 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · filtro de idioma y selección manual de fuentes
+Motivo / Contexto: Se requiere detectar la etiqueta EN como idioma inglés y permitir probar otras fuentes de un mismo canal cuando la primera alternativa funciona pero transmite en inglés.
+Cambio realizado:
+- Ampliada la detección del idioma inglés con los códigos EN y ENG en tvg-language; EN en el nombre solo se interpreta como etiqueta final para evitar falsos positivos con títulos como «Canal en vivo».
+- Añadida selección manual circular entre las URLs alternativas del canal mediante Arriba/Abajo cuando el foco está en el video de la vista dividida.
+- La selección manual conserva el canal, reutiliza los encabezados de cada alternativa y muestra el indicador «Opción X/Y»; el cambio automático por fallos y los controles de canales en pantalla completa permanecen intactos.
+- Incrementada build_version de 127 a 128.
+Módulos afectados: components/Tasks/LiveChannelLangFilter.brs, components/17c82.brs, components/5ac93.brs, components/LiveTvScreen.brs, components/VideoPlayer.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: La detección EN en nombres se limita a una etiqueta final; los metadatos de idioma aceptan EN, ENG y ENGLISH como palabras completas. No se declara prueba en dispositivo Roku.
+
 Versión: 7.1 build 127
 Fecha: 08/12/2026
 Hora: 05:59:47 (UTC-6)

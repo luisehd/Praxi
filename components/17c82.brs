@@ -3113,6 +3113,26 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     PraxiProviderLog("TV", "CARGA: iniciada")
     if fullscreen then m.player.poke = true
 end sub
+
+sub ChangeLiveAlternative(step as Integer)
+    if m.player = invalid or not m.player.visible then return
+    alternativeCount = m.player.localLiveAlternativeCount
+    currentIndex = m.player.localLiveAlternativeIndex
+    if alternativeCount = invalid or alternativeCount <= 1 then return
+    if currentIndex = invalid or currentIndex < 0 then currentIndex = 0
+    targetIndex = currentIndex + step
+    if targetIndex < 0 then targetIndex = alternativeCount - 1
+    if targetIndex >= alternativeCount then targetIndex = 0
+    if targetIndex = currentIndex then return
+    optionText = "Cambiando a opción " + (targetIndex + 1).ToStr() + "/" + alternativeCount.ToStr() + "..."
+    m.switchingLive = true
+    m.recoveryState = "LOADING"
+    m.player.statusMessage = optionText
+    if m.liveTvScreen <> invalid then m.liveTvScreen.statusText = optionText
+    PraxiProviderLog("TV", "CAMBIO MANUAL DE FUENTE: opción " + (targetIndex + 1).ToStr() + "/" + alternativeCount.ToStr() + " · canal=" + SafeStr(m.player.channelName))
+    m.player.localLiveSelectAlternative = targetIndex
+end sub
+
 sub RecoveryCancel()
     m.recoveryGeneration = m.recoveryGeneration + 1
     CancelLiveLocalRefresh()
@@ -4297,6 +4317,11 @@ function HandleRemoteKey(key as String) as Boolean
         if m.region = "liveVideo"
             if key = "right"
                 TvFocusList()
+                return true
+            else if key = "up" or key = "down"
+                step = -1
+                if key = "down" then step = 1
+                ChangeLiveAlternative(step)
                 return true
             else if key = "OK"
                 if not m.player.visible
