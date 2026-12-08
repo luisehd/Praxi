@@ -5598,7 +5598,16 @@ end sub
 
 sub ShowLivePopularTiles()
     tiles = []
-    for each category in LivePopularCategoryCatalog()
+    categoryCatalog = [
+        { id: "cine", name: "Cine y series", iconBucket: "cine" }
+        { id: "deportes", name: "Deportes", iconBucket: "sports" }
+        { id: "infantil", name: "Infantil y juvenil", iconBucket: "kids" }
+        { id: "documentales", name: "Documentales", iconBucket: "doc" }
+        { id: "noticias", name: "Noticias", iconBucket: "novedades" }
+        { id: "musica", name: "Música", iconBucket: "otros" }
+        { id: "entretenimiento", name: "Entretenimiento y estilo de vida", iconBucket: "otros" }
+    ]
+    for each category in categoryCatalog
         index = tiles.Count()
         iconBucket = SafeStr(category.iconBucket)
         tiles.Push({

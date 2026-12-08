@@ -10,6 +10,7 @@ Cambio realizado:
 - Conservado el matching exacto normalizado, los alias existentes, la descarga concurrente de las cuatro fuentes, las URLs alternativas y sus encabezados. Los canales se ordenan según el catálogo editorial y se indexan por categoría.
 - «Canales populares» abre un submenú de categorías. Al elegir una, se muestran solo los canales reconocidos de esa categoría; Atrás vuelve al submenú y un segundo Atrás al mosaico de TV en vivo.
 - La lista completa permanece en la caché en memoria para regresar al submenú sin repetir descargas. Las categorías generales, países, perfil infantil y reproducción conservan sus flujos.
+- El catálogo visual de siete categorías se declara en el módulo HomeScreen, separado del catálogo de coincidencias del Task, para respetar el alcance de scripts SceneGraph de cada componente.
 - Incrementada build_version de 116 a 117.
 Módulos afectados: components/Tasks/LivePopularChannels.brs, components/Tasks/LiveLocalTask.brs, components/17c82.brs, manifest, registro_de_cambios.txt
 Impacto / Notas: El catálogo es una selección editorial, no un ranking de audiencia. Solo aparecen señales que coincidan con el catálogo y estén presentes en las fuentes consultadas; las categorías sin coincidencias pueden mostrar una lista vacía. No se ha compilado BrightScript ni probado en Roku físico.

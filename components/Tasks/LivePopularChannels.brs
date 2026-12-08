@@ -1,17 +1,5 @@
 ' Catálogo editorial por categoría. No representa estadísticas de audiencia.
 ' Matching exacto tras normalizar calidad y región; cada señal tiene una categoría primaria.
-function LivePopularCategoryCatalog() as Object
-    return [
-        { id: "cine", name: "Cine y series", iconBucket: "cine" }
-        { id: "deportes", name: "Deportes", iconBucket: "sports" }
-        { id: "infantil", name: "Infantil y juvenil", iconBucket: "kids" }
-        { id: "documentales", name: "Documentales", iconBucket: "doc" }
-        { id: "noticias", name: "Noticias", iconBucket: "novedades" }
-        { id: "musica", name: "Música", iconBucket: "otros" }
-        { id: "entretenimiento", name: "Entretenimiento y estilo de vida", iconBucket: "otros" }
-    ]
-end function
-
 function LivePopularCatalog() as Object
     return [
         { name: "HBO", category: "cine", aliases: ["hbo", "hbo latino"] }
