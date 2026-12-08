@@ -1,3 +1,15 @@
+Versión: 7.0 build 104
+Fecha: 07/12/2026
+Hora: 23:28:50 (UTC-6)
+Área / Plataforma: Roku · compilación e inicio de la aplicación
+Motivo / Contexto: El registro de Roku de la build 103 detectó un error de sintaxis BrightScript en components/5ac93.brs: una cadena de texto sin cierre correcto impedía compilar VideoPlayer y provocaba el cierre durante el arranque.
+Cambio realizado:
+- Corregida la comilla sobrante al final del mensaje de registro de fallo de alternativa local.
+- Conservado el contenido del mensaje y toda la lógica de reproducción y recuperación.
+- Incrementada build_version de 103 a 104.
+Módulos afectados: components/5ac93.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección sintáctica acotada para permitir la compilación del componente VideoPlayer. No modifica URLs, fuentes, temporizadores, comandos de reproducción ni política de reconexión. La compilación y el arranque deberán verificarse con el paquete en Roku físico.
+
 Versión: 7.0 build 103
 Fecha: 07/12/2026
 Hora: 23:24:27 (UTC-6)
