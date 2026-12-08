@@ -118,8 +118,11 @@
       <Label id="liveGuideTitle" text="" translation="[80,58]" width="1500" height="64" color="0xF4F1E8FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="48" />
       </Label>
-      <Label id="liveGuideSubtitle" text="" translation="[80,128]" width="1600" height="42" color="0x9DB7A2FF">
+      <Label id="liveGuideSubtitle" text="" translation="[80,128]" width="1320" height="42" color="0x9DB7A2FF">
         <Font role="font" uri="font:SystemFontFile" size="26" />
+      </Label>
+      <Label id="liveGuideScrollIndicator" text="" visible="false" translation="[1420,128]" width="420" height="42" horizAlign="right" vertAlign="center" color="0xFFD58AFF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="22" />
       </Label>
       <Group id="liveGuideGrid" translation="[80,250]" focusable="true" />
       <Label id="liveGuideStatus" text="" translation="[80,952]" width="1760" height="40" color="0x9DB7A2FF">

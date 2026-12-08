@@ -5155,6 +5155,7 @@ function ResolveLiveGuideNodes() as Boolean
     if m.liveGuideTitle = invalid then m.liveGuideTitle = m.top.FindNode("liveGuideTitle")
     if m.liveGuideSubtitle = invalid then m.liveGuideSubtitle = m.top.FindNode("liveGuideSubtitle")
     if m.liveGuideStatus = invalid then m.liveGuideStatus = m.top.FindNode("liveGuideStatus")
+    if m.liveGuideScrollIndicator = invalid then m.liveGuideScrollIndicator = m.top.FindNode("liveGuideScrollIndicator")
     if m.liveGuideBackHint = invalid then m.liveGuideBackHint = m.top.FindNode("liveGuideBackHint")
     if m.liveTuneOverlay = invalid then m.liveTuneOverlay = m.top.FindNode("liveTuneOverlay")
     if m.liveTuneSpinner = invalid then m.liveTuneSpinner = m.top.FindNode("liveTuneSpinner")
@@ -5163,7 +5164,7 @@ function ResolveLiveGuideNodes() as Boolean
     if m.liveLoadingCard = invalid then m.liveLoadingCard = m.top.FindNode("liveLoadingCard")
     if m.liveLoadingSpinner = invalid then m.liveLoadingSpinner = m.top.FindNode("liveLoadingSpinner")
     if m.liveLoadingLabel = invalid then m.liveLoadingLabel = m.top.FindNode("liveLoadingLabel")
-    if m.liveGuideRoot = invalid or m.liveEntryOverlay = invalid or m.liveEntrySpinner = invalid or m.liveEntryTitle = invalid or m.liveEntrySubtitle = invalid or m.liveGuideGrid = invalid or m.liveGuideTitle = invalid or m.liveGuideSubtitle = invalid or m.liveGuideStatus = invalid or m.liveGuideBackHint = invalid or m.liveTuneOverlay = invalid or m.liveTuneSpinner = invalid or m.liveTuneTitle = invalid or m.liveTuneSubtitle = invalid or m.liveLoadingCard = invalid or m.liveLoadingSpinner = invalid or m.liveLoadingLabel = invalid
+    if m.liveGuideRoot = invalid or m.liveEntryOverlay = invalid or m.liveEntrySpinner = invalid or m.liveEntryTitle = invalid or m.liveEntrySubtitle = invalid or m.liveGuideGrid = invalid or m.liveGuideTitle = invalid or m.liveGuideSubtitle = invalid or m.liveGuideStatus = invalid or m.liveGuideScrollIndicator = invalid or m.liveGuideBackHint = invalid or m.liveTuneOverlay = invalid or m.liveTuneSpinner = invalid or m.liveTuneTitle = invalid or m.liveTuneSubtitle = invalid or m.liveLoadingCard = invalid or m.liveLoadingSpinner = invalid or m.liveLoadingLabel = invalid
         PraxiProviderLog("TV", "GUÍA: falta un nodo declarado en HomeScreen.xml; se usa el flujo anterior")
         return false
     end if
@@ -5196,6 +5197,8 @@ function StartLiveGuide() as Boolean
     m.liveGuideSubtitle.text = "Elige una categoría para explorar los canales disponibles."
     m.liveGuideStatus.text = ""
     m.liveGuideStatus.visible = false
+    m.liveGuideScrollIndicator.text = ""
+    m.liveGuideScrollIndicator.visible = false
     m.liveGuideBackHint.text = ""
     m.liveGuideBackHint.visible = false
     m.liveTuneOverlay.visible = false
@@ -5437,27 +5440,28 @@ sub RenderLiveGuideCategories()
     cols = LiveGuideCols()
     if n < cols then cols = n
     tileW = 520
-    tileH = 240
+    tileH = 200
     gapX = 40
-    gapY = 24
-    if m.liveGuideMode = "countries" or m.liveGuideMode = "allCountries"
-        tileW = 300
-        tileH = 110
-        gapX = 30
-        gapY = 20
-    end if
+    gapY = 20
     scrollRows = 0
     firstIndex = 0
     lastIndex = n - 1
     ' Mantiene visible el foco en todos los mosaicos; las tarjetas de países son más compactas.
-    visibleRows = 2
-    if m.liveGuideMode = "countries" or m.liveGuideMode = "allCountries" then visibleRows = 5
+    visibleRows = 3
     selectedRow = Int(m.liveGuideSelectedIndex / cols)
     if selectedRow >= visibleRows then scrollRows = selectedRow - visibleRows + 1
     firstIndex = scrollRows * cols
     lastIndex = (scrollRows + visibleRows) * cols - 1
     if lastIndex >= n then lastIndex = n - 1
     m.liveGuideGrid.translation = [80, 250]
+    if m.liveGuideScrollIndicator <> invalid
+        indicatorText = ""
+        if firstIndex > 0 then indicatorText = "↑  "
+        if lastIndex < n - 1 then indicatorText = indicatorText + "↓  "
+        if indicatorText <> "" then indicatorText = indicatorText + "Más opciones"
+        m.liveGuideScrollIndicator.text = indicatorText
+        m.liveGuideScrollIndicator.visible = (indicatorText <> "")
+    end if
     totalW = cols * tileW + (cols - 1) * gapX
     startX = Int((1760 - totalW) / 2)
     for i = firstIndex to lastIndex
@@ -5518,17 +5522,17 @@ sub RenderLiveGuideCategories()
         else
             icon = tile.CreateChild("Poster")
             icon.uri = SafeStr(category.guideIcon)
-            icon.width = 100
-            icon.height = 100
-            icon.translation = [210, 28]
+            icon.width = 96
+            icon.height = 96
+            icon.translation = [212, 14]
             icon.loadDisplayMode = "scaleToFit"
             title = tile.CreateChild("Label")
             title.text = SafeStr(category.name)
-            title.font = ThemeFont(40, true)
+            title.font = ThemeFont(36, true)
             title.color = "0xF4F1E8FF"
-            title.translation = [18, 158]
+            title.translation = [18, 118]
             title.width = tileW - 36
-            title.height = 58
+            title.height = 68
             title.horizAlign = "center"
             title.vertAlign = "center"
         end if
@@ -5613,7 +5617,6 @@ sub SelectLivePopularCategory(tile as Object, idx as Integer)
 end sub
 
 function LiveGuideCols() as Integer
-    if m.liveGuideMode = "countries" or m.liveGuideMode = "allCountries" then return 5
     return 3
 end function
 

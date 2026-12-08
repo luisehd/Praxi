@@ -51,16 +51,38 @@ function LivePopularCatalog() as Object
         { name: "Star Premium Comedy", category: "peliculas", aliases: ["star premium comedy hd"] }
         { name: "Star Premium Family", category: "peliculas", aliases: ["star premium family hd"] }
         { name: "Star Premium Classics", category: "peliculas", aliases: ["star premium classics hd"] }
-        { name: "MGM HD", category: "peliculas", aliases: ["mgm channel", "mgm hd latino"] }
-        { name: "TCM", category: "peliculas", aliases: ["tcm latino", "tcm movies"] }
         { name: "Syfy", category: "peliculas", aliases: ["syfy latino"] }
-        { name: "Lifetime", category: "peliculas", aliases: ["lifetime latino"] }
-        { name: "A&E", category: "peliculas", aliases: ["a and e", "ae latino"] }
-        { name: "Sundance TV", category: "peliculas", aliases: ["sundance", "sundance channel"] }
-        { name: "Europa Europa", category: "peliculas", aliases: ["europa europa hd"] }
-        { name: "Film&Arts", category: "peliculas", aliases: ["film arts", "film and arts"] }
-        { name: "Cine Latino", category: "peliculas", aliases: ["cinelatino", "cine latino hd"] }
         { name: "Multipremier", category: "peliculas", aliases: ["multipremier hd"] }
+        { name: "MAX Prime", category: "peliculas", aliases: ["max prime hd"] }
+        { name: "MAX Up", category: "peliculas", aliases: ["max up hd"] }
+        { name: "De Película Plus", category: "peliculas", aliases: ["de pelicula plus"] }
+        { name: "De Película Clásico", category: "peliculas", aliases: ["de pelicula clasico", "de pelicula clasica"] }
+        { name: "Azteca Cinema", category: "peliculas", aliases: ["azteca cine"] }
+        { name: "Morbido TV", category: "peliculas", aliases: ["morbido"] }
+        { name: "Atres Cine", category: "peliculas", aliases: ["atres cine", "atrescine"] }
+        { name: "Zee Eñe", category: "peliculas", aliases: ["zee enie", "zee ene"] }
+        { name: "DHE", category: "peliculas", aliases: ["dhe peliculas"] }
+        { name: "Cine Premium", category: "peliculas", aliases: ["cine premium latino"] }
+        { name: "FXM", category: "peliculas", aliases: ["fx movies", "fxm latino"] }
+        { name: "Golden Plus", category: "peliculas", aliases: ["golden plus hd"] }
+        { name: "MC Películas", category: "peliculas", aliases: ["mc peliculas", "mc peliculas hd"] }
+        { name: "Cine Mexicano", category: "peliculas", aliases: ["cine mexicano hd"] }
+        { name: "Cine Mexicano por Cable", category: "peliculas", aliases: ["cine mexicano cable"] }
+        { name: "Prime Time", category: "peliculas", aliases: ["prime time latino"] }
+        { name: "X-Time", category: "peliculas", aliases: ["x time", "xtime"] }
+        { name: "Cineclick", category: "peliculas", aliases: ["cine click"] }
+        { name: "Multicinema", category: "peliculas", aliases: ["multi cinema"] }
+        { name: "On Cinema", category: "peliculas", aliases: ["on cinema latino"] }
+        { name: "Platino", category: "peliculas", aliases: ["platino hd"] }
+        { name: "Platino 2", category: "peliculas", aliases: ["platino2", "platino 2 hd"] }
+        { name: "A3Cine", category: "peliculas", aliases: ["a3 cine"] }
+        { name: "Eurochannel", category: "peliculas", aliases: ["euro channel"] }
+        { name: "FilmBox Arthouse", category: "peliculas", aliases: ["filmbox arthouse"] }
+        { name: "FilmBox Action", category: "peliculas", aliases: ["filmbox action"] }
+        { name: "FilmBox Family", category: "peliculas", aliases: ["filmbox family"] }
+        { name: "FilmBox Extra", category: "peliculas", aliases: ["filmbox extra"] }
+        { name: "FilmBox Premium", category: "peliculas", aliases: ["filmbox premium"] }
+        { name: "Movieplex", category: "peliculas", aliases: ["movie plex"] }
         { name: "TNT Series", category: "series", aliases: ["tnt series latino"] }
         { name: "AMC Series", category: "series", aliases: ["amc series latino","amc series hd"] }
         { name: "ATRES Series", category: "series", aliases: ["atreseries","atres series"] }

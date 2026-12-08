@@ -1,15 +1,17 @@
-Versión: 7.1 build 141
+Versión: 7.1 build 142
 Fecha: 08/12/2026
-Hora: 17:20:42 (UTC-6)
-Área / Plataforma: Roku · TV en vivo · navegación de categorías, filtros y catálogo de Películas
-Motivo / Contexto: Algunas tarjetas del mosaico de TV quedaban fuera del área visible porque el renderizado solo desplazaba el menú dinámico de «Todos los canales». Se solicita excluir términos de plataformas de video y señales de Brasil, además de ampliar la reserva de Películas.
+Hora: 17:35:08 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · cuadrícula de navegación y catálogo de Películas
+Motivo / Contexto: Se solicita un estándar 3×3 para menús con muchas opciones, con indicación visual y desplazamiento vertical; además, ampliar la reserva de Películas y retirar ocho entradas anteriores.
 Cambio realizado:
-- Generalizado el desplazamiento del mosaico: las tarjetas estándar muestran hasta dos filas y la ventana sigue el foco en los menús de entrada, categorías populares y grupos de «Todos los canales». Los submenús de países muestran hasta cinco filas por usar tarjetas compactas.
-- Ampliado el filtro por palabra completa con TWITCH, TWICH, TTV, YOUTUBE, BR y BRAZIL; tvg-country también excluye BR y Brazil.
-- Añadidas 20 entradas de reserva a Películas: Fox Premium Action/Cinema/Comedy/Family/Classics; Star Premium Action/Cinema/Comedy/Family/Classics; MGM HD; TCM; Syfy; Lifetime; A&E; Sundance TV; Europa Europa; Film&Arts; Cine Latino y Multipremier.
-- Actualizadas las reglas globales y aumentado el build_version de 140 a 141. Se conserva el objetivo de 40 canales válidos para Películas.
-Módulos afectados: components/17c82.brs, components/Tasks/LiveChannelLangFilter.brs, components/Tasks/LivePopularChannels.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
-Impacto / Notas: Las 20 señales son entradas editoriales persistentes; solo aparecerán si una fuente M3U publica una coincidencia que supere filtros y sonda. Las 39 entradas anteriores mantienen prioridad. Validación estática; el workflow genera el ZIP, pero no compila BrightScript. No se ha probado en Roku físico.
+- Convertida la cuadrícula de TV en una vista 3×3: tres columnas y tres filas visibles para categorías, grupos y países. Las tarjetas usan 520 × 200 px; la ventana sigue el foco y muestra flechas cuando existen opciones fuera de la vista.
+- Añadido el indicador de desplazamiento al encabezado del menú de TV y reorganizada la tarjeta para aprovechar el área disponible sin invadir el estado inferior.
+- Retirados MGM HD, TCM, Lifetime, A&E, Sundance TV, Europa Europa, Film&Arts y Cine Latino del catálogo de Películas.
+- Añadidas 30 reservas: MAX Prime, MAX Up, De Película Plus, De Película Clásico, Azteca Cinema, Morbido TV, Atres Cine, Zee Eñe, DHE, Cine Premium, FXM, Golden Plus, MC Películas, Cine Mexicano, Cine Mexicano por Cable, Prime Time, X-Time, Cineclick, Multicinema, On Cinema, Platino, Platino 2, A3Cine, Eurochannel, FilmBox Arthouse, FilmBox Action, FilmBox Family, FilmBox Extra, FilmBox Premium y Movieplex.
+- Actualizadas las reglas globales y aumentado build_version de 141 a 142. Películas conserva 39 prioridades y 42 reservas, con límite de 40 canales válidos visibles.
+Módulos afectados: components/17c82.brs, components/HomeScreen.xml, components/Tasks/LivePopularChannels.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Las entradas editoriales siguen siendo persistentes y solo se mostrarán si una fuente M3U publica una coincidencia que supere filtros y sonda. La regla 3×3 se aplica a menús de opciones; no modifica cuadrículas de pósteres VOD. Pendiente validar visualización y navegación en Roku físico.
+
 
 Versión: 7.1 build 140
 Fecha: 08/12/2026
