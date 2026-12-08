@@ -1,3 +1,14 @@
+Versión: 7.0 build 90
+Fecha: 07/12/2026
+Hora: 21:26:07 (UTC-6)
+Área / Plataforma: Roku · Compilación de búsqueda global
+Motivo / Contexto: El registro de Roku reportó tres errores de compilación en MoveSearchRow() de SearchScreen.brs. El identificador pos colisiona con el nombre de una función integrada de BrightScript.
+Cambio realizado:
+- Renombrada la variable local pos a rowPosition en las tres referencias de MoveSearchRow(); se conserva el cálculo y la navegación vertical entre filas.
+- Incrementada build_version a 90.
+Módulos afectados: components/SearchScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección acotada al identificador que impedía compilar SearchScreen. No modifica consultas, fuentes, resultados ni comportamiento de navegación. Pendiente validar la compilación y el inicio en un dispositivo Roku.
+
 Versión: 7.0 build 89
 Fecha: 07/12/2026
 Hora: 20:52:23 (UTC-6)

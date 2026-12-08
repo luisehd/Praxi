@@ -675,9 +675,9 @@ end sub
 
 sub MoveSearchRow(direction as Integer)
     kinds = SearchNonEmptyKinds()
-    pos = SearchIndexOf(kinds, m.focusKind)
-    if pos < 0 then return
-    target = pos + direction
+    rowPosition = SearchIndexOf(kinds, m.focusKind)
+    if rowPosition < 0 then return
+    target = rowPosition + direction
     if target < 0
         m.focusSearch = true
         UpdateSearchFocus()
