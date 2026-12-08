@@ -1,3 +1,19 @@
+Versión: 7.1 build 136
+Fecha: 08/12/2026
+Hora: 14:11:47 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · listas fijas (relleno, aviso, lotes) y búsqueda
+Motivo / Contexto: Las listas fijas mostraban solo las entradas del catálogo, lo que dejaba categorías con pocos canales. El usuario pidió 40 canales por categoría (Música 10), relleno con canales de las categorías de las listas, aviso de carga hasta 25 canales y búsqueda con lotes de 25 y «Cargar más».
+Cambio realizado:
+- Listas fijas: 40 canales por categoría (Música 10). Después de las entradas del catálogo se agregan canales de relleno de la misma lista M3U, emparejados solo por group-title, sin repetir canales.
+- El filtro de fuentes conserva los canales fuera del catálogo cuyo group-title corresponde a una categoría de relleno; LivePopularSortChannels los coloca después de los fijos, en el orden de las fuentes.
+- Aviso «Cargando canales...» al entrar a una lista fija, también si la fuente ya está en memoria. Se quita al llegar a 25 canales válidos (Música 10); la carga continúa hasta el total. Mientras el aviso está visible, la lista permanece oculta.
+- Listas fijas: el segundo lote completa los restantes sin botón «Cargar más»; hasta 120 candidatos por lote.
+- Búsqueda: lotes de 25 canales válidos con botón «Cargar más»; «Fin de la lista» al agotarse.
+- Al abrir una lista distinta de la búsqueda se desactiva el modo búsqueda (antes podía quedar activo al abrir un país).
+- Incrementada build_version de 135 a 136.
+Módulos afectados: components/Tasks/LivePopularChannels.brs, components/Tasks/LiveLocalTask.brs, components/17c82.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt (secciones 13, 13.1 y 13.2)
+Impacto / Notas: Validación estática por lectura del diff, sin compilación en Roku. Pendiente en Roku físico: compilación, aviso y su ocultado, relleno de cada categoría, «Cargar más» en Búsqueda y tiempo de filtrado con más canales. En el mapeo de group-title se quitaron «gol» (coincide con «Golden») y «comedy» de cine (va a Comedia). Los filtros de idioma, audio en inglés, formato cuadrado y la sonda no cambian; ahora se aplican también al relleno y a Búsqueda.
+
 Versión: 7.1 build 135
 Fecha: 08/12/2026
 Hora: 13:31:17 (UTC-6)

@@ -288,11 +288,15 @@ function LivePopularSortChannels(channels as Object) as Object
         wantedName = LCase(LivePopularSafeText(entry.name))
         wantedCategory = LCase(LivePopularSafeText(entry.category))
         for each channel in channels
-            if LCase(LivePopularSafeText(channel.name)) = wantedName and LCase(LivePopularSafeText(channel.categoryName)) = wantedCategory
+            if channel.isPopularFill <> true and LCase(LivePopularSafeText(channel.name)) = wantedName and LCase(LivePopularSafeText(channel.categoryName)) = wantedCategory
                 ordered.Push(channel)
                 exit for
             end if
         end for
+    end for
+    ' El relleno va después de los fijos, en el orden en que llegó desde las fuentes.
+    for each channel in channels
+        if channel.isPopularFill = true then ordered.Push(channel)
     end for
     return ordered
 end function
@@ -318,12 +322,43 @@ function LivePopularFilterM3uContent(content as String, popularIndex as Object) 
             if commaPos > 0 then channelName = Mid(currentExtinf, commaPos + 1).Trim()
             item = { name: channelName, tvgName: LiveLocalM3uAttribute(currentExtinf, "tvg-name"), id: LiveLocalM3uAttribute(currentExtinf, "tvg-id") }
             matchedEntries = LivePopularMatches(item, popularIndex)
-            if matchedEntries.Count() > 0 then filtered = filtered + currentExtinf + Chr(10) + currentHeaders + line + Chr(10)
+            ' Un canal fuera del catálogo se conserva solo si su group-title corresponde a una categoría de relleno.
+            if matchedEntries.Count() > 0 or LivePopularFillCategory(LiveLocalM3uAttribute(currentExtinf, "group-title")) <> "" then filtered = filtered + currentExtinf + Chr(10) + currentHeaders + line + Chr(10)
             currentExtinf = ""
             currentHeaders = ""
         end if
     end for
     return filtered
+end function
+
+' Minúsculas sin acentos para comparar group-title del relleno.
+function LivePopularFoldText(value as String) as String
+    low = LCase(value.Trim())
+    low = low.Replace("á", "a").Replace("é", "e").Replace("í", "i").Replace("ó", "o").Replace("ú", "u").Replace("ü", "u").Replace("ñ", "n")
+    low = low.Replace("Á", "a").Replace("É", "e").Replace("Í", "i").Replace("Ó", "o").Replace("Ú", "u").Replace("Ü", "u").Replace("Ñ", "n")
+    return low
+end function
+
+function LivePopularTextHasAny(text as String, words as Object) as Boolean
+    for each word in words
+        if Instr(1, text, word) > 0 then return true
+    end for
+    return false
+end function
+
+' Relleno de listas fijas: group-title de la lista M3U → categoría editorial, sin filtro de nombre.
+' Las palabras son las de ClassifyPortalChannelBucket; el orden resuelve los empates entre categorías.
+function LivePopularFillCategory(groupTitle as String) as String
+    text = LivePopularFoldText(LivePopularSafeText(groupTitle))
+    if text = "" then return ""
+    if LivePopularTextHasAny(text, ["comedia", "comedy", "humor", "variedad"]) then return "comedia"
+    if LivePopularTextHasAny(text, ["noticia", "news", "informativo"]) then return "noticias"
+    if LivePopularTextHasAny(text, ["musica", "music"]) then return "musica"
+    if LivePopularTextHasAny(text, ["espn", "fox sport", "tudn", "tyc", "directv", "dsport", "win ", "futbol", "ufc", "wwe", "nba", "nfl", "mlb", "f1", "formula", "dazn", "bein", "claro sport", "sky sport", "afizzionados", "aym", "px ", "adrenalina", "tnt sport", "tenis", "box", "fight", "deport", "sport", "liga", "champions", "motor"]) then return "deportes"
+    if LivePopularTextHasAny(text, ["cartoon", "disney", "nick", "junior", "boomerang", "tooncast", "cartoonito", "baby", "dreamworks", "bitme", "discovery kids", "clan", "pakapaka", "semillitas", "plim", "pocoyo", "peppa", "infantil", "kid", "nino", "nina", "locomotion", "etc tv", "senpai", "animax"]) then return "infantil"
+    if LivePopularTextHasAny(text, ["discovery", "history", "nat geo", "national geographic", "animal planet", "investigacion", "id ", "turbo", "science", "tlc", "gourmet", "food", "cocina", "love nature", "smithsonian", "odisea", "cultura", "once", "unam", "dw", "nasa", "curiosity", "wild", "planeta", "mundo", "biograf", "arte", "doc"]) then return "documentales"
+    if LivePopularTextHasAny(text, ["cine", "movie", "pelicula", "film", "serie", "novela", "tlnovelas", "pasiones", "atreseries", "space", "cinecanal", "tnt", "star", "warner", "hbo", "cinemax", "golden", "de pelicula", "multipremier", "axn", "fx", "amc", "sony", "universal", "studio", "paramount", "syfy", "tcm", "lifetime", "cinelatino", "europa", "sundance", "hollywood", "mc ", "dhe", "azi"]) then return "peliculas_series"
+    return ""
 end function
 
 function LivePopularSafeText(value as Dynamic) as String

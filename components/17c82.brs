@@ -5339,6 +5339,13 @@ sub HideLiveEntryOverlay(reason as String)
     end if
 end sub
 
+' Quita el aviso de una lista fija y vuelve a mostrar la lista que quedó debajo (solo si el aviso estaba visible).
+sub HideLiveFixedNotice(reason as String)
+    if m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true then return
+    HideLiveEntryOverlay(reason)
+    if m.liveTvScreen <> invalid then m.liveTvScreen.visible = true
+end sub
+
 sub ShowLiveGuideEmpty(reason as String)
     HideLiveEntryOverlay(reason)
     m.liveGuideLoadFailed = true
@@ -5906,13 +5913,22 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
     m.livePendingKind = kind
     m.livePendingIdx = idx
     if m.liveSourceCache.DoesExist(sourceKey)
+        ' Entrar a una lista fija muestra el aviso aunque la fuente ya esté en memoria.
+        if kind = "popularCategory"
+            m.liveEntryTitle.text = "Cargando canales..."
+            m.liveEntrySubtitle.text = "Preparando los canales disponibles."
+            ShowLiveEntryOverlay()
+        end if
         OpenLivePendingSelection()
         return
     end if
     m.liveGuideLoadFailed = false
-    if kind = "popular" or kind = "popularCategory"
+    if kind = "popular"
         m.liveEntryTitle.text = "Buscando canales populares"
         m.liveEntrySubtitle.text = "Cargando las señales de esta categoría desde las fuentes disponibles."
+    else if kind = "popularCategory"
+        m.liveEntryTitle.text = "Cargando canales..."
+        m.liveEntrySubtitle.text = "Preparando los canales disponibles."
     else if kind = "allChannels"
         m.liveEntryTitle.text = "Cargando todos los canales"
         m.liveEntrySubtitle.text = "Descargando las listas completas y sus categorías originales."
@@ -5929,9 +5945,15 @@ end sub
 
 ' Activa la fuente pendiente y abre su lista. «Por país» usa la lista del país; las categorías, la de idioma.
 sub OpenLivePendingSelection()
-    HideLiveEntryOverlay("fuente")
+    ' Las listas fijas conservan el aviso hasta tener sus primeros 25 canales válidos (LiveProbeFinishBatch).
+    if m.livePendingKind <> "popularCategory" then HideLiveEntryOverlay("fuente")
+    ' Solo la búsqueda usa el modo de búsqueda; cualquier otra apertura lo desactiva.
+    if m.livePendingKind <> "liveSearch" then m.liveSearchProbeMode = false
     cache = m.liveSourceCache[m.livePendingSource]
-    if cache = invalid then return
+    if cache = invalid
+        HideLiveEntryOverlay("fuente")
+        return
+    end if
     m.allPortalLiveChannels = cache.channels
     m.liveChannelsByCategory = cache.byCategory
     m.liveChannelsById = cache.byId
@@ -6051,6 +6073,8 @@ sub OpenLiveChannelList(title as String, idx as Integer)
         m.liveTvScreen.statusText = ""
         m.liveTvScreen.isFullscreen = false
         m.liveTvScreen.visible = true
+        ' Con el aviso de una lista fija visible, la lista queda oculta hasta que el aviso se quite.
+        if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible = true then m.liveTvScreen.visible = false
     end if
     m.liveTuneTitle.text = "Sintonizando " + title + "..."
     m.liveTuneSubtitle.text = "Preparando los canales disponibles."
@@ -6542,6 +6566,7 @@ end function
 function LiveProbeHasLoadMore() as Boolean
     if m.liveFullscreen = true then return false
     if m.liveProbeBatchActive = true then return false
+    if m.liveSearchProbeMode = true then return LiveProbeHasMore()
     if m.liveGuideActive = true and m.liveGuideMode <> "allCategories" and m.liveGuideMode <> "allCountries" then return false
     return LiveProbeHasMore()
 end function
@@ -6586,7 +6611,7 @@ sub UpdateLiveLoadMoreControl()
     if m.liveProbeBatchActive = true then return
     if m.liveGuideActive = true
         if not TvGuideContext() then return
-        if m.liveGuideMode <> "allCategories" and m.liveGuideMode <> "allCountries"
+        if m.liveSearchProbeMode <> true and m.liveGuideMode <> "allCategories" and m.liveGuideMode <> "allCountries"
             LiveGuideRemoveLoadMoreNode()
             return
         end if
@@ -6635,6 +6660,7 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     LiveProbeStartBatch()
     if m.liveProbeBatchActive <> true
         m.gridState = "empty"
+        if LiveFixedListActive() then HideLiveFixedNotice("sin candidatos")
         UpdateLiveLoadMoreControl()
         MaybeEnterPending()
         FullCategoryLoaded()
@@ -6652,7 +6678,7 @@ sub LiveGuideCompleteInitialFocus()
     end if
 end sub
 
-' Inicia un lote: hasta 20 canales válidos, 60 candidatos como máximo y 6 comprobaciones en paralelo.
+' Inicia un lote: hasta LiveProbeTargetBatchSize() canales válidos, LiveProbeCandidateCap() candidatos como máximo y 6 comprobaciones en paralelo.
 sub LiveProbeStartBatch()
     if m.liveProbeBatchActive = true then return
     if not LiveProbeHasMore() then return
@@ -6668,7 +6694,7 @@ sub LiveProbeStartBatch()
     m.liveProbeReasons = {}
     m.liveProbeClock = CreateObject("roTimespan")
     if m.liveProbeClock <> invalid then m.liveProbeClock.Mark()
-    if m.liveGuideActive = true and (m.liveGuideMode = "allCategories" or m.liveGuideMode = "allCountries")
+    if m.liveGuideActive = true and (m.liveGuideMode = "allCategories" or m.liveGuideMode = "allCountries" or m.liveSearchProbeMode = true)
         LiveGuideSetTail("loading")
     else if m.liveGuideActive = true
         LiveGuideRemoveLoadMoreNode()
@@ -6680,7 +6706,7 @@ end sub
 
 sub LiveProbePump()
     if m.liveProbeBatchActive <> true then return
-    while m.liveProbeInFlight.Count() < 6 and LiveProbeHasMore() and m.liveProbeBatchStarted < 60 and (m.liveProbeOkCount + m.liveProbeInFlight.Count()) < LiveProbeTargetBatchSize()
+    while m.liveProbeInFlight.Count() < 6 and LiveProbeHasMore() and m.liveProbeBatchStarted < LiveProbeCandidateCap() and (m.liveProbeOkCount + m.liveProbeInFlight.Count()) < LiveProbeTargetBatchSize()
         ch = m.liveProbeQueue[m.liveProbeNext]
         m.liveProbeNext = m.liveProbeNext + 1
         seq = m.liveProbeBatchStarted
@@ -6697,16 +6723,39 @@ sub LiveProbePump()
     if m.liveProbeInFlight.Count() = 0 then LiveProbeFinishBatch()
 end sub
 
-function LiveProbeTargetBatchSize() as Integer
-    if m.liveSearchProbeMode = true then return 60
+' Listas fijas: 40 canales (Música, 10). El aviso se quita al llegar a 25 válidos (Música, al total).
+function LiveFixedListTotal() as Integer
+    if m.liveSearchProbeMode = true then return 0
     categoryId = LCase(SafeStr(m.liveActivePopularCategory))
-    if categoryId = "peliculas_series" then return 37
-    if categoryId = "deportes" then return 30
-    if categoryId = "infantil" then return 30
-    if categoryId = "documentales" then return 30
-    if categoryId = "comedia" then return 30
-    if categoryId = "noticias" then return 30
-    if categoryId = "musica" then return 8
+    if categoryId = "musica" then return 10
+    if categoryId = "peliculas_series" or categoryId = "deportes" or categoryId = "infantil" or categoryId = "documentales" or categoryId = "comedia" or categoryId = "noticias" then return 40
+    return 0
+end function
+
+function LiveFixedListActive() as Boolean
+    return LiveFixedListTotal() > 0
+end function
+
+function LiveFixedFirstMilestone() as Integer
+    total = LiveFixedListTotal()
+    if total > 25 then return 25
+    return total
+end function
+
+function LiveProbeCandidateCap() as Integer
+    if LiveFixedListActive() then return 120
+    return 60
+end function
+
+' Canales válidos que busca el siguiente lote: en listas fijas, primero hasta el hito de 25 y después hasta el total.
+function LiveProbeTargetBatchSize() as Integer
+    if m.liveSearchProbeMode = true then return 25
+    total = LiveFixedListTotal()
+    if total > 0
+        milestone = LiveFixedFirstMilestone()
+        if m.liveProbeShownTotal < milestone then return milestone - m.liveProbeShownTotal
+        return total - m.liveProbeShownTotal
+    end if
     return 20
 end function
 
@@ -6808,6 +6857,8 @@ sub LiveProbeFinishBatch()
     m.liveProbeBatchActive = false
     m.liveProbeActive = false
     m.liveProbeShownTotal = m.liveProbeShownTotal + shown
+    ' Listas fijas: el aviso se quita al llegar al hito de 25 o al agotar las fuentes.
+    if LiveFixedListActive() and (m.liveProbeShownTotal >= LiveFixedFirstMilestone() or not LiveProbeHasMore()) then HideLiveFixedNotice("fijos")
     if m.liveGuideActive = true
         LiveGuideFlush()
         LiveGuideCompleteInitialFocus()
@@ -6818,6 +6869,10 @@ sub LiveProbeFinishBatch()
     MaybeEnterPending()
     FullCategoryLoaded()
     if m.fullPanelMode = "channels" and m.liveFullscreen then RenderFullLivePanel()
+    ' Listas fijas: la carga continúa sola hasta el total o hasta agotar las fuentes (sin «Cargar más...»).
+    if LiveFixedListActive() and m.liveProbeSuppressContinue <> true and m.liveProbeShownTotal < LiveFixedListTotal() and LiveProbeHasMore()
+        LiveProbeStartBatch()
+    end if
 end sub
 
 sub LiveProbeLogBatch(shown as Integer)
@@ -6854,7 +6909,9 @@ sub LiveProbeInterrupt()
     m.liveProbeQueue = back
     m.liveProbeNext = 0
     PraxiProviderLog("TV", "COMPROBACIÓN: lote interrumpido al reproducir")
+    m.liveProbeSuppressContinue = true
     LiveProbeFinishBatch()
+    m.liveProbeSuppressContinue = false
 end sub
 
 sub StopLiveChannelProbe()

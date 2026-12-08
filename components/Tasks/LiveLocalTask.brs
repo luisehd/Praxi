@@ -346,6 +346,10 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
         matches = []
         if isPopular
             matches = LivePopularMatches(item, popularIndex)
+            if matches.Count() = 0
+                fillCategory = LivePopularFillCategory(LiveLocalText(item.groupTitle))
+                if fillCategory <> "" then matches.Push({ name: originalName, category: fillCategory, isFill: true })
+            end if
         else
             matches.Push({ name: originalName, category: "" })
         end if
@@ -355,6 +359,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
             for each popularMatch in matches
                 channelName = LiveLocalText(popularMatch.name).Trim()
                 popularCategory = LiveLocalText(popularMatch.category).Trim()
+                popularFill = (popularMatch.isFill = true)
                 channelId = originalId
                 groupLabel = LiveLocalText(item.groupTitle).Trim()
                 bucket = MapCategory(groupLabel + " " + channelName)
@@ -381,6 +386,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                     if type(headers) <> "roAssociativeArray" then headers = {}
                     if existingIndex <> invalid
                         existingChannel = channels[existingIndex]
+                        if not popularFill then existingChannel.isPopularFill = false
                         urlExists = false
                         for urlIndex = 0 to existingChannel.candidateUrls.Count() - 1
                             if existingChannel.candidateUrls[urlIndex] = url
@@ -416,6 +422,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                             channelCode: "DIRECT_MULTI:" + url,
                             countryCode: countryCode,
                             sourceName: sourceName,
+                            isPopularFill: popularFill,
                             _isLocalLive: true
                         }
                         logo = LiveLocalLogo(item, logos)
