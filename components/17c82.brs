@@ -219,6 +219,7 @@ function EnsurePlayer() as Boolean
     m.player = node
     m.top.AppendChild(node)
     m.player.ObserveField("state", "OnPlayerState")
+    m.player.ObserveField("localLiveFailureGeneration", "OnLocalLiveFailure")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
     m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
     return true
@@ -3189,6 +3190,35 @@ sub CancelLiveReconnect()
     m.liveReconnectIdx = -1
 end sub
 
+sub OnLocalLiveFailure(event as Object)
+    if m.player = invalid or event = invalid then return
+    generation = event.GetData()
+    if generation = invalid then return
+    if generation <> m.recoveryGeneration
+        PraxiProviderLog("TV", "RECUPERACIÓN: notificación local obsoleta descartada · generación=" + generation.ToStr() + " · solicitud=" + m.recoveryGeneration.ToStr())
+        return
+    end if
+    if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
+    if not IsLiveSection(m.NAV[m.navIdx].id) or not m.player.visible then return
+    if m.player.localLiveExhausted <> true then return
+    PraxiProviderLog("TV", "RECUPERACIÓN: notificación independiente de fallo local recibida · generación=" + generation.ToStr())
+    HandleLivePlaybackError("fallo local notificado")
+end sub
+
+sub HandleLivePlaybackError(reason as String)
+    if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
+    if not IsLiveSection(m.NAV[m.navIdx].id) then return
+    if m.liveReconnectPending = true then return
+    m.switchingLive = false
+    LogLivePlaybackFailure(reason)
+    if m.liveReconnectCount < 2 and m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
+        LiveReconnectSchedule("Reconectando...")
+        return
+    end if
+    if m.liveReconnectCount > 0 then PraxiProviderLog("TV", "RECONEXIÓN: sin éxito tras " + m.liveReconnectCount.ToStr() + " intentos")
+    LiveReconnectGiveUp()
+end sub
+
 sub OnPlayerState(event as Object)
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     state = SafeStr(event.GetData())
@@ -3251,16 +3281,8 @@ sub OnPlayerState(event as Object)
         if m.vodErrorActive then return
         ShowVodPlaybackError(true)
     else if state = "error"
-        if IsLiveSection(m.NAV[m.navIdx].id) and m.liveReconnectPending = true then return
-        m.switchingLive = false
         if IsLiveSection(m.NAV[m.navIdx].id)
-            LogLivePlaybackFailure("error definitivo del reproductor")
-            if m.liveReconnectCount < 2 and m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
-                LiveReconnectSchedule("Reconectando...")
-                return
-            end if
-            if m.liveReconnectCount > 0 then PraxiProviderLog("TV", "RECONEXIÓN: sin éxito tras " + m.liveReconnectCount.ToStr() + " intentos")
-            LiveReconnectGiveUp()
+            HandleLivePlaybackError("error definitivo del reproductor")
             return
         end if
         if TryAutoBridgeVodOnError() then return

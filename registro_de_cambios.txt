@@ -1,3 +1,17 @@
+Versión: 7.0 build 108
+Fecha: 07/12/2026
+Hora: 23:57:53 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · notificación de fallos y reconexión de canales locales
+Motivo / Contexto: La recuperación existente dependía de que el controlador recibiera una transición del campo state del reproductor. Cuando el estado ya era error, la nueva asignación podía no generar el evento esperado, dejando el fallo local sin procesar.
+Cambio realizado:
+- Añadido el campo localLiveFailureGeneration en VideoPlayer.xml, con alwaysNotify, como notificación independiente asociada a la generación de solicitud.
+- FinishLocalLiveFailure publica esa generación después de marcar el canal como agotado y establecer el estado de error.
+- El controlador observa la notificación, descarta eventos obsoletos y deriva el fallo al mismo mecanismo de recuperación de TV en vivo.
+- Centralizado el tratamiento de errores definitivos de TV en vivo para evitar programar dos reconexiones por el mismo fallo; se conservan los dos intentos existentes (2 s y 5 s).
+- Incrementada build_version de 107 a 108.
+Módulos afectados: components/VideoPlayer.xml, components/5ac93.brs, components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: No cambia URLs, fuentes, códecs, reproducción VOD ni interfaz. La notificación independiente permite activar el controlador aunque state no produzca una transición nueva. Debe verificarse en Roku físico que el fallo local active los registros de reconexión y que un canal recuperado reinicie el contador. Un HTTP 404 persistente del proveedor puede seguir fallando tras los dos reintentos.
+
 Versión: 7.0 build 107
 Fecha: 07/12/2026
 Hora: 23:49:12 (UTC-6)

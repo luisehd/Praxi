@@ -725,6 +725,8 @@ sub FinishLocalLiveFailure(errorCode as Integer)
     m.top.localLiveExhausted = true
     m.top.stateGeneration = m.liveGen
     m.top.state = "error"
+    ' Notifica el fallo aunque state ya tuviera el valor "error".
+    m.top.localLiveFailureGeneration = m.top.requestGeneration
 end sub
 
 ' Vigilancia de atasco en TV en vivo: 10 s sin progreso de bufferingStatus después de "play".
