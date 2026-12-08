@@ -1,4 +1,16 @@
 Versión: 7.0 build 108
+Versión: 7.0 build 110
+Fecha: 08/12/2026
+Hora: 00:24:15 (UTC-6)
+Área / Plataforma: Roku · corrección XML · componente VideoPlayer
+Motivo / Contexto: La build 109 no pudo instalarse porque la declaración del campo localLiveExhausted en components/VideoPlayer.xml tenía una comilla faltante en el atributo id.
+Cambio realizado:
+- Corregida la declaración XML de localLiveExhausted, separando correctamente los atributos id, type y value.
+- Incrementada build_version de 109 a 110.
+- No se modificó la lógica de reproducción, encabezados HTTP ni recuperación de TV en vivo.
+Módulos afectados: components/VideoPlayer.xml, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección sintáctica para resolver el error de análisis XML que impedía instalar la build 109. Los 17 XML del proyecto pasaron la validación de estructura y atributos entrecomillados. No se ha probado todavía en un Roku físico.
+
 Versión: 7.0 build 109
 Fecha: 08/12/2026
 Hora: 00:17:52 (UTC-6)
