@@ -3114,13 +3114,13 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     if fullscreen then m.player.poke = true
 end sub
 
-sub ChangeLiveAlternative(step as Integer)
+sub ChangeLiveAlternative(direction as Integer)
     if m.player = invalid or not m.player.visible then return
     alternativeCount = m.player.localLiveAlternativeCount
     currentIndex = m.player.localLiveAlternativeIndex
     if alternativeCount = invalid or alternativeCount <= 1 then return
     if currentIndex = invalid or currentIndex < 0 then currentIndex = 0
-    targetIndex = currentIndex + step
+    targetIndex = currentIndex + direction
     if targetIndex < 0 then targetIndex = alternativeCount - 1
     if targetIndex >= alternativeCount then targetIndex = 0
     if targetIndex = currentIndex then return

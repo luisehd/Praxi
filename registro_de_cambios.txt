@@ -1,5 +1,18 @@
 Versión: 7.1 build 123
 
+Versión: 7.1 build 129
+Fecha: 08/12/2026
+Hora: 06:31:13 (UTC-6)
+Área / Plataforma: Roku · corrección de compilación de TV en vivo
+Motivo / Contexto: El registro de Roku reportó un error de sintaxis en la declaración de ChangeLiveAlternative, que impedía compilar HomeScreen y provocaba el cierre inmediato de Praxi.
+Cambio realizado:
+- Renombrado el parámetro reservado «step» a «direction» en ChangeLiveAlternative y en el cálculo del índice de alternativa.
+- Conservada la navegación circular entre fuentes alternativas; no se modifican sus llamadas ni el comportamiento de reproducción.
+- Incrementada build_version de 128 a 129.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección acotada al identificador que causaba el error de compilación. Pendiente confirmar compilación y arranque en dispositivo Roku.
+
+
 Versión: 7.1 build 128
 Fecha: 08/12/2026
 Hora: 06:22:13 (UTC-6)
