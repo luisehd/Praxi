@@ -89,7 +89,9 @@ function LivePopularCatalog() as Object
         { name: "Anime Presente", category: "anime_animacion", aliases: ["animepresente"] }
         { name: "Animotion", category: "anime_animacion", aliases: ["ani motion"] }
         { name: "Macross TV", category: "anime_animacion", aliases: ["macross television"] }
-        { name: "Dragon Ball", category: "anime_animacion", aliases: ["dragon ball z","dragon ball super","dragon ball latino","dragon ball z latino","dragon ball super latino","dragon ball / dragon ball z"] }
+        { name: "Dragon Ball", category: "anime_animacion", aliases: ["dragon ball latino"] }
+        { name: "Dragon Ball Z", category: "anime_animacion", aliases: ["dragon ball z latino","dragon ball / dragon ball z"] }
+        { name: "Dragon Ball Super", category: "anime_animacion", aliases: ["dragon ball super latino"] }
         { name: "Death Note - Elfen Lied", category: "anime_animacion", aliases: ["death note elfen lied","death note / elfen lied"] }
         { name: "TALTAL TV", category: "anime_animacion", aliases: ["taltal television"] }
         { name: "Animax", category: "anime_animacion", aliases: ["animax latino"] }

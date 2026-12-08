@@ -6716,12 +6716,12 @@ sub LiveProbePump()
     if m.liveProbeInFlight.Count() = 0 then LiveProbeFinishBatch()
 end sub
 
-' Listas fijas: 40 canales (Anime/Animación, 51; Música, 10). El aviso se quita al llegar a 25 válidos (Música, al total).
+' Listas fijas: 40 canales (Anime/Animación, 53; Música, 10). El aviso se quita al llegar a 25 válidos (Música, al total).
 function LiveFixedListTotal() as Integer
     if m.liveSearchProbeMode = true then return 0
     categoryId = LCase(SafeStr(m.liveActivePopularCategory))
     if categoryId = "musica" then return 10
-    if categoryId = "anime_animacion" then return 51
+    if categoryId = "anime_animacion" then return 53
     if categoryId = "peliculas" or categoryId = "series" or categoryId = "deportes" or categoryId = "infantil" or categoryId = "documentales" or categoryId = "comedia" or categoryId = "noticias" then return 40
     return 0
 end function

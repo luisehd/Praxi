@@ -1,3 +1,15 @@
+Versión: 7.1 build 139
+Fecha: 08/12/2026
+Hora: 15:50:22 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · identidad de programas de Anime/Animación
+Motivo / Contexto: En la revisión de los alias se detectó que Dragon Ball Z y Dragon Ball Super estaban definidos como variantes de Dragon Ball, lo que podía combinar señales de programas distintos.
+Cambio realizado:
+- Separadas las entradas editoriales Dragon Ball, Dragon Ball Z y Dragon Ball Super, con alias propios para «Dragon Ball / Dragon Ball Z», «Dragon Ball Z Latino» y «Dragon Ball Super Latino».
+- Aumentado el objetivo de Anime/Animación de 51 a 53 para que las dos nuevas entradas no queden fuera del límite de la lista.
+- Actualizada la lista de Anime/Animación en las reglas globales e incrementada build_version de 138 a 139.
+Módulos afectados: components/Tasks/LivePopularChannels.brs, components/17c82.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Las señales de cada título conservan su identidad y no se agregan como alternativas de un programa diferente. Se mantienen los filtros, la sonda, la unión OPC y la prioridad HD. Validación estática completada; no se ha compilado BrightScript ni probado en Roku físico.
+
 Versión: 7.1 build 138
 Fecha: 08/12/2026
 Hora: 15:44:48 (UTC-6)
