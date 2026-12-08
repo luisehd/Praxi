@@ -1,3 +1,16 @@
+Versión: 7.1 build 121
+Fecha: 08/12/2026
+Hora: 05:19:47 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · menú principal, búsqueda y catálogo completo
+Motivo / Contexto: Se solicita reorganizar la entrada de TV en vivo, combinar Cine y Series con prioridad ENT y añadir Búsqueda y Todos los canales.
+Cambio realizado:
+- Sustituido el mosaico de ocho tarjetas por el menú estándar de nueve opciones: Películas y series, Deportes, Infantil, Documentales, Comedia y variedades, Noticias, Música, Búsqueda y Todos los canales. El perfil infantil conserva únicamente Infantil.
+- Combinadas las listas editoriales Cine y Series en una sola categoría de hasta 30 señales, con los seis canales ENT priorizados y el resto en orden editorial. Las otras categorías fijas conservan su catálogo.
+- Búsqueda utiliza el catálogo general de fuentes y el teclado existente. La sonda comprueba URLs HTTP/HTTPS con solicitudes de rango y conserva el filtro de audio/video de manifiestos HLS cuando estos declaran códecs.
+- Todos los canales descarga las cuatro fuentes generales, construye el menú con los group-title originales y conserva entradas por grupo. Cada grupo presenta 20 canales por lote y «Cargar más...» añade el siguiente lote sin reconstruir los anteriores.
+- Actualizada la sección 13 de reglas globales y aumentada build_version de 120 a 121.
+Módulos afectados: components/17c82.brs, components/Tasks/LiveLocalTask.brs, components/Tasks/LiveCountryCatalog.brs, components/Tasks/LivePopularChannels.brs, components/Tasks/LiveChannelProbeTask.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: La verificación HTTP detecta URLs que no responden; la ausencia de audio solo puede identificarse cuando el manifiesto HLS declara sus códecs. Las señales sin metadatos de códecs no permiten certificar audio con la sonda actual. No se ha compilado con BrightScript ni probado en un dispositivo Roku.
 Versión: 7.1 build 120
 Fecha: 08/12/2026
 Hora: 04:50:05 (UTC-6)

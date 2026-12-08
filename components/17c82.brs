@@ -4255,7 +4255,13 @@ function HandleRemoteKey(key as String) as Boolean
     if m.navIdx >= m.NAV.Count() then return false
     if m.liveGuideActive = true and m.region = "guide"
         if key = "back"
-            if m.liveGuideMode = "countries" then ShowLiveMosaic() else ExitLiveGuideToMenu()
+            if m.liveGuideMode = "countries"
+                ShowLiveMosaic()
+            else if m.liveGuideMode = "allCategories"
+                ShowLivePopularTiles()
+            else
+                ExitLiveGuideToMenu()
+            end if
         else if m.liveGuideLoadFailed = true and key = "OK"
             RetryLiveGuideLoad()
         else if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible
@@ -5504,7 +5510,17 @@ sub SelectLiveGuideGenre(idx as Integer)
     end if
     tile = m.liveGuideCategories[idx]
     if m.liveGuideMode = "popular"
-        if tile.isPopularCategory = true then SelectLivePopularCategory(tile, idx)
+        if tile.isLiveSearchEntry = true
+            ShowLiveChannelSearchDialog()
+        else if tile.isAllChannelsEntry = true
+            RequestLiveSelection("all", "allChannels", idx)
+        else if tile.isPopularCategory = true
+            SelectLivePopularCategory(tile, idx)
+        end if
+        return
+    end if
+    if m.liveGuideMode = "allCategories" and tile.isAllChannelCategory = true
+        SelectLiveAllChannelCategory(tile, idx)
         return
     end if
     if tile.isCountryEntry = true
@@ -5527,6 +5543,7 @@ sub SelectLivePopularCategory(tile as Object, idx as Integer)
     if categoryId = "" then return
     m.livePendingPopularCategory = categoryId
     m.liveActivePopularCategory = categoryId
+    m.liveSearchProbeMode = false
     cache = invalid
     if m.liveSourceCache <> invalid then cache = m.liveSourceCache["popular"]
     if cache = invalid
@@ -5554,7 +5571,9 @@ sub LiveGuideApplyTexts()
     if m.liveGuideMode = "countries"
         m.liveGuideSubtitle.text = "Elige un país para ver sus canales."
     else if m.liveGuideMode = "popular"
-        m.liveGuideSubtitle.text = "Elige una categoría para ver sus canales populares."
+        m.liveGuideSubtitle.text = "Elige una opción para explorar TV en vivo."
+    else if m.liveGuideMode = "allCategories"
+        m.liveGuideSubtitle.text = "Elige una categoría original de las listas M3U."
     else
         m.liveGuideSubtitle.text = "Elige una categoría para explorar los canales disponibles."
     end if
@@ -5607,20 +5626,19 @@ end sub
 
 sub ShowLivePopularTiles()
     m.liveActivePopularCategory = ""
+    m.liveSearchProbeMode = false
     m.liveGuideMode = "popular"
     tiles = []
     categoryCatalog = [
-        { id: "cine", name: "Cine", iconBucket: "cine" }
-        { id: "series", name: "Series", iconBucket: "cine" }
+        { id: "peliculas_series", name: "Películas y series", iconBucket: "cine" }
         { id: "deportes", name: "Deportes", iconBucket: "sports" }
         { id: "infantil", name: "Infantil", iconBucket: "kids" }
         { id: "documentales", name: "Documentales", iconBucket: "doc" }
-        { id: "comedia", name: "Comedia y Variedades", iconBucket: "otros" }
+        { id: "comedia", name: "Comedia y variedades", iconBucket: "otros" }
         { id: "noticias", name: "Noticias", iconBucket: "novedades" }
         { id: "musica", name: "Música", iconBucket: "otros" }
     ]
     for each category in categoryCatalog
-        ' El perfil infantil conserva su restricción: únicamente muestra la categoría Infantil.
         if not PraxiIsKids() or SafeStr(category.id) = "infantil"
             index = tiles.Count()
             iconBucket = SafeStr(category.iconBucket)
@@ -5635,7 +5653,26 @@ sub ShowLivePopularTiles()
             })
         end if
     end for
-    m.liveGuideMode = "popular"
+    if not PraxiIsKids()
+        searchIndex = tiles.Count()
+        tiles.Push({
+            id: -5100,
+            columnId: -5100,
+            name: "Búsqueda",
+            isLiveSearchEntry: true,
+            guideColor: LiveGuideCategoryColor("popular", searchIndex),
+            guideIcon: LiveGuideCategoryIcon("popular")
+        })
+        allIndex = tiles.Count()
+        tiles.Push({
+            id: -5200,
+            columnId: -5200,
+            name: "Todos los canales",
+            isAllChannelsEntry: true,
+            guideColor: LiveGuideCategoryColor("paises", allIndex),
+            guideIcon: LiveGuideCategoryIcon("paises")
+        })
+    end if
     m.liveGuideCategories = tiles
     m.liveGuideSelectedIndex = 0
     m.categories = []
@@ -5645,6 +5682,65 @@ sub ShowLivePopularTiles()
     m.liveGuideGrid.visible = true
     RenderLiveGuideCategories()
     m.liveGuideGrid.SetFocus(true)
+end sub
+
+sub ShowLiveAllCategoryTiles()
+    m.liveActivePopularCategory = ""
+    m.liveSearchProbeMode = false
+    m.liveGuideMode = "allCategories"
+    tiles = []
+    sourceCategories = m.liveGuideCategoryData
+    if sourceCategories = invalid then sourceCategories = []
+    for each category in sourceCategories
+        index = tiles.Count()
+        groupKey = LCase(SafeStr(category.id).Trim())
+        if groupKey <> ""
+            tiles.Push({
+                id: -6000 - index,
+                columnId: -6000 - index,
+                name: SafeStr(category.label),
+                isAllChannelCategory: true,
+                allChannelCategoryKey: groupKey,
+                guideColor: LiveGuideCategoryColor("otros", index),
+                guideIcon: ""
+            })
+        end if
+    end for
+    m.liveGuideCategories = tiles
+    m.liveGuideSelectedIndex = 0
+    m.categories = []
+    m.catIdx = 0
+    LiveGuideApplyTexts()
+    m.liveGuideStatus.visible = false
+    if tiles.Count() = 0
+        m.liveGuideStatus.text = "Las fuentes no publicaron categorías disponibles."
+        m.liveGuideStatus.visible = true
+    end if
+    m.liveGuideGrid.visible = true
+    RenderLiveGuideCategories()
+    m.liveGuideGrid.SetFocus(true)
+end sub
+
+sub SelectLiveAllChannelCategory(tile as Object, idx as Integer)
+    if tile = invalid then return
+    groupKey = LCase(SafeStr(tile.allChannelCategoryKey).Trim())
+    if groupKey = "" then return
+    cache = invalid
+    if m.liveSourceCache <> invalid then cache = m.liveSourceCache["all"]
+    if cache = invalid then return
+    m.liveSearchProbeMode = false
+    m.liveActivePopularCategory = ""
+    m.allPortalLiveChannels = cache.channels
+    m.liveChannelsByCategory = cache.byCategory
+    m.liveChannelsById = cache.byId
+    m.categories = [{
+        id: groupKey,
+        label: SafeStr(tile.name),
+        isLocalAllChannels: true,
+        groupKey: groupKey
+    }]
+    m.catIdx = 0
+    OpenLiveChannelList(SafeStr(tile.name), idx)
 end sub
 
 ' Abre una tarjeta: si su fuente ya está en memoria se abre al instante; si no, se descarga primero.
@@ -5661,6 +5757,12 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
     if kind = "popular" or kind = "popularCategory"
         m.liveEntryTitle.text = "Buscando canales populares"
         m.liveEntrySubtitle.text = "Cargando las señales de esta categoría desde las fuentes disponibles."
+    else if kind = "allChannels"
+        m.liveEntryTitle.text = "Cargando todos los canales"
+        m.liveEntrySubtitle.text = "Descargando las listas completas y sus categorías originales."
+    else if kind = "liveSearch"
+        m.liveEntryTitle.text = "Preparando la búsqueda"
+        m.liveEntrySubtitle.text = "Cargando el catálogo de canales para aplicar los filtros de señal."
     else
         m.liveEntryTitle.text = "Cargando canales..."
         m.liveEntrySubtitle.text = "Preparando los canales disponibles."
@@ -5688,6 +5790,7 @@ sub OpenLivePendingSelection()
         categoryId = LCase(SafeStr(m.livePendingPopularCategory))
         channels = cache.byCategory[categoryId]
         if channels = invalid then channels = []
+        m.liveSearchProbeMode = false
         m.liveActivePopularCategory = categoryId
         m.allPortalLiveChannels = channels
         m.categories = []
@@ -5700,6 +5803,17 @@ sub OpenLivePendingSelection()
             end if
         end for
         OpenLiveChannelList(title, idx)
+        return
+    else if m.livePendingKind = "allChannels"
+        m.liveGuideCategoryData = cache.categories
+        ShowLiveAllCategoryTiles()
+        return
+    else if m.livePendingKind = "liveSearch"
+        m.liveSearchProbeMode = true
+        m.liveActivePopularCategory = ""
+        m.categories = []
+        m.catIdx = 0
+        OpenLiveChannelList("Resultados: " + SafeStr(m.lastLiveSearch), idx)
         return
     else if m.livePendingKind = "country"
         m.categories = []
@@ -5719,7 +5833,7 @@ sub LiveGuideStoreSource(sourceKey as String, result as Object)
     if m.liveSourceCache = invalid then m.liveSourceCache = {}
     toDelete = []
     for each key in m.liveSourceCache
-        if key <> "spa" and key <> sourceKey then toDelete.Push(key)
+        if key <> "spa" and key <> "popular" and key <> "all" and key <> sourceKey then toDelete.Push(key)
     end for
     for each key in toDelete
         m.liveSourceCache.Delete(key)
@@ -5732,8 +5846,10 @@ sub LiveGuideStoreSource(sourceKey as String, result as Object)
     end if
     channels = result.channels
     if channels = invalid then channels = []
-    m.liveSourceCache[sourceKey] = { channels: channels, byCategory: byCategory, byId: byId }
-    if sourceKey = "spa" then m.liveGuideCategoryData = result.categories
+    categories = result.categories
+    if categories = invalid then categories = []
+    m.liveSourceCache[sourceKey] = { channels: channels, byCategory: byCategory, byId: byId, categories: categories }
+    if sourceKey = "spa" or sourceKey = "all" then m.liveGuideCategoryData = categories
 end sub
 
 ' Fallo al cargar una tarjeta: el mosaico queda visible y OK reintenta la misma tarjeta.
@@ -5848,6 +5964,7 @@ sub ReturnToLiveGuide()
         m.categories = []
         m.catIdx = 0
     end if
+    m.liveSearchProbeMode = false
     m.liveGuideGenreSelected = false
     m.region = "guide"
     m.items = []
@@ -5913,10 +6030,6 @@ end sub
 function LiveChannelsForCurrentCategory() as Object
     out = []
     if m.allPortalLiveChannels = invalid then return out
-    if m.categories.Count() = 0 or m.catIdx < 0 or m.catIdx >= m.categories.Count()
-        return m.allPortalLiveChannels
-    end if
-
     if m.liveSearchProbeMode
         q = LCase(SafeStr(m.lastLiveSearch).Trim())
         if q = "" then return out
@@ -5925,7 +6038,21 @@ function LiveChannelsForCurrentCategory() as Object
         end for
         return out
     end if
+    if m.categories.Count() = 0 or m.catIdx < 0 or m.catIdx >= m.categories.Count()
+        return m.allPortalLiveChannels
+    end if
     cat = m.categories[m.catIdx]
+    if cat.isLocalAllChannels = true
+        groupKey = LCase(SafeStr(cat.groupKey))
+        if m.liveChannelsByCategory <> invalid
+            indexedChannels = m.liveChannelsByCategory[groupKey]
+            if indexedChannels <> invalid then return indexedChannels
+        end if
+        for each ch in m.allPortalLiveChannels
+            if not IsLocked(ch) and LCase(SafeStr(ch.categoryName)) = groupKey then out.Push(ch)
+        end for
+        return out
+    end if
     if cat.isPortalBucket = true
         bucket = SafeStr(cat.portalBucket)
         if m.liveGuideActive = true and m.liveChannelsByCategory <> invalid
@@ -5947,7 +6074,6 @@ function LiveChannelsForCurrentCategory() as Object
         end for
         return out
     end if
-    if cat.isLocalAllChannels = true then return m.allPortalLiveChannels
     return m.allPortalLiveChannels
 end function
 
@@ -6260,6 +6386,7 @@ end function
 function LiveProbeHasLoadMore() as Boolean
     if m.liveFullscreen = true then return false
     if m.liveProbeBatchActive = true then return false
+    if m.liveGuideActive = true and m.liveGuideMode <> "allCategories" then return false
     return LiveProbeHasMore()
 end function
 
@@ -6279,13 +6406,10 @@ function LiveProbeUrlOf(channel as Object) as String
     return SafeStr(channel.url)
 end function
 
-' Solo los manifiestos .m3u8 se piden al servidor; el resto se muestra sin comprobar.
+' Comprueba todas las URLs HTTP/HTTPS; los manifiestos HLS permiten además filtrar códecs declarados.
 function LiveProbeNeedsCheck(url as String) as Boolean
-    low = LCase(url)
-    if Left(low, 7) <> "http://" and Left(low, 8) <> "https://" then return false
-    q = Instr(1, low, "?")
-    if q > 0 then low = Left(low, q - 1)
-    return Right(low, 5) = ".m3u8"
+    low = LCase(url.Trim())
+    return Left(low, 7) = "http://" or Left(low, 8) = "https://"
 end function
 
 function BuildLiveProbeCandidates() as Object
@@ -6306,6 +6430,10 @@ sub UpdateLiveLoadMoreControl()
     if m.liveProbeBatchActive = true then return
     if m.liveGuideActive = true
         if not TvGuideContext() then return
+        if m.liveGuideMode <> "allCategories"
+            LiveGuideRemoveLoadMoreNode()
+            return
+        end if
         if LiveProbeHasLoadMore()
             LiveGuideSetTail("more")
         else if m.liveProbeShownTotal > 0
@@ -6374,8 +6502,10 @@ sub LiveProbeStartBatch()
     m.liveProbeReasons = {}
     m.liveProbeClock = CreateObject("roTimespan")
     if m.liveProbeClock <> invalid then m.liveProbeClock.Mark()
-    if m.liveGuideActive = true
+    if m.liveGuideActive = true and m.liveGuideMode = "allCategories"
         LiveGuideSetTail("loading")
+    else if m.liveGuideActive = true
+        LiveGuideRemoveLoadMoreNode()
     else if m.items.Count() = 0
         m.gridState = "loading"
     end if
@@ -6402,6 +6532,7 @@ sub LiveProbePump()
 end sub
 
 function LiveProbeTargetBatchSize() as Integer
+    if m.liveSearchProbeMode = true then return 60
     if SafeStr(m.liveActivePopularCategory) = "musica" then return 5
     if SafeStr(m.liveActivePopularCategory) <> "" then return 30
     return 20
@@ -6757,23 +6888,31 @@ sub OnLiveSearchClosed(event as Object)
     term = m.liveSearchText
     cancel = m.liveSearchCancel
     m.liveSearchDlg = invalid
-    m.top.SetFocus(true)
     if not cancel and term <> invalid and Len(term.Trim()) > 0
         RunLiveChannelSearch(term.Trim())
-    else if m.items.Count() = 0 and m.categories.Count() > 2
-        m.catIdx = 2
-        RenderCategories()
-        LoadItemsForCurrentCategory()
+    else if m.liveGuideGrid <> invalid
+        m.liveGuideGrid.SetFocus(true)
+    else
+        m.top.SetFocus(true)
     end if
 end sub
 
 sub RunLiveChannelSearch(term as String)
     m.lastLiveSearch = term
-    m.region = "grid"
-    m.gridIdx = 0
-    m.rowOffset = 0
     m.liveSearchProbeMode = true
-    StartLiveChannelProbe(true)
+    m.liveActivePopularCategory = ""
+    cache = invalid
+    if m.liveSourceCache <> invalid then cache = m.liveSourceCache["all"]
+    if cache = invalid
+        RequestLiveSelection("all", "liveSearch", m.liveGuideSelectedIndex)
+        return
+    end if
+    m.allPortalLiveChannels = cache.channels
+    m.liveChannelsByCategory = cache.byCategory
+    m.liveChannelsById = cache.byId
+    m.categories = []
+    m.catIdx = 0
+    OpenLiveChannelList("Resultados: " + term, m.liveGuideSelectedIndex)
 end sub
 
 sub LoadLacartoonsCatalog(lacCat as String, query as String)

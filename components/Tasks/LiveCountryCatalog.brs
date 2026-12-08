@@ -48,9 +48,9 @@ function LiveSourceList(sourceKey as String) as Object
     sources.Push({
         name: "IPTV-SV",
         url: "https://raw.githubusercontent.com/JMigue85/IPTV-SV/refs/heads/main/IPTVSV.m3u",
-        filterCountry: (sourceKey <> "spa")
+        filterCountry: (sourceKey <> "spa" and sourceKey <> "all")
     })
-    if sourceKey = "spa"
+    if sourceKey = "spa" or sourceKey = "all"
         sources.Push({
             name: "Alplox",
             url: "https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u",

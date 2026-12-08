@@ -37,7 +37,6 @@ sub runLiveChannelProbe()
     transfers = []
     pending = {}
     successful = []
-    fallbackIndexes = []
     failedIndexes = []
     firstReason = ""
     for index = 0 to urls.Count() - 1
@@ -45,8 +44,6 @@ sub runLiveChannelProbe()
         if Left(LCase(url), 7) <> "http://" and Left(LCase(url), 8) <> "https://"
             failedIndexes.Push(index)
             if firstReason = "" then firstReason = "url"
-        else if not LiveProbeIsHls(url)
-            fallbackIndexes.Push(index)
         else
             transfer = CreateObject("roUrlTransfer")
             if transfer = invalid
@@ -57,7 +54,7 @@ sub runLiveChannelProbe()
                 transfer.SetMessagePort(port)
                 transfer.AddHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
                 transfer.AddHeader("Accept", "application/vnd.apple.mpegurl, */*")
-                transfer.AddHeader("Range", "bytes=0-")
+                transfer.AddHeader("Range", "bytes=0-4095")
                 transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
                 transfer.InitClientCertificates()
                 transfers.Push(transfer)
@@ -107,7 +104,6 @@ sub runLiveChannelProbe()
         failedIndexes.Push(pending[identity])
         if firstReason = "" then firstReason = "tiempo"
     end for
-    ' Orden estable: menor latencia primero; los empates conservan el orden de origen.
     for i = 0 to successful.Count() - 1
         for j = i + 1 to successful.Count() - 1
             if successful[j].elapsed < successful[i].elapsed
@@ -120,13 +116,10 @@ sub runLiveChannelProbe()
     for each item in successful
         result.orderedIndexes.Push(item.index)
     end for
-    for each index in fallbackIndexes
-        result.orderedIndexes.Push(index)
-    end for
     for each index in failedIndexes
         result.orderedIndexes.Push(index)
     end for
-    result.show = (successful.Count() > 0 or fallbackIndexes.Count() > 0)
+    result.show = (successful.Count() > 0)
     if not result.show
         result.reason = firstReason
         if result.reason = "" then result.reason = "red"

@@ -52,18 +52,26 @@ end function
 
 function LiveLocalBuildCategories(channels as Object) as Object
     counts = {}
+    labels = {}
     order = []
+    isAllChannels = (LCase(LiveLocalText(m.top.sourceKey).Trim()) = "all")
     for each channel in channels
         if m.top.cancelRequested then return []
         if channel <> invalid
             locked = (channel.isLock = true or LiveLocalText(channel.restricted) = "1")
             if not locked
-                bucket = LCase(LiveLocalText(channel.categoryName).Trim())
-                if bucket = ""
-                    bucket = "otros"
+                if isAllChannels
+                    label = LiveLocalText(channel.groupTitle).Trim()
+                    if label = "" then label = "Sin categoría"
+                    bucket = LCase(label)
+                else
+                    bucket = LCase(LiveLocalText(channel.categoryName).Trim())
+                    if bucket = "" then bucket = "otros"
+                    label = LiveLocalCategoryLabel(bucket)
                 end if
                 if counts[bucket] = invalid
                     counts[bucket] = 0
+                    labels[bucket] = label
                     order.Push(bucket)
                 end if
                 counts[bucket] = counts[bucket] + 1
@@ -74,7 +82,7 @@ function LiveLocalBuildCategories(channels as Object) as Object
     for each bucket in order
         if m.top.cancelRequested then return []
         if counts[bucket] > 0
-            categories.Push({ id: bucket, label: LiveLocalCategoryLabel(bucket), count: counts[bucket] })
+            categories.Push({ id: bucket, label: labels[bucket], count: counts[bucket] })
         end if
     end for
     return categories
@@ -313,7 +321,9 @@ end function
 function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countryCode as String, channels as Object, seenIds as Object, filterCountry as Boolean, sourceName as String, popularIndex as Object) as Object
     parsedChannels = ParseM3uContent(m3uContent)
     addedCount = 0
-    isPopular = (LCase(LiveLocalText(m.top.sourceKey).Trim()) = "popular")
+    sourceKey = LCase(LiveLocalText(m.top.sourceKey).Trim())
+    isPopular = (sourceKey = "popular")
+    isAllChannels = (sourceKey = "all")
     for each item in parsedChannels
         if m.top.cancelRequested then exit for
         if channels.Count() >= 6000 then exit for
@@ -337,7 +347,13 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                 channelName = LiveLocalText(popularMatch.name).Trim()
                 popularCategory = LiveLocalText(popularMatch.category).Trim()
                 channelId = originalId
-                bucket = MapCategory(LiveLocalText(item.groupTitle) + " " + channelName)
+                groupLabel = LiveLocalText(item.groupTitle).Trim()
+                bucket = MapCategory(groupLabel + " " + channelName)
+                if isAllChannels
+                    if groupLabel = "" then groupLabel = "Sin categoría"
+                    bucket = LCase(groupLabel)
+                    channelId = "all:" + bucket + ":" + originalId
+                end if
                 if isPopular
                     channelId = "popular:" + popularCategory + ":" + LCase(channelName)
                     bucket = popularCategory
@@ -346,6 +362,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                     idKey = "id:" + LCase(channelId)
                     nameKey = "name:" + LCase(popularCategory) + ":" + LiveLocalNormalizeChannelName(channelName)
                     if not isPopular then nameKey = "name:" + LiveLocalNormalizeChannelName(channelName)
+                    if isAllChannels then nameKey = "name:" + bucket + ":" + LiveLocalNormalizeChannelName(channelName)
                     existingIndex = invalid
                     if seenIds.DoesExist(idKey) then existingIndex = seenIds[idKey]
                     if existingIndex = invalid and nameKey <> "name:"
@@ -381,7 +398,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                             name: channelName,
                             tvgId: LiveLocalText(item.tvgId),
                             tvgName: tvgName,
-                            groupTitle: LiveLocalText(item.groupTitle),
+                            groupTitle: groupLabel,
                             categoryName: bucket,
                             group: bucket,
                             category: bucket,
