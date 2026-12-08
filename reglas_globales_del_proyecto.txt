@@ -128,3 +128,19 @@ Valores actuales de components/SearchScreen.brs:
 - No inventar dimensiones, tamaños, colores, espaciados ni comportamientos que no estén definidos o aprobados.
 - Cuando el usuario apruebe una nueva regla global, incorporarla aquí conservando el contexto de la decisión anterior cuando sea necesario.
 - Antes de cualquier propuesta, análisis, modificación o publicación del proyecto, leer íntegramente este documento y AGENTS.md.
+
+12. PANTALLA PRINCIPAL — MENÚ DE PERFIL ESTÁNDAR
+Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolución FHD de 1920 × 1080:
+- Mantener el logotipo, el título «¿Qué quieres ver?» y la identificación del perfil en la cabecera.
+- Mostrar nueve accesos principales en una cuadrícula de tres columnas y tres filas, en este orden:
+  1. Búsqueda · Películas · Series
+  2. Anime · Infantil · TV en vivo
+  3. YouTube · Historial · Cambiar perfil
+- Cada tarjeta mide 500 × 170 px. Separación horizontal: 34 px; separación vertical: 24 px. La cuadrícula se centra horizontalmente (inicio X=176 px) y su contenedor comienza en Y=282 px.
+- Las tarjetas con icono utilizan imagen de 84 × 84 px, con margen izquierdo de 36 px y centrada verticalmente. El texto utiliza 36 px, negrita, y color principal/secundario según el estado de foco.
+- El borde de foco añade 6 px por cada lado. El fondo de la tarjeta enfocada utiliza la superficie secundaria y el texto principal; el resto conserva superficie y texto secundario.
+- Ajustes es un acceso independiente, no una décima tarjeta: botón de 250 × 64 px en la zona inferior derecha, posición [1550,930], con icono de 32 × 32 px y texto de 28 px. Debe poder alcanzarse con el control remoto desde «Cambiar perfil» mediante Abajo; Arriba regresa a «Cambiar perfil» y OK abre Ajustes.
+- El perfil infantil conserva su menú, orden, opciones y distribución anteriores; no se le aplica la cuadrícula estándar de nueve accesos ni el nuevo botón de Ajustes.
+- El menú debe seguir siendo ligero: no iniciar módulos, catálogos ni reproducción hasta que el usuario seleccione una opción.
+- La paleta, tipografía base y contraste siguen las secciones 3, 4, 5 y 9. El foco y la navegación siguen la sección 10.
+

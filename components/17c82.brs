@@ -4582,17 +4582,19 @@ end sub
 function PraxiMenuItems() as Object
     out = []
     if PraxiIsKids()
+        ' El menú infantil conserva sus opciones y su orden actuales.
         out.Push({ id: "vivo", label: "TV en vivo", icon: "pkg:/images/nav/live.png" })
         out.Push({ id: "lacartoons", label: "Caricaturas", icon: "pkg:/images/nav/kids.png" })
     else
-        out.Push({ id: "vivo", label: "TV en vivo", icon: "pkg:/images/nav/live.png" })
+        ' Orden de la cuadrícula principal: tres columnas por tres filas.
+        out.Push({ id: "search", label: "Búsqueda", icon: "pkg:/images/nav/search.png" })
         out.Push({ id: "framextv", label: "Películas", icon: "pkg:/images/nav/movies.png" })
         out.Push({ id: "fxseries", label: "Series", icon: "pkg:/images/nav/series.png" })
-        out.Push({ id: "youtube", label: "Youtube Premium", icon: "pkg:/images/nav/home.png" })
+        out.Push({ id: "anime", label: "Anime", icon: "pkg:/images/nav/anime.png" })
         out.Push({ id: "lacartoons", label: "Infantil", icon: "pkg:/images/nav/kids.png" })
-        out.Push({ id: "search", label: "Buscar", icon: "pkg:/images/nav/search.png" })
+        out.Push({ id: "vivo", label: "TV en vivo", icon: "pkg:/images/nav/live.png" })
+        out.Push({ id: "youtube", label: "YouTube", icon: "pkg:/images/nav/home.png" })
         out.Push({ id: "history", label: "Historial", icon: "pkg:/images/nav/history.png" })
-        out.Push({ id: "settings", label: "Ajustes", icon: "pkg:/images/nav/settings.png" })
     end if
     out.Push({ id: "switch", label: "Cambiar perfil", icon: "" })
     return out

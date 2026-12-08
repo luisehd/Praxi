@@ -1,3 +1,19 @@
+Versión: 7.0 build 98
+Fecha: 07/12/2026
+Hora: 22:38:46 (UTC-6)
+Área / Plataforma: Roku · Menú principal y navegación
+Motivo / Contexto: Se solicita incorporar Anime al menú principal, reorganizar las entradas en tres filas y aprovechar el espacio disponible sin alterar el menú infantil.
+Cambio realizado:
+- Reordenadas las opciones del perfil estándar en una cuadrícula de tres columnas por tres filas: Búsqueda, Películas, Series; Anime, Infantil, TV en vivo; YouTube, Historial, Cambiar perfil.
+- Incorporado Anime con el identificador y el icono existentes del módulo.
+- Separado Ajustes de la cuadrícula y convertido en un botón compacto en la zona inferior derecha, accesible mediante el control remoto.
+- Ampliadas las tarjetas y ajustados espaciados, iconos, foco y distribución sobre el lienzo FHD.
+- Documentado el diseño aprobado en las reglas globales.
+- Conservado el menú infantil anterior.
+- Incrementada build_version de 97 a 98.
+Módulos afectados: components/17c82.brs, components/MenuScreen.brs, components/MenuScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio de navegación y presentación del menú principal estándar. No modifica la carga de Anime, los proveedores, el reproductor ni los módulos de contenido. No se ha probado en un dispositivo Roku.
+
 Versión: 7.0 build 97
 Fecha: 07/12/2026
 Hora: 22:28:51 (UTC-6)
