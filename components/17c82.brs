@@ -883,8 +883,15 @@ sub EnsureRowVisible()
     MaybeLoadMoreVod()   ' paginación infinita del catálogo VOD
 end sub
 function GetCatId(cat as Object) as Integer
-    if cat.id <> invalid then return cat.id
-    if cat.columnId <> invalid then return cat.columnId
+    if cat = invalid then return 0
+    if cat.columnId <> invalid
+        columnType = Type(cat.columnId)
+        if columnType = "Integer" or columnType = "Float" then return Int(cat.columnId)
+    end if
+    if cat.id <> invalid
+        idType = Type(cat.id)
+        if idType = "Integer" or idType = "Float" then return Int(cat.id)
+    end if
     return 0
 end function
 function LiveStableId(it as Object) as String
@@ -3088,6 +3095,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     columnId = 76182
     if m.catIdx >= 0 and m.catIdx < m.categories.Count()
         catName = SafeStr(m.categories[m.catIdx].name)
+        if catName = "" then catName = SafeStr(m.categories[m.catIdx].label)
         columnId = GetCatId(m.categories[m.catIdx])
     end if
     if columnId <= 0 then columnId = 76182

@@ -1,5 +1,17 @@
 Versión: 7.1 build 123
 
+Versión: 7.1 build 131
+Fecha: 08/12/2026
+Hora: 06:48:56 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · selección de canales de Todos los canales
+Motivo / Contexto: El registro de Roku muestra un Type Mismatch al abrir una señal de «Todos los canales»: el identificador textual del grupo M3U se devuelve desde una función declarada como Integer.
+Cambio realizado:
+- GetCatId valida el tipo de columnId e id y solo devuelve valores numéricos; prioriza columnId y devuelve 0 cuando el identificador es una clave textual de grupo M3U.
+- PlayLiveItem utiliza label como alternativa al nombre de categoría para mostrar correctamente el grupo seleccionado.
+- Incrementada build_version de 130 a 131.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: La corrección evita convertir claves de grupo M3U a Integer y conserva los identificadores numéricos de las categorías convencionales. No modifica fuentes, filtros, disponibilidad ni selección de URLs. Pendiente validar selección y reproducción en Roku físico.
+
 Versión: 7.1 build 130
 Fecha: 08/12/2026
 Hora: 06:33:52 (UTC-6)
