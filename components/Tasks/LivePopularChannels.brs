@@ -156,9 +156,9 @@ function LivePopularCatalog() as Object
         { name: "BitMe", category: "comedia", aliases: [] }
         { name: "USA Network", category: "comedia", aliases: [] }
         { name: "Pluto TV Comedy", category: "comedia", aliases: [] }
-        { name: "La Familia P. Luche", category: "comedia", aliases: [] }
-        { name: "El Chavo", category: "comedia", aliases: [] }
-        { name: "Vecinos", category: "comedia", aliases: [] }
+        { name: "La Familia P. Luche", category: "comedia", aliases: ["la familia p luche 24/7"] }
+        { name: "El Chavo", category: "comedia", aliases: ["el chavo 24/7"] }
+        { name: "Vecinos", category: "comedia", aliases: ["vecinos 24/7"] }
         { name: "CNN en Español", category: "noticias", aliases: ["cnn espanol", "cnn spanish", "cnn en espanol"] }
         { name: "Milenio Televisión", category: "noticias", aliases: ["milenio television", "milenio tv"] }
         { name: "Foro TV", category: "noticias", aliases: ["foro television"] }
@@ -185,7 +185,7 @@ function LivePopularCatalog() as Object
         { name: "Meganoticias", category: "noticias", aliases: [] }
         { name: "CNN Chile", category: "noticias", aliases: [] }
         { name: "Telemundo Noticias", category: "noticias", aliases: [] }
-        { name: "Noticias Univision", category: "noticias", aliases: ["noticias univision"] }
+        { name: "Noticias Univision", category: "noticias", aliases: ["noticias univision", "noticias univision 24/7"] }
         { name: "Estrella News", category: "noticias", aliases: [] }
         { name: "La Octava", category: "noticias", aliases: [] }
         { name: "N+ Media", category: "noticias", aliases: ["n mas media"] }

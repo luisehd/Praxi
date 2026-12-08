@@ -1,5 +1,17 @@
 Versión: 7.1 build 123
 
+Versión: 7.1 build 127
+Fecha: 08/12/2026
+Hora: 05:59:47 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · compatibilidad de nombres de canales
+Motivo / Contexto: Se conservan las variantes de nombres que ya publicaban algunas fuentes M3U aunque el nombre editorial actualizado sea más corto.
+Cambio realizado:
+- Añadidos alias de compatibilidad para La Familia P. Luche 24/7, El Chavo 24/7, Vecinos 24/7 y Noticias Univision 24/7, manteniendo los nombres visibles definidos por el usuario.
+- Incrementada build_version de 126 a 127.
+Módulos afectados: components/Tasks/LivePopularChannels.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Los alias solo afectan la coincidencia de nombres en las fuentes M3U; no cambian el nombre visible ni el orden editorial.
+
+
 Versión: 7.1 build 126
 Fecha: 08/12/2026
 Hora: 05:57:54 (UTC-6)
