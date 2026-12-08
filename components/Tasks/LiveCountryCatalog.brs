@@ -42,8 +42,71 @@ function LiveCountryName(code as String) as String
     return ""
 end function
 
-' Devuelve la URL de la lista de una fuente: "spa" (idioma español) o el código de un país.
-' Devuelve "" si la fuente no existe; así una petición inventada no llega a la red.
+' Fuentes combinadas en las seis categorías y en cada selección de país.
+function LiveSourceList(sourceKey as String) as Object
+    sources = []
+    sources.Push({
+        name: "IPTV-SV",
+        url: "https://raw.githubusercontent.com/JMigue85/IPTV-SV/refs/heads/main/IPTVSV.m3u",
+        filterCountry: (sourceKey <> "spa")
+    })
+    if sourceKey = "spa"
+        sources.Push({
+            name: "Alplox",
+            url: "https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u",
+            filterCountry: false
+        })
+        sources.Push({
+            name: "iptv-org LATAM",
+            url: "https://iptv-org.github.io/iptv/regions/latam.m3u",
+            filterCountry: false
+        })
+        sources.Push({
+            name: "iptv-org Español",
+            url: "https://iptv-org.github.io/iptv/languages/spa.m3u",
+            filterCountry: false
+        })
+    else if LiveCountryIsKnown(sourceKey)
+        if LiveAlploxHasCountryPlaylist(sourceKey)
+            sources.Push({
+                name: "Alplox",
+                url: "https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/m3u-playlists/" + sourceKey + ".m3u",
+                filterCountry: false
+            })
+        else
+            sources.Push({
+                name: "Alplox",
+                url: "https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u",
+                filterCountry: true
+            })
+        end if
+        sources.Push({
+            name: "iptv-org País",
+            url: "https://iptv-org.github.io/iptv/countries/" + sourceKey + ".m3u",
+            filterCountry: false
+        })
+        sources.Push({
+            name: "iptv-org LATAM",
+            url: "https://iptv-org.github.io/iptv/regions/latam.m3u",
+            filterCountry: true
+        })
+        sources.Push({
+            name: "iptv-org Español",
+            url: "https://iptv-org.github.io/iptv/languages/spa.m3u",
+            filterCountry: true
+        })
+    end if
+    return sources
+end function
+
+function LiveAlploxHasCountryPlaylist(code as String) as Boolean
+    supported = ["ar", "cl", "co", "ec", "es", "hn", "mx", "pe", "ve"]
+    for each item in supported
+        if item = code then return true
+    end for
+    return false
+end function
+
 function LiveSourceUrl(sourceKey as String) as String
     if sourceKey = "spa" then return "https://iptv-org.github.io/iptv/languages/spa.m3u"
     if LiveCountryIsKnown(sourceKey) then return "https://iptv-org.github.io/iptv/countries/" + sourceKey + ".m3u"

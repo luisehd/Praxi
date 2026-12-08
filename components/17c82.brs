@@ -5585,7 +5585,7 @@ sub OpenLivePendingSelection()
     OpenLiveChannelList(title, idx)
 end sub
 
-' Guarda la lista descargada. Se conservan en memoria la de idioma y solo un país a la vez.
+' Guarda el catálogo combinado. Se conserva el catálogo general y un país a la vez.
 sub LiveGuideStoreSource(sourceKey as String, result as Object)
     if sourceKey = "" then return
     if m.liveSourceCache = invalid then m.liveSourceCache = {}
@@ -6420,7 +6420,7 @@ sub StartLiveLocalWatchdog()
         PraxiProviderLog("TV", "GUÍA: no se pudo crear el watchdog de carga local")
         return
     end if
-    timer.duration = 15
+    timer.duration = 45
     timer.repeat = false
     timer.ObserveField("fire", "OnLiveLocalWatchdog")
     m.liveLocalWatchdog = timer
@@ -6441,13 +6441,13 @@ sub OnLiveLocalWatchdog(event as Object)
         m.liveLocalTask.control = "STOP"
         m.liveLocalTask = invalid
     end if
-    m.liveLocalError = "La carga superó 15 segundos."
+    m.liveLocalError = "La carga combinada superó 45 segundos."
     m.liveLocalLoaded = false
     ShowLiveSourceFailed("timeout")
-    PraxiProviderLog("TV", "TV TASK: timeout de 15 segundos; tarea cancelada")
+    PraxiProviderLog("TV", "TV TASK: timeout de 45 segundos; tarea cancelada")
 end sub
 
-' Descarga una fuente: "spa" (idioma español) o el código de un país.
+' Descarga y combina las fuentes registradas para "spa" o para el código de un país.
 sub StartLiveLocalTask(sourceKey as String)
     if m.liveLocalTask <> invalid
         if m.liveGuideActive = true and m.liveLocalWatchdog = invalid

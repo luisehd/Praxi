@@ -1,3 +1,19 @@
+Versión: 7.1 build 113
+Fecha: 08/12/2026
+Hora: 02:49:24 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · agregación multi-fuente para categorías y países
+Motivo / Contexto: La guía consultaba una sola lista por selección y dejaba fuera canales de otros catálogos LATAM. Se integran IPTV-SV, Alplox e iptv-org para ampliar la cobertura de las categorías y los países.
+Cambio realizado:
+- Las seis categorías fijas combinan IPTV-SV, Alplox channels.m3u, iptv-org LATAM e iptv-org Español.
+- Cada país combina IPTV-SV filtrado por país, la lista nacional de Alplox cuando existe (o su lista general filtrada), iptv-org countries/<código>.m3u, LATAM filtrado y Español filtrado.
+- La clasificación reconoce etiquetas en español e inglés; los grupos news/noticias se asignan a Novedades.
+- La deduplicación cruza tvg-id y tvg-name normalizado; las URLs y sus encabezados se conservan como alternativas candidateUrls/candidateHeaders. tvg-name agrupa variantes numeradas de Alplox.
+- Los fallos individuales no descartan las demás fuentes. Cada descarga espera hasta 6 segundos y el watchdog de la tarea se amplía a 45 segundos.
+- Se eleva el límite acumulado de 2000 a 6000 canales por catálogo combinado.
+- Incrementada build_version de 112 a 113.
+Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LiveCountryCatalog.brs, components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Se mantiene el mosaico, la navegación y la caché general + un país. Las listas generales se filtran usando tvg-country, group-title, tvg-id y nombre; canales sin metadatos de país pueden no aparecer en la tarjeta nacional. Las alternativas pueden incluir URLs HTTP o señales caídas publicadas por terceros. Validación pendiente de análisis estático, compilación BrightScript y prueba en Roku físico.
+
 Versión: 7.1 build 112
 Fecha: 08/12/2026
 Hora: 01:55:33 (UTC-6)

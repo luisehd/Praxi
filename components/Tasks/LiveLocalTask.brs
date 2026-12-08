@@ -231,6 +231,7 @@ function ParseM3uContent(content as String) as Object
                 currentChannel = {
                     id: tvgId,
                     tvgId: tvgId,
+                    tvgName: tvgName,
                     name: channelName,
                     logo: tvgLogo,
                     groupTitle: groupTitle,
@@ -264,31 +265,76 @@ end function
 function MapCategory(group as String) as String
     low = LCase(group)
     if Instr(1, low, "deporte") > 0 or Instr(1, low, "sport") > 0 then return "sports"
-    if Instr(1, low, "película") > 0 or Instr(1, low, "pelicula") > 0 or Instr(1, low, "movie") > 0 or Instr(1, low, "cine") > 0 then return "cine"
-    if Instr(1, low, "niño") > 0 or Instr(1, low, "nino") > 0 or Instr(1, low, "kid") > 0 or Instr(1, low, "infantil") > 0 then return "kids"
+    if Instr(1, low, "película") > 0 or Instr(1, low, "pelicula") > 0 or Instr(1, low, "movie") > 0 or Instr(1, low, "cine") > 0 or Instr(1, low, "film") > 0 then return "cine"
+    if Instr(1, low, "niño") > 0 or Instr(1, low, "nino") > 0 or Instr(1, low, "kid") > 0 or Instr(1, low, "infantil") > 0 or Instr(1, low, "children") > 0 or Instr(1, low, "cartoon") > 0 then return "kids"
     if Instr(1, low, "documental") > 0 or Instr(1, low, "documentary") > 0 then return "doc"
-    if Instr(1, low, "novedad") > 0 or Instr(1, low, "new") > 0 then return "novedades"
+    if Instr(1, low, "novedad") > 0 or Instr(1, low, "new") > 0 or Instr(1, low, "news") > 0 or Instr(1, low, "noticia") > 0 then return "novedades"
+    if Instr(1, low, "entertainment") > 0 or Instr(1, low, "series") > 0 then return "cine"
     return "otros"
 end function
 
-' countryCode vacío = lista de idioma (spa); con código = lista de ese país.
-function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countryCode as String) as Object
-    channels = []
-    seenIds = {}
+function LiveLocalCountryMatches(code as String, text as String) as Boolean
+    low = LCase(text.Trim())
+    if low = "" then return false
+    if low = code or Instr(1, low, "[" + code + "]") > 0 then return true
+    if Right(low, Len(code) + 1) = "." + code or Right(low, Len(code) + 1) = "-" + code then return true
+    countryName = LCase(LiveCountryName(code))
+    if countryName <> "" and Instr(1, low, countryName) > 0 then return true
+    if code = "do" and Instr(1, low, "dominican republic") > 0 then return true
+    if code = "sv" and Instr(1, low, "el salvador") > 0 then return true
+    if code = "cr" and Instr(1, low, "costa rica") > 0 then return true
+    if code = "gq" and Instr(1, low, "equatorial guinea") > 0 then return true
+    if code = "pe" and Instr(1, low, "peru") > 0 then return true
+    if code = "pa" and Instr(1, low, "panama") > 0 then return true
+    if code = "es" and Instr(1, low, "spain") > 0 then return true
+    if code = "mx" and Instr(1, low, "mexico") > 0 then return true
+    if code = "mx" and Instr(1, low, "méxico") > 0 then return true
+    return false
+end function
+
+function LiveLocalCountryItemMatches(item as Object, code as String) as Boolean
+    if code = "" then return true
+    if LiveLocalCountryMatches(code, LiveLocalText(item.tvgCountry)) then return true
+    if LiveLocalCountryMatches(code, LiveLocalText(item.groupTitle)) then return true
+    if LiveLocalCountryMatches(code, LiveLocalText(item.id)) then return true
+    if LiveLocalCountryMatches(code, LiveLocalText(item.name)) then return true
+    return false
+end function
+
+function LiveLocalNormalizeChannelName(value as String) as String
+    low = LCase(value.Trim())
+    optionPos = Instr(1, low, " [opc.")
+    if optionPos > 0 then low = Left(low, optionPos - 1).Trim()
+    countryPos = Instr(1, low, " [")
+    if countryPos > 0 and Right(low, 1) = "]" then low = Left(low, countryPos - 1).Trim()
+    return low
+end function
+
+function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countryCode as String, channels as Object, seenIds as Object, filterCountry as Boolean, sourceName as String) as Object
     parsedChannels = ParseM3uContent(m3uContent)
+    addedCount = 0
     for each item in parsedChannels
         if m.top.cancelRequested then exit for
-        if channels.Count() >= 2000 then exit for
+        if channels.Count() >= 6000 then exit for
         url = LiveLocalText(item.url).Trim()
         channelId = LiveLocalText(item.id).Trim()
         channelName = LiveLocalText(item.name).Trim()
-        if channelId = "" then channelId = channelName
+        tvgName = LiveLocalText(item.tvgName).Trim()
+        if tvgName <> "" then channelName = tvgName
         if channelName = "" then channelName = channelId
+        if channelId = "" then channelId = channelName
+        if filterCountry and not LiveLocalCountryItemMatches(item, countryCode) then url = ""
         if (not PraxiLiveChannelExcluded(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage))) and LiveLocalIsHttp(url) and channelId <> ""
-            channelKey = LCase(channelId)
-            existingIndex = seenIds[channelKey]
+            idKey = "id:" + LCase(channelId)
+            nameKey = "name:" + LiveLocalNormalizeChannelName(channelName)
+            existingIndex = invalid
+            if seenIds.DoesExist(idKey) then existingIndex = seenIds[idKey]
+            if existingIndex = invalid and nameKey <> "name:"
+                if seenIds.DoesExist(nameKey) then existingIndex = seenIds[nameKey]
+            end if
+            headers = item.headers
+            if type(headers) <> "roAssociativeArray" then headers = {}
             if existingIndex <> invalid
-                ' Un mismo tvg-id puede publicar varias URLs; conservarlas como alternativas del canal.
                 existingChannel = channels[existingIndex]
                 urlExists = false
                 for urlIndex = 0 to existingChannel.candidateUrls.Count() - 1
@@ -299,66 +345,72 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                 end for
                 if not urlExists
                     existingChannel.candidateUrls.Push(url)
-                    headers = item.headers
-                    if type(headers) <> "roAssociativeArray" then headers = {}
                     existingChannel.candidateHeaders.Push(headers)
                 end if
+                seenIds[idKey] = existingIndex
+                if nameKey <> "name:" then seenIds[nameKey] = existingIndex
+                if LiveLocalText(existingChannel.showIconUrl).Trim() = ""
+                    logo = LiveLocalLogo(item, logos)
+                    if logo <> ""
+                        existingChannel["showIconUrl"] = logo
+                        existingChannel["posterUrl"] = logo
+                    end if
+                end if
             else
-                bucket = MapCategory(LiveLocalText(item.groupTitle))
+                bucket = MapCategory(LiveLocalText(item.groupTitle) + " " + channelName)
                 channel = {
                     id: channelId,
                     name: channelName,
                     tvgId: LiveLocalText(item.tvgId),
+                    tvgName: tvgName,
                     groupTitle: LiveLocalText(item.groupTitle),
                     categoryName: bucket,
                     group: bucket,
                     category: bucket,
                     candidateUrls: [url],
-                    candidateHeaders: [item.headers],
+                    candidateHeaders: [headers],
                     channelCode: "DIRECT_MULTI:" + url,
                     countryCode: countryCode,
+                    sourceName: sourceName,
                     _isLocalLive: true
                 }
                 logo = LiveLocalLogo(item, logos)
                 channel["showIconUrl"] = logo
                 channel["posterUrl"] = logo
                 channels.Push(channel)
-                seenIds[channelKey] = channels.Count() - 1
+                newIndex = channels.Count() - 1
+                seenIds[idKey] = newIndex
+                if nameKey <> "name:" then seenIds[nameKey] = newIndex
+                addedCount = addedCount + 1
             end if
         end if
     end for
-    return {
-        channels: channels,
-        categories: LiveLocalBuildCategories(channels)
-    }
+    return { channels: channels, addedCount: addedCount }
 end function
 
-function DownloadLiveLocalM3u(sourceKey as String) as String
-    m3uUrl = LiveSourceUrl(sourceKey)
+function DownloadLiveLocalM3u(m3uUrl as String, sourceIndex as Integer) as String
     if m3uUrl = "" then return ""
-    tempFile = "tmp:/iptv_temp.m3u"
+    tempFile = "tmp:/iptv_source_" + sourceIndex.ToStr() + ".m3u"
     port = CreateObject("roMessagePort")
     transfer = CreateObject("roUrlTransfer")
+    if port = invalid or transfer = invalid then return ""
     transfer.setUrl(m3uUrl)
     transfer.setMessagePort(port)
     transfer.addHeader("User-Agent", "Praxi/6.0")
     transfer.enableEncodings(true)
     transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.initClientCertificates()
-    downloaded = false
     m3uContent = ""
     if transfer.asyncGetToFile(tempFile)
-        msg = wait(10000, port)
+        msg = wait(6000, port)
         if type(msg) = "roUrlEvent" and msg.getResponseCode() = 200
             m3uContent = ReadAsciiFile(tempFile)
-            if m3uContent <> "" then downloaded = true
         else
             transfer.asyncCancel()
         end if
     end if
     DeleteFile(tempFile)
-    if downloaded then return m3uContent
-    return ""
+    return m3uContent
 end function
 
 sub runLiveLocalRequest()
@@ -367,44 +419,61 @@ sub runLiveLocalRequest()
     if sourceKey = "" then sourceKey = "spa"
     countryCode = ""
     if sourceKey <> "spa" then countryCode = sourceKey
-    m3uContent = DownloadLiveLocalM3u(sourceKey)
-    if m.top.cancelRequested then return
-    if m3uContent <> ""
-        remoteData = BuildLiveLocalM3uChannels(m3uContent, {}, countryCode)
+    sources = LiveSourceList(sourceKey)
+    channels = []
+    seenIds = {}
+    successfulSources = 0
+    failedSources = 0
+    downloadedSources = []
+    for sourceIndex = 0 to sources.Count() - 1
         if m.top.cancelRequested then return
-        ' Una lista descargada sin canales válidos sigue siendo correcta: el país muestra "sin canales".
-        if remoteData.channels.Count() > 0 or m3uContent <> ""
-            if LiveLocalNeedsLogos(remoteData.channels)
-                logos = LiveLocalLoadLogos()
-                if m.top.cancelRequested then return
-                LiveLocalApplyLogos(remoteData.channels, logos)
-            end if
-            if m.top.cancelRequested then return
-            m.top.result = {
-                ok: true,
-                sourceKey: sourceKey,
-                message: "Lista M3U cargada desde internet.",
-                channels: remoteData.channels,
-                categories: remoteData.categories,
-                channelIndexes: LiveLocalBuildChannelIndexes(remoteData.channels),
-                source: "remote",
-                refreshGeneration: m.top.refreshGeneration,
-                refreshChannelId: m.top.refreshChannelId
-            }
-            return
+        source = sources[sourceIndex]
+        m3uContent = DownloadLiveLocalM3u(LiveLocalText(source.url), sourceIndex)
+        if m.top.cancelRequested then return
+        if m3uContent <> ""
+            successfulSources = successfulSources + 1
+            downloadedSources.Push(LiveLocalText(source.name))
+            BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, source.filterCountry = true, LiveLocalText(source.name))
+        else
+            failedSources = failedSources + 1
         end if
+    end for
+    if m.top.cancelRequested then return
+    if successfulSources > 0
+        if LiveLocalNeedsLogos(channels)
+            logos = LiveLocalLoadLogos()
+            if m.top.cancelRequested then return
+            LiveLocalApplyLogos(channels, logos)
+        end if
+        if m.top.cancelRequested then return
+        categories = LiveLocalBuildCategories(channels)
+        m.top.result = {
+            ok: true,
+            sourceKey: sourceKey,
+            message: "Catálogo combinado. Fuentes disponibles: " + successfulSources.ToStr() + "; fallidas: " + failedSources.ToStr(),
+            channels: channels,
+            categories: categories,
+            channelIndexes: LiveLocalBuildChannelIndexes(channels),
+            source: "combined",
+            successfulSources: successfulSources,
+            failedSources: failedSources,
+            downloadedSources: downloadedSources,
+            refreshGeneration: m.top.refreshGeneration,
+            refreshChannelId: m.top.refreshChannelId
+        }
+        return
     end if
     if m.top.cancelRequested then return
-    msg = "No se pudo descargar la lista de canales de iptv-org."
-    if m3uContent <> "" then msg = "La lista de canales de iptv-org no tiene canales disponibles."
     m.top.result = {
         ok: false,
         sourceKey: sourceKey,
-        message: msg,
+        message: "No se pudo descargar ninguna de las fuentes de TV.",
         channels: [],
         categories: [],
         channelIndexes: {},
-        source: "remote",
+        source: "combined",
+        successfulSources: 0,
+        failedSources: failedSources,
         refreshGeneration: m.top.refreshGeneration,
         refreshChannelId: m.top.refreshChannelId
     }
