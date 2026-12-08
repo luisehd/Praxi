@@ -178,7 +178,15 @@ end sub
 ' visibilidad del reproductor (UpdateNoSignal), no de estos estados transitorios.
 sub OnPlayerStateChanged(event as Object)
     if m.top.visible <> true then return
-    m.top.playerState = SafeLiveTvString(event.GetData())
+    state = SafeLiveTvString(event.GetData())
+    if state = "error" and m.player <> invalid and m.player.localLiveExhausted = true
+        m.top.playerState = "buffering"
+        if m.top.statusText = "" or m.top.statusText = "Cargando canal..."
+            m.top.statusText = "Reconectando..."
+        end if
+    else
+        m.top.playerState = state
+    end if
     UpdateNoSignal()
 end sub
 

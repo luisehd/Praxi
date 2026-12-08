@@ -1,3 +1,17 @@
+Versión: 7.0 build 102
+Fecha: 07/12/2026
+Hora: 23:12:36 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · recuperación de canales locales
+Motivo / Contexto: La build 101 no resolvió el primer fallo de reproducción: el canal funciona al seleccionarlo manualmente por segunda vez. Se requiere asegurar que el controlador procese el error local y ejecute la reconexión automática.
+Cambio realizado:
+- Añadidos registros de solicitud y finalización de precarga, orden de reproducción y transiciones de estado con su generación.
+- Los errores terminales de reproducción local se procesan para recuperación aunque la generación informada por el reproductor no coincida; los demás estados obsoletos continúan descartándose y quedan registrados.
+- Añadido registro al ejecutar cada reconexión automática.
+- La pantalla dividida muestra «Reconectando...» mientras se prepara la reconexión de un canal local agotado, en lugar de conservar el estado de error.
+- Incrementada build_version de 101 a 102.
+Módulos afectados: components/5ac93.brs, components/17c82.brs, components/LiveTvScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: No se cambian URLs, fuentes, proveedores, categorías ni reproducción VOD. Se mantienen los dos intentos de reconexión existentes. La ejecución real deberá validarse en Roku físico.
+
 Versión: 7.0 build 101
 Fecha: 07/12/2026
 Hora: 23:03:00 (UTC-6)

@@ -578,6 +578,7 @@ sub StartPrebuffer(isLive as Boolean)
     modo = "VOD"
     if isLive then modo = "TV"
     print "[Praxi][" + modo + "] Precarga iniciada; esperando bufferingStatus.prebufferDone (máximo 8 s)"
+    if isLive then PraxiAppendTvLogEntry("PREBUFFER: solicitado · generación=" + m.liveGen.ToStr() + " · estado=" + SafeStr(m.video.state))
     m.video.control = "prebuffer"
 end sub
 
@@ -594,7 +595,10 @@ sub OnLiveBufferingStatusChanged(event as Object)
     if m.livePrebufferGeneration <> PrebufferGeneration() then return
     status = event.GetData()
     if status = invalid then return
-    if status.prebufferDone = true then StartLivePlayback()
+    if status.prebufferDone = true
+        if m.livePrebufferIsLive then PraxiAppendTvLogEntry("PREBUFFER: completado · generación=" + m.liveGen.ToStr())
+        StartLivePlayback()
+    end if
 end sub
 
 sub OnLivePrebufferTimeout(event as Object)
@@ -609,6 +613,9 @@ sub StartLivePlayback()
     if m.livePrebufferGeneration <> PrebufferGeneration() then return
     m.livePrebufferPending = false
     if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    if m.osdMode = "live"
+        PraxiAppendTvLogEntry("PLAY: orden enviado · generación=" + m.liveGen.ToStr() + " · estado previo=" + SafeStr(m.video.state))
+    end if
     m.video.control = "play"
     if m.osdMode = "live" then LiveStallArm()
     ShowOSD()
@@ -677,6 +684,7 @@ sub FinishLocalLiveFailure(errorCode as Integer)
     LiveStallDisarm()
     m.spinner.visible = false
     m.acceptLiveVideoEvents = false
+    PraxiAppendTvLogEntry("FALLO LOCAL: URLs agotadas · generación=" + m.liveGen.ToStr() + " · código=" + errorCode.ToStr())
     print "[Praxi][TV Local] Agotadas URLs para: " + SafeStr(m.top.channelName)
     m.video.control = "stop"
     m.video.content = invalid
@@ -976,7 +984,7 @@ sub OnVideoState(event as Object)
     m.previousVideoState = state
     if m.osdMode = "live" and state <> previousState
         if state = "buffering" or state = "playing" or state = "error" or state = "stopped" or state = "finished" or state = "closed"
-            PraxiAppendTvLogEntry("ESTADO: " + state + " a los " + elapsed.ToStr() + " s desde la carga")
+            PraxiAppendTvLogEntry("ESTADO: " + state + " a los " + elapsed.ToStr() + " s desde la carga · generación=" + m.liveGen.ToStr() + " · precarga=" + Tern(m.livePrebufferPending, "pendiente", "finalizada"))
         end if
     end if
     if m.osdMode = "vod" and state <> previousState

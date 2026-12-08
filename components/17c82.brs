@@ -3155,6 +3155,7 @@ sub OnLiveReconnectTimer(event as Object)
         return
     end if
     m.liveReconnecting = true
+    PraxiProviderLog("TV", "RECONEXIÓN: ejecutando intento " + m.liveReconnectCount.ToStr() + " · índice=" + idx.ToStr())
     PlayLiveItem(idx, m.liveReconnectFullscreen)
     m.liveReconnecting = false
 end sub
@@ -3185,7 +3186,15 @@ sub OnPlayerState(event as Object)
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     state = SafeStr(event.GetData())
     liveActive = (IsLiveSection(m.NAV[m.navIdx].id) and m.player.visible)
-    if liveActive and m.player.stateGeneration <> m.recoveryGeneration then return
+    localLiveFailure = (state = "error" and m.player.localLiveExhausted = true)
+    if liveActive and m.player.stateGeneration <> m.recoveryGeneration
+        if localLiveFailure
+            PraxiProviderLog("TV", "RECUPERACIÓN: error local aceptado pese a generación desfasada · estadoGen=" + SafeStr(m.player.stateGeneration) + " · solicitudGen=" + m.recoveryGeneration.ToStr())
+        else
+            PraxiProviderLog("TV", "ESTADO DESCARTADO: generación desfasada · estado=" + state + " · estadoGen=" + SafeStr(m.player.stateGeneration) + " · solicitudGen=" + m.recoveryGeneration.ToStr())
+            return
+        end if
+    end if
     if state = "playing"
         m.recoveryState = "PLAYING"
         if m.liveReconnectPending = true
