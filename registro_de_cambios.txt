@@ -1,3 +1,16 @@
+Versión: 7.0 build 96
+Fecha: 07/12/2026
+Hora: 22:25:53 (UTC-6)
+Área / Plataforma: Roku · Reglas globales de interfaz y diseño
+Motivo / Contexto: Se restablece el documento central de reglas globales, eliminado en un commit posterior a su creación, y se documentan medidas y colores verificados en el código actual.
+Cambio realizado:
+- Creado `reglas_globales_del_proyecto.txt` en la raíz con la regla prioritaria de la pantalla principal y un inventario de resolución, distribución, dimensiones de carátulas, composición de pantallas divididas, tipografía, paletas de color (perfil estándar e infantil), texto secundario, leyendas e indicadores visuales.
+- Documentadas por separado las dimensiones actuales de Búsqueda y Películas, sin declararlas equivalentes ni modificar su interfaz.
+- Actualizado el workflow para excluir del ZIP instalable el archivo de reglas con el nombre vigente, conservando también la exclusión del nombre histórico.
+- Incrementada `build_version` de 95 a 96.
+Módulos afectados: reglas_globales_del_proyecto.txt, .github/workflows/roku-package.yml, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio documental y de empaquetado; no modifica código de ejecución ni dimensiones visuales de la aplicación. Las medidas se registran como estado comprobado del código y deberán actualizarse cuando el diseño cambie. No se realizó prueba en dispositivo Roku.
+
 Versión: 7.0 build 95
 Fecha: 07/12/2026
 Hora: 22:01:04 (UTC-6)

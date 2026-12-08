@@ -1,0 +1,129 @@
+REGLAS GLOBALES DEL PROYECTO PRAXI
+Documento de referencia obligatorio para diseño, interfaz y comportamiento global.
+Estas reglas describen decisiones aprobadas y valores comprobados en el código de la rama main. Las medidas que se identifican como «estado actual» documentan la implementación existente; no autorizan por sí solas a rediseñar otras pantallas. No completar valores no documentados mediante suposiciones.
+
+1. PANTALLA PRINCIPAL
+- La pantalla principal es donde se muestran el texto «¿Qué quieres ver?» y las opciones.
+- Esta definición identifica la pantalla principal del producto y debe conservarse al realizar cambios de navegación o presentación.
+- No sustituir este contenido por otra pantalla ni iniciar módulos antes de que el usuario entre en ellos.
+
+2. RESOLUCIÓN Y SISTEMA DE MEDIDAS
+- La interfaz Roku se diseña para resolución FHD de 1920 × 1080 píxeles (manifest: ui_resolutions=fhd).
+- Las coordenadas de distribución se expresan en píxeles sobre ese lienzo.
+- Los colores de SceneGraph se expresan como 0xRRGGBBAA: los primeros seis dígitos representan RGB y los dos últimos el canal alfa (transparencia).
+- No escalar ni reinterpretar medidas de una pantalla sin comprobar sus dimensiones y su área útil.
+
+3. PALETA GLOBAL — PERFIL ESTÁNDAR
+Valores verificados en source/b540f.brs:
+- Fondo principal (THEME_BG): #0F2B2E.
+- Superficie (THEME_SURFACE): #173F42, alfa E6.
+- Superficie secundaria (THEME_SURFACE2): #1D4E52, alfa EB.
+- Línea/borde (THEME_LINE): #7FD1C7, alfa 99.
+- Barra/rail (THEME_RAIL): #12363A, alfa F0.
+- Texto principal (THEME_TEXT): #F8F5EE.
+- Texto secundario y metadatos (THEME_MUTED): #B9D3CE.
+- Texto auxiliar/menor énfasis (THEME_MUTED2): #8FB0AB.
+- Acento principal y foco (THEME_ACCENT): #3E9C93.
+- Acento claro (THEME_ACCENT_LT): #7FD1C7.
+- Acento secundario (THEME_ACCENT2): #C7B8EA.
+- Indicador EN VIVO (THEME_LIVE): #F2A38C.
+- Estado correcto (THEME_GREEN): #A3CFA6.
+- Dorado/advertencia/etiqueta de restricción (THEME_GOLD): #FFD58A.
+- Fondo de error (THEME_ERR_BG): #3B2A27, alfa F0.
+- Borde de error (THEME_ERR_LINE): #F2A38C, alfa 66.
+- Icono de error (THEME_ERR_ICON): #F2A38C.
+- Los valores alfa indicados forman parte del valor real cuando se especifica; no convertirlos en colores opacos.
+
+4. PALETA — PERFIL INFANTIL
+Valores alternativos cuando PraxiIsKids() es verdadero:
+- Fondo principal: #14393C.
+- Superficie: #1F5256, alfa E6.
+- Superficie secundaria: #2A6A6E, alfa EB.
+- Línea/borde: #FFD58A, alfa 99.
+- Barra/rail: #14393C, alfa F0.
+- Texto principal: #FFFCF2.
+- Texto secundario: #CDE7E2.
+- Texto auxiliar: #9CC4BE.
+- Acento principal: #FFB84D.
+- Acento claro: #FFD58A.
+- Acento secundario: #F6A6C1.
+- Indicador EN VIVO: #F2A38C.
+- Estado correcto: #9BE3B0.
+- Dorado: #FFE08A.
+- Los colores de error conservan los valores del perfil estándar.
+
+5. TIPOGRAFÍA Y JERARQUÍA
+- Familia regular: font:SystemFontFile.
+- Familia negrita: font:BoldSystemFontFile.
+- La función ThemeFont(size, bold) centraliza la creación y caché de fuentes del módulo HomeScreen.
+- Los tamaños son píxeles tipográficos configurados en SceneGraph; deben conservarse según el rol de cada componente.
+- No aplicar un único tamaño a todos los textos. Mantener jerarquía entre títulos, metadatos, subtítulos, leyendas e instrucciones.
+
+6. CUADRÍCULA DE CONTENIDO Y CARÁTULAS — PELÍCULAS
+Valores actuales definidos por source/b540f.brs y components/17c82.brs:
+- Ancho de mosaico: 282 px (TILE_W).
+- Alto de imagen de póster: 350 px (POSTER_TILE_H).
+- Alto reservado para el título bajo la imagen: 54 px (TILE_LABEL_H).
+- Alto total del bloque de carátula y título: 404 px, sin contar el borde de foco.
+- Separación horizontal y vertical de cuadrícula: 22 px (GRID_GAP).
+- Columnas configuradas: 6 (GRID_COLS).
+- Filas visibles configuradas: 2 (VISIBLE_ROWS).
+- Título de carátula en la cuadrícula: 26 px, negrita; color de texto principal.
+- El borde de foco se construye con 6 px adicionales por lado: rectángulo de TILE_W()+12 y alto total +12, desplazado -6 px.
+- Estas dimensiones corresponden al mosaico de Películas/VOD y no deben confundirse con las dimensiones de Búsqueda.
+
+7. PANTALLAS DIVIDIDAS DE DETALLES VOD
+Lienzo de referencia: 1920 × 1080. La distribución actual utiliza póster a la izquierda e información a la derecha; no es una división matemática 50/50.
+
+Detalle de película (RenderVodPlayableDetail en components/17c82.brs):
+- Póster: 420 × 630 px, posición [100,112].
+- Columna de información: posición X=570, ancho=1190 px.
+- Título: 60 px, negrita; posición [570,100], área 1190 × 112.
+- Metadatos / información secundaria: 32 px, negrita; color THEME_MUTED; posición [570,220], área 1190 × 54.
+- Sinopsis: 33 px, regular; color de texto principal; posición [570,296], área 1190 × 220; hasta 5 líneas.
+- Encabezado de opciones de reproducción: 29 px, negrita.
+- Texto auxiliar de opciones: 22 px, negrita; color THEME_MUTED.
+- Botón reproducir: 500 × 96 px; texto 35 px, negrita.
+- Leyenda inferior de navegación: 23 px, negrita; color THEME_MUTED.
+
+Detalle de serie (RenderVodSeriesDetail en components/17c82.brs):
+- Póster: 300 × 450 px, posición [104,92].
+- Columna de información: posición X=440, ancho=1310 px.
+- Título: 44 px, negrita.
+- Metadatos / información secundaria: 24 px, regular; color THEME_MUTED.
+- Sinopsis: 24 px, regular; color de texto principal.
+- Etiquetas de fuente y estado: 19 px, negrita; color THEME_MUTED o THEME_ACCENT según selección.
+- Los tamaños y posiciones son los actuales del código; cualquier ajuste debe revisar solapamientos, áreas disponibles y navegación por foco.
+
+8. BÚSQUEDA — ESTADO ACTUAL
+Valores actuales de components/SearchScreen.brs:
+- Título BUSCAR: 40 px, negrita; color #7FD1C7.
+- Subtítulo de categorías: 22 px, regular; color #B9D3CE.
+- Campo de búsqueda: 1760 × 72 px; texto 27 px, negrita.
+- Leyenda para editar búsqueda: 19 px, negrita; color #7FD1C7.
+- Instrucciones de navegación: 20 px, negrita; color #D4E5E1.
+- Encabezados de fila: 29 px, negrita; color #F8F5EE.
+- Contadores: 20 px, regular; color #9DB7A2.
+- Carátula de Búsqueda: imagen de 192 × 244 px; título de 21 px, negrita, en un área de 200 × 58 px.
+- Búsqueda usa actualmente un tamaño de carátula distinto al mosaico de Películas. Este documento registra la diferencia, no la convierte en una decisión de diseño permanente ni cambia la interfaz.
+- Mantener las categorías de resultados existentes y no reintroducir una fila de historial dentro de Búsqueda sin autorización.
+
+9. TEXTO SECUNDARIO, LEYENDAS E INDICACIONES
+- El texto secundario, metadatos y descripciones deben usar el color THEME_MUTED (#B9D3CE) salvo que el componente tenga un color semántico específico documentado.
+- El texto auxiliar de menor jerarquía puede usar THEME_MUTED2 (#8FB0AB).
+- Las instrucciones de navegación deben ser legibles y tener contraste suficiente respecto del fondo; respetar el color específico de cada componente cuando ya esté definido.
+- El texto principal y los títulos mantienen THEME_TEXT (#F8F5EE).
+- Los indicadores de estado conservan sus colores semánticos: verde para compatibilidad/estado correcto, coral para EN VIVO o error según contexto, dorado para advertencias/restricciones y acento para foco/selección.
+- No cambiar el color de una leyenda, contador, estado o metadato de forma aislada si rompe la jerarquía visual de su pantalla.
+
+10. NAVEGACIÓN, FOCO Y ESTADOS
+- El foco debe distinguirse visualmente del estado normal usando el acento definido para el perfil activo.
+- Los textos seleccionados deben conservar contraste y legibilidad.
+- Las instrucciones de control remoto deben corresponder a las acciones realmente disponibles en esa pantalla.
+- No alterar navegación, comportamiento de foco, transiciones ni estados funcionales como parte de un cambio exclusivamente documental.
+
+11. CONTROL DE CAMBIOS
+- Las medidas anteriores son una referencia del estado comprobado del código en la versión en que se documentan. Si el código cambia, revisar y actualizar el documento en la misma tarea.
+- No inventar dimensiones, tamaños, colores, espaciados ni comportamientos que no estén definidos o aprobados.
+- Cuando el usuario apruebe una nueva regla global, incorporarla aquí conservando el contexto de la decisión anterior cuando sea necesario.
+- Antes de cualquier propuesta, análisis, modificación o publicación del proyecto, leer íntegramente este documento y AGENTS.md.

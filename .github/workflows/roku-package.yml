@@ -39,6 +39,7 @@ jobs:
             -x "*.DS_Store" \
             -x "registro_de_cambios.txt" \
             -x "reglas globales del proyecto.txt" \
+            -x "reglas_globales_del_proyecto.txt" \
             -x "LEEME.txt" \
             -x "*.md" \
             -x "*.zip" \
