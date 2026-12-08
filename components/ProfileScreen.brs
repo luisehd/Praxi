@@ -1,4 +1,5 @@
 sub init()
+    m.top.focusable = true
     m.cursor = 0
     m.adultRing = m.top.FindNode("adultRing")
     m.kidsRing = m.top.FindNode("kidsRing")
@@ -8,6 +9,10 @@ sub init()
 end sub
 
 sub RefreshCards()
+    if m.adultRing = invalid or m.kidsRing = invalid or m.adultBg = invalid or m.kidsBg = invalid
+        print "[Praxi] ProfileScreen: faltan nodos de tarjetas"
+        return
+    end if
     m.adultRing.visible = (m.cursor = 0)
     m.kidsRing.visible = (m.cursor = 1)
     m.adultBg.color = Tern(m.cursor = 0, "0x1D4E52FF", "0x173F42FF")

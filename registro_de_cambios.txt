@@ -1,3 +1,17 @@
+Versión: 7.0 build 89
+Fecha: 07/12/2026
+Hora: 20:52:23 (UTC-6)
+Área / Plataforma: Roku · Arranque, escena principal y selección de perfil
+Motivo / Contexto: La aplicación se cerraba inmediatamente al abrir, antes de mostrar el selector de perfil. La ruta de inicio solicitaba mostrar y enfocar pantallas hijas desde init() de MainScene, durante la construcción del árbol SceneGraph.
+Cambio realizado:
+- Main() comprueba que roSGScreen, MessagePort y MainScene se hayan creado antes de utilizarlos; registra el evento de salida, muestra la pantalla y solo entonces solicita iniciar la escena.
+- MainScene.init() se limita a localizar las pantallas, validar referencias e instalar observers. La selección entre registro y perfil se ejecuta en StartApp(), invocado después de screen.show().
+- Las transiciones de inicio validan las referencias de SetupScreen y ProfileScreen antes de cambiar visibilidad o foco.
+- ProfileScreen declara explícitamente focusable=true y comprueba los nodos de sus tarjetas antes de actualizar el resaltado.
+- Incrementada build_version a 89.
+Módulos afectados: source/main.brs, components/29bd4.brs, components/ProfileScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección preventiva basada en el orden documentado de inicialización SceneGraph y en el requisito de que la cadena de foco esté conectada a Scene. No se dispone de un Roku para confirmar el arranque real. MainScene.xml y ProfileScreen.xml se revisaron y no requirieron cambios.
+ 
 Versión: 7.0 build 88
 Fecha: 07/12/2026
 Hora: 20:12:00 (UTC-6)

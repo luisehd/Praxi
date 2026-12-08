@@ -4,9 +4,12 @@ sub init()
     m.profileScreen = m.top.FindNode("profileScreen")
     if m.setupScreen = invalid or m.profileScreen = invalid
         print "[Praxi] Faltan las pantallas imprescindibles de arranque"
+        m.startupReady = false
         return
     end if
 
+    m.startupReady = true
+    m.startupStarted = false
     m.homeScreen = invalid
     m.debugScreen = invalid
     m.settingsScreen = invalid
@@ -16,6 +19,13 @@ sub init()
     m.top.ObserveField("showDebug", "OnShowDebug")
     m.top.ObserveField("showSettings", "OnShowSettings")
     m.top.ObserveField("sessionStale", "OnSessionStale")
+end sub
+
+' Se invoca desde Main() después de screen.show(), cuando la escena ya está
+' conectada al árbol de foco de roSGScreen.
+sub StartApp()
+    if m.startupReady <> true or m.startupStarted = true then return
+    m.startupStarted = true
 
     if PraxiDemoMode() or v4a26()
         ShowHome()
@@ -73,6 +83,7 @@ sub DestroyDebugScreen()
     m.top.RemoveChild(m.debugScreen)
     m.debugScreen = invalid
 end sub
+
 sub OnShowSettings(event as Object)
     if event.GetData() <> true then return
     m.top.showSettings = false
@@ -81,6 +92,7 @@ sub OnShowSettings(event as Object)
     m.settingsScreen.visible = true
     m.settingsScreen.SetFocus(true)
 end sub
+
 sub OnSettingsAction(event as Object)
     action = SafeStr(event.GetData())
     if action = "historyCleared"
@@ -95,24 +107,26 @@ sub OnSettingsAction(event as Object)
         end if
     end if
 end sub
+
 sub ShowSetup()
     if PraxiDemoMode()
         ShowHome()
         return
     end if
+    if m.setupScreen = invalid then return
     if m.homeScreen <> invalid
         m.homeScreen.halt = true
         m.homeScreen.visible = false
     end if
     m.setupScreen.visible = true
-    m.setupScreen.SetFocus(true)
     m.setupScreen.status = "Conectando con Praxi · Preparando tu entretenimiento..."
     m.renewing = false
     m.retryDelay = 0
     RegisterAccount()
 end sub
+
 sub ShowHome()
-    m.setupScreen.visible = false
+    if m.setupScreen <> invalid then m.setupScreen.visible = false
     if not m.profileChosen
         ShowProfile()
         return
@@ -124,11 +138,12 @@ sub ShowHome()
 end sub
 
 sub ShowProfile()
-    m.setupScreen.visible = false
+    if m.setupScreen <> invalid then m.setupScreen.visible = false
     if m.homeScreen <> invalid
         m.homeScreen.halt = true
         m.homeScreen.visible = false
     end if
+    if m.profileScreen = invalid then return
     m.profileScreen.visible = true
     m.profileScreen.SetFocus(true)
 end sub
@@ -137,8 +152,10 @@ sub OnProfileChosen(event as Object)
     profile = SafeStr(event.GetData())
     if profile <> "kids" and profile <> "adult" then return
     if not EnsureHomeScreen()
-        m.profileScreen.visible = true
-        m.profileScreen.SetFocus(true)
+        if m.profileScreen <> invalid
+            m.profileScreen.visible = true
+            m.profileScreen.SetFocus(true)
+        end if
         return
     end if
     m.profileChosen = true
@@ -153,6 +170,7 @@ sub OnShowProfile(event as Object)
     if event.GetData() <> true then return
     ShowProfile()
 end sub
+
 sub OnShowDebug(event as Object)
     if event.GetData() <> true then return
     m.top.showDebug = false
@@ -161,11 +179,12 @@ sub OnShowDebug(event as Object)
     m.debugScreen.visible = true
     m.debugScreen.SetFocus(true)
 end sub
+
 sub OnDebugAction(event as Object)
     action = SafeStr(event.GetData())
     if action = "renew"
         CloseDebug()
-        m.top.sessionStale = true      ' re-registra y recarga el Home
+        m.top.sessionStale = true
     else if action = "wipe"
         v4a24()
         CloseDebug()
@@ -175,9 +194,11 @@ sub OnDebugAction(event as Object)
         ShowHome()
     end if
 end sub
+
 sub CloseDebug()
     DestroyDebugScreen()
 end sub
+
 sub OnSessionStale(event as Object)
     if event.GetData() <> true then return
     m.top.sessionStale = false
@@ -186,6 +207,7 @@ sub OnSessionStale(event as Object)
     if not v4a26() then return
     RegisterAccount()
 end sub
+
 sub RegisterAccount()
     ' Modo demo permanente: omite el alta y toda validación de cuenta.
     ' No genera, guarda ni simula credenciales o tokens.
@@ -210,6 +232,7 @@ sub RegisterAccount()
     m.regTask.ObserveField("error",   "OnRenewError")
     m.regTask.control = "RUN"
 end sub
+
 sub OnRenewSnToken(event as Object)
     data = Api_ParseOp(event.GetData())
     if data = invalid or not IsValidStr(data.snToken)
@@ -234,6 +257,7 @@ sub OnRenewSnToken(event as Object)
     m.actTask.ObserveField("error",   "OnRenewError")
     m.actTask.control = "RUN"
 end sub
+
 sub OnRenewActive(event as Object)
     data = Api_ParseOp(event.GetData())
     if data = invalid or not IsValidStr(data.userId)
@@ -260,9 +284,11 @@ sub OnRenewActive(event as Object)
     if m.retryTimer <> invalid then m.retryTimer.control = "stop"
     ShowHome()
 end sub
+
 sub OnRenewError(event as Object)
     RenewFailed(SafeStr(event.GetData()))
 end sub
+
 sub RenewFailed(why as String)
     m.renewing = false
     if v4a26() then return
@@ -282,6 +308,7 @@ sub RenewFailed(why as String)
     m.retryTimer.duration = m.retryDelay
     m.retryTimer.control = "start"
 end sub
+
 sub OnRetryTick(event as Object)
     if v4a26() then return
     m.setupScreen.status = "Conectando con Praxi · Preparando tu entretenimiento..."

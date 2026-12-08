@@ -1,11 +1,30 @@
 sub Main()
-    info = CreateObject("roAppInfo")
     screen = CreateObject("roSGScreen")
+    if screen = invalid
+        print "[Praxi] No se pudo crear roSGScreen"
+        return
+    end if
+
     m.port = CreateObject("roMessagePort")
+    if m.port = invalid
+        print "[Praxi] No se pudo crear MessagePort"
+        return
+    end if
     screen.setMessagePort(m.port)
+
     scene = screen.CreateScene("MainScene")
+    if scene = invalid
+        print "[Praxi] No se pudo crear MainScene"
+        return
+    end if
+
     scene.observeField("exitApp", m.port)
     screen.show()
+
+    ' La escena ya está asociada a roSGScreen. Iniciar aquí evita pedir foco
+    ' a una pantalla hija durante la construcción del árbol SceneGraph.
+    scene.CallFunc("StartApp")
+
     while true
         msg = wait(0, m.port)
         if type(msg) = "roSGScreenEvent" and msg.isScreenClosed()
