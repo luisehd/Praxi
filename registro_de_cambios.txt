@@ -1,3 +1,16 @@
+Versión: 7.0 build 93
+Fecha: 07/12/2026
+Hora: 21:48:00 (UTC-6)
+Área / Plataforma: Roku · Documentación y reglas globales del proyecto
+Motivo / Contexto: Se establece un documento central para conservar las decisiones visuales y de presentación de Praxi, y hacer obligatoria su consulta antes de cualquier tarea técnica o propuesta.
+Cambio realizado:
+- Creado `reglas globales del proyecto.txt` en la raíz. Su primera regla define la pantalla principal como la pantalla donde aparecen «¿Qué quieres ver?» y las opciones; se añaden secciones para tipografía, distribución, diseño visual, navegación y futuras características, sin inventar valores pendientes.
+- Actualizado `AGENTS.md` para exigir la lectura íntegra del documento global antes de consultas, análisis, propuestas, revisiones, ediciones, validaciones o publicaciones.
+- Actualizado el workflow para excluir el documento de reglas del ZIP instalable.
+- Incrementada build_version a 93.
+Módulos afectados: AGENTS.md, reglas globales del proyecto.txt, .github/workflows/roku-package.yml, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio documental y de empaquetado; no modifica el código de ejecución de la aplicación. El workflow debe generar el ZIP 7.0.93 y se verificará que el archivo de reglas no se incluya en el paquete.
+
 Versión: 7.0 build 92
 Fecha: 07/12/2026
 Hora: 21:37:47 (UTC-6)

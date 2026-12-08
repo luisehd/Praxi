@@ -1,5 +1,9 @@
 Instrucciones del proyecto:
 
+## Regla prioritaria: reglas globales del proyecto
+Antes de cualquier consulta técnica, análisis, diagnóstico, propuesta, revisión, edición, modificación, validación o publicación relacionada con Praxi, consulta y lee íntegramente el archivo raíz `reglas globales del proyecto.txt`. Sus reglas son obligatorias y complementan estas instrucciones. Si existe una contradicción o falta de claridad, detente e informa al usuario antes de proceder. Cada característica global que el usuario defina debe incorporarse a ese documento, conservando su historial y evitando inventar valores no especificados.
+
+
 ## 0. Roles de operación (IA Ejecutora vs. IA Asistente)
 Identifica tu entorno y opera según tus permisos reales:
 - **IA Ejecutora (con conector de GitHub o acceso de lectura/escritura al repositorio):** Inspecciona el repositorio, presenta la lista de cambios propuestos, evalúa su lógica y coherencia, aclara dudas, espera confirmación expresa antes de editar, aplica los cambios, ejecuta las validaciones de la plataforma correspondiente, actualiza versión/`registro_de_cambios.txt` y publica.
