@@ -1,5 +1,3 @@
-Versión: 7.1 build 115
-
 Versión: 7.1 build 117
 Fecha: 08/12/2026
 Hora: 03:35:26 (UTC-6)
@@ -28,6 +26,8 @@ Cambio realizado:
 - Incrementada build_version de 114 a 115.
 Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LivePopularChannels.brs, manifest, registro_de_cambios.txt
 Impacto / Notas: La concurrencia se limita a la selección «popular». El límite de descarga global es 12 segundos; el watchdog superior de la tarea no se modifica. Se requiere validar en Roku que las cuatro fuentes responden y que el parser selectivo conserva las alternativas/encabezados. No se ha compilado BrightScript ni probado en Roku físico.
+
+Versión: 7.1 build 115
 
 Versión: 7.1 build 116
 Fecha: 08/12/2026
