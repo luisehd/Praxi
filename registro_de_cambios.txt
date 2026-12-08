@@ -1,3 +1,17 @@
+Versión: 7.0 build 111
+Fecha: 08/12/2026
+Hora: 01:23:12 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · parser M3U, encabezados y diagnóstico de canales locales
+Motivo / Contexto: History Latin America South falla con HTTP 404 tras reproducir o antes de playing, y el diagnóstico repetía datos de segmento de intentos anteriores. Un canal con comas dentro de atributos #EXTINF aparecía con nombre roto.
+Cambio realizado:
+- El nombre del canal se toma de la primera coma fuera de comillas; si no hay ninguna, se usa la primera coma como antes.
+- Los canales locales sin encabezados declarados usan un User-Agent de navegador, el mismo de la sonda de canales. Los canales con encabezados no cambian.
+- Los campos de segmento idénticos al error anterior se marcan con sinCambioDesdeErrorAnterior=si. El ERROR LOCAL registra los segundos desde playing y la línea de alternativa indica userAgent=declarado o navegador.
+- Renombrada la variable de bucle existingIndex a urlIndex al fusionar URLs alternativas.
+- Incrementada build_version de 110 a 111.
+Módulos afectados: components/5ac93.brs, components/Tasks/LiveLocalTask.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: El User-Agent de navegador es una prueba: puede afectar a History Latin America South y a otros canales sin encabezados, y aún no se sabe si evita el 404. El cambio de nombre solo afecta canales con comas dentro de atributos. No se ha probado en Roku físico ni compilado en BrightScript; la validación fue de lectura y revisión del diff.
+
 Versión: 7.0 build 108
 Versión: 7.0 build 110
 Fecha: 08/12/2026

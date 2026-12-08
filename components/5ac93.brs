@@ -80,6 +80,8 @@ sub init()
     m.localLiveIndex = -1
     m.localLiveActive = false
     m.localLiveEverPlayed = false
+    m.localLivePlayingAt = 0
+    m.localLiveSegmentSeen = {}
     m.localLiveLastBufferSignature = ""
     m.localLiveStartGeneration = -1
     m.localLiveStartTimer = CreateObject("roSGNode", "Timer")
@@ -669,10 +671,16 @@ sub OnLocalLiveStartTimer(event as Object)
     PlayLocalLiveUrlAt(0)
 end sub
 
+' User-Agent de navegador para canales locales sin encabezados declarados (mismo valor que usa la sonda de canales).
+function LocalLiveBrowserUserAgent() as String
+    return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+end function
+
 sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
     m.localLiveIndex = index
     m.localLiveEverPlayed = false
+    m.localLivePlayingAt = 0
     m.localLiveLastBufferSignature = ""
     m.top.lastErrorCode = 0
     m.top.lastErrorMessage = ""
@@ -692,7 +700,15 @@ sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveHeaders <> invalid and index < m.localLiveHeaders.Count()
         headers = m.localLiveHeaders[index]
     end if
-    if type(headers) = "roAssociativeArray" and headers.Count() > 0 then agent.SetHeaders(headers)
+    declaredHeaderCount = 0
+    if type(headers) = "roAssociativeArray" then declaredHeaderCount = headers.Count()
+    uaSource = "declarado"
+    if declaredHeaderCount = 0
+        uaSource = "navegador"
+        headers = {}
+        headers["User-Agent"] = LocalLiveBrowserUserAgent()
+    end if
+    agent.SetHeaders(headers)
     m.video.SetHttpAgent(agent)
     m.video.enableTrickPlay = false
     m.acceptLiveVideoEvents = true
@@ -704,9 +720,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     content.playStart = 9999
     m.video.visible = true
     m.video.content = content
-    headerCount = 0
-    if type(headers) = "roAssociativeArray" then headerCount = headers.Count()
-    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | encabezados=" + headerCount.ToStr() + " | vigilancia=solo inicio hasta playing"
+    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | vigilancia=solo inicio hasta playing"
     StartPrebuffer(true)
 end sub
 
@@ -1030,6 +1044,7 @@ sub OnVideoState(event as Object)
     m.previousVideoState = state
     if m.osdMode = "live" and m.localLiveActive and state = "playing"
         m.localLiveEverPlayed = true
+        m.localLivePlayingAt = CreateObject("roDateTime").AsSeconds()
         PraxiAppendTvLogEntry("REPRODUCCIÓN LOCAL: estado playing confirmado · generación=" + m.liveGen.ToStr())
     end if
     if m.osdMode = "live" and state <> previousState
@@ -1258,6 +1273,19 @@ function LocalLiveInfoFields(info as Dynamic, keys as Object) as String
     return out
 end function
 
+' Los campos de segmento del reproductor pueden conservar valores de un intento anterior.
+' Si llegan idénticos al error registrado antes, se marca para no interpretarlos como datos nuevos.
+function LocalLiveSegmentStamp(key as String, fields as String) as String
+    if fields = "" then return ""
+    if m.localLiveSegmentSeen = invalid then m.localLiveSegmentSeen = {}
+    previous = m.localLiveSegmentSeen[key]
+    m.localLiveSegmentSeen[key] = fields
+    if previous <> invalid
+        if previous = fields then return fields + ", sinCambioDesdeErrorAnterior=si"
+    end if
+    return fields
+end function
+
 function LocalLiveDiagnosticSummary() as String
     summary = ""
     if m.video.HasField("errorInfo")
@@ -1265,21 +1293,21 @@ function LocalLiveDiagnosticSummary() as String
         if fields <> "" then summary = "errorInfo{" + fields + "}"
     end if
     if m.video.HasField("completedStreamInfo")
-        fields = LocalLiveInfoFields(m.video.GetField("completedStreamInfo"), ["isFullResult", "isUnderrun", "streamBitrate", "measuredBItrate"])
+        fields = LocalLiveSegmentStamp("completedStream", LocalLiveInfoFields(m.video.GetField("completedStreamInfo"), ["isFullResult", "isUnderrun", "streamBitrate", "measuredBItrate"]))
         if fields <> ""
             if summary <> "" then summary = summary + " · "
             summary = summary + "completedStream{" + fields + "}"
         end if
     end if
     if m.video.HasField("streamingSegment")
-        fields = LocalLiveInfoFields(m.video.GetField("streamingSegment"), ["segSequence", "segTypeStr", "segBitrateBps", "width", "height", "segStart", "latency", "hdrModeStr"])
+        fields = LocalLiveSegmentStamp("streamingSegment", LocalLiveInfoFields(m.video.GetField("streamingSegment"), ["segSequence", "segTypeStr", "segBitrateBps", "width", "height", "segStart", "latency", "hdrModeStr"]))
         if fields <> ""
             if summary <> "" then summary = summary + " · "
             summary = summary + "streamingSegment{" + fields + "}"
         end if
     end if
     if m.video.HasField("downloadedSegment")
-        fields = LocalLiveInfoFields(m.video.GetField("downloadedSegment"), ["segSequence", "segType", "segDuration", "segSize", "downloadDuration", "status", "bitrateBPS", "width", "height"])
+        fields = LocalLiveSegmentStamp("downloadedSegment", LocalLiveInfoFields(m.video.GetField("downloadedSegment"), ["segSequence", "segType", "segDuration", "segSize", "downloadDuration", "status", "bitrateBPS", "width", "height"]))
         if fields <> ""
             if summary <> "" then summary = summary + " · "
             summary = summary + "downloadedSegment{" + fields + "}"
@@ -1327,7 +1355,11 @@ sub CaptureLivePlaybackError(reason as String, previousState as String)
             localSource = "alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr()
             detail = detail + " · " + localSource
         end if
-        errorLogLine = "ERROR LOCAL: código=" + errorCode.ToStr() + " · fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · mensaje=" + message + " · detalle=" + detail
+        tiempoPlaying = ""
+        if m.localLiveEverPlayed and m.localLivePlayingAt > 0
+            tiempoPlaying = " · segundos desde playing=" + (CreateObject("roDateTime").AsSeconds() - m.localLivePlayingAt).ToStr()
+        end if
+        errorLogLine = "ERROR LOCAL: código=" + errorCode.ToStr() + " · fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · mensaje=" + message + " · detalle=" + detail + tiempoPlaying
         print "[Praxi][TV Local] " + PraxiTvLogClean(errorLogLine)
         PraxiAppendTvLogEntry(errorLogLine)
     end if

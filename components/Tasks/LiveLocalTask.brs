@@ -192,6 +192,21 @@ function LiveLocalM3uAttribute(line as String, attribute as String) as String
     return Mid(line, valueStart, valueEnd - valueStart).Trim()
 end function
 
+' Devuelve la posición de la coma que separa los atributos del nombre del canal.
+' Ignora las comas dentro de comillas (por ejemplo, en un User-Agent como "KHTML, like Gecko").
+function LiveLocalExtinfCommaPos(line as String) as Integer
+    inQuotes = false
+    for charPos = 1 to Len(line)
+        ch = Mid(line, charPos, 1)
+        if ch = Chr(34)
+            inQuotes = not inQuotes
+        else if ch = "," and not inQuotes
+            return charPos
+        end if
+    end for
+    return 0
+end function
+
 function ParseM3uContent(content as String) as Object
     channels = []
     lines = content.Replace(Chr(13), "").Split(Chr(10))
@@ -201,7 +216,8 @@ function ParseM3uContent(content as String) as Object
         if m.top.cancelRequested then return []
         line = rawLine.Trim()
         if Left(line, 8) = "#EXTINF:"
-            commaPos = Instr(1, line, ",")
+            commaPos = LiveLocalExtinfCommaPos(line)
+            if commaPos = 0 then commaPos = Instr(1, line, ",")
             if commaPos > 0
                 channelName = Mid(line, commaPos + 1).Trim()
                 tvgId = LiveLocalM3uAttribute(line, "tvg-id")
@@ -274,8 +290,8 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object) as Obj
                 ' Un mismo tvg-id puede publicar varias URLs; conservarlas como alternativas del canal.
                 existingChannel = channels[existingIndex]
                 urlExists = false
-                for existingIndex = 0 to existingChannel.candidateUrls.Count() - 1
-                    if existingChannel.candidateUrls[existingIndex] = url
+                for urlIndex = 0 to existingChannel.candidateUrls.Count() - 1
+                    if existingChannel.candidateUrls[urlIndex] = url
                         urlExists = true
                         exit for
                     end if
