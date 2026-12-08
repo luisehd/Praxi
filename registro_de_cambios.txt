@@ -1,5 +1,20 @@
 Versión: 7.1 build 123
 
+Versión: 7.1 build 126
+Fecha: 08/12/2026
+Hora: 05:57:54 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · catálogo editorial y alternativas de reproducción
+Motivo / Contexto: Se actualizan las listas fijas de canales definidas por el usuario y se corrige el avance entre URLs cuando una señal queda atascada antes de iniciar.
+Cambio realizado:
+- Sustituidas las listas editoriales por las siete categorías y sus 195 pertenencias exactas, respetando nombres, orden y repeticiones intencionales entre categorías.
+- Eliminado el límite de 30 canales en Películas y series y el límite de 5 en Música; la sonda comprueba 37, 30, 30, 30, 30, 30 y 8 entradas editoriales, respectivamente.
+- Simplificado el ordenamiento para seguir directamente el orden editorial por categoría, sin prioridad ENT ni alternancia Cine/Series.
+- Cuando una alternativa local no muestra progreso durante 10 segundos antes de entrar en reproducción, el reproductor ahora prueba la siguiente URL. Solo notifica fallo cuando agota todas las alternativas. La recuperación existente para señales no locales permanece intacta.
+- Actualizadas las reglas globales y aumentado build_version de 125 a 126.
+Módulos afectados: components/Tasks/LivePopularChannels.brs, components/17c82.brs, components/5ac93.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: La lista editorial define nombres y pertenencias, pero la interfaz sigue mostrando únicamente canales con coincidencias en las fuentes M3U. No se ha compilado con BrightScript ni probado en un dispositivo Roku.
+
+
 Versión: 7.1 build 125
 Fecha: 08/12/2026
 Hora: 05:49:18 (UTC-6)

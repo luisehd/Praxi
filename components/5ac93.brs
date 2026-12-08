@@ -789,7 +789,17 @@ sub OnLocalLiveTimeout(event as Object)
     if m.liveStallClock <> invalid and m.liveStallClock.TotalMilliseconds() < 9500 then return
     LiveStallDisarm()
     if m.osdMode <> "live" or m.video.state = "playing" then return
-    m.localLiveActive = false
+    if m.localLiveActive = true
+        errorCode = m.video.errorCode
+        if errorCode = invalid then errorCode = 0
+        alternativeNumber = m.localLiveIndex + 1
+        alternativeTotal = m.localLiveUrls.Count()
+        PraxiAppendTvLogEntry("ATASCO LOCAL: alternativa " + alternativeNumber.ToStr() + "/" + alternativeTotal.ToStr() + " sin progreso durante 10 s · estado=" + SafeStr(m.video.state) + " · último porcentaje=" + SafeStr(m.liveStallLastPct))
+        print "[Praxi][TV Local] Sin progreso en alternativa " + alternativeNumber.ToStr() + "/" + alternativeTotal.ToStr() + "; probando la siguiente"
+        if TryNextLocalLiveUrl() then return
+        FinishLocalLiveFailure(errorCode)
+        return
+    end if
     PraxiAppendTvLogEntry("ATASCO: sin progreso durante 10 s después de play · estado=" + SafeStr(m.video.state) + " · último porcentaje=" + SafeStr(m.liveStallLastPct))
     m.top.stateGeneration = m.liveGen
     m.top.state = "stalled"

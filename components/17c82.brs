@@ -6666,8 +6666,14 @@ end sub
 
 function LiveProbeTargetBatchSize() as Integer
     if m.liveSearchProbeMode = true then return 60
-    if SafeStr(m.liveActivePopularCategory) = "musica" then return 5
-    if SafeStr(m.liveActivePopularCategory) <> "" then return 30
+    categoryId = LCase(SafeStr(m.liveActivePopularCategory))
+    if categoryId = "peliculas_series" then return 37
+    if categoryId = "deportes" then return 30
+    if categoryId = "infantil" then return 30
+    if categoryId = "documentales" then return 30
+    if categoryId = "comedia" then return 30
+    if categoryId = "noticias" then return 30
+    if categoryId = "musica" then return 8
     return 20
 end function
 

@@ -2,70 +2,49 @@
 ' Matching exacto tras normalizar calidad y región; una señal puede pertenecer a varias categorías.
 function LivePopularCatalog() as Object
     return [
-        { name: "HBO", category: "peliculas_series", sourceCategory: "cine", aliases: ["hbo latino"] }
-        { name: "HBO 2", category: "peliculas_series", sourceCategory: "cine", aliases: ["hbo2"] }
-        { name: "HBO Plus", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "HBO Family", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "HBO Signature", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "HBO Mundi", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "HBO Pop", category: "peliculas_series", sourceCategory: "cine", aliases: ["hbo pop latino"] }
-        { name: "HBO Xtreme", category: "peliculas_series", sourceCategory: "cine", aliases: ["hbo xtreme latino"] }
-        { name: "Universal Premiere", category: "peliculas_series", sourceCategory: "cine", aliases: ["universal premiere hd"] }
-        { name: "Universal Cinema", category: "peliculas_series", sourceCategory: "cine", aliases: ["universal cinema hd"] }
-        { name: "Universal Crime", category: "peliculas_series", sourceCategory: "cine", aliases: ["universal crime hd"] }
-        { name: "Universal Comedy", category: "peliculas_series", sourceCategory: "cine", aliases: ["universal comedy hd"] }
-        { name: "Universal Reality", category: "peliculas_series", sourceCategory: "cine", aliases: ["universal reality hd"] }
-        { name: "Golden Premier", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "Golden", category: "peliculas_series", sourceCategory: "cine", aliases: ["golden latino"] }
-        { name: "Golden Edge", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "Cinecanal", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "TNT", category: "peliculas_series", sourceCategory: "cine", aliases: ["tnt latino", "tnt latam", "tnt mexico"] }
-        { name: "Space", category: "peliculas_series", sourceCategory: "cine", aliases: ["space latino", "space latam", "space mexico"] }
-        { name: "FX", category: "peliculas_series", sourceCategory: "cine", aliases: ["fx latino"] }
-        { name: "Star Channel", category: "peliculas_series", sourceCategory: "cine", aliases: ["fox channel", "fox channel latam"] }
-        { name: "Studio Universal", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "Paramount Network", category: "peliculas_series", sourceCategory: "cine", aliases: ["paramount channel"] }
-        { name: "AMC", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "Cinemax", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "De Película", category: "peliculas_series", sourceCategory: "cine", aliases: ["de pelicula"] }
-        { name: "ENT Movies", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "ENT Extreme", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "ENT Classic", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "ENT Life", category: "peliculas_series", sourceCategory: "cine", aliases: [] }
-        { name: "Warner Channel", category: "peliculas_series", sourceCategory: "series", aliases: ["warner"] }
-        { name: "Sony Channel", category: "peliculas_series", sourceCategory: "series", aliases: ["sony"] }
-        { name: "AXN", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Universal TV", category: "peliculas_series", sourceCategory: "series", aliases: ["universal channel", "universal tv latino"] }
-        { name: "TNT Series", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "A&E", category: "peliculas_series", sourceCategory: "series", aliases: ["a e", "ae", "a and e"] }
-        { name: "USA Network", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Lifetime", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Syfy", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "TNT Novelas", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Las Estrellas", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "TLNovelas", category: "peliculas_series", sourceCategory: "series", aliases: ["tl novelas"] }
-        { name: "Pasiones", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Kanal D Drama", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "ZEE Mundo", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Telemundo", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Telemundo Internacional", category: "peliculas_series", sourceCategory: "series", aliases: ["telemundo international"] }
-        { name: "Univision", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "UniMás", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Galavisión", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Estrella TV", category: "peliculas_series", sourceCategory: "series", aliases: ["estrella television"] }
-        { name: "BitMe", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Star TVE", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Azteca Internacional", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Caracol Internacional", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "RCN Nuestra Tele", category: "peliculas_series", sourceCategory: "series", aliases: ["nuestra tele"] }
-        { name: "Cine Latino", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "Azteca Uno", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "ENT Channel", category: "peliculas_series", sourceCategory: "series", aliases: [] }
-        { name: "ENT Drama", category: "peliculas_series", sourceCategory: "series", aliases: [] }
+        { name: "HBO", category: "peliculas_series", aliases: ["hbo latino"] }
+        { name: "HBO 2", category: "peliculas_series", aliases: ["hbo2"] }
+        { name: "HBO Plus", category: "peliculas_series", aliases: [] }
+        { name: "HBO Family", category: "peliculas_series", aliases: [] }
+        { name: "HBO Signature", category: "peliculas_series", aliases: [] }
+        { name: "HBO Mundi", category: "peliculas_series", aliases: [] }
+        { name: "HBO Pop", category: "peliculas_series", aliases: ["hbo pop latino"] }
+        { name: "HBO Xtreme", category: "peliculas_series", aliases: ["hbo xtreme latino"] }
+        { name: "Universal Premiere", category: "peliculas_series", aliases: ["universal premiere hd"] }
+        { name: "Universal Cinema", category: "peliculas_series", aliases: ["universal cinema hd"] }
+        { name: "Universal Crime", category: "peliculas_series", aliases: ["universal crime hd"] }
+        { name: "Universal Comedy", category: "peliculas_series", aliases: ["universal comedy hd"] }
+        { name: "Universal Reality", category: "peliculas_series", aliases: ["universal reality hd"] }
+        { name: "ENT Channel", category: "peliculas_series", aliases: [] }
+        { name: "ENT Movies", category: "peliculas_series", aliases: [] }
+        { name: "ENT Extreme", category: "peliculas_series", aliases: [] }
+        { name: "ENT Classic", category: "peliculas_series", aliases: [] }
+        { name: "ENT Drama", category: "peliculas_series", aliases: [] }
+        { name: "ENT Life", category: "peliculas_series", aliases: [] }
+        { name: "Golden Premier", category: "peliculas_series", aliases: [] }
+        { name: "Golden", category: "peliculas_series", aliases: ["golden latino"] }
+        { name: "Golden Edge", category: "peliculas_series", aliases: [] }
+        { name: "Cinecanal", category: "peliculas_series", aliases: [] }
+        { name: "TNT", category: "peliculas_series", aliases: ["tnt latino", "tnt latam", "tnt mexico"] }
+        { name: "Space", category: "peliculas_series", aliases: ["space latino", "space latam", "space mexico"] }
+        { name: "FX", category: "peliculas_series", aliases: ["fx latino"] }
+        { name: "Star Channel", category: "peliculas_series", aliases: ["fox channel", "fox channel latam"] }
+        { name: "Warner Channel", category: "peliculas_series", aliases: ["warner"] }
+        { name: "Sony Channel", category: "peliculas_series", aliases: ["sony"] }
+        { name: "AXN", category: "peliculas_series", aliases: [] }
+        { name: "Universal TV", category: "peliculas_series", aliases: ["universal channel", "universal tv latino"] }
+        { name: "TNT Series", category: "peliculas_series", aliases: [] }
+        { name: "Paramount Network", category: "peliculas_series", aliases: ["paramount channel"] }
+        { name: "Studio Universal", category: "peliculas_series", aliases: [] }
+        { name: "AMC", category: "peliculas_series", aliases: [] }
+        { name: "Cinemax", category: "peliculas_series", aliases: [] }
+        { name: "De Película", category: "peliculas_series", aliases: ["de pelicula"] }
         { name: "Fox Sports Premium", category: "deportes", aliases: [] }
         { name: "Fox Sports", category: "deportes", aliases: ["fox sports latino"] }
         { name: "Fox Sports 2", category: "deportes", aliases: ["fox sports2"] }
         { name: "Fox Sports 3", category: "deportes", aliases: ["fox sports3"] }
+        { name: "FOX", category: "deportes", aliases: [] }
+        { name: "FOX+", category: "deportes", aliases: [] }
         { name: "ESPN", category: "deportes", aliases: ["espn latino"] }
         { name: "ESPN 2", category: "deportes", aliases: ["espn2"] }
         { name: "ESPN 3", category: "deportes", aliases: ["espn3"] }
@@ -90,8 +69,6 @@ function LivePopularCatalog() as Object
         { name: "Adrenalina Sports Network", category: "deportes", aliases: ["adrenalina sports"] }
         { name: "beIN Sports Ñ", category: "deportes", aliases: ["bein sports n", "bein sports"] }
         { name: "Win Sports+", category: "deportes", aliases: ["win sports plus", "win sports"] }
-        { name: "PX Sports", category: "deportes", aliases: [] }
-        { name: "TV Azteca Deportes Network", category: "deportes", aliases: ["azteca deportes network", "tv azteca deportes"] }
         { name: "Disney Channel", category: "infantil", aliases: ["disney"] }
         { name: "Disney Junior", category: "infantil", aliases: [] }
         { name: "Cartoon Network", category: "infantil", aliases: ["cartoon network latino"] }
@@ -104,6 +81,8 @@ function LivePopularCatalog() as Object
         { name: "BabyFirst", category: "infantil", aliases: ["baby first"] }
         { name: "DreamWorks Channel", category: "infantil", aliases: ["dreamworks"] }
         { name: "Tooncast", category: "infantil", aliases: [] }
+        { name: "ENT Family", category: "infantil", aliases: [] }
+        { name: "HBO Family", category: "infantil", aliases: [] }
         { name: "ZooMoo", category: "infantil", aliases: [] }
         { name: "Nat Geo Kids", category: "infantil", aliases: ["national geographic kids"] }
         { name: "Plim Plim TV", category: "infantil", aliases: ["plim plim"] }
@@ -120,8 +99,6 @@ function LivePopularCatalog() as Object
         { name: "Baby Shark TV", category: "infantil", aliases: ["baby shark"] }
         { name: "Nick Clásico", category: "infantil", aliases: ["nick clasico", "nickelodeon clasico"] }
         { name: "Crunchyroll Channel Español", category: "infantil", aliases: ["crunchyroll channel espanol"] }
-        { name: "Anime Onegai", category: "infantil", aliases: [] }
-        { name: "ENT Family", category: "infantil", aliases: [] }
         { name: "Discovery Channel", category: "documentales", aliases: [] }
         { name: "Discovery Turbo", category: "documentales", aliases: [] }
         { name: "Discovery Science", category: "documentales", aliases: [] }
@@ -138,6 +115,7 @@ function LivePopularCatalog() as Object
         { name: "Love Nature", category: "documentales", aliases: [] }
         { name: "BBC Earth", category: "documentales", aliases: [] }
         { name: "Crime + Investigation", category: "documentales", aliases: ["crime and investigation", "crime investigation"] }
+        { name: "Universal Crime", category: "documentales", aliases: ["universal crime hd"] }
         { name: "TLC", category: "documentales", aliases: [] }
         { name: "HGTV", category: "documentales", aliases: [] }
         { name: "Food Network", category: "documentales", aliases: [] }
@@ -150,11 +128,14 @@ function LivePopularCatalog() as Object
         { name: "Canal 22", category: "documentales", aliases: [] }
         { name: "TV UNAM", category: "documentales", aliases: [] }
         { name: "Encuentro", category: "documentales", aliases: [] }
-        { name: "Construir TV", category: "documentales", aliases: [] }
         { name: "Curiosity Channel Español", category: "documentales", aliases: ["curiosity channel", "curiositystream"] }
         { name: "Comedy Central", category: "comedia", aliases: [] }
         { name: "Distrito Comedia", category: "comedia", aliases: [] }
         { name: "Unicable", category: "comedia", aliases: [] }
+        { name: "ENT Comedy", category: "comedia", aliases: [] }
+        { name: "Universal Comedy", category: "comedia", aliases: ["universal comedy hd"] }
+        { name: "Universal Reality", category: "comedia", aliases: ["universal reality hd"] }
+        { name: "HBO Pop", category: "comedia", aliases: ["hbo pop latino"] }
         { name: "Adult Swim", category: "comedia", aliases: [] }
         { name: "TBS", category: "comedia", aliases: [] }
         { name: "TruTV", category: "comedia", aliases: ["tru tv"] }
@@ -163,25 +144,21 @@ function LivePopularCatalog() as Object
         { name: "Mas Chic", category: "comedia", aliases: ["más chic"] }
         { name: "Multimedios", category: "comedia", aliases: [] }
         { name: "Azteca 7", category: "comedia", aliases: ["azteca siete"] }
+        { name: "Azteca Uno", category: "comedia", aliases: [] }
+        { name: "Las Estrellas", category: "comedia", aliases: [] }
+        { name: "Canal 5", category: "comedia", aliases: ["canal 5 mexico", "canal cinco"] }
         { name: "MTV", category: "comedia", aliases: ["mtv latino"] }
-        { name: "Universal Comedy", category: "comedia", aliases: ["universal comedy hd"] }
         { name: "Warner Channel", category: "comedia", aliases: ["warner"] }
         { name: "Sony Channel", category: "comedia", aliases: ["sony"] }
-        { name: "Paramount Network", category: "comedia", aliases: ["paramount channel"] }
         { name: "Star Channel", category: "comedia", aliases: ["fox channel", "fox channel latam"] }
         { name: "FX", category: "comedia", aliases: ["fx latino"] }
+        { name: "Paramount Network", category: "comedia", aliases: ["paramount channel"] }
         { name: "BitMe", category: "comedia", aliases: [] }
         { name: "USA Network", category: "comedia", aliases: [] }
         { name: "Pluto TV Comedy", category: "comedia", aliases: [] }
-        { name: "La Familia P. Luche 24/7", category: "comedia", aliases: [] }
-        { name: "El Chavo 24/7", category: "comedia", aliases: [] }
-        { name: "Vecinos 24/7", category: "comedia", aliases: [] }
-        { name: "40 y 20 24/7", category: "comedia", aliases: [] }
-        { name: "Me Caigo de Risa 24/7", category: "comedia", aliases: [] }
-        { name: "Stand-Up Comedy 24/7", category: "comedia", aliases: [] }
-        { name: "Televisa Regional", category: "comedia", aliases: [] }
-        { name: "Mexiquense TV", category: "comedia", aliases: [] }
-        { name: "ENT Comedy", category: "comedia", aliases: [] }
+        { name: "La Familia P. Luche", category: "comedia", aliases: [] }
+        { name: "El Chavo", category: "comedia", aliases: [] }
+        { name: "Vecinos", category: "comedia", aliases: [] }
         { name: "CNN en Español", category: "noticias", aliases: ["cnn espanol", "cnn spanish", "cnn en espanol"] }
         { name: "Milenio Televisión", category: "noticias", aliases: ["milenio television", "milenio tv"] }
         { name: "Foro TV", category: "noticias", aliases: ["foro television"] }
@@ -208,7 +185,7 @@ function LivePopularCatalog() as Object
         { name: "Meganoticias", category: "noticias", aliases: [] }
         { name: "CNN Chile", category: "noticias", aliases: [] }
         { name: "Telemundo Noticias", category: "noticias", aliases: [] }
-        { name: "Noticias Univision 24/7", category: "noticias", aliases: ["univision noticias 24 7", "noticias univision"] }
+        { name: "Noticias Univision", category: "noticias", aliases: ["noticias univision"] }
         { name: "Estrella News", category: "noticias", aliases: [] }
         { name: "La Octava", category: "noticias", aliases: [] }
         { name: "N+ Media", category: "noticias", aliases: ["n mas media"] }
@@ -217,6 +194,9 @@ function LivePopularCatalog() as Object
         { name: "Telehit Música", category: "musica", aliases: ["telehit musica"] }
         { name: "Bandamax", category: "musica", aliases: [] }
         { name: "HTV", category: "musica", aliases: [] }
+        { name: "Totalmusic", category: "musica", aliases: [] }
+        { name: "Totalmusic 80s", category: "musica", aliases: [] }
+        { name: "Totalmusic 00s", category: "musica", aliases: [] }
     ]
 end function
 
@@ -302,83 +282,17 @@ end function
 
 function LivePopularSortChannels(channels as Object) as Object
     ordered = []
-    seenCombined = {}
-    priorityEnt = ["ENT Movies", "ENT Extreme", "ENT Classic", "ENT Life", "ENT Channel", "ENT Drama"]
-    for each entName in priorityEnt
+    ' Recorre el catálogo editorial tal como lo definió el usuario.
+    ' Las pertenencias repetidas en categorías distintas se conservan.
+    for each entry in LivePopularCatalog()
+        wantedName = LCase(LivePopularSafeText(entry.name))
+        wantedCategory = LCase(LivePopularSafeText(entry.category))
         for each channel in channels
-            channelName = LCase(LivePopularSafeText(channel.name))
-            if channelName = LCase(entName) and LCase(LivePopularSafeText(channel.categoryName)) = "peliculas_series"
-                if not seenCombined.DoesExist(channelName)
-                    ordered.Push(channel)
-                    seenCombined[channelName] = true
-                end if
+            if LCase(LivePopularSafeText(channel.name)) = wantedName and LCase(LivePopularSafeText(channel.categoryName)) = wantedCategory
+                ordered.Push(channel)
                 exit for
             end if
         end for
-    end for
-    combinedCount = ordered.Count()
-    cineEntries = []
-    seriesEntries = []
-    for each entry in LivePopularCatalog()
-        if entry.category = "peliculas_series"
-            isPriority = false
-            for each entName in priorityEnt
-                if LCase(LivePopularSafeText(entry.name)) = LCase(entName)
-                    isPriority = true
-                    exit for
-                end if
-            end for
-            if not isPriority
-                if entry.sourceCategory = "cine"
-                    cineEntries.Push(entry)
-                else if entry.sourceCategory = "series"
-                    seriesEntries.Push(entry)
-                end if
-            end if
-        end if
-    end for
-    maxEntries = cineEntries.Count()
-    if seriesEntries.Count() > maxEntries then maxEntries = seriesEntries.Count()
-    for i = 0 to maxEntries - 1
-        if combinedCount < 30 and i < cineEntries.Count()
-            entry = cineEntries[i]
-            for each channel in channels
-                channelName = LCase(LivePopularSafeText(channel.name))
-                if channelName = LCase(entry.name) and LCase(LivePopularSafeText(channel.categoryName)) = "peliculas_series"
-                    if not seenCombined.DoesExist(channelName)
-                        ordered.Push(channel)
-                        seenCombined[channelName] = true
-                        combinedCount = combinedCount + 1
-                    end if
-                    exit for
-                end if
-            end for
-        end if
-        if combinedCount < 30 and i < seriesEntries.Count()
-            entry = seriesEntries[i]
-            for each channel in channels
-                channelName = LCase(LivePopularSafeText(channel.name))
-                if channelName = LCase(entry.name) and LCase(LivePopularSafeText(channel.categoryName)) = "peliculas_series"
-                    if not seenCombined.DoesExist(channelName)
-                        ordered.Push(channel)
-                        seenCombined[channelName] = true
-                        combinedCount = combinedCount + 1
-                    end if
-                    exit for
-                end if
-            end for
-        end if
-        if combinedCount >= 30 then exit for
-    end for
-    for each entry in LivePopularCatalog()
-        if entry.category <> "peliculas_series"
-            for each channel in channels
-                if LCase(LivePopularSafeText(channel.name)) = LCase(entry.name) and LCase(LivePopularSafeText(channel.categoryName)) = LCase(entry.category)
-                    ordered.Push(channel)
-                    exit for
-                end if
-            end for
-        end if
     end for
     return ordered
 end function
