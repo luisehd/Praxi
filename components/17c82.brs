@@ -126,6 +126,8 @@ sub init()
     m.livePendingSource = ""
     m.livePendingKind = ""
     m.livePendingIdx = 0
+    m.livePendingPopularCategory = ""
+    m.liveActivePopularCategory = ""
     m.liveGuideMode = "mosaic"
     m.liveGuideMosaicTiles = []
     m.liveGuideBucketTiles = []
@@ -5496,6 +5498,7 @@ sub SelectLiveGuideGenre(idx as Integer)
     if m.liveGuideCategories = invalid then return
     if idx < 0 or idx >= m.liveGuideCategories.Count() then return
     if m.liveGuideMode = "countries"
+        m.liveActivePopularCategory = ""
         country = m.liveGuideCategories[idx]
         RequestLiveSelection(SafeStr(country.countryCode), "country", idx)
         return
@@ -5506,26 +5509,31 @@ sub SelectLiveGuideGenre(idx as Integer)
         return
     end if
     if tile.isCountryEntry = true
+        m.liveActivePopularCategory = ""
         ShowLiveCountryTiles()
         return
     end if
     if tile.isPopularEntry = true
-        RequestLiveSelection("popular", "popular", idx)
+        m.liveActivePopularCategory = ""
+        ShowLivePopularTiles()
         return
     end if
+    m.liveActivePopularCategory = ""
     RequestLiveSelection("spa", "bucket", idx)
 end sub
 
 sub SelectLivePopularCategory(tile as Object, idx as Integer)
     if tile = invalid then return
+    categoryId = LCase(SafeStr(tile.popularCategory))
+    if categoryId = "" then return
+    m.livePendingPopularCategory = categoryId
+    m.liveActivePopularCategory = categoryId
     cache = invalid
     if m.liveSourceCache <> invalid then cache = m.liveSourceCache["popular"]
     if cache = invalid
-        m.liveGuideStatus.text = "La selección de canales populares ya no está disponible. Vuelve a entrar para cargarla."
-        m.liveGuideStatus.visible = true
+        RequestLiveSelection("popular", "popularCategory", idx)
         return
     end if
-    categoryId = LCase(SafeStr(tile.popularCategory))
     channels = cache.byCategory[categoryId]
     if channels = invalid then channels = []
     m.allPortalLiveChannels = channels
@@ -5561,6 +5569,7 @@ end sub
 
 ' Muestra la lista de países en el mismo mosaico (cinco columnas, sin icono).
 sub ShowLiveCountryTiles()
+    m.liveActivePopularCategory = ""
     tiles = []
     for each country in LiveCountryCatalog()
         index = tiles.Count()
@@ -5586,6 +5595,7 @@ end sub
 
 ' Vuelve del listado de países al mosaico, con el foco en «Por país».
 sub ShowLiveMosaic()
+    m.liveActivePopularCategory = ""
     m.liveGuideMode = "mosaic"
     m.liveGuideCategories = m.liveGuideMosaicTiles
     m.liveGuideSelectedIndex = m.liveGuideMosaicTiles.Count() - 1
@@ -5597,6 +5607,8 @@ sub ShowLiveMosaic()
 end sub
 
 sub ShowLivePopularTiles()
+    m.liveActivePopularCategory = ""
+    m.liveGuideMode = "popular"
     tiles = []
     categoryCatalog = [
         { id: "cine", name: "Cine y series", iconBucket: "cine" }
@@ -5643,9 +5655,9 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
         return
     end if
     m.liveGuideLoadFailed = false
-    if kind = "popular"
+    if kind = "popular" or kind = "popularCategory"
         m.liveEntryTitle.text = "Buscando canales populares"
-        m.liveEntrySubtitle.text = "Revisando cuatro fuentes para encontrar los canales de esta selección. Espera, por favor."
+        m.liveEntrySubtitle.text = "Cargando las señales de esta categoría desde las fuentes disponibles."
     else
         m.liveEntryTitle.text = "Cargando canales..."
         m.liveEntrySubtitle.text = "Preparando los canales disponibles."
@@ -5668,6 +5680,23 @@ sub OpenLivePendingSelection()
         m.categories = []
         m.catIdx = 0
         ShowLivePopularTiles()
+        return
+    else if m.livePendingKind = "popularCategory"
+        categoryId = LCase(SafeStr(m.livePendingPopularCategory))
+        channels = cache.byCategory[categoryId]
+        if channels = invalid then channels = []
+        m.liveActivePopularCategory = categoryId
+        m.allPortalLiveChannels = channels
+        m.categories = []
+        m.catIdx = 0
+        title = categoryId
+        for each tile in m.liveGuideCategories
+            if tile.isPopularCategory = true and LCase(SafeStr(tile.popularCategory)) = categoryId
+                title = SafeStr(tile.name)
+                exit for
+            end if
+        end for
+        OpenLiveChannelList(title, idx)
         return
     else if m.livePendingKind = "country"
         m.categories = []
@@ -6352,7 +6381,7 @@ end sub
 
 sub LiveProbePump()
     if m.liveProbeBatchActive <> true then return
-    while m.liveProbeInFlight.Count() < 6 and LiveProbeHasMore() and m.liveProbeBatchStarted < 60 and (m.liveProbeOkCount + m.liveProbeInFlight.Count()) < 20
+    while m.liveProbeInFlight.Count() < 6 and LiveProbeHasMore() and m.liveProbeBatchStarted < 60 and (m.liveProbeOkCount + m.liveProbeInFlight.Count()) < LiveProbeTargetBatchSize()
         ch = m.liveProbeQueue[m.liveProbeNext]
         m.liveProbeNext = m.liveProbeNext + 1
         seq = m.liveProbeBatchStarted
@@ -6369,6 +6398,12 @@ sub LiveProbePump()
     if m.liveProbeInFlight.Count() = 0 then LiveProbeFinishBatch()
 end sub
 
+function LiveProbeTargetBatchSize() as Integer
+    if SafeStr(m.liveActivePopularCategory) = "musica" then return 5
+    if SafeStr(m.liveActivePopularCategory) <> "" then return 25
+    return 20
+end function
+
 sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
     task = CreateObject("roSGNode", "LiveChannelProbeTask")
     if task = invalid
@@ -6376,6 +6411,7 @@ sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
         return
     end if
     task.url = url
+    if ch.candidateUrls <> invalid then task.candidateUrls = ch.candidateUrls
     task.seq = seq.ToStr()
     task.generation = m.liveProbeGen
     task.ObserveField("result", "OnLiveProbeTaskResult")
@@ -6392,6 +6428,27 @@ sub OnLiveProbeTaskResult(event as Object)
     entry = m.liveProbeInFlight[key]
     m.liveProbeInFlight.Delete(key)
     if res.show = true
+        if res.orderedIndexes <> invalid and entry.channel.candidateUrls <> invalid
+            originalUrls = entry.channel.candidateUrls
+            originalHeaders = entry.channel.candidateHeaders
+            orderedUrls = []
+            orderedHeaders = []
+            for each originalIndex in res.orderedIndexes
+                if originalIndex >= 0 and originalIndex < originalUrls.Count()
+                    orderedUrls.Push(originalUrls[originalIndex])
+                    if originalHeaders <> invalid and originalIndex < originalHeaders.Count()
+                        orderedHeaders.Push(originalHeaders[originalIndex])
+                    else
+                        orderedHeaders.Push({})
+                    end if
+                end if
+            end for
+            if orderedUrls.Count() > 0
+                entry.channel.candidateUrls = orderedUrls
+                entry.channel.candidateHeaders = orderedHeaders
+                entry.channel.channelCode = "DIRECT_MULTI:" + SafeStr(orderedUrls[0])
+            end if
+        end if
         m.liveProbeOk[key] = entry.channel
         m.liveProbeOkCount = m.liveProbeOkCount + 1
     else

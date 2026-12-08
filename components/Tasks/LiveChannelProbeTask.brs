@@ -1,7 +1,5 @@
-' Comprobación de un manifiesto HLS antes de mostrar un canal.
-' Solo se ejecuta cuando el usuario pide un lote (al entrar a una categoría o con «Cargar más...»).
-' Oculta el canal si la petición falla o supera 5 s, o si los CODECS declarados no incluyen video y audio.
-' Si el manifiesto no declara CODECS, el canal se muestra.
+' Compara las alternativas HLS de un canal y prioriza las que responden antes.
+' Los manifiestos exitosos se ordenan por latencia; las URLs no HLS y fallidas se conservan como respaldo.
 sub init()
     m.top.functionName = "runLiveChannelProbe"
 end sub
@@ -11,44 +9,128 @@ function SafeProbeString(value as Dynamic) as String
     return value.ToStr()
 end function
 
+function LiveProbeIsHls(url as String) as Boolean
+    low = LCase(url.Trim())
+    q = Instr(1, low, "?")
+    if q > 0 then low = Left(low, q - 1)
+    return Right(low, 5) = ".m3u8"
+end function
+
 sub runLiveChannelProbe()
-    url = SafeProbeString(m.top.url)
-    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "" }
-    if Left(LCase(url), 7) <> "http://" and Left(LCase(url), 8) <> "https://"
+    urls = m.top.candidateUrls
+    if urls = invalid or urls.Count() = 0
+        urls = []
+        if SafeProbeString(m.top.url) <> "" then urls.Push(SafeProbeString(m.top.url))
+    end if
+    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [] }
+    if urls.Count() = 0
         result.reason = "url"
         m.top.result = result
         return
     end if
     port = CreateObject("roMessagePort")
-    transfer = CreateObject("roUrlTransfer")
-    transfer.SetUrl(url)
-    transfer.SetMessagePort(port)
-    transfer.AddHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-    transfer.AddHeader("Accept", "application/vnd.apple.mpegurl, */*")
-    transfer.AddHeader("Range", "bytes=0-")
-    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    transfer.InitClientCertificates()
-    if not transfer.AsyncGetToString()
+    if port = invalid
         result.reason = "red"
         m.top.result = result
         return
     end if
-    msg = wait(5000, port)
-    if type(msg) <> "roUrlEvent"
-        transfer.AsyncCancel()
-        result.reason = "tiempo"
-        m.top.result = result
-        return
+    transfers = []
+    pending = {}
+    successful = []
+    fallbackIndexes = []
+    failedIndexes = []
+    firstReason = ""
+    for index = 0 to urls.Count() - 1
+        url = SafeProbeString(urls[index]).Trim()
+        if Left(LCase(url), 7) <> "http://" and Left(LCase(url), 8) <> "https://"
+            failedIndexes.Push(index)
+            if firstReason = "" then firstReason = "url"
+        else if not LiveProbeIsHls(url)
+            fallbackIndexes.Push(index)
+        else
+            transfer = CreateObject("roUrlTransfer")
+            if transfer = invalid
+                failedIndexes.Push(index)
+                if firstReason = "" then firstReason = "red"
+            else
+                transfer.SetUrl(url)
+                transfer.SetMessagePort(port)
+                transfer.AddHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+                transfer.AddHeader("Accept", "application/vnd.apple.mpegurl, */*")
+                transfer.AddHeader("Range", "bytes=0-")
+                transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+                transfer.InitClientCertificates()
+                transfers.Push(transfer)
+                if transfer.AsyncGetToString()
+                    pending[transfer.GetIdentity().ToStr()] = index
+                else
+                    failedIndexes.Push(index)
+                    if firstReason = "" then firstReason = "red"
+                end if
+            end if
+        end if
+    end for
+    timer = CreateObject("roTimespan")
+    timer.Mark()
+    remaining = pending.Count()
+    while remaining > 0
+        remainingMs = 5000 - timer.TotalMilliseconds()
+        if remainingMs <= 0 then exit while
+        msg = wait(remainingMs, port)
+        if type(msg) = "roUrlEvent"
+            identity = msg.GetSourceIdentity().ToStr()
+            if pending.DoesExist(identity)
+                index = pending[identity]
+                pending.Delete(identity)
+                remaining = remaining - 1
+                code = msg.GetResponseCode()
+                if code = 200 or code = 206 or code = 301 or code = 302
+                    verdict = LiveProbeVerdict(msg.GetString())
+                    if verdict.show
+                        successful.Push({ index: index, elapsed: timer.TotalMilliseconds() })
+                    else
+                        failedIndexes.Push(index)
+                        if firstReason = "" then firstReason = verdict.reason
+                    end if
+                else
+                    failedIndexes.Push(index)
+                    if firstReason = "" then firstReason = "red"
+                end if
+            end if
+        end if
+    end while
+    for each transfer in transfers
+        identity = transfer.GetIdentity().ToStr()
+        if pending.DoesExist(identity) then transfer.AsyncCancel()
+    end for
+    for each identity in pending
+        failedIndexes.Push(pending[identity])
+        if firstReason = "" then firstReason = "tiempo"
+    end for
+    ' Orden estable: menor latencia primero; los empates conservan el orden de origen.
+    for i = 0 to successful.Count() - 1
+        for j = i + 1 to successful.Count() - 1
+            if successful[j].elapsed < successful[i].elapsed
+                swap = successful[i]
+                successful[i] = successful[j]
+                successful[j] = swap
+            end if
+        end for
+    end for
+    for each item in successful
+        result.orderedIndexes.Push(item.index)
+    end for
+    for each index in fallbackIndexes
+        result.orderedIndexes.Push(index)
+    end for
+    for each index in failedIndexes
+        result.orderedIndexes.Push(index)
+    end for
+    result.show = (successful.Count() > 0 or fallbackIndexes.Count() > 0)
+    if not result.show
+        result.reason = firstReason
+        if result.reason = "" then result.reason = "red"
     end if
-    code = msg.GetResponseCode()
-    if code <> 200 and code <> 206 and code <> 301 and code <> 302
-        result.reason = "red"
-        m.top.result = result
-        return
-    end if
-    verdict = LiveProbeVerdict(msg.GetString())
-    result.show = verdict.show
-    result.reason = verdict.reason
     m.top.result = result
 end sub
 

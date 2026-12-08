@@ -1,3 +1,16 @@
+Versión: 7.1 build 118
+Fecha: 08/12/2026
+Hora: 04:14:15 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · categorías populares y selección de alternativas de reproducción
+Motivo / Contexto: Se solicita abrir las categorías populares sin descargar listas y mostrar desde el primer lote hasta 25 canales por categoría, excepto Música con 5. También se requiere priorizar la alternativa con mejor respuesta observable.
+Cambio realizado:
+- «Canales populares» muestra de inmediato sus siete categorías fijas; las cuatro fuentes M3U solo se consultan cuando se selecciona una categoría. El catálogo combinado se conserva en caché para cambiar de categoría sin repetir descargas.
+- El catálogo editorial queda limitado a 25 canales por categoría y 5 en Música, con una categoría primaria por canal. Solo se muestran canales que coinciden con las listas disponibles.
+- El primer lote de comprobación muestra hasta 25 canales; Música muestra hasta 5. Las alternativas HLS se consultan en paralelo y se ordenan por menor latencia entre las respuestas válidas; las URLs no HLS y las alternativas fallidas se conservan como respaldo, junto con sus encabezados.
+- Incrementada build_version de 117 a 118.
+Módulos afectados: components/17c82.brs, components/Tasks/LivePopularChannels.brs, components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, manifest, registro_de_cambios.txt
+Impacto / Notas: La latencia del manifiesto es un indicador de disponibilidad/respuesta, no una medición de bitrate, calidad de imagen o estabilidad sostenida. El catálogo es editorial y depende de las señales realmente publicadas en las fuentes M3U. No se ha probado en dispositivo Roku.
+
 Versión: 7.1 build 117
 Fecha: 08/12/2026
 Hora: 03:35:26 (UTC-6)
