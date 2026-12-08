@@ -2,6 +2,14 @@ sub init()
     m.top.functionName = "runLiveLocalRequest"
 end sub
 
+function LiveLocalStripOptionSuffix(value as String) as String
+    if m.liveOptionRegex = invalid
+        m.liveOptionRegex = CreateObject("roRegex", "\s*[\(\[]?\s*(opc|opcion|opción)\.?\s*[0-9]*\s*[\)\]]?\s*$", "i")
+    end if
+    if m.liveOptionRegex = invalid then return value.Trim()
+    return m.liveOptionRegex.ReplaceAll(value.Trim(), "")
+end function
+
 function LiveLocalText(value as Dynamic) as String
     if value = invalid then return ""
     if GetInterface(value, "ifString") <> invalid then return value
@@ -318,13 +326,85 @@ function LiveLocalCountryItemMatches(item as Object, code as String) as Boolean
     return false
 end function
 
+function LiveLocalStripOptionAndQuality(value as String) as String
+    low = LiveLocalStripOptionSuffix(value)
+    words = low.Tokenize(" ")
+    clean = ""
+    for each word in words
+        token = LCase(word.Trim().Replace(".", "").Replace(",", "").Replace(":", ""))
+        if token <> "" and token <> "hd" and token <> "sd" and token <> "fhd" and token <> "uhd" and token <> "4k" and token <> "1080p" and token <> "720p" and token <> "2160p" and token <> "hevc" and token <> "h265"
+            if clean <> "" then clean = clean + " "
+            clean = clean + word.Trim()
+        end if
+    end for
+    return clean.Trim()
+end function
+
 function LiveLocalNormalizeChannelName(value as String) as String
+    low = LCase(LiveLocalStripOptionAndQuality(value))
+    regionSuffix = LiveLocalRegionSuffix(low)
+    if regionSuffix <> "" then low = Left(low, Len(low) - Len(regionSuffix)).Trim()
+    separators = ["-", "_", ".", "(", ")", "[", "]", ":", "/", "|", ",", "&"]
+    for each separator in separators
+        low = low.Replace(separator, " ")
+    end for
+    low = low.Replace("á", "a").Replace("é", "e").Replace("í", "i").Replace("ó", "o").Replace("ú", "u").Replace("ü", "u").Replace("ñ", "n")
+    return low.Trim()
+end function
+
+function LiveLocalCanonicalRegion(value as String) as String
     low = LCase(value.Trim())
-    optionPos = Instr(1, low, " [opc.")
-    if optionPos > 0 then low = Left(low, optionPos - 1).Trim()
-    countryPos = Instr(1, low, " [")
-    if countryPos > 0 and Right(low, 1) = "]" then low = Left(low, countryPos - 1).Trim()
-    return low
+    low = low.Replace("á", "a").Replace("é", "e").Replace("í", "i").Replace("ó", "o").Replace("ú", "u").Replace("ñ", "n")
+    if low = "mx" or low = "mex" or low = "mexico" then return "mexico"
+    if low = "ar" or low = "arg" or low = "argentina" then return "argentina"
+    if low = "co" or low = "col" or low = "colombia" then return "colombia"
+    if low = "cl" or low = "chi" or low = "chile" then return "chile"
+    if low = "pe" or low = "per" or low = "peru" then return "peru"
+    if low = "ve" or low = "ven" or low = "venezuela" then return "venezuela"
+    if low = "ec" or low = "ecu" or low = "ecuador" then return "ecuador"
+    if low = "us" or low = "usa" or low = "united states" then return "usa"
+    if low = "es" or low = "esp" or low = "spain" or low = "espana" then return "spain"
+    if low = "do" or low = "dominican republic" then return "dominican_republic"
+    if low = "sv" or low = "el salvador" then return "el_salvador"
+    if low = "gt" or low = "guatemala" then return "guatemala"
+    if low = "hn" or low = "honduras" then return "honduras"
+    if low = "cr" or low = "costa rica" then return "costa_rica"
+    if low = "pa" or low = "panama" then return "panama"
+    if low = "uy" or low = "uruguay" then return "uruguay"
+    if low = "py" or low = "paraguay" then return "paraguay"
+    if low = "bo" or low = "bolivia" then return "bolivia"
+    if low = "br" or low = "brazil" or low = "brasil" then return "brazil"
+    if low = "ni" or low = "nicaragua" then return "nicaragua"
+    if low = "cu" or low = "cuba" then return "cuba"
+    if low = "pr" or low = "puerto rico" then return "puerto_rico"
+    return low.Replace(" ", "_")
+end function
+
+function LiveLocalRegionSuffix(value as String) as String
+    clean = LiveLocalStripOptionAndQuality(value)
+    low = LCase(clean)
+    regions = ["latin america south", "latin america", "central america", "south america", "north america", "latino", "latam", "mexico", "méxico", "argentina", "colombia", "chile", "peru", "perú", "venezuela", "ecuador", "usa", "spain", "españa", "guatemala", "honduras", "el salvador", "costa rica", "panama", "panamá", "dominican republic", "republica dominicana", "uruguay", "paraguay", "bolivia", "brasil", "brazil", "nicaragua", "cuba", "puerto rico"]
+    for each region in regions
+        suffix = " " + region
+        if Right(low, Len(suffix)) = suffix then return Right(clean, Len(region))
+    end for
+    return ""
+end function
+
+function LiveLocalRegionKey(item as Object, originalName as String) as String
+    suffix = LiveLocalRegionSuffix(originalName)
+    if suffix = "" then suffix = LiveLocalRegionSuffix(LiveLocalText(item.name))
+    if suffix <> "" then return LiveLocalCanonicalRegion(suffix)
+    metadata = LiveLocalText(item.tvgCountry).Trim()
+    if metadata <> "" then return LiveLocalCanonicalRegion(metadata)
+    return ""
+end function
+
+function LiveLocalChannelQuality(value as String) as String
+    low = " " + LCase(value) + " "
+    if Instr(1, low, " hd ") > 0 or Instr(1, low, " fhd ") > 0 or Instr(1, low, " uhd ") > 0 or Instr(1, low, " 4k ") > 0 or Instr(1, low, " 1080p ") > 0 then return "hd"
+    if Instr(1, low, " sd ") > 0 then return "sd"
+    return "other"
 end function
 
 function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countryCode as String, channels as Object, seenIds as Object, filterCountry as Boolean, sourceName as String, popularIndex as Object) as Object
@@ -348,35 +428,40 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
             matches = LivePopularMatches(item, popularIndex)
             if matches.Count() = 0
                 fillCategory = LivePopularFillCategory(LiveLocalText(item.groupTitle))
-                if fillCategory <> "" then matches.Push({ name: originalName, category: fillCategory, isFill: true })
+                if fillCategory <> "" then matches.Push({ name: LiveLocalStripOptionAndQuality(originalName), category: fillCategory, isFill: true })
             end if
         else
-            matches.Push({ name: originalName, category: "" })
+            matches.Push({ name: LiveLocalStripOptionAndQuality(originalName), category: "" })
         end if
         if matches.Count() = 0 then url = ""
         if filterCountry and not LiveLocalCountryItemMatches(item, countryCode) then url = ""
         if LiveLocalIsHttp(url)
             for each popularMatch in matches
                 channelName = LiveLocalText(popularMatch.name).Trim()
+                regionSuffix = LiveLocalRegionSuffix(originalName)
+                if regionSuffix = "" then regionSuffix = LiveLocalRegionSuffix(LiveLocalText(item.name))
+                if regionSuffix <> "" and LiveLocalRegionSuffix(channelName) = "" then channelName = channelName + " " + regionSuffix
+                if popularMatch.isFill <> true then channelName = LiveLocalStripOptionAndQuality(channelName)
                 popularCategory = LiveLocalText(popularMatch.category).Trim()
                 popularFill = (popularMatch.isFill = true)
-                channelId = originalId
+                regionKey = LiveLocalRegionKey(item, originalName)
+                channelId = originalId + ":" + regionKey
                 groupLabel = LiveLocalText(item.groupTitle).Trim()
                 bucket = MapCategory(groupLabel + " " + channelName)
                 if isAllChannels
                     if groupLabel = "" then groupLabel = "Sin categoría"
                     bucket = LCase(groupLabel)
-                    channelId = "all:" + bucket + ":" + originalId
+                    channelId = "all:" + bucket + ":" + originalId + ":" + regionKey
                 end if
                 if isPopular
-                    channelId = "popular:" + popularCategory + ":" + LCase(channelName)
+                    channelId = "popular:" + popularCategory + ":" + LiveLocalNormalizeChannelName(channelName) + ":" + regionKey
                     bucket = popularCategory
                 end if
                 if not PraxiLiveChannelExcluded(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage)) and channelId <> ""
                     idKey = "id:" + LCase(channelId)
-                    nameKey = "name:" + LCase(popularCategory) + ":" + LiveLocalNormalizeChannelName(channelName)
-                    if not isPopular then nameKey = "name:" + LiveLocalNormalizeChannelName(channelName)
-                    if isAllChannels then nameKey = "name:" + bucket + ":" + LiveLocalNormalizeChannelName(channelName)
+                    nameKey = "name:" + LCase(popularCategory) + ":" + LiveLocalNormalizeChannelName(channelName) + ":" + regionKey
+                    if not isPopular then nameKey = "name:" + LiveLocalNormalizeChannelName(channelName) + ":" + regionKey
+                    if isAllChannels then nameKey = "name:" + bucket + ":" + LiveLocalNormalizeChannelName(channelName) + ":" + regionKey
                     existingIndex = invalid
                     if seenIds.DoesExist(idKey) then existingIndex = seenIds[idKey]
                     if existingIndex = invalid and nameKey <> "name:"
@@ -384,6 +469,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                     end if
                     headers = item.headers
                     if type(headers) <> "roAssociativeArray" then headers = {}
+                    quality = LiveLocalChannelQuality(originalName + " " + LiveLocalText(item.name))
                     if existingIndex <> invalid
                         existingChannel = channels[existingIndex]
                         if not popularFill then existingChannel.isPopularFill = false
@@ -397,6 +483,8 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                         if not urlExists
                             existingChannel.candidateUrls.Push(url)
                             existingChannel.candidateHeaders.Push(headers)
+                            if existingChannel.candidateQualities = invalid then existingChannel.candidateQualities = []
+                            existingChannel.candidateQualities.Push(quality)
                         end if
                         seenIds[idKey] = existingIndex
                         if nameKey <> "name:" then seenIds[nameKey] = existingIndex
@@ -419,6 +507,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                             category: bucket,
                             candidateUrls: [url],
                             candidateHeaders: [headers],
+                            candidateQualities: [quality],
                             channelCode: "DIRECT_MULTI:" + url,
                             countryCode: countryCode,
                             sourceName: sourceName,

@@ -6767,6 +6767,7 @@ sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
     end if
     task.url = url
     if ch.candidateUrls <> invalid then task.candidateUrls = ch.candidateUrls
+    if ch.candidateQualities <> invalid then task.candidateQualities = ch.candidateQualities
     task.seq = seq.ToStr()
     task.generation = m.liveProbeGen
     task.ObserveField("result", "OnLiveProbeTaskResult")
@@ -6786,8 +6787,10 @@ sub OnLiveProbeTaskResult(event as Object)
         if res.orderedIndexes <> invalid and entry.channel.candidateUrls <> invalid
             originalUrls = entry.channel.candidateUrls
             originalHeaders = entry.channel.candidateHeaders
+            originalQualities = entry.channel.candidateQualities
             orderedUrls = []
             orderedHeaders = []
+            orderedQualities = []
             for each originalIndex in res.orderedIndexes
                 if originalIndex >= 0 and originalIndex < originalUrls.Count()
                     orderedUrls.Push(originalUrls[originalIndex])
@@ -6796,11 +6799,17 @@ sub OnLiveProbeTaskResult(event as Object)
                     else
                         orderedHeaders.Push({})
                     end if
+                    if originalQualities <> invalid and originalIndex < originalQualities.Count()
+                        orderedQualities.Push(originalQualities[originalIndex])
+                    else
+                        orderedQualities.Push("other")
+                    end if
                 end if
             end for
             if orderedUrls.Count() > 0
                 entry.channel.candidateUrls = orderedUrls
                 entry.channel.candidateHeaders = orderedHeaders
+                entry.channel.candidateQualities = orderedQualities
                 entry.channel.channelCode = "DIRECT_MULTI:" + SafeStr(orderedUrls[0])
             end if
         end if

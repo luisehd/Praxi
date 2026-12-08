@@ -1,3 +1,16 @@
+Versión: 7.1 build 137
+Fecha: 08/12/2026
+Hora: 14:40:37 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · unión de variantes OPC, calidad y región
+Motivo / Contexto: Las fuentes publicaban variantes del mismo canal como entradas separadas por marcas OPC y calidad; la normalización también podía fusionar señales regionales distintas.
+Cambio realizado:
+- Las marcas OPC/OPCIÓN finales se eliminan de la identidad del canal y sus URLs se agregan como alternativas, conservando encabezados.
+- HD/FHD/UHD/4K tienen prioridad sobre SD al ordenar alternativas válidas; la latencia ordena señales de la misma calidad.
+- La identidad de unión conserva la región del nombre o tvg-country para evitar fusionar países distintos. Se conserva el sufijo regional del nombre cuando está presente.
+- Actualizada la sección 13.2 e incrementada build_version de 136 a 137.
+Módulos afectados: components/Tasks/LivePopularChannels.brs, components/Tasks/LiveLocalTask.brs, components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, components/17c82.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Revisión estática del diff y balance de bloques BrightScript completados. El workflow del repositorio empaqueta el ZIP, pero no compila BrightScript. No se ha compilado ni probado en dispositivo Roku.
+
 Versión: 7.1 build 136
 Fecha: 08/12/2026
 Hora: 14:11:47 (UTC-6)

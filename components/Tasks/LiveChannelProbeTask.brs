@@ -38,6 +38,8 @@ sub runLiveChannelProbe()
     pending = {}
     successful = []
     failedIndexes = []
+    qualities = m.top.candidateQualities
+    if qualities = invalid then qualities = []
     firstReason = ""
     for index = 0 to urls.Count() - 1
         url = SafeProbeString(urls[index]).Trim()
@@ -84,7 +86,7 @@ sub runLiveChannelProbe()
                 if code = 200 or code = 206 or code = 301 or code = 302
                     verdict = LiveProbeVerdict(msg.GetString())
                     if verdict.show
-                        successful.Push({ index: index, elapsed: timer.TotalMilliseconds() })
+                        successful.Push({ index: index, elapsed: timer.TotalMilliseconds(), quality: LiveProbeQualityRank(qualities, index) })
                     else
                         failedIndexes.Push(index)
                         if firstReason = "" then firstReason = verdict.reason
@@ -106,7 +108,7 @@ sub runLiveChannelProbe()
     end for
     for i = 0 to successful.Count() - 1
         for j = i + 1 to successful.Count() - 1
-            if successful[j].elapsed < successful[i].elapsed
+            if successful[j].quality < successful[i].quality or (successful[j].quality = successful[i].quality and successful[j].elapsed < successful[i].elapsed)
                 swap = successful[i]
                 successful[i] = successful[j]
                 successful[j] = swap
@@ -115,6 +117,15 @@ sub runLiveChannelProbe()
     end for
     for each item in successful
         result.orderedIndexes.Push(item.index)
+    end for
+    for i = 0 to failedIndexes.Count() - 1
+        for j = i + 1 to failedIndexes.Count() - 1
+            if LiveProbeQualityRank(qualities, failedIndexes[j]) < LiveProbeQualityRank(qualities, failedIndexes[i])
+                swapIndex = failedIndexes[i]
+                failedIndexes[i] = failedIndexes[j]
+                failedIndexes[j] = swapIndex
+            end if
+        end for
     end for
     for each index in failedIndexes
         result.orderedIndexes.Push(index)
@@ -126,6 +137,14 @@ sub runLiveChannelProbe()
     end if
     m.top.result = result
 end sub
+
+function LiveProbeQualityRank(qualities as Object, index as Integer) as Integer
+    if qualities = invalid or index < 0 or index >= qualities.Count() then return 2
+    quality = LCase(SafeProbeString(qualities[index]))
+    if quality = "hd" then return 0
+    if quality = "sd" then return 1
+    return 2
+end function
 
 function LiveProbeVerdict(body as String) as Object
     verdict = { show: true, reason: "" }

@@ -201,7 +201,8 @@ function LivePopularCatalog() as Object
 end function
 
 function LivePopularNormalize(value as String) as String
-    low = LCase(value.Trim())
+    cleanValue = LiveLocalStripOptionSuffix(value)
+    low = LCase(cleanValue)
     low = low.Replace("á", "a")
     low = low.Replace("é", "e")
     low = low.Replace("í", "i")
@@ -214,7 +215,7 @@ function LivePopularNormalize(value as String) as String
         low = low.Replace(separator, " ")
     end for
     low = " " + low + " "
-    quality = [" hd ", " fhd ", " uhd ", " sd ", " 4k ", " 1080p ", " 720p ", " hevc ", " h265 "]
+    quality = [" hd ", " fhd ", " uhd ", " sd ", " 4k ", " 1080p ", " 2160p ", " 720p ", " hevc ", " h265 "]
     for each suffix in quality
         low = low.Replace(suffix, " ")
     end for
@@ -288,7 +289,7 @@ function LivePopularSortChannels(channels as Object) as Object
         wantedName = LCase(LivePopularSafeText(entry.name))
         wantedCategory = LCase(LivePopularSafeText(entry.category))
         for each channel in channels
-            if channel.isPopularFill <> true and LCase(LivePopularSafeText(channel.name)) = wantedName and LCase(LivePopularSafeText(channel.categoryName)) = wantedCategory
+            if channel.isPopularFill <> true and LivePopularNormalize(LivePopularSafeText(channel.name)) = LivePopularNormalize(wantedName) and LCase(LivePopularSafeText(channel.categoryName)) = wantedCategory
                 ordered.Push(channel)
                 exit for
             end if
