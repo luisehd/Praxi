@@ -1,4 +1,19 @@
 Versión: 7.1 build 123
+
+Versión: 7.1 build 124
+Fecha: 08/12/2026
+Hora: 05:47:47 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · Todos los canales y foco de la lista
+Motivo / Contexto: Se solicita reducir el número de categorías visibles agrupando los grupos M3U identificados como países y corregir la pérdida de foco al abrir una categoría.
+Cambio realizado:
+- Agrupados los grupos M3U reconocidos como países bajo «Países», con un submenú que solo muestra los países disponibles; al seleccionar uno se reúnen sus canales y se deduplican por nombre y URL.
+- Conservadas las categorías originales no identificadas como países y la pertenencia de cada señal a sus grupos originales.
+- Limitado el renderizado del mosaico de Todos los canales a las dos filas visibles, evitando crear nodos para todos los grupos simultáneamente.
+- Diferido el foco de la lista hasta que el primer lote de contenido se incorpora; reforzada su restauración después de cambios de contenido en LiveTvScreen.
+- Actualizadas las reglas globales y aumentado build_version de 123 a 124.
+Módulos afectados: components/17c82.brs, components/Tasks/LiveLocalTask.brs, components/LiveTvScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Las categorías originales y la carga progresiva permanecen disponibles. La identificación de país depende de que el group-title coincida con uno de los países del catálogo. No se ha compilado con BrightScript ni probado en un dispositivo Roku.
+
 Fecha: 08/12/2026
 Hora: 05:23:42 (UTC-6)
 Área / Plataforma: Roku · TV en vivo · categoría Películas y series

@@ -4255,7 +4255,9 @@ function HandleRemoteKey(key as String) as Boolean
     if m.navIdx >= m.NAV.Count() then return false
     if m.liveGuideActive = true and m.region = "guide"
         if key = "back"
-            if m.liveGuideMode = "countries"
+            if m.liveGuideMode = "allCountries"
+                ShowLiveAllCategoryTiles()
+            else if m.liveGuideMode = "countries"
                 ShowLiveMosaic()
             else if m.liveGuideMode = "allCategories"
                 ShowLivePopularTiles()
@@ -4533,7 +4535,13 @@ function MoveBack() as Boolean
         ReturnToLiveGuide()
         return true
     else if m.liveGuideActive = true and m.region = "guide"
-        if m.liveGuideMode = "countries" then ShowLiveMosaic() else ExitLiveGuideToMenu()
+        if m.liveGuideMode = "allCountries"
+            ShowLiveAllCategoryTiles()
+        else if m.liveGuideMode = "countries"
+            ShowLiveMosaic()
+        else
+            ExitLiveGuideToMenu()
+        end if
         return true
     end if
     if m.region = "grid"
@@ -5392,25 +5400,30 @@ sub RenderLiveGuideCategories()
     tileH = 240
     gapX = 40
     gapY = 24
-    if m.liveGuideMode = "countries"
+    if m.liveGuideMode = "countries" or m.liveGuideMode = "allCountries"
         tileW = 300
         tileH = 110
         gapX = 30
         gapY = 20
     end if
     scrollRows = 0
+    firstIndex = 0
+    lastIndex = n - 1
     if m.liveGuideMode = "allCategories"
         visibleRows = 2
         selectedRow = Int(m.liveGuideSelectedIndex / cols)
         if selectedRow >= visibleRows then scrollRows = selectedRow - visibleRows + 1
+        firstIndex = scrollRows * cols
+        lastIndex = (scrollRows + visibleRows) * cols - 1
+        if lastIndex >= n then lastIndex = n - 1
     end if
-    m.liveGuideGrid.translation = [80, 250 - scrollRows * (tileH + gapY)]
+    m.liveGuideGrid.translation = [80, 250]
     totalW = cols * tileW + (cols - 1) * gapX
     startX = Int((1760 - totalW) / 2)
-    for i = 0 to n - 1
+    for i = firstIndex to lastIndex
         category = m.liveGuideCategories[i]
         col = i mod cols
-        row = Int(i / cols)
+        row = Int(i / cols) - scrollRows
         tile = m.liveGuideGrid.CreateChild("Group")
         tile.translation = [startX + col * (tileW + gapX), row * (tileH + gapY)]
         focused = (i = m.liveGuideSelectedIndex)
@@ -5450,7 +5463,7 @@ sub RenderLiveGuideCategories()
         accent.width = tileW
         accent.height = 6
         accent.color = Tern(focused, "0xF5C451FF", "0x9DB7A2FF")
-        if category.isCountryTile = true or category.isAllChannelCategory = true
+        if category.isCountryTile = true or category.isAllChannelCategory = true or category.isAllCountryEntry = true or category.isAllCountryTile = true
             title = tile.CreateChild("Label")
             title.text = SafeStr(category.name)
             title.font = ThemeFont(Tern(category.isAllChannelCategory = true, 28, 28), true)
@@ -5512,6 +5525,9 @@ sub SelectLiveGuideGenre(idx as Integer)
         country = m.liveGuideCategories[idx]
         RequestLiveSelection(SafeStr(country.countryCode), "country", idx)
         return
+    else if m.liveGuideMode = "allCountries"
+        SelectLiveAllChannelCountry(m.liveGuideCategories[idx], idx)
+        return
     end if
     tile = m.liveGuideCategories[idx]
     if m.liveGuideMode = "popular"
@@ -5522,6 +5538,10 @@ sub SelectLiveGuideGenre(idx as Integer)
         else if tile.isPopularCategory = true
             SelectLivePopularCategory(tile, idx)
         end if
+        return
+    end if
+    if m.liveGuideMode = "allCategories" and tile.isAllCountryEntry = true
+        ShowLiveAllCountryTiles(tile)
         return
     end if
     if m.liveGuideMode = "allCategories" and tile.isAllChannelCategory = true
@@ -5566,14 +5586,14 @@ sub SelectLivePopularCategory(tile as Object, idx as Integer)
 end sub
 
 function LiveGuideCols() as Integer
-    if m.liveGuideMode = "countries" then return 5
+    if m.liveGuideMode = "countries" or m.liveGuideMode = "allCountries" then return 5
     return 3
 end function
 
 ' Subtítulo normal del mosaico. Se usa también para volver desde la lista de países.
 sub LiveGuideApplyTexts()
     m.liveGuideTitle.text = "TV EN VIVO"
-    if m.liveGuideMode = "countries"
+    if m.liveGuideMode = "countries" or m.liveGuideMode = "allCountries"
         m.liveGuideSubtitle.text = "Elige un país para ver sus canales."
     else if m.liveGuideMode = "popular"
         m.liveGuideSubtitle.text = "Elige una opción para explorar TV en vivo."
@@ -5696,20 +5716,47 @@ sub ShowLiveAllCategoryTiles()
     tiles = []
     sourceCategories = m.liveGuideCategoryData
     if sourceCategories = invalid then sourceCategories = []
+    countryGroups = {}
+    countryOrder = []
+    normalTiles = []
     for each category in sourceCategories
-        index = tiles.Count()
         groupKey = LCase(SafeStr(category.id).Trim())
+        countryCode = LCase(SafeStr(category.countryCode).Trim())
         if groupKey <> ""
-            tiles.Push({
-                id: -6000 - index,
-                columnId: -6000 - index,
-                name: SafeStr(category.label),
-                isAllChannelCategory: true,
-                allChannelCategoryKey: groupKey,
-                guideColor: LiveGuideCategoryColor("otros", index),
-                guideIcon: ""
-            })
+            if countryCode <> ""
+                if countryGroups[countryCode] = invalid
+                    countryGroups[countryCode] = []
+                    countryOrder.Push(countryCode)
+                end if
+                countryGroups[countryCode].Push(groupKey)
+            else
+                index = normalTiles.Count()
+                normalTiles.Push({
+                    id: -6000 - index,
+                    columnId: -6000 - index,
+                    name: SafeStr(category.label),
+                    isAllChannelCategory: true,
+                    allChannelCategoryKey: groupKey,
+                    guideColor: LiveGuideCategoryColor("otros", index),
+                    guideIcon: ""
+                })
+            end if
         end if
+    end for
+    if countryOrder.Count() > 0
+        tiles.Push({
+            id: -5900,
+            columnId: -5900,
+            name: "Países",
+            isAllCountryEntry: true,
+            allCountryOrder: countryOrder,
+            allCountryGroups: countryGroups,
+            guideColor: LiveGuideCategoryColor("paises", 0),
+            guideIcon: ""
+        })
+    end if
+    for each normalTile in normalTiles
+        tiles.Push(normalTile)
     end for
     m.liveGuideCategories = tiles
     m.liveGuideSelectedIndex = 0
@@ -5724,6 +5771,77 @@ sub ShowLiveAllCategoryTiles()
     m.liveGuideGrid.visible = true
     RenderLiveGuideCategories()
     m.liveGuideGrid.SetFocus(true)
+end sub
+
+sub ShowLiveAllCountryTiles(parentTile as Object)
+    if parentTile = invalid then return
+    m.liveActivePopularCategory = ""
+    m.liveSearchProbeMode = false
+    m.liveGuideMode = "allCountries"
+    tiles = []
+    countryOrder = parentTile.allCountryOrder
+    countryGroups = parentTile.allCountryGroups
+    if countryOrder <> invalid
+        for each countryCode in countryOrder
+            index = tiles.Count()
+            countryName = LiveCountryName(SafeStr(countryCode))
+            if countryName <> ""
+                groupKeys = countryGroups[SafeStr(countryCode)]
+                tiles.Push({
+                    id: -5800 - index,
+                    columnId: -5800 - index,
+                    name: countryName,
+                    countryCode: SafeStr(countryCode),
+                    allChannelCountryGroupKeys: groupKeys,
+                    isAllCountryTile: true,
+                    guideColor: LiveGuideCategoryColor("paises", index),
+                    guideIcon: ""
+                })
+            end if
+        end for
+    end if
+    m.liveGuideCategories = tiles
+    m.liveGuideSelectedIndex = 0
+    LiveGuideApplyTexts()
+    m.liveGuideStatus.visible = false
+    m.liveGuideGrid.visible = true
+    RenderLiveGuideCategories()
+    m.liveGuideGrid.SetFocus(true)
+end sub
+
+sub SelectLiveAllChannelCountry(tile as Object, idx as Integer)
+    if tile = invalid then return
+    cache = invalid
+    if m.liveSourceCache <> invalid then cache = m.liveSourceCache["all"]
+    if cache = invalid then return
+    channels = []
+    seen = {}
+    groupKeys = tile.allChannelCountryGroupKeys
+    if groupKeys <> invalid and cache.byCategory <> invalid
+        for each groupKey in groupKeys
+            groupChannels = cache.byCategory[groupKey]
+            if groupChannels <> invalid
+                for each channel in groupChannels
+                    if channel <> invalid
+                        channelKey = LCase(SafeStr(channel.name).Trim()) + "|" + LCase(LiveProbeUrlOf(channel))
+                        if channelKey = "|" then channelKey = LiveProbeKeyOf(channel)
+                        if seen[channelKey] <> true
+                            seen[channelKey] = true
+                            channels.Push(channel)
+                        end if
+                    end if
+                end for
+            end if
+        end for
+    end if
+    m.liveSearchProbeMode = false
+    m.liveActivePopularCategory = ""
+    m.allPortalLiveChannels = channels
+    m.liveChannelsByCategory = cache.byCategory
+    m.liveChannelsById = cache.byId
+    m.categories = []
+    m.catIdx = 0
+    OpenLiveChannelList(SafeStr(tile.name), idx)
 end sub
 
 sub SelectLiveAllChannelCategory(tile as Object, idx as Integer)
@@ -5892,6 +6010,7 @@ sub OpenLiveChannelList(title as String, idx as Integer)
     m.gridState = "loading"
     m.liveListGroup = invalid
     m.liveLoadingTileNode = invalid
+    m.liveGuideListFocusPending = true
     if m.liveTvScreen <> invalid
         m.liveTvScreen.content = m.liveGuideContentNode
         m.liveTvScreen.selectedIndex = 0
@@ -5899,7 +6018,6 @@ sub OpenLiveChannelList(title as String, idx as Integer)
         m.liveTvScreen.statusText = ""
         m.liveTvScreen.isFullscreen = false
         m.liveTvScreen.visible = true
-        TvFocusList()
     end if
     m.liveTuneTitle.text = "Sintonizando " + title + "..."
     m.liveTuneSubtitle.text = "Preparando los canales disponibles."
@@ -6487,8 +6605,18 @@ sub StartLiveChannelProbe(resetCache as Boolean)
         UpdateLiveLoadMoreControl()
         MaybeEnterPending()
         FullCategoryLoaded()
+        LiveGuideCompleteInitialFocus()
     end if
     if m.liveGuideActive <> true then RenderGrid()
+end sub
+
+sub LiveGuideCompleteInitialFocus()
+    if m.liveGuideListFocusPending <> true then return
+    m.liveGuideListFocusPending = false
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.selectedIndex = 0
+        TvFocusList()
+    end if
 end sub
 
 ' Inicia un lote: hasta 20 canales válidos, 60 candidatos como máximo y 6 comprobaciones en paralelo.
@@ -6639,7 +6767,10 @@ sub LiveProbeFinishBatch()
     m.liveProbeBatchActive = false
     m.liveProbeActive = false
     m.liveProbeShownTotal = m.liveProbeShownTotal + shown
-    if m.liveGuideActive = true then LiveGuideFlush()
+    if m.liveGuideActive = true
+        LiveGuideFlush()
+        LiveGuideCompleteInitialFocus()
+    end if
     m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
     UpdateLiveLoadMoreControl()
     if m.liveGuideActive <> true then RenderGrid()

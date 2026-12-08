@@ -127,6 +127,9 @@ sub OnContentRevisionChanged(event as Object)
         m.top.selectedIndex = m.userIndex
         if m.channelList.itemFocused <> m.userIndex then m.channelList.jumpToItem = m.userIndex
     end if
+    if count > 0 and m.top.visible = true and m.top.focusTarget = "list"
+        m.channelList.SetFocus(true)
+    end if
 end sub
 
 sub OnGuardTimeout(event as Object)

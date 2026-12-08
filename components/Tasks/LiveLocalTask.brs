@@ -82,7 +82,16 @@ function LiveLocalBuildCategories(channels as Object) as Object
     for each bucket in order
         if m.top.cancelRequested then return []
         if counts[bucket] > 0
-            categories.Push({ id: bucket, label: labels[bucket], count: counts[bucket] })
+            countryCode = ""
+            if isAllChannels
+                for each country in LiveCountryCatalog()
+                    if LiveLocalCountryMatches(country.code, labels[bucket])
+                        countryCode = country.code
+                        exit for
+                    end if
+                end for
+            end if
+            categories.Push({ id: bucket, label: labels[bucket], count: counts[bucket], countryCode: countryCode })
         end if
     end for
     return categories
