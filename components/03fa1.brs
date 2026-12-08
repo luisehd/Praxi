@@ -29,13 +29,19 @@ sub Fill()
     t = t + "Cuenta:               " + SafeStr(s.userId) + Chr(10)
     t = t + "Número de serie:      " + sn + Chr(10)
     t = t + "Proveedor:            " + SafeStr(s.portalCode) + Chr(10)
-    home = m.top.GetScene().FindNode("homeScreen")
+    home = invalid
+    sceneKids = m.top.GetScene().getChildren(-1, 0)
+    for each sceneKid in sceneKids
+        if sceneKid.subtype() = "HomeScreen" then home = sceneKid
+    end for
     hw = invalid
     currentFormat = ""
     if home <> invalid
         hw = home.hardwareInfo
-        player = home.FindNode("player")
-        if player <> invalid then currentFormat = SafeStr(player.detectedVideoFormat)
+        homeKids = home.getChildren(-1, 0)
+        for each homeKid in homeKids
+            if homeKid.subtype() = "VideoPlayer" then currentFormat = SafeStr(homeKid.detectedVideoFormat)
+        end for
     end if
     if hw = invalid then hw = Hardware_Detect()
     t = t + Hardware_DetailText(hw, currentFormat)

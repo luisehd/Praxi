@@ -81,7 +81,7 @@ sub init()
     m.FRAMEXTV_SERIES = [
         { name: "Series", tag: "__FX_SER__", isTmdbDiscover: true, tmdbMode: "framextv_series", tmdbGenre: "", forceKind: "series" }
     ]
-    m.section     = "vivo"
+    m.section     = ""
     m.navIdx      = 0
     m.navCursor   = 0
     m.pendingEnter = false
@@ -247,6 +247,18 @@ function EnsureSearchScreen() as Boolean
     return true
 end function
 
+sub DestroySearchScreen()
+    m.searchReturnToScreen = false
+    if m.searchScreen = invalid then return
+    m.searchScreen.Close()
+    m.searchScreen.UnobserveField("selectedItem")
+    m.searchScreen.UnobserveField("backPressed")
+    m.searchScreen.visible = false
+    m.top.RemoveChild(m.searchScreen)
+    m.searchScreen = invalid
+    PraxiProviderLog("SEARCH", "Pantalla de busqueda liberada al salir")
+end sub
+
 sub DestroyLiveTvScreen()
     CancelLiveReconnect()
     if m.liveTvScreen = invalid then return
@@ -290,8 +302,9 @@ end sub
 
 sub LeaveCurrentModuleForOverlay()
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
+    if m.section = "" then return
     StopSectionTasks()
-    if m.searchScreen <> invalid then m.searchScreen.Close()
+    DestroySearchScreen()
     if IsLiveSection(m.NAV[m.navIdx].id)
         ExitLiveGuideToMenu()
         DestroyLiveTvScreen()
@@ -332,7 +345,7 @@ end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
     StopLivePreview()
-    if m.searchScreen <> invalid then m.searchScreen.Close()
+    DestroySearchScreen()
     StopLiveChannelProbe()
     StopLiveLocalWatchdog()
     CancelLiveGuideLocalTask()
@@ -357,7 +370,7 @@ sub OnHalt(event as Object)
     m.rowOffset = 0
     m.navIdx = 0
     m.navCursor = 0
-    m.section = "vivo"
+    m.section = ""
     m.region = "nav"
     m.pendingEnter = false
     m.menuVisible = false
@@ -500,10 +513,6 @@ end sub
 sub OpenSearchScreen()
     idx = NavIndexOf("search")
     if idx < 0 then return
-    if not EnsurePlayer()
-        PraxiProviderLog("SEARCH", "No se pudo preparar el reproductor")
-        return
-    end if
     if not EnsureSearchScreen()
         PraxiProviderLog("SEARCH", "No se pudo crear SearchScreen")
         return
@@ -514,6 +523,8 @@ sub OpenSearchScreen()
     m.section = "search"
     m.region = "grid"
     m.searchReturnToScreen = false
+    m.menuVisible = false
+    if m.menu <> invalid then m.menu.visible = false
     RenderRail() : RenderHeader()
     m.searchScreen.Open()
 end sub
@@ -523,6 +534,10 @@ sub OnSearchScreenItemSelected(event as Object)
     if raw = invalid then return
     item = raw
     if raw._searchHd = true then item = ConvertHdOnlineItem(raw)
+    if not EnsurePlayer()
+        PraxiProviderLog("SEARCH", "No se pudo preparar el reproductor para reproducir")
+        return
+    end if
     m.navIdx = NavIndexOf("search")
     if m.navIdx < 0 then return
     m.navCursor = m.navIdx
@@ -549,7 +564,8 @@ end sub
 sub OnSearchScreenBack(event as Object)
     if event.GetData() <> true or m.searchScreen = invalid then return
     m.searchScreen.backPressed = false
-    m.searchScreen.Close()
+    DestroySearchScreen()
+    if m.player <> invalid and not m.player.visible then DestroyPlayer()
     m.top.SetFocus(true)
     m.region = "grid"
     MoveBack()
@@ -3591,9 +3607,9 @@ sub SetSection(i as Integer)
     end if
     if m.NAV[m.navIdx].id <> targetId
         StopSectionTasks()
-        if m.NAV[m.navIdx].id = "search" and m.searchScreen <> invalid then m.searchScreen.Close()
+        if m.NAV[m.navIdx].id = "search" then DestroySearchScreen()
     end if
-    leavingLive = (IsLiveSection(m.NAV[m.navIdx].id) and not IsLiveSection(targetId))
+    leavingLive = (m.section <> "" and IsLiveSection(m.NAV[m.navIdx].id) and not IsLiveSection(targetId))
     if m.NAV[m.navIdx].id = "vivo" and m.catIdx >= 0 and m.catIdx < m.categories.Count()
         if not IsCatAdult(m.categories[m.catIdx]) then m.savedLiveCatIdx = m.catIdx
     end if
@@ -3640,6 +3656,9 @@ sub EnterContent()
             StopLivePreview()
             m.navIdx = m.navCursor
             m.section = target.id
+            m.region = "grid"
+            m.menuVisible = false
+            if m.menu <> invalid then m.menu.visible = false
             RenderRail() : RenderHeader()
             OpenSearchScreen()
             return
@@ -4577,6 +4596,9 @@ sub OnMenuPick(event as Object)
         m.navIdx = idx
         m.navCursor = idx
         m.section = id
+        m.region = "grid"
+        m.menuVisible = false
+        if m.menu <> invalid then m.menu.visible = false
         RenderRail() : RenderHeader()
         OpenSearchScreen()
         return
@@ -4599,7 +4621,7 @@ sub OnMenuPick(event as Object)
 end sub
 
 sub OnProfileChanged(event as Object)
-    if m.searchScreen <> invalid then m.searchScreen.Close()
+    DestroySearchScreen()
     StopSectionTasks()
     StopLiveChannelProbe()
     StopLiveLocalWatchdog()
