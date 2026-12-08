@@ -1315,7 +1315,9 @@ sub CaptureLivePlaybackError(reason as String, previousState as String)
             localSource = "alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr()
             detail = detail + " · " + localSource
         end if
-        PraxiAppendTvLogEntry("ERROR LOCAL: código=" + errorCode.ToStr() + " · fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · mensaje=" + message + " · detalle=" + detail)
+        errorLogLine = "ERROR LOCAL: código=" + errorCode.ToStr() + " · fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · mensaje=" + message + " · detalle=" + detail
+        print "[Praxi][TV Local] " + PraxiTvLogClean(errorLogLine)
+        PraxiAppendTvLogEntry(errorLogLine)
     end if
     m.top.lastErrorCode = errorCode
     m.top.lastErrorMessage = message

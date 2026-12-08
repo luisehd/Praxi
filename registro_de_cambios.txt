@@ -1,3 +1,16 @@
+Versión: 7.0 build 106
+Fecha: 07/12/2026
+Hora: 23:43:57 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · salida de diagnóstico multimedia
+Motivo / Contexto: La build 105 guardaba el diagnóstico ampliado del error de canales locales en el registro interno, pero no lo imprimía en la consola de Roku. Los fragmentos de consola compartidos no incluían los campos necesarios para determinar la causa del error -5.
+Cambio realizado:
+- La captura de ERROR LOCAL ahora construye una sola línea de diagnóstico, la imprime directamente en la consola con el prefijo [Praxi][TV Local] y conserva su almacenamiento en PraxiTvLogs.
+- Se aplica a la salida de consola el mismo filtro de privacidad que al registro interno, omitiendo fragmentos con URLs, referencias HTTP y marcadores direct_multi.
+- Se conserva el detalle de errorInfo, completedStreamInfo, streamingSegment, downloadedSegment, formatos de audio/video, fase, estado previo y buffering cuando el reproductor los proporciona.
+- Incrementada build_version de 105 a 106.
+Módulos afectados: components/5ac93.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio exclusivo de diagnóstico. No modifica reproducción, URLs, fuentes, códecs, temporizadores, reconexiones, VOD ni interfaz. La presencia de cada campo depende de lo que exponga el reproductor Roku. Validar en Roku físico y compartir la línea [Praxi][TV Local] ERROR LOCAL completa para continuar el diagnóstico.
+
 Versión: 7.0 build 105
 Fecha: 07/12/2026
 Hora: 23:37:23 (UTC-6)
