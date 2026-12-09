@@ -213,12 +213,23 @@ sub init()
     m.recoveryGeneration = 0
     m.liveGuidePending = []
     m.liveGuidePendingOwner = invalid
-    m.top.hardwareInfo = Hardware_Detect()
-    RenderHardwareSummary()
     m.top.ObserveField("start", "OnStart")
     m.top.ObserveField("halt",  "OnHalt")
     RenderRail()
     RenderHeader()
+    ' La detección de hardware (pruebas de decodificación) se difiere para que el menú principal aparezca antes.
+    m.hardwareDetectTimer = m.top.FindNode("hardwareDetectTimer")
+    if m.hardwareDetectTimer <> invalid
+        m.hardwareDetectTimer.ObserveField("fire", "OnHardwareDetectTimer")
+        m.hardwareDetectTimer.control = "start"
+    else
+        m.top.hardwareInfo = Hardware_Detect()
+        RenderHardwareSummary()
+    end if
+end sub
+sub OnHardwareDetectTimer(event as Object)
+    m.top.hardwareInfo = Hardware_Detect()
+    RenderHardwareSummary()
 end sub
 function EnsurePlayer() as Boolean
     if m.player <> invalid then return true

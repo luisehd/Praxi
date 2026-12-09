@@ -1,3 +1,19 @@
+Versión: 7.1 build 149
+Fecha: 08/12/2026
+Hora: 19:31:40 (UTC-6)
+Área / Plataforma: Roku · Arranque, menú principal y limpieza de alta de cuenta
+Motivo / Contexto: Praxi funciona solo en local. Se retiran la pantalla de configuración y el flujo de alta de cuenta con backend, que ya no se usan, y se reduce el trabajo del arranque hasta el menú principal.
+Cambio realizado:
+- Eliminada la pantalla de configuración (SetupScreen) y el flujo de alta de cuenta; el arranque pasa directo a la selección de perfil.
+- Eliminada la función PraxiDemoMode() y sus comprobaciones.
+- Diagnóstico: quitadas las opciones «Renovar acceso del proveedor» y «Crear una cuenta nueva», y los datos de cuenta, número de serie, proveedor y modo. Se mantienen la versión de Praxi y el detalle de hardware.
+- Fondo principal convertido de PNG (1,7 MB) a JPG (164 KB), con las mismas dimensiones de 1920 × 1080; referencias actualizadas en Inicio, Perfil, Menú y Búsqueda.
+- La detección de hardware se ejecuta en un temporizador de 0,05 s tras crear la pantalla de inicio, en lugar de durante su construcción.
+- El menú principal reutiliza sus accesos cuando las opciones no cambian.
+- Incrementada build_version de 148 a 149.
+Módulos afectados: components/29bd4.brs, components/MainScene.xml, components/SetupScreen.xml (eliminado), components/DebugScreen.xml, components/03fa1.brs, components/HomeScreen.xml, components/17c82.brs, components/MenuScreen.xml, components/MenuScreen.brs, components/ProfileScreen.xml, components/SearchScreen.brs, source/a7f19.brs, images/ui/app-background-calm.jpg (nuevo), images/ui/app-background-calm.png (eliminado), manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática: referencias comprobadas con búsqueda y XML verificado. No se compiló BrightScript ni se probó en Roku físico. Pendiente: confirmar en dispositivo el arranque, la selección de perfil, el menú principal y el panel de diagnóstico. Los BusySpinner con width/height inválidos (HomeScreen.xml y LiveTvScreen.xml) no se modificaron. Las funciones de contenido Api_OpTask siguen sin cambios.
+
 Versión: 7.1 build 148
 Fecha: 08/12/2026
 Hora: 19:10:57 (UTC-6)

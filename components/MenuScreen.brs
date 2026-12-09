@@ -11,6 +11,7 @@ sub init()
     m.isKidsMenu = false
     m.tileNodes = []
     m.items = []
+    m.builtKey = ""
     m.top.ObserveField("items", "OnItemsSet")
     m.top.ObserveField("cursorId", "OnCursorSet")
 end sub
@@ -23,8 +24,23 @@ sub OnItemsSet(event as Object)
     m.settingsFocused = false
     m.isKidsMenu = PraxiIsKids()
     if m.settingsButton <> invalid then m.settingsButton.visible = not m.isKidsMenu
+    ' Reconstruir los accesos solo cuando cambian; al volver al menú basta con restablecer el foco.
+    key = ItemsKey(m.items, m.isKidsMenu)
+    if key = m.builtKey
+        RefreshTileFocus()
+        return
+    end if
+    m.builtKey = key
     BuildTiles()
 end sub
+
+function ItemsKey(items as Object, kids as Boolean) as String
+    key = Tern(kids, "kids|", "adult|")
+    for each it in items
+        key = key + SafeText(it.id) + "|"
+    end for
+    return key
+end function
 
 sub OnCursorSet(event as Object)
     wanted = event.GetData()

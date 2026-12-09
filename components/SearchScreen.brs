@@ -384,7 +384,7 @@ sub SearchBuildStage()
     base.width = 1920 : base.height = 1080
     base.color = "0x07101FFF"
     m.bg = m.view.CreateChild("Poster")
-    m.bg.uri = "pkg:/images/ui/app-background-calm.png"
+    m.bg.uri = "pkg:/images/ui/app-background-calm.jpg"
     m.bg.width = 1920 : m.bg.height = 1080
     m.bg.loadDisplayMode = "scaleToFill"
     shade = m.view.CreateChild("Rectangle")

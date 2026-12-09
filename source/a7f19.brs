@@ -50,9 +50,3 @@ function Api_LicenseGone(err as Dynamic) as Boolean
     return false
 end function
 
-
-' Modo demo permanente en la versión de distribución.
-' Praxi no registra ni valida cuentas mediante el backend.
-function PraxiDemoMode() as Boolean
-    return true
-end function

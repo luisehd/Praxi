@@ -6,7 +6,7 @@
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
   <script type="text/brightscript" uri="pkg:/components/ProfileScreen.brs" />
   <children>
-    <Poster id="background" uri="pkg:/images/ui/app-background-calm.png" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+    <Poster id="background" uri="pkg:/images/ui/app-background-calm.jpg" width="1920" height="1080" loadDisplayMode="scaleToFill" />
     <Rectangle id="shade" width="1920" height="1080" color="0x0F2B2EE6" />
     <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="360" height="104" translation="[780,96]" loadDisplayMode="scaleToFit" />
     <Label id="title" text="¿Quién está viendo?" translation="[0,262]" width="1920" height="64" horizAlign="center" color="0xF8F5EEFF">

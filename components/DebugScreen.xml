@@ -20,19 +20,9 @@
     <Label id="dbgInfo" text="" color="0xF8F5EEFF" translation="[300, 202]" width="1330" height="430">
       <Font role="font" uri="font:SystemFontFile" size="20" />
     </Label>
-    <Rectangle id="dbgBg0" width="1400" height="62" translation="[260, 680]" color="0x3B2A27FF" />
-    <Label id="dbgOpt0" text="Renovar acceso del proveedor"
-      color="0xF8F5EEFF" width="1400" height="62" vertAlign="center" translation="[260, 680]">
-      <Font role="font" uri="font:BoldSystemFontFile" size="24" />
-    </Label>
-    <Rectangle id="dbgBg1" width="1400" height="62" translation="[260, 752]" color="0x3B2A27FF" />
-    <Label id="dbgOpt1" text="Crear una cuenta nueva"
-      color="0xF8F5EEFF" width="1400" height="62" vertAlign="center" translation="[260, 752]">
-      <Font role="font" uri="font:BoldSystemFontFile" size="24" />
-    </Label>
-    <Rectangle id="dbgBg2" width="1400" height="62" translation="[260, 824]" color="0x3B2A27FF" />
+    <Rectangle id="dbgBg2" width="1400" height="62" translation="[260, 680]" color="0x3B2A27FF" />
     <Label id="dbgOpt2" text="Volver a Praxi"
-      color="0xF8F5EEFF" width="1400" height="62" vertAlign="center" translation="[260, 824]">
+      color="0xF8F5EEFF" width="1400" height="62" vertAlign="center" translation="[260, 680]">
       <Font role="font" uri="font:BoldSystemFontFile" size="24" />
     </Label>
     <Label id="dbgNote" text="" color="0xFFD58AFF" translation="[260, 908]" width="1400">

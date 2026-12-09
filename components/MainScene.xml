@@ -16,7 +16,6 @@
   <script type="text/brightscript" uri="pkg:/components/29bd4.brs" />
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0F2B2EFF" />
-    <SetupScreen    id="setupScreen"    visible="true" />
     <ProfileScreen id="profileScreen" visible="false" />
   </children>
 </component>
