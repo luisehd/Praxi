@@ -1,3 +1,16 @@
+Versión: 7.1 build 144
+Fecha: 08/12/2026
+Hora: 18:49:11 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · menú de TV
+Motivo / Contexto: Favoritos no aparecía al entrar a TV porque la función de inicio abría directamente el submenú Canales populares y omitía el mosaico general.
+Cambio realizado:
+- Corregida la entrada a TV para mostrar primero el menú de TV con Cine y series, Deportes, Infantil, Documentales, Novedades, Otros, Favoritos, Canales populares y Por país en el perfil estándar.
+- Conservado el acceso al submenú editorial desde la tarjeta «Canales populares» y la restricción del perfil infantil, que muestra únicamente Infantil.
+- No se modifican la persistencia de Favoritos, las fuentes M3U, los filtros, la sonda ni la reproducción.
+- Incrementada build_version de 143 a 144.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección del punto de entrada y presentación del menú; las listas siguen cargándose bajo demanda al seleccionar una categoría. Validación estática; pendiente comprobar navegación en Roku físico.
+
 Versión: 7.1 build 143
 Fecha: 08/12/2026
 Hora: 18:36:23 (UTC-6)

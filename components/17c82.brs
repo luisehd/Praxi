@@ -5290,8 +5290,8 @@ function StartLiveGuide() as Boolean
     m.eyebrow.visible = false
     m.sectionTitle.visible = false
     m.sectionSub.visible = false
-    ' Las categorías populares son la pantalla inicial de TV; no se consulta M3U hasta elegir una.
-    ShowLivePopularTiles()
+    ' El menú de TV es la pantalla inicial; las listas M3U se consultan solo al elegir una categoría.
+    BuildLiveGuideCategories()
     HideLiveEntryOverlay("categorias populares")
     return true
 end function
