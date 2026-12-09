@@ -65,7 +65,7 @@
     </Group>
     <Group id="loadingOverlay" visible="false" translation="[0,0]">
       <Rectangle width="1920" height="1080" color="0x071E26FF" />
-      <BusySpinner id="loadingSpinner" width="120" height="120" translation="[900,340]" control="stop" />
+      <BrandLoadingMark id="loadingSpinner" translation="[0,0]" control="stop" />
       <Label id="loadingTitleLabel" text="" translation="[160,510]" width="1600" height="64" horizAlign="center" vertAlign="center" color="0xF4F1E8FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="44" />
       </Label>

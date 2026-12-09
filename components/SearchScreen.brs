@@ -26,7 +26,6 @@ sub init()
     m.watchdog.repeat = false
     m.watchdog.ObserveField("fire", "OnSearchWatchdog")
     m.top.AppendChild(m.watchdog)
-    m.top.ObserveField("backendResult", "OnBackendResult")
     SearchBuildStage()
 end sub
 
@@ -132,7 +131,7 @@ end function
 
 function SearchNewSources() as Object
     sources = {}
-    for each id in ["hdMovie", "hdSeries", "anime", "cartoon", "backend"]
+    for each id in ["hdMovie", "hdSeries", "anime", "cartoon"]
         sources[id] = { status: "idle", items: [], ms: 0, reason: "" }
     end for
     return sources
@@ -166,7 +165,6 @@ sub SearchCancelAll()
     end for
     m.tasks = {}
     m.watchdog.control = "stop"
-    m.top.backendRequest = { generation: m.searchGeneration, term: "" }
 end sub
 
 sub StartSearch(term as String)
@@ -188,7 +186,6 @@ sub StartSearch(term as String)
     SearchStartHd("hdSeries", "series")
     SearchStartHd("anime", "series")
     SearchStartCartoon()
-    SearchStartBackend()
     m.watchdog.control = "start"
     RenderSearch()
 end sub
@@ -236,11 +233,6 @@ sub SearchStartCartoon()
     task.control = "RUN"
 end sub
 
-sub SearchStartBackend()
-    m.sourceClock["backend"] = SearchNewClock()
-    m.sources["backend"].status = "loading"
-    m.top.backendRequest = { generation: m.searchGeneration, term: m.searchQuery }
-end sub
 
 function SearchIsCurrentTask(id as String, taskNode as Object) as Boolean
     current = m.tasks[id]
@@ -273,18 +265,10 @@ sub OnCartoonSourceResult(event as Object)
     SearchSourceFinished("cartoon", ok, items, "")
 end sub
 
-sub OnBackendResult(event as Object)
-    res = event.GetData()
-    if res = invalid then return
-    if res.generation <> m.searchGeneration then return
-    items = []
-    if type(res.items) = "roArray" then items = res.items
-    SearchSourceFinished("backend", res.ok = true, items, "")
-end sub
 
 sub OnSearchWatchdog(event as Object)
     if event.GetData() <> true then return
-    for each id in ["hdMovie", "hdSeries", "anime", "cartoon", "backend"]
+    for each id in ["hdMovie", "hdSeries", "anime", "cartoon"]
         if m.sources[id].status = "loading" then SearchSourceFinished(id, false, [], "tiempo agotado")
     end for
     RenderSearch()
@@ -338,32 +322,11 @@ function SearchRowDefs() as Object
     ]
 end function
 
-function SearchBackendOfKind(kind as String) as Object
-    out = []
-    for each it in m.sources["backend"].items
-        if it["_searchKind"] = kind then out.Push(it)
-    end for
-    return out
-end function
 
-function SearchMergeItems(first as Object, second as Object) as Object
-    out = []
-    seen = {}
-    for each part in [first, second]
-        for each it in part
-            key = LCase(SearchItemTitle(it))
-            if not seen.DoesExist(key)
-                seen[key] = true
-                out.Push(it)
-            end if
-        end for
-    end for
-    return out
-end function
 
 function SearchRowItems(kind as String) as Object
-    if kind = "movie" then return SearchMergeItems(m.sources["hdMovie"].items, SearchBackendOfKind("movie"))
-    if kind = "series" then return SearchMergeItems(m.sources["hdSeries"].items, SearchBackendOfKind("series"))
+    if kind = "movie" then return m.sources["hdMovie"].items
+    if kind = "series" then return m.sources["hdSeries"].items
     if kind = "anime" then return m.sources["anime"].items
     if kind = "cartoon" then return m.sources["cartoon"].items
     return []
@@ -507,8 +470,8 @@ function SearchIndexOf(list as Object, value as String) as Integer
 end function
 
 function SearchRowSourceIds(kind as String) as Object
-    if kind = "movie" then return ["hdMovie", "backend"]
-    if kind = "series" then return ["hdSeries", "backend"]
+    if kind = "movie" then return ["hdMovie"]
+    if kind = "series" then return ["hdSeries"]
     if kind = "anime" then return ["anime"]
     if kind = "cartoon" then return ["cartoon"]
     return []

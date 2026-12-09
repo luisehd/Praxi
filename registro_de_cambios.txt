@@ -1,3 +1,23 @@
+Versión: 7.1 build 150
+Fecha: 08/12/2026
+Hora: 20:00:37 (UTC-6)
+Área / Plataforma: Roku · Búsqueda, Anime, Historial y avisos de carga de TV
+Motivo / Contexto: Praxi funciona solo en local. Se retira toda la comunicación con el servidor propio, que ya no se usa: la búsqueda y las listas dependen solo de los proveedores. Los avisos de carga pasan a mostrar el logotipo con animación, en lugar de un spinner.
+Cambio realizado:
+- Retirada la fuente de servidor en Búsqueda (resultados solo de proveedores).
+- Eliminados la recuperación de errores de reproducción por servidor, las categorías y listas de servidor, la ficha de detalle de servidor y el episodio de servidor.
+- Eliminados source/72ab4.brs, source/8ce21.brs, source/64be0.brs, components/Tasks/9c751.brs, components/Tasks/XuperTask.xml y rsc/4d91.dat.
+- Eliminados de source/a7f19.brs las funciones de petición y serialización del servidor (Api_OpTask, Api_ParseOp, Api_LicenseGone, Q, JsonEsc); se conserva AsInt. En source/e4b72.brs se retiran los helpers de cifrado del servidor; se conservan el PIN y el hash que usa.
+- Eliminado el campo sessionStale y los includes de los módulos retirados en MainScene, HomeScreen, DebugScreen y VideoPlayer.
+- Pestaña Anime agregada a la navegación; abre el catálogo JKAnime de TMDb (antes no tenía acción).
+- Títulos sin fuente local (p. ej. Historial heredado) muestran «Este título no está disponible.» en lugar de abrir una ficha vacía.
+- Nuevo componente components/BrandLoadingMark (logotipo de Praxi con burbujas y destellos a pantalla completa; modo compacto para la tarjeta de carga).
+- Avisos de carga de TV (entrada, cambio de canal, pantalla dividida) reemplazan los BusySpinner por BrandLoadingMark. Subtítulo: «Estamos cargando el contenido, por favor espera.».
+- Corregido ApplyLiveGuideRoundedEffect: aplica el color recibido (antes se fijaban dos colores y se ignoraba borderColor); el efecto se guarda en caché por ancho y color.
+- Incrementada build_version de 149 a 150.
+Módulos afectados: components/17c82.brs, components/SearchScreen.brs, components/SearchScreen.xml, components/BrandLoadingMark.xml (nuevo), components/BrandLoadingMark.brs (nuevo), components/HomeScreen.xml, components/LiveTvScreen.xml, components/MainScene.xml, components/DebugScreen.xml, components/VideoPlayer.xml, components/Tasks/9c751.brs (eliminado), components/Tasks/XuperTask.xml (eliminado), source/72ab4.brs (eliminado), source/8ce21.brs (eliminado), source/64be0.brs (eliminado), source/a7f19.brs, source/e4b72.brs, rsc/4d91.dat (eliminado), reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática: búsqueda de referencias sin resultados de servidor, equilibrio de bloques BrightScript en los módulos modificados y XML bien formado. No se compiló BrightScript ni se probó en Roku físico. Pendiente en dispositivo: búsqueda con proveedores, pestaña Anime, mensaje de título no disponible, animación del aviso y color de foco de las tarjetas de canal. Sin cambios: resetCache (el arranque de la lista ya reinicia el estado de sondeo en StopLiveChannelProbe); las tarjetas de carga por fila y el spinner de búsqueda interna en 17c82.brs; components/Tasks/CatalogData.brs, que resuelve enlaces de los proveedores HD a través de mg.homelabx.qzz.io y se mantiene como parte de los proveedores.
+
 Versión: 7.1 build 149
 Fecha: 08/12/2026
 Hora: 19:31:40 (UTC-6)

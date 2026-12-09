@@ -17,8 +17,6 @@
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
   <script type="text/brightscript" uri="pkg:/source/e4b72.brs" />
   <script type="text/brightscript" uri="pkg:/source/a7f19.brs" />
-  <script type="text/brightscript" uri="pkg:/source/72ab4.brs" />
-  <script type="text/brightscript" uri="pkg:/source/8ce21.brs" />
   <script type="text/brightscript" uri="pkg:/components/17c82.brs" />
   <script type="text/brightscript" uri="pkg:/components/Tasks/LiveChannelLangFilter.brs" />
   <script type="text/brightscript" uri="pkg:/components/Tasks/LiveCountryCatalog.brs" />
@@ -104,7 +102,7 @@
       <Group id="gridArea" translation="[60,128]" focusable="true" />
       <Group id="liveLoadingCard" visible="false" translation="[80,220]">
         <Rectangle id="liveLoadingBackground" width="564" height="230" color="0x0F3B45FF" />
-        <BusySpinner id="liveLoadingSpinner" width="46" height="46" translation="[259,54]" control="stop" />
+        <BrandLoadingMark id="liveLoadingSpinner" compact="true" translation="[202,40]" control="stop" />
         <Label id="liveLoadingLabel" text="" translation="[20,132]" width="524" height="54" horizAlign="center" vertAlign="center" color="0xF4F1E8FF">
           <Font role="font" uri="font:BoldSystemFontFile" size="22" />
         </Label>
@@ -133,7 +131,7 @@
 
     <Group id="liveTuneOverlay" visible="false">
       <Rectangle id="liveTuneScrim" width="1920" height="1080" color="0x071E26F2" />
-      <BusySpinner id="liveTuneSpinner" width="112" height="112" translation="[904,366]" control="stop" />
+      <BrandLoadingMark id="liveTuneSpinner" translation="[0,0]" control="stop" />
       <Label id="liveTuneTitle" text="" translation="[160,520]" width="1600" height="72" horizAlign="center" vertAlign="center" color="0xF4F1E8FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="44" />
       </Label>
@@ -154,11 +152,11 @@
     <MenuScreen id="menu" visible="false" focusable="true" />
     <Group id="liveEntryOverlay" visible="false" focusable="true" translation="[0,0]">
       <Rectangle id="liveEntryScrim" width="1920" height="1080" color="0x071E26FF" />
-      <BusySpinner id="liveEntrySpinner" width="120" height="120" translation="[900,340]" control="stop" />
+      <BrandLoadingMark id="liveEntrySpinner" translation="[0,0]" control="stop" />
       <Label id="liveEntryTitle" text="Cargando canales..." translation="[160,510]" width="1600" height="64" horizAlign="center" vertAlign="center" color="0xF4F1E8FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="44" />
       </Label>
-      <Label id="liveEntrySubtitle" text="Preparando las categorías disponibles." translation="[160,590]" width="1600" height="48" horizAlign="center" vertAlign="center" color="0x9DB7A2FF">
+      <Label id="liveEntrySubtitle" text="Estamos cargando el contenido, por favor espera." translation="[160,590]" width="1600" height="48" horizAlign="center" vertAlign="center" color="0x9DB7A2FF">
         <Font role="font" uri="font:SystemFontFile" size="28" />
       </Label>
     </Group>

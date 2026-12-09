@@ -1,12 +1,3 @@
-function v4a01() as String : return "des-ede3" : end function
-function v4a02(keyStr as String) as String
-    if Len(keyStr) = 48 and v4a03(keyStr) then return LCase(keyStr)
-    stripped = keyStr.Replace("-", "")
-    rawBytes = CreateObject("roByteArray")
-    rawBytes.FromBase64String(stripped)
-    if rawBytes.Count() <> 24 then return ""
-    return v4a07(rawBytes)
-end function
 function v4a03(s as String) as Boolean
     for i = 1 to Len(s)
         c = Mid(s, i, 1)
@@ -16,47 +7,6 @@ function v4a03(s as String) as Boolean
         if not (isDigit or isLow or isUp) then return false
     end for
     return true
-end function
-function v4a04(jsonStr as String, keyStr as String) as String
-    keyHex = v4a02(keyStr)
-    if Len(keyHex) <> 48 then return ""
-    cipher = CreateObject("roEVPCipher")
-    if cipher = invalid then return ""
-    if cipher.Setup(true, v4a01(), keyHex, "", 1) <> 0 then return ""
-    plainBytes = CreateObject("roByteArray")
-    plainBytes.FromAsciiString(jsonStr)
-    encBytes = cipher.Process(plainBytes)
-    if encBytes = invalid then return ""
-    b64 = encBytes.ToBase64String()
-    b64Bytes = CreateObject("roByteArray")
-    b64Bytes.FromAsciiString(b64)
-    return v4a07(b64Bytes)
-end function
-function v4a05(hexStr as String, keyStr as String) as String
-    hexBytes = CreateObject("roByteArray")
-    hexBytes.FromHexString(hexStr)
-    if hexBytes.Count() = 0 then return ""
-    b64 = hexBytes.ToAsciiString()
-    encBytes = CreateObject("roByteArray")
-    encBytes.FromBase64String(b64)
-    keyHex = v4a02(keyStr)
-    if Len(keyHex) <> 48 then return ""
-    cipher = CreateObject("roEVPCipher")
-    if cipher = invalid then return ""
-    if cipher.Setup(false, v4a01(), keyHex, "", 1) <> 0 then return ""
-    decBytes = cipher.Process(encBytes)
-    if decBytes = invalid then return ""
-    return decBytes.ToAsciiString()
-end function
-function v4a06(hex as String) as Object
-    n = Len(hex)
-    if n mod 2 <> 0 then return invalid
-    ba = CreateObject("roByteArray")
-    ba.SetResize(n / 2, true)
-    for i = 0 to n - 1 step 2
-        ba[i / 2] = Val("&H" + Mid(hex, i + 1, 2))
-    end for
-    return ba
 end function
 function v4a07(ba as Object) as String
     if ba = invalid then return ""

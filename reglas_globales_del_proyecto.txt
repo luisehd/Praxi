@@ -94,6 +94,7 @@ Detalle de serie (RenderVodSeriesDetail en components/17c82.brs):
 - Sinopsis: 24 px, regular; color de texto principal.
 - Etiquetas de fuente y estado: 19 px, negrita; color THEME_MUTED o THEME_ACCENT según selección.
 - Los tamaños y posiciones son los actuales del código; cualquier ajuste debe revisar solapamientos, áreas disponibles y navegación por foco.
+- Un título sin fuente local de detalle o de reproducción no abre la ficha: muestra el aviso «Este título no está disponible.» (build 150). Aplica a entradas de Historial heredadas y a reproducciones sin proveedor disponible.
 
 8. BÚSQUEDA — PRESENTACIÓN Y NAVEGACIÓN
 Valores de interfaz en components/SearchScreen.brs:
@@ -111,6 +112,7 @@ Valores de interfaz en components/SearchScreen.brs:
 - El título de cada carátula se alinea a la izquierda, admite hasta dos líneas y conserva la tipografía global de 26 px en negrita.
 - Arriba/abajo cambia entre categorías; izquierda/derecha recorre resultados en grupos visibles de cinco; OK abre el título.
 - Mantener las categorías de resultados existentes y no reintroducir una fila de historial dentro de Búsqueda sin autorización.
+- Desde la build 150, los resultados de Búsqueda provienen solo de los proveedores: catálogos HD para Películas y Series, JKAnime de TMDb para Anime y LacartoonsTask para Caricaturas. No existe fuente de servidor propio.
 
 9. TEXTO SECUNDARIO, LEYENDAS E INDICACIONES
 - El texto secundario, metadatos y descripciones deben usar el color THEME_MUTED (#B9D3CE) salvo que el componente tenga un color semántico específico documentado.
@@ -146,6 +148,7 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - El perfil infantil conserva su menú, orden, opciones y distribución anteriores; no se le aplica la cuadrícula estándar de nueve accesos ni el nuevo botón de Ajustes.
 - El menú debe seguir siendo ligero: no iniciar módulos, catálogos ni reproducción hasta que el usuario seleccione una opción.
 - La paleta, tipografía base y contraste siguen las secciones 3, 4, 5 y 9. El foco y la navegación siguen la sección 10.
+- Build 150: el acceso Anime abre el catálogo JKAnime (TMDb) en la cuadrícula de VOD; su posición y tarjeta no cambian.
 
 13. TV EN VIVO — CATÁLOGO DE CANALES POPULARES
 - Al ingresar a TV en vivo se muestra directamente el único menú principal de TV, que corresponde al contenido que antes aparecía dentro de «Canales populares». En el perfil estándar contiene Películas, Series, Anime/Animación, Deportes, Infantil, Documentales, Comedia y variedades, Noticias, Música, Favoritos, Búsqueda y Todos los canales. La tarjeta se denomina «Favoritos».
@@ -195,4 +198,5 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Identidad regional: la región forma parte de la clave de unión. Se conserva el sufijo regional presente en el nombre y se usan metadatos tvg-country cuando están disponibles. No se fusionan señales de países distintos aunque compartan nombre base.
 - Filtros: los filtros de idioma, de audio en inglés y de formato cuadrado, y la sonda de disponibilidad, se aplican siempre en todos los casos de TV: categorías fijas, relleno, Búsqueda y Todos los canales. No se crean filtros nuevos para el relleno.
 - Aviso: se muestra el aviso de pantalla completa «Cargando canales...» cada vez que se entra a una lista de TV, tanto con caché como sin ella: categorías editoriales, grupos M3U de «Todos los canales», países y resultados de «Búsqueda». En las categorías fijas se quita al llegar a 25 canales válidos (en Música, al completar 10), o al agotar candidatos; la carga continúa en segundo plano hasta completar el total correspondiente (40, Anime/Animación 53, Música 10). En las demás listas se quita al terminar el primer lote de comprobación. En el menú de «Todos los canales» se quita al obtener las categorías. Mientras el aviso está visible, la lista de canales permanece oculta.
+- Aviso visual (build 150): el aviso de pantalla completa muestra el logotipo de Praxi con animación de burbujas y destellos (componente BrandLoadingMark) en lugar de spinner. Subtítulo: «Estamos cargando el contenido, por favor espera.». La tarjeta de carga dentro de la lista muestra solo el logotipo (modo compacto). Las versiones anteriores usaban BusySpinner.
 - Lotes: en listas fijas, el primer lote busca 25 canales válidos y el segundo los restantes hasta completar 40 (Música: un lote de 10), con hasta 120 candidatos por lote. En Búsqueda, lotes de 25 canales válidos con hasta 60 candidatos por lote. En Todos los canales, lotes de 20 canales válidos.

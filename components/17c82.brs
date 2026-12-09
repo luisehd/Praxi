@@ -27,8 +27,6 @@ sub init()
     m.player = invalid
     m.liveTvScreen = invalid
     m.searchScreen = invalid
-    m.searchBackendTask = invalid
-    m.searchBackendGen = 0
     requiredNodes = [m.content, m.eyebrow, m.sectionTitle, m.sectionSub, m.titleAccent, m.hardwareLabel, m.hardwareSummary, m.hardwareModel, m.hardwareResolution, m.hardwareCompat1, m.hardwareCompat2, m.catRow, m.liveCatOverlay, m.fullPanelSlide, m.vodDetailOverlay, m.gridArea]
     for each requiredNode in requiredNodes
         if requiredNode = invalid
@@ -49,6 +47,7 @@ sub init()
         { id: "youtube",    label: "Youtube Premium", rootCol: 0,     vodCol: 0 }
         { id: "framextv",   label: "Películas",       rootCol: 0,     vodCol: 76177 }
         { id: "fxseries",   label: "Series",          rootCol: 0,     vodCol: 0 }
+        { id: "anime",      label: "Anime",           rootCol: 0,     vodCol: 0 }
         { id: "lacartoons", label: "Infantil",        rootCol: 0,     vodCol: 76180 }
         { id: "search",     label: "Buscar",          rootCol: 0,     vodCol: 0 }
         { id: "history",    label: "Historial",       rootCol: 0,     vodCol: 0 }
@@ -64,7 +63,6 @@ sub init()
         { name: "Catálogo completo", tag: "" }
     ]
     m.ANIME_GENRES = [
-        { name: "Catálogo completo",       tag: "Animación" }
         { name: "Catálogo de JKAnime", tag: "__AN_JK__",       isTmdbDiscover: true, tmdbMode: "anime_jkanime", tmdbGenre: "", forceKind: "series" }
     ]
     m.LACARTOONS_GENRES = [
@@ -99,8 +97,6 @@ sub init()
     m.previewBtnIdx = 0
     m.uiNotice      = ""
     m.uiNoticeTimer = invalid
-    m.catCache    = {}
-    m.itemCache   = {}
     m.vodCodecCache = {}
     m.vodAudioCache = {}
     m.activeVodCodecKey = ""
@@ -110,8 +106,6 @@ sub init()
     m.codecWarningAcceptedKey = ""
     m.exitConfirmDlg = invalid
     m.errorDetail = ""
-    m.catTask     = invalid
-    m.itemTask    = invalid
     m.liveLocalTask = invalid
     m.liveLocalRefreshTask = invalid
     m.liveLocalRefreshGeneration = 0
@@ -266,7 +260,6 @@ function EnsureSearchScreen() as Boolean
     m.searchScreen = node
     m.searchScreen.ObserveField("selectedItem", "OnSearchScreenItemSelected")
     m.searchScreen.ObserveField("backPressed", "OnSearchScreenBack")
-    m.searchScreen.ObserveField("backendRequest", "OnSearchBackendRequest")
     m.searchScreen.ObserveField("logLine", "OnSearchScreenLog")
     m.top.AppendChild(node)
     return true
@@ -274,7 +267,6 @@ end function
 
 sub DestroySearchScreen()
     m.searchReturnToScreen = false
-    CancelSearchBackendTask()
     if m.searchScreen = invalid then return
     m.searchScreen.CallFunc("Close")
     m.searchScreen.UnobserveField("selectedItem")
@@ -285,61 +277,10 @@ sub DestroySearchScreen()
     PraxiProviderLog("SEARCH", "Pantalla de busqueda liberada al salir")
 end sub
 
-sub CancelSearchBackendTask()
-    if m.searchBackendTask <> invalid
-        m.searchBackendTask.control = "STOP"
-        m.searchBackendTask = invalid
-    end if
-end sub
 
-sub OnSearchBackendRequest(event as Object)
-    req = event.GetData()
-    if req = invalid then return
-    CancelSearchBackendTask()
-    term = SafeStr(req.term).Trim()
-    if term = "" then return
-    m.searchBackendGen = req.generation
-    task = Api_OpTask("search", { value: term, page: 1 })
-    if task = invalid
-        SendSearchBackendResult(m.searchBackendGen, false, [])
-        return
-    end if
-    m.searchBackendTask = task
-    m.searchBackendTask.ObserveField("rawResp", "OnSearchBackendResp")
-    m.searchBackendTask.ObserveField("error", "OnSearchBackendError")
-    m.searchBackendTask.control = "RUN"
-end sub
 
-sub OnSearchBackendResp(event as Object)
-    gen = m.searchBackendGen
-    m.searchBackendTask = invalid
-    data = Api_ParseOp(event.GetData())
-    hits = []
-    if data <> invalid and data.assetList <> invalid then hits = data.assetList
-    if data <> invalid and data.list <> invalid and hits.Count() = 0 then hits = data.list
-    if type(hits) <> "roArray" then hits = []
-    items = []
-    for each a in hits
-        if type(a) = "roAssociativeArray" and not IsLocked(a)
-            a["_searchPoster"] = FirstImageUrl(a)
-            a["_searchKind"] = "movie"
-            if IsSeries(a) then a["_searchKind"] = "series"
-            items.Push(a)
-        end if
-    end for
-    SendSearchBackendResult(gen, true, items)
-end sub
 
-sub OnSearchBackendError(event as Object)
-    gen = m.searchBackendGen
-    m.searchBackendTask = invalid
-    SendSearchBackendResult(gen, false, [])
-end sub
 
-sub SendSearchBackendResult(gen as Integer, ok as Boolean, items as Object)
-    if m.searchScreen = invalid then return
-    m.searchScreen.backendResult = { generation: gen, ok: ok, items: items }
-end sub
 
 sub OnSearchScreenLog(event as Object)
     PraxiProviderLog("SEARCH", SafeStr(event.GetData()))
@@ -366,15 +307,11 @@ sub DestroyPlayer()
 end sub
 
 sub StopSectionTasks()
-    if m.catTask <> invalid then m.catTask.control = "STOP" : m.catTask = invalid
-    if m.itemTask <> invalid then m.itemTask.control = "STOP" : m.itemTask = invalid
     if m.detailTask <> invalid then m.detailTask.control = "STOP" : m.detailTask = invalid
     if m.hdCatTask <> invalid then m.hdCatTask.control = "STOP" : m.hdCatTask = invalid
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP" : m.hdResolveTask = invalid
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP" : m.lacResolveTask = invalid
     if m.lacTask <> invalid then m.lacTask.control = "STOP" : m.lacTask = invalid
-    if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP" : m.portalFbTask = invalid
-    if m.portalFbEpTask <> invalid then m.portalFbEpTask.control = "STOP" : m.portalFbEpTask = invalid
     StopHdOptionTasks()
     m.vodDetailLoading = false
     m.vodDetailMode = ""
@@ -547,55 +484,11 @@ sub LoadCategoriesForSection()
         LoadItemsForCurrentCategory()
         return
     end if
-    if m.catCache[nav.id] <> invalid
-        m.categories = m.catCache[nav.id]
-        m.catIdx = 0
-        m.liveCatCursor = m.catIdx
-        RenderHeader() : RenderCategories()
-        LoadItemsForCurrentCategory()
-        return
-    end if
-    m.gridState = "loading"
+    ' Esta sección no tiene catálogo local: no hay categorías que cargar.
+    m.categories = []
+    m.items = []
+    m.gridState = "empty"
     RenderHeader() : RenderCategories() : RenderGrid()
-    if m.catTask <> invalid then m.catTask.control = "STOP"
-    m.catTask = Api_OpTask("columns", { columnId: nav.rootCol })
-    if m.catTask = invalid
-        SetGridError("columns", "operación ausente en kit") : return
-    end if
-    m.catTask.ObserveField("rawResp", "OnCategoriesResp")
-    m.catTask.ObserveField("error",   "OnCategoriesError")
-    m.catTask.control = "RUN"
-end sub
-sub OnCategoriesResp(event as Object)
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    raw = event.GetData()
-    data = Api_ParseOp(raw)
-    if data = invalid
-        SetGridError("columns", "respuesta inválida: " + Left(SafeStr(raw), 220))
-        return
-    end if
-    cats = []
-    if data <> invalid
-        if data.childColumnList <> invalid then cats = data.childColumnList
-        if data.list <> invalid and cats.Count() = 0 then cats = data.list
-    end if
-    if m.NAV = invalid then return
-    if m.navIdx < 0 then return
-    if m.navIdx >= m.NAV.Count() then return
-    nav = m.NAV[m.navIdx]
-    if nav.id = "vivo" then return
-    m.catCache[nav.id] = cats
-    m.categories = cats
-    m.catIdx = 0
-    m.liveCatCursor = m.catIdx
-    RenderHeader() : RenderCategories()
-    LoadItemsForCurrentCategory()
-end sub
-sub OnCategoriesError(event as Object)
-    if Api_LicenseGone(event.GetData()) then return
-    SetGridError("columns", event.GetData())
 end sub
 sub OpenSearchScreen()
     idx = NavIndexOf("search")
@@ -679,50 +572,9 @@ sub LoadVodPage(page as Integer)
         LoadTmdbDiscoverCatalog(SafeStr(cat.tmdbMode), isSer, page, gParam)
         return
     end if
-    if m.itemTask <> invalid then m.itemTask.control = "STOP"
-    m.itemTask = Api_OpTask("filter", { columnId: nav.vodCol, tag: SafeStr(cat.tag), page: page })
-    if m.itemTask = invalid
-        m.vodLoadingMore = false
-        if m.items.Count() = 0 then m.gridState = "error" : RenderGrid()
-        return
-    end if
-    m.itemTask.ObserveField("rawResp", "OnVodPageResp")
-    m.itemTask.ObserveField("error",   "OnVodPageError")
-    m.itemTask.control = "RUN"
-end sub
-sub OnVodPageResp(event as Object)
-    raw = event.GetData()
-    data = Api_ParseOp(raw)
-    if data = invalid
-        m.vodLoadingMore = false
-        if m.items.Count() = 0 then SetGridError("filter", "respuesta inválida: " + Left(SafeStr(raw), 220))
-        return
-    end if
-    newItems = []
-    if data <> invalid and data.assetList <> invalid then newItems = data.assetList
-    if data <> invalid and data.totalSize <> invalid then m.vodTotal = data.totalSize
-    accepted = 0
-    for each a in newItems
-        m.items.Push(a)
-        accepted++
-    end for
+    ' Esta categoría no tiene catálogo local: no hay páginas que cargar.
     m.vodLoadingMore = false
-    if accepted = 0 and m.items.Count() = 0 and m.vodPage < 5
-        m.vodLoadingMore = true
-        m.vodPage = m.vodPage + 1
-        LoadVodPage(m.vodPage)
-        return
-    end if
-    m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
-    RenderHeader() : RenderGrid()
-    MaybeEnterPending()
-end sub
-sub OnVodPageError(event as Object)
-    if Api_LicenseGone(event.GetData()) then return
-    m.vodLoadingMore = false
-    if m.items.Count() = 0
-        SetGridError("filter página " + m.vodPage.ToStr(), event.GetData())
-    end if
+    if m.items.Count() = 0 then m.gridState = "empty" : RenderGrid()
 end sub
 sub MaybeLoadMoreVod()
     if m.NAV = invalid then return
@@ -777,94 +629,11 @@ sub LoadItemsForCurrentCategory()
         LoadVodPage(m.vodPage)
         return
     end if
-    cacheKey = nav.id + ":" + GetCatId(cat).ToStr()
-    if m.itemCache[cacheKey] <> invalid
-        m.items = m.itemCache[cacheKey]
-        m.gridIdx = 0
-        m.rowOffset = 0
-        m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
-        RenderHeader() : RenderGrid()
-        MaybeEnterPending()
-        FullCategoryLoaded()
-        return
-    end if
-    m.gridState = "loading"
+    ' Las categorías que no son VOD no tienen catálogo local.
+    m.items = []
+    m.gridState = "empty"
     RenderGrid()
-    if m.itemTask <> invalid then m.itemTask.control = "STOP"
-    m.activeItemCacheKey = cacheKey
-    m.itemTask = Api_OpTask("channels", { columnId: GetCatId(cat) })
-    if m.itemTask = invalid
-        SetGridError("channelList", "operación ausente en kit") : return
-    end if
-    m.itemTask.ObserveField("rawResp", "OnItemsResp")
-    m.itemTask.ObserveField("error",   "OnItemsError")
-    m.itemTask.control = "RUN"
-end sub
-sub OnItemsResp(event as Object)
-    raw = event.GetData()
-    data = Api_ParseOp(raw)
-    if data = invalid
-        SetGridError("channelList", "respuesta inválida: " + Left(SafeStr(raw), 220))
-        return
-    end if
-    items = []
-    if data <> invalid
-        if data.channelList <> invalid then items = data.channelList
-        if data.liveList <> invalid and items.Count() = 0 then items = data.liveList
-        if data.list <> invalid and items.Count() = 0 then items = data.list
-    end if
-    if m.allPortalLiveChannels = invalid
-        m.allPortalLiveChannels = items
-    else
-        if items.Count() > m.allPortalLiveChannels.Count() then m.allPortalLiveChannels = items
-    end if
-    if m.activeItemCacheKey <> invalid and m.activeItemCacheKey <> ""
-        m.itemCache[m.activeItemCacheKey] = items
-    end if
-    if m.pendingPortalSearch <> invalid and m.pendingPortalSearch <> ""
-        sTerm = m.pendingPortalSearch
-        m.pendingPortalSearch = ""
-        items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, sTerm)
-    end if
-    m.items     = items
-    m.gridIdx   = 0
-    m.rowOffset = 0
-    m.gridState = Tern(items.Count() > 0, "ready", "empty")
-    RenderHeader() : RenderGrid()
     MaybeEnterPending()
-    FullCategoryLoaded()
-end sub
-sub OnVodItemsResp(event as Object)
-    data = Api_ParseOp(event.GetData())
-    items = []
-    seen = {}
-    if data <> invalid and data.recommendList <> invalid
-        for each row in data.recommendList
-            if row.assetList <> invalid
-                for each a in row.assetList
-                    code = SafeStr(a.contentId)
-                    if code <> "" and seen[code] = invalid
-                        seen[code] = true
-                        items.Push(a)
-                    end if
-                end for
-            end if
-        end for
-    end if
-    m.items     = items
-    m.gridIdx   = 0
-    m.rowOffset = 0
-    m.gridState = Tern(items.Count() > 0, "ready", "empty")
-    RenderHeader() : RenderGrid()
-end sub
-sub OnItemsError(event as Object)
-    if Api_LicenseGone(event.GetData()) then return
-    if m.fullPanelWaiting
-        m.fullPanelWaiting = false
-        m.fullPanelMode = "categories"
-        RenderFullLivePanel()
-    end if
-    SetGridError("channelList", event.GetData())
 end sub
 function VisRows() as Integer
     if m.NAV = invalid then return 0
@@ -2189,15 +1958,10 @@ sub OpenVodDetail(item as Object)
             return
         end if
     end if
-    m.detailTask = Api_OpTask("itemData", { contentId: SafeStr(item.contentId) })
-    if m.detailTask = invalid
-        m.vodDetailLoading = false
-        RenderVodDetail()
-        return
-    end if
-    m.detailTask.ObserveField("rawResp", "OnVodDetailResp")
-    m.detailTask.ObserveField("error", "OnVodDetailError")
-    m.detailTask.control = "RUN"
+    ' Sin fuente local para este título: se cierra la ficha y se informa al usuario.
+    m.vodDetailLoading = false
+    CloseVodDetail()
+    ShowUiNotice("Este título no está disponible.")
 end sub
 sub SelectVodDetailSource(index as Integer)
     if m.vodDetailSources = invalid or m.vodDetailSources.Count() < 2 then return
@@ -2236,34 +2000,6 @@ sub SelectVodDetailSource(index as Integer)
     RenderVodDetail()
 end sub
 
-sub OnVodDetailResp(event as Object)
-    taskNode = event.GetRoSGNode()
-    if taskNode = invalid or m.detailTask = invalid then return
-    if not taskNode.isSameNode(m.detailTask) then return
-    data = Api_ParseOp(event.GetData())
-    if data <> invalid
-        ad = data.assetData
-        if ad = invalid then ad = data
-        m.vodDetailData = ad
-        if m.vodDetailMode = "series" and ad.simpleProgramList <> invalid
-            m.vodDetailSeriesData = ad
-            m.vodDetailEpisodes = ad.simpleProgramList
-            for each ep in m.vodDetailEpisodes
-                if FirstImageUrl(ep) = "" then ep.posterUrl = FirstImageUrl(m.vodDetailSeries)
-            end for
-            BuildVodSeasons(m.vodDetailEpisodes)
-        end if
-    end if
-    m.vodDetailLoading = false
-    RenderVodDetail()
-end sub
-sub OnVodDetailError(event as Object)
-    taskNode = event.GetRoSGNode()
-    if taskNode = invalid or m.detailTask = invalid then return
-    if not taskNode.isSameNode(m.detailTask) then return
-    m.vodDetailLoading = false
-    RenderVodDetail()
-end sub
 sub CloseVodDetail()
     if m.detailTask <> invalid then m.detailTask.control = "STOP"
     m.detailTask = invalid
@@ -2765,42 +2501,6 @@ end function
 function IsSeries(it as Object) as Boolean
     return LCase(SafeStr(it.programType)) = "teleplay" or LCase(SafeStr(it.kind)) = "series" or it._isLacartoons = true
 end function
-sub OpenSeries(it as Object)
-    m.savedGrid = { items: m.items, gridIdx: m.gridIdx, rowOffset: m.rowOffset, title: m.sectionTitle.text }
-    m.seriesContentId = SafeStr(it.contentId)
-    m.seriesPoster    = FirstImageUrl(it)
-    m.seriesMode      = true
-    m.gridIdx   = 0
-    m.rowOffset = 0
-    m.gridState = "loading"
-    m.sectionTitle.text = SafeStr(it.name)
-    RenderHeader() : RenderGrid()
-    if m.itemTask <> invalid then m.itemTask.control = "STOP"
-    m.itemTask = Api_OpTask("itemData", { contentId: m.seriesContentId })
-    if m.itemTask = invalid
-        SetGridError("itemData", "operación ausente en kit") : return
-    end if
-    m.itemTask.ObserveField("rawResp", "OnEpisodesResp")
-    m.itemTask.ObserveField("error",   "OnItemsError")
-    m.itemTask.control = "RUN"
-end sub
-sub OnEpisodesResp(event as Object)
-    data = Api_ParseOp(event.GetData())
-    eps = []
-    if data <> invalid
-        ad = data.assetData
-        if ad = invalid then ad = data
-        if ad.simpleProgramList <> invalid then eps = ad.simpleProgramList
-    end if
-    for each e in eps
-        if FirstImageUrl(e) = "" then e.posterUrl = m.seriesPoster
-    end for
-    m.items     = eps
-    m.gridIdx   = 0
-    m.rowOffset = 0
-    m.gridState = Tern(eps.Count() > 0, "ready", "empty")
-    RenderHeader() : RenderGrid()
-end sub
 sub ExitSeries()
     m.seriesMode      = false
     m.seriesContentId = ""
@@ -2954,12 +2654,13 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
         HistoryAdd(it, "vod")
         return
     end if
-    m.player.columnId = Tern(seriesMode, 0, 87026)
-    m.player.vodSeriesContentId = Tern(seriesMode, seriesId, "")
-    m.player.vodContentId = SafeStr(it.contentId)
-    it["_historySeriesMode"] = seriesMode
-    it["_historySeriesContentId"] = seriesId
-    HistoryAdd(it, "vod")
+    ' Ningún proveedor local puede reproducir este título: se informa y se vuelve a la sección.
+    m.player.control = "stop"
+    m.player.visible = false
+    m.player.vodHandoff = false
+    m.content.visible = true
+    m.top.SetFocus(true)
+    ShowUiNotice("Este título no está disponible.")
 end sub
 sub ShowExitConfirmDialog()
     if m.exitConfirmDlg <> invalid then return
@@ -3479,8 +3180,6 @@ sub ShowVodPlaybackError(formatError as Boolean)
         RecoveryCancel()
         if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP" : m.hdResolveTask = invalid
         if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP" : m.lacResolveTask = invalid
-        if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP" : m.portalFbTask = invalid
-        if m.portalFbEpTask <> invalid then m.portalFbEpTask.control = "STOP" : m.portalFbEpTask = invalid
         if m.liveTvScreen <> invalid
             m.liveTvScreen.visible = false
             m.liveTvScreen.isFullscreen = false
@@ -3517,8 +3216,6 @@ sub ClosePlayerCore()
     m.switchingLive = false
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP" : m.hdResolveTask = invalid
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP" : m.lacResolveTask = invalid
-    if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP" : m.portalFbTask = invalid
-    if m.portalFbEpTask <> invalid then m.portalFbEpTask.control = "STOP" : m.portalFbEpTask = invalid
     m.player.statusMessage = ""
     m.player.control = "stop"
     m.player.detectedVideoFormat = ""
@@ -4977,8 +4674,6 @@ sub OnProfileChanged(event as Object)
         m.liveGuideActive = false
         m.liveGuideGenreSelected = false
     end if
-    m.catCache = {}
-    m.itemCache = {}
     m.savedLiveCatIdx = Tern(PraxiIsKids(), 0, 2)
     m.pendingEnter = false
     m.adultUnlocked = false
@@ -5060,107 +4755,14 @@ function TryAutoBridgeVodOnError() as Boolean
         else if m.vodWaterfallAttempt = 2
             m.vodWaterfallAttempt = 3
             m.vodErrorActive = false
-            if TryPortalVodFallback(m.lastVodPlaybackItem) then return true
         end if
     end if
     return false
 end function
 
-function TryPortalVodFallback(it as Object) as Boolean
-    if it = invalid then return false
-    q = SafeStr(it.cleanTitle)
-    if q = "" and it._hdRawItem <> invalid then q = SafeStr(it._hdRawItem.seriesTitle)
-    if q = "" and it._hdRawItem <> invalid then q = SafeStr(it._hdRawItem.title)
-    if q = "" then q = CleanSearchTitleForBridge(SafeStr(it.name))
-    if q = "" then return false
-    m.player.statusMessage = "Tú solo disfruta. Nosotros nos encargamos de todo."
-    m.portalFallbackTarget = it
-    if m.portalFbTask <> invalid then m.portalFbTask.control = "STOP"
-    m.portalFbTask = Api_OpTask("search", { value: q, page: 1 })
-    if m.portalFbTask = invalid then return false
-    m.portalFbTask.ObserveField("rawResp", "OnPortalVodFallbackSearchResp")
-    m.portalFbTask.ObserveField("error",   "OnPortalVodFallbackErr")
-    m.portalFbTask.control = "RUN"
-    return true
-end function
 
-sub OnPortalVodFallbackSearchResp(event as Object)
-    if m.vodErrorActive then return
-    data = Api_ParseOp(event.GetData())
-    hits = []
-    if data <> invalid and data.assetList <> invalid then hits = data.assetList
-    if data <> invalid and data.list <> invalid and hits.Count() = 0 then hits = data.list
-    if hits.Count() = 0
-        ShowVodPlaybackError(false)
-        return
-    end if
-    firstHit = hits[0]
-    cId = SafeStr(firstHit.contentId)
-    if cId = "" then cId = SafeStr(firstHit.id)
-    if cId = ""
-        ShowVodPlaybackError(false)
-        return
-    end if
-    if IsSeries(firstHit)
-        m.portalFbSeriesId = cId
-        if m.portalFbEpTask <> invalid then m.portalFbEpTask.control = "STOP"
-        m.portalFbEpTask = Api_OpTask("itemData", { contentId: cId })
-        if m.portalFbEpTask = invalid
-            ShowVodPlaybackError(false)
-            return
-        end if
-        m.portalFbEpTask.ObserveField("rawResp", "OnPortalVodFallbackEpResp")
-        m.portalFbEpTask.ObserveField("error",   "OnPortalVodFallbackErr")
-        m.portalFbEpTask.control = "RUN"
-        return
-    end if
-    m.player.statusMessage = ""
-    m.player.columnId = 87026
-    m.player.vodSeriesContentId = ""
-    m.player.vodContentId = cId
-end sub
 
-sub OnPortalVodFallbackEpResp(event as Object)
-    if m.vodErrorActive then return
-    data = Api_ParseOp(event.GetData())
-    eps = []
-    if data <> invalid
-        ad = data.assetData
-        if ad = invalid then ad = data
-        if ad <> invalid and ad.simpleProgramList <> invalid then eps = ad.simpleProgramList
-    end if
-    if eps.Count() = 0
-        ShowVodPlaybackError(false)
-        return
-    end if
-    wantedEp = 1
-    if m.portalFallbackTarget <> invalid
-        wantedEp = AsInt(m.portalFallbackTarget.episodeNumber)
-        if wantedEp <= 0 and m.portalFallbackTarget._hdRawItem <> invalid
-            wantedEp = AsInt(m.portalFallbackTarget._hdRawItem.episode)
-        end if
-    end if
-    if wantedEp < 1 then wantedEp = 1
-    idx = wantedEp - 1
-    if idx < 0 then idx = 0
-    if idx >= eps.Count() then idx = 0
-    chosen = eps[idx]
-    epCid = SafeStr(chosen.contentId)
-    if epCid = "" then epCid = SafeStr(chosen.id)
-    if epCid = ""
-        ShowVodPlaybackError(false)
-        return
-    end if
-    m.player.statusMessage = ""
-    m.player.columnId = 0
-    m.player.vodSeriesContentId = SafeStr(m.portalFbSeriesId)
-    m.player.vodContentId = epCid
-end sub
 
-sub OnPortalVodFallbackErr(event as Object)
-    if m.vodErrorActive then return
-    ShowVodPlaybackError(false)
-end sub
 
 function FilterPortalChannelsBySearch(allChannels as Object, query as String) as Object
     out = []
@@ -5210,7 +4812,6 @@ end function
 
 function StartLiveGuide() as Boolean
     if not ResolveLiveGuideNodes() then return false
-    TintLiveGuideSpinners()
     guideContent = CreateObject("roSGNode", "ContentNode")
     if guideContent = invalid
         PraxiProviderLog("TV", "GUÍA: no se pudo crear el ContentNode persistente; se usa el flujo anterior")
@@ -5329,65 +4930,44 @@ sub RetryLiveGuideLoad()
     m.liveLocalError = ""
     if m.livePendingKind = "popular"
         m.liveEntryTitle.text = "Buscando canales populares"
-        m.liveEntrySubtitle.text = "Revisando cuatro fuentes para encontrar los canales de esta selección. Espera, por favor."
+        m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     else
         m.liveEntryTitle.text = "Cargando canales..."
-        m.liveEntrySubtitle.text = "Preparando los canales disponibles."
+        m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     end if
     ShowLiveEntryOverlay()
     StartLiveLocalTask(m.livePendingSource)
 end sub
 
-sub TintLiveGuideSpinners()
-    if m.liveTuneSpinner <> invalid
-        tunePoster = m.liveTuneSpinner.poster
-        if tunePoster <> invalid then tunePoster.blendColor = "0xF5C451FF"
-    end if
-    if m.liveLoadingSpinner <> invalid
-        loadingPoster = m.liveLoadingSpinner.poster
-        if loadingPoster <> invalid then loadingPoster.blendColor = "0xF5C451FF"
-    end if
-    if m.liveEntrySpinner <> invalid
-        entryPoster = m.liveEntrySpinner.poster
-        if entryPoster <> invalid then entryPoster.blendColor = "0xF5C451FF"
-    end if
-end sub
 
 sub ApplyLiveGuideRoundedEffect(target as Object, borderWidth as Integer, borderColor as String)
     if target = invalid then return
     if m.liveGuideEffectsChecked <> true
         m.liveGuideEffectsChecked = true
         m.liveGuideEffectsSupported = false
+        m.liveGuideEffects = {}
         deviceInfo = CreateObject("roDeviceInfo")
         if deviceInfo <> invalid
             versionText = SafeStr(deviceInfo.GetVersion())
             osMajor = Val(Mid(versionText, 3, 2))
             if osMajor >= 16
-                m.liveGuideEffectIdle = CreateObject("roSGNode", "Effect")
-                m.liveGuideEffectFocus = CreateObject("roSGNode", "Effect")
-                if m.liveGuideEffectIdle <> invalid
-                    if m.liveGuideEffectFocus <> invalid
-                        if m.liveGuideEffectIdle.supported = true and m.liveGuideEffectFocus.supported = true
-                            m.liveGuideEffectsSupported = true
-                            m.liveGuideEffectIdle.borderRadius = [16]
-                            m.liveGuideEffectIdle.borderWidth = 1
-                            m.liveGuideEffectIdle.borderColor = "0x2A6470FF"
-                            m.liveGuideEffectFocus.borderRadius = [16]
-                            m.liveGuideEffectFocus.borderWidth = 3
-                            m.liveGuideEffectFocus.borderColor = "0xF5C451FF"
-                        end if
-                    end if
-                end if
+                probe = CreateObject("roSGNode", "Effect")
+                if probe <> invalid and probe.supported = true then m.liveGuideEffectsSupported = true
             end if
         end if
     end if
-    if m.liveGuideEffectsSupported = true
-        if borderWidth > 1
-            target.effect = m.liveGuideEffectFocus
-        else
-            target.effect = m.liveGuideEffectIdle
-        end if
+    if m.liveGuideEffectsSupported <> true then return
+    key = borderWidth.ToStr() + "|" + borderColor
+    effect = m.liveGuideEffects[key]
+    if effect = invalid
+        effect = CreateObject("roSGNode", "Effect")
+        if effect = invalid then return
+        effect.borderRadius = [16]
+        effect.borderWidth = borderWidth
+        effect.borderColor = borderColor
+        m.liveGuideEffects[key] = effect
     end if
+    target.effect = effect
 end sub
 
 sub RenderLiveGuideCategories()
@@ -5800,7 +5380,7 @@ sub SelectLiveAllChannelCountry(tile as Object, idx as Integer)
     m.categories = []
     m.catIdx = 0
     m.liveEntryTitle.text = "Cargando canales..."
-    m.liveEntrySubtitle.text = "Comprobando las señales disponibles."
+    m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     ShowLiveEntryOverlay()
     OpenLiveChannelList(SafeStr(tile.name), idx)
 end sub
@@ -5825,7 +5405,7 @@ sub SelectLiveAllChannelCategory(tile as Object, idx as Integer)
     }]
     m.catIdx = 0
     m.liveEntryTitle.text = "Cargando canales..."
-    m.liveEntrySubtitle.text = "Comprobando las señales disponibles."
+    m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     ShowLiveEntryOverlay()
     OpenLiveChannelList(SafeStr(tile.name), idx)
 end sub
@@ -5839,19 +5419,19 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
     m.liveGuideLoadFailed = false
     if kind = "popular"
         m.liveEntryTitle.text = "Buscando canales populares"
-        m.liveEntrySubtitle.text = "Cargando las señales de esta categoría desde las fuentes disponibles."
+        m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     else if kind = "allChannels"
         m.liveEntryTitle.text = "Cargando todos los canales"
-        m.liveEntrySubtitle.text = "Descargando las listas completas y sus categorías originales."
+        m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     else if kind = "favorites"
         m.liveEntryTitle.text = "Cargando Favoritos de TV"
-        m.liveEntrySubtitle.text = "Comprobando tus canales guardados en las fuentes actuales."
+        m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     else if kind = "liveSearch"
         m.liveEntryTitle.text = "Preparando la búsqueda"
-        m.liveEntrySubtitle.text = "Cargando el catálogo de canales para aplicar los filtros de señal."
+        m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     else
         m.liveEntryTitle.text = "Cargando canales..."
-        m.liveEntrySubtitle.text = "Preparando los canales disponibles."
+        m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     end if
     ' Mostrarlo en cada entrada, también cuando la fuente ya está en caché.
     ShowLiveEntryOverlay()
@@ -6004,7 +5584,7 @@ sub OpenLiveChannelList(title as String, idx as Integer)
         if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible = true then m.liveTvScreen.visible = false
     end if
     m.liveTuneTitle.text = "Sintonizando " + title + "..."
-    m.liveTuneSubtitle.text = "Preparando los canales disponibles."
+    m.liveTuneSubtitle.text = "Estamos cargando el contenido, por favor espera."
     m.liveTuneOverlay.visible = false
     RenderHeader()
     StartLiveChannelProbe(false)
@@ -7151,7 +6731,7 @@ sub RunLiveChannelSearch(term as String)
     m.categories = []
     m.catIdx = 0
     m.liveEntryTitle.text = "Preparando la búsqueda"
-    m.liveEntrySubtitle.text = "Comprobando las señales disponibles."
+    m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     ShowLiveEntryOverlay()
     OpenLiveChannelList("Resultados: " + term, m.liveGuideSelectedIndex)
 end sub
@@ -8484,14 +8064,6 @@ end sub
 sub ClearLiveSessionLists()
     ' Al salir del módulo de TV se descartan las listas guardadas en memoria.
     CancelLiveLocalRefresh()
-    if m.catCache <> invalid and m.catCache.DoesExist("vivo") then m.catCache.Delete("vivo")
-    keep = {}
-    if m.itemCache <> invalid
-        for each key in m.itemCache
-            if Left(key, 5) <> "vivo:" then keep[key] = m.itemCache[key]
-        end for
-    end if
-    m.itemCache = keep
     m.allPortalLiveChannels = invalid
     m.liveChannelsByCategory = {}
     m.liveChannelsById = {}

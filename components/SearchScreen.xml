@@ -3,8 +3,6 @@
     <interface>
         <field id="selectedItem" type="assocarray" alwaysNotify="true" />
         <field id="backPressed" type="boolean" alwaysNotify="true" />
-        <field id="backendRequest" type="assocarray" alwaysNotify="true" />
-        <field id="backendResult" type="assocarray" alwaysNotify="true" />
         <field id="logLine" type="string" alwaysNotify="true" />
         <function name="Open" />
         <function name="Close" />
