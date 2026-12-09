@@ -4,6 +4,7 @@
 ' EN solo se interpreta como etiqueta cuando aparece al final para no excluir "Canal en vivo".
 ' Los parámetros de metadatos pueden venir vacíos.
 function PraxiLiveChannelExcluded(name as String, tvgCountry as String, tvgLanguage as String) as Boolean
+    if PraxiLiveHasBracketedLanguageTag(name) then return true
     if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ENG", "ENGLISH", "INGLES", "ESPANA", "TWITCH", "TWICH", "TTV", "YOUTUBE", "BR", "BRAZIL"]) then return true
     if PraxiLiveNameHasFinalWord(name, ["EN"]) then return true
     codes = "," + LCase(tvgCountry).Replace(" ", "").Replace(";", ",") + ","
@@ -11,6 +12,25 @@ function PraxiLiveChannelExcluded(name as String, tvgCountry as String, tvgLangu
         if Instr(1, codes, "," + tag + ",") > 0 then return true
     end for
     if PraxiLiveNameHasWord(tvgLanguage, ["EN", "ENG", "ENGLISH", "INGLES"]) then return true
+    return false
+end function
+
+' Etiqueta de idioma o país entre paréntesis, corchetes o «/»: «(EN)», «[EN/LAT]», «[GB]».
+' No cuenta «en» dentro de una frase («Cine en Español»). Las señales con etiqueta dual
+' inglés/latino se excluyen porque no hay forma fiable de garantizar la pista latina.
+function PraxiLiveHasBracketedLanguageTag(name as String) as Boolean
+    text = UCase(name)
+    text = text.Replace("á", "A").Replace("Á", "A").Replace("é", "E").Replace("É", "E").Replace("í", "I").Replace("Í", "I").Replace("ó", "O").Replace("Ó", "O").Replace("ú", "U").Replace("Ú", "U").Replace("ü", "U").Replace("Ü", "U").Replace("ñ", "N").Replace("Ñ", "N")
+    for each tag in ["EN", "ENG", "ENGLISH", "INGLES"]
+        for each opener in ["(", "[", "/"]
+            for each closer in [")", "]", "/"]
+                if Instr(1, text, opener + tag + closer) > 0 then return true
+            end for
+        end for
+    end for
+    for each code in ["GB", "IE", "AU", "NZ", "IN"]
+        if Instr(1, text, "[" + code + "]") > 0 then return true
+    end for
     return false
 end function
 

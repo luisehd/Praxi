@@ -1,3 +1,16 @@
+Versión: 7.1 build 152
+Fecha: 09/12/2026
+Hora: 03:17:57 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · filtro de idioma por nombre
+Motivo / Contexto: Seguían apareciendo señales en inglés porque IPTV-SV y Alplox no traen tvg-language ni tvg-country, y la regla de nombre solo reconocía EN al final. Ejemplos: «(EN)», «[EN/LAT]», «[GB]».
+Cambio realizado:
+- PraxiLiveChannelExcluded excluye, en cualquier posición del nombre, las etiquetas EN, ENG, ENGLISH o INGLÉS entre paréntesis, corchetes o «/», incluidas las duales [EN/LAT].
+- Excluye también los códigos de país GB, IE, AU, NZ e IN entre corchetes.
+- Las reglas de nombre y metadatos existentes no cambian.
+- Incrementada build_version de 151 a 152.
+Módulos afectados: components/Tasks/LiveChannelLangFilter.brs (lo usan listas fijas, relleno, Búsqueda, Todos los canales, Favoritos y reproducción), manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt (sección 13.1)
+Impacto / Notas: En las listas de IPTV-SV y Alplox descargadas el 09/12/2026, el cambio quita 4 entradas de IPTV-SV (etiquetas EN) y 15 de Alplox (4 [GB], de ellas 3 de BBC en árabe, y 11 [IN]). Validación: réplica en Python de la regla, con casos que deben excluirse y casos que deben conservarse; no se ha compilado BrightScript ni probado en Roku físico. Las listas de iptv-org (latam y español) no se pudieron descargar desde el entorno, así que su efecto no está verificado. Las duales [EN/LAT] se excluyen aunque tengan opción en español.
+
 Versión: 7.1 build 151
 Fecha: 09/12/2026
 Hora: 01:58:41 (UTC-6)
