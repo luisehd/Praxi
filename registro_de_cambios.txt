@@ -251,8 +251,6 @@ Cambio realizado:
 Módulos afectados: components/Tasks/LiveChannelLangFilter.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt
 Impacto / Notas: Solo cambia la exclusión por metadatos y nombre; no modifica la sonda, la reproducción ni las fuentes. Un canal cuyo nombre contenga «Inglés» (por ejemplo, de enseñanza de inglés) también se excluirá. No detecta audio en inglés cuando el canal no declara idioma ni nombre; eso lo aborda la build 133 (sonda de audio HLS). Validación estática (bloques y palabras reservadas) sin compilación en Roku; pendiente validar en Roku físico.
 
-Versión: 7.1 build 123
-
 Versión: 7.1 build 131
 Fecha: 08/12/2026
 Hora: 06:48:56 (UTC-6)
@@ -358,6 +356,7 @@ Cambio realizado:
 Módulos afectados: components/17c82.brs, components/Tasks/LiveLocalTask.brs, components/LiveTvScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
 Impacto / Notas: Las categorías originales y la carga progresiva permanecen disponibles. La identificación de país depende de que el group-title coincida con uno de los países del catálogo. No se ha compilado con BrightScript ni probado en un dispositivo Roku.
 
+Versión: 7.1 build 123
 Fecha: 08/12/2026
 Hora: 05:23:42 (UTC-6)
 Área / Plataforma: Roku · TV en vivo · categoría Películas y series
@@ -449,22 +448,6 @@ Cambio realizado:
 Módulos afectados: components/Tasks/LivePopularChannels.brs, components/Tasks/LiveLocalTask.brs, components/17c82.brs, manifest, registro_de_cambios.txt
 Impacto / Notas: El catálogo es una selección editorial, no un ranking de audiencia. Solo aparecen señales que coincidan con el catálogo y estén presentes en las fuentes consultadas; las categorías sin coincidencias pueden mostrar una lista vacía. No se ha compilado BrightScript ni probado en Roku físico.
 
-Fecha: 08/12/2026
-Hora: 03:11:40 (UTC-6)
-Área / Plataforma: Roku · TV en vivo · optimización de «Canales populares»
-Motivo / Contexto: La carga agotaba el watchdog porque descargaba cuatro listas secuencialmente y materializaba todos sus canales antes de filtrar los 30 seleccionados.
-Cambio realizado:
-- En «Canales populares», las cuatro fuentes se solicitan concurrentemente con transferencias roUrlTransfer independientes y un único puerto de eventos; cada evento se identifica mediante GetSourceIdentity y cada archivo temporal tiene una ruta propia.
-- Se aplica un límite global de espera de 12 segundos para el conjunto de descargas, con cancelación de transferencias pendientes y limpieza de archivos temporales.
-- Nuevo filtro M3U selectivo: examina las líneas y solo conserva entradas coincidentes con el catálogo de 30 canales, incluidos sus metadatos y encabezados EXTVLCOPT/EXTHTTP. El parser y agregador existentes reciben únicamente esas entradas, por lo que las URLs alternativas y encabezados siguen integrándose como antes.
-- La descarga secuencial y el parser genérico de las categorías y países permanecen sin cambios.
-- Añadidos registros de inicio/fin de descarga, códigos HTTP, timeout y tamaño de la entrada filtrada.
-- Incrementada build_version de 114 a 115.
-Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LivePopularChannels.brs, manifest, registro_de_cambios.txt
-Impacto / Notas: La concurrencia se limita a la selección «popular». El límite de descarga global es 12 segundos; el watchdog superior de la tarea no se modifica. Se requiere validar en Roku que las cuatro fuentes responden y que el parser selectivo conserva las alternativas/encabezados. No se ha compilado BrightScript ni probado en Roku físico.
-
-Versión: 7.1 build 115
-
 Versión: 7.1 build 116
 Fecha: 08/12/2026
 Hora: 03:18:34 (UTC-6)
@@ -479,6 +462,21 @@ Cambio realizado:
 - Incrementada build_version de 115 a 116.
 Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LivePopularChannels.brs, manifest, registro_de_cambios.txt
 Impacto / Notas: Optimización acotada a «Canales populares». No se ha compilado BrightScript ni probado en Roku físico; la validación estática y el resultado de GitHub Actions se reportarán por separado.
+
+Versión: 7.1 build 115
+Fecha: 08/12/2026
+Hora: 03:11:40 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · optimización de «Canales populares»
+Motivo / Contexto: La carga agotaba el watchdog porque descargaba cuatro listas secuencialmente y materializaba todos sus canales antes de filtrar los 30 seleccionados.
+Cambio realizado:
+- En «Canales populares», las cuatro fuentes se solicitan concurrentemente con transferencias roUrlTransfer independientes y un único puerto de eventos; cada evento se identifica mediante GetSourceIdentity y cada archivo temporal tiene una ruta propia.
+- Se aplica un límite global de espera de 12 segundos para el conjunto de descargas, con cancelación de transferencias pendientes y limpieza de archivos temporales.
+- Nuevo filtro M3U selectivo: examina las líneas y solo conserva entradas coincidentes con el catálogo de 30 canales, incluidos sus metadatos y encabezados EXTVLCOPT/EXTHTTP. El parser y agregador existentes reciben únicamente esas entradas, por lo que las URLs alternativas y encabezados siguen integrándose como antes.
+- La descarga secuencial y el parser genérico de las categorías y países permanecen sin cambios.
+- Añadidos registros de inicio/fin de descarga, códigos HTTP, timeout y tamaño de la entrada filtrada.
+- Incrementada build_version de 114 a 115.
+Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LivePopularChannels.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: La concurrencia se limita a la selección «popular». El límite de descarga global es 12 segundos; el watchdog superior de la tarea no se modifica. Se requiere validar en Roku que las cuatro fuentes responden y que el parser selectivo conserva las alternativas/encabezados. No se ha compilado BrightScript ni probado en Roku físico.
 
 Versión: 7.1 build 113
 Fecha: 08/12/2026
