@@ -8,7 +8,9 @@ sub init()
     m.channelBar = m.top.FindNode("channelBar")
     m.channelNameLabel = m.top.FindNode("channelNameLabel")
     m.channelHintLabel = m.top.FindNode("channelHintLabel")
+    m.channelHelpLabel = m.top.FindNode("channelHelpLabel")
     m.channelPanel = m.top.FindNode("channelPanel")
+    m.channelPanelTitle = m.top.FindNode("channelPanelTitle")
     m.brandLogo = m.top.FindNode("praxiBrandLogo")
     m.guardTimer = m.top.FindNode("guardTimer")
     m.userIndex = 0
@@ -33,6 +35,8 @@ sub init()
     m.top.ObserveField("loadingVisible", "OnLoadingChanged")
     m.top.ObserveField("loadingTitle", "OnLoadingChanged")
     m.top.ObserveField("loadingSubtitle", "OnLoadingChanged")
+    m.top.ObserveField("favoritesMode", "OnHelpTextChanged")
+    m.top.ObserveField("helpText", "OnHelpTextChanged")
     AttachPlayerNode(m.top.playerNode)
     if m.guardTimer <> invalid then m.guardTimer.ObserveField("fire", "OnGuardTimeout")
     if m.channelList <> invalid
@@ -40,6 +44,7 @@ sub init()
     end if
     UpdateNoSignal()
     UpdateLoadingOverlay()
+    if m.channelHelpLabel <> invalid then m.channelHelpLabel.text = SafeLiveTvString(m.top.helpText)
     UpdateFocusVisuals()
 end sub
 
@@ -160,6 +165,18 @@ sub OnFullscreenChanged(event as Object)
 end sub
 
 sub OnFocusTargetChanged(event as Object)
+    UpdateFocusVisuals()
+end sub
+
+sub OnHelpTextChanged(event as Object)
+    if m.channelHelpLabel <> invalid then m.channelHelpLabel.text = SafeLiveTvString(m.top.helpText)
+    if m.channelPanelTitle <> invalid
+        if m.top.favoritesMode = true
+            m.channelPanelTitle.text = "FAVORITOS"
+        else
+            m.channelPanelTitle.text = "CANALES"
+        end if
+    end if
     UpdateFocusVisuals()
 end sub
 
@@ -294,6 +311,13 @@ sub UpdateFocusVisuals()
             end if
         else
             m.channelHintLabel.text = "OK: reproducir  ·  Izquierda: video"
+        end if
+        if m.top.isFullscreen <> true
+            if m.top.favoritesMode = true
+                m.channelHintLabel.text = m.channelHintLabel.text + "  ·  *: editar favoritos"
+            else
+                m.channelHintLabel.text = m.channelHintLabel.text + "  ·  *: agregar/quitar canal en reproducción"
+            end if
         end if
     end if
 end sub

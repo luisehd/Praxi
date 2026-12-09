@@ -1,3 +1,19 @@
+Versión: 7.1 build 143
+Fecha: 08/12/2026
+Hora: 18:36:23 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · Favoritos de TV
+Motivo / Contexto: Se solicita incorporar Favoritos al menú de TV y permitir guardar canales sin límite artificial, con carga progresiva y gestión manual de señales no activas.
+Cambio realizado:
+- Añadida la tarjeta Favoritos al menú de TV del perfil estándar; el perfil infantil conserva únicamente Infantil.
+- Implementado almacenamiento persistente en el registro de Roku, sin límite artificial de favoritos y conservando el orden de incorporación.
+- La pantalla dividida de Favoritos comprueba los registros contra las fuentes generales actuales y los filtros/sonda de TV; presenta los canales disponibles y agrupa por separado los que no están activos.
+- Añadida carga progresiva de 40 favoritos por tanda, con «Cargar más» cuando existen registros pendientes.
+- El asterisco abre el editor en Favoritos; en las demás pantallas divididas solicita agregar o quitar el canal en reproducción. Todas las altas y bajas requieren confirmación con el nombre y la acción.
+- Añadidas leyendas contextuales, etiqueta «INACTIVO» y reglas globales del menú de TV y Favoritos.
+- Incrementada build_version de 142 a 143.
+Módulos afectados: components/17c82.brs, components/LiveTvScreen.xml, components/LiveTvScreen.brs, components/ChannelItem.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Los favoritos inactivos se conservan hasta que el usuario los elimine manualmente. La validación de disponibilidad se ejecuta al abrir Favoritos; no se ha compilado BrightScript ni probado en Roku físico.
+
 Versión: 7.1 build 142
 Fecha: 08/12/2026
 Hora: 17:35:08 (UTC-6)

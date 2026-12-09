@@ -3047,9 +3047,15 @@ sub OnCodecWarningClosed(event as Object)
 end sub
 sub OnLiveTvSelectionChanged(event as Object)
     idx = event.GetData()
-    if idx <> invalid and idx >= 0 and (idx < m.items.Count() or (idx = m.items.Count() and LiveGuideTailActive()))
-        m.gridIdx = idx
+    if idx = invalid or idx < 0 then return
+    if m.liveFavoritesMode = true
+        headerIndex = m.liveFavoritesHeaderIndex
+        if headerIndex >= 0
+            if idx = headerIndex then return
+            if idx > headerIndex then idx = idx - 1
+        end if
     end if
+    if idx < m.items.Count() then m.gridIdx = idx
 end sub
 
 sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
@@ -3079,7 +3085,11 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     if m.liveTvScreen <> invalid
         m.liveTvScreen.visible = true
         m.liveTvScreen.isFullscreen = fullscreen
-        m.liveTvScreen.selectedIndex = idx
+        selectedListIndex = idx
+        if m.liveFavoritesMode = true and m.liveFavoritesHeaderIndex >= 0 and idx >= m.liveFavoritesHeaderIndex
+            selectedListIndex = idx + 1
+        end if
+        m.liveTvScreen.selectedIndex = selectedListIndex
         m.liveTvScreen.channelName = SafeStr(it.name)
         m.liveTvScreen.playerState = "buffering"
         m.liveTvScreen.statusText = "Cargando canal..."
@@ -4029,6 +4039,10 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         end if
         return false
     end if
+    scene = m.top.GetScene()
+    if scene <> invalid and scene.dialog <> invalid
+        if scene.dialog.visible = true then return false
+    end if
     return HandleRemoteKey(key)
 end function
 
@@ -4318,6 +4332,37 @@ function HandleRemoteKey(key as String) as Boolean
             end if
             return true
         end if
+        if m.liveFavoritesEditorOverlay <> invalid and m.liveFavoritesEditorOverlay.visible = true
+            if key = "back"
+                CloseLiveFavoritesEditor()
+            else if key = "up" or key = "down"
+                if m.liveFavoritesEditorList <> invalid
+                    count = 0
+                    if m.liveFavoritesEditorList.content <> invalid then count = m.liveFavoritesEditorList.content.GetChildCount()
+                    idx = m.liveFavoritesEditorList.itemFocused
+                    if idx = invalid or idx < 0 then idx = 0
+                    if key = "up" then idx = idx - 1 else idx = idx + 1
+                    if idx < 0 then idx = 0
+                    if count > 0 and idx >= count then idx = count - 1
+                    if count > 0 then m.liveFavoritesEditorList.jumpToItem = idx
+                end if
+            else if key = "OK"
+                if m.liveFavoritesEditorList <> invalid
+                    idx = m.liveFavoritesEditorList.itemFocused
+                    if idx = invalid then idx = 0
+                    LiveFavoritesEditorSelectIndex(idx)
+                end if
+            end if
+            return true
+        end if
+        if key = "options"
+            if m.liveFavoritesMode = true
+                ShowLiveFavoritesEditor()
+            else
+                ToggleLiveFavoriteForCurrentChannel()
+            end if
+            return true
+        end if
         if key = "back"
             ReturnToLiveGuide()
             return true
@@ -4350,17 +4395,43 @@ function HandleRemoteKey(key as String) as Boolean
                 return true
             else if key = "OK"
                 idx = m.liveTvScreen.selectedIndex
-                if idx = m.items.Count() and LiveProbeHasLoadMore()
-                    LoadMoreLiveChannels()
-                else if idx >= 0 and idx < m.items.Count()
-                    PlayLiveItem(idx, false)
+                if m.liveFavoritesMode = true
+                    headerIndex = m.liveFavoritesHeaderIndex
+                    tailIndex = m.items.Count()
+                    if headerIndex >= 0 then tailIndex = tailIndex + 1
+                    if LiveGuideTailActive() and idx = tailIndex
+                        LoadMoreLiveChannels()
+                    else if headerIndex >= 0 and idx = headerIndex
+                        if idx + 1 < tailIndex then m.liveTvScreen.selectedIndex = idx + 1
+                    else
+                        itemIndex = idx
+                        if headerIndex >= 0 and idx > headerIndex then itemIndex = idx - 1
+                        if itemIndex >= 0 and itemIndex < m.items.Count()
+                            if m.items[itemIndex]._favoriteInactive <> true then PlayLiveItem(itemIndex, false)
+                        end if
+                    end if
+                else
+                    if idx = m.items.Count() and LiveProbeHasLoadMore()
+                        LoadMoreLiveChannels()
+                    else if idx >= 0 and idx < m.items.Count()
+                        PlayLiveItem(idx, false)
+                    end if
                 end if
                 return true
             else if key = "up" or key = "down"
                 idx = m.liveTvScreen.selectedIndex
-                if key = "up" then idx = idx - 1 else idx = idx + 1
+                direction = -1
+                if key = "down" then direction = 1
+                idx = idx + direction
                 if idx < 0 then idx = 0
                 listCount = m.items.Count()
+                if m.liveFavoritesMode = true and m.liveFavoritesHeaderIndex >= 0
+                    listCount = listCount + 1
+                    if idx = m.liveFavoritesHeaderIndex
+                        idx = idx + direction
+                        if idx < 0 then idx = m.liveFavoritesHeaderIndex + 1
+                    end if
+                end if
                 if LiveGuideTailActive() then listCount = listCount + 1
                 if listCount > 0 and idx >= listCount then idx = listCount - 1
                 m.liveTvScreen.selectedIndex = idx
@@ -5247,6 +5318,7 @@ function LiveGuideCategoryName(bucket as String) as String
 end function
 
 function LiveGuideCategoryIcon(bucket as String) as String
+    if bucket = "favoritos" then return "pkg:/images/ui/star_gold.png"
     if bucket = "cine" then return "pkg:/images/nav/movies.png"
     if bucket = "sports" then return "pkg:/images/nav/live.png"
     if bucket = "kids" then return "pkg:/images/nav/kids.png"
@@ -5289,6 +5361,15 @@ sub BuildLiveGuideCategories()
         mosaic.Push(tile)
     end for
     if not PraxiIsKids()
+        favoritesIndex = mosaic.Count()
+        mosaic.Push({
+            id: -3300,
+            columnId: -3300,
+            name: "Favoritos",
+            isLiveFavoritesEntry: true,
+            guideColor: LiveGuideCategoryColor("favoritos", favoritesIndex),
+            guideIcon: LiveGuideCategoryIcon("favoritos")
+        })
         popularIndex = mosaic.Count()
         mosaic.Push({
             id: -3200,
@@ -5574,6 +5655,20 @@ sub SelectLiveGuideGenre(idx as Integer)
         return
     end if
     tile = m.liveGuideCategories[idx]
+    if m.liveGuideMode = "mosaic" and tile.isLiveFavoritesEntry = true
+        records = LiveFavoritesLoad()
+        cache = invalid
+        if m.liveSourceCache <> invalid then cache = m.liveSourceCache["all"]
+        if records.Count() = 0
+            if cache = invalid then cache = { channels: [] }
+            OpenLiveFavoritesList(idx, cache)
+        else if cache <> invalid
+            OpenLiveFavoritesList(idx, cache)
+        else
+            RequestLiveSelection("all", "favorites", idx)
+        end if
+        return
+    end if
     if m.liveGuideMode = "popular"
         if tile.isLiveSearchEntry = true
             ShowLiveChannelSearchDialog()
@@ -5630,7 +5725,7 @@ sub LiveGuideApplyTexts()
     else if m.liveGuideMode = "allCategories"
         m.liveGuideSubtitle.text = "Elige una categoría original de las listas M3U."
     else
-        m.liveGuideSubtitle.text = "Elige una categoría para explorar los canales disponibles."
+        m.liveGuideSubtitle.text = "Elige una opción del menú de TV."
     end if
 end sub
 
@@ -5917,6 +6012,9 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
     else if kind = "allChannels"
         m.liveEntryTitle.text = "Cargando todos los canales"
         m.liveEntrySubtitle.text = "Descargando las listas completas y sus categorías originales."
+    else if kind = "favorites"
+        m.liveEntryTitle.text = "Cargando Favoritos de TV"
+        m.liveEntrySubtitle.text = "Comprobando tus canales guardados en las fuentes actuales."
     else if kind = "liveSearch"
         m.liveEntryTitle.text = "Preparando la búsqueda"
         m.liveEntrySubtitle.text = "Cargando el catálogo de canales para aplicar los filtros de señal."
@@ -5976,6 +6074,9 @@ sub OpenLivePendingSelection()
         HideLiveEntryOverlay("categorias listas")
         m.liveGuideCategoryData = cache.categories
         ShowLiveAllCategoryTiles()
+        return
+    else if m.livePendingKind = "favorites"
+        OpenLiveFavoritesList(idx, cache)
         return
     else if m.livePendingKind = "liveSearch"
         m.liveSearchProbeMode = true
@@ -6063,6 +6164,16 @@ sub OpenLiveChannelList(title as String, idx as Integer)
         m.liveTvScreen.channelName = ""
         m.liveTvScreen.statusText = ""
         m.liveTvScreen.isFullscreen = false
+        m.liveTvScreen.favoritesMode = (m.liveFavoritesMode = true)
+        if m.liveFavoritesEditorOverlay = invalid then m.liveFavoritesEditorOverlay = m.liveTvScreen.FindNode("favoritesEditorOverlay")
+        if m.liveFavoritesEditorList = invalid then m.liveFavoritesEditorList = m.liveTvScreen.FindNode("favoritesEditorList")
+        helpText = ""
+        if m.liveFavoritesMode = true
+            helpText = "Se muestran los canales disponibles en este momento."
+        else if SafeStr(m.liveActivePopularCategory) <> ""
+            helpText = "Canales populares de esta categoría. Consulta más en TV en vivo → Todos los canales."
+        end if
+        m.liveTvScreen.helpText = helpText
         m.liveTvScreen.visible = true
         ' Con el aviso de una lista fija visible, la lista queda oculta hasta que el aviso se quite.
         if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible = true then m.liveTvScreen.visible = false
@@ -6108,7 +6219,11 @@ sub TvAfterPlayerClosed()
         if m.liveGuideContentNode <> invalid
             m.liveTvScreen.content = m.liveGuideContentNode
             if m.gridIdx >= 0 and m.gridIdx < m.liveGuideContentNode.GetChildCount()
-                m.liveTvScreen.selectedIndex = m.gridIdx
+                selectedIndex = m.gridIdx
+                if m.liveFavoritesMode = true and m.liveFavoritesHeaderIndex >= 0 and m.gridIdx >= m.liveFavoritesHeaderIndex
+                    selectedIndex = m.gridIdx + 1
+                end if
+                m.liveTvScreen.selectedIndex = selectedIndex
             end if
         end if
         m.liveTvScreen.visible = true
@@ -6124,6 +6239,11 @@ sub ReturnToLiveGuide()
     if m.liveTvScreen <> invalid then m.liveTvScreen.visible = false
     StopLivePreview()
     StopLiveChannelProbe()
+    m.liveFavoritesMode = false
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.favoritesMode = false
+        m.liveTvScreen.helpText = ""
+    end if
     if m.liveGuideMode = "popular"
         cache = invalid
         if m.liveSourceCache <> invalid then cache = m.liveSourceCache["popular"]
@@ -6162,6 +6282,11 @@ sub CancelLiveGuideLocalTask()
 end sub
 
 sub ExitLiveGuideToMenu()
+    m.liveFavoritesMode = false
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.favoritesMode = false
+        m.liveTvScreen.helpText = ""
+    end if
     StopLivePreview()
     StopLiveChannelProbe()
     CancelLiveGuideLocalTask()
@@ -6557,6 +6682,9 @@ end function
 function LiveProbeHasLoadMore() as Boolean
     if m.liveFullscreen = true then return false
     if m.liveProbeBatchActive = true then return false
+    if m.liveFavoritesMode = true
+        return (m.liveFavoritesPageEnd < m.liveFavoritesRecords.Count())
+    end if
     if m.liveSearchProbeMode = true then return LiveProbeHasMore()
     if m.liveGuideActive = true and m.liveGuideMode <> "allCategories" and m.liveGuideMode <> "allCountries" then return false
     return LiveProbeHasMore()
@@ -6586,6 +6714,10 @@ end function
 
 function BuildLiveProbeCandidates() as Object
     out = []
+    if m.liveFavoritesMode = true
+        if m.liveFavoritesCurrentPageMatches <> invalid then return m.liveFavoritesCurrentPageMatches
+        return out
+    end if
     sourceChannels = LiveChannelsForCurrentCategory()
     if sourceChannels = invalid then return out
     for each channel in sourceChannels
@@ -6600,6 +6732,14 @@ end function
 ' Fila final de la guía según el estado del lote y de la lista.
 sub UpdateLiveLoadMoreControl()
     if m.liveProbeBatchActive = true then return
+    if m.liveFavoritesMode = true
+        if m.liveFavoritesRecords <> invalid and m.liveFavoritesPageEnd < m.liveFavoritesRecords.Count()
+            LiveGuideSetTail("more")
+        else
+            LiveGuideRemoveLoadMoreNode()
+        end if
+        return
+    end if
     if m.liveGuideActive = true
         if not TvGuideContext() then return
         if m.liveSearchProbeMode <> true and m.liveGuideMode <> "allCategories" and m.liveGuideMode <> "allCountries"
@@ -6625,6 +6765,10 @@ end sub
 
 sub LoadMoreLiveChannels()
     if not LiveProbeHasLoadMore() then return
+    if m.liveFavoritesMode = true
+        LiveFavoritesLoadNextPage()
+        return
+    end if
     LiveProbeStartBatch()
 end sub
 
@@ -6635,13 +6779,13 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     if not m.liveLocalLoaded then return
     StopLivePreview()
     StopLiveChannelProbe()
-    if m.liveGuideActive = true
+    if m.liveGuideActive = true and m.liveFavoritesMode <> true
         m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
         if m.liveGuideContentNode = invalid then return
         if m.liveTvScreen <> invalid then m.liveTvScreen.content = m.liveGuideContentNode
         m.liveGuideChannelKeys = {}
     end if
-    m.items = []
+    if m.liveFavoritesMode <> true then m.items = []
     m.gridIdx = 0
     m.rowOffset = 0
     m.liveProbeQueue = BuildLiveProbeCandidates()
@@ -6651,6 +6795,10 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     LiveProbeStartBatch()
     if m.liveProbeBatchActive <> true
         m.gridState = "empty"
+        if m.liveFavoritesMode = true
+            LiveFavoritesFinalizePage()
+            return
+        end if
         if LiveFixedListActive()
             HideLiveFixedNotice("sin candidatos")
         else if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible = true
@@ -6690,7 +6838,7 @@ sub LiveProbeStartBatch()
     m.liveProbeReasons = {}
     m.liveProbeClock = CreateObject("roTimespan")
     if m.liveProbeClock <> invalid then m.liveProbeClock.Mark()
-    if m.liveGuideActive = true and (m.liveGuideMode = "allCategories" or m.liveGuideMode = "allCountries" or m.liveSearchProbeMode = true)
+    if m.liveGuideActive = true and (m.liveFavoritesMode = true or m.liveGuideMode = "allCategories" or m.liveGuideMode = "allCountries" or m.liveSearchProbeMode = true)
         LiveGuideSetTail("loading")
     else if m.liveGuideActive = true
         LiveGuideRemoveLoadMoreNode()
@@ -6710,6 +6858,9 @@ sub LiveProbePump()
         url = LiveProbeUrlOf(ch)
         if LiveProbeNeedsCheck(url)
             LiveProbeLaunch(seq, ch, url)
+        else if m.liveFavoritesMode = true and url.Trim() = ""
+            ch["_favoriteInactive"] = true
+            m.liveFavoritesCurrentPageInactive.Push(ch)
         else
             m.liveProbeOk[seq.ToStr()] = ch
             m.liveProbeOkCount = m.liveProbeOkCount + 1
@@ -6746,6 +6897,10 @@ end function
 
 ' Canales válidos que busca el siguiente lote: en listas fijas, primero hasta el hito de 25 y después hasta el total.
 function LiveProbeTargetBatchSize() as Integer
+    if m.liveFavoritesMode = true
+        if m.liveFavoritesCurrentPageMatches = invalid then return 0
+        return m.liveFavoritesCurrentPageMatches.Count()
+    end if
     if m.liveSearchProbeMode = true then return 25
     total = LiveFixedListTotal()
     if total > 0
@@ -6759,6 +6914,10 @@ end function
 sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
     task = CreateObject("roSGNode", "LiveChannelProbeTask")
     if task = invalid
+        if m.liveFavoritesMode = true and ch <> invalid
+            ch["_favoriteInactive"] = true
+            m.liveFavoritesCurrentPageInactive.Push(ch)
+        end if
         LiveProbeCountReason("red")
         return
     end if
@@ -6813,6 +6972,10 @@ sub OnLiveProbeTaskResult(event as Object)
         m.liveProbeOk[key] = entry.channel
         m.liveProbeOkCount = m.liveProbeOkCount + 1
     else
+        if m.liveFavoritesMode = true and entry.channel <> invalid
+            entry.channel["_favoriteInactive"] = true
+            m.liveFavoritesCurrentPageInactive.Push(entry.channel)
+        end if
         LiveProbeCountReason(SafeStr(res.reason))
     end if
     LiveProbePump()
@@ -6846,6 +7009,24 @@ function LiveProbeReasonText() as String
 end function
 
 sub LiveProbeFinishBatch()
+    if m.liveFavoritesMode = true
+        batchStarted = m.liveProbeBatchStarted
+        for i = 0 to batchStarted - 1
+            key = i.ToStr()
+            if m.liveProbeOk.DoesExist(key)
+                m.liveFavoritesCurrentPageActive.Push(m.liveProbeOk[key])
+            end if
+        end for
+        LiveProbeLogBatch(m.liveProbeOkCount)
+        m.liveProbeOk = {}
+        m.liveProbeOkCount = 0
+        m.liveProbeInFlight = {}
+        m.liveProbeBatchStarted = 0
+        m.liveProbeBatchActive = false
+        m.liveProbeActive = false
+        LiveFavoritesFinalizePage()
+        return
+    end if
     before = m.items.Count()
     for i = 0 to m.liveProbeBatchStarted - 1
         key = i.ToStr()
@@ -7870,6 +8051,615 @@ function PraxiTvLogClean(text as String) as String
     end for
     return out.Trim()
 end function
+
+
+function LiveFavoriteRegion(channel as Object) as String
+    if channel = invalid then return ""
+    channelId = SafeStr(channel.id)
+    lastColon = 0
+    for i = 1 to Len(channelId)
+        if Mid(channelId, i, 1) = ":" then lastColon = i
+    end for
+    if lastColon > 0 and lastColon < Len(channelId)
+        region = LCase(Mid(channelId, lastColon + 1).Trim())
+        if Left(channelId, 4) = "all:" or Left(channelId, 8) = "popular:"
+            return region
+        end if
+        tvgId = SafeStr(channel.tvgId)
+        if tvgId <> "" and Left(channelId, Len(tvgId) + 1) = tvgId + ":"
+            return region
+        end if
+        for each known in ["mexico", "argentina", "colombia", "chile", "peru", "venezuela", "ecuador", "usa", "spain", "dominican_republic", "el_salvador", "guatemala", "honduras", "costa_rica", "panama", "uruguay", "paraguay", "bolivia", "brazil", "nicaragua", "cuba", "puerto_rico", "latin_america_south", "latin_america", "central_america", "south_america", "north_america", "latino", "latam"]
+            if region = known then return region
+        end for
+    end if
+    return LCase(SafeStr(channel.countryCode).Trim())
+end function
+
+function LiveFavoriteNormalizeName(value as String) as String
+    low = LCase(value.Trim())
+    for each quality in [" hd ", " sd ", " fhd ", " uhd ", " 4k ", " 1080p ", " 720p ", " 2160p "]
+        low = low.Replace(quality, " ")
+    end for
+    low = low.Replace(" hd", " ").Replace(" sd", " ").Replace(" fhd", " ").Replace(" uhd", " ").Replace(" 4k", " ").Replace(" 1080p", " ").Replace(" 720p", " ").Replace(" 2160p", " ")
+    low = low.Replace("á", "a").Replace("é", "e").Replace("í", "i").Replace("ó", "o").Replace("ú", "u").Replace("ü", "u").Replace("ñ", "n")
+    regions = ["latin america south", "latin america", "central america", "south america", "north america", "latino", "latam", "mexico", "argentina", "colombia", "chile", "peru", "venezuela", "ecuador", "usa", "spain", "espana", "guatemala", "honduras", "el salvador", "costa rica", "panama", "dominican republic", "republica dominicana", "uruguay", "paraguay", "bolivia", "brasil", "brazil", "nicaragua", "cuba", "puerto rico"]
+    for each regionSuffix in regions
+        suffix = " " + regionSuffix
+        if Right(low, Len(suffix)) = suffix
+            low = Left(low, Len(low) - Len(suffix)).Trim()
+            exit for
+        end if
+    end for
+    for each separator in ["-", "_", ".", "(", ")", "[", "]", ":", "/", "|", ",", "&"]
+        low = low.Replace(separator, " ")
+    end for
+    normalized = ""
+    for each token in low.Tokenize(" ")
+        word = token.Trim()
+        if word <> "" and word <> "hd" and word <> "sd" and word <> "fhd" and word <> "uhd" and word <> "4k" and word <> "1080p" and word <> "720p" and word <> "2160p"
+            if normalized <> "" then normalized = normalized + " "
+            normalized = normalized + word
+        end if
+    end for
+    if normalized = "sony" then normalized = "sony channel"
+    return normalized.Trim()
+end function
+
+function LiveFavoriteKey(channel as Object) as String
+    if channel = invalid then return ""
+    savedKey = SafeStr(channel._favoriteKey)
+    if savedKey <> "" then return savedKey
+    region = LiveFavoriteRegion(channel)
+    name = LiveFavoriteNormalizeName(SafeStr(channel.name))
+    if name <> "" then return "name:" + name + ":" + region
+    tvgId = LCase(SafeStr(channel.tvgId).Trim())
+    if tvgId = "" then tvgId = LCase(SafeStr(channel.channelCode))
+    if tvgId = "" then return ""
+    return "id:" + tvgId + ":" + region
+end function
+
+function LiveFavoriteRecordFromChannel(channel as Object) as Object
+    if channel = invalid then return invalid
+    key = LiveFavoriteKey(channel)
+    if key = "" then return invalid
+    return {
+        favoriteKey: key,
+        name: SafeStr(channel.name),
+        tvgId: SafeStr(channel.tvgId),
+        region: LiveFavoriteRegion(channel),
+        groupTitle: SafeStr(channel.groupTitle),
+        categoryName: SafeStr(channel.categoryName),
+        countryCode: SafeStr(channel.countryCode),
+        logo: FirstImageUrl(channel)
+    }
+end function
+
+function LiveFavoritesLoad() as Object
+    out = []
+    reg = CreateObject("roRegistrySection", "PraxiTvFavorites")
+    if reg = invalid then return out
+    count = Val(SafeStr(reg.Read("count")))
+    if count < 0 then count = 0
+    for i = 0 to count - 1
+        prefix = "item_" + i.ToStr() + "_"
+        key = SafeStr(reg.Read(prefix + "key"))
+        name = SafeStr(reg.Read(prefix + "name"))
+        if key <> "" and name <> ""
+            out.Push({
+                favoriteKey: key,
+                name: name,
+                tvgId: SafeStr(reg.Read(prefix + "tvgId")),
+                region: SafeStr(reg.Read(prefix + "region")),
+                groupTitle: SafeStr(reg.Read(prefix + "groupTitle")),
+                categoryName: SafeStr(reg.Read(prefix + "categoryName")),
+                countryCode: SafeStr(reg.Read(prefix + "countryCode")),
+                logo: SafeStr(reg.Read(prefix + "logo"))
+            })
+        end if
+    end for
+    return out
+end function
+
+sub LiveFavoritesSave(records as Object)
+    if records = invalid then return
+    reg = CreateObject("roRegistrySection", "PraxiTvFavorites")
+    if reg = invalid then return
+    oldCount = Val(SafeStr(reg.Read("count")))
+    if oldCount < 0 then oldCount = 0
+    for i = 0 to records.Count() - 1
+        prefix = "item_" + i.ToStr() + "_"
+        record = records[i]
+        reg.Write(prefix + "key", SafeStr(record.favoriteKey))
+        reg.Write(prefix + "name", SafeStr(record.name))
+        reg.Write(prefix + "tvgId", SafeStr(record.tvgId))
+        reg.Write(prefix + "region", SafeStr(record.region))
+        reg.Write(prefix + "groupTitle", SafeStr(record.groupTitle))
+        reg.Write(prefix + "categoryName", SafeStr(record.categoryName))
+        reg.Write(prefix + "countryCode", SafeStr(record.countryCode))
+        reg.Write(prefix + "logo", SafeStr(record.logo))
+    end for
+    if oldCount > records.Count()
+        for i = records.Count() to oldCount - 1
+            prefix = "item_" + i.ToStr() + "_"
+            reg.Delete(prefix + "key")
+            reg.Delete(prefix + "name")
+            reg.Delete(prefix + "tvgId")
+            reg.Delete(prefix + "region")
+            reg.Delete(prefix + "groupTitle")
+            reg.Delete(prefix + "categoryName")
+            reg.Delete(prefix + "countryCode")
+            reg.Delete(prefix + "logo")
+        end for
+    end if
+    reg.Write("count", records.Count().ToStr())
+    reg.Flush()
+end sub
+
+function LiveFavoriteFindIndex(records as Object, key as String) as Integer
+    if records = invalid or key = "" then return -1
+    for i = 0 to records.Count() - 1
+        if SafeStr(records[i].favoriteKey) = key then return i
+    end for
+    return -1
+end function
+
+function LiveFavoriteMatches(record as Object, channel as Object) as Boolean
+    if record = invalid or channel = invalid then return false
+    favoriteRegion = LCase(SafeStr(record.region))
+    channelRegion = LiveFavoriteRegion(channel)
+    if favoriteRegion <> "" and channelRegion <> "" and favoriteRegion <> channelRegion then return false
+    favoriteId = LCase(SafeStr(record.tvgId).Trim())
+    channelId = LCase(SafeStr(channel.tvgId).Trim())
+    if favoriteId <> "" and channelId <> "" and favoriteId = channelId then return true
+    return LiveFavoriteNormalizeName(SafeStr(record.name)) = LiveFavoriteNormalizeName(SafeStr(channel.name))
+end function
+
+function LiveFavoritesFindCurrentChannel(record as Object) as Object
+    if record = invalid or m.liveFavoritesSourceChannels = invalid then return invalid
+    fallback = invalid
+    for each channel in m.liveFavoritesSourceChannels
+        if channel <> invalid and LiveFavoriteMatches(record, channel)
+            if fallback = invalid then fallback = channel
+            if not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name), "", "")
+                if channel.candidateUrls <> invalid and channel.candidateUrls.Count() > 0 then return channel
+                fallback = channel
+            end if
+        end if
+    end for
+    return fallback
+end function
+
+function LiveFavoriteInactiveSnapshot(record as Object) as Object
+    if record = invalid then return invalid
+    return {
+        id: SafeStr(record.favoriteKey),
+        name: SafeStr(record.name),
+        tvgId: SafeStr(record.tvgId),
+        groupTitle: SafeStr(record.groupTitle),
+        categoryName: SafeStr(record.categoryName),
+        countryCode: SafeStr(record.countryCode),
+        showIconUrl: SafeStr(record.logo),
+        posterUrl: SafeStr(record.logo),
+        candidateUrls: [],
+        candidateHeaders: [],
+        channelCode: "",
+        _favoriteKey: SafeStr(record.favoriteKey),
+        _favoriteInactive: true
+    }
+end function
+
+sub OpenLiveFavoritesList(idx as Integer, cache as Object)
+    m.liveFavoritesRecords = LiveFavoritesLoad()
+    m.liveFavoritesSourceChannels = []
+    if cache <> invalid and cache.channels <> invalid then m.liveFavoritesSourceChannels = cache.channels
+    m.liveLocalLoaded = true
+    m.liveFavoritesMode = true
+    m.liveFavoritesPageStart = 0
+    m.liveFavoritesPageEnd = 0
+    m.liveFavoritesHeaderIndex = -1
+    m.liveFavoritesActiveItems = []
+    m.liveFavoritesInactiveItems = []
+    m.liveFavoritesCurrentPageActive = []
+    m.liveFavoritesCurrentPageInactive = []
+    m.liveFavoritesCurrentPageMatches = []
+    m.liveFavoritesFailedBySeq = {}
+    m.liveSearchProbeMode = false
+    m.liveActivePopularCategory = ""
+    m.categories = []
+    m.catIdx = 0
+    m.allPortalLiveChannels = m.liveFavoritesSourceChannels
+    if m.liveFavoritesRecords.Count() > 0 then LiveFavoritesPreparePage()
+    OpenLiveChannelList("Favoritos", idx)
+end sub
+
+sub LiveFavoritesPreparePage()
+    if m.liveFavoritesRecords = invalid then m.liveFavoritesRecords = []
+    startIndex = m.liveFavoritesPageEnd
+    endIndex = startIndex + 40
+    if endIndex > m.liveFavoritesRecords.Count() then endIndex = m.liveFavoritesRecords.Count()
+    m.liveFavoritesPageStart = startIndex
+    m.liveFavoritesPageEnd = endIndex
+    m.liveFavoritesCurrentPageMatches = []
+    m.liveFavoritesCurrentPageInactive = []
+    m.liveFavoritesCurrentPageActive = []
+    m.liveFavoritesFailedBySeq = {}
+    for i = startIndex to endIndex - 1
+        record = m.liveFavoritesRecords[i]
+        channel = LiveFavoritesFindCurrentChannel(record)
+        isInactive = false
+        if channel = invalid
+            isInactive = true
+        else if IsLocked(channel)
+            isInactive = true
+        else if PraxiLiveChannelExcluded(SafeStr(channel.name), "", "")
+            isInactive = true
+        end if
+        if isInactive
+            inactive = LiveFavoriteInactiveSnapshot(record)
+            if inactive <> invalid then m.liveFavoritesCurrentPageInactive.Push(inactive)
+        else
+            channel["_favoriteKey"] = SafeStr(record.favoriteKey)
+            channel["_favoriteInactive"] = false
+            m.liveFavoritesCurrentPageMatches.Push(channel)
+        end if
+    end for
+end sub
+
+sub LiveFavoritesLoadNextPage()
+    if m.liveFavoritesMode <> true or m.liveFavoritesRecords = invalid then return
+    if m.liveFavoritesPageEnd >= m.liveFavoritesRecords.Count() then return
+    LiveFavoritesPreparePage()
+    StartLiveChannelProbe(true)
+end sub
+
+sub LiveFavoritesFinalizePage()
+    if m.liveFavoritesCurrentPageActive <> invalid
+        for each channel in m.liveFavoritesCurrentPageActive
+            if LiveFavoriteFindIndex(m.liveFavoritesRecords, LiveFavoriteKey(channel)) >= 0
+                m.liveFavoritesActiveItems.Push(channel)
+            end if
+        end for
+    end if
+    if m.liveFavoritesCurrentPageInactive <> invalid
+        for i = 0 to m.liveFavoritesCurrentPageInactive.Count() - 2
+            for j = i + 1 to m.liveFavoritesCurrentPageInactive.Count() - 1
+                leftIndex = LiveFavoriteFindIndex(m.liveFavoritesRecords, LiveFavoriteKey(m.liveFavoritesCurrentPageInactive[i]))
+                rightIndex = LiveFavoriteFindIndex(m.liveFavoritesRecords, LiveFavoriteKey(m.liveFavoritesCurrentPageInactive[j]))
+                if rightIndex >= 0 and (leftIndex < 0 or rightIndex < leftIndex)
+                    swap = m.liveFavoritesCurrentPageInactive[i]
+                    m.liveFavoritesCurrentPageInactive[i] = m.liveFavoritesCurrentPageInactive[j]
+                    m.liveFavoritesCurrentPageInactive[j] = swap
+                end if
+            end for
+        end for
+        for each channel in m.liveFavoritesCurrentPageInactive
+            if LiveFavoriteFindIndex(m.liveFavoritesRecords, LiveFavoriteKey(channel)) >= 0
+                channel["_favoriteInactive"] = true
+                m.liveFavoritesInactiveItems.Push(channel)
+            end if
+        end for
+    end if
+    m.liveFavoritesCurrentPageActive = []
+    m.liveFavoritesCurrentPageInactive = []
+    m.liveProbeShownTotal = m.liveFavoritesPageEnd
+    if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible = true then HideLiveEntryOverlay("favoritos")
+    if m.liveTvScreen <> invalid then m.liveTvScreen.visible = true
+    LiveFavoritesRebuildContent()
+    m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
+    UpdateLiveLoadMoreControl()
+    LiveGuideCompleteInitialFocus()
+    if m.liveFavoritesHeaderIndex = 0 and m.items.Count() > 0 and m.liveTvScreen <> invalid
+        m.liveTvScreen.selectedIndex = 1
+    end if
+end sub
+
+sub LiveFavoritesRebuildContent()
+    selectedKey = ""
+    if m.liveTvScreen <> invalid
+        oldIndex = m.liveTvScreen.selectedIndex
+        oldItemIndex = oldIndex
+        if m.liveFavoritesHeaderIndex >= 0
+            if oldIndex = m.liveFavoritesHeaderIndex then oldItemIndex = -1
+            if oldIndex > m.liveFavoritesHeaderIndex then oldItemIndex = oldIndex - 1
+        end if
+        if oldItemIndex >= 0 and oldItemIndex < m.items.Count()
+            selectedKey = LiveFavoriteKey(m.items[oldItemIndex])
+        end if
+    end if
+    m.items = []
+    m.liveGuideLoadMoreNode = invalid
+    m.liveFavoritesHeaderIndex = -1
+    m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
+    if m.liveGuideContentNode = invalid then return
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.contentRevision = -1
+        m.liveTvScreen.content = m.liveGuideContentNode
+    end if
+    for each channel in m.liveFavoritesActiveItems
+        m.items.Push(channel)
+        node = CreateObject("roSGNode", "ContentNode")
+        node.title = SafeStr(channel.name)
+        node.hdPosterUrl = FirstImageUrl(channel)
+        node.shortDescriptionLine1 = "EN VIVO"
+        m.liveGuideContentNode.AppendChild(node)
+    end for
+    if m.liveFavoritesInactiveItems.Count() > 0
+        m.liveFavoritesHeaderIndex = m.items.Count()
+        header = CreateObject("roSGNode", "ContentNode")
+        header.title = "NO ACTIVOS"
+        header.shortDescriptionLine1 = "__PRAXI_INACTIVE_HEADER__"
+        m.liveGuideContentNode.AppendChild(header)
+        for each channel in m.liveFavoritesInactiveItems
+            channel["_favoriteInactive"] = true
+            m.items.Push(channel)
+            node = CreateObject("roSGNode", "ContentNode")
+            node.title = SafeStr(channel.name)
+            node.hdPosterUrl = FirstImageUrl(channel)
+            node.shortDescriptionLine1 = "__PRAXI_INACTIVE__"
+            m.liveGuideContentNode.AppendChild(node)
+        end for
+    end if
+    if m.liveFavoritesRecords.Count() = 0
+        emptyNode = CreateObject("roSGNode", "ContentNode")
+        emptyNode.title = "Aún no tienes favoritos. Reproduce un canal en otra pantalla dividida y pulsa * para agregarlo."
+        emptyNode.shortDescriptionLine1 = "__PRAXI_EMPTY__"
+        m.liveGuideContentNode.AppendChild(emptyNode)
+    end if
+    if m.liveTvScreen <> invalid
+        m.liveTvScreen.contentRevision = 1
+        newIndex = 0
+        if m.liveFavoritesHeaderIndex = 0 and m.items.Count() > 0 then newIndex = 1
+        if selectedKey <> ""
+            for i = 0 to m.items.Count() - 1
+                if LiveFavoriteKey(m.items[i]) = selectedKey
+                    newIndex = i
+                    if m.liveFavoritesHeaderIndex >= 0 and i >= m.liveFavoritesHeaderIndex then newIndex = i + 1
+                    exit for
+                end if
+            end for
+        end if
+        m.liveTvScreen.selectedIndex = newIndex
+    end if
+end sub
+
+sub ToggleLiveFavoriteForCurrentChannel()
+    if m.player = invalid
+        ShowLiveFavoriteNotice("Selecciona y reproduce un canal antes de usar Favoritos.")
+        return
+    end if
+    if m.player.visible <> true
+        ShowLiveFavoriteNotice("Selecciona y reproduce un canal antes de usar Favoritos.")
+        return
+    end if
+    channel = invalid
+    idx = m.liveReconnectIdx
+    if idx >= 0 and idx < m.items.Count()
+        candidate = m.items[idx]
+        if candidate <> invalid and SafeStr(candidate.name) = SafeStr(m.liveTvScreen.channelName) then channel = candidate
+    end if
+    if channel = invalid
+        for each candidate in m.items
+            if candidate <> invalid and SafeStr(candidate.name) = SafeStr(m.liveTvScreen.channelName)
+                channel = candidate
+                exit for
+            end if
+        end for
+    end if
+    if channel = invalid
+        ShowLiveFavoriteNotice("No se pudo identificar el canal en reproducción.")
+        return
+    end if
+    record = LiveFavoriteRecordFromChannel(channel)
+    if record = invalid then return
+    records = LiveFavoritesLoad()
+    existing = LiveFavoriteFindIndex(records, SafeStr(record.favoriteKey))
+    if existing < 0
+        for i = 0 to records.Count() - 1
+            if LiveFavoriteMatches(records[i], channel)
+                existing = i
+                exit for
+            end if
+        end for
+    end if
+    action = "add"
+    if existing >= 0
+        action = "remove"
+        record = records[existing]
+    end if
+    ShowLiveFavoriteConfirmation(action, record)
+end sub
+
+sub ShowLiveFavoriteConfirmation(action as String, record as Object)
+    if record = invalid or m.liveFavoriteConfirmDlg <> invalid then return
+    channelName = SafeStr(record.name)
+    dlg = CreateObject("roSGNode", "StandardMessageDialog")
+    if dlg = invalid then return
+    dlg.title = "Favoritos de TV"
+    if action = "add"
+        dlg.message = "¿Agregar " + channelName + " a Favoritos?"
+        dlg.buttons = ["Agregar", "Cancelar"]
+    else
+        dlg.message = "¿Eliminar " + channelName + " de Favoritos?"
+        dlg.buttons = ["Eliminar", "Cancelar"]
+    end if
+    m.liveFavoritePendingAction = action
+    m.liveFavoritePendingRecord = record
+    m.liveFavoriteConfirmDlg = dlg
+    dlg.ObserveField("buttonSelected", "OnLiveFavoriteConfirmButton")
+    dlg.ObserveField("wasClosed", "OnLiveFavoriteConfirmClosed")
+    scene = m.top.GetScene()
+    if scene <> invalid then scene.dialog = dlg
+end sub
+
+sub OnLiveFavoriteConfirmButton(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.liveFavoriteConfirmDlg = invalid then return
+    if not dlg.isSameNode(m.liveFavoriteConfirmDlg) then return
+    if event.GetData() = 0
+        action = SafeStr(m.liveFavoritePendingAction)
+        record = m.liveFavoritePendingRecord
+        records = LiveFavoritesLoad()
+        key = SafeStr(record.favoriteKey)
+        existing = LiveFavoriteFindIndex(records, key)
+        if action = "add" and existing < 0
+            records.Push(record)
+            LiveFavoritesSave(records)
+        else if action = "remove" and existing >= 0
+            updated = []
+            for i = 0 to records.Count() - 1
+                if i <> existing then updated.Push(records[i])
+            end for
+            records = updated
+            LiveFavoritesSave(records)
+            if m.liveFavoritesMode = true
+                playingKey = ""
+                if m.player <> invalid
+                    if m.player.visible = true and m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
+                        playingKey = LiveFavoriteKey(m.items[m.liveReconnectIdx])
+                    end if
+                end if
+                if existing < m.liveFavoritesPageEnd then m.liveFavoritesPageEnd = m.liveFavoritesPageEnd - 1
+                m.liveFavoritesActiveItems = LiveFavoritesFilterKey(m.liveFavoritesActiveItems, key)
+                m.liveFavoritesInactiveItems = LiveFavoritesFilterKey(m.liveFavoritesInactiveItems, key)
+                m.liveFavoritesRecords = records
+                if m.liveFavoritesPageEnd > records.Count() then m.liveFavoritesPageEnd = records.Count()
+                LiveFavoritesRebuildContent()
+                if playingKey <> ""
+                    foundPlaying = false
+                    for i = 0 to m.items.Count() - 1
+                        if LiveFavoriteKey(m.items[i]) = playingKey
+                            m.liveReconnectIdx = i
+                            m.gridIdx = i
+                            foundPlaying = true
+                            exit for
+                        end if
+                    end for
+                    if not foundPlaying
+                        m.liveReconnectIdx = -1
+                        m.gridIdx = 0
+                    end if
+                end if
+                UpdateLiveLoadMoreControl()
+            end if
+        end if
+        if m.liveFavoritesEditorOverlay <> invalid and m.liveFavoritesEditorOverlay.visible = true
+            m.liveFavoritesRecords = LiveFavoritesLoad()
+            RefreshLiveFavoritesEditor()
+        end if
+    end if
+    dlg.UnobserveField("buttonSelected")
+    dlg.UnobserveField("wasClosed")
+    dlg.close = true
+    m.liveFavoriteConfirmDlg = invalid
+    m.liveFavoritePendingAction = ""
+    m.liveFavoritePendingRecord = invalid
+    if m.liveFavoritesEditorOverlay <> invalid and m.liveFavoritesEditorOverlay.visible = true
+        if m.liveFavoritesRecords.Count() = 0
+            CloseLiveFavoritesEditor()
+        else if m.liveFavoritesEditorList <> invalid
+            m.liveFavoritesEditorList.SetFocus(true)
+        end if
+    else if m.liveTvScreen <> invalid
+        if m.region = "liveVideo" then TvFocusVideo() else TvFocusList()
+    end if
+end sub
+
+sub OnLiveFavoriteConfirmClosed(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.liveFavoriteConfirmDlg = invalid then return
+    if not dlg.isSameNode(m.liveFavoriteConfirmDlg) then return
+    dlg.UnobserveField("buttonSelected")
+    dlg.UnobserveField("wasClosed")
+    m.liveFavoriteConfirmDlg = invalid
+    m.liveFavoritePendingAction = ""
+    m.liveFavoritePendingRecord = invalid
+    if m.liveFavoritesEditorOverlay <> invalid and m.liveFavoritesEditorOverlay.visible = true
+        if m.liveFavoritesEditorList <> invalid then m.liveFavoritesEditorList.SetFocus(true)
+    else if m.liveTvScreen <> invalid
+        if m.region = "liveVideo" then TvFocusVideo() else TvFocusList()
+    end if
+end sub
+
+function LiveFavoritesFilterKey(items as Object, key as String) as Object
+    out = []
+    if items = invalid then return out
+    for each channel in items
+        if LiveFavoriteKey(channel) <> key then out.Push(channel)
+    end for
+    return out
+end function
+
+sub ShowLiveFavoritesEditor()
+    if m.liveFavoritesEditorOverlay = invalid or m.liveTvScreen = invalid then return
+    m.liveFavoritesEditorReturnRegion = m.region
+    m.liveFavoritesRecords = LiveFavoritesLoad()
+    RefreshLiveFavoritesEditor()
+    m.liveFavoritesEditorOverlay.visible = true
+    m.region = "favoritesEditor"
+    if m.liveFavoritesEditorList <> invalid then m.liveFavoritesEditorList.SetFocus(true)
+end sub
+
+sub RefreshLiveFavoritesEditor()
+    if m.liveFavoritesEditorList = invalid then return
+    content = CreateObject("roSGNode", "ContentNode")
+    if content = invalid then return
+    if m.liveFavoritesRecords.Count() = 0
+        node = CreateObject("roSGNode", "ContentNode")
+        node.title = "No hay favoritos guardados."
+        node.shortDescriptionLine1 = "__PRAXI_EMPTY__"
+        content.AppendChild(node)
+    else
+        for each record in m.liveFavoritesRecords
+            node = CreateObject("roSGNode", "ContentNode")
+            node.title = SafeStr(record.name)
+            node.hdPosterUrl = SafeStr(record.logo)
+            content.AppendChild(node)
+        end for
+    end if
+    m.liveFavoritesEditorList.content = content
+    m.liveFavoritesEditorList.jumpToItem = 0
+end sub
+
+sub LiveFavoritesEditorSelectIndex(idx as Integer)
+    if idx < 0 then return
+    records = LiveFavoritesLoad()
+    if idx >= records.Count() then return
+    ShowLiveFavoriteConfirmation("remove", records[idx])
+end sub
+
+sub CloseLiveFavoritesEditor()
+    if m.liveFavoritesEditorOverlay <> invalid then m.liveFavoritesEditorOverlay.visible = false
+    m.region = SafeStr(m.liveFavoritesEditorReturnRegion)
+    if m.region <> "liveVideo" then m.region = "liveList"
+    if m.liveTvScreen <> invalid
+        if m.region = "liveVideo" then TvFocusVideo() else TvFocusList()
+    end if
+end sub
+
+sub ShowLiveFavoriteNotice(message as String)
+    dlg = CreateObject("roSGNode", "StandardMessageDialog")
+    if dlg = invalid then return
+    dlg.title = "Favoritos de TV"
+    dlg.message = message
+    dlg.buttons = ["Aceptar"]
+    dlg.ObserveField("buttonSelected", "OnLiveFavoriteNoticeButton")
+    scene = m.top.GetScene()
+    if scene <> invalid then scene.dialog = dlg
+    m.liveFavoriteNoticeDlg = dlg
+end sub
+
+sub OnLiveFavoriteNoticeButton(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg <> invalid
+        dlg.UnobserveField("buttonSelected")
+        dlg.close = true
+    end if
+    m.liveFavoriteNoticeDlg = invalid
+    if m.liveTvScreen <> invalid
+        if m.region = "liveVideo" then TvFocusVideo() else TvFocusList()
+    end if
+end sub
 
 sub TvRemoveLegacyFavorites()
     ' Favoritos de TV retirados en 7.0 build 78: se borra la clave guardada y el último canal guardado.
