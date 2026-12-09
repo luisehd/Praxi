@@ -9,31 +9,36 @@
     <Poster id="background" uri="pkg:/images/ui/app-background-calm.jpg" width="1920" height="1080" loadDisplayMode="scaleToFill" />
     <Rectangle id="shade" width="1920" height="1080" color="0x0F2B2EE6" />
     <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="360" height="104" translation="[780,96]" loadDisplayMode="scaleToFit" />
-    <Label id="title" text="¿Quién está viendo?" translation="[0,262]" width="1920" height="64" horizAlign="center" color="0xF8F5EEFF">
-      <Font role="font" uri="font:BoldSystemFontFile" size="48" />
+    <Label id="title" text="¿Quién está viendo?" translation="[0,236]" width="1920" height="72" horizAlign="center" color="0xF8F5EEFF">
+      <Font role="font" uri="font:BoldSystemFontFile" size="56" />
+    </Label>
+    <Label id="versionLabel" text="" translation="[1380,40]" width="500" height="36" horizAlign="right" color="0xB9D3CEFF">
+      <Font role="font" uri="font:SystemFontFile" size="24" />
     </Label>
 
-    <Group id="adultCard" translation="[380,400]">
-      <Rectangle id="adultRing" width="552" height="392" translation="[-6,-6]" color="0x7FD1C7FF" visible="true" />
-      <Rectangle id="adultBg" width="540" height="380" color="0x173F42FF" />
-      <Poster id="adultIcon" uri="pkg:/images/nav/movies.png" width="130" height="130" translation="[205,60]" loadDisplayMode="scaleToFit" />
-      <Label id="adultTitle" text="Adulto" translation="[0,220]" width="540" height="56" horizAlign="center" color="0xF8F5EEFF">
+    <Group id="adultCard" translation="[480,330]">
+      <Poster id="adultGlow" uri="pkg:/images/ui/glow.9.png" blendColor="0x5FBFB5FF" opacity="0.5" translation="[-30,-30]" width="500" height="620" visible="false" />
+      <Rectangle id="adultRing" width="452" height="572" translation="[-6,-6]" color="0x7FD1C7FF" visible="true" />
+      <Rectangle id="adultBg" width="440" height="560" color="0x173F42FF" />
+      <Poster id="adultAvatar" uri="pkg:/images/profiles/adult.png" width="240" height="240" translation="[100,50]" loadDisplayMode="scaleToFit" />
+      <Label id="adultTitle" text="Adulto" translation="[0,320]" width="440" height="56" horizAlign="center" color="0xF8F5EEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="40" />
       </Label>
-      <Label id="adultSub" text="Acceso completo · el contenido +18 pide PIN" translation="[30,292]" width="480" height="50" horizAlign="center" wrap="true" color="0xB9D3CEFF">
-        <Font role="font" uri="font:SystemFontFile" size="22" />
+      <Label id="adultSub" text="Catálogo completo" translation="[20,392]" width="400" height="60" horizAlign="center" wrap="true" color="0xB9D3CEFF">
+        <Font role="font" uri="font:SystemFontFile" size="26" />
       </Label>
     </Group>
 
-    <Group id="kidsCard" translation="[1000,400]">
-      <Rectangle id="kidsRing" width="552" height="392" translation="[-6,-6]" color="0xFFD58AFF" visible="false" />
-      <Rectangle id="kidsBg" width="540" height="380" color="0x1F5256FF" />
-      <Poster id="kidsIcon" uri="pkg:/images/nav/kids.png" width="130" height="130" translation="[205,60]" loadDisplayMode="scaleToFit" />
-      <Label id="kidsTitle" text="Niño" translation="[0,220]" width="540" height="56" horizAlign="center" color="0xFFFCF2FF">
+    <Group id="kidsCard" translation="[1000,330]">
+      <Poster id="kidsGlow" uri="pkg:/images/ui/glow.9.png" blendColor="0xFFD58AFF" opacity="0.5" translation="[-30,-30]" width="500" height="620" visible="false" />
+      <Rectangle id="kidsRing" width="452" height="572" translation="[-6,-6]" color="0xFFD58AFF" visible="false" />
+      <Rectangle id="kidsBg" width="440" height="560" color="0x1F5256FF" />
+      <Poster id="kidsAvatar" uri="pkg:/images/profiles/kid.png" width="240" height="240" translation="[100,50]" loadDisplayMode="scaleToFit" />
+      <Label id="kidsTitle" text="Niño" translation="[0,320]" width="440" height="56" horizAlign="center" color="0xFFFCF2FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="40" />
       </Label>
-      <Label id="kidsSub" text="Contenido infantil · sin contenido +18" translation="[30,292]" width="480" height="50" horizAlign="center" wrap="true" color="0xCDE7E2FF">
-        <Font role="font" uri="font:SystemFontFile" size="22" />
+      <Label id="kidsSub" text="Contenido infantil" translation="[20,392]" width="400" height="60" horizAlign="center" wrap="true" color="0xCDE7E2FF">
+        <Font role="font" uri="font:SystemFontFile" size="26" />
       </Label>
     </Group>
   </children>

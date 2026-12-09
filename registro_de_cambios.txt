@@ -1,3 +1,19 @@
+Versión: 7.1 build 153
+Fecha: 09/12/2026
+Hora: 15:13:55 (UTC-6)
+Área / Plataforma: Roku · pantalla de perfil «¿Quién está viendo?» · rediseño visual (primera parte)
+Motivo / Contexto: Primera parte del rediseño visual cinematográfico de Praxi, limitada a la pantalla de perfil. Se retiran de la pantalla los textos de clasificación +18 y PIN.
+Cambio realizado:
+- Tarjetas tipo póster de 440×560 px, centradas y separadas 80 px. Título a 56 px.
+- Foco con halo (glow.9.png), escala 1.06 en la tarjeta enfocada y opacidad 0.6 en la no enfocada.
+- Avatares originales nuevos (images/profiles/adult.png y kid.png) en lugar de los iconos anteriores.
+- Subtítulos «Catálogo completo» y «Contenido infantil» a 26 px.
+- Etiqueta «Versión 7.1.153» arriba a la derecha, color THEME_MUTED, leída de roAppInfo.
+- Incrementada build_version de 152 a 153.
+- Añadida la sección 14 a reglas_globales_del_proyecto.txt.
+Módulos afectados: components/ProfileScreen.xml, components/ProfileScreen.brs, images/profiles/ (nuevo), manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt (sección 14)
+Impacto / Notas: Validación estática: XML bien formado, ids de FindNode presentes en el XML, PNG de 480×480 revisados visualmente, conteo de bloques sub, function e if igual al esperado. No se ha compilado BrightScript ni probado en Roku físico. Pendiente en Roku: escala y halo del foco, legibilidad de subtítulos y versión, y aspecto de los avatares. La navegación y la persistencia del perfil no cambian.
+
 Versión: 7.1 build 152
 Fecha: 09/12/2026
 Hora: 03:17:57 (UTC-6)

@@ -201,3 +201,15 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Aviso: se muestra el aviso de pantalla completa «Cargando canales...» cada vez que se entra a una lista de TV, tanto con caché como sin ella: categorías editoriales, grupos M3U de «Todos los canales», países y resultados de «Búsqueda». En las categorías fijas se quita al llegar a 25 canales válidos (en Música, al completar 10), o al agotar candidatos; la carga continúa en segundo plano hasta completar el total correspondiente (40, Anime/Animación 53, Música 10). En las demás listas se quita al terminar el primer lote de comprobación. En el menú de «Todos los canales» se quita al obtener las categorías. Mientras el aviso está visible, la lista de canales permanece oculta.
 - Aviso visual (build 150): el aviso de pantalla completa muestra el logotipo de Praxi con animación de burbujas y destellos (componente BrandLoadingMark) en lugar de spinner. Subtítulo: «Estamos cargando el contenido, por favor espera.». La tarjeta de carga dentro de la lista muestra solo el logotipo (modo compacto). Las versiones anteriores usaban BusySpinner.
 - Lotes: en listas fijas, el primer lote busca 25 canales válidos y el segundo los restantes hasta completar 40 (Música: un lote de 10), con hasta 120 candidatos por lote. En Búsqueda, lotes de 25 canales válidos con hasta 60 candidatos por lote. En Todos los canales, lotes de 20 canales válidos.
+
+14. REDISEÑO VISUAL — PANTALLA DE PERFIL (ACTIVO)
+- Alcance: solo la pantalla «¿Quién está viendo?» (components/ProfileScreen.xml y components/ProfileScreen.brs). Ninguna otra pantalla se rediseña sin autorización expresa.
+- Dirección aprobada: cinematográfica. Se conserva el fondo actual (images/ui/app-background-calm.jpg) con su velo (#0F2B2E, alfa E6).
+- Tarjetas tipo póster de 440 × 560 px, separadas 80 px y centradas en la pantalla (X=480 y X=1000, Y=330). El título va a 56 px en negrita.
+- Foco: halo con images/ui/glow.9.png (color de acento del perfil), escala 1.06 en la tarjeta enfocada y opacidad 0.6 en la no enfocada.
+- Avatares: ilustraciones originales en images/profiles/adult.png y images/profiles/kid.png, de 480 × 480 px, mostradas a 240 px. No se usan personajes con derechos de autor.
+- Textos de tarjeta: Adulto «Catálogo completo»; Niño «Contenido infantil». Subtítulos a 26 px. La pantalla no menciona clasificación +18 ni PIN.
+- Versión: etiqueta «Versión 7.1.N» en la esquina superior derecha (X 1380 a 1880, Y 40), color THEME_MUTED (#B9D3CE), tamaño 24 px. Se obtiene de roAppInfo (major_version, minor_version, build_version).
+- Legibilidad: ningún texto de esta pantalla es menor de 24 px.
+- Sin cambios en navegación, foco por teclado, transiciones ni persistencia de GetGlobalAA().praxiProfile.
+- Pendiente de validar en Roku físico: escala y halo del foco, legibilidad de subtítulos y etiqueta de versión, y aspecto de los avatares. Hasta esa comprobación, el resultado visual no está verificado en dispositivo.
