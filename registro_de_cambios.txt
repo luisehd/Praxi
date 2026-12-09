@@ -1,3 +1,17 @@
+Versión: 7.1 build 146
+Fecha: 08/12/2026
+Hora: 19:05:47 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · menú principal
+Motivo / Contexto: Se detectó que la entrada de TV mostraba el mosaico antiguo y obligaba a abrir «Canales populares» para llegar al menú editorial que ya había sido elegido como menú principal.
+Cambio realizado:
+- La entrada a TV ahora muestra directamente ShowLivePopularTiles(), retirando el mosaico antiguo de la ruta visible.
+- Incorporada la tarjeta Favoritos al menú principal editorial del perfil estándar y habilitada su selección desde el modo popular.
+- Conservado el perfil infantil con acceso únicamente a Infantil, así como Búsqueda, Todos los canales, navegación, filtros, fuentes y carga bajo demanda.
+- Actualizadas las reglas globales para definir el menú editorial como único menú principal de TV y eliminar la descripción del flujo anterior.
+- Incrementada build_version de 145 a 146.
+Módulos afectados: components/17c82.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conservan los helpers internos del mosaico anterior para no eliminar rutas de código ajenas; ya no se invocan desde la entrada de TV ni se muestran como menú inicial. Validación estática; el workflow de Roku empaqueta el ZIP, pero no compila BrightScript. Pendiente comprobar el flujo en Roku físico.
+
 Versión: 7.1 build 145
 Fecha: 08/12/2026
 Hora: 18:53:48 (UTC-6)

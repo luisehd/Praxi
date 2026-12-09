@@ -5291,8 +5291,8 @@ function StartLiveGuide() as Boolean
     m.sectionTitle.visible = false
     m.sectionSub.visible = false
     ' El menú de TV es la pantalla inicial; las listas M3U se consultan solo al elegir una categoría.
-    BuildLiveGuideCategories()
-    HideLiveEntryOverlay("categorias populares")
+    ShowLivePopularTiles()
+    HideLiveEntryOverlay("menú principal de TV")
     return true
 end function
 
@@ -5656,7 +5656,7 @@ sub SelectLiveGuideGenre(idx as Integer)
         return
     end if
     tile = m.liveGuideCategories[idx]
-    if m.liveGuideMode = "mosaic" and tile.isLiveFavoritesEntry = true
+    if (m.liveGuideMode = "mosaic" or m.liveGuideMode = "popular") and tile.isLiveFavoritesEntry = true
         records = LiveFavoritesLoad()
         cache = invalid
         if m.liveSourceCache <> invalid then cache = m.liveSourceCache["all"]
@@ -5807,6 +5807,15 @@ sub ShowLivePopularTiles()
         end if
     end for
     if not PraxiIsKids()
+        favoritesIndex = tiles.Count()
+        tiles.Push({
+            id: -5300,
+            columnId: -5300,
+            name: "Favoritos",
+            isLiveFavoritesEntry: true,
+            guideColor: LiveGuideCategoryColor("favoritos", favoritesIndex),
+            guideIcon: LiveGuideCategoryIcon("favoritos")
+        })
         searchIndex = tiles.Count()
         tiles.Push({
             id: -5100,
