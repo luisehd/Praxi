@@ -1,3 +1,17 @@
+Versión: 7.1 build 154
+Fecha: 09/12/2026
+Hora: 16:46:07 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · fuentes generales y catálogo fijo por país
+Motivo / Contexto: Se unifican las fuentes generales autorizadas y se separa la consulta de países para evitar mezclar señales de listas nacionales y generales.
+Cambio realizado:
+- Fuentes generales únicas: IPTV-SV, iptv-org LATAM y Nexonic Español. Retiradas Alplox e iptv-org Español.
+- «Todos los canales» conserva los group-title originales de las fuentes generales.
+- «Países» muestra siempre México, Argentina, Colombia, Chile, Perú y Venezuela, cada uno con su M3U exclusiva de iptv-org y caché independiente.
+- Se mantienen los filtros de idioma, disponibilidad, audio, formato, agrupación de alternativas y encabezados existentes.
+- Incrementada build_version de 153 a 154.
+Módulos afectados: components/Tasks/LiveCountryCatalog.brs, components/17c82.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio de fuentes y navegación de «Todos los canales → Países». La descarga de cada país queda aislada de las fuentes generales y las cachés nacionales se conservan por separado durante la sesión. Validación estática y del paquete pendiente; no se declara compilación BrightScript ni prueba en Roku físico.
+
 Versión: 7.1 build 153
 Fecha: 09/12/2026
 Hora: 15:13:55 (UTC-6)

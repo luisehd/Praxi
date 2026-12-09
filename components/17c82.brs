@@ -5256,43 +5256,36 @@ sub ShowLiveAllCategoryTiles()
     if sourceCategories = invalid then sourceCategories = []
     countryGroups = {}
     countryOrder = []
+    for each country in LiveCountryCatalog()
+        countryOrder.Push(country.code)
+    end for
     normalTiles = []
     for each category in sourceCategories
         groupKey = LCase(SafeStr(category.id).Trim())
         countryCode = LCase(SafeStr(category.countryCode).Trim())
-        if groupKey <> ""
-            if countryCode <> ""
-                if countryGroups[countryCode] = invalid
-                    countryGroups[countryCode] = []
-                    countryOrder.Push(countryCode)
-                end if
-                countryGroups[countryCode].Push(groupKey)
-            else
-                index = normalTiles.Count()
-                normalTiles.Push({
-                    id: -6000 - index,
-                    columnId: -6000 - index,
-                    name: SafeStr(category.label),
-                    isAllChannelCategory: true,
-                    allChannelCategoryKey: groupKey,
-                    guideColor: LiveGuideCategoryColor("otros", index),
-                    guideIcon: ""
-                })
-            end if
+        if groupKey <> "" and countryCode = ""
+            index = normalTiles.Count()
+            normalTiles.Push({
+                id: -6000 - index,
+                columnId: -6000 - index,
+                name: SafeStr(category.label),
+                isAllChannelCategory: true,
+                allChannelCategoryKey: groupKey,
+                guideColor: LiveGuideCategoryColor("otros", index),
+                guideIcon: ""
+            })
         end if
     end for
-    if countryOrder.Count() > 0
-        tiles.Push({
-            id: -5900,
-            columnId: -5900,
-            name: "Países",
-            isAllCountryEntry: true,
-            allCountryOrder: countryOrder,
-            allCountryGroups: countryGroups,
-            guideColor: LiveGuideCategoryColor("paises", 0),
-            guideIcon: ""
-        })
-    end if
+    tiles.Push({
+        id: -5900,
+        columnId: -5900,
+        name: "Países",
+        isAllCountryEntry: true,
+        allCountryOrder: countryOrder,
+        allCountryGroups: countryGroups,
+        guideColor: LiveGuideCategoryColor("paises", 0),
+        guideIcon: ""
+    })
     for each normalTile in normalTiles
         tiles.Push(normalTile)
     end for
@@ -5302,10 +5295,6 @@ sub ShowLiveAllCategoryTiles()
     m.catIdx = 0
     LiveGuideApplyTexts()
     m.liveGuideStatus.visible = false
-    if tiles.Count() = 0
-        m.liveGuideStatus.text = "Las fuentes no publicaron categorías disponibles."
-        m.liveGuideStatus.visible = true
-    end if
     m.liveGuideGrid.visible = true
     RenderLiveGuideCategories()
     m.liveGuideGrid.SetFocus(true)
@@ -5349,40 +5338,9 @@ end sub
 
 sub SelectLiveAllChannelCountry(tile as Object, idx as Integer)
     if tile = invalid then return
-    cache = invalid
-    if m.liveSourceCache <> invalid then cache = m.liveSourceCache["all"]
-    if cache = invalid then return
-    channels = []
-    seen = {}
-    groupKeys = tile.allChannelCountryGroupKeys
-    if groupKeys <> invalid and cache.byCategory <> invalid
-        for each groupKey in groupKeys
-            groupChannels = cache.byCategory[groupKey]
-            if groupChannels <> invalid
-                for each channel in groupChannels
-                    if channel <> invalid
-                        channelKey = LCase(SafeStr(channel.name).Trim()) + "|" + LCase(LiveProbeUrlOf(channel))
-                        if channelKey = "|" then channelKey = LiveProbeKeyOf(channel)
-                        if seen[channelKey] <> true
-                            seen[channelKey] = true
-                            channels.Push(channel)
-                        end if
-                    end if
-                end for
-            end if
-        end for
-    end if
-    m.liveSearchProbeMode = false
-    m.liveActivePopularCategory = ""
-    m.allPortalLiveChannels = channels
-    m.liveChannelsByCategory = cache.byCategory
-    m.liveChannelsById = cache.byId
-    m.categories = []
-    m.catIdx = 0
-    m.liveEntryTitle.text = "Cargando canales..."
-    m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
-    ShowLiveEntryOverlay()
-    OpenLiveChannelList(SafeStr(tile.name), idx)
+    countryCode = LCase(SafeStr(tile.countryCode).Trim())
+    if not LiveCountryIsKnown(countryCode) then return
+    RequestLiveSelection(countryCode, "country", idx)
 end sub
 
 sub SelectLiveAllChannelCategory(tile as Object, idx as Integer)
@@ -5442,7 +5400,7 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
     StartLiveLocalTask(sourceKey)
 end sub
 
-' Activa la fuente pendiente y abre su lista. «Por país» usa la lista del país; las categorías, la de idioma.
+' Activa la fuente pendiente y abre su lista; cada país usa su M3U exclusiva.
 sub OpenLivePendingSelection()
     ' Las listas mantienen el aviso hasta el primer lote validado; los menús lo retiran al quedar listos.
     ' Solo la búsqueda usa el modo de búsqueda; cualquier otra apertura lo desactiva.
@@ -5486,6 +5444,13 @@ sub OpenLivePendingSelection()
         m.liveGuideCategoryData = cache.categories
         ShowLiveAllCategoryTiles()
         return
+    else if m.livePendingKind = "country"
+        m.liveSearchProbeMode = false
+        m.liveActivePopularCategory = ""
+        m.categories = []
+        m.catIdx = 0
+        OpenLiveChannelList(LiveCountryName(m.livePendingSource), idx)
+        return
     else if m.livePendingKind = "favorites"
         OpenLiveFavoritesList(idx, cache)
         return
@@ -5502,13 +5467,13 @@ sub OpenLivePendingSelection()
     OpenLiveChannelList(title, idx)
 end sub
 
-' Guarda el catálogo combinado. Se conserva el catálogo general y un país a la vez.
+' Guarda los catálogos generales y conserva una caché independiente por cada país.
 sub LiveGuideStoreSource(sourceKey as String, result as Object)
     if sourceKey = "" then return
     if m.liveSourceCache = invalid then m.liveSourceCache = {}
     toDelete = []
     for each key in m.liveSourceCache
-        if key <> "spa" and key <> "popular" and key <> "all" and key <> sourceKey then toDelete.Push(key)
+        if key <> "spa" and key <> "popular" and key <> "all" and not LiveCountryIsKnown(key) and key <> sourceKey then toDelete.Push(key)
     end for
     for each key in toDelete
         m.liveSourceCache.Delete(key)
