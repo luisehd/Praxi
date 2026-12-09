@@ -1,3 +1,15 @@
+Versión: 7.1 build 145
+Fecha: 08/12/2026
+Hora: 18:53:48 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · foco inicial del menú de TV
+Motivo / Contexto: El menú de TV ya se mostraba al entrar, pero el control remoto no podía mover la selección porque la cuadrícula no recibía el foco inicial.
+Cambio realizado:
+- Asignado el foco a liveGuideGrid inmediatamente después de renderizar el mosaico del menú de TV.
+- Conservadas las funciones existentes de navegación, selección, categorías, Favoritos y perfil infantil; no se alteran las fuentes ni la carga bajo demanda.
+- Incrementada build_version de 144 a 145.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: La corrección sigue el patrón de foco usado por los demás submenús de TV. Validación estática; el workflow empaqueta el ZIP, pero no compila BrightScript. Pendiente comprobar navegación con el control remoto en Roku físico.
+
 Versión: 7.1 build 144
 Fecha: 08/12/2026
 Hora: 18:49:11 (UTC-6)

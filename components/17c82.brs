@@ -5401,6 +5401,7 @@ sub BuildLiveGuideCategories()
     m.liveGuideStatus.visible = false
     m.liveGuideGrid.visible = true
     RenderLiveGuideCategories()
+    m.liveGuideGrid.SetFocus(true)
     PraxiProviderLog("TV", "TV MOSAIC: " + mosaic.Count().ToStr() + " tarjetas fijas")
 end sub
 
