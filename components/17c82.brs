@@ -128,9 +128,7 @@ sub init()
     m.livePendingIdx = 0
     m.livePendingPopularCategory = ""
     m.liveActivePopularCategory = ""
-    m.liveGuideMode = "mosaic"
-    m.liveGuideMosaicTiles = []
-    m.liveGuideBucketTiles = []
+    m.liveGuideMode = "popular"
     m.liveProbeActive = false
     m.liveProbeBatchActive = false
     m.liveProbeGen = 0
@@ -748,10 +746,6 @@ sub LoadItemsForCurrentCategory()
         return
     end if
     if cat.isLocalAllChannels = true
-        StartLiveChannelProbe(true)
-        return
-    end if
-    if cat.isPortalBucket = true
         StartLiveChannelProbe(true)
         return
     end if
@@ -1747,11 +1741,7 @@ sub MakeEmptyState()
     title.width = 1682
     title.horizAlign = "center"
     if nav.id = "vivo" and HasCurrentCategory()
-        if m.categories[m.catIdx].isPortalBucket = true
-            title.text = "No hay canales disponibles en esta categoría en este momento"
-        else
-            title.text = Tern(nav.id = "history", "Aún no has visto contenido", "Todavía no hay contenido")
-        end if
+        title.text = Tern(nav.id = "history", "Aún no has visto contenido", "Todavía no hay contenido")
     else
         title.text = Tern(nav.id = "history", "Aún no has visto contenido", "Todavía no hay contenido")
     end if
@@ -4299,8 +4289,6 @@ function HandleRemoteKey(key as String) as Boolean
         if key = "back"
             if m.liveGuideMode = "allCountries"
                 ShowLiveAllCategoryTiles()
-            else if m.liveGuideMode = "countries"
-                ShowLiveMosaic()
             else if m.liveGuideMode = "allCategories"
                 ShowLivePopularTiles()
             else
@@ -4641,8 +4629,8 @@ function MoveBack() as Boolean
     else if m.liveGuideActive = true and m.region = "guide"
         if m.liveGuideMode = "allCountries"
             ShowLiveAllCategoryTiles()
-        else if m.liveGuideMode = "countries"
-            ShowLiveMosaic()
+        else if m.liveGuideMode = "allCategories"
+            ShowLivePopularTiles()
         else
             ExitLiveGuideToMenu()
         end if
@@ -5190,7 +5178,6 @@ function FilterPortalChannelsByBucket(allChannels as Object, bucket as String) a
     for each ch in allChannels
         if ch <> invalid and not IsLocked(ch)
             b = ClassifyPortalChannelBucket(ch)
-            if m.liveGuideActive = true then b = LiveGuideBucket(ch)
             if b = bucket then out.Push(ch)
         end if
     end for
@@ -5296,27 +5283,6 @@ function StartLiveGuide() as Boolean
     return true
 end function
 
-function LiveGuideBucket(channel as Object) as String
-    raw = LCase(Trim(SafeStr(channel.categoryName)))
-    if raw = "" then return ClassifyPortalChannelBucket(channel)
-    if Instr(1, raw, "cine") > 0 or raw = "movies" then return "cine"
-    if Instr(1, raw, "deport") > 0 or raw = "sports" then return "sports"
-    if Instr(1, raw, "infantil") > 0 or Instr(1, raw, "kids") > 0 then return "kids"
-    if Instr(1, raw, "document") > 0 or raw = "doc" then return "doc"
-    if Instr(1, raw, "novedad") > 0 then return "novedades"
-    return raw
-end function
-
-function LiveGuideCategoryName(bucket as String) as String
-    if bucket = "cine" then return "Cine y series"
-    if bucket = "sports" then return "Deportes"
-    if bucket = "kids" then return "Infantil"
-    if bucket = "doc" then return "Documentales"
-    if bucket = "novedades" then return "Novedades"
-    if bucket = "otros" then return "Otros"
-    return bucket
-end function
-
 function LiveGuideCategoryIcon(bucket as String) as String
     if bucket = "favoritos" then return "pkg:/images/ui/star_gold.png"
     if bucket = "cine" then return "pkg:/images/nav/movies.png"
@@ -5336,74 +5302,6 @@ function LiveGuideCategoryColor(bucket as String, index as Integer) as String
     palette = ["0x0F3B45FF", "0x14505CFF", "0x1E5A5CFF", "0x2A5E55FF", "0x1A4550FF", "0x335A4AFF"]
     return palette[index mod palette.Count()]
 end function
-
-' Mosaico fijo: seis categorías de contenido y, salvo en el perfil infantil, «Por país».
-' Las categorías de contenido salen de la lista de idioma español al elegirlas (sin conteo previo).
-sub BuildLiveGuideCategories()
-    buckets = ["cine", "sports", "kids", "doc", "novedades", "otros"]
-    bucketTiles = []
-    for each bucket in buckets
-        if not (PraxiIsKids() and bucket <> "kids")
-            index = bucketTiles.Count()
-            bucketTiles.Push({
-                id: -3000 - index,
-                columnId: -3000 - index,
-                name: LiveGuideCategoryName(bucket),
-                isPortalBucket: true,
-                portalBucket: bucket,
-                guideColor: LiveGuideCategoryColor(bucket, index),
-                guideIcon: LiveGuideCategoryIcon(bucket)
-            })
-        end if
-    end for
-    mosaic = []
-    for each tile in bucketTiles
-        mosaic.Push(tile)
-    end for
-    if not PraxiIsKids()
-        favoritesIndex = mosaic.Count()
-        mosaic.Push({
-            id: -3300,
-            columnId: -3300,
-            name: "Favoritos",
-            isLiveFavoritesEntry: true,
-            guideColor: LiveGuideCategoryColor("favoritos", favoritesIndex),
-            guideIcon: LiveGuideCategoryIcon("favoritos")
-        })
-        popularIndex = mosaic.Count()
-        mosaic.Push({
-            id: -3200,
-            columnId: -3200,
-            name: "Canales populares",
-            isPopularEntry: true,
-            guideColor: LiveGuideCategoryColor("popular", popularIndex),
-            guideIcon: LiveGuideCategoryIcon("popular")
-        })
-        countryIndex = mosaic.Count()
-        mosaic.Push({
-            id: -3100,
-            columnId: -3100,
-            name: "Por país",
-            isCountryEntry: true,
-            guideColor: LiveGuideCategoryColor("paises", countryIndex),
-            guideIcon: LiveGuideCategoryIcon("paises")
-        })
-    end if
-    m.liveGuideBucketTiles = bucketTiles
-    m.liveGuideMosaicTiles = mosaic
-    m.liveGuideCategories = mosaic
-    m.categories = bucketTiles
-    m.liveGuideMode = "mosaic"
-    m.liveGuideSelectedIndex = 0
-    m.catIdx = 0
-    m.liveCatCursor = 0
-    LiveGuideApplyTexts()
-    m.liveGuideStatus.visible = false
-    m.liveGuideGrid.visible = true
-    RenderLiveGuideCategories()
-    m.liveGuideGrid.SetFocus(true)
-    PraxiProviderLog("TV", "TV MOSAIC: " + mosaic.Count().ToStr() + " tarjetas fijas")
-end sub
 
 sub ShowLiveEntryOverlay()
     if m.liveEntryOverlay = invalid or m.liveEntrySpinner = invalid then return
@@ -5589,7 +5487,7 @@ sub RenderLiveGuideCategories()
         accent.width = tileW
         accent.height = 6
         accent.color = Tern(focused, "0xF5C451FF", "0x9DB7A2FF")
-        if category.isCountryTile = true or category.isAllChannelCategory = true or category.isAllCountryEntry = true or category.isAllCountryTile = true
+        if category.isAllChannelCategory = true or category.isAllCountryEntry = true or category.isAllCountryTile = true
             title = tile.CreateChild("Label")
             title.text = SafeStr(category.name)
             title.font = ThemeFont(Tern(category.isAllChannelCategory = true, 28, 28), true)
@@ -5646,17 +5544,12 @@ end sub
 sub SelectLiveGuideGenre(idx as Integer)
     if m.liveGuideCategories = invalid then return
     if idx < 0 or idx >= m.liveGuideCategories.Count() then return
-    if m.liveGuideMode = "countries"
-        m.liveActivePopularCategory = ""
-        country = m.liveGuideCategories[idx]
-        RequestLiveSelection(SafeStr(country.countryCode), "country", idx)
-        return
-    else if m.liveGuideMode = "allCountries"
+    if m.liveGuideMode = "allCountries"
         SelectLiveAllChannelCountry(m.liveGuideCategories[idx], idx)
         return
     end if
     tile = m.liveGuideCategories[idx]
-    if (m.liveGuideMode = "mosaic" or m.liveGuideMode = "popular") and tile.isLiveFavoritesEntry = true
+    if m.liveGuideMode = "popular" and tile.isLiveFavoritesEntry = true
         records = LiveFavoritesLoad()
         cache = invalid
         if m.liveSourceCache <> invalid then cache = m.liveSourceCache["all"]
@@ -5688,18 +5581,6 @@ sub SelectLiveGuideGenre(idx as Integer)
         SelectLiveAllChannelCategory(tile, idx)
         return
     end if
-    if tile.isCountryEntry = true
-        m.liveActivePopularCategory = ""
-        ShowLiveCountryTiles()
-        return
-    end if
-    if tile.isPopularEntry = true
-        m.liveActivePopularCategory = ""
-        ShowLivePopularTiles()
-        return
-    end if
-    m.liveActivePopularCategory = ""
-    RequestLiveSelection("spa", "bucket", idx)
 end sub
 
 sub SelectLivePopularCategory(tile as Object, idx as Integer)
@@ -5716,17 +5597,17 @@ function LiveGuideCols() as Integer
     return 3
 end function
 
-' Subtítulo normal del mosaico. Se usa también para volver desde la lista de países.
+' Textos del menú principal y de los submenús de Todos los canales.
 sub LiveGuideApplyTexts()
     m.liveGuideTitle.text = "TV EN VIVO"
-    if m.liveGuideMode = "countries" or m.liveGuideMode = "allCountries"
+    if m.liveGuideMode = "allCountries"
         m.liveGuideSubtitle.text = "Elige un país para ver sus canales."
     else if m.liveGuideMode = "popular"
         m.liveGuideSubtitle.text = "Elige una opción para explorar TV en vivo."
     else if m.liveGuideMode = "allCategories"
         m.liveGuideSubtitle.text = "Elige una categoría original de las listas M3U."
     else
-        m.liveGuideSubtitle.text = "Elige una opción del menú de TV."
+        m.liveGuideSubtitle.text = "Menú principal de TV."
     end if
 end sub
 
@@ -5734,45 +5615,6 @@ sub LiveGuideClearFailure()
     if m.liveGuideLoadFailed <> true then return
     m.liveGuideLoadFailed = false
     LiveGuideApplyTexts()
-end sub
-
-' Muestra la lista de países en el mismo mosaico (cinco columnas, sin icono).
-sub ShowLiveCountryTiles()
-    m.liveActivePopularCategory = ""
-    tiles = []
-    for each country in LiveCountryCatalog()
-        index = tiles.Count()
-        tiles.Push({
-            id: -4000 - index,
-            columnId: -4000 - index,
-            name: country.name,
-            countryCode: country.code,
-            isCountryTile: true,
-            guideColor: LiveGuideCategoryColor("paises", index),
-            guideIcon: ""
-        })
-    end for
-    m.liveGuideMode = "countries"
-    m.liveGuideCategories = tiles
-    m.liveGuideSelectedIndex = 0
-    LiveGuideApplyTexts()
-    m.liveGuideStatus.visible = false
-    m.liveGuideGrid.visible = true
-    RenderLiveGuideCategories()
-    m.liveGuideGrid.SetFocus(true)
-end sub
-
-' Vuelve del listado de países al mosaico, con el foco en «Por país».
-sub ShowLiveMosaic()
-    m.liveActivePopularCategory = ""
-    m.liveGuideMode = "mosaic"
-    m.liveGuideCategories = m.liveGuideMosaicTiles
-    m.liveGuideSelectedIndex = m.liveGuideMosaicTiles.Count() - 1
-    LiveGuideApplyTexts()
-    m.liveGuideStatus.visible = false
-    m.liveGuideGrid.visible = true
-    RenderLiveGuideCategories()
-    m.liveGuideGrid.SetFocus(true)
 end sub
 
 sub ShowLivePopularTiles()
@@ -6095,14 +5937,8 @@ sub OpenLivePendingSelection()
         m.catIdx = 0
         OpenLiveChannelList("Resultados: " + SafeStr(m.lastLiveSearch), idx)
         return
-    else if m.livePendingKind = "country"
-        m.categories = []
-        m.catIdx = 0
-        title = LiveCountryName(m.livePendingSource)
     else
-        m.categories = m.liveGuideBucketTiles
-        m.catIdx = idx
-        title = SafeStr(m.liveGuideMosaicTiles[idx].name)
+        return
     end if
     OpenLiveChannelList(title, idx)
 end sub
@@ -6356,19 +6192,6 @@ function LiveChannelsForCurrentCategory() as Object
         end if
         for each ch in m.allPortalLiveChannels
             if not IsLocked(ch) and LCase(SafeStr(ch.categoryName)) = groupKey then out.Push(ch)
-        end for
-        return out
-    end if
-    if cat.isPortalBucket = true
-        bucket = SafeStr(cat.portalBucket)
-        if m.liveGuideActive = true and m.liveChannelsByCategory <> invalid
-            indexedChannels = m.liveChannelsByCategory[bucket]
-            if indexedChannels <> invalid then return indexedChannels
-        end if
-        for each ch in m.allPortalLiveChannels
-            b = ClassifyPortalChannelBucket(ch)
-            if m.liveGuideActive = true then b = LiveGuideBucket(ch)
-            if not IsLocked(ch) and b = bucket then out.Push(ch)
         end for
         return out
     end if

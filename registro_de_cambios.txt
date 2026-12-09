@@ -1,3 +1,17 @@
+Versión: 7.1 build 147
+Fecha: 08/12/2026
+Hora: 19:10:57 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · retirada definitiva del menú antiguo
+Motivo / Contexto: Build 146 cambió la entrada de TV al menú editorial, pero mantuvo funciones internas del mosaico anterior y rutas heredadas de países y buckets.
+Cambio realizado:
+- Eliminadas BuildLiveGuideCategories(), ShowLiveMosaic(), ShowLiveCountryTiles() y LiveGuideBucket(), junto con el helper de nombres y los estados exclusivos del mosaico anterior.
+- Retiradas las ramas de navegación, selección, carga y retorno de los buckets antiguos y de la opción independiente «Por país».
+- Conservados los países de «Todos los canales» mediante sus submenús «Países» y país, sin depender del menú retirado.
+- Simplificada la selección para aceptar únicamente categorías editoriales, Favoritos, Búsqueda, Todos los canales y sus submenús.
+- Actualizadas las reglas globales para prohibir la reconstrucción del menú antiguo y aumentado build_version de 146 a 147.
+Módulos afectados: components/17c82.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conservan las fuentes M3U, filtros, sondas, cachés, categorías editoriales, Favoritos y navegación de «Todos los canales». Validación estática y empaquetado pendientes de ejecución en esta publicación; no se declara compilación BrightScript ni prueba física en Roku.
+
 Versión: 7.1 build 146
 Fecha: 08/12/2026
 Hora: 19:05:47 (UTC-6)
