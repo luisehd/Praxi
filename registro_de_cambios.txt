@@ -1,3 +1,16 @@
+Versión: 7.1 build 148
+Fecha: 08/12/2026
+Hora: 19:10:57 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · limpieza final de buckets heredados
+Motivo / Contexto: En la revisión posterior a build 147 se detectó un último filtro de buckets sin rutas activas, remanente de la clasificación del menú antiguo.
+Cambio realizado:
+- Eliminada la rama pendientePortalBucket de la respuesta de listas.
+- Eliminadas ClassifyPortalChannelBucket() y FilterPortalChannelsByBucket(), ya sin consumidores vigentes.
+- Conservada la búsqueda general y el catálogo editorial; los grupos de Todos los canales continúan usando sus group-title originales.
+- Incrementada build_version de 147 a 148.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Se completa la retirada de la clasificación por buckets del menú antiguo sin alterar Búsqueda, categorías editoriales, filtros ni el submenú Países de Todos los canales. Validación estática; sin compilación BrightScript ni prueba física en Roku.
+
 Versión: 7.1 build 147
 Fecha: 08/12/2026
 Hora: 19:10:57 (UTC-6)

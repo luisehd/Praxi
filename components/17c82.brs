@@ -810,11 +810,7 @@ sub OnItemsResp(event as Object)
     if m.activeItemCacheKey <> invalid and m.activeItemCacheKey <> ""
         m.itemCache[m.activeItemCacheKey] = items
     end if
-    if m.pendingPortalBucket <> invalid and m.pendingPortalBucket <> ""
-        bName = m.pendingPortalBucket
-        m.pendingPortalBucket = ""
-        items = FilterPortalChannelsByBucket(m.allPortalLiveChannels, bName)
-    else if m.pendingPortalSearch <> invalid and m.pendingPortalSearch <> ""
+    if m.pendingPortalSearch <> invalid and m.pendingPortalSearch <> ""
         sTerm = m.pendingPortalSearch
         m.pendingPortalSearch = ""
         items = FilterPortalChannelsBySearch(m.allPortalLiveChannels, sTerm)
@@ -5155,34 +5151,6 @@ sub OnPortalVodFallbackErr(event as Object)
     ShowVodPlaybackError(false)
 end sub
 
-function ClassifyPortalChannelBucket(ch as Object) as String
-    nm = LCase(SafeStr(ch.name) + " " + SafeStr(ch.categoryName) + " " + SafeStr(ch.group))
-    for each kw in ["espn", "fox sport", "tudn", "tyc", "directv", "dsport", "win ", "gol", "futbol", "fútbol", "ufc", "wwe", "nba", "nfl", "mlb", "f1", "formula", "dazn", "bein", "claro sport", "sky sport", "afizzionados", "aym", "px ", "adrenalina", "tnt sport", "tenis", "box", "fight", "deport", "sport", "liga", "champions", "motor"]
-        if Instr(1, nm, kw) > 0 then return "sports"
-    end for
-    for each kw in ["cartoon", "disney", "nick", "junior", "boomerang", "tooncast", "cartoonito", "baby", "dreamworks", "bitme", "discovery kids", "clan", "pakapaka", "semillitas", "plim", "pocoyo", "peppa", "infantil", "kid", "niñ", "locomotion", "etc tv", "senpai", "animax"]
-        if Instr(1, nm, kw) > 0 then return "kids"
-    end for
-    for each kw in ["discovery", "history", "nat geo", "national geographic", "animal planet", "investigacion", "id ", "turbo", "science", "h&h", "home & health", "tlc", "gourmet", "food", "cocina", "love nature", "smithsonian", "odisea", "cultura", "once", "unam", "dw", "nasa", "curiosity", "wild", "planeta", "mundo", "biograf", "arte", "doc"]
-        if Instr(1, nm, kw) > 0 then return "doc"
-    end for
-    for each kw in ["space", "cinecanal", "tnt", "star", "warner", "hbo", "cinemax", "golden", "de pelicula", "de película", "multipremier", "axn", "fx", "amc", "sony", "universal", "studio", "paramount", "syfy", "comedy", "tcm", "a&e", "lifetime", "cinelatino", "europa", "sundance", "hollywood", "cine", "movie", "pelicula", "película", "film", "serie", "novela", "tlnovelas", "pasiones", "atreseries", "distrito", "mc ", "dhe", "azi"]
-        if Instr(1, nm, kw) > 0 then return "cine"
-    end for
-    return "novedades"
-end function
-
-function FilterPortalChannelsByBucket(allChannels as Object, bucket as String) as Object
-    out = []
-    if allChannels = invalid then return out
-    for each ch in allChannels
-        if ch <> invalid and not IsLocked(ch)
-            b = ClassifyPortalChannelBucket(ch)
-            if b = bucket then out.Push(ch)
-        end if
-    end for
-    return out
-end function
 function FilterPortalChannelsBySearch(allChannels as Object, query as String) as Object
     out = []
     q = LCase(query.Trim())
