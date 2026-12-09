@@ -328,11 +328,13 @@ sub PreferSpanishAudio()
     end for
     m.video.audioTrack = tracks[bestIdx].Track
     m.audioTrackIdx = bestIdx
-    PraxiAudioTrackLog("Pista en español elegida: " + SafeStr(tracks[bestIdx].Language) + " " + SafeStr(tracks[bestIdx].Name))
+    logScope = "VOD/Audio"
+    if m.osdMode = "live" then logScope = "TV/Audio"
+    PraxiAudioTrackLog("Pista en español elegida: " + SafeStr(tracks[bestIdx].Language) + " " + SafeStr(tracks[bestIdx].Name), logScope)
 end sub
 
 sub OnAvailableAudioTracks(event as Object)
-    if m.video.state = "playing" and m.osdMode = "vod" and m.audioAutoDone <> true
+    if m.video.state = "playing" and (m.osdMode = "vod" or m.osdMode = "live") and m.audioAutoDone <> true
         PreferSpanishAudio()
     end if
 end sub
@@ -893,6 +895,8 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     if headers <> invalid then agent.SetHeaders(headers)
     m.video.SetHttpAgent(agent)
     if isLive
+        m.audioAutoDone = false
+        m.audioTrackIdx = -1
         m.top.lastErrorCode = 0
         m.top.lastErrorMessage = ""
         m.top.lastErrorDetail = ""
@@ -1137,7 +1141,7 @@ sub OnVideoState(event as Object)
         m.audioTracksLoggedGeneration = m.vodGen
         LogAvailableAudioTracks()
     end if
-    if state = "playing" and m.osdMode = "vod" and m.audioAutoDone <> true
+    if state = "playing" and (m.osdMode = "vod" or m.osdMode = "live") and m.audioAutoDone <> true
         PreferSpanishAudio()
     end if
     m.top.stateGeneration = m.liveGen

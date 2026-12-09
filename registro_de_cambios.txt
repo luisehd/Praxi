@@ -1,3 +1,17 @@
+Versión: 7.1 build 151
+Fecha: 09/12/2026
+Hora: 01:58:41 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · selección automática de audio en español
+Motivo / Contexto: En TV en vivo, un canal con varias pistas de audio podía reproducir la predeterminada (por ejemplo, inglés) aunque tuviera una pista en español. El reproductor de VOD ya elegía español; el de TV en vivo no.
+Cambio realizado:
+- En TV en vivo se reutiliza PreferSpanishAudio, la misma lógica de VOD: al entrar en «playing», si el reproductor reporta pistas de audio y la activa no es española, se selecciona la española. Prioridad: es-419 o «latino», luego es, spa, castellano o español.
+- La comprobación se reinicia al cargar cada canal en vivo. Si no hay pista en español, se conserva la predeterminada.
+- La elección se registra en el log de TV con ámbito TV/Audio.
+- Añadida la regla de audio en español a la sección 13.1 de reglas_globales_del_proyecto.txt.
+- Incrementada build_version de 150 a 151.
+Módulos afectados: components/5ac93.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt (sección 13.1)
+Impacto / Notas: Validación estática: los conteos de bloques sub, function y end if no cambian frente a HEAD, y las referencias nuevas se revisaron. No se ha compilado BrightScript ni probado en Roku físico. La lógica se toma del VOD, que usa los mismos campos audioTrack y availableAudioTracks; no se verificó si todos los streams en vivo exponen pistas en español. Pendiente en Roku físico: canal con pista en español no predeterminada, canal sin pista en español (debe conservar la predeterminada) y entradas TV/Audio en el log.
+
 Versión: 7.1 build 150
 Fecha: 08/12/2026
 Hora: 20:00:37 (UTC-6)
@@ -478,6 +492,20 @@ Cambio realizado:
 Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LivePopularChannels.brs, manifest, registro_de_cambios.txt
 Impacto / Notas: La concurrencia se limita a la selección «popular». El límite de descarga global es 12 segundos; el watchdog superior de la tarea no se modifica. Se requiere validar en Roku que las cuatro fuentes responden y que el parser selectivo conserva las alternativas/encabezados. No se ha compilado BrightScript ni probado en Roku físico.
 
+Versión: 7.1 build 114
+Fecha: 08/12/2026
+Hora: 03:02:00 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · selección de canales populares
+Motivo / Contexto: Se incorpora una selección directa de canales conocidos sin presentarla como un ranking de audiencia, ya que las listas M3U no proporcionan estadísticas de visualización.
+Cambio realizado:
+- Añadida la tarjeta «Canales populares» después de «Otros» y antes de «Por país»; no aparece en el perfil infantil.
+- Al entrar se muestra un aviso de pantalla completa mientras se descargan y examinan IPTV-SV, Alplox, iptv-org LATAM e iptv-org Español.
+- Nuevo catálogo de 30 canales con alias acotados y normalización de acentos, calidad y región; se conservan las URLs alternativas y sus encabezados mediante el agregador existente.
+- Los canales se ordenan según la lista solicitada y pasan por la sonda de disponibilidad existente. El reintento de reproducción vuelve a consultar las cuatro listas mediante la clave «popular».
+- Incrementada build_version de 113 a 114.
+Módulos afectados: components/17c82.brs, components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/Tasks/LivePopularChannels.brs (nuevo), manifest, registro_de_cambios.txt
+Impacto / Notas: El catálogo representa una selección editorial, no un ranking real de audiencia. La sonda actual comprueba la primera URL candidata de cada canal; las URLs alternativas se conservan para la reproducción y recuperación, pero no se prueban todas durante la carga inicial. Las fuentes son listas de terceros y su disponibilidad puede variar. No se ha compilado BrightScript ni probado en Roku físico.
+
 Versión: 7.1 build 113
 Fecha: 08/12/2026
 Hora: 02:49:24 (UTC-6)
@@ -493,20 +521,6 @@ Cambio realizado:
 - Incrementada build_version de 112 a 113.
 Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LiveCountryCatalog.brs, components/17c82.brs, manifest, registro_de_cambios.txt
 Impacto / Notas: Se mantiene el mosaico, la navegación y la caché general + un país. Las listas generales se filtran usando tvg-country, group-title, tvg-id y nombre; canales sin metadatos de país pueden no aparecer en la tarjeta nacional. Las alternativas pueden incluir URLs HTTP o señales caídas publicadas por terceros. Validación pendiente de análisis estático, compilación BrightScript y prueba en Roku físico.
-
-Versión: 7.1 build 114
-Fecha: 08/12/2026
-Hora: 03:02:00 (UTC-6)
-Área / Plataforma: Roku · TV en vivo · selección de canales populares
-Motivo / Contexto: Se incorpora una selección directa de canales conocidos sin presentarla como un ranking de audiencia, ya que las listas M3U no proporcionan estadísticas de visualización.
-Cambio realizado:
-- Añadida la tarjeta «Canales populares» después de «Otros» y antes de «Por país»; no aparece en el perfil infantil.
-- Al entrar se muestra un aviso de pantalla completa mientras se descargan y examinan IPTV-SV, Alplox, iptv-org LATAM e iptv-org Español.
-- Nuevo catálogo de 30 canales con alias acotados y normalización de acentos, calidad y región; se conservan las URLs alternativas y sus encabezados mediante el agregador existente.
-- Los canales se ordenan según la lista solicitada y pasan por la sonda de disponibilidad existente. El reintento de reproducción vuelve a consultar las cuatro listas mediante la clave «popular».
-- Incrementada build_version de 113 a 114.
-Módulos afectados: components/17c82.brs, components/Tasks/LiveLocalTask.brs, components/Tasks/LiveLocalTask.xml, components/Tasks/LivePopularChannels.brs (nuevo), manifest, registro_de_cambios.txt
-Impacto / Notas: El catálogo representa una selección editorial, no un ranking real de audiencia. La sonda actual comprueba la primera URL candidata de cada canal; las URLs alternativas se conservan para la reproducción y recuperación, pero no se prueban todas durante la carga inicial. Las fuentes son listas de terceros y su disponibilidad puede variar. No se ha compilado BrightScript ni probado en Roku físico.
 
 Versión: 7.1 build 112
 Fecha: 08/12/2026
