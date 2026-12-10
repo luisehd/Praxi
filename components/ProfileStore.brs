@@ -89,7 +89,7 @@ function PraxiProfileRead(id as String) as Object
     profileType = reg.Read("type")
     if name = "" or (profileType <> "adult" and profileType <> "kids") then return invalid
     avatar = Val(reg.Read("avatar"))
-    if avatar < 1 or avatar > 40 then avatar = 1
+    if not PraxiAvatarValid(profileType, avatar) then avatar = PraxiAvatarFirst(profileType)
     return { id: id, name: name, type: profileType, avatar: avatar, hasPin: (reg.Read("pin_hash") <> "" and reg.Read("pin_salt") <> ""), isCreate: false }
 end function
 
@@ -133,7 +133,7 @@ function PraxiProfileCreate(name as String, profileType as String, avatar as Int
     if cleanName = "" or (profileType <> "adult" and profileType <> "kids") then return ""
     ids = PraxiProfilesReadIds()
     if ids.Count() >= 6 then return ""
-    if avatar < 1 or avatar > 40 then avatar = 1
+    if not PraxiAvatarValid(profileType, avatar) then avatar = PraxiAvatarFirst(profileType)
     di = CreateObject("roDeviceInfo")
     uuid = ""
     if di <> invalid then uuid = LCase(di.GetRandomUUID().Replace("-", ""))
@@ -160,7 +160,8 @@ end function
 function PraxiProfileUpdate(id as String, name as String, avatar as Integer) as Boolean
     profile = PraxiProfileRead(id)
     cleanName = name.Trim()
-    if profile = invalid or cleanName = "" or avatar < 1 or avatar > 40 then return false
+    if profile = invalid or cleanName = "" then return false
+    if not PraxiAvatarValid(profile.type, avatar) then return false
     reg = PraxiProfileSectionFor(id)
     reg.Write("name", cleanName) : reg.Write("avatar", avatar.ToStr())
     if not reg.Flush() then return false
@@ -229,6 +230,20 @@ function PraxiProfileClearPin(id as String) as Boolean
     reg = PraxiProfileSectionFor(id)
     reg.Delete("pin_salt") : reg.Delete("pin_hash") : reg.Delete("pin_version")
     return reg.Flush()
+end function
+
+function PraxiAvatarFirst(profileType as String) as Integer
+    if profileType = "kids" then return 16
+    return 1
+end function
+
+function PraxiAvatarLast(profileType as String) as Integer
+    if profileType = "kids" then return 30
+    return 15
+end function
+
+function PraxiAvatarValid(profileType as String, avatar as Integer) as Boolean
+    return avatar >= PraxiAvatarFirst(profileType) and avatar <= PraxiAvatarLast(profileType)
 end function
 
 function PraxiProfileDigits(pin as String) as Boolean

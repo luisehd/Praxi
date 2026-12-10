@@ -12,6 +12,9 @@ sub init()
     m.deleteProfileId = "" : m.deleteConfirmed = false
     m.avatarProfileId = "" : m.avatarOriginal = 1 : m.avatarCursor = 1
     m.pinDlg = invalid : m.pinStage = "" : m.pinInput = "" : m.pinAccepted = false : m.pinFirst = ""
+    m.pinRetry = false
+    m.wiz = invalid : m.wizDlg = invalid : m.wizChoice = -1
+    m.avatarMin = 1 : m.avatarMax = 15
     m.top.ObserveField("visible", "OnProfileVisible")
     m.dialogTimer = m.top.CreateChild("Timer")
     m.dialogTimer.duration = 0.15
@@ -31,7 +34,7 @@ end sub
 
 sub OnProfileVisible(event as Object)
     if event.GetData() = true
-        m.mode = "browse"
+        m.mode = "browse" : m.wiz = invalid
         RefreshProfiles()
         m.top.SetFocus(true)
     end if
@@ -76,12 +79,11 @@ sub BuildProfileCards()
         ring.color = "0x7FD1C7FF" : ring.visible = false
         bg = group.CreateChild("Rectangle")
         bg.width = 500 : bg.height = 250 : bg.color = "0x173F42E6"
-        poster = invalid : plus = invalid
-        if entry.isCreate <> true
-            poster = group.CreateChild("Poster")
-            poster.width = 148 : poster.height = 148 : poster.translation = [28, 50]
-            poster.loadDisplayMode = "scaleToFit"
-        else
+        poster = group.CreateChild("Poster")
+        poster.width = 148 : poster.height = 148 : poster.translation = [28, 50]
+        poster.loadDisplayMode = "scaleToFit"
+        plus = invalid
+        if entry.isCreate = true
             plus = group.CreateChild("Label")
             plus.text = "+" : plus.translation = [28, 38] : plus.width = 148 : plus.height = 160
             plus.horizAlign = "center" : plus.vertAlign = "center" : plus.color = "0x7FD1C7FF"
@@ -101,6 +103,7 @@ sub BuildProfileCards()
 end sub
 
 sub RefreshCards()
+    creating = (m.mode = "create" and m.wiz <> invalid)
     for i = 0 to m.cards.Count() - 1
         card = m.cards[i] : entry = m.entries[i]
         focused = (i = m.cursor)
@@ -108,13 +111,25 @@ sub RefreshCards()
         card.bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
         card.group.scale = Tern(focused, [1.025, 1.025], [1.0, 1.0])
         card.group.opacity = Tern(focused, 1.0, 0.82)
-        if entry.isCreate = true
+        if entry.isCreate = true and creating
+            card.poster.visible = true
+            card.poster.uri = ProfileAvatarUri(m.avatarCursor)
+            card.title.text = m.wiz.name
+            card.subtitle.text = Tern(m.wiz.type = "kids", "Niño", "Adulto")
+            card.pin.text = "Nuevo perfil"
+            if card.plus <> invalid then card.plus.visible = false
+        else if entry.isCreate = true
+            card.poster.visible = false
             card.title.text = "Crear perfil" : card.subtitle.text = "Adulto o niño" : card.pin.text = "Hasta 6 perfiles"
-            if card.plus <> invalid then card.plus.color = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
+            if card.plus <> invalid
+                card.plus.visible = true
+                card.plus.color = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
+            end if
         else
+            card.poster.visible = true
             avatar = entry.avatar
             if m.mode = "avatar" and entry.id = m.avatarProfileId then avatar = m.avatarCursor
-            if card.poster <> invalid then card.poster.uri = ProfileAvatarUri(avatar)
+            card.poster.uri = ProfileAvatarUri(avatar)
             card.title.text = entry.name
             card.subtitle.text = Tern(entry.type = "kids", "Niño", "Adulto")
             card.pin.text = Tern(entry.hasPin, "Protegido con PIN", "")
@@ -124,19 +139,20 @@ sub RefreshCards()
 end sub
 
 function ProfileAvatarUri(index as Integer) as String
-    if index < 1 or index > 40 then index = 1
+    if index < 1 or index > 30 then index = 1
     return "pkg:/images/profiles/avatar_" + Right("0" + index.ToStr(), 2) + ".png"
 end function
 
-function NextProfileAvatar() as Integer
+function NextProfileAvatar(profileType as String) as Integer
     used = {}
     for each profile in PraxiProfileList()
         used[profile.avatar.ToStr()] = true
     end for
-    for i = 1 to 40
+    first = PraxiAvatarFirst(profileType)
+    for i = first to PraxiAvatarLast(profileType)
         if used[i.ToStr()] <> true then return i
     end for
-    return 1
+    return first
 end function
 
 sub BeginCreate()
@@ -256,16 +272,7 @@ sub OnProfileNameClosed(event as Object)
     name = m.nameText.Trim()
     if m.nameSubmitted and name <> ""
         if m.namePurpose = "create"
-            id = PraxiProfileCreate(name, m.pendingType, NextProfileAvatar())
-            if id <> ""
-                RefreshProfiles()
-                for i = 0 to m.entries.Count() - 1
-                    if m.entries[i].id = id then m.cursor = i : exit for
-                end for
-                ScheduleProfileDialog("enter", id)
-            else
-                SetProfileStatus("No se pudo crear el perfil.")
-            end if
+            StartCreateWizard(m.pendingType, name)
         else if m.namePurpose = "edit"
             profile = PraxiProfileRead(m.pendingName)
             if profile <> invalid and PraxiProfileUpdate(profile.id, name, profile.avatar)
@@ -276,6 +283,8 @@ sub OnProfileNameClosed(event as Object)
         end if
     else if m.nameSubmitted
         SetProfileStatus("Escribe un nombre para continuar.")
+    else if m.namePurpose = "create"
+        SetProfileStatus("Creación de perfil cancelada.")
     end if
     m.namePurpose = "" : m.pendingName = "" : m.pendingType = ""
 end sub
@@ -332,6 +341,7 @@ end sub
 sub BeginAvatarChange(profile as Object)
     m.mode = "avatar" : m.avatarProfileId = profile.id
     m.avatarOriginal = profile.avatar : m.avatarCursor = profile.avatar
+    m.avatarMin = PraxiAvatarFirst(profile.type) : m.avatarMax = PraxiAvatarLast(profile.type)
     SetProfileStatus("← / → cambiar avatar   ·   OK guardar   ·   Atrás cancelar")
     RefreshCards()
 end sub
@@ -371,20 +381,29 @@ end sub
 
 sub OpenProfilePin(stage as String, title as String, message as String)
     dlg = CreateObject("roSGNode", "PinDialog")
-    if dlg = invalid then return
+    if dlg = invalid
+        WizardDialogFailed()
+        return
+    end if
     dlg.title = title : dlg.message = message : dlg.buttons = ["Aceptar", "Cancelar"]
-    m.pinStage = stage : m.pinInput = "" : m.pinAccepted = false : m.pinDlg = dlg
+    m.pinStage = stage : m.pinInput = "" : m.pinAccepted = false : m.pinRetry = false : m.pinDlg = dlg
     dlg.ObserveField("buttonSelected", "OnProfilePinButton")
     dlg.ObserveField("wasClosed", "OnProfilePinClosed")
     scene = m.top.GetScene()
-    if scene <> invalid then scene.dialog = dlg
+    if scene = invalid
+        WizardDialogFailed()
+        return
+    end if
+    scene.dialog = dlg
 end sub
 sub OnProfilePinButton(event as Object)
     m.pinAccepted = (event.GetData() = 0)
+    m.pinRetry = false
     if m.pinAccepted and m.pinDlg <> invalid
         m.pinInput = SafeProfileText(m.pinDlg.pin)
         if not PraxiProfileDigits(m.pinInput)
-            m.pinAccepted = false : SetProfileStatus("El PIN debe tener cuatro dígitos.")
+            m.pinAccepted = false : m.pinRetry = true
+            SetProfileStatus("El PIN debe tener cuatro dígitos.")
         end if
     end if
     if m.pinDlg <> invalid then m.pinDlg.close = true
@@ -395,7 +414,12 @@ sub OnProfilePinClosed(event as Object)
     end if
     m.pinDlg = invalid
     stage = m.pinStage : pin = m.pinInput : accepted = m.pinAccepted
+    canRetry = m.pinRetry : m.pinRetry = false
     m.pinStage = "" : m.pinInput = "" : m.pinAccepted = false
+    if Left(stage, 6) = "create"
+        OnCreatePinStageClosed(stage, pin, accepted, canRetry)
+        return
+    end if
     if not accepted then m.pinFirst = "" : return
     if stage = "entry"
         if PraxiProfileVerifyPin(m.manageProfileId, pin)
@@ -475,10 +499,145 @@ sub OnProfileDialogTimer(event as Object)
         OpenProfilePin("set2", "Confirmar PIN del perfil", "Escribe el mismo PIN otra vez.")
     else if dlgAction = "pinRemove"
         OpenProfilePin("remove", "Quitar PIN del perfil", "Introduce el PIN actual de este perfil.")
+    else if dlgAction = "createPinChoice"
+        OpenCreatePinChoice()
+    else if dlgAction = "createPinSet1"
+        OpenProfilePin("createSet1", "Crear PIN del perfil", "Elige un PIN de cuatro dígitos.")
+    else if dlgAction = "createPinConfirm"
+        OpenProfilePin("createSet2", "Confirmar PIN del perfil", "Escribe el mismo PIN otra vez.")
     else if dlgAction = "delete"
         profile = PraxiProfileRead(dlgArg)
         if profile <> invalid then OpenDeleteConfirm(profile)
     end if
+end sub
+
+' Asistente de creación: tipo → nombre → avatar → PIN (solo adulto) → guardar.
+' Cancelar o Atrás en cualquier paso no guarda nada.
+sub StartCreateWizard(profileType as String, name as String)
+    if profileType <> "adult" and profileType <> "kids"
+        CancelCreate("No se pudo crear el perfil.")
+        return
+    end if
+    m.wiz = { type: profileType, name: name, avatar: 0, pinFirst: "" }
+    m.mode = "create"
+    m.avatarMin = PraxiAvatarFirst(profileType) : m.avatarMax = PraxiAvatarLast(profileType)
+    m.avatarCursor = NextProfileAvatar(profileType)
+    for i = 0 to m.entries.Count() - 1
+        if m.entries[i].isCreate = true then m.cursor = i : exit for
+    end for
+    SetProfileStatus("← / → elegir avatar   ·   OK continuar   ·   Atrás cancelar")
+    RefreshCards()
+end sub
+
+sub ContinueCreateAfterAvatar()
+    if m.wiz = invalid then return
+    m.wiz.avatar = m.avatarCursor
+    if m.wiz.type = "adult"
+        ScheduleProfileDialog("createPinChoice", "")
+    else
+        FinishCreate("")
+    end if
+end sub
+
+sub OpenCreatePinChoice()
+    if m.mode <> "create" or m.wiz = invalid then return
+    dlg = CreateObject("roSGNode", "StandardMessageDialog")
+    if dlg = invalid
+        WizardDialogFailed()
+        return
+    end if
+    dlg.title = "PIN del perfil"
+    dlg.message = ["Un PIN evita que se entre a este perfil por error. Se pedirá cada vez que entres."]
+    dlg.buttons = ["Sin PIN", "Crear PIN", "Cancelar"]
+    m.wizDlg = dlg : m.wizChoice = -1
+    dlg.ObserveField("buttonSelected", "OnCreatePinButton")
+    dlg.ObserveField("wasClosed", "OnCreatePinClosed")
+    scene = m.top.GetScene()
+    if scene = invalid
+        WizardDialogFailed()
+        return
+    end if
+    scene.dialog = dlg
+end sub
+
+sub OnCreatePinButton(event as Object)
+    m.wizChoice = event.GetData()
+    if m.wizDlg <> invalid then m.wizDlg.close = true
+end sub
+
+sub OnCreatePinClosed(event as Object)
+    if m.wizDlg <> invalid
+        m.wizDlg.UnobserveField("buttonSelected") : m.wizDlg.UnobserveField("wasClosed")
+    end if
+    m.wizDlg = invalid
+    choice = m.wizChoice : m.wizChoice = -1
+    scene = m.top.GetScene()
+    if scene <> invalid then scene.dialog = invalid
+    if m.mode <> "create" or m.wiz = invalid then return
+    if choice = 0
+        FinishCreate("")
+    else if choice = 1
+        ScheduleProfileDialog("createPinSet1", "")
+    else
+        CancelCreate("Creación de perfil cancelada.")
+    end if
+end sub
+
+sub OnCreatePinStageClosed(stage as String, pin as String, accepted as Boolean, canRetry as Boolean)
+    if m.mode <> "create" or m.wiz = invalid then return
+    if not accepted
+        if not canRetry
+            CancelCreate("Creación de perfil cancelada.")
+        else if stage = "createSet1"
+            ScheduleProfileDialog("createPinSet1", "")
+        else
+            ScheduleProfileDialog("createPinConfirm", "")
+        end if
+        return
+    end if
+    if stage = "createSet1"
+        m.wiz.pinFirst = pin
+        ScheduleProfileDialog("createPinConfirm", "")
+    else if stage = "createSet2"
+        if pin = m.wiz.pinFirst
+            FinishCreate(pin)
+        else
+            m.wiz.pinFirst = ""
+            SetProfileStatus("Los PIN no coinciden. Elige el PIN otra vez.")
+            ScheduleProfileDialog("createPinSet1", "")
+        end if
+    end if
+end sub
+
+' Guarda el perfil ya con avatar y, si aplica, PIN. Si el PIN no se puede guardar,
+' el perfil recién creado se elimina para no dejar un perfil a medias.
+sub FinishCreate(pin as String)
+    if m.wiz = invalid then return
+    id = PraxiProfileCreate(m.wiz.name, m.wiz.type, m.wiz.avatar)
+    if id = ""
+        CancelCreate("No se pudo crear el perfil.")
+        return
+    end if
+    if pin <> ""
+        if not PraxiProfileSetPin(id, pin)
+            PraxiProfileDelete(id)
+            CancelCreate("No se pudo guardar el PIN. El perfil no se creó.")
+            return
+        end if
+    end if
+    m.wiz = invalid : m.mode = "browse" : m.avatarProfileId = ""
+    RefreshProfiles()
+    CompleteProfileEntry(id)
+end sub
+
+sub CancelCreate(message as String)
+    m.wiz = invalid : m.mode = "browse" : m.avatarProfileId = ""
+    RefreshProfiles()
+    SetProfileStatus(message)
+end sub
+
+sub WizardDialogFailed()
+    if m.mode = "create" then CancelCreate("No se pudo mostrar el diálogo del perfil.")
 end sub
 
 sub SetProfileStatus(message as String)
@@ -491,23 +650,33 @@ end function
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
-    if m.mode = "avatar"
+    if m.mode = "avatar" or m.mode = "create"
         if key = "left" or key = "right"
             m.avatarCursor = m.avatarCursor + Tern(key = "right", 1, -1)
-            if m.avatarCursor > 40 then m.avatarCursor = 1
-            if m.avatarCursor < 1 then m.avatarCursor = 40
+            if m.avatarCursor > m.avatarMax then m.avatarCursor = m.avatarMin
+            if m.avatarCursor < m.avatarMin then m.avatarCursor = m.avatarMax
             RefreshCards() : return true
         else if key = "OK"
-            profile = PraxiProfileRead(m.avatarProfileId)
-            if profile <> invalid and PraxiProfileUpdate(profile.id, profile.name, m.avatarCursor)
-                SetProfileStatus("Avatar actualizado.")
+            if m.mode = "create"
+                ContinueCreateAfterAvatar()
             else
-                SetProfileStatus("No se pudo actualizar el avatar.")
+                profile = PraxiProfileRead(m.avatarProfileId)
+                if profile <> invalid and PraxiProfileUpdate(profile.id, profile.name, m.avatarCursor)
+                    SetProfileStatus("Avatar actualizado.")
+                else
+                    SetProfileStatus("No se pudo actualizar el avatar.")
+                end if
+                m.mode = "browse" : m.avatarProfileId = "" : RefreshProfiles()
             end if
-            m.mode = "browse" : m.avatarProfileId = "" : RefreshProfiles() : return true
+            return true
         else if key = "back"
-            m.mode = "browse" : m.avatarProfileId = "" : RefreshProfiles()
-            SetProfileStatus("Cambio de avatar cancelado.") : return true
+            if m.mode = "create"
+                CancelCreate("Creación de perfil cancelada.")
+            else
+                m.mode = "browse" : m.avatarProfileId = "" : RefreshProfiles()
+                SetProfileStatus("Cambio de avatar cancelado.")
+            end if
+            return true
         end if
         return true
     end if

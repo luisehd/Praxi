@@ -1,3 +1,17 @@
+Versión: 7.1 build 160
+Fecha: 09/12/2026
+Hora: 20:37:21 (UTC-6)
+Área / Plataforma: Roku · creación de perfiles · avatares y PIN
+Motivo / Contexto: Al crear un perfil no había paso para elegir avatar ni para configurar PIN. Los 40 avatares anteriores se sustituyen por 30 originales (15 de adulto y 15 de niño).
+Cambio realizado:
+- Asistente de creación: tipo → nombre → avatar → PIN (solo adulto: «Sin PIN» o «Crear PIN», escrito dos veces) → guardar. Cancelar o Atrás en cualquier paso no guarda nada. Tras crear, el perfil se abre sin pedir el PIN recién creado.
+- Avatares: 30 originales en images/profiles/avatar_01.png a avatar_30.png (adultos 01 a 15; niños 16 a 30). Se eliminan avatar_31.png a avatar_40.png.
+- Cambiar avatar ofrece solo los del tipo del perfil. Un avatar guardado fuera de su rango se muestra como el primero de su tipo.
+- Límites de avatar de ProfileStore.brs ajustados al nuevo rango por tipo (antes 1 a 40).
+- Incrementada build_version de 159 a 160.
+Módulos afectados: components/ProfileScreen.brs, components/ProfileStore.brs, images/profiles/, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se compiló BrightScript ni se probó en Roku físico; solo se verificó el balance de bloques. Pendiente en Roku: crear adulto sin PIN y con PIN, crear niño, cancelar en cada paso, PIN distinto en la confirmación y cambiar avatar. Los perfiles creados antes conservan sus datos; si su avatar no corresponde a su tipo, se muestra el primero de ese tipo.
+
 Versión: 7.1 build 159
 Fecha: 09/12/2026
 Hora: 20:21:38 (UTC-6)

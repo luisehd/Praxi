@@ -190,8 +190,10 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Lotes: en listas fijas, el primer lote busca 25 canales válidos y el segundo los restantes hasta completar 40 (Música: un lote de 10), con hasta 120 candidatos por lote. En Búsqueda, lotes de 25 canales válidos con hasta 60 candidatos por lote. En Todos los canales, lotes de 20 canales válidos.
 
 14. SISTEMA DE PERFILES
-- Praxi admite hasta seis perfiles locales. Cada perfil tiene nombre, tipo (Adulto o Niño) y un avatar de images/profiles/avatar_01.png a avatar_40.png.
+- Praxi admite hasta seis perfiles locales. Cada perfil tiene nombre, tipo (Adulto o Niño) y un avatar de images/profiles/avatar_01.png a avatar_30.png. Los avatares de adulto son avatar_01.png a avatar_15.png; los de niño, avatar_16.png a avatar_30.png (build 160: sustituyen a los 40 anteriores, que se retiran).
 - El tipo queda fijo después de crear el perfil. Se puede editar el nombre y el avatar; también configurar o quitar el PIN de un perfil adulto.
+- Creación de perfil (build 160): tipo → nombre → avatar → PIN (solo adulto: «Sin PIN» o «Crear PIN», que se escribe dos veces) → guardar. El avatar se elige con ←/→ y OK sobre la tarjeta de vista previa. Atrás o Cancelar en cualquier paso no guarda nada. Tras crear, el perfil se abre directamente, sin pedir el PIN recién creado.
+- Al cambiar el avatar solo se ofrecen los del tipo del perfil. Un avatar guardado fuera del rango de su tipo se muestra como el primero de ese tipo (adulto 01; niño 16).
 - Al iniciar Praxi se muestra «¿Quién está viendo?» para seleccionar un perfil. Si no existe ninguno, la pantalla muestra únicamente «Crear perfil» y el usuario debe crear uno para continuar; no se crea un perfil predeterminado.
 - Se permite crear, seleccionar, editar y eliminar perfiles, incluido el último. Al eliminar el perfil activo se vuelve al selector; si no quedan perfiles, solo aparece «Crear perfil».
 - La pantalla de perfiles utiliza el fondo actual, la paleta estándar y tarjetas en cuadrícula de tres columnas por dos filas. El tipo de perfil no cambia el estilo visual.
