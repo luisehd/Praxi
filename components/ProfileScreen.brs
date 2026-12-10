@@ -163,7 +163,7 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
             nextPrefix = ""
             if nextSeparator > 0 then nextPrefix = Left(nextAction, nextSeparator - 1)
             gap = 40
-            if nextPrefix = "asterisco" then gap = 15
+            if nextPrefix = "asterisco" then gap = 8
             itemGaps.Push(gap)
             totalGapWidth = totalGapWidth + gap
         end for
@@ -363,7 +363,28 @@ sub BuildProfileCards()
             title.color = "0xF8F5EEFF" : title.font = ThemeFont(32, true)
             layout = "compact"
         end if
-        m.cards.Push({ group: group, circle: circle, plusH: plusH, plusV: plusV, title: title, isCreate: true, layout: layout })
+        group.id = "createProfileCard"
+        plusH.id = "createProfilePlusH"
+        plusV.id = "createProfilePlusV"
+        title.id = "createProfileTitle"
+
+        focusAnimation = m.grid.CreateChild("Animation")
+        focusAnimation.duration = 0.50 : focusAnimation.repeat = false : focusAnimation.easeFunction = "outCubic"
+        focusAnimation.ObserveField("state", "OnProfileFocusAnimationState")
+        focusScaleInterpolator = focusAnimation.CreateChild("Vector2DFieldInterpolator")
+        focusScaleInterpolator.key = [0.0, 1.0]
+        focusScaleInterpolator.fieldToInterp = group.id + ".scale"
+        focusPlusHColorInterpolator = focusAnimation.CreateChild("ColorFieldInterpolator")
+        focusPlusHColorInterpolator.key = [0.0, 1.0]
+        focusPlusHColorInterpolator.fieldToInterp = plusH.id + ".color"
+        focusPlusVColorInterpolator = focusAnimation.CreateChild("ColorFieldInterpolator")
+        focusPlusVColorInterpolator.key = [0.0, 1.0]
+        focusPlusVColorInterpolator.fieldToInterp = plusV.id + ".color"
+        focusTitleColorInterpolator = focusAnimation.CreateChild("ColorFieldInterpolator")
+        focusTitleColorInterpolator.key = [0.0, 1.0]
+        focusTitleColorInterpolator.fieldToInterp = title.id + ".color"
+
+        m.cards.Push({ group: group, circle: circle, plusH: plusH, plusV: plusV, title: title, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusPlusHColorInterpolator: focusPlusHColorInterpolator, focusPlusVColorInterpolator: focusPlusVColorInterpolator, focusTitleColorInterpolator: focusTitleColorInterpolator, focusAnimating: false, isCreate: true, layout: layout })
     end if
 
     if profileCount > 3
@@ -490,7 +511,7 @@ sub OnProfileFocusAnimationState(event as Object)
     animationNode = event.GetRoSGNode()
     if animationNode = invalid then return
     for each card in m.cards
-        if not card.isCreate and card.focusAnimation <> invalid and card.focusAnimation.isSameNode(animationNode)
+        if card.focusAnimation <> invalid and card.focusAnimation.isSameNode(animationNode)
             card.focusAnimating = (animationNode.state = "running")
             return
         end if
@@ -514,13 +535,36 @@ sub RefreshCreateCardFocus()
     for each card in m.cards
         if card.isCreate
             focused = (m.cursor = m.profiles.Count())
-            card.group.scale = Tern(focused, [1.10, 1.10], [1.0, 1.0])
-            plusColor = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
-            if card.plusH <> invalid then card.plusH.color = plusColor
-            if card.plusV <> invalid then card.plusV.color = plusColor
-            if card.title <> invalid then card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
+            AnimateCreateProfileCardFocus(card, focused)
         end if
     end for
+end sub
+
+sub AnimateCreateProfileCardFocus(card as Object, focused as Boolean)
+    if card = invalid or card.group = invalid then return
+    targetScale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
+    targetPlusColor = Tern(focused, &h7FD1C7FF, &h8FB0ABFF)
+    targetTitleColor = Tern(focused, &hF8F5EEFF, &hB9D3CEFF)
+
+    if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusPlusHColorInterpolator = invalid or card.focusPlusVColorInterpolator = invalid or card.focusTitleColorInterpolator = invalid
+        card.group.scale = targetScale
+        if card.plusH <> invalid then card.plusH.color = targetPlusColor
+        if card.plusV <> invalid then card.plusV.color = targetPlusColor
+        if card.title <> invalid then card.title.color = targetTitleColor
+        return
+    end if
+
+    startScale = card.group.scale
+    startPlusHColor = card.plusH.color
+    startPlusVColor = card.plusV.color
+    startTitleColor = card.title.color
+    card.focusAnimation.control = "stop"
+    card.focusScaleInterpolator.keyValue = [startScale, targetScale]
+    card.focusPlusHColorInterpolator.keyValue = [startPlusHColor, targetPlusColor]
+    card.focusPlusVColorInterpolator.keyValue = [startPlusVColor, targetPlusColor]
+    card.focusTitleColorInterpolator.keyValue = [startTitleColor, targetTitleColor]
+    card.focusAnimating = true
+    card.focusAnimation.control = "start"
 end sub
 
 sub OnProfileSlideState(event as Object)
@@ -552,11 +596,13 @@ sub RefreshCards()
         card = m.cards[i] : focused = (i = m.cursor)
         if card.isCreate
             card.group.visible = true
-            card.group.scale = Tern(focused, [1.10, 1.10], [1.0, 1.0])
-            plusColor = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
-            if card.plusH <> invalid then card.plusH.color = plusColor
-            if card.plusV <> invalid then card.plusV.color = plusColor
-            if card.title <> invalid then card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
+            if not m.focusTransition and not card.focusAnimating
+                card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
+                plusColor = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
+                if card.plusH <> invalid then card.plusH.color = plusColor
+                if card.plusV <> invalid then card.plusV.color = plusColor
+                if card.title <> invalid then card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
+            end if
         else
             if not m.profileSliding
                 slot = i - m.profileOffset

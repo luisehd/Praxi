@@ -1,3 +1,16 @@
+Versión: 7.1 build 198
+Fecha: 10/12/2026
+Hora: 06:41:31 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · leyenda de funciones y animación de foco
+Motivo / Contexto: Ajustar la proximidad de «* : Administrar» y unificar la transición de aumento de escala de «Crear perfil» con la referencia visual de las tarjetas de perfil.
+Cambio realizado:
+- La separación horizontal entre la función inmediatamente anterior y «* : Administrar» pasa de 15 a 8 px.
+- «Crear perfil» utiliza escala enfocada 1.06 y transición de 0.50 segundos con curva outCubic; escala, color del signo «+» y color del título se interpolan desde sus valores actuales.
+- La regla global de animación de foco queda documentada en reglas_globales_del_proyecto.txt; el halo permanece exclusivo de las tarjetas de perfil.
+- Incrementada build_version de 197 a 198.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio limitado a la leyenda y al énfasis visual de «Crear perfil». Se conservan navegación, creación, selección, edición, eliminación, PIN y almacenamiento. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 197
 Fecha: 10/12/2026
 Hora: 06:29 (UTC-6)
