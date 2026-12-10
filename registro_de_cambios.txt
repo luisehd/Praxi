@@ -1,3 +1,17 @@
+Versión: 7.1 build 189
+Fecha: 10/12/2026
+Hora: 04:17:51 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco y símbolos de leyenda
+Motivo / Contexto: Ajustar en dispositivo el destello de foco (se quería más extenso y con más desvanecimiento), engrosar las flechas y alinear las flechas y el asterisco con el texto de la leyenda.
+Cambio realizado:
+- Destello de foco: rayos más largos y desvanecimiento más gradual (images/profiles/focus_halo.png regenerado). Tamaño en pantalla de 360 a 400 px, centrado en el avatar. Colores sin cambios.
+- Flechas de arriba y abajo: trazo engrosado de 6 a 8 px en la imagen de 64 px (images/profiles/legend_arrow_up.png y legend_arrow_down.png regenerados).
+- Flechas y asterisco elevados 3 px sobre el centro de la fila (constante symbolLift).
+- Reglas globales: secciones 5 y 10.1 actualizadas.
+- Incrementada build_version de 188 a 189.
+Módulos afectados: components/ProfileScreen.brs, images/profiles/focus_halo.png, images/profiles/legend_arrow_up.png, images/profiles/legend_arrow_down.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Pendiente de comprobación visual en Roku físico: alcance del destello sobre el nombre, grosor de flechas y alineación con el texto. Sin cambios en navegación, foco, PIN ni almacenamiento.
+
 Versión: 7.1 build 188
 Fecha: 10/12/2026
 Hora: 04:09:15 (UTC-6)

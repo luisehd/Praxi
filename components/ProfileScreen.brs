@@ -130,6 +130,7 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
 
     symbolColumnW = iconSize - 18
     symbolGap = 6
+    symbolLift = 3
     pairGap = 4
     itemGap = 28
     itemWidths = []
@@ -181,7 +182,7 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
                 star = item.CreateChild("Poster")
                 star.uri = "pkg:/images/profiles/legend_asterisk.png"
                 star.width = starSize : star.height = starSize
-                star.translation = [(symbolColumnW - starSize) / 2.0, (height - starSize) / 2.0]
+                star.translation = [(symbolColumnW - starSize) / 2.0, (height - starSize) / 2.0 - symbolLift]
                 star.loadDisplayMode = "scaleToFit"
                 star.blendColor = "0x8FB0ABFF"
             else
@@ -190,7 +191,7 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
                 arrow = item.CreateChild("Poster")
                 arrow.uri = Tern(prefix = "↑", "pkg:/images/profiles/legend_arrow_up.png", "pkg:/images/profiles/legend_arrow_down.png")
                 arrow.width = arrowSize : arrow.height = arrowSize
-                arrow.translation = [(symbolColumnW - arrowSize) / 2.0, (height - arrowSize) / 2.0]
+                arrow.translation = [(symbolColumnW - arrowSize) / 2.0, (height - arrowSize) / 2.0 - symbolLift]
                 arrow.loadDisplayMode = "scaleToFit"
                 arrow.blendColor = "0x8FB0ABFF"
             end if
@@ -261,7 +262,7 @@ sub BuildProfileCards()
         halo = group.CreateChild("Poster")
         halo.id = "profileHalo" + i.ToStr()
         halo.uri = "pkg:/images/profiles/focus_halo.png"
-        halo.translation = [30, -74] : halo.width = 360 : halo.height = 360
+        halo.translation = [10, -94] : halo.width = 400 : halo.height = 400
         halo.loadDisplayMode = "scaleToFit"
         halo.opacity = 0.0
 
