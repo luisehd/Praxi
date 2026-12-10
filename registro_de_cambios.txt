@@ -1,4 +1,17 @@
 Versión: 7.1 build 173
+Versión: 7.1 build 179
+Fecha: 10/12/2026
+Hora: 01:31:50 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · jerarquía visual de leyendas
+Motivo / Contexto: Mejorar la legibilidad de los símbolos de navegación y administración que se percibían pequeños frente a sus descripciones.
+Cambio realizado:
+- Separados los símbolos de flecha y asterisco en etiquetas independientes, con tipografía mayor y negrita; se conserva el tamaño de las descripciones.
+- Aplicada la misma composición a las leyendas del selector de perfiles y del selector de avatares, manteniendo únicamente las acciones disponibles según la selección.
+- Incorporada la regla tipográfica global para símbolos de navegación dentro de leyendas.
+Módulos afectados: components/ProfileScreen.brs, components/ProfileScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican acciones, foco ni navegación. Validación estática del código y generación del ZIP mediante GitHub Actions; pendiente de comprobación visual y de navegación en Roku físico.
+
+
 Versión: 7.1 build 178
 Fecha: 10/12/2026
 Hora: 01:22:04 (UTC-6)

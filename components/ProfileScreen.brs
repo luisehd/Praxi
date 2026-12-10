@@ -97,7 +97,7 @@ sub UpdateProfileHint()
     profileCount = m.profiles.Count()
     i = m.cursor
     if m.profileSliding and m.profileSlideTargetCursor >= 0 then i = m.profileSlideTargetCursor
-    hint = ""
+    hint = []
     if profileCount = 0 or i >= profileCount
         hint = AppendProfileHint(hint, "OK: Crear perfil")
         if profileCount > 0
@@ -112,13 +112,56 @@ sub UpdateProfileHint()
         hint = AppendProfileHint(hint, "*: Administrar")
     end if
     if m.top.allowBack then hint = AppendProfileHint(hint, "Atrás: Volver")
-    m.hint.text = hint
+    RenderProfileHint(m.hint, hint, 1920, 44, 48, 30)
 end sub
 
-function AppendProfileHint(hint as String, action as String) as String
-    if hint = "" then return action
-    return hint + "   ·   " + action
+function AppendProfileHint(hint as Object, action as String) as Object
+    if hint = invalid then hint = []
+    hint.Push(action)
+    return hint
 end function
+
+sub RenderProfileHint(container as Object, actions as Object, totalWidth as Integer, height as Integer, iconSize as Integer, textSize as Integer)
+    if container = invalid then return
+    container.RemoveChildren(container.GetChildren(-1, 0))
+    if actions = invalid or actions.Count() = 0 then return
+
+    cellWidth = Int(totalWidth / actions.Count())
+    if cellWidth <= 0 then return
+    iconWidth = iconSize + 8
+    startX = Int((totalWidth - (cellWidth * actions.Count())) / 2)
+
+    for i = 0 to actions.Count() - 1
+        action = actions[i]
+        separator = Instr(1, action, ":")
+        prefix = ""
+        if separator > 0 then prefix = Left(action, separator - 1)
+        isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "←" or prefix = "→" or prefix = "*")
+        item = container.CreateChild("Group")
+        item.translation = [startX + (i * cellWidth), 0]
+
+        if isSymbol
+            symbol = item.CreateChild("Label")
+            symbol.translation = [0, 0] : symbol.width = iconWidth : symbol.height = height
+            symbol.horizAlign = "center" : symbol.vertAlign = "center"
+            symbol.color = "0x8FB0ABFF" : symbol.font = ThemeFont(iconSize, true)
+            symbol.text = prefix
+
+            description = item.CreateChild("Label")
+            description.translation = [iconWidth, 0]
+            description.width = cellWidth - iconWidth : description.height = height
+            description.horizAlign = "left" : description.vertAlign = "center"
+            description.color = "0x8FB0ABFF" : description.font = ThemeFont(textSize, true)
+            description.text = Trim(Mid(action, separator + 1))
+        else
+            label = item.CreateChild("Label")
+            label.translation = [0, 0] : label.width = cellWidth : label.height = height
+            label.horizAlign = "center" : label.vertAlign = "center"
+            label.color = "0x8FB0ABFF" : label.font = ThemeFont(textSize, true)
+            label.text = action
+        end if
+    end for
+end sub
 
 function OrderProfilesForDisplay(sourceProfiles as Object) as Object
     ordered = []
@@ -897,14 +940,14 @@ sub UpdateAvatarPickerHint()
     if m.avatarPickerHint = invalid then return
     count = m.avatarItems.Count()
     index = m.avatarSelection
-    hint = ""
+    hint = []
     if (index mod 5) > 0 then hint = AppendProfileHint(hint, "←: Anterior")
     if (index mod 5) < 4 and index + 1 < count then hint = AppendProfileHint(hint, "→: Siguiente")
     if index >= 5 then hint = AppendProfileHint(hint, "↑: Anterior fila")
     if index + 5 < count then hint = AppendProfileHint(hint, "↓: Siguiente fila")
     hint = AppendProfileHint(hint, "OK: Seleccionar")
     hint = AppendProfileHint(hint, "Atrás: Cancelar")
-    m.avatarPickerHint.text = hint
+    RenderProfileHint(m.avatarPickerHint, hint, 1380, 42, 38, 23)
 end sub
 
 sub MoveAvatarSelection(delta as Integer)

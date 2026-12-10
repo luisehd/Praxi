@@ -46,6 +46,7 @@ Valores verificados en source/b540f.brs:
 - Los tamaños son píxeles tipográficos configurados en SceneGraph; deben conservarse según el rol de cada componente.
 - **Texto informativo:** 24 px, regular, color #B9D3CE (THEME_MUTED). Se utiliza para información secundaria breve, como tipo de perfil, estado PIN y mensajes de estado.
 - **Texto leyenda:** 30 px, negrita, color #8FB0AB (THEME_MUTED2). Se utiliza para instrucciones de uso de botones y navegación del control remoto.
+- Cuando una leyenda combine símbolos de navegación (flechas, asterisco u otros controles) con descripciones, los símbolos deben mostrarse por separado, con mayor tamaño y peso visual que el texto descriptivo. La descripción conserva el tamaño tipográfico definido para la leyenda de su pantalla.
 - La etiqueta de versión es texto técnico de 24 px; conserva su tamaño y tratamiento independiente.
 - No aplicar un único tamaño a todos los textos. Mantener jerarquía entre títulos, metadatos, subtítulos, texto informativo y texto leyenda.
 

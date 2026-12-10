@@ -32,9 +32,7 @@
     <Label id="status" text="" translation="[180,925]" width="1560" height="34" horizAlign="center" color="0xB9D3CEFF">
       <Font role="font" uri="font:SystemFontFile" size="24" />
     </Label>
-    <Label id="hint" text="OK: entrar o crear   ·   *: administrar   ·   Atrás: volver" translation="[180,995]" width="1560" height="44" horizAlign="center" color="0x8FB0ABFF">
-      <Font role="font" uri="font:BoldSystemFontFile" size="30" />
-    </Label>
+    <Group id="hint" translation="[0,995]" />
     <Group id="avatarOverlay" visible="false">
       <Rectangle width="1920" height="1080" color="0x071719D9" />
       <Rectangle translation="[220,160]" width="1480" height="760" color="0x173F42FF" />
@@ -46,9 +44,7 @@
         <Font role="font" uri="font:SystemFontFile" size="23" />
       </Label>
       <Group id="avatarPickerGrid" translation="[395,320]" />
-      <Label id="avatarPickerHint" text="↑ / ↓ desplazarse   ·   OK seleccionar   ·   Atrás cancelar" translation="[270,865]" width="1380" height="42" horizAlign="center" color="0x8FB0ABFF">
-        <Font role="font" uri="font:BoldSystemFontFile" size="23" />
-      </Label>
+      <Group id="avatarPickerHint" translation="[270,865]" />
     </Group>
   </children>
 </component>
