@@ -44,7 +44,10 @@ Valores verificados en source/b540f.brs:
 - Familia negrita: font:BoldSystemFontFile.
 - La función ThemeFont(size, bold) centraliza la creación y caché de fuentes del módulo HomeScreen.
 - Los tamaños son píxeles tipográficos configurados en SceneGraph; deben conservarse según el rol de cada componente.
-- No aplicar un único tamaño a todos los textos. Mantener jerarquía entre títulos, metadatos, subtítulos, leyendas e instrucciones.
+- **Texto informativo:** 24 px, regular, color #B9D3CE (THEME_MUTED). Se utiliza para información secundaria breve, como tipo de perfil, estado PIN y mensajes de estado.
+- **Texto leyenda:** 30 px, negrita, color #8FB0AB (THEME_MUTED2). Se utiliza para instrucciones de uso de botones y navegación del control remoto.
+- La etiqueta de versión es texto técnico de 24 px; conserva su tamaño y tratamiento independiente.
+- No aplicar un único tamaño a todos los textos. Mantener jerarquía entre títulos, metadatos, subtítulos, texto informativo y texto leyenda.
 
 6. ESTÁNDAR GLOBAL DE CARÁTULAS EN CUADRÍCULAS Y LISTAS
 La referencia obligatoria es el tamaño utilizado actualmente en el apartado Películas, verificado en source/b540f.brs y components/17c82.brs:
@@ -206,9 +209,10 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Los datos heredados de historial y favoritos (jglcustoms y PraxiTvFavorites) se descartan una sola vez al inicializar el sistema; no se migran a ningún perfil. Los datos antiguos no se deben volver a leer ni combinar.
 - El perfil infantil conserva las restricciones funcionales vigentes, incluida la categoría Infantil como única categoría disponible en TV y el acceso a Caricaturas. La interfaz, la navegación base y la paleta son comunes a ambos tipos.
 - La etiqueta de versión de la pantalla de perfiles se obtiene de roAppInfo (major_version, minor_version, build_version).
-- Selector de perfiles — diseño aprobado (corrección de diseño): mantener fondo cinematográfico, logotipo, título y etiqueta de versión. La versión es texto técnico de 24 px y conserva ese tamaño.
-- Composición de cada perfil: avatar PNG sin margen interno, marco, borde, círculo, máscara, recorte, fondo, sombra, overlay ni contenedor visible. El avatar aparece centrado arriba; debajo va el nombre centrado y, en una sola línea, el tipo («Adulto»/«Infantil») seguido de «· PIN» cuando tenga PIN. No separar el estado PIN en otra línea.
-- Jerarquía tipográfica del selector: nombre del perfil como subtítulo de 42 px; línea informativa de tipo y PIN de 32 px; leyendas de control remoto de 30 px; acción «Crear perfil» de 32 px cuando hay perfiles. Mantener los colores semánticos de la paleta estándar.
-- Sin perfiles: mostrar el acceso principal «Crear perfil» centrado, con círculo grande, signo + dentro y texto debajo. Debe ser seleccionable con OK y conservar el foco visible.
-- Con perfiles: mostrar hasta seis perfiles en cuadrícula de tres columnas por dos filas. Colocar «Crear perfil» como acceso compacto abajo a la derecha, con círculo pequeño y signo + a la izquierda y texto a su derecha. Mantenerlo como último elemento del recorrido de foco; Abajo desde la última fila permite alcanzarlo y Arriba regresa al último perfil.
+- Selector de perfiles: mantener fondo cinematográfico, logotipo, título y etiqueta de versión. La versión es texto técnico de 24 px y conserva ese tamaño.
+- Composición de cada perfil: avatar PNG sin margen interno, marco, borde, círculo, máscara, recorte, fondo, sombra, overlay ni contenedor visible. El avatar aparece centrado arriba; debajo va el nombre centrado y, en una línea separada, el tipo («Adulto»/«Infantil») seguido de «· PIN» cuando tenga PIN.
+- Jerarquía tipográfica: nombre como subtítulo de 42 px; tipo y PIN como texto informativo de 24 px, regular, color #B9D3CE; instrucciones de control remoto como texto leyenda de 30 px, negrita, color #8FB0AB.
+- Distribución con perfiles: mostrar una sola fila horizontal centrada, con hasta tres perfiles visibles. Los perfiles adicionales se recorren con izquierda/derecha; al avanzar fuera de la ventana visible, desplazar la fila horizontalmente para mantener enfocado el perfil seleccionado. Mostrar flecha izquierda cuando haya perfiles anteriores y flecha derecha cuando haya perfiles siguientes, ambas a la misma altura de los avatares. No usar segunda fila.
+- Crear perfil con perfiles existentes: ubicar el círculo pequeño y el signo + en la esquina inferior izquierda, con «Crear perfil» inmediatamente a su derecha. Centrar verticalmente el signo + y el texto respecto al círculo. La acción se alcanza con Abajo desde un perfil; Arriba regresa al último perfil.
+- Sin perfiles: mostrar «Crear perfil» centrado, con círculo grande, signo + dentro y texto debajo. Debe ser seleccionable con OK y conservar el foco visible.
 - La acción de creación desaparece al alcanzar seis perfiles. No cambiar creación, selección, edición, eliminación, PIN, almacenamiento por perfil ni restricciones infantiles.
