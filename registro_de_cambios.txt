@@ -1,3 +1,16 @@
+Versión: 7.1 build 202
+Fecha: 10/12/2026
+Hora: 08:23:47 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco y reglas globales
+Motivo / Contexto: Aumentar el destello 33 % y hacer su desvanecimiento más gradual, con un contorno menos circular y rayos menos uniformes. Corregir en las reglas globales la opacidad de los perfiles no seleccionados (0.70 → 0.60), que ya coincidía con el código desde la build 201.
+Cambio realizado:
+- images/profiles/focus_halo.png regenerada a 512 × 512 px (RGBA): desvanecimiento más marcado hacia los bordes (transición suave desde el radio 110 hasta cero en el radio 252), rayos irregulares de distinta intensidad y silueta con lóbulos.
+- Las dos capas del destello pasan de 400 × 400 a 532 × 532 px (+33 %), con posición de [10, -94] a [-56, -160] para conservar el centro sobre el avatar.
+- reglas_globales_del_proyecto.txt: sección 10.1 actualizada (tamaño y descripción del destello); sección 14 corregida a opacidad 0.60 para perfiles no seleccionados.
+- Incrementada build_version de 201 a 202.
+Módulos afectados: components/ProfileScreen.brs, images/profiles/focus_halo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio visual limitado al destello del selector de perfiles. No modifica la duración (0.50 s) ni la curva de la animación, escala, opacidad de las tarjetas, colores, navegación, foco, avatares, PIN ni almacenamiento. Validación: PNG comprobado (512 × 512, RGBA). Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 201
 Fecha: 10/12/2026
 Hora: 07:16:35 (UTC-6)
