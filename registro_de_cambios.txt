@@ -1,3 +1,31 @@
+Versión: 7.1 build 169
+Fecha: 09/12/2026
+Hora: 23:14:05 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · tamaño, foco y navegación horizontal
+Motivo / Contexto: Ajustar la jerarquía visual y mantener el perfil seleccionado centrado mientras exista espacio a ambos lados, sin alterar la gestión ni los datos de perfiles.
+Cambio realizado:
+- Ampliados los avatares de 250 × 190 a 280 × 212 px, el nombre de 42 a 46 px y el tipo/PIN de 24 a 26 px; desplazada la fila de Y=370 a Y=390.
+- Aumentada la escala del perfil seleccionado de 1.16 a 1.22 y la opacidad de los no seleccionados de 0.62 a 0.72.
+- Cambiada la ventana horizontal a offset = max(0, min(indiceSeleccionado - 1, cantidadPerfiles - 3)); el foco queda centrado cuando es posible y se alinea al extremo al inicio/final.
+- Ajustada ópticamente la posición del signo + dentro del círculo y bajado 4 px el texto «Crear perfil» sin mover el círculo.
+- Sincronizado el desplazamiento de la ventana al reconstruir la lista, incluidos los casos de alta y baja de perfiles.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifica el selector de avatares, la creación/edición/eliminación, el PIN ni el almacenamiento. Pendiente de validación visual y de navegación en Roku físico.
+
+Versión: 7.1 build 168
+Fecha: 09/12/2026
+Hora: 23:02:44 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · corrección de foco y navegación
+Motivo / Contexto: Ajustar la posición vertical de la fila y el acceso de creación, y corregir la actualización de la ventana durante la navegación lateral.
+Cambio realizado:
+- Bajada la fila de perfiles a Y=370 y reajustado el centro de escala; reubicadas las flechas a Y=430.
+- Aumentada la escala de foco a 1.16 y establecida opacidad 0.62 para perfiles no seleccionados.
+- Incorporada UpdateProfileWindow() y conectada a izquierda/derecha para recalcular la ventana al cambiar la selección.
+- Reubicado «Crear perfil» en la zona inferior izquierda y ajustado el signo +.
+- Incrementada build_version de 167 a 168.
+Módulos afectados: components/ProfileScreen.brs, manifest
+Impacto / Notas: Esta entrada documenta retrospectivamente los cambios del commit a15439bf05913e68c4e5f082407d42e64f0cbbc9, que no quedaron reflejados en el registro de Build 167.
+
 Versión: 7.1 build 167
 Fecha: 09/12/2026
 Hora: 22:40:45 (UTC-6)

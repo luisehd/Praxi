@@ -59,6 +59,7 @@ sub RefreshProfiles()
     end if
     if m.cursor >= m.entries.Count() then m.cursor = m.entries.Count() - 1
     if m.cursor < 0 then m.cursor = 0
+    UpdateProfileWindow()
     BuildProfileCards()
     RefreshCards()
     if m.hint <> invalid
@@ -75,23 +76,23 @@ sub BuildProfileCards()
     ' Una sola fila horizontal centrada; se crean todos los elementos y se muestra una ventana de tres.
     for i = 0 to profileCount - 1
         slot = i - m.profileOffset
-        x = 250 + slot * 500 : y = 370
+        x = 250 + slot * 500 : y = 390
         group = m.grid.CreateChild("Group")
-        group.translation = [x, y] : group.scaleRotateCenter = [210, 157]
+        group.translation = [x, y] : group.scaleRotateCenter = [210, 185]
 
         poster = group.CreateChild("Poster")
-        poster.translation = [85, 0] : poster.width = 250 : poster.height = 190
+        poster.translation = [70, 0] : poster.width = 280 : poster.height = 212
         poster.loadDisplayMode = "scaleToFit"
 
         title = group.CreateChild("Label")
-        title.translation = [0, 218] : title.width = 420 : title.height = 56
+        title.translation = [0, 240] : title.width = 420 : title.height = 60
         title.horizAlign = "center" : title.vertAlign = "center"
-        title.color = "0xF8F5EEFF" : title.font = ThemeFont(42, true)
+        title.color = "0xF8F5EEFF" : title.font = ThemeFont(46, true)
 
         info = group.CreateChild("Label")
-        info.translation = [0, 276] : info.width = 420 : info.height = 38
+        info.translation = [0, 302] : info.width = 420 : info.height = 40
         info.horizAlign = "center" : info.vertAlign = "center"
-        info.color = "0xB9D3CEFF" : info.font = ThemeFont(24, false)
+        info.color = "0xB9D3CEFF" : info.font = ThemeFont(26, false)
 
         m.cards.Push({ group: group, poster: poster, title: title, info: info, isCreate: false, layout: "profile" })
     end for
@@ -123,11 +124,11 @@ sub BuildProfileCards()
             circleEffect = group.CreateChild("Effect")
             if circleEffect <> invalid then circleEffect.borderRadius = [39, 39, 39, 39] : circle.effect = circleEffect
             plus = group.CreateChild("Label")
-            plus.text = "+" : plus.translation = [0, 0] : plus.width = 78 : plus.height = 78
+            plus.text = "+" : plus.translation = [0, -4] : plus.width = 78 : plus.height = 78
             plus.horizAlign = "center" : plus.vertAlign = "center"
             plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(54, false)
             title = group.CreateChild("Label")
-            title.text = "Crear perfil" : title.translation = [100, 0] : title.width = 300 : title.height = 78
+            title.text = "Crear perfil" : title.translation = [100, 4] : title.width = 300 : title.height = 78
             title.vertAlign = "center"
             title.color = "0xF8F5EEFF" : title.font = ThemeFont(32, true)
             layout = "compact"
@@ -137,11 +138,11 @@ sub BuildProfileCards()
 
     if profileCount > 3
         m.leftArrow = m.grid.CreateChild("Label")
-        m.leftArrow.translation = [95, 430] : m.leftArrow.width = 75 : m.leftArrow.height = 90
+        m.leftArrow.translation = [95, 450] : m.leftArrow.width = 75 : m.leftArrow.height = 90
         m.leftArrow.text = "‹" : m.leftArrow.horizAlign = "center" : m.leftArrow.vertAlign = "center"
         m.leftArrow.color = "0x7FD1C7FF" : m.leftArrow.font = ThemeFont(76, true)
         m.rightArrow = m.grid.CreateChild("Label")
-        m.rightArrow.translation = [1750, 430] : m.rightArrow.width = 75 : m.rightArrow.height = 90
+        m.rightArrow.translation = [1750, 450] : m.rightArrow.width = 75 : m.rightArrow.height = 90
         m.rightArrow.text = "›" : m.rightArrow.horizAlign = "center" : m.rightArrow.vertAlign = "center"
         m.rightArrow.color = "0x7FD1C7FF" : m.rightArrow.font = ThemeFont(76, true)
     end if
@@ -152,7 +153,7 @@ sub UpdateProfileWindow()
     maxOffset = profileCount - 3
     if maxOffset < 0 then maxOffset = 0
     ' Derivar la ventana del índice seleccionado para que retroceda al navegar a la izquierda.
-    nextOffset = m.cursor - 2
+    nextOffset = m.cursor - 1
     if nextOffset < 0 then nextOffset = 0
     if nextOffset > maxOffset then nextOffset = maxOffset
     m.profileOffset = nextOffset
@@ -176,13 +177,13 @@ sub RefreshCards()
             slot = i - m.profileOffset
             card.group.visible = (slot >= 0 and slot < 3)
             if card.group.visible
-                card.group.translation = [250 + slot * 500, 370]
-                card.group.scaleRotateCenter = [210, 157]
-                card.group.scale = Tern(focused, [1.16, 1.16], [1.0, 1.0])
-                card.group.opacity = Tern(focused, 1.0, 0.62)
+                card.group.translation = [250 + slot * 500, 390]
+                card.group.scaleRotateCenter = [210, 185]
+                card.group.scale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
+                card.group.opacity = Tern(focused, 1.0, 0.72)
             else
                 card.group.scale = [1.0, 1.0]
-                card.group.opacity = 0.62
+                card.group.opacity = 0.72
             end if
             entry = m.entries[i]
             avatar = entry.avatar
