@@ -1,4 +1,17 @@
 Versión: 7.1 build 173
+Versión: 7.1 build 181
+Fecha: 10/12/2026
+Hora: 01:58:33 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles y selector de avatares · leyendas de navegación
+Motivo / Contexto: Mejorar la legibilidad y la distribución visual de las funciones del control remoto.
+Cambio realizado:
+- Añadidos dos puntos visibles después de cada flecha y del asterisco en las leyendas.
+- Centrado el conjunto de símbolo y descripción, así como el texto descriptivo; se distribuyen las funciones con separación uniforme dentro del espacio disponible.
+- El asterisco conserva la tipografía de símbolo grande y negrita, al mismo nivel visual que las flechas.
+- Actualizadas las reglas globales de tipografía y del selector de perfiles.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican acciones, foco, navegación ni comportamiento del selector. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 180
 Fecha: 10/12/2026
 Hora: 01:46:54 (UTC-6)

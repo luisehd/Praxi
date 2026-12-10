@@ -141,18 +141,27 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
         item.translation = [startX + (i * cellWidth), 0]
 
         if isSymbol
+            descriptionText = Mid(action, separator + 2)
+            descriptionWidth = TextW(descriptionText, textSize)
+            availableWidth = cellWidth - iconWidth
+            if descriptionWidth > availableWidth then descriptionWidth = availableWidth
+            if descriptionWidth < 1 then descriptionWidth = 1
+            pairWidth = iconWidth + descriptionWidth
+            pairStart = Int((cellWidth - pairWidth) / 2)
+            if pairStart < 0 then pairStart = 0
+
             symbol = item.CreateChild("Label")
-            symbol.translation = [0, 0] : symbol.width = iconWidth : symbol.height = height
+            symbol.translation = [pairStart, 0] : symbol.width = iconWidth : symbol.height = height
             symbol.horizAlign = "center" : symbol.vertAlign = "center"
             symbol.color = "0x8FB0ABFF" : symbol.font = ThemeFont(iconSize, true)
-            symbol.text = prefix
+            symbol.text = prefix + ":"
 
             description = item.CreateChild("Label")
-            description.translation = [iconWidth, 0]
-            description.width = cellWidth - iconWidth : description.height = height
-            description.horizAlign = "left" : description.vertAlign = "center"
+            description.translation = [pairStart + iconWidth, 0]
+            description.width = descriptionWidth : description.height = height
+            description.horizAlign = "center" : description.vertAlign = "center"
             description.color = "0x8FB0ABFF" : description.font = ThemeFont(textSize, true)
-            description.text = Mid(action, separator + 2)
+            description.text = descriptionText
         else
             label = item.CreateChild("Label")
             label.translation = [0, 0] : label.width = cellWidth : label.height = height
