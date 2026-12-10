@@ -146,25 +146,52 @@ sub BeginCreate()
     if scene <> invalid then scene.dialog = dlg
 end sub
 sub OnProfileTypeButton(event as Object)
-    m.typeChoice = event.GetData()
-    if m.typeDlg <> invalid then m.typeDlg.close = true
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.typeDlg = invalid then return
+    if not dlg.isSameNode(m.typeDlg) then return
+    if m.typeChoice <> -1 then return
+
+    choice = event.GetData()
+    if choice < 0 or choice > 2 then return
+    m.typeChoice = choice
+    print "[ProfileScreen] buttonSelected=" + choice.ToStr()
+    dlg.close = true
 end sub
+
 sub OnProfileTypeClosed(event as Object)
-    if m.typeDlg <> invalid
-        m.typeDlg.UnobserveField("buttonSelected") : m.typeDlg.UnobserveField("wasClosed")
-    end if
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.typeDlg = invalid then return
+    if not dlg.isSameNode(m.typeDlg) then return
+
+    choice = m.typeChoice
+    dlg.UnobserveField("buttonSelected")
+    dlg.UnobserveField("wasClosed")
     m.typeDlg = invalid
-    if m.typeChoice = 0
-        m.pendingType = "adult" : OpenProfileNameDialog("create", "")
-    else if m.typeChoice = 1
-        m.pendingType = "kids" : OpenProfileNameDialog("create", "")
-    end if
     m.typeChoice = -1
+
+    scene = m.top.GetScene()
+    if scene <> invalid then scene.dialog = invalid
+    print "[ProfileScreen] wasClosed; buttonSelected=" + choice.ToStr()
+
+    if choice = 0
+        m.pendingType = "adult"
+        OpenProfileNameDialog("create", "")
+    else if choice = 1
+        m.pendingType = "kids"
+        OpenProfileNameDialog("create", "")
+    else
+        SetProfileStatus("Creación de perfil cancelada.")
+    end if
 end sub
 
 sub OpenProfileNameDialog(purpose as String, profileId as String)
     dlg = CreateObject("roSGNode", "KeyboardDialog")
-    if dlg = invalid then return
+    if dlg = invalid
+        SetProfileStatus("No se pudo crear el teclado del perfil.")
+        print "[ProfileScreen] ERROR: CreateObject KeyboardDialog devolvió invalid."
+        return
+    end if
+
     m.namePurpose = purpose : m.pendingName = profileId : m.nameText = "" : m.nameSubmitted = false
     dlg.title = Tern(purpose = "create", "Nombre del perfil", "Cambiar nombre del perfil")
     if purpose = "edit"
@@ -176,7 +203,18 @@ sub OpenProfileNameDialog(purpose as String, profileId as String)
     dlg.ObserveField("buttonSelected", "OnProfileNameButton")
     dlg.ObserveField("wasClosed", "OnProfileNameClosed")
     scene = m.top.GetScene()
-    if scene <> invalid then scene.dialog = dlg
+    if scene = invalid
+        dlg.UnobserveField("text")
+        dlg.UnobserveField("buttonSelected")
+        dlg.UnobserveField("wasClosed")
+        m.nameDlg = invalid
+        m.namePurpose = "" : m.pendingName = ""
+        SetProfileStatus("No se pudo abrir el teclado del perfil.")
+        print "[ProfileScreen] ERROR: GetScene devolvió invalid al abrir KeyboardDialog."
+        return
+    end if
+    scene.dialog = dlg
+    print "[ProfileScreen] KeyboardDialog mostrado; propósito=" + purpose
 end sub
 sub OnProfileNameText(event as Object)
     m.nameText = SafeProfileText(event.GetData())

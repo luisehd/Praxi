@@ -1,3 +1,16 @@
+Versión: 7.1 build 157
+Fecha: 09/12/2026
+Hora: 20:08:34 (UTC-6)
+Área / Plataforma: Roku · creación de perfiles · transición entre diálogos
+Motivo / Contexto: Al elegir Adulto o Niño, la pantalla regresaba al selector sin mostrar el teclado para introducir el nombre. El flujo dependía de eventos del diálogo sin validar su origen y no informaba fallos al crear o mostrar KeyboardDialog.
+Cambio realizado:
+- Validada la identidad del diálogo que emite buttonSelected y wasClosed, evitando procesar eventos de una instancia anterior o duplicados.
+- Capturada y conservada la opción seleccionada hasta completar el cierre; se libera explícitamente el diálogo anterior antes de abrir el teclado.
+- Añadidos mensajes visibles y registros de diagnóstico si no se puede crear o mostrar KeyboardDialog; se registran las etapas de selección, cierre y apertura.
+- Incrementada build_version de 156 a 157.
+Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: El alcance se limita al flujo de creación/edición de nombre de perfil. No se modifican almacenamiento, PIN, avatares ni reglas globales. La transición requiere validación en Roku; no se declara prueba física.
+
 Versión: 7.1 build 156
 Fecha: 09/12/2026
 Hora: 20:03:00 (UTC-6)
