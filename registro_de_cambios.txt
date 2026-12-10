@@ -1,4 +1,19 @@
 Versión: 7.1 build 162
+Versión: 7.1 build 166
+Fecha: 09/12/2026
+Hora: 22:22:00 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · corrección de composición visual
+Motivo / Contexto: El diseño anterior seguía mostrando avatar con círculo decorativo, tarjeta y capas de fondo. Se precisa que el PNG debe aparecer completamente libre, sin marco ni margen.
+Cambio realizado:
+- Eliminados de los perfiles los fondos de tarjeta, círculos decorativos, marcos de foco y capas de atenuación.
+- Reorganizada cada opción verticalmente: avatar PNG directo y centrado; nombre debajo; línea informativa «Adulto · PIN», «Adulto», «Infantil · PIN» o «Infantil».
+- El foco se comunica con escala del conjunto y color del texto, sin dibujar elementos sobre el avatar.
+- Conservado el círculo con signo + exclusivamente en el acceso «Crear perfil», tanto en estado vacío como compacto.
+- Actualizadas las reglas globales para prohibir máscaras, recortes, marcos, fondos, sombras y márgenes internos alrededor de los avatares.
+- Incrementada build_version de 165 a 166.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican los PNG, el catálogo, los datos de perfiles, el PIN ni el flujo de creación/administración. El usuario puede sustituir manualmente los PNG transparentes. Pendiente validar la composición y el foco en un dispositivo Roku.
+
 Fecha: 09/12/2026
 Hora: 21:50:09 (UTC-6)
 Área / Plataforma: Roku · perfiles · corrección de compilación BrightScript

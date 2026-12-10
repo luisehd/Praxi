@@ -70,101 +70,85 @@ sub BuildProfileCards()
     m.grid.RemoveChildren(m.grid.GetChildren(-1, 0))
     m.cards = []
     profileCount = m.profiles.Count()
+
+    ' Perfiles: avatar PNG libre arriba; nombre y metadatos debajo.
     for i = 0 to profileCount - 1
         col = i mod 3 : row = Int(i / 3)
-        x = 165 + col * 545 : y = 300 + row * 258
-        entry = m.entries[i]
+        x = 165 + col * 545 : y = 285 + row * 285
         group = m.grid.CreateChild("Group")
-        group.translation = [x, y] : group.scaleRotateCenter = [250, 110]
-        ring = group.CreateChild("Rectangle")
-        ring.translation = [-6, -6] : ring.width = 512 : ring.height = 232
-        ring.color = "0x7FD1C7FF" : ring.visible = false
-        bg = group.CreateChild("Rectangle")
-        bg.width = 500 : bg.height = 220 : bg.color = "0x173F42E6"
-        circle = group.CreateChild("Rectangle")
-        circle.translation = [30, 34] : circle.width = 152 : circle.height = 152 : circle.color = "0x1D4E52FF"
-        circleEffect = group.CreateChild("Effect")
-        if circleEffect <> invalid then circleEffect.borderRadius = [76, 76, 76, 76] : circle.effect = circleEffect
+        group.translation = [x, y] : group.scaleRotateCenter = [250, 135]
+
         poster = group.CreateChild("Poster")
-        poster.translation = [5, 5] : poster.width = 198 : poster.height = 190
+        poster.translation = [120, 0] : poster.width = 260 : poster.height = 190
         poster.loadDisplayMode = "scaleToFit"
+
         title = group.CreateChild("Label")
-        title.translation = [210, 38] : title.width = 275 : title.height = 62
+        title.translation = [0, 190] : title.width = 500 : title.height = 54
+        title.horizAlign = "center" : title.vertAlign = "center"
         title.color = "0xF8F5EEFF" : title.font = ThemeFont(42, true)
-        subtitle = group.CreateChild("Label")
-        subtitle.translation = [210, 108] : subtitle.width = 275 : subtitle.height = 48
-        subtitle.color = "0xB9D3CEFF" : subtitle.font = ThemeFont(32, false)
-        pin = group.CreateChild("Label")
-        pin.translation = [210, 164] : pin.width = 275 : pin.height = 38
-        pin.color = "0xFFD58AFF" : pin.font = ThemeFont(26, true)
-        shadeOverlay = group.CreateChild("Rectangle")
-        shadeOverlay.width = 500 : shadeOverlay.height = 220 : shadeOverlay.color = "0x0000004D" : shadeOverlay.visible = false
-        m.cards.Push({ group: group, ring: ring, bg: bg, circle: circle, poster: poster, title: title, subtitle: subtitle, pin: pin, shadeOverlay: shadeOverlay, isCreate: false, layout: "profile" })
+
+        info = group.CreateChild("Label")
+        info.translation = [0, 242] : info.width = 500 : info.height = 42
+        info.horizAlign = "center" : info.vertAlign = "center"
+        info.color = "0xB9D3CEFF" : info.font = ThemeFont(32, false)
+
+        m.cards.Push({ group: group, poster: poster, title: title, info: info, isCreate: false, layout: "profile" })
     end for
 
     if profileCount < 6
         group = m.grid.CreateChild("Group")
-        ring = group.CreateChild("Rectangle") : ring.color = "0x7FD1C7FF" : ring.visible = false
-        bg = invalid : circle = invalid : plus = invalid : title = invalid
+        plus = invalid : title = invalid : circle = invalid
         if profileCount = 0
             group.translation = [760, 345] : group.scaleRotateCenter = [200, 150]
-            ring.translation = [-12, -12] : ring.width = 424 : ring.height = 324
-            bg = group.CreateChild("Rectangle")
-            bg.width = 400 : bg.height = 300 : bg.color = "0x173F42A8"
             circle = group.CreateChild("Rectangle")
-            circle.translation = [100, 0] : circle.width = 200 : circle.height = 200 : circle.color = "0x1D4E52FF"
+            circle.translation = [100, 0] : circle.width = 200 : circle.height = 200
+            circle.color = "0x1D4E52FF"
             circleEffect = group.CreateChild("Effect")
             if circleEffect <> invalid then circleEffect.borderRadius = [100, 100, 100, 100] : circle.effect = circleEffect
             plus = group.CreateChild("Label")
             plus.text = "+" : plus.translation = [100, -3] : plus.width = 200 : plus.height = 200
-            plus.horizAlign = "center" : plus.vertAlign = "center" : plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(112, false)
+            plus.horizAlign = "center" : plus.vertAlign = "center"
+            plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(112, false)
             title = group.CreateChild("Label")
             title.text = "Crear perfil" : title.translation = [0, 220] : title.width = 400 : title.height = 58
             title.horizAlign = "center" : title.color = "0xF8F5EEFF" : title.font = ThemeFont(42, true)
-            subtitle = invalid : pin = invalid : shadeOverlay = invalid : poster = invalid
             layout = "empty"
         else
             group.translation = [1300, 820] : group.scaleRotateCenter = [210, 48]
-            ring.translation = [-6, -6] : ring.width = 432 : ring.height = 108
-            bg = group.CreateChild("Rectangle")
-            bg.width = 420 : bg.height = 96 : bg.color = "0x173F42E6"
             circle = group.CreateChild("Rectangle")
-            circle.translation = [12, 9] : circle.width = 78 : circle.height = 78 : circle.color = "0x1D4E52FF"
+            circle.translation = [12, 9] : circle.width = 78 : circle.height = 78
+            circle.color = "0x1D4E52FF"
             circleEffect = group.CreateChild("Effect")
             if circleEffect <> invalid then circleEffect.borderRadius = [39, 39, 39, 39] : circle.effect = circleEffect
             plus = group.CreateChild("Label")
             plus.text = "+" : plus.translation = [12, 4] : plus.width = 78 : plus.height = 84
-            plus.horizAlign = "center" : plus.vertAlign = "center" : plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(54, false)
+            plus.horizAlign = "center" : plus.vertAlign = "center"
+            plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(54, false)
             title = group.CreateChild("Label")
             title.text = "Crear perfil" : title.translation = [108, 15] : title.width = 295 : title.height = 66
             title.color = "0xF8F5EEFF" : title.font = ThemeFont(32, true)
-            subtitle = invalid : pin = invalid : shadeOverlay = invalid : poster = invalid
             layout = "compact"
         end if
-        m.cards.Push({ group: group, ring: ring, bg: bg, circle: circle, plus: plus, poster: poster, title: title, subtitle: subtitle, pin: pin, shadeOverlay: shadeOverlay, isCreate: true, layout: layout })
+        m.cards.Push({ group: group, circle: circle, plus: plus, title: title, isCreate: true, layout: layout })
     end if
 end sub
 
 sub RefreshCards()
     for i = 0 to m.cards.Count() - 1
         card = m.cards[i] : focused = (i = m.cursor)
-        card.ring.visible = focused
         card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
-        card.bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
         if card.isCreate
             if card.plus <> invalid then card.plus.color = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
             if card.title <> invalid then card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
         else
             entry = m.entries[i]
-            card.shadeOverlay.visible = not focused
-            card.poster.visible = true
             avatar = entry.avatar
             if m.mode = "avatar" and entry.id = m.avatarProfileId then avatar = m.avatarCursor
             card.poster.uri = ProfileAvatarUri(avatar)
             card.title.text = entry.name
-            card.subtitle.text = Tern(entry.type = "kids", "Infantil", "Adulto")
-            card.pin.text = Tern(entry.hasPin, "Protegido con PIN", "")
+            card.info.text = Tern(entry.type = "kids", "Infantil", "Adulto") + Tern(entry.hasPin, " · PIN", "")
             card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
+            card.info.color = Tern(focused, "0x7FD1C7FF", "0xB9D3CEFF")
         end if
     end for
 end sub
