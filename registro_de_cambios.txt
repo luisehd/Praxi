@@ -1,3 +1,16 @@
+Versión: 7.1 build 192
+Fecha: 10/12/2026
+Hora: 04:41:17 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco
+Motivo / Contexto: Extender el destello de foco y hacer más gradual su desvanecimiento, conservando la geometría de presentación y el comportamiento de selección.
+Cambio realizado:
+- Imagen images/profiles/focus_halo.png regenerada en 512 × 512 px con rayos irregulares más largos, núcleo central definido y transparencia que disminuye progresivamente hacia puntas y bordes.
+- Se conservan las dos capas superpuestas, el tamaño mostrado de 400 × 400 px, los tonos de adulto/infantil y la animación de foco de 0.50 segundos.
+- Reglas globales actualizadas en la sección 10.1.
+- Incrementada build_version de 191 a 192.
+Módulos afectados: images/profiles/focus_halo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican navegación, escala, opacidad de tarjetas, posición del halo, avatares, PIN ni almacenamiento. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 191
 Fecha: 10/12/2026
 Hora: 04:31:23 (UTC-6)
