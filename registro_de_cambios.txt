@@ -1,4 +1,18 @@
 Versión: 7.1 build 173
+Versión: 7.1 build 178
+Fecha: 10/12/2026
+Hora: 01:22:04 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · leyendas contextuales y administración PIN
+Motivo / Contexto: Corregir el aviso informativo de perfiles con PIN activo y mostrar únicamente los controles disponibles según el foco.
+Cambio realizado:
+- El menú de administración vuelve a leer el perfil desde el registro local y asigna el arreglo completo del mensaje al diálogo; el aviso para cambiar el PIN depende del estado actual hasPin.
+- Las leyendas de la pantalla de perfiles se actualizan según el perfil o acceso «Crear perfil» enfocado, incluyendo los límites de navegación y la disponibilidad de Atrás.
+- La leyenda del selector de avatares muestra solo los movimientos posibles desde la posición seleccionada.
+- Añadidas reglas globales para capitalizar la primera letra después de dos puntos en textos visibles y para leyendas contextuales dinámicas, con implementación limitada a la pantalla de perfiles.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conservan las acciones existentes, el orden y el almacenamiento de perfiles, el flujo de PIN y la navegación. Pendiente de validación visual y de navegación en Roku físico.
+
+
 Versión: 7.1 build 177
 Fecha: 10/12/2026
 Hora: 01:03:22 (UTC-6)

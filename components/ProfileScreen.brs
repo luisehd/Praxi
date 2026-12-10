@@ -89,10 +89,36 @@ sub RefreshProfiles()
     UpdateProfileWindow()
     BuildProfileCards()
     RefreshCards()
-    if m.hint <> invalid
-        m.hint.text = Tern(m.top.allowBack, "OK: entrar o crear   ·   *: administrar   ·   Atrás: volver", "OK: entrar o crear   ·   *: administrar")
-    end if
+    UpdateProfileHint()
 end sub
+
+sub UpdateProfileHint()
+    if m.hint = invalid then return
+    profileCount = m.profiles.Count()
+    i = m.cursor
+    if m.profileSliding and m.profileSlideTargetCursor >= 0 then i = m.profileSlideTargetCursor
+    hint = ""
+    if profileCount = 0 or i >= profileCount
+        hint = AppendProfileHint(hint, "OK: Crear perfil")
+        if profileCount > 0
+            hint = AppendProfileHint(hint, "↑: Volver al perfil")
+            hint = AppendProfileHint(hint, "←: Último perfil")
+        end if
+    else
+        hint = AppendProfileHint(hint, "OK: Entrar")
+        if i > 0 then hint = AppendProfileHint(hint, "←: Anterior")
+        if i < profileCount - 1 then hint = AppendProfileHint(hint, "→: Siguiente")
+        if m.entries.Count() > profileCount then hint = AppendProfileHint(hint, "↓: Crear perfil")
+        hint = AppendProfileHint(hint, "*: Administrar")
+    end if
+    if m.top.allowBack then hint = AppendProfileHint(hint, "Atrás: Volver")
+    m.hint.text = hint
+end sub
+
+function AppendProfileHint(hint as String, action as String) as String
+    if hint = "" then return action
+    return hint + "   ·   " + action
+end function
 
 function OrderProfilesForDisplay(sourceProfiles as Object) as Object
     ordered = []
@@ -287,6 +313,7 @@ sub ApplyProfileFocus(nextCursor as Integer)
         AnimateProfileCardFocus(m.cards[i], i = m.cursor)
     end for
     RefreshCreateCardFocus()
+    UpdateProfileHint()
 end sub
 
 sub AnimateProfileCardFocus(card as Object, focused as Boolean)
@@ -332,6 +359,7 @@ sub ApplyCreateProfileFocus()
         AnimateProfileCardFocus(m.cards[i], false)
     end for
     RefreshCreateCardFocus()
+    UpdateProfileHint()
 end sub
 
 sub RefreshCreateCardFocus()
@@ -568,11 +596,15 @@ sub OpenManageDialog()
     buttons = ["Cambiar nombre", "Cambiar avatar", "Eliminar", "Cancelar"]
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     if dlg = invalid then return
+    profile = PraxiProfileRead(entry.id)
+    if profile = invalid then return
+    m.manageProfileId = profile.id
     dlg.title = "Administrar perfil"
-    dlg.message = [entry.name + " · " + Tern(entry.type = "kids", "Infantil", "Adulto")]
-    if entry.hasPin then
-        dlg.message.Push("Para cambiar el PIN, entra al perfil y abre Ajustes en la pantalla principal.")
+    messageLines = [profile.name + " · " + Tern(profile.type = "kids", "Infantil", "Adulto")]
+    if profile.hasPin then
+        messageLines.Push("Para cambiar el PIN, entra al perfil y abre Ajustes en la pantalla principal.")
     end if
+    dlg.message = messageLines
     dlg.buttons = buttons : m.manageDlg = dlg : m.manageChoice = -1
     dlg.ObserveField("buttonSelected", "OnProfileManageButton")
     dlg.ObserveField("wasClosed", "OnProfileManageClosed")
@@ -809,7 +841,6 @@ sub BeginAvatarPicker(purpose as String, profileType as String, profileId as Str
     m.avatarCursor = m.avatarItems[m.avatarSelection].index
     m.avatarOffsetRow = 0
     m.avatarPickerTitle.text = "Selecciona un avatar · " + Tern(profileType = "kids", "Infantil", "Adulto")
-    m.avatarPickerHint.text = "↑ / ↓ desplazarse   ·   OK seleccionar   ·   Atrás cancelar"
     m.avatarOverlay.visible = true
     RefreshAvatarPicker()
     RefreshCards()
@@ -859,7 +890,21 @@ sub RefreshAvatarPicker()
             end if
         end for
     end for
-    m.avatarPickerHint.text = "← / → mover   ·   ↑ / ↓ desplazarse   ·   OK seleccionar   ·   Atrás cancelar"
+    UpdateAvatarPickerHint()
+end sub
+
+sub UpdateAvatarPickerHint()
+    if m.avatarPickerHint = invalid then return
+    count = m.avatarItems.Count()
+    index = m.avatarSelection
+    hint = ""
+    if (index mod 5) > 0 then hint = AppendProfileHint(hint, "←: Anterior")
+    if (index mod 5) < 4 and index + 1 < count then hint = AppendProfileHint(hint, "→: Siguiente")
+    if index >= 5 then hint = AppendProfileHint(hint, "↑: Anterior fila")
+    if index + 5 < count then hint = AppendProfileHint(hint, "↓: Siguiente fila")
+    hint = AppendProfileHint(hint, "OK: Seleccionar")
+    hint = AppendProfileHint(hint, "Atrás: Cancelar")
+    m.avatarPickerHint.text = hint
 end sub
 
 sub MoveAvatarSelection(delta as Integer)

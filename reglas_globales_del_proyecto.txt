@@ -108,6 +108,7 @@ Valores de interfaz en components/SearchScreen.brs:
 - El texto secundario, metadatos y descripciones deben usar el color THEME_MUTED (#B9D3CE) salvo que el componente tenga un color semántico específico documentado.
 - El texto auxiliar de menor jerarquía puede usar THEME_MUTED2 (#8FB0AB).
 - Las instrucciones de navegación deben ser legibles y tener contraste suficiente respecto del fondo; respetar el color específico de cada componente cuando ya esté definido.
+- En los textos visibles de interfaz, cuando se utilicen dos puntos (:), la primera letra de la frase que sigue debe escribirse en mayúscula. Esta convención no modifica URLs, identificadores, código, claves ni formatos técnicos.
 - El texto principal y los títulos mantienen THEME_TEXT (#F8F5EE).
 - Los indicadores de estado conservan sus colores semánticos: verde para compatibilidad/estado correcto, coral para EN VIVO o error según contexto, dorado para advertencias/restricciones y acento para foco/selección.
 - No cambiar el color de una leyenda, contador, estado o metadato de forma aislada si rompe la jerarquía visual de su pantalla.
@@ -116,6 +117,7 @@ Valores de interfaz en components/SearchScreen.brs:
 - El foco debe distinguirse visualmente del estado normal usando el acento definido para el perfil activo.
 - Los textos seleccionados deben conservar contraste y legibilidad.
 - Las instrucciones de control remoto deben corresponder a las acciones realmente disponibles en esa pantalla.
+- Las leyendas de controles son contextuales y dinámicas: muestran únicamente las acciones disponibles para el elemento enfocado y se actualizan cada vez que cambia el foco. En el selector de perfiles, esta regla se aplica tanto a la fila de perfiles y «Crear perfil» como al selector de avatares. No extender su implementación a otras pantallas sin autorización.
 - No alterar navegación, comportamiento de foco, transiciones ni estados funcionales como parte de un cambio exclusivamente documental.
 
 10.1 SELECTOR DE PERFILES
