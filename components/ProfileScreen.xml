@@ -26,6 +26,9 @@
     <Animation id="profileSlideAnimation" duration="0.50" repeat="false" easeFunction="inOutCubic">
       <Vector2DFieldInterpolator id="profileSlideInterpolator" key="[0.0, 1.0]" keyValue="[[0.0, 0.0], [0.0, 0.0]]" fieldToInterp="profileTrack.translation" />
     </Animation>
+    <Label id="pinError" text="" visible="false" translation="[180,875]" width="1560" height="34" horizAlign="center" color="0xD18A82FF">
+      <Font role="font" uri="font:SystemFontFile" size="24" />
+    </Label>
     <Label id="status" text="" translation="[180,925]" width="1560" height="34" horizAlign="center" color="0xB9D3CEFF">
       <Font role="font" uri="font:SystemFontFile" size="24" />
     </Label>

@@ -11,6 +11,7 @@ sub init()
     m.preferredProfileId = ""
     if m.profileSlideAnimation <> invalid then m.profileSlideAnimation.ObserveField("state", "OnProfileSlideState")
     m.status = m.top.FindNode("status")
+    m.pinError = m.top.FindNode("pinError")
     m.hint = m.top.FindNode("hint")
     m.versionLabel = m.top.FindNode("versionLabel")
     m.avatarOverlay = m.top.FindNode("avatarOverlay")
@@ -277,6 +278,7 @@ end sub
 
 sub ApplyProfileFocus(nextCursor as Integer)
     if nextCursor < 0 or nextCursor >= m.profiles.Count() then return
+    if nextCursor <> m.cursor then SetProfilePinError("")
     m.cursor = nextCursor
     m.focusTransition = true
     RefreshCards()
@@ -290,7 +292,7 @@ end sub
 sub AnimateProfileCardFocus(card as Object, focused as Boolean)
     if card = invalid or card.group = invalid then return
     targetScale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
-    targetOpacity = Tern(focused, 1.0, 0.72)
+    targetOpacity = Tern(focused, 1.0, 0.80)
     targetColor = Tern(focused, &hF8F5EEFF, &hB9D3CEFF)
     if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusOpacityInterpolator = invalid or card.focusColorInterpolator = invalid
         card.group.scale = targetScale
@@ -321,6 +323,7 @@ sub OnProfileFocusAnimationState(event as Object)
 end sub
 
 sub ApplyCreateProfileFocus()
+    SetProfilePinError("")
     m.cursor = m.profiles.Count()
     m.focusTransition = true
     RefreshCards()
@@ -387,7 +390,7 @@ sub RefreshCards()
             if card.group.visible then card.group.scaleRotateCenter = [210, 185]
             if not m.focusTransition and not card.focusAnimating
                 card.group.scale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
-                card.group.opacity = Tern(focused, 1.0, 0.72)
+                card.group.opacity = Tern(focused, 1.0, 0.80)
                 card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
             end if
             entry = m.entries[i]
@@ -562,15 +565,11 @@ sub OpenManageDialog()
     entry = m.entries[m.cursor]
     if entry.isCreate = true then BeginCreate() : return
     m.manageProfileId = entry.id
-    buttons = ["Cambiar nombre", "Cambiar avatar"]
-    if entry.type = "adult"
-        buttons.Push(Tern(entry.hasPin, "Cambiar PIN", "Configurar PIN"))
-        if entry.hasPin then buttons.Push("Quitar PIN")
-    end if
-    buttons.Push("Eliminar") : buttons.Push("Cancelar")
+    buttons = ["Cambiar nombre", "Cambiar avatar", "Eliminar", "Cancelar"]
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     if dlg = invalid then return
-    dlg.title = "Administrar perfil" : dlg.message = [entry.name + " · " + Tern(entry.type = "kids", "Infantil", "Adulto")]
+    dlg.title = "Administrar perfil"
+    dlg.message = [entry.name + " · " + Tern(entry.type = "kids", "Infantil", "Adulto"), "Para cambiar el PIN, entra al perfil y abre Ajustes en la pantalla principal."]
     dlg.buttons = buttons : m.manageDlg = dlg : m.manageChoice = -1
     dlg.ObserveField("buttonSelected", "OnProfileManageButton")
     dlg.ObserveField("wasClosed", "OnProfileManageClosed")
@@ -593,15 +592,7 @@ sub OnProfileManageClosed(event as Object)
         ScheduleProfileDialog("nameEdit", profile.id)
     else if choice = 1
         BeginAvatarChange(profile)
-    else if profile.type = "adult" and choice = 2
-        if profile.hasPin
-            ScheduleProfileDialog("pinChangeVerify", profile.id)
-        else
-            ScheduleProfileDialog("pinConfig", profile.id)
-        end if
-    else if profile.type = "adult" and profile.hasPin and choice = 3
-        ScheduleProfileDialog("pinRemove", profile.id)
-    else if choice = Tern(profile.type = "adult", Tern(profile.hasPin, 4, 3), 2)
+    else if choice = 2
         ScheduleProfileDialog("delete", profile.id)
     end if
 end sub
@@ -652,6 +643,7 @@ sub OpenProfilePin(stage as String, title as String, message as String)
         return
     end if
     dlg.title = title : dlg.message = message : dlg.buttons = ["Aceptar", "Cancelar"]
+    if stage = "entry" then SetProfilePinError("")
     m.pinStage = stage : m.pinInput = "" : m.pinAccepted = false : m.pinRetry = false : m.pinDlg = dlg
     dlg.ObserveField("buttonSelected", "OnProfilePinButton")
     dlg.ObserveField("wasClosed", "OnProfilePinClosed")
@@ -691,7 +683,7 @@ sub OnProfilePinClosed(event as Object)
         if PraxiProfileVerifyPin(m.manageProfileId, pin)
             CompleteProfileEntry(m.manageProfileId)
         else
-            SetProfileStatus("PIN incorrecto.")
+            SetProfilePinError("PIN incorrecto.")
         end if
     else if stage = "verifyChange"
         if PraxiProfileVerifyPin(m.manageProfileId, pin)
@@ -1024,6 +1016,12 @@ end sub
 
 sub SetProfileStatus(message as String)
     if m.status <> invalid then m.status.text = message
+end sub
+
+sub SetProfilePinError(message as String)
+    if m.pinError = invalid then return
+    m.pinError.text = message
+    m.pinError.visible = (message <> "")
 end sub
 function SafeProfileText(value as Dynamic) as String
     if value = invalid then return ""

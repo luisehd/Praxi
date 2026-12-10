@@ -1,4 +1,17 @@
 Versión: 7.1 build 173
+Versión: 7.1 build 176
+Fecha: 10/12/2026
+Hora: 00:56:40 (UTC-6)
+Área / Plataforma: Roku · selector y administración de perfiles · PIN
+Motivo / Contexto: Simplificar el menú de administración de perfiles y mejorar la lectura del aviso cuando se introduce un PIN incorrecto.
+Cambio realizado:
+- Elevada la opacidad de los perfiles no enfocados de 0.72 a 0.80, tanto en el estado estático como durante la animación.
+- Retiradas del menú «*» las acciones para configurar, cambiar y quitar el PIN; se conserva «Eliminar» y se incorpora el texto que indica que el PIN se administra desde Ajustes al entrar al perfil.
+- Añadido un aviso «PIN incorrecto.» de 24 px, rojo apagado, situado por encima del mensaje de estado y que se limpia al cambiar el foco.
+- Actualizadas las reglas globales del selector y de administración del PIN.
+Módulos afectados: components/ProfileScreen.brs, components/ProfileScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: La administración de PIN desde Ajustes, la validación del PIN al entrar al perfil y la eliminación de perfiles permanecen disponibles. Pendiente de validación visual y de navegación en Roku físico.
+
 Versión: 7.1 build 175
 Fecha: 10/12/2026
 Hora: 00:15:41 (UTC-6)
