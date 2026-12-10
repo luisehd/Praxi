@@ -84,7 +84,7 @@ sub BuildProfileCards()
         circle = group.CreateChild("Rectangle")
         circle.translation = [30, 34] : circle.width = 152 : circle.height = 152 : circle.color = "0x1D4E52FF"
         circleEffect = group.CreateChild("Effect")
-        circleEffect.borderRadius = [76, 76, 76, 76] : circle.effect = circleEffect
+        if circleEffect <> invalid then circleEffect.borderRadius = [76, 76, 76, 76] : circle.effect = circleEffect
         poster = group.CreateChild("Poster")
         poster.translation = [5, 5] : poster.width = 198 : poster.height = 190
         poster.loadDisplayMode = "scaleToFit"
@@ -114,7 +114,7 @@ sub BuildProfileCards()
             circle = group.CreateChild("Rectangle")
             circle.translation = [100, 0] : circle.width = 200 : circle.height = 200 : circle.color = "0x1D4E52FF"
             circleEffect = group.CreateChild("Effect")
-            circleEffect.borderRadius = [100, 100, 100, 100] : circle.effect = circleEffect
+            if circleEffect <> invalid then circleEffect.borderRadius = [100, 100, 100, 100] : circle.effect = circleEffect
             plus = group.CreateChild("Label")
             plus.text = "+" : plus.translation = [100, -3] : plus.width = 200 : plus.height = 200
             plus.horizAlign = "center" : plus.vertAlign = "center" : plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(112, false)
@@ -131,7 +131,7 @@ sub BuildProfileCards()
             circle = group.CreateChild("Rectangle")
             circle.translation = [12, 9] : circle.width = 78 : circle.height = 78 : circle.color = "0x1D4E52FF"
             circleEffect = group.CreateChild("Effect")
-            circleEffect.borderRadius = [39, 39, 39, 39] : circle.effect = circleEffect
+            if circleEffect <> invalid then circleEffect.borderRadius = [39, 39, 39, 39] : circle.effect = circleEffect
             plus = group.CreateChild("Label")
             plus.text = "+" : plus.translation = [12, 4] : plus.width = 78 : plus.height = 84
             plus.horizAlign = "center" : plus.vertAlign = "center" : plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(54, false)

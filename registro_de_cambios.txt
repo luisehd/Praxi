@@ -9,6 +9,18 @@ Cambio realizado:
 Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt
 Impacto / Notas: Corrección acotada al error de sintaxis que impedía compilar ProfileScreen. Se validó estáticamente la sustitución y las referencias; la compilación BrightScript y el arranque en Roku deben confirmarse en el dispositivo.
 
+Versión: 7.1 build 165
+Fecha: 09/12/2026
+Hora: 22:17:18 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · compatibilidad de efectos
+Motivo / Contexto: Endurecer la creación del círculo visual de los avatares en equipos que no expongan el nodo Effect de Roku OS 16.0.
+Cambio realizado:
+- Protegida la configuración de los tres nodos Effect con comprobación de existencia antes de asignar borderRadius y asociarlo al Rectangle.
+- En equipos sin Effect, se conserva la tarjeta y el avatar sin provocar acceso a un nodo inexistente; el fondo circular puede representarse como rectángulo.
+- Incrementada build_version de 164 a 165.
+Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: El efecto circular requiere Roku OS 16.0 y soporte gráfico compatible. No se ha probado en Roku físico.
+
 Versión: 7.1 build 164
 Fecha: 09/12/2026
 Hora: 22:16:02 (UTC-6)
