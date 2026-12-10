@@ -120,9 +120,12 @@ Valores de interfaz en components/SearchScreen.brs:
 
 10.1 SELECTOR DE PERFILES
 - Los perfiles se muestran en una sola fila horizontal, con hasta tres elementos visibles y foco centrado cuando la cantidad de perfiles y la posición lo permiten; al inicio y al final el foco se alinea con el extremo disponible.
+- Si existe al menos un perfil infantil, los perfiles infantiles aparecen primero, desde la izquierda, seguidos por los perfiles adultos. Se conserva el orden relativo de cada grupo. Es un orden de presentación: no modifica el almacenamiento ni los datos de los perfiles.
 - Estado visual vigente: avatar 280 × 212 px; nombre 46 px; tipo/PIN 26 px; escala del perfil enfocado 1.22 y opacidad 0.72 para los perfiles no enfocados.
 - La fila de perfiles se posiciona en Y=425 px. Las flechas laterales se alinean en Y=485 px.
 - Al cambiar de perfil y desplazarse la ventana, el track se anima horizontalmente durante 1.0 segundo con curva inOutCubic. La transición desplaza únicamente la fila de perfiles; no mueve el acceso «Crear perfil» ni las flechas. Durante la transición se aceptan pulsaciones izquierda/derecha; cada pulsación redirige la animación desde la posición visual actual hacia el nuevo destino, sin esperar al recorrido anterior ni reiniciar desde cero.
+- El cambio de selección interpola progresivamente la escala, opacidad y color del nombre desde el estado visual actual. Las actualizaciones de contenido no deben sobrescribir ni interrumpir esa animación; las pulsaciones rápidas redirigen la transición desde su valor actual.
+- El perfil seleccionado muestra detrás del avatar un halo luminoso con el color de acento global. El brillo se desvanece en los perfiles no seleccionados y nunca debe cubrir ni reducir la legibilidad del avatar.
 - El signo «+» de los accesos «Crear perfil» se construye con dos rectángulos cruzados y centrados geométricamente dentro del círculo; no se representa mediante un carácter tipográfico. En el círculo de 78 × 78 px usa barras de 30 × 6 px y 6 × 30 px; en el círculo de 200 × 200 px usa barras de 64 × 6 px y 6 × 64 px.
 - El acceso «Crear perfil» compacto conserva su posición y el texto no desplaza el círculo ni el signo.
 

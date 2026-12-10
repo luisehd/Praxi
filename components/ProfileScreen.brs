@@ -8,6 +8,7 @@ sub init()
     m.profileSlideTargetCursor = -1 : m.profileSlideBaseOffset = 0
     m.suppressProfileSlideStop = false
     m.returnProfileCursor = 0 : m.focusTransition = false
+    m.preferredProfileId = ""
     if m.profileSlideAnimation <> invalid then m.profileSlideAnimation.ObserveField("state", "OnProfileSlideState")
     m.status = m.top.FindNode("status")
     m.hint = m.top.FindNode("hint")
@@ -61,11 +62,24 @@ sub RefreshProfiles()
     m.profileSlideBaseOffset = m.profileOffset : m.suppressProfileSlideStop = false
     if m.profileSlideAnimation <> invalid then m.profileSlideAnimation.control = "stop"
     m.track.translation = [0, 0]
-    m.profiles = PraxiProfileList()
+    selectedProfileId = m.preferredProfileId
+    if selectedProfileId = "" and m.cursor >= 0 and m.cursor < m.profiles.Count()
+        selectedProfileId = m.profiles[m.cursor].id
+    end if
+    m.preferredProfileId = ""
+    m.profiles = OrderProfilesForDisplay(PraxiProfileList())
     m.entries = []
     for each profile in m.profiles
         m.entries.Push(profile)
     end for
+    if selectedProfileId <> ""
+        for i = 0 to m.profiles.Count() - 1
+            if m.profiles[i].id = selectedProfileId
+                m.cursor = i
+                exit for
+            end if
+        end for
+    end if
     if m.profiles.Count() < 6
         m.entries.Push({ id: "", name: "Crear perfil", type: "", avatar: 0, hasPin: false, isCreate: true })
     end if
@@ -78,6 +92,18 @@ sub RefreshProfiles()
         m.hint.text = Tern(m.top.allowBack, "OK: entrar o crear   ·   *: administrar   ·   Atrás: volver", "OK: entrar o crear   ·   *: administrar")
     end if
 end sub
+
+function OrderProfilesForDisplay(sourceProfiles as Object) as Object
+    ordered = []
+    if sourceProfiles = invalid then return ordered
+    for each profile in sourceProfiles
+        if profile.type = "kids" then ordered.Push(profile)
+    end for
+    for each profile in sourceProfiles
+        if profile.type <> "kids" then ordered.Push(profile)
+    end for
+    return ordered
+end function
 
 sub BuildProfileCards()
     for each child in m.grid.GetChildren(-1, 0)
@@ -97,6 +123,20 @@ sub BuildProfileCards()
         group.id = "profileCard" + i.ToStr()
         group.translation = [x, y] : group.scaleRotateCenter = [210, 185]
 
+        haloOuter = group.CreateChild("Rectangle")
+        haloOuter.id = "profileCardHaloOuter" + i.ToStr()
+        haloOuter.translation = [36, -30] : haloOuter.width = 348 : haloOuter.height = 272
+        haloOuter.color = "0x7FD1C733" : haloOuter.opacity = 0.0
+        haloOuterEffect = group.CreateChild("Effect")
+        if haloOuterEffect <> invalid then haloOuterEffect.borderRadius = [136, 136, 136, 136] : haloOuter.effect = haloOuterEffect
+
+        haloInner = group.CreateChild("Rectangle")
+        haloInner.id = "profileCardHaloInner" + i.ToStr()
+        haloInner.translation = [52, -18] : haloInner.width = 316 : haloInner.height = 248
+        haloInner.color = "0x3E9C9355" : haloInner.opacity = 0.0
+        haloInnerEffect = group.CreateChild("Effect")
+        if haloInnerEffect <> invalid then haloInnerEffect.borderRadius = [124, 124, 124, 124] : haloInner.effect = haloInnerEffect
+
         title = group.CreateChild("Label")
         title.id = "profileCardTitle" + i.ToStr()
         title.translation = [0, 240] : title.width = 420 : title.height = 60
@@ -104,7 +144,8 @@ sub BuildProfileCards()
         title.color = "0xF8F5EEFF" : title.font = ThemeFont(46, true)
 
         focusAnimation = m.grid.CreateChild("Animation")
-        focusAnimation.duration = 0.25 : focusAnimation.repeat = false : focusAnimation.easeFunction = "outCubic"
+        focusAnimation.duration = 0.38 : focusAnimation.repeat = false : focusAnimation.easeFunction = "outCubic"
+        focusAnimation.ObserveField("state", "OnProfileFocusAnimationState")
         focusScaleInterpolator = focusAnimation.CreateChild("Vector2DFieldInterpolator")
         focusScaleInterpolator.key = [0.0, 1.0]
         focusScaleInterpolator.fieldToInterp = group.id + ".scale"
@@ -114,6 +155,12 @@ sub BuildProfileCards()
         focusColorInterpolator = focusAnimation.CreateChild("ColorFieldInterpolator")
         focusColorInterpolator.key = [0.0, 1.0]
         focusColorInterpolator.fieldToInterp = title.id + ".color"
+        focusHaloOuterInterpolator = focusAnimation.CreateChild("FloatFieldInterpolator")
+        focusHaloOuterInterpolator.key = [0.0, 1.0]
+        focusHaloOuterInterpolator.fieldToInterp = haloOuter.id + ".opacity"
+        focusHaloInnerInterpolator = focusAnimation.CreateChild("FloatFieldInterpolator")
+        focusHaloInnerInterpolator.key = [0.0, 1.0]
+        focusHaloInnerInterpolator.fieldToInterp = haloInner.id + ".opacity"
 
         poster = group.CreateChild("Poster")
         poster.translation = [70, 0] : poster.width = 280 : poster.height = 212
@@ -124,7 +171,7 @@ sub BuildProfileCards()
         info.horizAlign = "center" : info.vertAlign = "center"
         info.color = "0xB9D3CEFF" : info.font = ThemeFont(26, false)
 
-        m.cards.Push({ group: group, poster: poster, title: title, info: info, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusOpacityInterpolator: focusOpacityInterpolator, focusColorInterpolator: focusColorInterpolator, isCreate: false, layout: "profile" })
+        m.cards.Push({ group: group, poster: poster, title: title, info: info, haloOuter: haloOuter, haloInner: haloInner, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusOpacityInterpolator: focusOpacityInterpolator, focusColorInterpolator: focusColorInterpolator, focusHaloOuterInterpolator: focusHaloOuterInterpolator, focusHaloInnerInterpolator: focusHaloInnerInterpolator, focusAnimating: false, isCreate: false, layout: "profile" })
     end for
 
     if profileCount < 6
@@ -262,20 +309,51 @@ sub AnimateProfileCardFocus(card as Object, focused as Boolean)
     targetScale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
     targetOpacity = Tern(focused, 1.0, 0.72)
     targetColor = Tern(focused, &hF8F5EEFF, &hB9D3CEFF)
-    if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusOpacityInterpolator = invalid or card.focusColorInterpolator = invalid
+    targetHaloOuter = Tern(focused, 0.92, 0.0)
+    targetHaloInner = Tern(focused, 0.82, 0.0)
+    if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusOpacityInterpolator = invalid or card.focusColorInterpolator = invalid or card.focusHaloOuterInterpolator = invalid or card.focusHaloInnerInterpolator = invalid
         card.group.scale = targetScale
         card.group.opacity = targetOpacity
         card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
+        if card.haloOuter <> invalid then card.haloOuter.opacity = targetHaloOuter
+        if card.haloInner <> invalid then card.haloInner.opacity = targetHaloInner
         return
     end if
     startScale = card.group.scale
     startOpacity = card.group.opacity
     startColor = card.title.color
+    startHaloOuter = card.haloOuter.opacity
+    startHaloInner = card.haloInner.opacity
     card.focusAnimation.control = "stop"
     card.focusScaleInterpolator.keyValue = [startScale, targetScale]
     card.focusOpacityInterpolator.keyValue = [startOpacity, targetOpacity]
     card.focusColorInterpolator.keyValue = [startColor, targetColor]
+    card.focusHaloOuterInterpolator.keyValue = [startHaloOuter, targetHaloOuter]
+    card.focusHaloInnerInterpolator.keyValue = [startHaloInner, targetHaloInner]
+    card.focusAnimating = true
     card.focusAnimation.control = "start"
+end sub
+
+sub OnProfileFocusAnimationState(event as Object)
+    animationNode = event.GetRoSGNode()
+    if animationNode = invalid then return
+    for each card in m.cards
+        if not card.isCreate and card.focusAnimation <> invalid and card.focusAnimation.isSameNode(animationNode)
+            card.focusAnimating = (event.GetData() = "running")
+            return
+        end if
+    end for
+end sub
+
+sub ApplyCreateProfileFocus()
+    m.cursor = m.profiles.Count()
+    m.focusTransition = true
+    RefreshCards()
+    m.focusTransition = false
+    for i = 0 to m.profiles.Count() - 1
+        AnimateProfileCardFocus(m.cards[i], false)
+    end for
+    RefreshCreateCardFocus()
 end sub
 
 sub RefreshCreateCardFocus()
@@ -330,17 +408,13 @@ sub RefreshCards()
                 card.group.visible = (slot >= 0 and slot < 3)
                 if card.group.visible then card.group.translation = [250 + slot * 500, 425]
             end if
-            if card.group.visible
-                card.group.scaleRotateCenter = [210, 185]
-                if not m.focusTransition
-                    card.group.scale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
-                    card.group.opacity = Tern(focused, 1.0, 0.72)
-                end if
-            else
-                if not m.focusTransition
-                    card.group.scale = [1.0, 1.0]
-                    card.group.opacity = 0.72
-                end if
+            if card.group.visible then card.group.scaleRotateCenter = [210, 185]
+            if not m.focusTransition and not card.focusAnimating
+                card.group.scale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
+                card.group.opacity = Tern(focused, 1.0, 0.72)
+                card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
+                if card.haloOuter <> invalid then card.haloOuter.opacity = Tern(focused, 0.92, 0.0)
+                if card.haloInner <> invalid then card.haloInner.opacity = Tern(focused, 0.82, 0.0)
             end if
             entry = m.entries[i]
             avatar = entry.avatar
@@ -348,7 +422,6 @@ sub RefreshCards()
             card.poster.uri = ProfileAvatarUri(avatar)
             card.title.text = entry.name
             card.info.text = Tern(entry.type = "kids", "Infantil", "Adulto") + Tern(entry.hasPin, " · PIN", "")
-            if not m.focusTransition then card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
             card.info.color = "0xB9D3CEFF"
         end if
     end for
@@ -959,6 +1032,7 @@ sub FinishCreate(pin as String)
         end if
     end if
     m.wiz = invalid : m.mode = "browse" : m.avatarProfileId = ""
+    m.preferredProfileId = id
     RefreshProfiles()
     CompleteProfileEntry(id)
 end sub
@@ -1012,13 +1086,11 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         else if i > 0 and i < profileCount
             MoveProfileCursor(i - 1)
         end if
-        if not m.profileSliding then RefreshCards()
         return true
     else if key = "right"
         if i < profileCount - 1
             MoveProfileCursor(i + 1)
         end if
-        if not m.profileSliding then RefreshCards()
         return true
     else if key = "up"
         if i = createIndex and profileCount > 0
@@ -1026,14 +1098,19 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             if m.cursor < 0 then m.cursor = 0
             if m.cursor >= profileCount then m.cursor = profileCount - 1
             UpdateProfileWindow()
+            ApplyProfileFocus(m.cursor)
+        else
+            RefreshCards()
         end if
-        RefreshCards() : return true
+        return true
     else if key = "down"
         if i < profileCount and createIndex < total
             m.returnProfileCursor = i
-            m.cursor = createIndex
+            ApplyCreateProfileFocus()
+        else
+            RefreshCards()
         end if
-        RefreshCards() : return true
+        return true
     else if key = "options"
         OpenManageDialog() : return true
     else if key = "OK"

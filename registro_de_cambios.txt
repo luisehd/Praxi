@@ -1,3 +1,16 @@
+Versión: 7.1 build 173
+Fecha: 09/12/2026
+Hora: 23:46:32 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · orden infantil, foco animado y halo visual
+Motivo / Contexto: Corregir el salto al seleccionar perfiles, ordenar primero los perfiles infantiles y reforzar visualmente la selección.
+Cambio realizado:
+- Se evita que RefreshCards sobrescriba escala, opacidad, color y halo mientras la animación de foco está activa; el foco se interpola desde los valores visuales actuales durante 0.38 segundos y admite redirección.
+- Se incorporan dos capas translúcidas de halo detrás del avatar seleccionado, animadas junto con el foco y ocultas en perfiles no seleccionados.
+- Los perfiles infantiles se muestran antes que los adultos, conservando el orden interno de cada grupo y la selección por ID al reconstruir la lista.
+- La navegación hacia y desde «Crear perfil» anima la pérdida y recuperación del foco; al crear un perfil se conserva su selección tras ordenar la lista.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: El orden visual no modifica el almacenamiento. Se conservan los datos, PIN, avatares y administración de perfiles. Pendiente de prueba visual y de navegación en Roku físico.
+
 Versión: 7.1 build 172
 Fecha: 09/12/2026
 Hora: 23:36:00 (UTC-6)
