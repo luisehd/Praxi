@@ -34,23 +34,10 @@ Valores verificados en source/b540f.brs:
 - Icono de error (THEME_ERR_ICON): #F2A38C.
 - Los valores alfa indicados forman parte del valor real cuando se especifica; no convertirlos en colores opacos.
 
-4. PALETA — PERFIL INFANTIL
-Valores alternativos cuando PraxiIsKids() es verdadero:
-- Fondo principal: #14393C.
-- Superficie: #1F5256, alfa E6.
-- Superficie secundaria: #2A6A6E, alfa EB.
-- Línea/borde: #FFD58A, alfa 99.
-- Barra/rail: #14393C, alfa F0.
-- Texto principal: #FFFCF2.
-- Texto secundario: #CDE7E2.
-- Texto auxiliar: #9CC4BE.
-- Acento principal: #FFB84D.
-- Acento claro: #FFD58A.
-- Acento secundario: #F6A6C1.
-- Indicador EN VIVO: #F2A38C.
-- Estado correcto: #9BE3B0.
-- Dorado: #FFE08A.
-- Los colores de error conservan los valores del perfil estándar.
+4. PALETA — TODOS LOS PERFILES
+- Todos los perfiles, adultos y niños, utilizan la paleta estándar documentada en la sección 3.
+- La paleta infantil anterior queda retirada y no debe activarse por el tipo de perfil.
+- Las restricciones de contenido infantil son reglas funcionales de acceso y filtrado; no cambian colores, tipografía ni estilo visual.
 
 5. TIPOGRAFÍA Y JERARQUÍA
 - Familia regular: font:SystemFontFile.
@@ -145,7 +132,7 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Las tarjetas con icono utilizan imagen de 84 × 84 px, con margen izquierdo de 36 px y centrada verticalmente. El texto utiliza 36 px, negrita, y color principal/secundario según el estado de foco.
 - El borde de foco añade 6 px por cada lado. El fondo de la tarjeta enfocada utiliza la superficie secundaria y el texto principal; el resto conserva superficie y texto secundario.
 - Ajustes es un acceso independiente, no una décima tarjeta: botón de 250 × 64 px en la zona inferior derecha, posición [1550,930], con icono de 32 × 32 px y texto de 28 px. Debe poder alcanzarse con el control remoto desde «Cambiar perfil» mediante Abajo; Arriba regresa a «Cambiar perfil» y OK abre Ajustes.
-- El perfil infantil conserva su menú, orden, opciones y distribución anteriores; no se le aplica la cuadrícula estándar de nueve accesos ni el nuevo botón de Ajustes.
+- Adultos y niños usan la misma cuadrícula de tarjetas de 500 × 170 px, con separación horizontal de 34 px y vertical de 24 px. El perfil infantil conserva las restricciones funcionales vigentes: solo muestra TV en vivo, Caricaturas y Cambiar perfil; no muestra Ajustes. No recibe una paleta ni una distribución visual especial.
 - El menú debe seguir siendo ligero: no iniciar módulos, catálogos ni reproducción hasta que el usuario seleccione una opción.
 - La paleta, tipografía base y contraste siguen las secciones 3, 4, 5 y 9. El foco y la navegación siguen la sección 10.
 - Build 150: el acceso Anime abre el catálogo JKAnime (TMDb) en la cuadrícula de VOD; su posición y tarjeta no cambian.
@@ -202,14 +189,15 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Aviso visual (build 150): el aviso de pantalla completa muestra el logotipo de Praxi con animación de burbujas y destellos (componente BrandLoadingMark) en lugar de spinner. Subtítulo: «Estamos cargando el contenido, por favor espera.». La tarjeta de carga dentro de la lista muestra solo el logotipo (modo compacto). Las versiones anteriores usaban BusySpinner.
 - Lotes: en listas fijas, el primer lote busca 25 canales válidos y el segundo los restantes hasta completar 40 (Música: un lote de 10), con hasta 120 candidatos por lote. En Búsqueda, lotes de 25 canales válidos con hasta 60 candidatos por lote. En Todos los canales, lotes de 20 canales válidos.
 
-14. REDISEÑO VISUAL — PANTALLA DE PERFIL (ACTIVO)
-- Alcance: solo la pantalla «¿Quién está viendo?» (components/ProfileScreen.xml y components/ProfileScreen.brs). Ninguna otra pantalla se rediseña sin autorización expresa.
-- Dirección aprobada: cinematográfica. Se conserva el fondo actual (images/ui/app-background-calm.jpg) con su velo (#0F2B2E, alfa E6).
-- Tarjetas tipo póster de 440 × 560 px, separadas 80 px y centradas en la pantalla (X=480 y X=1000, Y=330). El título va a 56 px en negrita.
-- Foco: halo con images/ui/glow.9.png (color de acento del perfil), escala 1.06 en la tarjeta enfocada y opacidad 0.6 en la no enfocada.
-- Avatares: ilustraciones originales en images/profiles/adult.png y images/profiles/kid.png, de 480 × 480 px, mostradas a 240 px. No se usan personajes con derechos de autor.
-- Textos de tarjeta: Adulto «Catálogo completo»; Niño «Contenido infantil». Subtítulos a 26 px. La pantalla no menciona clasificación +18 ni PIN.
-- Versión: etiqueta «Versión 7.1.N» en la esquina superior derecha (X 1380 a 1880, Y 40), color THEME_MUTED (#B9D3CE), tamaño 24 px. Se obtiene de roAppInfo (major_version, minor_version, build_version).
-- Legibilidad: ningún texto de esta pantalla es menor de 24 px.
-- Sin cambios en navegación, foco por teclado, transiciones ni persistencia de GetGlobalAA().praxiProfile.
-- Pendiente de validar en Roku físico: escala y halo del foco, legibilidad de subtítulos y etiqueta de versión, y aspecto de los avatares. Hasta esa comprobación, el resultado visual no está verificado en dispositivo.
+14. SISTEMA DE PERFILES
+- Praxi admite hasta seis perfiles locales. Cada perfil tiene nombre, tipo (Adulto o Niño) y un avatar de images/profiles/avatar_01.png a avatar_40.png.
+- El tipo queda fijo después de crear el perfil. Se puede editar el nombre y el avatar; también configurar o quitar el PIN de un perfil adulto.
+- Al iniciar Praxi se muestra «¿Quién está viendo?» para seleccionar un perfil. Si no existe ninguno, la pantalla muestra únicamente «Crear perfil» y el usuario debe crear uno para continuar; no se crea un perfil predeterminado.
+- Se permite crear, seleccionar, editar y eliminar perfiles, incluido el último. Al eliminar el perfil activo se vuelve al selector; si no quedan perfiles, solo aparece «Crear perfil».
+- La pantalla de perfiles utiliza el fondo actual, la paleta estándar y tarjetas en cuadrícula de tres columnas por dos filas. El tipo de perfil no cambia el estilo visual.
+- El PIN de perfil adulto es opcional e independiente del PIN parental global. Si está configurado, se solicita cada vez que se entra a ese perfil. Tiene cuatro dígitos y se almacena como hash SHA-256 con salt individual. No modificar el PIN ni el registro rucotv_parental del control parental (+18).
+- Los datos de cada perfil se guardan en una sección local independiente «PraxiProfile_<id>»; el índice y el perfil activo se guardan en «PraxiProfiles».
+- El historial de reproducción utiliza la clave «praxi.history» dentro de la sección del perfil activo. Los favoritos de TV utilizan claves «tv.favorites.*» en esa misma sección. No se comparten favoritos ni historial entre perfiles.
+- Los datos heredados de historial y favoritos (jglcustoms y PraxiTvFavorites) se descartan una sola vez al inicializar el sistema; no se migran a ningún perfil. Los datos antiguos no se deben volver a leer ni combinar.
+- El perfil infantil conserva las restricciones funcionales vigentes, incluida la categoría Infantil como única categoría disponible en TV y el acceso a Caricaturas. La interfaz, la navegación base y la paleta son comunes a ambos tipos.
+- La etiqueta de versión de la pantalla de perfiles se obtiene de roAppInfo (major_version, minor_version, build_version).

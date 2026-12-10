@@ -16,6 +16,7 @@
   <script type="text/brightscript" uri="pkg:/source/f08ac.brs" />
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
   <script type="text/brightscript" uri="pkg:/source/e4b72.brs" />
+  <script type="text/brightscript" uri="pkg:/components/ProfileStore.brs" />
   <script type="text/brightscript" uri="pkg:/source/a7f19.brs" />
   <script type="text/brightscript" uri="pkg:/components/17c82.brs" />
   <script type="text/brightscript" uri="pkg:/components/Tasks/LiveChannelLangFilter.brs" />

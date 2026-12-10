@@ -686,9 +686,9 @@ sub OnUiNoticeHide(event as Object)
     RenderHeader()
 end sub
 function HistoryItems() as Object
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    if not reg.Exists("history") then return []
-    items = ParseJSON(reg.Read("history"))
+    reg = PraxiProfileSection()
+    if reg = invalid or not reg.Exists("praxi.history") then return []
+    items = ParseJSON(reg.Read("praxi.history"))
     if items = invalid or Type(items) <> "roArray" then return []
     safe = []
     for each item in items
@@ -698,6 +698,8 @@ function HistoryItems() as Object
 end function
 sub HistoryAdd(it as Object, kind as String)
     if IsLocked(it) then return
+    reg = PraxiProfileSection()
+    if reg = invalid then return
     copy = ParseJSON(FormatJson(it))
     if copy = invalid then return
     copy["_historyKind"] = kind
@@ -711,8 +713,7 @@ sub HistoryAdd(it as Object, kind as String)
         if oldKey = "" then oldKey = SafeStr(old.contentId)
         if oldKey <> key and out.Count() < 10 then out.Push(old)
     end for
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    reg.Write("history", FormatJson(out))
+    reg.Write("praxi.history", FormatJson(out))
     reg.Flush()
 end sub
 sub RenderRail()
@@ -4681,6 +4682,8 @@ sub OnProfileChanged(event as Object)
     m.adultPendingIdx = -1
     m.categories = []
     m.items = []
+    m.liveFavoritesRecords = []
+    m.liveFavoritesDirty = false
     m.catIdx = 0
     m.gridIdx = 0
     m.rowOffset = 0
@@ -7494,12 +7497,12 @@ end function
 
 function LiveFavoritesLoad() as Object
     out = []
-    reg = CreateObject("roRegistrySection", "PraxiTvFavorites")
+    reg = PraxiProfileSection()
     if reg = invalid then return out
-    count = Val(SafeStr(reg.Read("count")))
+    count = Val(SafeStr(reg.Read("tv.favorites.count")))
     if count < 0 then count = 0
     for i = 0 to count - 1
-        prefix = "item_" + i.ToStr() + "_"
+        prefix = "tv.favorites.item_" + i.ToStr() + "_"
         key = SafeStr(reg.Read(prefix + "key"))
         name = SafeStr(reg.Read(prefix + "name"))
         if key <> "" and name <> ""
@@ -7520,12 +7523,12 @@ end function
 
 sub LiveFavoritesSave(records as Object)
     if records = invalid then return
-    reg = CreateObject("roRegistrySection", "PraxiTvFavorites")
+    reg = PraxiProfileSection()
     if reg = invalid then return
-    oldCount = Val(SafeStr(reg.Read("count")))
+    oldCount = Val(SafeStr(reg.Read("tv.favorites.count")))
     if oldCount < 0 then oldCount = 0
     for i = 0 to records.Count() - 1
-        prefix = "item_" + i.ToStr() + "_"
+        prefix = "tv.favorites.item_" + i.ToStr() + "_"
         record = records[i]
         reg.Write(prefix + "key", SafeStr(record.favoriteKey))
         reg.Write(prefix + "name", SafeStr(record.name))
@@ -7538,7 +7541,7 @@ sub LiveFavoritesSave(records as Object)
     end for
     if oldCount > records.Count()
         for i = records.Count() to oldCount - 1
-            prefix = "item_" + i.ToStr() + "_"
+            prefix = "tv.favorites.item_" + i.ToStr() + "_"
             reg.Delete(prefix + "key")
             reg.Delete(prefix + "name")
             reg.Delete(prefix + "tvgId")
@@ -7549,7 +7552,7 @@ sub LiveFavoritesSave(records as Object)
             reg.Delete(prefix + "logo")
         end for
     end if
-    reg.Write("count", records.Count().ToStr())
+    reg.Write("tv.favorites.count", records.Count().ToStr())
     reg.Flush()
 end sub
 

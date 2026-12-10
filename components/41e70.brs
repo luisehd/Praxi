@@ -171,8 +171,12 @@ sub CloseConfirm(dlg as Object)
     m.top.SetFocus(true)
 end sub
 sub ClearLocalHistory()
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    for each key in ["history", "searchHistory", "lastSearch", "continueWatching", "playbackPositions", "watchProgress"]
+    reg = PraxiProfileSection()
+    if reg = invalid
+        m.status.color = "0xF2A38CFF" : m.status.text = "No hay un perfil activo."
+        return
+    end if
+    for each key in ["praxi.history", "searchHistory", "lastSearch", "continueWatching", "playbackPositions", "watchProgress"]
         if reg.Exists(key) then reg.Delete(key)
     end for
     if reg.Flush()

@@ -1,3 +1,19 @@
+Versión: 7.1 build 155
+Fecha: 09/12/2026
+Hora: 19:50:47 (UTC-6)
+Área / Plataforma: Roku · Sistema local de perfiles
+Motivo / Contexto: Se sustituye el selector fijo Adulto/Niño por perfiles administrables y se separan los datos de cada perfil.
+Cambio realizado:
+- Añadido ProfileStore para crear, listar, activar, editar y eliminar hasta seis perfiles, con almacenamiento independiente por perfil.
+- Rediseñada la pantalla de perfiles para administrar perfiles, asignar avatares originales y configurar un PIN adulto opcional de cuatro dígitos con hash y salt.
+- El arranque exige seleccionar o crear un perfil; no se crea uno predeterminado. Se permite eliminar el último perfil y volver al estado «Crear perfil».
+- Separados el historial (praxi.history) y los favoritos de TV (tv.favorites.*) en PraxiProfile_<id>. Los datos heredados de historial y favoritos se descartan una sola vez y no se migran.
+- Unificada la paleta y la presentación del menú para adultos y niños, conservando las restricciones funcionales infantiles. El PIN parental global rucotv_parental permanece independiente.
+- Retirados los avatares antiguos adult.png y kid.png; se utilizan avatar_01.png a avatar_40.png.
+- Incrementada build_version de 154 a 155.
+Módulos afectados: components/ProfileStore.brs, components/ProfileScreen.xml, components/ProfileScreen.brs, components/29bd4.brs, components/HomeScreen.xml, components/17c82.brs, components/41e70.brs, components/SettingsScreen.xml, components/MenuScreen.brs, source/b540f.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt, images/profiles/adult.png, images/profiles/kid.png
+Impacto / Notas: Los perfiles, favoritos e historial quedan aislados localmente por perfil. Las restricciones de contenido infantil se conservan. No se ha probado en un dispositivo Roku.
+
 Versión: 7.1 build 154
 Fecha: 09/12/2026
 Hora: 16:46:07 (UTC-6)

@@ -63,28 +63,21 @@ sub BuildTiles()
     m.tiles.RemoveChildren(m.tiles.GetChildren(-1, 0))
     m.tileNodes = []
     n = m.items.Count()
-    m.profileLabel.text = Tern(m.isKidsMenu, "Perfil: Niño", "Perfil: Adulto")
+    g = GetGlobalAA()
+    profileName = ""
+    if g <> invalid then profileName = SafeText(g.praxiProfileName)
+    if profileName = "" then profileName = Tern(m.isKidsMenu, "Niño", "Adulto")
+    m.profileLabel.text = "Perfil: " + profileName
     if n = 0
         RefreshTileFocus()
         return
     end if
 
-    cols = m.cols
+    cols = 3
     tileW = 500
-    gapX = 28
-    gapY = 20
-    tileH = 150
-
-    if m.isKidsMenu
-        if n < cols then cols = n
-        if n <= 3 then tileH = 250
-    else
-        ' Cuadrícula principal 3 x 3, dimensionada para el lienzo FHD.
-        cols = 3
-        gapX = 34
-        gapY = 24
-        tileH = 170
-    end if
+    gapX = 34
+    gapY = 24
+    tileH = 170
 
     totalW = cols * tileW + (cols - 1) * gapX
     startX = Int((1920 - totalW) / 2)
@@ -185,7 +178,6 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     end if
 
     cols = m.cols
-    if m.isKidsMenu and n < cols then cols = n
     i = m.cursor
 
     if key = "left"

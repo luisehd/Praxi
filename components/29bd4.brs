@@ -15,6 +15,7 @@ sub init()
     m.profileChosen = false
 
     m.profileScreen.ObserveField("choice", "OnProfileChosen")
+    m.profileScreen.ObserveField("action", "OnProfileAction")
     m.top.ObserveField("showDebug", "OnShowDebug")
     m.top.ObserveField("showSettings", "OnShowSettings")
 end sub
@@ -118,13 +119,15 @@ sub ShowProfile()
         m.homeScreen.visible = false
     end if
     if m.profileScreen = invalid then return
+    m.profileScreen.allowBack = m.profileChosen
     m.profileScreen.visible = true
+    m.profileScreen.CallFunc("RefreshProfiles")
     m.profileScreen.SetFocus(true)
 end sub
 
 sub OnProfileChosen(event as Object)
-    profile = SafeStr(event.GetData())
-    if profile <> "kids" and profile <> "adult" then return
+    profileId = SafeStr(event.GetData())
+    if profileId = "" then return
     if not EnsureHomeScreen()
         if m.profileScreen <> invalid
             m.profileScreen.visible = true
@@ -134,10 +137,34 @@ sub OnProfileChosen(event as Object)
     end if
     m.profileChosen = true
     m.profileScreen.visible = false
-    m.homeScreen.profile = profile
+    m.homeScreen.halt = false
+    m.homeScreen.profile = profileId
     m.homeScreen.visible = true
     m.homeScreen.SetFocus(true)
     m.homeScreen.start = true
+end sub
+
+sub OnProfileAction(event as Object)
+    action = SafeStr(event.GetData())
+    if action = "back" and m.profileChosen
+        m.profileScreen.visible = false
+        if m.homeScreen <> invalid
+            m.homeScreen.halt = false
+            m.homeScreen.visible = true
+            m.homeScreen.SetFocus(true)
+            m.homeScreen.start = true
+            m.homeScreen.CallFunc("RefocusMenu")
+        end if
+    else if action = "profileRemoved"
+        m.profileChosen = false
+        if m.homeScreen <> invalid
+            m.homeScreen.halt = true
+            m.homeScreen.visible = false
+        end if
+        m.profileScreen.allowBack = false
+        m.profileScreen.CallFunc("RefreshProfiles")
+        m.profileScreen.SetFocus(true)
+    end if
 end sub
 
 sub OnShowProfile(event as Object)
