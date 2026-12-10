@@ -1,3 +1,18 @@
+Versión: 7.1 build 171
+Fecha: 09/12/2026
+Hora: 23:34:40 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · navegación y transiciones de foco
+Motivo / Contexto: Corregir el orden visual del desplazamiento y la selección, permitir navegación consecutiva durante la animación y restaurar el foco correcto al regresar desde «Crear perfil».
+Cambio realizado:
+- El desplazamiento horizontal se ejecuta antes de cambiar el foco visual; al finalizar, el nuevo perfil anima escala (1.22), opacidad y color del nombre durante 0.25 segundos con curva outCubic.
+- Eliminado el consumo de todas las teclas durante el desplazamiento. Las pulsaciones izquierda/derecha se encolan y procesan secuencialmente, conservando el orden y evitando saltos.
+- El movimiento horizontal no adelanta el cursor visual; el perfil anterior mantiene su énfasis hasta completar el desplazamiento.
+- Guardado el índice del perfil al bajar a «Crear perfil» y restauración exacta al subir.
+- Reducido el grosor de las barras del signo «+» de 8 a 6 px, reajustando sus coordenadas para conservar el centro geométrico.
+- Los interpoladores de foco se crean por tarjeta con destinos únicos para escala, opacidad y color.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican perfiles almacenados, creación, edición, eliminación, PIN, avatares ni restricciones infantiles. Pendiente de validación visual y navegación en Roku físico.
+
 Versión: 7.1 build 170
 Fecha: 09/12/2026
 Hora: 23:23:31 (UTC-6)
