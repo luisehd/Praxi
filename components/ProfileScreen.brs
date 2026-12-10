@@ -126,6 +126,15 @@ function SymbolDescription(action as String, prefix as String, separator as Inte
     return Mid(action, separator)
 end function
 
+function ProfileHintMeasuredWidth(label as Object) as Float
+    if label = invalid then return 0.0
+    bounds = label.BoundingRect()
+    if bounds = invalid then return 0.0
+    measuredWidth = bounds.width
+    if measuredWidth < 0 then measuredWidth = 0.0
+    return measuredWidth
+end function
+
 sub RenderProfileHint(container as Object, actions as Object, totalWidth as Integer, height as Integer, iconSize as Integer, textSize as Integer)
     if container = invalid then return
     container.RemoveChildren(container.GetChildren(-1, 0))
@@ -134,58 +143,24 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
     symbolColumnW = iconSize - 18
     symbolGap = 6
     symbolLift = 3
-    pairGap = 4
+    itemNodes = []
     itemWidths = []
     itemGaps = []
-    contentWidth = 0
-    totalGapWidth = 0
+    contentWidth = 0.0
+    totalGapWidth = 0.0
 
+    ' Construye cada grupo y mide sus etiquetas con la fuente real antes de calcular el centrado.
     for each action in actions
         separator = Instr(1, action, ":")
         prefix = ""
         if separator > 0 then prefix = Left(action, separator - 1)
         isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "asterisco")
-        if isSymbol
-            descriptionText = SymbolDescription(action, prefix, separator)
-            itemWidth = symbolColumnW + symbolGap + TextW(descriptionText, textSize)
-        else
-            itemWidth = TextW(action, textSize)
-        end if
-        if itemWidth < 1 then itemWidth = 1
-        itemWidths.Push(itemWidth)
-        contentWidth = contentWidth + itemWidth
-    end for
-
-    if actions.Count() > 1
-        for i = 0 to actions.Count() - 2
-            nextAction = actions[i + 1]
-            nextSeparator = Instr(1, nextAction, ":")
-            nextPrefix = ""
-            if nextSeparator > 0 then nextPrefix = Left(nextAction, nextSeparator - 1)
-            gap = 40
-            if nextPrefix = "asterisco" then gap = 8
-            itemGaps.Push(gap)
-            totalGapWidth = totalGapWidth + gap
-        end for
-    end if
-    rowWidth = contentWidth + totalGapWidth
-    startX = Int((totalWidth - rowWidth) / 2)
-    if startX < 0 then startX = 0
-    cursorX = startX
-
-    for i = 0 to actions.Count() - 1
-        action = actions[i]
-        itemWidth = itemWidths[i]
-        separator = Instr(1, action, ":")
-        prefix = ""
-        if separator > 0 then prefix = Left(action, separator - 1)
-        isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "asterisco")
         item = container.CreateChild("Group")
-        item.translation = [cursorX, 0]
+        itemNodes.Push(item)
+        itemWidth = 0.0
 
         if isSymbol
             descriptionText = SymbolDescription(action, prefix, separator)
-            descriptionWidth = TextW(descriptionText, textSize)
 
             if prefix = "asterisco"
                 ' Asterisco como imagen de tres barras cruzadas en el centro exacto de su columna.
@@ -209,33 +184,66 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
 
             description = item.CreateChild("Label")
             description.translation = [symbolColumnW + symbolGap, 0]
-            description.width = descriptionWidth : description.height = height
+            description.width = 0 : description.height = height
+            description.wrap = false
             description.horizAlign = "left" : description.vertAlign = "center"
             description.color = "0x8FB0ABFF" : description.font = ThemeFont(textSize, false)
             description.text = descriptionText
+            itemWidth = symbolColumnW + symbolGap + ProfileHintMeasuredWidth(description)
         else
-            ' La tecla (antes de los dos puntos) va en negrita y la acción en regular.
+            ' La tecla (antes de los dos puntos) va en negrita y la acción en texto regular.
             keyText = action
             restText = ""
             if separator > 0
                 keyText = Left(action, separator - 1)
                 restText = Mid(action, separator)
             end if
-            keyWidth = TextW(keyText, textSize)
+
             keyLabel = item.CreateChild("Label")
-            keyLabel.translation = [0, 0] : keyLabel.width = keyWidth : keyLabel.height = height
+            keyLabel.translation = [0, 0] : keyLabel.width = 0 : keyLabel.height = height
+            keyLabel.wrap = false
             keyLabel.horizAlign = "left" : keyLabel.vertAlign = "center"
             keyLabel.color = "0x8FB0ABFF" : keyLabel.font = ThemeFont(textSize, true)
             keyLabel.text = keyText
+            keyWidth = ProfileHintMeasuredWidth(keyLabel)
+            itemWidth = keyWidth
+
             if restText <> ""
                 restLabel = item.CreateChild("Label")
-                restLabel.translation = [keyWidth, 0] : restLabel.width = itemWidth - keyWidth : restLabel.height = height
+                restLabel.translation = [keyWidth, 0] : restLabel.width = 0 : restLabel.height = height
+                restLabel.wrap = false
                 restLabel.horizAlign = "left" : restLabel.vertAlign = "center"
                 restLabel.color = "0x8FB0ABFF" : restLabel.font = ThemeFont(textSize, false)
                 restLabel.text = restText
+                itemWidth = itemWidth + ProfileHintMeasuredWidth(restLabel)
             end if
         end if
-        cursorX = cursorX + itemWidth
+
+        if itemWidth < 1 then itemWidth = 1.0
+        itemWidths.Push(itemWidth)
+        contentWidth = contentWidth + itemWidth
+    end for
+
+    if actions.Count() > 1
+        for i = 0 to actions.Count() - 2
+            nextAction = actions[i + 1]
+            nextSeparator = Instr(1, nextAction, ":")
+            nextPrefix = ""
+            if nextSeparator > 0 then nextPrefix = Left(nextAction, nextSeparator - 1)
+            gap = 40
+            if nextPrefix = "asterisco" then gap = 8
+            itemGaps.Push(gap)
+            totalGapWidth = totalGapWidth + gap
+        end for
+    end if
+
+    rowWidth = contentWidth + totalGapWidth
+    startX = (totalWidth - rowWidth) / 2.0
+    if startX < 0 then startX = 0
+    cursorX = startX
+    for i = 0 to itemNodes.Count() - 1
+        itemNodes[i].translation = [cursorX, 0]
+        cursorX = cursorX + itemWidths[i]
         if i < itemGaps.Count() then cursorX = cursorX + itemGaps[i]
     end for
 end sub

@@ -1,3 +1,17 @@
+Versión: 7.1 build 199
+Fecha: 10/12/2026
+Hora: 06:52:20 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · leyenda de funciones del control remoto
+Motivo / Contexto: Corregir el centrado horizontal de las funciones, que se percibía ligeramente desplazado a la izquierda por el cálculo aproximado de anchos de texto.
+Cambio realizado:
+- RenderProfileHint mide cada segmento con un Label SceneGraph usando su fuente efectiva y BoundingRect().width, en lugar de estimar el ancho por cantidad de caracteres.
+- El ancho total de cada grupo y de la fila se calcula con esas medidas reales antes de ubicar los grupos y centrar la leyenda.
+- Se conservan las separaciones de 40 px entre funciones normales y 8 px antes de «* : Administrar», así como símbolos, tamaños, tipografías, colores, altura y navegación.
+- Actualizada la regla global de medición y centrado en reglas_globales_del_proyecto.txt.
+- Incrementada build_version de 198 a 199.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección limitada al cálculo geométrico de la leyenda del selector de perfiles y avatares. No modifica las acciones, el foco, la navegación ni el comportamiento de perfiles. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 198
 Fecha: 10/12/2026
 Hora: 06:41:31 (UTC-6)
