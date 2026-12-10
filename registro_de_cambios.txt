@@ -1,3 +1,17 @@
+Versión: 7.1 build 191
+Fecha: 10/12/2026
+Hora: 04:31:23 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco y símbolo Administrar
+Motivo / Contexto: Reforzar la visibilidad del destello, especialmente en perfiles adultos, y reducir ligeramente el asterisco de la leyenda.
+Cambio realizado:
+- Destello: se superponen dos instancias de la imagen focus_halo.png, con opacidad animada en sincronía durante 0.50 segundos, para aumentar la intensidad general sin alterar el tamaño ni la forma del recurso original.
+- Perfil adulto: la capa base conserva #7FD1C7 y la capa adicional usa #A6FFF2 para hacer el destello más visible y claramente diferenciado del infantil. Perfil infantil: ambas capas conservan #FFD58A.
+- Asterisco «* : Administrar»: tamaño en pantalla reducido de 30 × 30 a 28 × 28 px; el trazo aparente también se afina proporcionalmente al escalar la imagen existente.
+- Reglas globales: secciones 4, 5, 10.1 y 14 actualizadas.
+- Incrementada build_version de 190 a 191.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Sin cambios en navegación, foco funcional, PIN, almacenamiento ni geometría del avatar. Pendiente de comprobación visual en Roku físico: intensidad del destello adulto e infantil y tamaño del asterisco.
+
 Versión: 7.1 build 190
 Fecha: 10/12/2026
 Hora: 04:23:03 (UTC-6)

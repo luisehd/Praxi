@@ -178,7 +178,7 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
 
             if prefix = "asterisco"
                 ' Asterisco como imagen de tres barras cruzadas en el centro exacto de su columna.
-                starSize = iconSize - 18
+                starSize = iconSize - 20
                 star = item.CreateChild("Poster")
                 star.uri = "pkg:/images/profiles/legend_asterisk.png"
                 star.width = starSize : star.height = starSize
@@ -266,6 +266,13 @@ sub BuildProfileCards()
         halo.loadDisplayMode = "scaleToFit"
         halo.opacity = 0.0
 
+        ' Segunda capa del destello para aumentar su intensidad sin modificar la imagen base.
+        haloBoost = group.CreateChild("Poster")
+        haloBoost.id = "profileHaloBoost" + i.ToStr()
+        haloBoost.uri = "pkg:/images/profiles/focus_halo.png"
+        haloBoost.translation = [10, -94] : haloBoost.width = 400 : haloBoost.height = 400
+        haloBoost.loadDisplayMode = "scaleToFit"
+        haloBoost.opacity = 0.0
 
         title = group.CreateChild("Label")
         title.id = "profileCardTitle" + i.ToStr()
@@ -288,6 +295,9 @@ sub BuildProfileCards()
         focusHaloInterpolator = focusAnimation.CreateChild("FloatFieldInterpolator")
         focusHaloInterpolator.key = [0.0, 1.0]
         focusHaloInterpolator.fieldToInterp = halo.id + ".opacity"
+        focusHaloBoostInterpolator = focusAnimation.CreateChild("FloatFieldInterpolator")
+        focusHaloBoostInterpolator.key = [0.0, 1.0]
+        focusHaloBoostInterpolator.fieldToInterp = haloBoost.id + ".opacity"
 
         poster = group.CreateChild("Poster")
         poster.translation = [70, 0] : poster.width = 280 : poster.height = 212
@@ -298,7 +308,7 @@ sub BuildProfileCards()
         info.horizAlign = "center" : info.vertAlign = "center"
         info.color = "0xB9D3CEFF" : info.font = ThemeFont(26, false)
 
-        m.cards.Push({ group: group, poster: poster, title: title, info: info, halo: halo, focusHaloInterpolator: focusHaloInterpolator, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusOpacityInterpolator: focusOpacityInterpolator, focusColorInterpolator: focusColorInterpolator, focusAnimating: false, isCreate: false, layout: "profile" })
+        m.cards.Push({ group: group, poster: poster, title: title, info: info, halo: halo, haloBoost: haloBoost, focusHaloInterpolator: focusHaloInterpolator, focusHaloBoostInterpolator: focusHaloBoostInterpolator, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusOpacityInterpolator: focusOpacityInterpolator, focusColorInterpolator: focusColorInterpolator, focusAnimating: false, isCreate: false, layout: "profile" })
     end for
 
     if profileCount < 6
@@ -446,17 +456,20 @@ sub AnimateProfileCardFocus(card as Object, focused as Boolean)
         card.group.opacity = targetOpacity
         card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
         if card.halo <> invalid then card.halo.opacity = targetHalo
+        if card.haloBoost <> invalid then card.haloBoost.opacity = targetHalo
         return
     end if
     startScale = card.group.scale
     startOpacity = card.group.opacity
     startColor = card.title.color
     startHalo = card.halo.opacity
+    startHaloBoost = card.haloBoost.opacity
     card.focusAnimation.control = "stop"
     card.focusScaleInterpolator.keyValue = [startScale, targetScale]
     card.focusOpacityInterpolator.keyValue = [startOpacity, targetOpacity]
     card.focusColorInterpolator.keyValue = [startColor, targetColor]
     card.focusHaloInterpolator.keyValue = [startHalo, targetHalo]
+    card.focusHaloBoostInterpolator.keyValue = [startHaloBoost, targetHalo]
     card.focusAnimating = true
     card.focusAnimation.control = "start"
 end sub
@@ -543,10 +556,12 @@ sub RefreshCards()
                 card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
                 card.group.opacity = Tern(focused, 1.0, 0.70)
                 if card.halo <> invalid then card.halo.opacity = Tern(focused, 1.0, 0.0)
+                if card.haloBoost <> invalid then card.haloBoost.opacity = Tern(focused, 1.0, 0.0)
                 card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
             end if
             entry = m.entries[i]
             if card.halo <> invalid then card.halo.blendColor = Tern(entry.type = "kids", "0xFFD58AFF", "0x7FD1C7FF")
+            if card.haloBoost <> invalid then card.haloBoost.blendColor = Tern(entry.type = "kids", "0xFFD58AFF", "0xA6FFF2FF")
             avatar = entry.avatar
             if m.mode = "avatar" and entry.id = m.avatarProfileId then avatar = m.avatarCursor
             card.poster.uri = ProfileAvatarUri(avatar)
