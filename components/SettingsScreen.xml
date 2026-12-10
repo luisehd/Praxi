@@ -43,20 +43,28 @@
     <Label id="opt0" text="Borrar historial y búsquedas" translation="[250,444]" width="1480" height="68" vertAlign="center" color="0xFFFFFFFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="32" />
     </Label>
-    <Label text="CONTROL PARENTAL (+18)" translation="[190,606]" color="0x7FD1C7FF">
+    <Label text="PERFILES" translation="[190,520]" color="0x7FD1C7FF">
       <Font role="font" uri="font:BoldSystemFontFile" size="24" />
     </Label>
-    <Rectangle id="optBg3" translation="[190,644]" width="1540" height="68" color="0x173F42E6" />
-    <Poster uri="pkg:/images/ui/lock.png" width="38" height="38" translation="[208,659]" loadDisplayMode="scaleToFit" />
-    <Label id="opt3" text="Crear PIN parental (+18)" translation="[250,644]" width="1480" height="68" vertAlign="center" color="0xFFFFFFFF">
+    <Rectangle id="optBgProfilePin" translation="[190,558]" width="1540" height="68" color="0x173F42E6" />
+    <Poster uri="pkg:/images/ui/lock.png" width="38" height="38" translation="[208,573]" loadDisplayMode="scaleToFit" />
+    <Label id="optProfilePin" text="Administrar PIN de perfiles adultos" translation="[250,558]" width="1480" height="68" vertAlign="center" color="0xFFFFFFFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="30" />
     </Label>
-    <Rectangle id="optBg4" translation="[190,718]" width="1540" height="68" color="0x173F42E6" />
-    <Poster uri="pkg:/images/ui/lock.png" width="38" height="38" translation="[208,733]" loadDisplayMode="scaleToFit" />
-    <Label id="opt4" text="Ver Logs de proveedores" translation="[250,718]" width="1480" height="68" vertAlign="center" color="0xFFFFFFFF">
+    <Label text="CONTROL PARENTAL (+18)" translation="[190,644]" color="0x7FD1C7FF">
+      <Font role="font" uri="font:BoldSystemFontFile" size="24" />
+    </Label>
+    <Rectangle id="optBg3" translation="[190,682]" width="1540" height="68" color="0x173F42E6" />
+    <Poster uri="pkg:/images/ui/lock.png" width="38" height="38" translation="[208,697]" loadDisplayMode="scaleToFit" />
+    <Label id="opt3" text="Crear PIN parental (+18)" translation="[250,682]" width="1480" height="68" vertAlign="center" color="0xFFFFFFFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="30" />
     </Label>
-    <Label id="status" translation="[190,796]" width="1540" height="52" color="0xB9D3CEFF" wrap="true">
+    <Rectangle id="optBg4" translation="[190,756]" width="1540" height="68" color="0x173F42E6" />
+    <Poster uri="pkg:/images/ui/lock.png" width="38" height="38" translation="[208,771]" loadDisplayMode="scaleToFit" />
+    <Label id="opt4" text="Ver Logs de proveedores" translation="[250,756]" width="1480" height="68" vertAlign="center" color="0xFFFFFFFF">
+      <Font role="font" uri="font:BoldSystemFontFile" size="30" />
+    </Label>
+    <Label id="status" translation="[190,834]" width="1540" height="52" color="0xB9D3CEFF" wrap="true">
       <Font role="font" uri="font:SystemFontFile" size="22" />
     </Label>
     <Label text="AdGuard DNS: dns.adguard-dns.com se configura en el router. Praxi no puede cambiar el DNS del Roku." translation="[190,930]" width="1540" height="40" color="0xFFD58AFF" wrap="true">

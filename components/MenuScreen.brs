@@ -66,7 +66,7 @@ sub BuildTiles()
     g = GetGlobalAA()
     profileName = ""
     if g <> invalid then profileName = SafeText(g.praxiProfileName)
-    if profileName = "" then profileName = Tern(m.isKidsMenu, "Niño", "Adulto")
+    if profileName = "" then profileName = Tern(m.isKidsMenu, "Infantil", "Adulto")
     m.profileLabel.text = "Perfil: " + profileName
     if n = 0
         RefreshTileFocus()

@@ -19,8 +19,8 @@ sub init()
     m.logScrollStart = 0
     m.logFollowLatest = true
     m.showingLogs = false
-    m.labels = [m.top.FindNode("opt0"), m.top.FindNode("opt3"), m.top.FindNode("opt4")]
-    m.bgs = [m.top.FindNode("optBg0"), m.top.FindNode("optBg3"), m.top.FindNode("optBg4")]
+    m.labels = [m.top.FindNode("opt0"), m.top.FindNode("optProfilePin"), m.top.FindNode("opt3"), m.top.FindNode("opt4")]
+    m.bgs = [m.top.FindNode("optBg0"), m.top.FindNode("optBgProfilePin"), m.top.FindNode("optBg3"), m.top.FindNode("optBg4")]
     m.idx = 0
     m.confirmAction = ""
     m.pinDlg = invalid
@@ -29,6 +29,13 @@ sub init()
     m.pinResetTimer = invalid
     m.pinResetDlg = invalid
     m.pinResetMessage = ""
+    m.profilePinProfiles = [] : m.profilePinListDlg = invalid : m.profilePinListChoice = -1
+    m.profilePinOptionsDlg = invalid : m.profilePinOptionsChoice = -1
+    m.profilePinTargetId = "" : m.profilePinFirst = ""
+    m.profilePinPendingAction = "" : m.profilePinPendingId = ""
+    m.profilePinTimer = m.top.CreateChild("Timer")
+    m.profilePinTimer.duration = 0.15 : m.profilePinTimer.repeat = false
+    m.profilePinTimer.ObserveField("fire", "OnSettingsProfilePinTimer")
     m.top.ObserveField("visible", "OnSettingsShown")
 end sub
 sub OnSettingsShown(event as Object)
@@ -59,9 +66,9 @@ sub OnSettingsShown(event as Object)
         m.codec.color = "0xF2A38CFF"
         m.codec.text = "No se detectó compatibilidad con H.264 ni H.265. Algunos formatos aún podrían funcionar."
     end if
-    m.labels[1].text = Tern(v4a10(), "Cambiar PIN parental", "Crear PIN parental (+18)")
-    m.labels[2].text = "Ver registros de actividad"
-    for i = 0 to 2
+    m.labels[2].text = Tern(v4a10(), "Cambiar PIN parental", "Crear PIN parental (+18)")
+    m.labels[3].text = "Ver Logs de proveedores"
+    for i = 0 to 3
         m.labels[i].visible = true
         m.bgs[i].visible = true
     end for
@@ -72,7 +79,7 @@ sub OnSettingsShown(event as Object)
     m.logScrollStart = 0
     m.logFollowLatest = true
     m.logsOverlay.visible = false
-    if m.idx > 2 then m.idx = 2
+    if m.idx > 3 then m.idx = 3
     m.status.text = ""
     HighlightSettings()
 end sub
@@ -82,7 +89,7 @@ function CodecMarkColor(value as Dynamic) as String
     return "0xF2A38CFF"
 end function
 sub HighlightSettings()
-    for i = 0 to 2
+    for i = 0 to 3
         active = (i = m.idx and m.labels[i].visible)
         m.bgs[i].color = Tern(active, "0x3E9C93FF", THEME_SURFACE())
         m.labels[i].color = Tern(active, "0xFFFFFFFF", "0xF8F5EEFF")
@@ -121,7 +128,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if key = "back" then m.top.action = "close" : return true
     if key = "up" and m.idx > 0 then m.idx = m.idx - 1 : HighlightSettings() : return true
     if key = "down"
-        if m.idx < 2 then m.idx = m.idx + 1
+        if m.idx < 3 then m.idx = m.idx + 1
         HighlightSettings() : return true
     end if
     if key = "OK" then ActivateSetting() : return true
@@ -138,9 +145,15 @@ sub ActivateSetting()
         dlg.ObserveField("buttonSelected", "OnConfirmChoice")
         dlg.ObserveField("wasClosed", "OnConfirmClosed")
         m.top.GetScene().dialog = dlg
-    else if m.idx = 1 and not v4a10()
-        OpenPin("create1", "Crear PIN parental (+18)", "Elige un PIN de 4 dígitos.")
+    else if m.idx = 1
+        OpenSettingsProfilePinList()
     else if m.idx = 2
+        if v4a10()
+            OpenPin("current", "Cambiar PIN parental", "Escribe tu PIN actual.")
+        else
+            OpenPin("create1", "Crear PIN parental (+18)", "Elige un PIN de 4 dígitos.")
+        end if
+    else if m.idx = 3
         m.showingLogs = true
         m.logCategory = "TV"
         m.logActionFocus = false
@@ -149,8 +162,6 @@ sub ActivateSetting()
         HighlightProviderLogControls()
         RefreshProviderLogs()
         m.logsOverlay.visible = true
-    else
-        OpenPin("current", "Cambiar PIN parental", "Escribe tu PIN actual.")
     end if
 end sub
 sub OnConfirmChoice(event as Object)
@@ -200,10 +211,169 @@ sub OpenPin(stage as String, title as String, message as String)
     dlg.ObserveField("wasClosed", "OnSettingsPinClosed")
     m.top.GetScene().dialog = dlg
 end sub
+sub OpenSettingsProfilePinList()
+    m.profilePinProfiles = []
+    for each profile in PraxiProfileList()
+        if profile.type = "adult" then m.profilePinProfiles.Push(profile)
+    end for
+    if m.profilePinProfiles.Count() = 0
+        m.status.color = "0xFFD58AFF" : m.status.text = "No hay perfiles adultos para administrar."
+        return
+    end if
+    buttons = []
+    for each profile in m.profilePinProfiles
+        buttons.Push(profile.name)
+    end for
+    buttons.Push("Cancelar")
+    dlg = CreateObject("roSGNode", "StandardMessageDialog")
+    if dlg = invalid then return
+    dlg.title = "Administrar PIN de perfiles adultos"
+    dlg.message = ["Selecciona el perfil que deseas administrar."]
+    dlg.buttons = buttons
+    m.profilePinListDlg = dlg : m.profilePinListChoice = -1
+    dlg.ObserveField("buttonSelected", "OnSettingsProfilePinListButton")
+    dlg.ObserveField("wasClosed", "OnSettingsProfilePinListClosed")
+    scene = m.top.GetScene()
+    if scene <> invalid then scene.dialog = dlg
+end sub
+
+sub OnSettingsProfilePinListButton(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.profilePinListDlg = invalid or not dlg.isSameNode(m.profilePinListDlg) then return
+    if m.profilePinListChoice <> -1 then return
+    m.profilePinListChoice = event.GetData()
+    dlg.close = true
+end sub
+
+sub OnSettingsProfilePinListClosed(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.profilePinListDlg = invalid or not dlg.isSameNode(m.profilePinListDlg) then return
+    dlg.UnobserveField("buttonSelected") : dlg.UnobserveField("wasClosed")
+    m.profilePinListDlg = invalid
+    choice = m.profilePinListChoice : m.profilePinListChoice = -1
+    if choice >= 0 and choice < m.profilePinProfiles.Count()
+        m.profilePinTargetId = m.profilePinProfiles[choice].id
+        ScheduleSettingsProfilePinAction("options", m.profilePinTargetId)
+    end if
+    m.top.SetFocus(true)
+end sub
+
+sub OpenSettingsProfilePinOptions(profileId as String)
+    profile = PraxiProfileRead(profileId)
+    if profile = invalid or profile.type <> "adult"
+        m.status.color = "0xF2A38CFF" : m.status.text = "El perfil adulto ya no está disponible."
+        return
+    end if
+    buttons = [Tern(profile.hasPin, "Cambiar PIN", "Configurar PIN")]
+    if profile.hasPin then buttons.Push("Quitar PIN")
+    buttons.Push("Cancelar")
+    dlg = CreateObject("roSGNode", "StandardMessageDialog")
+    if dlg = invalid then return
+    dlg.title = "PIN de " + profile.name
+    dlg.message = [Tern(profile.hasPin, "Este perfil está protegido con PIN.", "Este perfil no tiene PIN configurado.")]
+    dlg.buttons = buttons
+    m.profilePinOptionsDlg = dlg : m.profilePinOptionsChoice = -1
+    dlg.ObserveField("buttonSelected", "OnSettingsProfilePinOptionsButton")
+    dlg.ObserveField("wasClosed", "OnSettingsProfilePinOptionsClosed")
+    scene = m.top.GetScene()
+    if scene <> invalid then scene.dialog = dlg
+end sub
+
+sub OnSettingsProfilePinOptionsButton(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.profilePinOptionsDlg = invalid or not dlg.isSameNode(m.profilePinOptionsDlg) then return
+    if m.profilePinOptionsChoice <> -1 then return
+    m.profilePinOptionsChoice = event.GetData()
+    dlg.close = true
+end sub
+
+sub OnSettingsProfilePinOptionsClosed(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.profilePinOptionsDlg = invalid or not dlg.isSameNode(m.profilePinOptionsDlg) then return
+    dlg.UnobserveField("buttonSelected") : dlg.UnobserveField("wasClosed")
+    m.profilePinOptionsDlg = invalid
+    choice = m.profilePinOptionsChoice : m.profilePinOptionsChoice = -1
+    profile = PraxiProfileRead(m.profilePinTargetId)
+    if profile = invalid then return
+    if choice = 0
+        ScheduleSettingsProfilePinAction(Tern(profile.hasPin, "profileVerify", "profileSet1"), profile.id)
+    else if profile.hasPin and choice = 1
+        ScheduleSettingsProfilePinAction("profileRemove", profile.id)
+    end if
+    m.top.SetFocus(true)
+end sub
+
+sub ScheduleSettingsProfilePinAction(action as String, profileId as String)
+    m.profilePinPendingAction = action : m.profilePinPendingId = profileId
+    if m.profilePinTimer <> invalid
+        m.profilePinTimer.control = "stop"
+        m.profilePinTimer.control = "start"
+    end if
+end sub
+
+sub OnSettingsProfilePinTimer(event as Object)
+    action = m.profilePinPendingAction : profileId = m.profilePinPendingId
+    m.profilePinPendingAction = "" : m.profilePinPendingId = ""
+    if action = "" then return
+    if action = "options"
+        OpenSettingsProfilePinOptions(profileId)
+    else if action = "profileVerify"
+        OpenPin("profileVerify", "Cambiar PIN del perfil", "Introduce el PIN actual.")
+    else if action = "profileSet1"
+        OpenPin("profileSet1", "Configurar PIN del perfil", "Elige un PIN de cuatro dígitos.")
+    else if action = "profileRemove"
+        OpenPin("profileRemove", "Quitar PIN del perfil", "Introduce el PIN actual de este perfil.")
+    end if
+end sub
+
+sub HandleSettingsProfilePin(dlg as Object, stage as String, pin as String)
+    if not PraxiProfileDigits(pin)
+        SettingsPinScheduleReset(dlg, "El PIN debe tener cuatro dígitos.")
+        return
+    end if
+    profile = PraxiProfileRead(m.profilePinTargetId)
+    if profile = invalid or profile.type <> "adult"
+        CloseSettingsPin(dlg)
+        m.status.color = "0xF2A38CFF" : m.status.text = "El perfil adulto ya no está disponible."
+        return
+    end if
+    if stage = "profileVerify"
+        if PraxiProfileVerifyPin(profile.id, pin)
+            CloseSettingsPin(dlg)
+            OpenPin("profileSet1", "Nuevo PIN del perfil", "Elige un PIN nuevo de cuatro dígitos.")
+        else
+            SettingsPinScheduleReset(dlg, "PIN incorrecto. Inténtalo de nuevo.")
+        end if
+    else if stage = "profileSet1"
+        m.profilePinFirst = pin
+        CloseSettingsPin(dlg)
+        OpenPin("profileSet2", "Confirmar PIN del perfil", "Escribe el mismo PIN otra vez.")
+    else if stage = "profileSet2"
+        if pin = m.profilePinFirst and PraxiProfileSetPin(profile.id, pin)
+            m.profilePinFirst = ""
+            CloseSettingsPin(dlg)
+            m.status.color = "0xA3CFA6FF" : m.status.text = "PIN del perfil guardado."
+        else
+            m.profilePinFirst = ""
+            CloseSettingsPin(dlg)
+            m.status.color = "0xF2A38CFF" : m.status.text = "Los PIN no coinciden o no se pudo guardar."
+            OpenPin("profileSet1", "Configurar PIN del perfil", "Elige un PIN de cuatro dígitos.")
+        end if
+    else if stage = "profileRemove"
+        if PraxiProfileVerifyPin(profile.id, pin) and PraxiProfileClearPin(profile.id)
+            CloseSettingsPin(dlg)
+            m.status.color = "0xA3CFA6FF" : m.status.text = "PIN del perfil eliminado."
+        else
+            SettingsPinScheduleReset(dlg, "PIN incorrecto. Inténtalo de nuevo.")
+        end if
+    end if
+end sub
+
 sub OnSettingsPinButton(event as Object)
     dlg = event.GetRoSGNode()
     if dlg = invalid or m.pinDlg = invalid or not dlg.isSameNode(m.pinDlg) then return
     if event.GetData() <> 0
+        if Left(m.pinStage, 7) = "profile" then m.profilePinFirst = ""
         CloseSettingsPin(dlg)
         return
     end if
@@ -213,6 +383,10 @@ sub OnSettingsPinButton(event as Object)
         return
     end if
     stage = m.pinStage
+    if Left(stage, 7) = "profile"
+        HandleSettingsProfilePin(dlg, stage, pin)
+        return
+    end if
     if stage = "current"
         if v4a12(pin)
             v4a15()
@@ -251,15 +425,16 @@ sub OnSettingsPinButton(event as Object)
 end sub
 sub RefreshParentalOptions()
     configured = v4a10()
-    m.labels[1].text = Tern(configured, "Cambiar PIN parental", "Crear PIN parental (+18)")
-    m.labels[2].text = "Ver Logs de proveedores"
-    m.labels[2].visible = true
-    m.bgs[2].visible = true
+    m.labels[2].text = Tern(configured, "Cambiar PIN parental", "Crear PIN parental (+18)")
+    m.labels[3].text = "Ver Logs de proveedores"
+    m.labels[3].visible = true
+    m.bgs[3].visible = true
     HighlightSettings()
 end sub
 sub OnSettingsPinClosed(event as Object)
     dlg = event.GetRoSGNode()
     if dlg = invalid or m.pinDlg = invalid or not dlg.isSameNode(m.pinDlg) then return
+    if Left(m.pinStage, 7) = "profile" then m.profilePinFirst = ""
     CloseSettingsPin(dlg)
 end sub
 sub CloseSettingsPin(dlg as Object)

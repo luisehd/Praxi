@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "avatars": [
+    {
+      "id": "adult-01",
+      "type": "adult",
+      "index": 1,
+      "file": "avatar_01.png"
+    },
+    {
+      "id": "adult-02",
+      "type": "adult",
+      "index": 2,
+      "file": "avatar_02.png"
+    },
+    {
+      "id": "adult-03",
+      "type": "adult",
+      "index": 3,
+      "file": "avatar_03.png"
+    },
+    {
+      "id": "adult-04",
+      "type": "adult",
+      "index": 4,
+      "file": "avatar_04.png"
+    },
+    {
+      "id": "adult-05",
+      "type": "adult",
+      "index": 5,
+      "file": "avatar_05.png"
+    },
+    {
+      "id": "adult-06",
+      "type": "adult",
+      "index": 6,
+      "file": "avatar_06.png"
+    },
+    {
+      "id": "adult-07",
+      "type": "adult",
+      "index": 7,
+      "file": "avatar_07.png"
+    },
+    {
+      "id": "adult-08",
+      "type": "adult",
+      "index": 8,
+      "file": "avatar_08.png"
+    },
+    {
+      "id": "adult-09",
+      "type": "adult",
+      "index": 9,
+      "file": "avatar_09.png"
+    },
+    {
+      "id": "adult-10",
+      "type": "adult",
+      "index": 10,
+      "file": "avatar_10.png"
+    },
+    {
+      "id": "adult-11",
+      "type": "adult",
+      "index": 11,
+      "file": "avatar_11.png"
+    },
+    {
+      "id": "adult-12",
+      "type": "adult",
+      "index": 12,
+      "file": "avatar_12.png"
+    },
+    {
+      "id": "adult-13",
+      "type": "adult",
+      "index": 13,
+      "file": "avatar_13.png"
+    },
+    {
+      "id": "adult-14",
+      "type": "adult",
+      "index": 14,
+      "file": "avatar_14.png"
+    },
+    {
+      "id": "adult-15",
+      "type": "adult",
+      "index": 15,
+      "file": "avatar_15.png"
+    },
+    {
+      "id": "kids-01",
+      "type": "kids",
+      "index": 16,
+      "file": "avatar_16.png"
+    },
+    {
+      "id": "kids-02",
+      "type": "kids",
+      "index": 17,
+      "file": "avatar_17.png"
+    },
+    {
+      "id": "kids-03",
+      "type": "kids",
+      "index": 18,
+      "file": "avatar_18.png"
+    },
+    {
+      "id": "kids-04",
+      "type": "kids",
+      "index": 19,
+      "file": "avatar_19.png"
+    },
+    {
+      "id": "kids-05",
+      "type": "kids",
+      "index": 20,
+      "file": "avatar_20.png"
+    },
+    {
+      "id": "kids-06",
+      "type": "kids",
+      "index": 21,
+      "file": "avatar_21.png"
+    },
+    {
+      "id": "kids-07",
+      "type": "kids",
+      "index": 22,
+      "file": "avatar_22.png"
+    },
+    {
+      "id": "kids-08",
+      "type": "kids",
+      "index": 23,
+      "file": "avatar_23.png"
+    },
+    {
+      "id": "kids-09",
+      "type": "kids",
+      "index": 24,
+      "file": "avatar_24.png"
+    },
+    {
+      "id": "kids-10",
+      "type": "kids",
+      "index": 25,
+      "file": "avatar_25.png"
+    },
+    {
+      "id": "kids-11",
+      "type": "kids",
+      "index": 26,
+      "file": "avatar_26.png"
+    },
+    {
+      "id": "kids-12",
+      "type": "kids",
+      "index": 27,
+      "file": "avatar_27.png"
+    },
+    {
+      "id": "kids-13",
+      "type": "kids",
+      "index": 28,
+      "file": "avatar_28.png"
+    },
+    {
+      "id": "kids-14",
+      "type": "kids",
+      "index": 29,
+      "file": "avatar_29.png"
+    },
+    {
+      "id": "kids-15",
+      "type": "kids",
+      "index": 30,
+      "file": "avatar_30.png"
+    }
+  ]
+}

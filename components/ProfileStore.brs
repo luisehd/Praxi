@@ -88,9 +88,19 @@ function PraxiProfileRead(id as String) as Object
     name = reg.Read("name")
     profileType = reg.Read("type")
     if name = "" or (profileType <> "adult" and profileType <> "kids") then return invalid
-    avatar = Val(reg.Read("avatar"))
+    avatarId = reg.Read("avatar_id")
+    avatar = PraxiAvatarIndex(avatarId)
+    if avatar < 1 or not PraxiAvatarValid(profileType, avatar)
+        avatar = Val(reg.Read("avatar"))
+    end if
     if not PraxiAvatarValid(profileType, avatar) then avatar = PraxiAvatarFirst(profileType)
-    return { id: id, name: name, type: profileType, avatar: avatar, hasPin: (reg.Read("pin_hash") <> "" and reg.Read("pin_salt") <> ""), isCreate: false }
+    resolvedAvatarId = PraxiAvatarId(avatar)
+    if resolvedAvatarId <> "" and (avatarId <> resolvedAvatarId or reg.Read("avatar") <> avatar.ToStr())
+        reg.Write("avatar_id", resolvedAvatarId)
+        reg.Write("avatar", avatar.ToStr())
+        reg.Flush()
+    end if
+    return { id: id, name: name, type: profileType, avatar: avatar, avatarId: resolvedAvatarId, hasPin: (reg.Read("pin_hash") <> "" and reg.Read("pin_salt") <> ""), isCreate: false }
 end function
 
 function PraxiProfileList() as Object
@@ -129,11 +139,13 @@ function PraxiProfileSetActive(id as String) as Boolean
 end function
 
 function PraxiProfileCreate(name as String, profileType as String, avatar as Integer) as String
-    cleanName = name.Trim()
+    cleanName = PraxiProfileNormalizeName(name)
     if cleanName = "" or (profileType <> "adult" and profileType <> "kids") then return ""
     ids = PraxiProfilesReadIds()
     if ids.Count() >= 6 then return ""
     if not PraxiAvatarValid(profileType, avatar) then avatar = PraxiAvatarFirst(profileType)
+    avatarId = PraxiAvatarId(avatar)
+    if avatarId = "" then return ""
     di = CreateObject("roDeviceInfo")
     uuid = ""
     if di <> invalid then uuid = LCase(di.GetRandomUUID().Replace("-", ""))
@@ -141,7 +153,7 @@ function PraxiProfileCreate(name as String, profileType as String, avatar as Int
     id = Left(uuid, 24)
     section = PraxiProfileSectionFor(id)
     if section = invalid then return ""
-    section.Write("name", cleanName) : section.Write("type", profileType) : section.Write("avatar", avatar.ToStr())
+    section.Write("name", cleanName) : section.Write("type", profileType) : section.Write("avatar", avatar.ToStr()) : section.Write("avatar_id", avatarId)
     if not section.Flush() then return ""
     ids.Push(id)
     if not PraxiProfilesWriteIds(ids)
@@ -159,17 +171,29 @@ end function
 
 function PraxiProfileUpdate(id as String, name as String, avatar as Integer) as Boolean
     profile = PraxiProfileRead(id)
-    cleanName = name.Trim()
+    cleanName = PraxiProfileNormalizeName(name)
     if profile = invalid or cleanName = "" then return false
     if not PraxiAvatarValid(profile.type, avatar) then return false
+    avatarId = PraxiAvatarId(avatar)
+    if avatarId = "" then return false
     reg = PraxiProfileSectionFor(id)
-    reg.Write("name", cleanName) : reg.Write("avatar", avatar.ToStr())
+    reg.Write("name", cleanName) : reg.Write("avatar", avatar.ToStr()) : reg.Write("avatar_id", avatarId)
     if not reg.Flush() then return false
     if PraxiProfileActiveId() = id
         g = GetGlobalAA()
         if g <> invalid then g.praxiProfileName = cleanName
     end if
     return true
+end function
+
+function PraxiProfileUpdateAvatar(id as String, avatar as Integer) as Boolean
+    profile = PraxiProfileRead(id)
+    if profile = invalid or not PraxiAvatarValid(profile.type, avatar) then return false
+    avatarId = PraxiAvatarId(avatar)
+    if avatarId = "" then return false
+    reg = PraxiProfileSectionFor(id)
+    reg.Write("avatar", avatar.ToStr()) : reg.Write("avatar_id", avatarId)
+    return reg.Flush()
 end function
 
 function PraxiProfileDelete(id as String) as Boolean
@@ -232,18 +256,87 @@ function PraxiProfileClearPin(id as String) as Boolean
     return reg.Flush()
 end function
 
+function PraxiProfileNormalizeName(name as String) as String
+    cleanName = LCase(name.Trim())
+    if cleanName = "" then return ""
+    return UCase(Left(cleanName, 1)) + Mid(cleanName, 2)
+end function
+
+' El catálogo JSON conserva IDs permanentes. El índice numérico se mantiene por
+' compatibilidad con los perfiles existentes y nunca se reutiliza para otro avatar.
+function PraxiAvatarCatalog() as Object
+    g = GetGlobalAA()
+    if g <> invalid and g.praxiAvatarCatalog <> invalid then return g.praxiAvatarCatalog
+    out = []
+    raw = ReadAsciiFile("pkg:/images/profiles/avatares.json")
+    if raw <> ""
+        parsed = ParseJson(raw)
+        if parsed <> invalid and parsed.avatars <> invalid
+            for each item in parsed.avatars
+                if item.id <> invalid and item.type <> invalid and item.index <> invalid and item.file <> invalid
+                    avatarIndex = Val(item.index.ToStr())
+                    avatarId = item.id.ToStr()
+                    avatarType = item.type.ToStr()
+                    avatarFile = item.file.ToStr()
+                    if avatarIndex > 0 and avatarId <> "" and avatarFile <> "" and (avatarType = "adult" or avatarType = "kids")
+                        out.Push({ id: avatarId, type: avatarType, index: avatarIndex, file: avatarFile })
+                    end if
+                end if
+            end for
+        end if
+    end if
+    if g <> invalid then g.praxiAvatarCatalog = out
+    return out
+end function
+
+function PraxiAvatarByIndex(avatarIndex as Integer) as Object
+    for each item in PraxiAvatarCatalog()
+        if item.index = avatarIndex then return item
+    end for
+    return invalid
+end function
+
+function PraxiAvatarId(avatarIndex as Integer) as String
+    item = PraxiAvatarByIndex(avatarIndex)
+    if item = invalid then return ""
+    return item.id
+end function
+
+function PraxiAvatarIndex(avatarId as String) as Integer
+    if avatarId = "" then return 0
+    for each item in PraxiAvatarCatalog()
+        if item.id = avatarId then return item.index
+    end for
+    return 0
+end function
+
+function PraxiAvatarList(profileType as String) as Object
+    out = []
+    for each item in PraxiAvatarCatalog()
+        if item.type = profileType then out.Push(item)
+    end for
+    return out
+end function
+
 function PraxiAvatarFirst(profileType as String) as Integer
-    if profileType = "kids" then return 16
-    return 1
+    for each item in PraxiAvatarCatalog()
+        if item.type = profileType then return item.index
+    end for
+    return Tern(profileType = "kids", 16, 1)
 end function
 
 function PraxiAvatarLast(profileType as String) as Integer
-    if profileType = "kids" then return 30
-    return 15
+    lastIndex = 0
+    for each item in PraxiAvatarCatalog()
+        if item.type = profileType and item.index > lastIndex then lastIndex = item.index
+    end for
+    if lastIndex > 0 then return lastIndex
+    return PraxiAvatarFirst(profileType)
 end function
 
 function PraxiAvatarValid(profileType as String, avatar as Integer) as Boolean
-    return avatar >= PraxiAvatarFirst(profileType) and avatar <= PraxiAvatarLast(profileType)
+    item = PraxiAvatarByIndex(avatar)
+    return item <> invalid and item.type = profileType
 end function
 
 function PraxiProfileDigits(pin as String) as Boolean

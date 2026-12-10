@@ -4,6 +4,12 @@ sub init()
     m.status = m.top.FindNode("status")
     m.hint = m.top.FindNode("hint")
     m.versionLabel = m.top.FindNode("versionLabel")
+    m.avatarOverlay = m.top.FindNode("avatarOverlay")
+    m.avatarPickerGrid = m.top.FindNode("avatarPickerGrid")
+    m.avatarPickerTitle = m.top.FindNode("avatarPickerTitle")
+    m.avatarPickerHint = m.top.FindNode("avatarPickerHint")
+    m.avatarItems = [] : m.avatarSelection = 0 : m.avatarOffsetRow = 0
+    m.avatarPurpose = "" : m.avatarType = ""
     m.profiles = [] : m.entries = [] : m.cards = []
     m.cursor = 0 : m.mode = "browse"
     m.pendingType = "" : m.pendingName = "" : m.namePurpose = "" : m.nameText = "" : m.nameSubmitted = false
@@ -34,6 +40,7 @@ end sub
 
 sub OnProfileVisible(event as Object)
     if event.GetData() = true
+        if m.avatarOverlay <> invalid then m.avatarOverlay.visible = false
         m.mode = "browse" : m.wiz = invalid
         RefreshProfiles()
         m.top.SetFocus(true)
@@ -74,13 +81,18 @@ sub BuildProfileCards()
         entry = m.entries[i]
         group = m.grid.CreateChild("Group")
         group.translation = [x, y]
+        group.scaleRotateCenter = [250, 125]
         ring = group.CreateChild("Rectangle")
         ring.translation = [-6, -6] : ring.width = 512 : ring.height = 262
         ring.color = "0x7FD1C7FF" : ring.visible = false
         bg = group.CreateChild("Rectangle")
         bg.width = 500 : bg.height = 250 : bg.color = "0x173F42E6"
-        poster = group.CreateChild("Poster")
-        poster.width = 148 : poster.height = 148 : poster.translation = [28, 50]
+        mask = group.CreateChild("MaskGroup")
+        mask.translation = [28, 50]
+        mask.maskUri = "pkg:/images/profiles/avatar_round_mask.png"
+        mask.maskSize = [148, 148]
+        poster = mask.CreateChild("Poster")
+        poster.width = 148 : poster.height = 148
         poster.loadDisplayMode = "scaleToFit"
         plus = invalid
         if entry.isCreate = true
@@ -98,7 +110,9 @@ sub BuildProfileCards()
         pin = group.CreateChild("Label")
         pin.translation = [200, 174] : pin.width = 278 : pin.height = 36
         pin.color = "0xFFD58AFF" : pin.font = ThemeFont(22, true)
-        m.cards.Push({ group: group, ring: ring, bg: bg, poster: poster, plus: plus, title: title, subtitle: subtitle, pin: pin })
+        dim = group.CreateChild("Rectangle")
+        dim.width = 500 : dim.height = 250 : dim.color = "0x0000004D" : dim.visible = false
+        m.cards.Push({ group: group, ring: ring, bg: bg, poster: poster, plus: plus, title: title, subtitle: subtitle, pin: pin, dim: dim })
     end for
 end sub
 
@@ -109,18 +123,19 @@ sub RefreshCards()
         focused = (i = m.cursor)
         card.ring.visible = focused
         card.bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
-        card.group.scale = Tern(focused, [1.025, 1.025], [1.0, 1.0])
-        card.group.opacity = Tern(focused, 1.0, 0.82)
+        card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
+        card.group.opacity = 1.0
+        card.dim.visible = not focused
         if entry.isCreate = true and creating
             card.poster.visible = true
             card.poster.uri = ProfileAvatarUri(m.avatarCursor)
             card.title.text = m.wiz.name
-            card.subtitle.text = Tern(m.wiz.type = "kids", "Niño", "Adulto")
+            card.subtitle.text = Tern(m.wiz.type = "kids", "Infantil", "Adulto")
             card.pin.text = "Nuevo perfil"
             if card.plus <> invalid then card.plus.visible = false
         else if entry.isCreate = true
             card.poster.visible = false
-            card.title.text = "Crear perfil" : card.subtitle.text = "Adulto o niño" : card.pin.text = "Hasta 6 perfiles"
+            card.title.text = "Crear perfil" : card.subtitle.text = "Adulto o Infantil" : card.pin.text = "Hasta 6 perfiles"
             if card.plus <> invalid
                 card.plus.visible = true
                 card.plus.color = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
@@ -131,7 +146,7 @@ sub RefreshCards()
             if m.mode = "avatar" and entry.id = m.avatarProfileId then avatar = m.avatarCursor
             card.poster.uri = ProfileAvatarUri(avatar)
             card.title.text = entry.name
-            card.subtitle.text = Tern(entry.type = "kids", "Niño", "Adulto")
+            card.subtitle.text = Tern(entry.type = "kids", "Infantil", "Adulto")
             card.pin.text = Tern(entry.hasPin, "Protegido con PIN", "")
         end if
         card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
@@ -139,8 +154,10 @@ sub RefreshCards()
 end sub
 
 function ProfileAvatarUri(index as Integer) as String
-    if index < 1 or index > 30 then index = 1
-    return "pkg:/images/profiles/avatar_" + Right("0" + index.ToStr(), 2) + ".png"
+    item = PraxiAvatarByIndex(index)
+    if item = invalid then item = PraxiAvatarByIndex(PraxiAvatarFirst("adult"))
+    if item = invalid then return ""
+    return "pkg:/images/profiles/" + item.file
 end function
 
 function NextProfileAvatar(profileType as String) as Integer
@@ -148,11 +165,12 @@ function NextProfileAvatar(profileType as String) as Integer
     for each profile in PraxiProfileList()
         used[profile.avatar.ToStr()] = true
     end for
-    first = PraxiAvatarFirst(profileType)
-    for i = first to PraxiAvatarLast(profileType)
-        if used[i.ToStr()] <> true then return i
+    items = PraxiAvatarList(profileType)
+    for each item in items
+        if used[item.index.ToStr()] <> true then return item.index
     end for
-    return first
+    if items.Count() > 0 then return items[0].index
+    return PraxiAvatarFirst(profileType)
 end function
 
 sub BeginCreate()
@@ -160,7 +178,7 @@ sub BeginCreate()
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     if dlg = invalid then return
     dlg.title = "Crear perfil" : dlg.message = ["Selecciona el tipo de perfil. No se podrá cambiar después."]
-    dlg.buttons = ["Adulto", "Niño", "Cancelar"]
+    dlg.buttons = ["Adulto", "Infantil", "Cancelar"]
     m.typeDlg = dlg : m.typeChoice = -1
     dlg.ObserveField("buttonSelected", "OnProfileTypeButton")
     dlg.ObserveField("wasClosed", "OnProfileTypeClosed")
@@ -269,7 +287,7 @@ sub OnProfileNameClosed(event as Object)
     m.nameDlg = invalid
     m.nameDialogClosed = false
     m.nameButtonChoice = -1
-    name = m.nameText.Trim()
+    name = PraxiProfileNormalizeName(m.nameText.Trim())
     if m.nameSubmitted and name <> ""
         if m.namePurpose = "create"
             StartCreateWizard(m.pendingType, name)
@@ -302,7 +320,7 @@ sub OpenManageDialog()
     buttons.Push("Eliminar") : buttons.Push("Cancelar")
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     if dlg = invalid then return
-    dlg.title = "Administrar perfil" : dlg.message = [entry.name + " · " + Tern(entry.type = "kids", "Niño", "Adulto")]
+    dlg.title = "Administrar perfil" : dlg.message = [entry.name + " · " + Tern(entry.type = "kids", "Infantil", "Adulto")]
     dlg.buttons = buttons : m.manageDlg = dlg : m.manageChoice = -1
     dlg.ObserveField("buttonSelected", "OnProfileManageButton")
     dlg.ObserveField("wasClosed", "OnProfileManageClosed")
@@ -340,10 +358,8 @@ end sub
 
 sub BeginAvatarChange(profile as Object)
     m.mode = "avatar" : m.avatarProfileId = profile.id
-    m.avatarOriginal = profile.avatar : m.avatarCursor = profile.avatar
-    m.avatarMin = PraxiAvatarFirst(profile.type) : m.avatarMax = PraxiAvatarLast(profile.type)
-    SetProfileStatus("← / → cambiar avatar   ·   OK guardar   ·   Atrás cancelar")
-    RefreshCards()
+    m.avatarOriginal = profile.avatar
+    BeginAvatarPicker("edit", profile.type, profile.id, profile.avatar)
 end sub
 
 sub OpenDeleteConfirm(profile as Object)
@@ -518,15 +534,128 @@ sub StartCreateWizard(profileType as String, name as String)
         CancelCreate("No se pudo crear el perfil.")
         return
     end if
-    m.wiz = { type: profileType, name: name, avatar: 0, pinFirst: "" }
+    m.wiz = { type: profileType, name: PraxiProfileNormalizeName(name), avatar: 0, pinFirst: "" }
     m.mode = "create"
     m.avatarMin = PraxiAvatarFirst(profileType) : m.avatarMax = PraxiAvatarLast(profileType)
     m.avatarCursor = NextProfileAvatar(profileType)
     for i = 0 to m.entries.Count() - 1
         if m.entries[i].isCreate = true then m.cursor = i : exit for
     end for
-    SetProfileStatus("← / → elegir avatar   ·   OK continuar   ·   Atrás cancelar")
+    BeginAvatarPicker("create", profileType, "", m.avatarCursor)
+end sub
+
+sub BeginAvatarPicker(purpose as String, profileType as String, profileId as String, currentAvatar as Integer)
+    if m.avatarOverlay = invalid or m.avatarPickerGrid = invalid
+        SetProfileStatus("No se pudo abrir el selector de avatares.")
+        if purpose = "create" then CancelCreate("No se pudo abrir el selector de avatares.")
+        return
+    end if
+    m.avatarPurpose = purpose : m.avatarType = profileType : m.avatarProfileId = profileId
+    m.avatarItems = PraxiAvatarList(profileType)
+    if m.avatarItems.Count() = 0
+        if purpose = "create" then CancelCreate("No hay avatares disponibles para este perfil.")
+        SetProfileStatus("No hay avatares disponibles para este perfil.")
+        return
+    end if
+    m.avatarSelection = 0
+    for i = 0 to m.avatarItems.Count() - 1
+        if m.avatarItems[i].index = currentAvatar then m.avatarSelection = i : exit for
+    end for
+    m.avatarCursor = m.avatarItems[m.avatarSelection].index
+    m.avatarOffsetRow = 0
+    m.avatarPickerTitle.text = "Selecciona un avatar · " + Tern(profileType = "kids", "Infantil", "Adulto")
+    m.avatarPickerHint.text = "↑ / ↓ desplazarse   ·   OK seleccionar   ·   Atrás cancelar"
+    m.avatarOverlay.visible = true
+    RefreshAvatarPicker()
     RefreshCards()
+end sub
+
+sub RefreshAvatarPicker()
+    if m.avatarPickerGrid = invalid then return
+    m.avatarPickerGrid.RemoveChildren(m.avatarPickerGrid.GetChildren(-1, 0))
+    count = m.avatarItems.Count()
+    if count = 0 then return
+    maxRows = Int((count + 4) / 5)
+    selectedRow = Int(m.avatarSelection / 5)
+    if selectedRow < m.avatarOffsetRow then m.avatarOffsetRow = selectedRow
+    if selectedRow >= m.avatarOffsetRow + 3 then m.avatarOffsetRow = selectedRow - 2
+    maxOffset = maxRows - 3
+    if maxOffset < 0 then maxOffset = 0
+    if m.avatarOffsetRow > maxOffset then m.avatarOffsetRow = maxOffset
+    if m.avatarOffsetRow < 0 then m.avatarOffsetRow = 0
+    for row = 0 to 2
+        for col = 0 to 4
+            itemIndex = (m.avatarOffsetRow + row) * 5 + col
+            if itemIndex < count
+                item = m.avatarItems[itemIndex]
+                tile = m.avatarPickerGrid.CreateChild("Group")
+                tile.translation = [col * 230, row * 180]
+                ring = tile.CreateChild("Rectangle")
+                ring.translation = [-2, -2] : ring.width = 214 : ring.height = 174
+                selected = (itemIndex = m.avatarSelection)
+                ring.color = "0x7FD1C7FF" : ring.visible = selected
+                bg = tile.CreateChild("Rectangle")
+                bg.width = 210 : bg.height = 170
+                bg.color = Tern(selected, "0x1D4E52FF", "0x12363AFF")
+                mask = tile.CreateChild("MaskGroup")
+                mask.translation = [45, 4]
+                mask.maskUri = "pkg:/images/profiles/avatar_round_mask.png"
+                mask.maskSize = [120, 120]
+                poster = mask.CreateChild("Poster")
+                poster.width = 120 : poster.height = 120
+                poster.loadDisplayMode = "scaleToFit"
+                poster.uri = "pkg:/images/profiles/" + item.file
+                label = tile.CreateChild("Label")
+                label.translation = [0, 130] : label.width = 210 : label.height = 30
+                label.horizAlign = "center" : label.vertAlign = "center"
+                label.color = Tern(selected, "0xF8F5EEFF", "0xB9D3CEFF")
+                label.font = ThemeFont(21, true)
+                label.text = "Avatar " + Right("0" + item.index.ToStr(), 2)
+            end if
+        end for
+    end for
+    m.avatarPickerHint.text = "← / → mover   ·   ↑ / ↓ desplazarse   ·   OK seleccionar   ·   Atrás cancelar"
+end sub
+
+sub MoveAvatarSelection(delta as Integer)
+    nextIndex = m.avatarSelection + delta
+    if nextIndex < 0 or nextIndex >= m.avatarItems.Count() then return
+    m.avatarSelection = nextIndex
+    m.avatarCursor = m.avatarItems[nextIndex].index
+    RefreshAvatarPicker()
+end sub
+
+sub SelectAvatarFromPicker()
+    if m.avatarItems.Count() = 0 then return
+    m.avatarCursor = m.avatarItems[m.avatarSelection].index
+    if m.avatarOverlay <> invalid then m.avatarOverlay.visible = false
+    if m.avatarPurpose = "create"
+        if m.wiz = invalid then return
+        m.wiz.avatar = m.avatarCursor
+        ContinueCreateAfterAvatar()
+    else
+        profile = PraxiProfileRead(m.avatarProfileId)
+        if profile <> invalid and PraxiProfileUpdateAvatar(profile.id, m.avatarCursor)
+            SetProfileStatus("Avatar actualizado.")
+        else
+            SetProfileStatus("No se pudo actualizar el avatar.")
+        end if
+        m.mode = "browse" : m.avatarProfileId = "" : m.avatarPurpose = ""
+        RefreshProfiles()
+    end if
+end sub
+
+sub CancelAvatarPicker()
+    if m.avatarOverlay <> invalid then m.avatarOverlay.visible = false
+    purpose = m.avatarPurpose
+    m.avatarPurpose = "" : m.avatarItems = []
+    if purpose = "create"
+        CancelCreate("Creación de perfil cancelada.")
+    else
+        m.mode = "browse" : m.avatarProfileId = ""
+        RefreshProfiles()
+        SetProfileStatus("Cambio de avatar cancelado.")
+    end if
 end sub
 
 sub ContinueCreateAfterAvatar()
@@ -613,6 +742,7 @@ end sub
 ' el perfil recién creado se elimina para no dejar un perfil a medias.
 sub FinishCreate(pin as String)
     if m.wiz = invalid then return
+    if m.avatarOverlay <> invalid then m.avatarOverlay.visible = false
     id = PraxiProfileCreate(m.wiz.name, m.wiz.type, m.wiz.avatar)
     if id = ""
         CancelCreate("No se pudo crear el perfil.")
@@ -631,7 +761,8 @@ sub FinishCreate(pin as String)
 end sub
 
 sub CancelCreate(message as String)
-    m.wiz = invalid : m.mode = "browse" : m.avatarProfileId = ""
+    m.wiz = invalid : m.mode = "browse" : m.avatarProfileId = "" : m.avatarPurpose = ""
+    if m.avatarOverlay <> invalid then m.avatarOverlay.visible = false
     RefreshProfiles()
     SetProfileStatus(message)
 end sub
@@ -650,32 +781,24 @@ end function
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
-    if m.mode = "avatar" or m.mode = "create"
-        if key = "left" or key = "right"
-            m.avatarCursor = m.avatarCursor + Tern(key = "right", 1, -1)
-            if m.avatarCursor > m.avatarMax then m.avatarCursor = m.avatarMin
-            if m.avatarCursor < m.avatarMin then m.avatarCursor = m.avatarMax
-            RefreshCards() : return true
+    if m.avatarOverlay <> invalid and m.avatarOverlay.visible
+        if key = "left"
+            if (m.avatarSelection mod 5) > 0 then MoveAvatarSelection(-1)
+            return true
+        else if key = "right"
+            if (m.avatarSelection mod 5) < 4 and m.avatarSelection + 1 < m.avatarItems.Count() then MoveAvatarSelection(1)
+            return true
+        else if key = "up"
+            MoveAvatarSelection(-5)
+            return true
+        else if key = "down"
+            MoveAvatarSelection(5)
+            return true
         else if key = "OK"
-            if m.mode = "create"
-                ContinueCreateAfterAvatar()
-            else
-                profile = PraxiProfileRead(m.avatarProfileId)
-                if profile <> invalid and PraxiProfileUpdate(profile.id, profile.name, m.avatarCursor)
-                    SetProfileStatus("Avatar actualizado.")
-                else
-                    SetProfileStatus("No se pudo actualizar el avatar.")
-                end if
-                m.mode = "browse" : m.avatarProfileId = "" : RefreshProfiles()
-            end if
+            SelectAvatarFromPicker()
             return true
         else if key = "back"
-            if m.mode = "create"
-                CancelCreate("Creación de perfil cancelada.")
-            else
-                m.mode = "browse" : m.avatarProfileId = "" : RefreshProfiles()
-                SetProfileStatus("Cambio de avatar cancelado.")
-            end if
+            CancelAvatarPicker()
             return true
         end if
         return true

@@ -1,3 +1,19 @@
+Versión: 7.1 build 161
+Fecha: 09/12/2026
+Hora: 21:45:57 (UTC-6)
+Área / Plataforma: Roku · perfiles · selector de avatares · PIN en Ajustes
+Motivo / Contexto: Mejorar la creación y administración de perfiles sobre el asistente de Build 160, manteniendo los perfiles, sus datos y los PIN existentes.
+Cambio realizado:
+- Sustituido el cambio de avatar por flechas por un popup de cuadrícula de cinco columnas y tres filas visibles, con desplazamiento vertical para futuras ampliaciones y filtro por tipo de perfil.
+- Añadido images/profiles/avatares.json con IDs permanentes, tipo, índice y archivo. ProfileStore conserva el índice heredado y migra perfiles existentes a su ID de catálogo al leerlos.
+- Añadida máscara alfa para redondear visualmente las imágenes mediante MaskGroup, sin modificar los PNG originales. El efecto es decorativo y depende del soporte OpenGL del dispositivo.
+- Las tarjetas usan escala 1.06 al enfocarse y una capa oscura del 30 % en las no enfocadas.
+- Los nombres se normalizan al crear y editar: primera letra mayúscula y resto minúsculas. Las etiquetas visibles usan «Infantil».
+- Añadida a Ajustes la administración del PIN de cualquier perfil adulto; configurar, cambiar y quitar reutilizan ProfileStore y exigen el PIN actual para cambiar o quitar uno existente. Se conserva el menú *.
+- Actualizadas las reglas globales y build_version 160 → 161.
+Módulos afectados: components/ProfileScreen.brs, components/ProfileScreen.xml, components/ProfileStore.brs, components/SettingsScreen.xml, components/41e70.brs, components/MenuScreen.brs, images/profiles/avatares.json, images/profiles/avatar_round_mask.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Los perfiles anteriores conservan nombre, tipo, avatar y PIN; se añade avatar_id a partir del índice ya guardado. No se modifica el PIN parental (+18). No se ha compilado BrightScript ni probado en Roku físico. La máscara puede no aplicarse en equipos sin soporte OpenGL. Pendiente validar en Roku el selector, cancelación, migración de perfiles existentes y gestión de PIN desde Ajustes.
+ 
 Versión: 7.1 build 160
 Fecha: 09/12/2026
 Hora: 20:37:21 (UTC-6)
