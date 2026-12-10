@@ -1,3 +1,16 @@
+Versión: 7.1 build 195
+Fecha: 10/12/2026
+Hora: 05:44:56 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · leyendas de funciones del control remoto
+Motivo / Contexto: Corregir la posición del asterisco de Administrar y uniformar las distancias entre las funciones de la leyenda según las reglas globales.
+Cambio realizado:
+- Las funciones normales de la leyenda ahora se separan 40 px entre los límites de sus grupos completos.
+- El grupo «* : Administrar» queda siempre al final, en el extremo derecho, con 30 px respecto a la función inmediatamente anterior.
+- La acción «Atrás : Volver», cuando está disponible, se coloca antes de Administrar. Se conservan el centrado, tamaños, tipografía, símbolos y navegación.
+- Incrementada build_version de 194 a 195.
+Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Implementa la regla global documentada en build 194. Sin cambios en navegación funcional, perfiles, PIN ni almacenamiento. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 194
 Fecha: 10/12/2026
 Hora: 05:20:00 (UTC-6)

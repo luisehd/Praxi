@@ -106,9 +106,12 @@ sub UpdateProfileHint()
     else
         hint = AppendProfileHint(hint, "OK : Entrar")
         if m.entries.Count() > profileCount then hint = AppendProfileHint(hint, "↓: Crear perfil")
+        if m.top.allowBack then hint = AppendProfileHint(hint, "Atrás : Volver")
         hint = AppendProfileHint(hint, "asterisco: Administrar")
     end if
-    if m.top.allowBack then hint = AppendProfileHint(hint, "Atrás : Volver")
+    if (profileCount = 0 or i >= profileCount) and m.top.allowBack then
+        hint = AppendProfileHint(hint, "Atrás : Volver")
+    end if
     RenderProfileHint(m.hint, hint, 1920, 44, 48, 30)
 end sub
 
@@ -132,9 +135,10 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
     symbolGap = 6
     symbolLift = 3
     pairGap = 4
-    itemGap = 28
     itemWidths = []
+    itemGaps = []
     contentWidth = 0
+    totalGapWidth = 0
 
     for each action in actions
         separator = Instr(1, action, ":")
@@ -152,12 +156,19 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
         contentWidth = contentWidth + itemWidth
     end for
 
-    if actions.Count() > 1 then
-        availableGap = Int((totalWidth - contentWidth) / (actions.Count() - 1))
-        if availableGap < itemGap then itemGap = availableGap
-        if itemGap < 0 then itemGap = 0
+    if actions.Count() > 1
+        for i = 0 to actions.Count() - 2
+            nextAction = actions[i + 1]
+            nextSeparator = Instr(1, nextAction, ":")
+            nextPrefix = ""
+            if nextSeparator > 0 then nextPrefix = Left(nextAction, nextSeparator - 1)
+            gap = 40
+            if nextPrefix = "asterisco" then gap = 30
+            itemGaps.Push(gap)
+            totalGapWidth = totalGapWidth + gap
+        end for
     end if
-    rowWidth = contentWidth + (itemGap * (actions.Count() - 1))
+    rowWidth = contentWidth + totalGapWidth
     startX = Int((totalWidth - rowWidth) / 2)
     if startX < 0 then startX = 0
     cursorX = startX
@@ -224,7 +235,8 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
                 restLabel.text = restText
             end if
         end if
-        cursorX = cursorX + itemWidth + itemGap
+        cursorX = cursorX + itemWidth
+        if i < itemGaps.Count() then cursorX = cursorX + itemGaps[i]
     end for
 end sub
 
