@@ -110,9 +110,9 @@ sub BuildProfileCards()
         pin = group.CreateChild("Label")
         pin.translation = [200, 174] : pin.width = 278 : pin.height = 36
         pin.color = "0xFFD58AFF" : pin.font = ThemeFont(22, true)
-        dim = group.CreateChild("Rectangle")
-        dim.width = 500 : dim.height = 250 : dim.color = "0x0000004D" : dim.visible = false
-        m.cards.Push({ group: group, ring: ring, bg: bg, poster: poster, plus: plus, title: title, subtitle: subtitle, pin: pin, dim: dim })
+        shadeOverlay = group.CreateChild("Rectangle")
+        shadeOverlay.width = 500 : shadeOverlay.height = 250 : shadeOverlay.color = "0x0000004D" : shadeOverlay.visible = false
+        m.cards.Push({ group: group, ring: ring, bg: bg, poster: poster, plus: plus, title: title, subtitle: subtitle, pin: pin, shadeOverlay: shadeOverlay })
     end for
 end sub
 
@@ -125,7 +125,7 @@ sub RefreshCards()
         card.bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
         card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
         card.group.opacity = 1.0
-        card.dim.visible = not focused
+        card.shadeOverlay.visible = not focused
         if entry.isCreate = true and creating
             card.poster.visible = true
             card.poster.uri = ProfileAvatarUri(m.avatarCursor)
