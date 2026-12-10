@@ -1,3 +1,17 @@
+Versión: 7.1 build 201
+Fecha: 10/12/2026
+Hora: 07:16:35 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles
+Motivo / Contexto: Unificar la opacidad de los elementos no enfocados y mantener el acceso «Crear perfil» visualmente consistente con las tarjetas de perfil.
+Cambio realizado:
+- La opacidad de los perfiles no seleccionados pasa de 0.70 a 0.60.
+- «Crear perfil» queda en opacidad 0.60 sin foco y 1.0 al recibirlo; la opacidad se integra a su transición de foco de 0.50 segundos con curva outCubic.
+- Se conserva la interpolación desde los valores visuales actuales para permitir redirigir la transición sin saltos.
+- Actualizada la regla global del selector de perfiles.
+- Incrementada build_version de 200 a 201.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio limitado a la opacidad de las tarjetas de perfil y del acceso «Crear perfil». No modifica escala, posiciones, colores, halo, contenido, navegación ni lógica de gestión de perfiles. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 200
 Fecha: 10/12/2026
 Hora: 06:59:36 (UTC-6)

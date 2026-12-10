@@ -372,6 +372,7 @@ sub BuildProfileCards()
             layout = "compact"
         end if
         group.id = "createProfileCard"
+        group.opacity = 0.60
         plusH.id = "createProfilePlusH"
         plusV.id = "createProfilePlusV"
         title.id = "createProfileTitle"
@@ -382,6 +383,9 @@ sub BuildProfileCards()
         focusScaleInterpolator = focusAnimation.CreateChild("Vector2DFieldInterpolator")
         focusScaleInterpolator.key = [0.0, 1.0]
         focusScaleInterpolator.fieldToInterp = group.id + ".scale"
+        focusOpacityInterpolator = focusAnimation.CreateChild("FloatFieldInterpolator")
+        focusOpacityInterpolator.key = [0.0, 1.0]
+        focusOpacityInterpolator.fieldToInterp = group.id + ".opacity"
         focusPlusHColorInterpolator = focusAnimation.CreateChild("ColorFieldInterpolator")
         focusPlusHColorInterpolator.key = [0.0, 1.0]
         focusPlusHColorInterpolator.fieldToInterp = plusH.id + ".color"
@@ -392,7 +396,7 @@ sub BuildProfileCards()
         focusTitleColorInterpolator.key = [0.0, 1.0]
         focusTitleColorInterpolator.fieldToInterp = title.id + ".color"
 
-        m.cards.Push({ group: group, circle: circle, plusH: plusH, plusV: plusV, title: title, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusPlusHColorInterpolator: focusPlusHColorInterpolator, focusPlusVColorInterpolator: focusPlusVColorInterpolator, focusTitleColorInterpolator: focusTitleColorInterpolator, focusAnimating: false, isCreate: true, layout: layout })
+        m.cards.Push({ group: group, circle: circle, plusH: plusH, plusV: plusV, title: title, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusOpacityInterpolator: focusOpacityInterpolator, focusPlusHColorInterpolator: focusPlusHColorInterpolator, focusPlusVColorInterpolator: focusPlusVColorInterpolator, focusTitleColorInterpolator: focusTitleColorInterpolator, focusAnimating: false, isCreate: true, layout: layout })
     end if
 
     if profileCount > 3
@@ -489,7 +493,7 @@ end sub
 sub AnimateProfileCardFocus(card as Object, focused as Boolean)
     if card = invalid or card.group = invalid then return
     targetScale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
-    targetOpacity = Tern(focused, 1.0, 0.70)
+    targetOpacity = Tern(focused, 1.0, 0.60)
     targetHalo = Tern(focused, 1.0, 0.0)
     targetColor = Tern(focused, &hF8F5EEFF, &hB9D3CEFF)
     if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusOpacityInterpolator = invalid or card.focusColorInterpolator = invalid or card.focusHaloInterpolator = invalid
@@ -551,11 +555,13 @@ end sub
 sub AnimateCreateProfileCardFocus(card as Object, focused as Boolean)
     if card = invalid or card.group = invalid then return
     targetScale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
+    targetOpacity = Tern(focused, 1.0, 0.60)
     targetPlusColor = Tern(focused, &h7FD1C7FF, &h8FB0ABFF)
     targetTitleColor = Tern(focused, &hF8F5EEFF, &hB9D3CEFF)
 
-    if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusPlusHColorInterpolator = invalid or card.focusPlusVColorInterpolator = invalid or card.focusTitleColorInterpolator = invalid
+    if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusOpacityInterpolator = invalid or card.focusPlusHColorInterpolator = invalid or card.focusPlusVColorInterpolator = invalid or card.focusTitleColorInterpolator = invalid
         card.group.scale = targetScale
+        card.group.opacity = targetOpacity
         if card.plusH <> invalid then card.plusH.color = targetPlusColor
         if card.plusV <> invalid then card.plusV.color = targetPlusColor
         if card.title <> invalid then card.title.color = targetTitleColor
@@ -563,11 +569,13 @@ sub AnimateCreateProfileCardFocus(card as Object, focused as Boolean)
     end if
 
     startScale = card.group.scale
+    startOpacity = card.group.opacity
     startPlusHColor = card.plusH.color
     startPlusVColor = card.plusV.color
     startTitleColor = card.title.color
     card.focusAnimation.control = "stop"
     card.focusScaleInterpolator.keyValue = [startScale, targetScale]
+    card.focusOpacityInterpolator.keyValue = [startOpacity, targetOpacity]
     card.focusPlusHColorInterpolator.keyValue = [startPlusHColor, targetPlusColor]
     card.focusPlusVColorInterpolator.keyValue = [startPlusVColor, targetPlusColor]
     card.focusTitleColorInterpolator.keyValue = [startTitleColor, targetTitleColor]
@@ -606,6 +614,7 @@ sub RefreshCards()
             card.group.visible = true
             if not m.focusTransition and not card.focusAnimating
                 card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
+                card.group.opacity = Tern(focused, 1.0, 0.60)
                 plusColor = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
                 if card.plusH <> invalid then card.plusH.color = plusColor
                 if card.plusV <> invalid then card.plusV.color = plusColor
@@ -620,7 +629,7 @@ sub RefreshCards()
             if card.group.visible then card.group.scaleRotateCenter = [210, 185]
             if not m.focusTransition and not card.focusAnimating
                 card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
-                card.group.opacity = Tern(focused, 1.0, 0.70)
+                card.group.opacity = Tern(focused, 1.0, 0.60)
                 if card.halo <> invalid then card.halo.opacity = Tern(focused, 1.0, 0.0)
                 if card.haloBoost <> invalid then card.haloBoost.opacity = Tern(focused, 1.0, 0.0)
                 card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
