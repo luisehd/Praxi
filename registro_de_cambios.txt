@@ -9,6 +9,20 @@ Cambio realizado:
 Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt
 Impacto / Notas: Corrección acotada al error de sintaxis que impedía compilar ProfileScreen. Se validó estáticamente la sustitución y las referencias; la compilación BrightScript y el arranque en Roku deben confirmarse en el dispositivo.
 
+Versión: 7.1 build 163
+Fecha: 09/12/2026
+Hora: 22:13:39 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · rediseño visual
+Motivo / Contexto: Se aprueba el diseño 7 para la selección de perfiles, con una acción de creación distinta según existan perfiles guardados.
+Cambio realizado:
+- Rediseñadas las tarjetas como composición horizontal, con círculo de fondo y avatar PNG transparente superpuesto para permitir que el personaje sobresalga; se elimina el recorte decorativo de la tarjeta.
+- Sin perfiles, «Crear perfil» aparece centrado con círculo grande, signo + y texto debajo. Con perfiles, el acceso se compacta y se ubica abajo a la derecha, con círculo pequeño a la izquierda del texto.
+- Ajustada la navegación por foco para recorrer hasta seis perfiles y alcanzar el acceso de creación desde la última fila.
+- Aplicada la jerarquía aprobada: versión técnica 24 px, nombre 42 px, tipo 32 px, PIN 26 px, leyendas 30 px y acción de creación 32 px.
+- Actualizadas las reglas globales y build_version 162 → 163.
+Módulos afectados: components/ProfileScreen.brs, components/ProfileScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican los PNG ni el catálogo de avatares; el usuario los sustituirá manualmente por versiones con transparencia. Se conserva la lógica de creación, PIN, edición, eliminación y almacenamiento. Presentación y navegación pendientes de validación en Roku físico.
+
 Versión: 7.1 build 161
 Fecha: 09/12/2026
 Hora: 21:45:57 (UTC-6)

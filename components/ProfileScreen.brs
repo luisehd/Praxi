@@ -69,78 +69,88 @@ end sub
 sub BuildProfileCards()
     m.grid.RemoveChildren(m.grid.GetChildren(-1, 0))
     m.cards = []
-    total = m.entries.Count()
-    for i = 0 to total - 1
-        row = Int(i / 3)
-        firstInRow = row * 3
-        rowCount = total - firstInRow
-        if rowCount > 3 then rowCount = 3
-        startX = Int((1920 - (rowCount * 500 + (rowCount - 1) * 30)) / 2)
-        x = startX + (i mod 3) * 530
-        y = 300 + row * 286
+    profileCount = m.profiles.Count()
+    for i = 0 to profileCount - 1
+        col = i mod 3 : row = Int(i / 3)
+        x = 165 + col * 545 : y = 300 + row * 258
         entry = m.entries[i]
         group = m.grid.CreateChild("Group")
-        group.translation = [x, y]
-        group.scaleRotateCenter = [250, 125]
+        group.translation = [x, y] : group.scaleRotateCenter = [250, 110]
         ring = group.CreateChild("Rectangle")
-        ring.translation = [-6, -6] : ring.width = 512 : ring.height = 262
+        ring.translation = [-6, -6] : ring.width = 512 : ring.height = 232
         ring.color = "0x7FD1C7FF" : ring.visible = false
         bg = group.CreateChild("Rectangle")
-        bg.width = 500 : bg.height = 250 : bg.color = "0x173F42E6"
-        mask = group.CreateChild("MaskGroup")
-        mask.translation = [28, 50]
-        mask.maskUri = "pkg:/images/profiles/avatar_round_mask.png"
-        mask.maskSize = [148, 148]
-        poster = mask.CreateChild("Poster")
-        poster.width = 148 : poster.height = 148
+        bg.width = 500 : bg.height = 220 : bg.color = "0x173F42E6"
+        circle = group.CreateChild("Ellipse")
+        circle.translation = [30, 34] : circle.width = 152 : circle.height = 152 : circle.color = "0x1D4E52FF"
+        poster = group.CreateChild("Poster")
+        poster.translation = [5, 5] : poster.width = 198 : poster.height = 190
         poster.loadDisplayMode = "scaleToFit"
-        plus = invalid
-        if entry.isCreate = true
-            plus = group.CreateChild("Label")
-            plus.text = "+" : plus.translation = [28, 38] : plus.width = 148 : plus.height = 160
-            plus.horizAlign = "center" : plus.vertAlign = "center" : plus.color = "0x7FD1C7FF"
-            plus.font = ThemeFont(96, false)
-        end if
         title = group.CreateChild("Label")
-        title.translation = [200, 52] : title.width = 278 : title.height = 60
-        title.color = "0xF8F5EEFF" : title.font = ThemeFont(34, true)
+        title.translation = [210, 38] : title.width = 275 : title.height = 62
+        title.color = "0xF8F5EEFF" : title.font = ThemeFont(42, true)
         subtitle = group.CreateChild("Label")
-        subtitle.translation = [200, 116] : subtitle.width = 278 : subtitle.height = 48
-        subtitle.color = "0xB9D3CEFF" : subtitle.font = ThemeFont(25, false)
+        subtitle.translation = [210, 108] : subtitle.width = 275 : subtitle.height = 48
+        subtitle.color = "0xB9D3CEFF" : subtitle.font = ThemeFont(32, false)
         pin = group.CreateChild("Label")
-        pin.translation = [200, 174] : pin.width = 278 : pin.height = 36
-        pin.color = "0xFFD58AFF" : pin.font = ThemeFont(22, true)
+        pin.translation = [210, 164] : pin.width = 275 : pin.height = 38
+        pin.color = "0xFFD58AFF" : pin.font = ThemeFont(26, true)
         shadeOverlay = group.CreateChild("Rectangle")
-        shadeOverlay.width = 500 : shadeOverlay.height = 250 : shadeOverlay.color = "0x0000004D" : shadeOverlay.visible = false
-        m.cards.Push({ group: group, ring: ring, bg: bg, poster: poster, plus: plus, title: title, subtitle: subtitle, pin: pin, shadeOverlay: shadeOverlay })
+        shadeOverlay.width = 500 : shadeOverlay.height = 220 : shadeOverlay.color = "0x0000004D" : shadeOverlay.visible = false
+        m.cards.Push({ group: group, ring: ring, bg: bg, circle: circle, poster: poster, title: title, subtitle: subtitle, pin: pin, shadeOverlay: shadeOverlay, isCreate: false, layout: "profile" })
     end for
+
+    if profileCount < 6
+        group = m.grid.CreateChild("Group")
+        ring = group.CreateChild("Rectangle") : ring.color = "0x7FD1C7FF" : ring.visible = false
+        bg = invalid : circle = invalid : plus = invalid : title = invalid
+        if profileCount = 0
+            group.translation = [760, 345] : group.scaleRotateCenter = [200, 150]
+            ring.translation = [-12, -12] : ring.width = 424 : ring.height = 324
+            bg = group.CreateChild("Rectangle")
+            bg.width = 400 : bg.height = 300 : bg.color = "0x173F42A8"
+            circle = group.CreateChild("Ellipse")
+            circle.translation = [100, 0] : circle.width = 200 : circle.height = 200 : circle.color = "0x1D4E52FF"
+            plus = group.CreateChild("Label")
+            plus.text = "+" : plus.translation = [100, -3] : plus.width = 200 : plus.height = 200
+            plus.horizAlign = "center" : plus.vertAlign = "center" : plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(112, false)
+            title = group.CreateChild("Label")
+            title.text = "Crear perfil" : title.translation = [0, 220] : title.width = 400 : title.height = 58
+            title.horizAlign = "center" : title.color = "0xF8F5EEFF" : title.font = ThemeFont(42, true)
+            subtitle = invalid : pin = invalid : shadeOverlay = invalid : poster = invalid
+            layout = "empty"
+        else
+            group.translation = [1300, 820] : group.scaleRotateCenter = [210, 48]
+            ring.translation = [-6, -6] : ring.width = 432 : ring.height = 108
+            bg = group.CreateChild("Rectangle")
+            bg.width = 420 : bg.height = 96 : bg.color = "0x173F42E6"
+            circle = group.CreateChild("Ellipse")
+            circle.translation = [12, 9] : circle.width = 78 : circle.height = 78 : circle.color = "0x1D4E52FF"
+            plus = group.CreateChild("Label")
+            plus.text = "+" : plus.translation = [12, 4] : plus.width = 78 : plus.height = 84
+            plus.horizAlign = "center" : plus.vertAlign = "center" : plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(54, false)
+            title = group.CreateChild("Label")
+            title.text = "Crear perfil" : title.translation = [108, 15] : title.width = 295 : title.height = 66
+            title.color = "0xF8F5EEFF" : title.font = ThemeFont(32, true)
+            subtitle = invalid : pin = invalid : shadeOverlay = invalid : poster = invalid
+            layout = "compact"
+        end if
+        m.cards.Push({ group: group, ring: ring, bg: bg, circle: circle, plus: plus, poster: poster, title: title, subtitle: subtitle, pin: pin, shadeOverlay: shadeOverlay, isCreate: true, layout: layout })
+    end if
 end sub
 
 sub RefreshCards()
-    creating = (m.mode = "create" and m.wiz <> invalid)
     for i = 0 to m.cards.Count() - 1
-        card = m.cards[i] : entry = m.entries[i]
-        focused = (i = m.cursor)
+        card = m.cards[i] : focused = (i = m.cursor)
         card.ring.visible = focused
-        card.bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
         card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
-        card.group.opacity = 1.0
-        card.shadeOverlay.visible = not focused
-        if entry.isCreate = true and creating
-            card.poster.visible = true
-            card.poster.uri = ProfileAvatarUri(m.avatarCursor)
-            card.title.text = m.wiz.name
-            card.subtitle.text = Tern(m.wiz.type = "kids", "Infantil", "Adulto")
-            card.pin.text = "Nuevo perfil"
-            if card.plus <> invalid then card.plus.visible = false
-        else if entry.isCreate = true
-            card.poster.visible = false
-            card.title.text = "Crear perfil" : card.subtitle.text = "Adulto o Infantil" : card.pin.text = "Hasta 6 perfiles"
-            if card.plus <> invalid
-                card.plus.visible = true
-                card.plus.color = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
-            end if
+        card.bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
+        if card.isCreate
+            if card.plus <> invalid then card.plus.color = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
+            if card.title <> invalid then card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
         else
+            entry = m.entries[i]
+            card.shadeOverlay.visible = not focused
             card.poster.visible = true
             avatar = entry.avatar
             if m.mode = "avatar" and entry.id = m.avatarProfileId then avatar = m.avatarCursor
@@ -148,8 +158,8 @@ sub RefreshCards()
             card.title.text = entry.name
             card.subtitle.text = Tern(entry.type = "kids", "Infantil", "Adulto")
             card.pin.text = Tern(entry.hasPin, "Protegido con PIN", "")
+            card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
         end if
-        card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
     end for
 end sub
 
@@ -789,34 +799,44 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             if (m.avatarSelection mod 5) < 4 and m.avatarSelection + 1 < m.avatarItems.Count() then MoveAvatarSelection(1)
             return true
         else if key = "up"
-            MoveAvatarSelection(-5)
-            return true
+            MoveAvatarSelection(-5) : return true
         else if key = "down"
-            MoveAvatarSelection(5)
-            return true
+            MoveAvatarSelection(5) : return true
         else if key = "OK"
-            SelectAvatarFromPicker()
-            return true
+            SelectAvatarFromPicker() : return true
         else if key = "back"
-            CancelAvatarPicker()
-            return true
+            CancelAvatarPicker() : return true
         end if
         return true
     end if
-    n = m.entries.Count()
-    if n = 0 then return true
-    i = m.cursor
+    profileCount = m.profiles.Count() : total = m.entries.Count()
+    if total = 0 then return true
+    i = m.cursor : createIndex = profileCount
     if key = "left"
-        if (i mod 3) > 0 then m.cursor = i - 1
+        if i = createIndex and profileCount > 0
+            m.cursor = profileCount - 1
+        else if i < profileCount and (i mod 3) > 0
+            m.cursor = i - 1
+        end if
         RefreshCards() : return true
     else if key = "right"
-        if (i mod 3) < 2 and i + 1 < n then m.cursor = i + 1
+        if i < profileCount - 1 and (i mod 3) < 2 then m.cursor = i + 1
         RefreshCards() : return true
     else if key = "up"
-        if i - 3 >= 0 then m.cursor = i - 3
+        if i = createIndex and profileCount > 0
+            m.cursor = profileCount - 1
+        else if i >= 3 and i < profileCount
+            m.cursor = i - 3
+        end if
         RefreshCards() : return true
     else if key = "down"
-        if i + 3 < n then m.cursor = i + 3
+        if i <> createIndex
+            if i + 3 < profileCount
+                m.cursor = i + 3
+            else if createIndex < total
+                m.cursor = createIndex
+            end if
+        end if
         RefreshCards() : return true
     else if key = "options"
         OpenManageDialog() : return true

@@ -21,11 +21,11 @@
       <Font role="font" uri="font:BoldSystemFontFile" size="56" />
     </Label>
     <Group id="profileGrid" />
-    <Label id="status" text="" translation="[180,878]" width="1560" height="34" horizAlign="center" color="0xB9D3CEFF">
+    <Label id="status" text="" translation="[180,925]" width="1560" height="34" horizAlign="center" color="0xB9D3CEFF">
       <Font role="font" uri="font:SystemFontFile" size="24" />
     </Label>
-    <Label id="hint" text="OK: entrar o crear   ·   *: administrar   ·   Atrás: volver" translation="[180,956]" width="1560" height="40" horizAlign="center" color="0x8FB0ABFF">
-      <Font role="font" uri="font:BoldSystemFontFile" size="24" />
+    <Label id="hint" text="OK: entrar o crear   ·   *: administrar   ·   Atrás: volver" translation="[180,995]" width="1560" height="44" horizAlign="center" color="0x8FB0ABFF">
+      <Font role="font" uri="font:BoldSystemFontFile" size="30" />
     </Label>
     <Group id="avatarOverlay" visible="false">
       <Rectangle width="1920" height="1080" color="0x071719D9" />
