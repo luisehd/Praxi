@@ -123,19 +123,6 @@ sub BuildProfileCards()
         group.id = "profileCard" + i.ToStr()
         group.translation = [x, y] : group.scaleRotateCenter = [210, 185]
 
-        haloOuter = group.CreateChild("Rectangle")
-        haloOuter.id = "profileCardHaloOuter" + i.ToStr()
-        haloOuter.translation = [36, -30] : haloOuter.width = 348 : haloOuter.height = 272
-        haloOuter.color = "0x7FD1C733" : haloOuter.opacity = 0.0
-        haloOuterEffect = group.CreateChild("Effect")
-        if haloOuterEffect <> invalid then haloOuterEffect.borderRadius = [136, 136, 136, 136] : haloOuter.effect = haloOuterEffect
-
-        haloInner = group.CreateChild("Rectangle")
-        haloInner.id = "profileCardHaloInner" + i.ToStr()
-        haloInner.translation = [52, -18] : haloInner.width = 316 : haloInner.height = 248
-        haloInner.color = "0x3E9C9355" : haloInner.opacity = 0.0
-        haloInnerEffect = group.CreateChild("Effect")
-        if haloInnerEffect <> invalid then haloInnerEffect.borderRadius = [124, 124, 124, 124] : haloInner.effect = haloInnerEffect
 
         title = group.CreateChild("Label")
         title.id = "profileCardTitle" + i.ToStr()
@@ -155,12 +142,6 @@ sub BuildProfileCards()
         focusColorInterpolator = focusAnimation.CreateChild("ColorFieldInterpolator")
         focusColorInterpolator.key = [0.0, 1.0]
         focusColorInterpolator.fieldToInterp = title.id + ".color"
-        focusHaloOuterInterpolator = focusAnimation.CreateChild("FloatFieldInterpolator")
-        focusHaloOuterInterpolator.key = [0.0, 1.0]
-        focusHaloOuterInterpolator.fieldToInterp = haloOuter.id + ".opacity"
-        focusHaloInnerInterpolator = focusAnimation.CreateChild("FloatFieldInterpolator")
-        focusHaloInnerInterpolator.key = [0.0, 1.0]
-        focusHaloInnerInterpolator.fieldToInterp = haloInner.id + ".opacity"
 
         poster = group.CreateChild("Poster")
         poster.translation = [70, 0] : poster.width = 280 : poster.height = 212
@@ -171,7 +152,7 @@ sub BuildProfileCards()
         info.horizAlign = "center" : info.vertAlign = "center"
         info.color = "0xB9D3CEFF" : info.font = ThemeFont(26, false)
 
-        m.cards.Push({ group: group, poster: poster, title: title, info: info, haloOuter: haloOuter, haloInner: haloInner, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusOpacityInterpolator: focusOpacityInterpolator, focusColorInterpolator: focusColorInterpolator, focusHaloOuterInterpolator: focusHaloOuterInterpolator, focusHaloInnerInterpolator: focusHaloInnerInterpolator, focusAnimating: false, isCreate: false, layout: "profile" })
+        m.cards.Push({ group: group, poster: poster, title: title, info: info, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusOpacityInterpolator: focusOpacityInterpolator, focusColorInterpolator: focusColorInterpolator, focusAnimating: false, isCreate: false, layout: "profile" })
     end for
 
     if profileCount < 6
@@ -290,6 +271,8 @@ sub StartProfileSlide(nextCursor as Integer, targetOffset as Integer)
     RefreshCards()
     m.profileSlideInterpolator.keyValue = [[currentX, 0.0], [targetX, 0.0]]
     m.profileSlideAnimation.control = "start"
+    ' El foco comienza en el mismo cuadro que el desplazamiento del track.
+    ApplyProfileFocus(nextCursor)
 end sub
 
 sub ApplyProfileFocus(nextCursor as Integer)
@@ -309,27 +292,19 @@ sub AnimateProfileCardFocus(card as Object, focused as Boolean)
     targetScale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
     targetOpacity = Tern(focused, 1.0, 0.72)
     targetColor = Tern(focused, &hF8F5EEFF, &hB9D3CEFF)
-    targetHaloOuter = Tern(focused, 0.92, 0.0)
-    targetHaloInner = Tern(focused, 0.82, 0.0)
-    if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusOpacityInterpolator = invalid or card.focusColorInterpolator = invalid or card.focusHaloOuterInterpolator = invalid or card.focusHaloInnerInterpolator = invalid
+    if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusOpacityInterpolator = invalid or card.focusColorInterpolator = invalid
         card.group.scale = targetScale
         card.group.opacity = targetOpacity
         card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
-        if card.haloOuter <> invalid then card.haloOuter.opacity = targetHaloOuter
-        if card.haloInner <> invalid then card.haloInner.opacity = targetHaloInner
         return
     end if
     startScale = card.group.scale
     startOpacity = card.group.opacity
     startColor = card.title.color
-    startHaloOuter = card.haloOuter.opacity
-    startHaloInner = card.haloInner.opacity
     card.focusAnimation.control = "stop"
     card.focusScaleInterpolator.keyValue = [startScale, targetScale]
     card.focusOpacityInterpolator.keyValue = [startOpacity, targetOpacity]
     card.focusColorInterpolator.keyValue = [startColor, targetColor]
-    card.focusHaloOuterInterpolator.keyValue = [startHaloOuter, targetHaloOuter]
-    card.focusHaloInnerInterpolator.keyValue = [startHaloInner, targetHaloInner]
     card.focusAnimating = true
     card.focusAnimation.control = "start"
 end sub
@@ -339,7 +314,7 @@ sub OnProfileFocusAnimationState(event as Object)
     if animationNode = invalid then return
     for each card in m.cards
         if not card.isCreate and card.focusAnimation <> invalid and card.focusAnimation.isSameNode(animationNode)
-            card.focusAnimating = (event.GetData() = "running")
+            card.focusAnimating = (animationNode.state = "running")
             return
         end if
     end for
@@ -382,7 +357,8 @@ sub OnProfileSlideState(event as Object)
         m.profileSliding = false
         m.profileSlideTargetCursor = -1
         m.profileSlideBaseOffset = m.profileOffset
-        ApplyProfileFocus(nextCursor)
+        ' La selección ya se animó junto con el track; aquí solo se asienta la ventana.
+        RefreshCards()
     end if
 end sub
 
@@ -413,8 +389,6 @@ sub RefreshCards()
                 card.group.scale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
                 card.group.opacity = Tern(focused, 1.0, 0.72)
                 card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
-                if card.haloOuter <> invalid then card.haloOuter.opacity = Tern(focused, 0.92, 0.0)
-                if card.haloInner <> invalid then card.haloInner.opacity = Tern(focused, 0.82, 0.0)
             end if
             entry = m.entries[i]
             avatar = entry.avatar

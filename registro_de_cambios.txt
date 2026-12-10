@@ -1,4 +1,17 @@
 Versión: 7.1 build 173
+Versión: 7.1 build 174
+Fecha: 10/12/2026
+Hora: 00:08:13 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · foco y desplazamiento simultáneos
+Motivo / Contexto: Corregir la transición entre perfiles para que el cambio de foco ocurra durante el desplazamiento y retirar el halo visual que distrae del avatar.
+Cambio realizado:
+- El foco de selección comienza en el mismo cuadro que el desplazamiento horizontal; ambos duran 0.38 segundos y las pulsaciones rápidas redirigen las animaciones desde sus valores actuales.
+- El desplazamiento conserva la curva inOutCubic y afecta solo al track de perfiles; al finalizar se asienta la ventana sin reiniciar la animación de foco.
+- Eliminadas las dos capas de halo, sus efectos, interpoladores y referencias. Se conserva el énfasis mediante escala, opacidad y color del nombre.
+- Actualizadas las reglas 10.1 y 14 para eliminar la contradicción anterior y documentar el comportamiento vigente.
+Módulos afectados: components/ProfileScreen.brs, components/ProfileScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican perfiles guardados, orden infantil/adulto, creación, edición, eliminación, PIN, avatares ni almacenamiento. Pendiente de prueba visual y de navegación en Roku físico.
+
 Fecha: 09/12/2026
 Hora: 23:46:32 (UTC-6)
 Área / Plataforma: Roku · selector de perfiles · orden infantil, foco animado y halo visual
