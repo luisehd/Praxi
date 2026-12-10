@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="DebugScreen" extends="Group">
+  <interface>
+    <field id="action" type="string" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/d29a3.brs" />
+  <script type="text/brightscript" uri="pkg:/source/19d6e.brs" />
+  <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
+  <script type="text/brightscript" uri="pkg:/source/e4b72.brs" />
+  <script type="text/brightscript" uri="pkg:/source/a7f19.brs" />
+  <script type="text/brightscript" uri="pkg:/components/03fa1.brs" />
+  <children>
+    <Rectangle width="1920" height="1080" color="0x0F2B2EF5" />
+    <Label text="Diagnóstico de Praxi" color="0x7FD1C7FF" translation="[260, 120]">
+      <Font role="font" uri="font:BoldSystemFontFile" size="34" />
+    </Label>
+    <Rectangle width="1400" height="470" translation="[260, 180]" color="0x3B2A27FF" />
+    <Label id="dbgInfo" text="" color="0xF8F5EEFF" translation="[300, 202]" width="1330" height="430">
+      <Font role="font" uri="font:SystemFontFile" size="20" />
+    </Label>
+    <Rectangle id="dbgBg2" width="1400" height="62" translation="[260, 680]" color="0x3B2A27FF" />
+    <Label id="dbgOpt2" text="Volver a Praxi"
+      color="0xF8F5EEFF" width="1400" height="62" vertAlign="center" translation="[260, 680]">
+      <Font role="font" uri="font:BoldSystemFontFile" size="24" />
+    </Label>
+    <Label id="dbgNote" text="" color="0xFFD58AFF" translation="[260, 908]" width="1400">
+      <Font role="font" uri="font:SystemFontFile" size="22" />
+    </Label>
+    <Label text="↑ / ↓ Navegar   ·   OK Seleccionar   ·   Atrás Volver"
+      color="0x8FB0ABFF" translation="[260, 970]">
+      <Font role="font" uri="font:BoldSystemFontFile" size="18" />
+    </Label>
+  </children>
+</component>

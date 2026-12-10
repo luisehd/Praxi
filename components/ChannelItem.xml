@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ChannelItem" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" />
+    <field id="itemHasFocus" type="boolean" value="false" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/ChannelItem.brs" />
+  <children>
+    <Rectangle id="cardBackground" width="720" height="100" color="0x0F3B45FF" />
+    <Rectangle id="focusBorder" width="6" height="100" color="0xF5C451FF" visible="false" />
+    <Poster id="channelLogo" translation="[24,12]" width="76" height="76" loadDisplayMode="scaleToFit" />
+    <Label id="channelName" translation="[124,10]" width="560" height="80" vertAlign="center" color="0xF4F1E8FF" ellipsisText="...">
+      <Font role="font" uri="font:BoldSystemFontFile" size="23" />
+    </Label>
+    <Rectangle id="playingIndicator" translation="[714,0]" width="6" height="100" color="0x9DB7A2FF" visible="false" />
+  </children>
+</component>

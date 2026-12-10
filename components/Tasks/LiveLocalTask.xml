@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LiveLocalTask" extends="Task">
+    <interface>
+        <field id="result" type="assocarray" alwaysNotify="true" />
+        <field id="cancelRequested" type="boolean" value="false" />
+        <field id="refreshGeneration" type="integer" value="-1" />
+        <field id="playbackGeneration" type="integer" value="-1" />
+        <field id="refreshChannelId" type="string" value="" />
+        <field id="sourceKey" type="string" value="spa" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Tasks/LiveLocalTask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Tasks/LiveChannelLangFilter.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Tasks/LiveCountryCatalog.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Tasks/LivePopularChannels.brs" />
+</component>
