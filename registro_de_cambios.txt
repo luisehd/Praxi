@@ -1,3 +1,16 @@
+Versión: 7.1 build 193
+Fecha: 10/12/2026
+Hora: 04:59:40 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · restauración del destello de foco
+Motivo / Contexto: Regresar el destello al diseño de la build 191 y corregir el recurso PNG inválido incorporado en la build 192.
+Cambio realizado:
+- Restaurada images/profiles/focus_halo.png exactamente desde el commit de la build 191; se verificó la firma PNG y el SHA del recurso histórico.
+- Restauradas las reglas globales del destello al estado de la build 191, sin revertir otros cambios de esa versión.
+- Se conservan las dos capas, sus colores, el tamaño mostrado de 400 × 400 px y la animación de 0.50 segundos.
+- Incrementada build_version de 192 a 193.
+Módulos afectados: images/profiles/focus_halo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican navegación, selección, avatares, PIN ni almacenamiento. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 192
 Fecha: 10/12/2026
 Hora: 04:41:17 (UTC-6)
