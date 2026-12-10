@@ -1,3 +1,16 @@
+Versión: 7.1 build 172
+Fecha: 09/12/2026
+Hora: 23:36:00 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · redirección de transición y foco
+Motivo / Contexto: Evitar que la navegación horizontal espere a que termine una animación anterior; permitir cambiar el destino durante el desplazamiento sin saltos.
+Cambio realizado:
+- La animación horizontal se redirige desde la traslación visual actual hacia el offset solicitado más reciente, sin reiniciar desde cero ni encolar recorridos completos.
+- Se mantienen visibles las tarjetas de la ventana actual y de la ventana destino durante la transición; el foco visual solo cambia cuando se alcanza el destino.
+- Se conserva la animación de escala, opacidad y color del perfil seleccionado, además de la restauración del perfil de origen al volver desde «Crear perfil».
+- Se eliminó la cola secuencial que hacía esperar un recorrido completo antes de iniciar el siguiente.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Mantiene el alcance de Build 171. No se alteran perfiles guardados, PIN, avatares ni administración. Pendiente de prueba en Roku físico.
+
 Versión: 7.1 build 171
 Fecha: 09/12/2026
 Hora: 23:34:40 (UTC-6)

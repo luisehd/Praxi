@@ -5,7 +5,8 @@ sub init()
     m.profileSlideAnimation = m.top.FindNode("profileSlideAnimation")
     m.profileSlideInterpolator = m.top.FindNode("profileSlideInterpolator")
     m.profileSliding = false : m.profileSlideTargetOffset = 0
-    m.profileSlideTargetCursor = -1 : m.queuedCursor = -1
+    m.profileSlideTargetCursor = -1 : m.profileSlideBaseOffset = 0
+    m.suppressProfileSlideStop = false
     m.returnProfileCursor = 0 : m.focusTransition = false
     if m.profileSlideAnimation <> invalid then m.profileSlideAnimation.ObserveField("state", "OnProfileSlideState")
     m.status = m.top.FindNode("status")
@@ -56,7 +57,8 @@ end sub
 
 sub RefreshProfiles()
     if m.grid = invalid or m.track = invalid then return
-    m.profileSliding = false : m.queuedCursor = -1 : m.profileSlideTargetCursor = -1
+    m.profileSliding = false : m.profileSlideTargetCursor = -1
+    m.profileSlideBaseOffset = m.profileOffset : m.suppressProfileSlideStop = false
     if m.profileSlideAnimation <> invalid then m.profileSlideAnimation.control = "stop"
     m.track.translation = [0, 0]
     m.profiles = PraxiProfileList()
@@ -200,46 +202,46 @@ end sub
 
 sub MoveProfileCursor(nextCursor as Integer)
     if nextCursor < 0 or nextCursor >= m.profiles.Count() then return
-    if m.profileSliding
-        m.queuedCursor = nextCursor
-        return
-    end if
-    if nextCursor = m.cursor then return
+    if nextCursor = m.cursor and not m.profileSliding then return
     targetOffset = GetProfileWindowOffsetForCursor(nextCursor)
-    if targetOffset <> m.profileOffset
+    if m.profileSliding or targetOffset <> m.profileOffset
         StartProfileSlide(nextCursor, targetOffset)
     else
         ApplyProfileFocus(nextCursor)
-        ProcessQueuedProfileMove()
     end if
 end sub
 
 sub StartProfileSlide(nextCursor as Integer, targetOffset as Integer)
     if m.track = invalid or m.profileSlideAnimation = invalid or m.profileSlideInterpolator = invalid
         m.profileOffset = targetOffset
+        m.profileSliding = false
         ApplyProfileFocus(nextCursor)
         return
     end if
-    m.profileSlideAnimation.control = "stop"
-    if targetOffset > m.profileOffset
-        incomingIndex = m.profileOffset + 3
-        incomingSlot = 3
-        slideX = -500.0
+    if not m.profileSliding
+        m.profileSlideBaseOffset = m.profileOffset
     else
-        incomingIndex = m.profileOffset - 1
-        incomingSlot = -1
-        slideX = 500.0
+        m.suppressProfileSlideStop = true
+        m.profileSlideAnimation.control = "stop"
     end if
-    if incomingIndex >= 0 and incomingIndex < m.profiles.Count()
-        incomingCard = m.cards[incomingIndex]
-        incomingCard.group.translation = [250 + incomingSlot * 500, 425]
-        incomingCard.group.visible = true
-    end if
+    currentX = m.track.translation[0]
+    baseOffset = m.profileSlideBaseOffset
+    firstVisible = baseOffset
+    lastVisible = baseOffset + 2
+    if targetOffset < firstVisible then firstVisible = targetOffset
+    if targetOffset + 2 > lastVisible then lastVisible = targetOffset + 2
+    for i = 0 to m.profiles.Count() - 1
+        card = m.cards[i]
+        slot = i - baseOffset
+        card.group.translation = [250 + slot * 500, 425]
+        card.group.visible = (i >= firstVisible and i <= lastVisible)
+    end for
+    targetX = (baseOffset - targetOffset) * 500.0
     m.profileSlideTargetOffset = targetOffset
     m.profileSlideTargetCursor = nextCursor
     m.profileSliding = true
     RefreshCards()
-    m.profileSlideInterpolator.keyValue = [[0.0, 0.0], [slideX, 0.0]]
+    m.profileSlideInterpolator.keyValue = [[currentX, 0.0], [targetX, 0.0]]
     m.profileSlideAnimation.control = "start"
 end sub
 
@@ -289,29 +291,20 @@ sub RefreshCreateCardFocus()
     end for
 end sub
 
-sub ProcessQueuedProfileMove()
-    if m.profileSliding or m.queuedCursor < 0 then return
-    targetCursor = m.queuedCursor
-    m.queuedCursor = -1
-    if targetCursor = m.cursor then return
-    if targetCursor > m.cursor
-        nextCursor = m.cursor + 1
-    else
-        nextCursor = m.cursor - 1
-    end if
-    if targetCursor <> nextCursor then m.queuedCursor = targetCursor
-    MoveProfileCursor(nextCursor)
-end sub
-
 sub OnProfileSlideState(event as Object)
-    if event.GetData() = "stopped" and m.profileSliding
+    state = event.GetData()
+    if m.suppressProfileSlideStop
+        if state = "running" then m.suppressProfileSlideStop = false
+        return
+    end if
+    if state = "stopped" and m.profileSliding
         m.track.translation = [0, 0]
         m.profileOffset = m.profileSlideTargetOffset
         nextCursor = m.profileSlideTargetCursor
         m.profileSliding = false
         m.profileSlideTargetCursor = -1
+        m.profileSlideBaseOffset = m.profileOffset
         ApplyProfileFocus(nextCursor)
-        ProcessQueuedProfileMove()
     end if
 end sub
 
@@ -1012,7 +1005,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     profileCount = m.profiles.Count() : total = m.entries.Count()
     if total = 0 then return true
     i = m.cursor : createIndex = profileCount
-    if m.profileSliding and m.queuedCursor >= 0 then i = m.queuedCursor
+    if m.profileSliding and m.profileSlideTargetCursor >= 0 then i = m.profileSlideTargetCursor
     if key = "left"
         if i = createIndex and profileCount > 0
             MoveProfileCursor(profileCount - 1)
@@ -1032,7 +1025,6 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             m.cursor = m.returnProfileCursor
             if m.cursor < 0 then m.cursor = 0
             if m.cursor >= profileCount then m.cursor = profileCount - 1
-            m.queuedCursor = -1
             UpdateProfileWindow()
         end if
         RefreshCards() : return true
@@ -1040,7 +1032,6 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         if i < profileCount and createIndex < total
             m.returnProfileCursor = i
             m.cursor = createIndex
-            m.queuedCursor = -1
         end if
         RefreshCards() : return true
     else if key = "options"
