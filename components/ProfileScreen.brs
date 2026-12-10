@@ -102,14 +102,11 @@ sub UpdateProfileHint()
         hint = AppendProfileHint(hint, "OK: Crear perfil")
         if profileCount > 0
             hint = AppendProfileHint(hint, "↑: Volver al perfil")
-            hint = AppendProfileHint(hint, "←: Último perfil")
         end if
     else
         hint = AppendProfileHint(hint, "OK: Entrar")
-        if i > 0 then hint = AppendProfileHint(hint, "←: Anterior")
-        if i < profileCount - 1 then hint = AppendProfileHint(hint, "→: Siguiente")
         if m.entries.Count() > profileCount then hint = AppendProfileHint(hint, "↓: Crear perfil")
-        hint = AppendProfileHint(hint, "*: Administrar")
+        hint = AppendProfileHint(hint, "barras: Administrar")
     end if
     if m.top.allowBack then hint = AppendProfileHint(hint, "Atrás: Volver")
     RenderProfileHint(m.hint, hint, 1920, 44, 48, 30)
@@ -126,49 +123,97 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
     container.RemoveChildren(container.GetChildren(-1, 0))
     if actions = invalid or actions.Count() = 0 then return
 
-    cellWidth = Int(totalWidth / actions.Count())
-    if cellWidth <= 0 then return
-    iconWidth = iconSize + 8
-    startX = Int((totalWidth - (cellWidth * actions.Count())) / 2)
+    iconWidth = iconSize + 12
+    pairGap = 4
+    itemGap = 28
+    itemWidths = []
+    contentWidth = 0
 
-    for i = 0 to actions.Count() - 1
-        action = actions[i]
+    for each action in actions
         separator = Instr(1, action, ":")
         prefix = ""
         if separator > 0 then prefix = Left(action, separator - 1)
-        isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "←" or prefix = "→" or prefix = "*")
+        isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "barras")
+        if isSymbol
+            descriptionText = Mid(action, separator + 2)
+            itemWidth = iconWidth + pairGap + TextW(descriptionText, textSize)
+        else
+            itemWidth = TextW(action, textSize)
+        end if
+        if itemWidth < 1 then itemWidth = 1
+        itemWidths.Push(itemWidth)
+        contentWidth = contentWidth + itemWidth
+    end for
+
+    if actions.Count() > 1 then
+        availableGap = Int((totalWidth - contentWidth) / (actions.Count() - 1))
+        if availableGap < itemGap then itemGap = availableGap
+        if itemGap < 0 then itemGap = 0
+    end if
+    rowWidth = contentWidth + (itemGap * (actions.Count() - 1))
+    startX = Int((totalWidth - rowWidth) / 2)
+    if startX < 0 then startX = 0
+    cursorX = startX
+
+    for i = 0 to actions.Count() - 1
+        action = actions[i]
+        itemWidth = itemWidths[i]
+        separator = Instr(1, action, ":")
+        prefix = ""
+        if separator > 0 then prefix = Left(action, separator - 1)
+        isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "barras")
         item = container.CreateChild("Group")
-        item.translation = [startX + (i * cellWidth), 0]
+        item.translation = [cursorX, 0]
 
         if isSymbol
             descriptionText = Mid(action, separator + 2)
             descriptionWidth = TextW(descriptionText, textSize)
-            availableWidth = cellWidth - iconWidth
-            if descriptionWidth > availableWidth then descriptionWidth = availableWidth
-            if descriptionWidth < 1 then descriptionWidth = 1
-            pairWidth = iconWidth + descriptionWidth
-            pairStart = Int((cellWidth - pairWidth) / 2)
-            if pairStart < 0 then pairStart = 0
 
-            symbol = item.CreateChild("Label")
-            symbol.translation = [pairStart, 0] : symbol.width = iconWidth : symbol.height = height
-            symbol.horizAlign = "center" : symbol.vertAlign = "center"
-            symbol.color = "0x8FB0ABFF" : symbol.font = ThemeFont(iconSize, true)
-            symbol.text = prefix + ":"
+            if prefix = "barras"
+                crossSize = Int(iconSize * 0.72)
+                if crossSize < 20 then crossSize = 20
+                barThickness = Int(crossSize / 5)
+                if barThickness < 4 then barThickness = 4
+                crossX = Int((iconSize - crossSize) / 2)
+                crossY = Int((height - crossSize) / 2)
+
+                verticalBar = item.CreateChild("Rectangle")
+                verticalBar.translation = [crossX + Int((crossSize - barThickness) / 2), crossY]
+                verticalBar.width = barThickness : verticalBar.height = crossSize
+                verticalBar.color = "0x8FB0ABFF"
+
+                horizontalBar = item.CreateChild("Rectangle")
+                horizontalBar.translation = [crossX, crossY + Int((crossSize - barThickness) / 2)]
+                horizontalBar.width = crossSize : horizontalBar.height = barThickness
+                horizontalBar.color = "0x8FB0ABFF"
+
+                colon = item.CreateChild("Label")
+                colon.translation = [iconSize + 2, 0] : colon.width = 10 : colon.height = height
+                colon.horizAlign = "center" : colon.vertAlign = "center"
+                colon.color = "0x8FB0ABFF" : colon.font = ThemeFont(iconSize, true)
+                colon.text = ":"
+            else
+                symbol = item.CreateChild("Label")
+                symbol.translation = [0, 0] : symbol.width = iconWidth : symbol.height = height
+                symbol.horizAlign = "center" : symbol.vertAlign = "center"
+                symbol.color = "0x8FB0ABFF" : symbol.font = ThemeFont(iconSize, true)
+                symbol.text = prefix + ":"
+            end if
 
             description = item.CreateChild("Label")
-            description.translation = [pairStart + iconWidth, 0]
+            description.translation = [iconWidth + pairGap, 0]
             description.width = descriptionWidth : description.height = height
-            description.horizAlign = "center" : description.vertAlign = "center"
+            description.horizAlign = "left" : description.vertAlign = "center"
             description.color = "0x8FB0ABFF" : description.font = ThemeFont(textSize, true)
             description.text = descriptionText
         else
             label = item.CreateChild("Label")
-            label.translation = [0, 0] : label.width = cellWidth : label.height = height
+            label.translation = [0, 0] : label.width = itemWidth : label.height = height
             label.horizAlign = "center" : label.vertAlign = "center"
             label.color = "0x8FB0ABFF" : label.font = ThemeFont(textSize, true)
             label.text = action
         end if
+        cursorX = cursorX + itemWidth + itemGap
     end for
 end sub
 
@@ -950,8 +995,6 @@ sub UpdateAvatarPickerHint()
     count = m.avatarItems.Count()
     index = m.avatarSelection
     hint = []
-    if (index mod 5) > 0 then hint = AppendProfileHint(hint, "←: Anterior")
-    if (index mod 5) < 4 and index + 1 < count then hint = AppendProfileHint(hint, "→: Siguiente")
     if index >= 5 then hint = AppendProfileHint(hint, "↑: Anterior fila")
     if index + 5 < count then hint = AppendProfileHint(hint, "↓: Siguiente fila")
     hint = AppendProfileHint(hint, "OK: Seleccionar")
