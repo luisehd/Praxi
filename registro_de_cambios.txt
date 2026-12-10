@@ -1,4 +1,15 @@
 Versión: 7.1 build 173
+Versión: 7.1 build 177
+Fecha: 10/12/2026
+Hora: 01:03:22 (UTC-6)
+Área / Plataforma: Roku · selector y administración de perfiles · opacidad y PIN
+Motivo / Contexto: Corregir el nivel de opacidad de los perfiles no seleccionados y evitar mostrar instrucciones de PIN en perfiles sin PIN activo.
+Cambio realizado:
+- Establecida opacidad 0.62 para los perfiles no enfocados, tanto en la asignación estática como en la animación; el perfil enfocado conserva opacidad 1.0.
+- El texto informativo para administrar el PIN se añade al menú «*» únicamente cuando el perfil tiene PIN activo.
+- Actualizadas las reglas globales del selector de perfiles y del menú de administración.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conservan el foco, las transiciones, las acciones de administración, la validación del PIN y su gestión desde Ajustes. Pendiente de validación visual y de navegación en Roku físico.
 Versión: 7.1 build 176
 Fecha: 10/12/2026
 Hora: 00:56:40 (UTC-6)

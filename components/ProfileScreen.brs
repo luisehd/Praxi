@@ -292,7 +292,7 @@ end sub
 sub AnimateProfileCardFocus(card as Object, focused as Boolean)
     if card = invalid or card.group = invalid then return
     targetScale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
-    targetOpacity = Tern(focused, 1.0, 0.80)
+    targetOpacity = Tern(focused, 1.0, 0.62)
     targetColor = Tern(focused, &hF8F5EEFF, &hB9D3CEFF)
     if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusOpacityInterpolator = invalid or card.focusColorInterpolator = invalid
         card.group.scale = targetScale
@@ -390,7 +390,7 @@ sub RefreshCards()
             if card.group.visible then card.group.scaleRotateCenter = [210, 185]
             if not m.focusTransition and not card.focusAnimating
                 card.group.scale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
-                card.group.opacity = Tern(focused, 1.0, 0.80)
+                card.group.opacity = Tern(focused, 1.0, 0.62)
                 card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
             end if
             entry = m.entries[i]
@@ -569,7 +569,10 @@ sub OpenManageDialog()
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     if dlg = invalid then return
     dlg.title = "Administrar perfil"
-    dlg.message = [entry.name + " · " + Tern(entry.type = "kids", "Infantil", "Adulto"), "Para cambiar el PIN, entra al perfil y abre Ajustes en la pantalla principal."]
+    dlg.message = [entry.name + " · " + Tern(entry.type = "kids", "Infantil", "Adulto")]
+    if entry.hasPin then
+        dlg.message.Push("Para cambiar el PIN, entra al perfil y abre Ajustes en la pantalla principal.")
+    end if
     dlg.buttons = buttons : m.manageDlg = dlg : m.manageChoice = -1
     dlg.ObserveField("buttonSelected", "OnProfileManageButton")
     dlg.ObserveField("wasClosed", "OnProfileManageClosed")
