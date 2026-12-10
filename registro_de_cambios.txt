@@ -1,3 +1,15 @@
+Versión: 7.1 build 159
+Fecha: 09/12/2026
+Hora: 20:21:38 (UTC-6)
+Área / Plataforma: Roku · creación de perfiles · diálogos encadenados (KeyboardDialog y PIN)
+Motivo / Contexto: Tras elegir Adulto en «Crear perfil», el teclado se asignaba pero no llegaba a activarse; el log de build 158 no mostraba eventos del teclado. El cierre del selector abría el teclado dentro de wasClosed, y Roku probablemente descarta un diálogo abierto en ese momento.
+Cambio realizado:
+- Los diálogos que se abren al cerrarse otro (teclado de nombre al crear o editar, entrada tras crear, PIN al entrar, cambiar, configurar, confirmar o quitar, y confirmación de eliminar) se difieren con un Timer de 0.15 s mediante ScheduleProfileDialog() y OnProfileDialogTimer().
+- Sin cambios en el almacenamiento, en el flujo de creación ni en los mensajes de diagnóstico de build 158.
+- Incrementada build_version de 158 a 159.
+Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática pendiente de resultado en esta publicación (conteo de bloques BrightScript). No se compiló BrightScript ni se probó en Roku físico. Pendiente en Roku: tras elegir Adulto debe aparecer el teclado; al escribir, debe registrarse «text actualizado»; al pulsar Guardar, «wasClosed» con enviado=true. Revisar también editar nombre desde Administrar perfil y los pasos de PIN.
+
 Versión: 7.1 build 158
 Fecha: 09/12/2026
 Hora: 20:14:38 (UTC-6)

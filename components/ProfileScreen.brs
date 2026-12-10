@@ -13,6 +13,11 @@ sub init()
     m.avatarProfileId = "" : m.avatarOriginal = 1 : m.avatarCursor = 1
     m.pinDlg = invalid : m.pinStage = "" : m.pinInput = "" : m.pinAccepted = false : m.pinFirst = ""
     m.top.ObserveField("visible", "OnProfileVisible")
+    m.dialogTimer = m.top.CreateChild("Timer")
+    m.dialogTimer.duration = 0.15
+    m.dialogTimer.repeat = false
+    m.dialogTimer.ObserveField("fire", "OnProfileDialogTimer")
+    m.pendingDlgAction = "" : m.pendingDlgArg = ""
     PraxiProfilesInitialize()
     SetVersionLabel()
     RefreshProfiles()
@@ -176,10 +181,10 @@ sub OnProfileTypeClosed(event as Object)
 
     if choice = 0
         m.pendingType = "adult"
-        OpenProfileNameDialog("create", "")
+        ScheduleProfileDialog("nameCreate", "")
     else if choice = 1
         m.pendingType = "kids"
-        OpenProfileNameDialog("create", "")
+        ScheduleProfileDialog("nameCreate", "")
     else
         SetProfileStatus("Creación de perfil cancelada.")
     end if
@@ -257,7 +262,7 @@ sub OnProfileNameClosed(event as Object)
                 for i = 0 to m.entries.Count() - 1
                     if m.entries[i].id = id then m.cursor = i : exit for
                 end for
-                EnterProfile(id)
+                ScheduleProfileDialog("enter", id)
             else
                 SetProfileStatus("No se pudo crear el perfil.")
             end if
@@ -308,19 +313,19 @@ sub OnProfileManageClosed(event as Object)
     profile = PraxiProfileRead(m.manageProfileId)
     if profile = invalid then return
     if choice = 0
-        OpenProfileNameDialog("edit", profile.id)
+        ScheduleProfileDialog("nameEdit", profile.id)
     else if choice = 1
         BeginAvatarChange(profile)
     else if profile.type = "adult" and choice = 2
         if profile.hasPin
-            OpenProfilePin("verifyChange", "Cambiar PIN del perfil", "Introduce el PIN actual.")
+            ScheduleProfileDialog("pinChangeVerify", profile.id)
         else
-            OpenProfilePin("set1", "Configurar PIN del perfil", "Elige un PIN de cuatro dígitos.")
+            ScheduleProfileDialog("pinConfig", profile.id)
         end if
     else if profile.type = "adult" and profile.hasPin and choice = 3
-        OpenProfilePin("remove", "Quitar PIN del perfil", "Introduce el PIN actual de este perfil.")
+        ScheduleProfileDialog("pinRemove", profile.id)
     else if choice = Tern(profile.type = "adult", Tern(profile.hasPin, 4, 3), 2)
-        OpenDeleteConfirm(profile)
+        ScheduleProfileDialog("delete", profile.id)
     end if
 end sub
 
@@ -400,13 +405,13 @@ sub OnProfilePinClosed(event as Object)
         end if
     else if stage = "verifyChange"
         if PraxiProfileVerifyPin(m.manageProfileId, pin)
-            OpenProfilePin("set1", "Nuevo PIN del perfil", "Elige un PIN nuevo de cuatro dígitos.")
+            ScheduleProfileDialog("pinChangeNew", "")
         else
             SetProfileStatus("PIN incorrecto.")
         end if
     else if stage = "set1"
         m.pinFirst = pin
-        OpenProfilePin("set2", "Confirmar PIN del perfil", "Escribe el mismo PIN otra vez.")
+        ScheduleProfileDialog("pinConfirm", "")
     else if stage = "set2"
         if pin = m.pinFirst and PraxiProfileSetPin(m.manageProfileId, pin)
             m.pinFirst = "" : RefreshProfiles() : SetProfileStatus("PIN del perfil configurado.")
@@ -439,6 +444,41 @@ sub CompleteProfileEntry(id as String)
         return
     end if
     m.top.choice = id
+end sub
+
+' Los diálogos que se abren desde el cierre de otro diálogo se difieren con un Timer:
+' abrirlos dentro de wasClosed hace que Roku descarte el nuevo diálogo.
+sub ScheduleProfileDialog(dlgAction as String, dlgArg as String)
+    m.pendingDlgAction = dlgAction : m.pendingDlgArg = dlgArg
+    m.dialogTimer.control = "stop"
+    m.dialogTimer.control = "start"
+end sub
+
+sub OnProfileDialogTimer(event as Object)
+    dlgAction = m.pendingDlgAction : dlgArg = m.pendingDlgArg
+    m.pendingDlgAction = "" : m.pendingDlgArg = ""
+    if dlgAction = "" then return
+    print "[ProfileScreen] diálogo diferido; acción=" + dlgAction
+    if dlgAction = "nameCreate"
+        OpenProfileNameDialog("create", "")
+    else if dlgAction = "nameEdit"
+        OpenProfileNameDialog("edit", dlgArg)
+    else if dlgAction = "enter"
+        EnterProfile(dlgArg)
+    else if dlgAction = "pinChangeVerify"
+        OpenProfilePin("verifyChange", "Cambiar PIN del perfil", "Introduce el PIN actual.")
+    else if dlgAction = "pinConfig"
+        OpenProfilePin("set1", "Configurar PIN del perfil", "Elige un PIN de cuatro dígitos.")
+    else if dlgAction = "pinChangeNew"
+        OpenProfilePin("set1", "Nuevo PIN del perfil", "Elige un PIN nuevo de cuatro dígitos.")
+    else if dlgAction = "pinConfirm"
+        OpenProfilePin("set2", "Confirmar PIN del perfil", "Escribe el mismo PIN otra vez.")
+    else if dlgAction = "pinRemove"
+        OpenProfilePin("remove", "Quitar PIN del perfil", "Introduce el PIN actual de este perfil.")
+    else if dlgAction = "delete"
+        profile = PraxiProfileRead(dlgArg)
+        if profile <> invalid then OpenDeleteConfirm(profile)
+    end if
 end sub
 
 sub SetProfileStatus(message as String)
