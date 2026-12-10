@@ -1,5 +1,21 @@
 Versión: 7.1 build 173
 
+Versión: 7.1 build 185
+Fecha: 10/12/2026
+Hora: 03:07:52 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · halo de foco y leyendas
+Motivo / Contexto: Implementar el halo de foco de las tarjetas de perfil aprobado por el usuario y aplicar los cambios pendientes del selector de perfiles (leyenda de «Crear perfil», escala y opacidad de foco).
+Cambio realizado:
+- Halo de foco detrás del avatar del perfil enfocado: nueva imagen images/profiles/focus_halo.png (512 × 512, blanca con canal alfa radial, máxima en el centro y desvanecida en el borde), mostrada a 360 × 360 px.
+- Color del halo con blendColor: THEME_ACCENT #3E9C93 en perfiles adultos y THEME_GOLD #FFD58A en perfiles infantiles.
+- El halo aparece con la animación de foco de 0.50 s y permanece mientras el perfil está enfocado. No se muestra en «Crear perfil» ni en el selector de avatares.
+- Escala del perfil enfocado de 1.22 a 1.06 y opacidad de los no enfocados de 0.62 a 0.70 (código y reglas).
+- Leyenda de la tarjeta «Crear perfil»: «OK : Crear» (antes «OK: Crear perfil») y «Atrás : Volver» (antes «Atrás: Volver»).
+- Reglas globales: secciones 4, 10.1 y 14 actualizadas, con el valor anterior indicado en cada cambio.
+- Incrementada build_version de 184 a 185.
+Módulos afectados: components/ProfileScreen.brs, images/profiles/focus_halo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Pendiente de comprobación visual en Roku físico (intensidad del halo, legibilidad del nombre y tamaño). Sin cambios en almacenamiento, PIN ni restricciones infantiles. No se modifican otras pantallas. Sin autorizar y sin cambios: leyenda «OK: Entrar» sin espacio y «↓: Crear perfil»; línea 1 huérfana («Versión: 7.1 build 173») y falta de entrada para la build 141; .DS_Store versionado; rama backup/build161-local en el clon local.
+
 Versión: 7.1 build 184
 Fecha: 10/12/2026
 Hora: 02:57:59 (UTC-6)

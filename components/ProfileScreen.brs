@@ -99,7 +99,7 @@ sub UpdateProfileHint()
     if m.profileSliding and m.profileSlideTargetCursor >= 0 then i = m.profileSlideTargetCursor
     hint = []
     if profileCount = 0 or i >= profileCount
-        hint = AppendProfileHint(hint, "OK: Crear perfil")
+        hint = AppendProfileHint(hint, "OK : Crear")
         if profileCount > 0
             hint = AppendProfileHint(hint, "↑: Volver al perfil")
         end if
@@ -108,7 +108,7 @@ sub UpdateProfileHint()
         if m.entries.Count() > profileCount then hint = AppendProfileHint(hint, "↓: Crear perfil")
         hint = AppendProfileHint(hint, "asterisco: Administrar")
     end if
-    if m.top.allowBack then hint = AppendProfileHint(hint, "Atrás: Volver")
+    if m.top.allowBack then hint = AppendProfileHint(hint, "Atrás : Volver")
     RenderProfileHint(m.hint, hint, 1920, 44, 48, 30)
 end sub
 
@@ -265,6 +265,14 @@ sub BuildProfileCards()
         group.id = "profileCard" + i.ToStr()
         group.translation = [x, y] : group.scaleRotateCenter = [210, 185]
 
+        ' Halo de foco: va detrás del avatar (se crea primero) y solo aparece con el foco.
+        halo = group.CreateChild("Poster")
+        halo.id = "profileHalo" + i.ToStr()
+        halo.uri = "pkg:/images/profiles/focus_halo.png"
+        halo.translation = [30, -74] : halo.width = 360 : halo.height = 360
+        halo.loadDisplayMode = "scaleToFit"
+        halo.opacity = 0.0
+
 
         title = group.CreateChild("Label")
         title.id = "profileCardTitle" + i.ToStr()
@@ -284,6 +292,9 @@ sub BuildProfileCards()
         focusColorInterpolator = focusAnimation.CreateChild("ColorFieldInterpolator")
         focusColorInterpolator.key = [0.0, 1.0]
         focusColorInterpolator.fieldToInterp = title.id + ".color"
+        focusHaloInterpolator = focusAnimation.CreateChild("FloatFieldInterpolator")
+        focusHaloInterpolator.key = [0.0, 1.0]
+        focusHaloInterpolator.fieldToInterp = halo.id + ".opacity"
 
         poster = group.CreateChild("Poster")
         poster.translation = [70, 0] : poster.width = 280 : poster.height = 212
@@ -294,7 +305,7 @@ sub BuildProfileCards()
         info.horizAlign = "center" : info.vertAlign = "center"
         info.color = "0xB9D3CEFF" : info.font = ThemeFont(26, false)
 
-        m.cards.Push({ group: group, poster: poster, title: title, info: info, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusOpacityInterpolator: focusOpacityInterpolator, focusColorInterpolator: focusColorInterpolator, focusAnimating: false, isCreate: false, layout: "profile" })
+        m.cards.Push({ group: group, poster: poster, title: title, info: info, halo: halo, focusHaloInterpolator: focusHaloInterpolator, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusOpacityInterpolator: focusOpacityInterpolator, focusColorInterpolator: focusColorInterpolator, focusAnimating: false, isCreate: false, layout: "profile" })
     end for
 
     if profileCount < 6
@@ -433,22 +444,26 @@ end sub
 
 sub AnimateProfileCardFocus(card as Object, focused as Boolean)
     if card = invalid or card.group = invalid then return
-    targetScale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
-    targetOpacity = Tern(focused, 1.0, 0.62)
+    targetScale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
+    targetOpacity = Tern(focused, 1.0, 0.70)
+    targetHalo = Tern(focused, 1.0, 0.0)
     targetColor = Tern(focused, &hF8F5EEFF, &hB9D3CEFF)
-    if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusOpacityInterpolator = invalid or card.focusColorInterpolator = invalid
+    if card.focusAnimation = invalid or card.focusScaleInterpolator = invalid or card.focusOpacityInterpolator = invalid or card.focusColorInterpolator = invalid or card.focusHaloInterpolator = invalid
         card.group.scale = targetScale
         card.group.opacity = targetOpacity
         card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
+        if card.halo <> invalid then card.halo.opacity = targetHalo
         return
     end if
     startScale = card.group.scale
     startOpacity = card.group.opacity
     startColor = card.title.color
+    startHalo = card.halo.opacity
     card.focusAnimation.control = "stop"
     card.focusScaleInterpolator.keyValue = [startScale, targetScale]
     card.focusOpacityInterpolator.keyValue = [startOpacity, targetOpacity]
     card.focusColorInterpolator.keyValue = [startColor, targetColor]
+    card.focusHaloInterpolator.keyValue = [startHalo, targetHalo]
     card.focusAnimating = true
     card.focusAnimation.control = "start"
 end sub
@@ -532,11 +547,13 @@ sub RefreshCards()
             end if
             if card.group.visible then card.group.scaleRotateCenter = [210, 185]
             if not m.focusTransition and not card.focusAnimating
-                card.group.scale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
-                card.group.opacity = Tern(focused, 1.0, 0.62)
+                card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
+                card.group.opacity = Tern(focused, 1.0, 0.70)
+                if card.halo <> invalid then card.halo.opacity = Tern(focused, 1.0, 0.0)
                 card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
             end if
             entry = m.entries[i]
+            if card.halo <> invalid then card.halo.blendColor = Tern(entry.type = "kids", "0xFFD58AFF", "0x3E9C93FF")
             avatar = entry.avatar
             if m.mode = "avatar" and entry.id = m.avatarProfileId then avatar = m.avatarCursor
             card.poster.uri = ProfileAvatarUri(avatar)
