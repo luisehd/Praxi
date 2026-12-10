@@ -1,3 +1,16 @@
+Versión: 7.1 build 200
+Fecha: 10/12/2026
+Hora: 06:59:36 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · leyenda de funciones del control remoto
+Motivo / Contexto: Ajustar la separación de «* : Administrar» para que mantenga la misma distancia horizontal de 40 px que las demás funciones.
+Cambio realizado:
+- La separación entre el grupo inmediatamente anterior y «* : Administrar» pasa de 8 a 40 px.
+- Se conserva el centrado de la fila calculado con el ancho realmente renderizado de cada grupo y de sus separaciones.
+- Actualizada la regla global para establecer 40 px entre todos los grupos de la leyenda.
+- Incrementada build_version de 199 a 200.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio limitado a la distribución horizontal de la leyenda del selector de perfiles y avatares. No modifica símbolos, tipografías, colores, acciones, foco, navegación ni comportamiento de perfiles. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 199
 Fecha: 10/12/2026
 Hora: 06:52:20 (UTC-6)
