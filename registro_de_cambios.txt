@@ -1,3 +1,16 @@
+Versión: 7.1 build 197
+Fecha: 10/12/2026
+Hora: 06:29 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · leyenda de funciones del control remoto
+Motivo / Contexto: Reducir la separación de «* : Administrar» respecto a la función anterior conforme al ajuste solicitado.
+Cambio realizado:
+- La separación entre la función inmediatamente anterior y «* : Administrar» pasa de 20 a 15 px; Administrar continúa como último grupo.
+- Se conserva el centrado calculado con el ancho real de los grupos y los márgenes internos de los extremos.
+- Actualizada la sección 5 de reglas_globales_del_proyecto.txt.
+- Incrementada build_version de 196 a 197.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio acotado a la distribución visual de la leyenda. No modifica acciones, navegación, foco, perfiles, PIN ni almacenamiento. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 196
 Fecha: 10/12/2026
 Hora: 06:22 (UTC-6)

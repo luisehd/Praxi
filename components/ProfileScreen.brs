@@ -163,7 +163,7 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
             nextPrefix = ""
             if nextSeparator > 0 then nextPrefix = Left(nextAction, nextSeparator - 1)
             gap = 40
-            if nextPrefix = "asterisco" then gap = 20
+            if nextPrefix = "asterisco" then gap = 15
             itemGaps.Push(gap)
             totalGapWidth = totalGapWidth + gap
         end for
