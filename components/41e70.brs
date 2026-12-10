@@ -132,7 +132,7 @@ sub ActivateSetting()
         m.confirmAction = "history"
         dlg = CreateObject("roSGNode", "StandardMessageDialog")
         dlg.title = "Borrar historial y búsquedas"
-        dlg.message = "¿Borrar el historial y las búsquedas guardadas en este Roku?"
+        dlg.message = ["¿Borrar el historial y las búsquedas guardadas en este Roku?"]
         dlg.buttons = ["Conservar", "Borrar historial"]
         m.confirmDlg = dlg
         dlg.ObserveField("buttonSelected", "OnConfirmChoice")
@@ -509,7 +509,7 @@ sub ConfirmClearProviderLogs()
     if m.logsConfirmDlg <> invalid then return
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     dlg.title = "Borrar registros"
-    dlg.message = "¿Borrar todos los logs de TV, películas y series? Esta acción no se puede deshacer."
+    dlg.message = ["¿Borrar todos los logs de TV, películas y series? Esta acción no se puede deshacer."]
     dlg.buttons = ["Conservar", "Borrar logs"]
     m.logsConfirmDlg = dlg
     dlg.ObserveField("buttonSelected", "OnLogsClearChoice")

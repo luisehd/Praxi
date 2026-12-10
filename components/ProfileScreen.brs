@@ -137,7 +137,7 @@ sub BeginCreate()
     if PraxiProfileList().Count() >= 6 then SetProfileStatus("Ya existen seis perfiles.") : return
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     if dlg = invalid then return
-    dlg.title = "Crear perfil" : dlg.message = "Selecciona el tipo de perfil. No se podrá cambiar después."
+    dlg.title = "Crear perfil" : dlg.message = ["Selecciona el tipo de perfil. No se podrá cambiar después."]
     dlg.buttons = ["Adulto", "Niño", "Cancelar"]
     m.typeDlg = dlg : m.typeChoice = -1
     dlg.ObserveField("buttonSelected", "OnProfileTypeButton")
@@ -230,7 +230,7 @@ sub OpenManageDialog()
     buttons.Push("Eliminar") : buttons.Push("Cancelar")
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     if dlg = invalid then return
-    dlg.title = "Administrar perfil" : dlg.message = entry.name + " · " + Tern(entry.type = "kids", "Niño", "Adulto")
+    dlg.title = "Administrar perfil" : dlg.message = [entry.name + " · " + Tern(entry.type = "kids", "Niño", "Adulto")]
     dlg.buttons = buttons : m.manageDlg = dlg : m.manageChoice = -1
     dlg.ObserveField("buttonSelected", "OnProfileManageButton")
     dlg.ObserveField("wasClosed", "OnProfileManageClosed")
@@ -277,7 +277,7 @@ sub OpenDeleteConfirm(profile as Object)
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     if dlg = invalid then return
     dlg.title = "Eliminar perfil"
-    dlg.message = "¿Eliminar " + profile.name + " y sus favoritos e historial? Esta acción no se puede deshacer."
+    dlg.message = ["¿Eliminar " + profile.name + " y sus favoritos e historial? Esta acción no se puede deshacer."]
     dlg.buttons = ["Eliminar", "Cancelar"]
     m.deleteProfileId = profile.id : m.deleteConfirmed = false : m.deleteDlg = dlg
     dlg.ObserveField("buttonSelected", "OnProfileDeleteButton")

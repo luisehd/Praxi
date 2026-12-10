@@ -1,3 +1,15 @@
+Versión: 7.1 build 156
+Fecha: 09/12/2026
+Hora: 20:03:00 (UTC-6)
+Área / Plataforma: Roku · diálogos estándar · creación de perfiles y avisos
+Motivo / Contexto: La aplicación asignaba cadenas directamente al campo message de StandardMessageDialog, que en SceneGraph es un arreglo de cadenas. En el selector inicial esto provocaba un error de tipo y bloqueaba la creación del perfil.
+Cambio realizado:
+- Convertidos a arreglos de cadenas los mensajes de todos los StandardMessageDialog detectados en ProfileScreen, ajustes y el módulo principal: selector y administración/eliminación de perfiles, confirmaciones de limpieza, salida, advertencia de códec, error de PIN y avisos de Favoritos de TV.
+- Conservados sin cambios los diálogos heredados Dialog, PinDialog y KeyboardDialog, cuyos campos message son de tipo string.
+- Incrementada build_version de 155 a 156.
+Módulos afectados: components/ProfileScreen.brs, components/41e70.brs, components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: La corrección atiende el Type mismatch reportado al seleccionar Adulto y evita el mismo tipo de error en los demás diálogos estándar. Validación estática y empaquetado pendientes; no se declara compilación BrightScript ni prueba en dispositivo Roku.
+
 Versión: 7.1 build 155
 Fecha: 09/12/2026
 Hora: 19:50:47 (UTC-6)

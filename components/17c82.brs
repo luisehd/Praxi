@@ -2668,7 +2668,7 @@ sub ShowExitConfirmDialog()
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     if dlg = invalid then return
     dlg.title = "Salir de Praxi"
-    dlg.message = "¿Deseas salir de la aplicación?"
+    dlg.message = ["¿Deseas salir de la aplicación?"]
     dlg.buttons = ["Salir", "Cancelar"]
     m.exitConfirmDlg = dlg
     dlg.ObserveField("buttonSelected", "OnExitConfirmButton")
@@ -2707,7 +2707,7 @@ end sub
 sub ShowCodecWarning(idx as Integer, codec as String, codecKey as String)
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     dlg.title = "Formato de video no compatible"
-    dlg.message = "Este Roku no pudo reproducir el formato " + codec + " de este título. Puedes intentar continuar de todos modos."
+    dlg.message = ["Este Roku no pudo reproducir el formato " + codec + " de este título. Puedes intentar continuar de todos modos."]
     dlg.buttons = ["Probar de todos modos", "Cancelar"]
     m.codecPendingIdx = idx
     m.codecPendingKey = codecKey
@@ -3499,7 +3499,7 @@ end sub
 sub PinShowError(msg as String)
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     dlg.title   = "No se pudo validar el PIN"
-    dlg.message = msg
+    dlg.message = [msg]
     dlg.buttons = ["Aceptar"]
     dlg.ObserveField("wasClosed", "OnErrorDlgClosed")
     dlg.ObserveField("buttonSelected", "OnErrorDlgClosed")
@@ -7837,10 +7837,10 @@ sub ShowLiveFavoriteConfirmation(action as String, record as Object)
     if dlg = invalid then return
     dlg.title = "Favoritos de TV"
     if action = "add"
-        dlg.message = "¿Agregar " + channelName + " a Favoritos?"
+        dlg.message = ["¿Agregar " + channelName + " a Favoritos?"]
         dlg.buttons = ["Agregar", "Cancelar"]
     else
-        dlg.message = "¿Eliminar " + channelName + " de Favoritos?"
+        dlg.message = ["¿Eliminar " + channelName + " de Favoritos?"]
         dlg.buttons = ["Eliminar", "Cancelar"]
     end if
     m.liveFavoritePendingAction = action
@@ -8001,7 +8001,7 @@ sub ShowLiveFavoriteNotice(message as String)
     dlg = CreateObject("roSGNode", "StandardMessageDialog")
     if dlg = invalid then return
     dlg.title = "Favoritos de TV"
-    dlg.message = message
+    dlg.message = [message]
     dlg.buttons = ["Aceptar"]
     dlg.ObserveField("buttonSelected", "OnLiveFavoriteNoticeButton")
     scene = m.top.GetScene()
