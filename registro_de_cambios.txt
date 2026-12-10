@@ -1,3 +1,15 @@
+Versión: 7.1 build 194
+Fecha: 10/12/2026
+Hora: 05:20:00 (UTC-6)
+Área / Plataforma: Roku · reglas globales · leyendas de funciones del control remoto
+Motivo / Contexto: Uniformar la distancia entre las funciones de la leyenda; el grupo de Administrar con asterisco se percibía más separado que los demás.
+Cambio realizado:
+- En la sección 5 de reglas_globales_del_proyecto.txt se establece una separación horizontal uniforme de 40 px entre los límites de cada grupo completo (símbolo o tecla y descripción), incluido «* : Administrar».
+- Se conservan los tamaños, la tipografía, la alineación y el comportamiento de navegación existentes.
+- Incrementada build_version de 193 a 194.
+Módulos afectados: reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio de regla global documentada; no se modifican módulos de interfaz ni navegación. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 193
 Fecha: 10/12/2026
 Hora: 04:59:40 (UTC-6)
