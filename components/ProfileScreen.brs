@@ -81,8 +81,10 @@ sub BuildProfileCards()
         ring.color = "0x7FD1C7FF" : ring.visible = false
         bg = group.CreateChild("Rectangle")
         bg.width = 500 : bg.height = 220 : bg.color = "0x173F42E6"
-        circle = group.CreateChild("Ellipse")
+        circle = group.CreateChild("Rectangle")
         circle.translation = [30, 34] : circle.width = 152 : circle.height = 152 : circle.color = "0x1D4E52FF"
+        circleEffect = group.CreateChild("Effect")
+        circleEffect.borderRadius = [76, 76, 76, 76] : circle.effect = circleEffect
         poster = group.CreateChild("Poster")
         poster.translation = [5, 5] : poster.width = 198 : poster.height = 190
         poster.loadDisplayMode = "scaleToFit"
@@ -109,8 +111,10 @@ sub BuildProfileCards()
             ring.translation = [-12, -12] : ring.width = 424 : ring.height = 324
             bg = group.CreateChild("Rectangle")
             bg.width = 400 : bg.height = 300 : bg.color = "0x173F42A8"
-            circle = group.CreateChild("Ellipse")
+            circle = group.CreateChild("Rectangle")
             circle.translation = [100, 0] : circle.width = 200 : circle.height = 200 : circle.color = "0x1D4E52FF"
+            circleEffect = group.CreateChild("Effect")
+            circleEffect.borderRadius = [100, 100, 100, 100] : circle.effect = circleEffect
             plus = group.CreateChild("Label")
             plus.text = "+" : plus.translation = [100, -3] : plus.width = 200 : plus.height = 200
             plus.horizAlign = "center" : plus.vertAlign = "center" : plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(112, false)
@@ -124,8 +128,10 @@ sub BuildProfileCards()
             ring.translation = [-6, -6] : ring.width = 432 : ring.height = 108
             bg = group.CreateChild("Rectangle")
             bg.width = 420 : bg.height = 96 : bg.color = "0x173F42E6"
-            circle = group.CreateChild("Ellipse")
+            circle = group.CreateChild("Rectangle")
             circle.translation = [12, 9] : circle.width = 78 : circle.height = 78 : circle.color = "0x1D4E52FF"
+            circleEffect = group.CreateChild("Effect")
+            circleEffect.borderRadius = [39, 39, 39, 39] : circle.effect = circleEffect
             plus = group.CreateChild("Label")
             plus.text = "+" : plus.translation = [12, 4] : plus.width = 78 : plus.height = 84
             plus.horizAlign = "center" : plus.vertAlign = "center" : plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(54, false)

@@ -9,6 +9,18 @@ Cambio realizado:
 Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt
 Impacto / Notas: Corrección acotada al error de sintaxis que impedía compilar ProfileScreen. Se validó estáticamente la sustitución y las referencias; la compilación BrightScript y el arranque en Roku deben confirmarse en el dispositivo.
 
+Versión: 7.1 build 164
+Fecha: 09/12/2026
+Hora: 22:16:02 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · compatibilidad de círculos
+Motivo / Contexto: Ajuste de implementación del rediseño de Build 163: SceneGraph no define un nodo renderizable Ellipse.
+Cambio realizado:
+- Sustituidos los nodos Ellipse por Rectangle con Effect y borderRadius igual a la mitad de su dimensión, para formar círculos en equipos compatibles.
+- Conservada la composición y las dimensiones del diseño aprobado.
+- Incrementada build_version de 163 a 164 y precisada en reglas globales la dependencia de Roku OS 16.0 o posterior para el efecto circular.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: En plataformas sin soporte para Effect, el círculo se mostrará como rectángulo; los PNG transparentes siguen superpuestos sin máscara. No se ha probado en Roku físico.
+
 Versión: 7.1 build 163
 Fecha: 09/12/2026
 Hora: 22:13:39 (UTC-6)
