@@ -1,4 +1,16 @@
 Versión: 7.1 build 173
+Versión: 7.1 build 175
+Fecha: 10/12/2026
+Hora: 00:15:41 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · duración de transiciones
+Motivo / Contexto: Ajustar la velocidad del desplazamiento horizontal y la selección animada para evitar un movimiento demasiado rápido en la fila de perfiles.
+Cambio realizado:
+- Aumentada de 0.38 a 0.50 segundos la duración del desplazamiento horizontal del track, conservando inOutCubic.
+- Aumentada de 0.38 a 0.50 segundos la duración de la animación de foco (escala, opacidad y color del nombre), conservando outCubic y la sincronización con el track.
+- Actualizadas las reglas globales del selector de perfiles para documentar la duración común de 0.50 segundos.
+Módulos afectados: components/ProfileScreen.brs, components/ProfileScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se mantienen el comportamiento de redirección de animaciones durante pulsaciones rápidas, el orden de perfiles, la ausencia de halo y las demás funciones. Pendiente de validación visual en Roku físico.
+
 Versión: 7.1 build 174
 Fecha: 10/12/2026
 Hora: 00:08:13 (UTC-6)

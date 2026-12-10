@@ -131,7 +131,7 @@ sub BuildProfileCards()
         title.color = "0xF8F5EEFF" : title.font = ThemeFont(46, true)
 
         focusAnimation = m.grid.CreateChild("Animation")
-        focusAnimation.duration = 0.38 : focusAnimation.repeat = false : focusAnimation.easeFunction = "outCubic"
+        focusAnimation.duration = 0.50 : focusAnimation.repeat = false : focusAnimation.easeFunction = "outCubic"
         focusAnimation.ObserveField("state", "OnProfileFocusAnimationState")
         focusScaleInterpolator = focusAnimation.CreateChild("Vector2DFieldInterpolator")
         focusScaleInterpolator.key = [0.0, 1.0]
