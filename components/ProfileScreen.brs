@@ -7,6 +7,7 @@ sub init()
     m.profiles = [] : m.entries = [] : m.cards = []
     m.cursor = 0 : m.mode = "browse"
     m.pendingType = "" : m.pendingName = "" : m.namePurpose = "" : m.nameText = "" : m.nameSubmitted = false
+    m.typeDlg = invalid : m.nameDlg = invalid : m.nameDialogClosed = false : m.nameButtonChoice = -1
     m.manageProfileId = "" : m.manageChoice = -1
     m.deleteProfileId = "" : m.deleteConfirmed = false
     m.avatarProfileId = "" : m.avatarOriginal = 1 : m.avatarCursor = 1
@@ -185,6 +186,7 @@ sub OnProfileTypeClosed(event as Object)
 end sub
 
 sub OpenProfileNameDialog(purpose as String, profileId as String)
+    if m.nameDlg <> invalid then return
     dlg = CreateObject("roSGNode", "KeyboardDialog")
     if dlg = invalid
         SetProfileStatus("No se pudo crear el teclado del perfil.")
@@ -193,7 +195,9 @@ sub OpenProfileNameDialog(purpose as String, profileId as String)
     end if
 
     m.namePurpose = purpose : m.pendingName = profileId : m.nameText = "" : m.nameSubmitted = false
+    m.nameDialogClosed = false : m.nameButtonChoice = -1
     dlg.title = Tern(purpose = "create", "Nombre del perfil", "Cambiar nombre del perfil")
+    dlg.text = ""
     if purpose = "edit"
         profile = PraxiProfileRead(profileId)
         if profile <> invalid then dlg.text = profile.name : m.nameText = profile.name
@@ -214,20 +218,36 @@ sub OpenProfileNameDialog(purpose as String, profileId as String)
         return
     end if
     scene.dialog = dlg
-    print "[ProfileScreen] KeyboardDialog mostrado; propósito=" + purpose
+    print "[ProfileScreen] KeyboardDialog mostrado; propósito=" + purpose + "; texto inicial=" + dlg.text
 end sub
 sub OnProfileNameText(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.nameDlg = invalid then return
+    if not dlg.isSameNode(m.nameDlg) then return
     m.nameText = SafeProfileText(event.GetData())
+    print "[ProfileScreen] KeyboardDialog text actualizado; longitud=" + m.nameText.Len().ToStr()
 end sub
 sub OnProfileNameButton(event as Object)
-    m.nameSubmitted = (event.GetData() = 0)
-    if m.nameDlg <> invalid then m.nameDlg.close = true
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.nameDlg = invalid then return
+    if not dlg.isSameNode(m.nameDlg) then return
+    if m.nameButtonChoice <> -1 then return
+    m.nameButtonChoice = event.GetData()
+    m.nameSubmitted = (m.nameButtonChoice = 0)
+    print "[ProfileScreen] KeyboardDialog buttonSelected=" + m.nameButtonChoice.ToStr()
+    dlg.close = true
 end sub
 sub OnProfileNameClosed(event as Object)
-    if m.nameDlg <> invalid
-        m.nameDlg.UnobserveField("text") : m.nameDlg.UnobserveField("buttonSelected") : m.nameDlg.UnobserveField("wasClosed")
-    end if
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.nameDlg = invalid then return
+    if not dlg.isSameNode(m.nameDlg) then return
+    if m.nameDialogClosed then return
+    m.nameDialogClosed = true
+    dlg.UnobserveField("text") : dlg.UnobserveField("buttonSelected") : dlg.UnobserveField("wasClosed")
+    print "[ProfileScreen] KeyboardDialog wasClosed; enviado=" + m.nameSubmitted.ToStr() + "; longitud=" + m.nameText.Len().ToStr()
     m.nameDlg = invalid
+    m.nameDialogClosed = false
+    m.nameButtonChoice = -1
     name = m.nameText.Trim()
     if m.nameSubmitted and name <> ""
         if m.namePurpose = "create"

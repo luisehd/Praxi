@@ -1,3 +1,16 @@
+Versión: 7.1 build 158
+Fecha: 09/12/2026
+Hora: 20:14:38 (UTC-6)
+Área / Plataforma: Roku · creación de perfiles · inicialización y ciclo de vida de KeyboardDialog
+Motivo / Contexto: En Roku, la selección de Adulto y la asignación de KeyboardDialog sí se ejecutaban, pero el usuario seguía viendo el selector. El log no permitía determinar si el teclado recibía texto o se cerraba.
+Cambio realizado:
+- Inicializado explícitamente el campo dlg.text con cadena vacía antes de mostrar KeyboardDialog, siguiendo el patrón operativo de SearchScreen.
+- Añadida protección contra apertura simultánea y validación de identidad del nodo en los eventos text, buttonSelected y wasClosed.
+- Añadidos registros de diagnóstico para selección del botón, cambios de texto (solo longitud) y cierre del teclado; no se registra el nombre introducido.
+- Incrementada build_version de 157 a 158.
+Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva el almacenamiento de perfiles y el flujo de creación existente. La corrección requiere prueba física en Roku; no se declara compilación BrightScript independiente ni validación de interfaz en dispositivo.
+
 Versión: 7.1 build 157
 Fecha: 09/12/2026
 Hora: 20:08:34 (UTC-6)
