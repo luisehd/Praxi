@@ -1,6 +1,11 @@
 sub init()
     m.top.focusable = true
     m.grid = m.top.FindNode("profileGrid")
+    m.track = m.top.FindNode("profileTrack")
+    m.profileSlideAnimation = m.top.FindNode("profileSlideAnimation")
+    m.profileSlideInterpolator = m.top.FindNode("profileSlideInterpolator")
+    m.profileSliding = false : m.profileSlideTargetOffset = 0
+    if m.profileSlideAnimation <> invalid then m.profileSlideAnimation.ObserveField("state", "OnProfileSlideState")
     m.status = m.top.FindNode("status")
     m.hint = m.top.FindNode("hint")
     m.versionLabel = m.top.FindNode("versionLabel")
@@ -48,7 +53,10 @@ sub OnProfileVisible(event as Object)
 end sub
 
 sub RefreshProfiles()
-    if m.grid = invalid then return
+    if m.grid = invalid or m.track = invalid then return
+    m.profileSliding = false
+    if m.profileSlideAnimation <> invalid then m.profileSlideAnimation.control = "stop"
+    m.track.translation = [0, 0]
     m.profiles = PraxiProfileList()
     m.entries = []
     for each profile in m.profiles
@@ -68,16 +76,20 @@ sub RefreshProfiles()
 end sub
 
 sub BuildProfileCards()
-    m.grid.RemoveChildren(m.grid.GetChildren(-1, 0))
+    for each child in m.grid.GetChildren(-1, 0)
+        if child.id <> "profileTrack" then m.grid.RemoveChild(child)
+    end for
+    m.track.RemoveChildren(m.track.GetChildren(-1, 0))
+    m.track.translation = [0, 0]
     m.cards = []
     m.leftArrow = invalid : m.rightArrow = invalid
     profileCount = m.profiles.Count()
 
-    ' Una sola fila horizontal centrada; se crean todos los elementos y se muestra una ventana de tres.
+    ' La fila de perfiles vive en un track independiente para desplazarla sin mover el acceso Crear perfil ni las flechas.
     for i = 0 to profileCount - 1
         slot = i - m.profileOffset
-        x = 250 + slot * 500 : y = 390
-        group = m.grid.CreateChild("Group")
+        x = 250 + slot * 500 : y = 425
+        group = m.track.CreateChild("Group")
         group.translation = [x, y] : group.scaleRotateCenter = [210, 185]
 
         poster = group.CreateChild("Poster")
@@ -107,10 +119,12 @@ sub BuildProfileCards()
             circle.color = "0x1D4E52FF"
             circleEffect = group.CreateChild("Effect")
             if circleEffect <> invalid then circleEffect.borderRadius = [100, 100, 100, 100] : circle.effect = circleEffect
-            plus = group.CreateChild("Label")
-            plus.text = "+" : plus.translation = [100, -3] : plus.width = 200 : plus.height = 200
-            plus.horizAlign = "center" : plus.vertAlign = "center"
-            plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(112, false)
+            plusH = group.CreateChild("Rectangle")
+            plusH.translation = [168, 96] : plusH.width = 64 : plusH.height = 8
+            plusH.color = "0x7FD1C7FF"
+            plusV = group.CreateChild("Rectangle")
+            plusV.translation = [196, 68] : plusV.width = 8 : plusV.height = 64
+            plusV.color = "0x7FD1C7FF"
             title = group.CreateChild("Label")
             title.text = "Crear perfil" : title.translation = [0, 220] : title.width = 400 : title.height = 58
             title.horizAlign = "center" : title.vertAlign = "center"
@@ -123,40 +137,103 @@ sub BuildProfileCards()
             circle.color = "0x1D4E52FF"
             circleEffect = group.CreateChild("Effect")
             if circleEffect <> invalid then circleEffect.borderRadius = [39, 39, 39, 39] : circle.effect = circleEffect
-            plus = group.CreateChild("Label")
-            plus.text = "+" : plus.translation = [0, -4] : plus.width = 78 : plus.height = 78
-            plus.horizAlign = "center" : plus.vertAlign = "center"
-            plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(54, false)
+            plusH = group.CreateChild("Rectangle")
+            plusH.translation = [24, 35] : plusH.width = 30 : plusH.height = 8
+            plusH.color = "0x7FD1C7FF"
+            plusV = group.CreateChild("Rectangle")
+            plusV.translation = [35, 24] : plusV.width = 8 : plusV.height = 30
+            plusV.color = "0x7FD1C7FF"
             title = group.CreateChild("Label")
             title.text = "Crear perfil" : title.translation = [100, 4] : title.width = 300 : title.height = 78
             title.vertAlign = "center"
             title.color = "0xF8F5EEFF" : title.font = ThemeFont(32, true)
             layout = "compact"
         end if
-        m.cards.Push({ group: group, circle: circle, plus: plus, title: title, isCreate: true, layout: layout })
+        m.cards.Push({ group: group, circle: circle, plusH: plusH, plusV: plusV, title: title, isCreate: true, layout: layout })
     end if
 
     if profileCount > 3
         m.leftArrow = m.grid.CreateChild("Label")
-        m.leftArrow.translation = [95, 450] : m.leftArrow.width = 75 : m.leftArrow.height = 90
+        m.leftArrow.translation = [95, 485] : m.leftArrow.width = 75 : m.leftArrow.height = 90
         m.leftArrow.text = "‹" : m.leftArrow.horizAlign = "center" : m.leftArrow.vertAlign = "center"
         m.leftArrow.color = "0x7FD1C7FF" : m.leftArrow.font = ThemeFont(76, true)
         m.rightArrow = m.grid.CreateChild("Label")
-        m.rightArrow.translation = [1750, 450] : m.rightArrow.width = 75 : m.rightArrow.height = 90
+        m.rightArrow.translation = [1750, 485] : m.rightArrow.width = 75 : m.rightArrow.height = 90
         m.rightArrow.text = "›" : m.rightArrow.horizAlign = "center" : m.rightArrow.vertAlign = "center"
         m.rightArrow.color = "0x7FD1C7FF" : m.rightArrow.font = ThemeFont(76, true)
     end if
 end sub
 
-sub UpdateProfileWindow()
+function GetProfileWindowOffset() as Integer
     profileCount = m.profiles.Count()
     maxOffset = profileCount - 3
     if maxOffset < 0 then maxOffset = 0
-    ' Derivar la ventana del índice seleccionado para que retroceda al navegar a la izquierda.
     nextOffset = m.cursor - 1
     if nextOffset < 0 then nextOffset = 0
     if nextOffset > maxOffset then nextOffset = maxOffset
-    m.profileOffset = nextOffset
+    return nextOffset
+end function
+
+sub UpdateProfileWindow()
+    m.profileOffset = GetProfileWindowOffset()
+end sub
+
+sub MoveProfileCursor(nextCursor as Integer)
+    if nextCursor < 0 or nextCursor >= m.profiles.Count() then return
+    oldOffset = m.profileOffset
+    m.cursor = nextCursor
+    targetOffset = GetProfileWindowOffset()
+    if targetOffset <> oldOffset
+        StartProfileSlide(targetOffset)
+    else
+        m.profileOffset = targetOffset
+        RefreshCards()
+    end if
+end sub
+
+sub StartProfileSlide(targetOffset as Integer)
+    if m.track = invalid or m.profileSlideAnimation = invalid or m.profileSlideInterpolator = invalid
+        m.profileOffset = targetOffset
+        RefreshCards()
+        return
+    end if
+    if targetOffset > m.profileOffset + 1 or targetOffset < m.profileOffset - 1
+        m.profileOffset = targetOffset
+        RefreshCards()
+        return
+    end if
+
+    m.profileSlideAnimation.control = "stop"
+    if targetOffset > m.profileOffset
+        incomingIndex = m.profileOffset + 3
+        incomingSlot = 3
+        slideX = -500.0
+    else
+        incomingIndex = m.profileOffset - 1
+        incomingSlot = -1
+        slideX = 500.0
+    end if
+
+    if incomingIndex >= 0 and incomingIndex < m.profiles.Count()
+        incomingCard = m.cards[incomingIndex]
+        incomingCard.group.translation = [250 + incomingSlot * 500, 425]
+        incomingCard.group.visible = true
+    end if
+
+    m.profileSlideTargetOffset = targetOffset
+    m.profileSliding = true
+    RefreshCards()
+    m.profileSlideInterpolator.keyValue = [[0.0, 0.0], [slideX, 0.0]]
+    m.profileSlideAnimation.control = "start"
+end sub
+
+sub OnProfileSlideState(event as Object)
+    if event.GetData() = "stopped" and m.profileSliding
+        m.track.translation = [0, 0]
+        m.profileOffset = m.profileSlideTargetOffset
+        m.profileSliding = false
+        RefreshCards()
+    end if
 end sub
 
 sub RefreshCards()
@@ -171,13 +248,17 @@ sub RefreshCards()
         if card.isCreate
             card.group.visible = true
             card.group.scale = Tern(focused, [1.10, 1.10], [1.0, 1.0])
-            if card.plus <> invalid then card.plus.color = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
+            plusColor = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
+            if card.plusH <> invalid then card.plusH.color = plusColor
+            if card.plusV <> invalid then card.plusV.color = plusColor
             if card.title <> invalid then card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
         else
-            slot = i - m.profileOffset
-            card.group.visible = (slot >= 0 and slot < 3)
+            if not m.profileSliding
+                slot = i - m.profileOffset
+                card.group.visible = (slot >= 0 and slot < 3)
+                if card.group.visible then card.group.translation = [250 + slot * 500, 425]
+            end if
             if card.group.visible
-                card.group.translation = [250 + slot * 500, 390]
                 card.group.scaleRotateCenter = [210, 185]
                 card.group.scale = Tern(focused, [1.22, 1.22], [1.0, 1.0])
                 card.group.opacity = Tern(focused, 1.0, 0.72)
@@ -827,6 +908,7 @@ end function
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
+    if m.profileSliding then return true
     if m.avatarOverlay <> invalid and m.avatarOverlay.visible
         if key = "left"
             if (m.avatarSelection mod 5) > 0 then MoveAvatarSelection(-1)
@@ -850,19 +932,18 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     i = m.cursor : createIndex = profileCount
     if key = "left"
         if i = createIndex and profileCount > 0
-            m.cursor = profileCount - 1
-            UpdateProfileWindow()
+            MoveProfileCursor(profileCount - 1)
         else if i > 0 and i < profileCount
-            m.cursor = i - 1
-            UpdateProfileWindow()
+            MoveProfileCursor(i - 1)
         end if
-        RefreshCards() : return true
+        if not m.profileSliding then RefreshCards()
+        return true
     else if key = "right"
         if i < profileCount - 1
-            m.cursor = i + 1
-            UpdateProfileWindow()
+            MoveProfileCursor(i + 1)
         end if
-        RefreshCards() : return true
+        if not m.profileSliding then RefreshCards()
+        return true
     else if key = "up"
         if i = createIndex and profileCount > 0
             m.cursor = profileCount - 1

@@ -1,3 +1,17 @@
+Versión: 7.1 build 170
+Fecha: 09/12/2026
+Hora: 23:23:31 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · transición horizontal y acceso Crear perfil
+Motivo / Contexto: Bajar la fila de perfiles y hacer más lento y fluido el desplazamiento al cambiar la ventana; corregir el signo «+» sin depender de la línea base tipográfica.
+Cambio realizado:
+- Bajada la fila de perfiles de Y=390 a Y=425 y las flechas de Y=450 a Y=485.
+- Añadida transición horizontal de 1.0 segundo con curva inOutCubic mediante Animation y Vector2DFieldInterpolator; el track se desplaza sin mover el acceso «Crear perfil» ni las flechas.
+- Durante la animación se presenta el elemento entrante y se bloquea temporalmente la repetición de entradas para evitar estados intermedios inconsistentes.
+- Sustituido el carácter tipográfico «+» por dos rectángulos cruzados, centrados geométricamente en los círculos de 78 × 78 y 200 × 200 px.
+- Actualizadas las reglas globales del selector de perfiles.
+Módulos afectados: components/ProfileScreen.brs, components/ProfileScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva la navegación, el centrado del foco, la gestión, el almacenamiento, los PIN y los avatares. Pendiente de validación visual y de navegación en Roku físico.
+
 Versión: 7.1 build 169
 Fecha: 09/12/2026
 Hora: 23:14:05 (UTC-6)
