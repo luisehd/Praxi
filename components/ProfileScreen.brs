@@ -178,7 +178,7 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
 
             if prefix = "asterisco"
                 ' Asterisco como imagen de tres barras cruzadas en el centro exacto de su columna.
-                starSize = iconSize - 16
+                starSize = iconSize - 18
                 star = item.CreateChild("Poster")
                 star.uri = "pkg:/images/profiles/legend_asterisk.png"
                 star.width = starSize : star.height = starSize
@@ -546,7 +546,7 @@ sub RefreshCards()
                 card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
             end if
             entry = m.entries[i]
-            if card.halo <> invalid then card.halo.blendColor = Tern(entry.type = "kids", "0xFFD58AFF", "0x3E9C93FF")
+            if card.halo <> invalid then card.halo.blendColor = Tern(entry.type = "kids", "0xFFD58AFF", "0x7FD1C7FF")
             avatar = entry.avatar
             if m.mode = "avatar" and entry.id = m.avatarProfileId then avatar = m.avatarCursor
             card.poster.uri = ProfileAvatarUri(avatar)

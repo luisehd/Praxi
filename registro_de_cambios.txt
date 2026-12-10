@@ -1,3 +1,17 @@
+Versión: 7.1 build 190
+Fecha: 10/12/2026
+Hora: 04:23:03 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco y símbolos de leyenda
+Motivo / Contexto: Ajustar en dispositivo el destello de foco, que se notaba poco en perfil adulto frente al infantil, y reducir un poco el asterisco.
+Cambio realizado:
+- Destello de foco: más intenso en general (images/profiles/focus_halo.png regenerado).
+- Color del destello de perfil adulto: de THEME_ACCENT #3E9C93 a THEME_ACCENT_LT #7FD1C7 (paleta existente), para que se compare con el dorado de infantiles. El infantil sigue en THEME_GOLD #FFD58A.
+- Asterisco: de 32 a 30 px y trazo más delgado (images/profiles/legend_asterisk.png regenerado a 8 px en lienzo de 64 px).
+- Reglas globales: secciones 4, 5 y 10.1 actualizadas, con el valor anterior indicado.
+- Incrementada build_version de 189 a 190.
+Módulos afectados: components/ProfileScreen.brs, images/profiles/focus_halo.png, images/profiles/legend_asterisk.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Pendiente de comprobación visual en Roku físico: intensidad del destello adulto frente al infantil, tamaño del asterisco y su alineación con las flechas. Sin cambios en navegación, foco, PIN ni almacenamiento.
+
 Versión: 7.1 build 189
 Fecha: 10/12/2026
 Hora: 04:17:51 (UTC-6)
