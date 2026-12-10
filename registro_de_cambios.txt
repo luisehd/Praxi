@@ -1,3 +1,17 @@
+Versión: 7.1 build 187
+Fecha: 10/12/2026
+Hora: 03:57:44 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · halo de foco y símbolos de leyenda
+Motivo / Contexto: Corregir en dispositivo el halo uniforme, las flechas descentradas y el asterisco deformado del selector de perfiles (build 186).
+Cambio realizado:
+- Halo de foco: destello con núcleo y rayos irregulares (images/profiles/focus_halo.png regenerado, 512 × 512). Colores sin cambios: acento en adultos, dorado en infantiles.
+- Flechas de arriba y abajo: imágenes centradas en su columna (images/profiles/legend_arrow_up.png y legend_arrow_down.png); la descripción queda separada 6 px.
+- Asterisco: tres barras de igual longitud giradas alrededor de su centro común. Antes usaban valores en grados (que Roku interpreta como radianes) y giraban sobre la esquina, por eso se deformaba.
+- Reglas globales: secciones 5 (símbolos de leyenda) y 10.1 (halo) actualizadas.
+- Incrementada build_version de 186 a 187.
+Módulos afectados: components/ProfileScreen.brs, images/profiles/focus_halo.png, images/profiles/legend_arrow_up.png, images/profiles/legend_arrow_down.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrige los defectos reportados en Roku físico con la build 186. Pendiente de comprobación visual en dispositivo: centrado de flechas, forma del asterisco y destello. Sin cambios en navegación, foco, PIN ni almacenamiento.
+
 Versión: 7.1 build 186
 Fecha: 10/12/2026
 Hora: 03:47:06 (UTC-6)

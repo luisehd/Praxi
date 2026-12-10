@@ -118,12 +118,29 @@ function AppendProfileHint(hint as Object, action as String) as Object
     return hint
 end function
 
+' Texto que acompaña al símbolo: la flecha conserva sus dos puntos; el asterisco no lleva dos puntos.
+function SymbolDescription(action as String, prefix as String, separator as Integer) as String
+    if prefix = "asterisco" then return Mid(action, separator + 2)
+    return Mid(action, separator)
+end function
+
+' Barra rectangular centrada en (cx, cy) y girada alrededor de su propio centro (ángulo en radianes).
+sub AddLegendBar(host as Object, cx as Float, cy as Float, length as Integer, thickness as Integer, angle as Float, color as String)
+    bar = host.CreateChild("Rectangle")
+    bar.width = length : bar.height = thickness
+    bar.scaleRotateCenter = [length / 2.0, thickness / 2.0]
+    bar.translation = [cx - length / 2.0, cy - thickness / 2.0]
+    bar.rotation = angle
+    bar.color = color
+end sub
+
 sub RenderProfileHint(container as Object, actions as Object, totalWidth as Integer, height as Integer, iconSize as Integer, textSize as Integer)
     if container = invalid then return
     container.RemoveChildren(container.GetChildren(-1, 0))
     if actions = invalid or actions.Count() = 0 then return
 
-    iconWidth = iconSize + 12
+    symbolColumnW = iconSize - 18
+    symbolGap = 6
     pairGap = 4
     itemGap = 28
     itemWidths = []
@@ -135,8 +152,8 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
         if separator > 0 then prefix = Left(action, separator - 1)
         isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "asterisco")
         if isSymbol
-            descriptionText = Mid(action, separator + 2)
-            itemWidth = iconWidth + pairGap + TextW(descriptionText, textSize)
+            descriptionText = SymbolDescription(action, prefix, separator)
+            itemWidth = symbolColumnW + symbolGap + TextW(descriptionText, textSize)
         else
             itemWidth = TextW(action, textSize)
         end if
@@ -166,45 +183,34 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
         item.translation = [cursorX, 0]
 
         if isSymbol
-            descriptionText = Mid(action, separator + 2)
+            descriptionText = SymbolDescription(action, prefix, separator)
             descriptionWidth = TextW(descriptionText, textSize)
 
             if prefix = "asterisco"
-                starSize = Int(iconSize * 0.86)
-                if starSize > height then starSize = height - 2
+                ' Tres barras de igual longitud giradas 0°, 60° y 120° alrededor de su centro común.
+                starSize = iconSize - 18
+                if starSize > height - 4 then starSize = height - 4
                 if starSize < 20 then starSize = 20
-                barThickness = Int(starSize / 7)
+                barThickness = Int(iconSize / 12)
                 if barThickness < 4 then barThickness = 4
-                starX = Int((iconSize - starSize) / 2)
-                starY = Int((height - starSize) / 2)
-
-                horizontalBar = item.CreateChild("Rectangle")
-                horizontalBar.translation = [starX, starY]
-                horizontalBar.width = starSize : horizontalBar.height = barThickness
-                horizontalBar.rotation = 0
-                horizontalBar.color = "0x8FB0ABFF"
-
-                diagonalBarA = item.CreateChild("Rectangle")
-                diagonalBarA.translation = [starX, starY]
-                diagonalBarA.width = starSize : diagonalBarA.height = barThickness
-                diagonalBarA.rotation = 60
-                diagonalBarA.color = "0x8FB0ABFF"
-
-                diagonalBarB = item.CreateChild("Rectangle")
-                diagonalBarB.translation = [starX, starY]
-                diagonalBarB.width = starSize : diagonalBarB.height = barThickness
-                diagonalBarB.rotation = 120
-                diagonalBarB.color = "0x8FB0ABFF"
+                centerX = symbolColumnW / 2.0
+                centerY = height / 2.0
+                AddLegendBar(item, centerX, centerY, starSize, barThickness, 0.0, "0x8FB0ABFF")
+                AddLegendBar(item, centerX, centerY, starSize, barThickness, 1.0471976, "0x8FB0ABFF")
+                AddLegendBar(item, centerX, centerY, starSize, barThickness, 2.0943951, "0x8FB0ABFF")
             else
-                symbol = item.CreateChild("Label")
-                symbol.translation = [0, 0] : symbol.width = iconWidth : symbol.height = height
-                symbol.horizAlign = "center" : symbol.vertAlign = "center"
-                symbol.color = "0x8FB0ABFF" : symbol.font = ThemeFont(iconSize, true)
-                symbol.text = prefix + ":"
+                ' Flecha como imagen centrada en su columna; no depende de la métrica de la fuente.
+                arrowSize = iconSize - 12
+                arrow = item.CreateChild("Poster")
+                arrow.uri = Tern(prefix = "↑", "pkg:/images/profiles/legend_arrow_up.png", "pkg:/images/profiles/legend_arrow_down.png")
+                arrow.width = arrowSize : arrow.height = arrowSize
+                arrow.translation = [(symbolColumnW - arrowSize) / 2.0, (height - arrowSize) / 2.0]
+                arrow.loadDisplayMode = "scaleToFit"
+                arrow.blendColor = "0x8FB0ABFF"
             end if
 
             description = item.CreateChild("Label")
-            description.translation = [iconWidth + pairGap, 0]
+            description.translation = [symbolColumnW + symbolGap, 0]
             description.width = descriptionWidth : description.height = height
             description.horizAlign = "left" : description.vertAlign = "center"
             description.color = "0x8FB0ABFF" : description.font = ThemeFont(textSize, false)
