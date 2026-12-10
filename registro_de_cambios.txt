@@ -1,4 +1,17 @@
-Versión: 7.1 build 173
+Versión: 7.1 build 186
+Fecha: 10/12/2026
+Hora: 03:47:06 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · formato de leyendas y limpieza del repositorio
+Motivo / Contexto: Aplicar el formato de leyendas aprobado («TECLA : Acción») en los selectores de perfiles y limpiar el repositorio: quitar .DS_Store versionado, corregir encabezados del registro y eliminar la rama local de respaldo.
+Cambio realizado:
+- Leyendas de texto del selector de perfiles y del selector de avatares: «OK : Entrar», «OK : Seleccionar» y «Atrás : Cancelar» (antes sin espacio antes de los dos puntos). Flechas y asterisco sin cambios.
+- Reglas globales: sección 5 actualizada con el formato de las leyendas de texto.
+- Eliminado .DS_Store del repositorio (el workflow ya lo excluía del ZIP).
+- Registro de cambios: eliminado el encabezado huérfano «Versión: 7.1 build 173» (sin contenido) y corregido el encabezado de la build 182 (le faltaba la V).
+- Eliminada la rama local backup/build161-local (nunca se subió al remoto; último commit 338baa1).
+- Incrementada build_version de 185 a 186.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt, .DS_Store (eliminado)
+Impacto / Notas: El ZIP cambia solo en las leyendas de texto de los selectores de perfiles y en build_version. Pendiente de comprobación visual en Roku físico. Sigue sin existir la entrada de la build 141; su commit (e256197) existe en el historial y puede usarse para reconstruirla si se autoriza.
 
 Versión: 7.1 build 185
 Fecha: 10/12/2026
@@ -40,7 +53,7 @@ Cambio realizado:
 Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
 Impacto / Notas: No se modifican las acciones, el foco ni la navegación. Pendiente de comprobación visual en Roku físico.
 
-ersión: 7.1 build 182
+Versión: 7.1 build 182
 Fecha: 10/12/2026
 Hora: 02:06:02 (UTC-6)
 Área / Plataforma: Roku · selector de perfiles y selector de avatares · leyendas de navegación

@@ -104,7 +104,7 @@ sub UpdateProfileHint()
             hint = AppendProfileHint(hint, "↑: Volver al perfil")
         end if
     else
-        hint = AppendProfileHint(hint, "OK: Entrar")
+        hint = AppendProfileHint(hint, "OK : Entrar")
         if m.entries.Count() > profileCount then hint = AppendProfileHint(hint, "↓: Crear perfil")
         hint = AppendProfileHint(hint, "asterisco: Administrar")
     end if
@@ -1032,8 +1032,8 @@ sub UpdateAvatarPickerHint()
     hint = []
     if index >= 5 then hint = AppendProfileHint(hint, "↑: Anterior fila")
     if index + 5 < count then hint = AppendProfileHint(hint, "↓: Siguiente fila")
-    hint = AppendProfileHint(hint, "OK: Seleccionar")
-    hint = AppendProfileHint(hint, "Atrás: Cancelar")
+    hint = AppendProfileHint(hint, "OK : Seleccionar")
+    hint = AppendProfileHint(hint, "Atrás : Cancelar")
     RenderProfileHint(m.avatarPickerHint, hint, 1380, 42, 38, 23)
 end sub
 
