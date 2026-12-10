@@ -152,7 +152,7 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
             description.width = cellWidth - iconWidth : description.height = height
             description.horizAlign = "left" : description.vertAlign = "center"
             description.color = "0x8FB0ABFF" : description.font = ThemeFont(textSize, true)
-            description.text = Trim(Mid(action, separator + 1))
+            description.text = Mid(action, separator + 2)
         else
             label = item.CreateChild("Label")
             label.translation = [0, 0] : label.width = cellWidth : label.height = height

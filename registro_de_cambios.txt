@@ -1,4 +1,14 @@
 Versión: 7.1 build 173
+Versión: 7.1 build 180
+Fecha: 10/12/2026
+Hora: 01:46:54 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · leyendas de navegación
+Motivo / Contexto: Corregir el error de ejecución reportado al inicializar el selector de perfiles en Build 179.
+Cambio realizado:
+- Sustituida la llamada Trim(Mid(...)) en la extracción de la descripción de las acciones por Mid(action, separator + 2), evitando invocar Trim como función no disponible en BrightScript.
+- Conservado el método de cadena .Trim() utilizado en la normalización del nombre de perfil.
+Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva la composición visual, el contenido de las leyendas y la navegación. Pendiente de comprobar el arranque y el selector en Roku físico.
 Versión: 7.1 build 179
 Fecha: 10/12/2026
 Hora: 01:31:50 (UTC-6)
