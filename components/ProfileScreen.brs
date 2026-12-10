@@ -106,7 +106,7 @@ sub UpdateProfileHint()
     else
         hint = AppendProfileHint(hint, "OK: Entrar")
         if m.entries.Count() > profileCount then hint = AppendProfileHint(hint, "↓: Crear perfil")
-        hint = AppendProfileHint(hint, "barras: Administrar")
+        hint = AppendProfileHint(hint, "asterisco: Administrar")
     end if
     if m.top.allowBack then hint = AppendProfileHint(hint, "Atrás: Volver")
     RenderProfileHint(m.hint, hint, 1920, 44, 48, 30)
@@ -133,7 +133,7 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
         separator = Instr(1, action, ":")
         prefix = ""
         if separator > 0 then prefix = Left(action, separator - 1)
-        isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "barras")
+        isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "asterisco")
         if isSymbol
             descriptionText = Mid(action, separator + 2)
             itemWidth = iconWidth + pairGap + TextW(descriptionText, textSize)
@@ -161,7 +161,7 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
         separator = Instr(1, action, ":")
         prefix = ""
         if separator > 0 then prefix = Left(action, separator - 1)
-        isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "barras")
+        isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "asterisco")
         item = container.CreateChild("Group")
         item.translation = [cursorX, 0]
 
@@ -169,29 +169,32 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
             descriptionText = Mid(action, separator + 2)
             descriptionWidth = TextW(descriptionText, textSize)
 
-            if prefix = "barras"
-                crossSize = Int(iconSize * 0.72)
-                if crossSize < 20 then crossSize = 20
-                barThickness = Int(crossSize / 5)
+            if prefix = "asterisco"
+                starSize = Int(iconSize * 0.86)
+                if starSize > height then starSize = height - 2
+                if starSize < 20 then starSize = 20
+                barThickness = Int(starSize / 7)
                 if barThickness < 4 then barThickness = 4
-                crossX = Int((iconSize - crossSize) / 2)
-                crossY = Int((height - crossSize) / 2)
-
-                verticalBar = item.CreateChild("Rectangle")
-                verticalBar.translation = [crossX + Int((crossSize - barThickness) / 2), crossY]
-                verticalBar.width = barThickness : verticalBar.height = crossSize
-                verticalBar.color = "0x8FB0ABFF"
+                starX = Int((iconSize - starSize) / 2)
+                starY = Int((height - starSize) / 2)
 
                 horizontalBar = item.CreateChild("Rectangle")
-                horizontalBar.translation = [crossX, crossY + Int((crossSize - barThickness) / 2)]
-                horizontalBar.width = crossSize : horizontalBar.height = barThickness
+                horizontalBar.translation = [starX, starY]
+                horizontalBar.width = starSize : horizontalBar.height = barThickness
+                horizontalBar.rotation = 0
                 horizontalBar.color = "0x8FB0ABFF"
 
-                colon = item.CreateChild("Label")
-                colon.translation = [iconSize + 2, 0] : colon.width = 10 : colon.height = height
-                colon.horizAlign = "center" : colon.vertAlign = "center"
-                colon.color = "0x8FB0ABFF" : colon.font = ThemeFont(iconSize, true)
-                colon.text = ":"
+                diagonalBarA = item.CreateChild("Rectangle")
+                diagonalBarA.translation = [starX, starY]
+                diagonalBarA.width = starSize : diagonalBarA.height = barThickness
+                diagonalBarA.rotation = 60
+                diagonalBarA.color = "0x8FB0ABFF"
+
+                diagonalBarB = item.CreateChild("Rectangle")
+                diagonalBarB.translation = [starX, starY]
+                diagonalBarB.width = starSize : diagonalBarB.height = barThickness
+                diagonalBarB.rotation = 120
+                diagonalBarB.color = "0x8FB0ABFF"
             else
                 symbol = item.CreateChild("Label")
                 symbol.translation = [0, 0] : symbol.width = iconWidth : symbol.height = height
