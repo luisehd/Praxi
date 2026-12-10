@@ -1,3 +1,17 @@
+Versión: 7.1 build 188
+Fecha: 10/12/2026
+Hora: 04:09:15 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco y símbolos de leyenda
+Motivo / Contexto: Ajustar en dispositivo el destello de foco, que casi no se notaba; reducir las flechas y corregir el asterisco, que se veía torcido y sin dos puntos.
+Cambio realizado:
+- Destello de foco: núcleo y rayos con mayor intensidad y grosor (images/profiles/focus_halo.png regenerado, mismo reparto de rayos). Colores sin cambios.
+- Flechas de arriba y abajo: de 36 × 36 a 32 × 32 px, centradas en su columna.
+- Asterisco: imagen de tres barras de igual longitud cruzadas en el centro exacto (images/profiles/legend_asterisk.png, 32 × 32 px). Sustituye a las barras giradas por código, que se veían torcidas. Ahora lleva dos puntos: «* : Administrar».
+- Reglas globales: secciones 5, 10.1 y 14 actualizadas.
+- Incrementada build_version de 187 a 188.
+Módulos afectados: components/ProfileScreen.brs, images/profiles/focus_halo.png, images/profiles/legend_asterisk.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Pendiente de comprobación visual en Roku físico: intensidad del destello, tamaño de flechas y centrado del asterisco. Sin cambios en navegación, foco, PIN ni almacenamiento.
+
 Versión: 7.1 build 187
 Fecha: 10/12/2026
 Hora: 03:57:44 (UTC-6)

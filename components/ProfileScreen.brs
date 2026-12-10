@@ -118,21 +118,10 @@ function AppendProfileHint(hint as Object, action as String) as Object
     return hint
 end function
 
-' Texto que acompaña al símbolo: la flecha conserva sus dos puntos; el asterisco no lleva dos puntos.
+' Texto que acompaña al símbolo: incluye los dos puntos (": Acción"), igual que las demás teclas.
 function SymbolDescription(action as String, prefix as String, separator as Integer) as String
-    if prefix = "asterisco" then return Mid(action, separator + 2)
     return Mid(action, separator)
 end function
-
-' Barra rectangular centrada en (cx, cy) y girada alrededor de su propio centro (ángulo en radianes).
-sub AddLegendBar(host as Object, cx as Float, cy as Float, length as Integer, thickness as Integer, angle as Float, color as String)
-    bar = host.CreateChild("Rectangle")
-    bar.width = length : bar.height = thickness
-    bar.scaleRotateCenter = [length / 2.0, thickness / 2.0]
-    bar.translation = [cx - length / 2.0, cy - thickness / 2.0]
-    bar.rotation = angle
-    bar.color = color
-end sub
 
 sub RenderProfileHint(container as Object, actions as Object, totalWidth as Integer, height as Integer, iconSize as Integer, textSize as Integer)
     if container = invalid then return
@@ -187,20 +176,17 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
             descriptionWidth = TextW(descriptionText, textSize)
 
             if prefix = "asterisco"
-                ' Tres barras de igual longitud giradas 0°, 60° y 120° alrededor de su centro común.
-                starSize = iconSize - 18
-                if starSize > height - 4 then starSize = height - 4
-                if starSize < 20 then starSize = 20
-                barThickness = Int(iconSize / 12)
-                if barThickness < 4 then barThickness = 4
-                centerX = symbolColumnW / 2.0
-                centerY = height / 2.0
-                AddLegendBar(item, centerX, centerY, starSize, barThickness, 0.0, "0x8FB0ABFF")
-                AddLegendBar(item, centerX, centerY, starSize, barThickness, 1.0471976, "0x8FB0ABFF")
-                AddLegendBar(item, centerX, centerY, starSize, barThickness, 2.0943951, "0x8FB0ABFF")
+                ' Asterisco como imagen de tres barras cruzadas en el centro exacto de su columna.
+                starSize = iconSize - 16
+                star = item.CreateChild("Poster")
+                star.uri = "pkg:/images/profiles/legend_asterisk.png"
+                star.width = starSize : star.height = starSize
+                star.translation = [(symbolColumnW - starSize) / 2.0, (height - starSize) / 2.0]
+                star.loadDisplayMode = "scaleToFit"
+                star.blendColor = "0x8FB0ABFF"
             else
                 ' Flecha como imagen centrada en su columna; no depende de la métrica de la fuente.
-                arrowSize = iconSize - 12
+                arrowSize = iconSize - 16
                 arrow = item.CreateChild("Poster")
                 arrow.uri = Tern(prefix = "↑", "pkg:/images/profiles/legend_arrow_up.png", "pkg:/images/profiles/legend_arrow_down.png")
                 arrow.width = arrowSize : arrow.height = arrowSize
