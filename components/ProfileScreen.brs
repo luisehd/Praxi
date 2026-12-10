@@ -75,21 +75,21 @@ sub BuildProfileCards()
     ' Una sola fila horizontal centrada; se crean todos los elementos y se muestra una ventana de tres.
     for i = 0 to profileCount - 1
         slot = i - m.profileOffset
-        x = 250 + slot * 500 : y = 285
+        x = 250 + slot * 500 : y = 370
         group = m.grid.CreateChild("Group")
-        group.translation = [x, y] : group.scaleRotateCenter = [210, 165]
+        group.translation = [x, y] : group.scaleRotateCenter = [210, 157]
 
         poster = group.CreateChild("Poster")
         poster.translation = [85, 0] : poster.width = 250 : poster.height = 190
         poster.loadDisplayMode = "scaleToFit"
 
         title = group.CreateChild("Label")
-        title.translation = [0, 205] : title.width = 420 : title.height = 56
+        title.translation = [0, 218] : title.width = 420 : title.height = 56
         title.horizAlign = "center" : title.vertAlign = "center"
         title.color = "0xF8F5EEFF" : title.font = ThemeFont(42, true)
 
         info = group.CreateChild("Label")
-        info.translation = [0, 282] : info.width = 420 : info.height = 38
+        info.translation = [0, 276] : info.width = 420 : info.height = 38
         info.horizAlign = "center" : info.vertAlign = "center"
         info.color = "0xB9D3CEFF" : info.font = ThemeFont(24, false)
 
@@ -116,14 +116,14 @@ sub BuildProfileCards()
             title.color = "0xF8F5EEFF" : title.font = ThemeFont(42, true)
             layout = "empty"
         else
-            group.translation = [100, 820] : group.scaleRotateCenter = [190, 39]
+            group.translation = [100, 900] : group.scaleRotateCenter = [190, 39]
             circle = group.CreateChild("Rectangle")
             circle.translation = [0, 0] : circle.width = 78 : circle.height = 78
             circle.color = "0x1D4E52FF"
             circleEffect = group.CreateChild("Effect")
             if circleEffect <> invalid then circleEffect.borderRadius = [39, 39, 39, 39] : circle.effect = circleEffect
             plus = group.CreateChild("Label")
-            plus.text = "+" : plus.translation = [0, -4] : plus.width = 78 : plus.height = 84
+            plus.text = "+" : plus.translation = [0, 0] : plus.width = 78 : plus.height = 78
             plus.horizAlign = "center" : plus.vertAlign = "center"
             plus.color = "0x7FD1C7FF" : plus.font = ThemeFont(54, false)
             title = group.CreateChild("Label")
@@ -137,14 +137,25 @@ sub BuildProfileCards()
 
     if profileCount > 3
         m.leftArrow = m.grid.CreateChild("Label")
-        m.leftArrow.translation = [95, 345] : m.leftArrow.width = 75 : m.leftArrow.height = 90
+        m.leftArrow.translation = [95, 430] : m.leftArrow.width = 75 : m.leftArrow.height = 90
         m.leftArrow.text = "‹" : m.leftArrow.horizAlign = "center" : m.leftArrow.vertAlign = "center"
         m.leftArrow.color = "0x7FD1C7FF" : m.leftArrow.font = ThemeFont(76, true)
         m.rightArrow = m.grid.CreateChild("Label")
-        m.rightArrow.translation = [1750, 345] : m.rightArrow.width = 75 : m.rightArrow.height = 90
+        m.rightArrow.translation = [1750, 430] : m.rightArrow.width = 75 : m.rightArrow.height = 90
         m.rightArrow.text = "›" : m.rightArrow.horizAlign = "center" : m.rightArrow.vertAlign = "center"
         m.rightArrow.color = "0x7FD1C7FF" : m.rightArrow.font = ThemeFont(76, true)
     end if
+end sub
+
+sub UpdateProfileWindow()
+    profileCount = m.profiles.Count()
+    maxOffset = profileCount - 3
+    if maxOffset < 0 then maxOffset = 0
+    ' Derivar la ventana del índice seleccionado para que retroceda al navegar a la izquierda.
+    nextOffset = m.cursor - 2
+    if nextOffset < 0 then nextOffset = 0
+    if nextOffset > maxOffset then nextOffset = maxOffset
+    m.profileOffset = nextOffset
 end sub
 
 sub RefreshCards()
@@ -158,17 +169,20 @@ sub RefreshCards()
         card = m.cards[i] : focused = (i = m.cursor)
         if card.isCreate
             card.group.visible = true
-            card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
+            card.group.scale = Tern(focused, [1.10, 1.10], [1.0, 1.0])
             if card.plus <> invalid then card.plus.color = Tern(focused, "0x7FD1C7FF", "0x8FB0ABFF")
             if card.title <> invalid then card.title.color = Tern(focused, "0xF8F5EEFF", "0xB9D3CEFF")
         else
             slot = i - m.profileOffset
             card.group.visible = (slot >= 0 and slot < 3)
             if card.group.visible
-                card.group.translation = [250 + slot * 500, 285]
-                card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
+                card.group.translation = [250 + slot * 500, 370]
+                card.group.scaleRotateCenter = [210, 157]
+                card.group.scale = Tern(focused, [1.16, 1.16], [1.0, 1.0])
+                card.group.opacity = Tern(focused, 1.0, 0.62)
             else
                 card.group.scale = [1.0, 1.0]
+                card.group.opacity = 0.62
             end if
             entry = m.entries[i]
             avatar = entry.avatar
@@ -836,22 +850,22 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if key = "left"
         if i = createIndex and profileCount > 0
             m.cursor = profileCount - 1
-            if m.cursor < m.profileOffset then m.profileOffset = m.cursor
+            UpdateProfileWindow()
         else if i > 0 and i < profileCount
             m.cursor = i - 1
-            if m.cursor < m.profileOffset then m.profileOffset = m.cursor
+            UpdateProfileWindow()
         end if
         RefreshCards() : return true
     else if key = "right"
         if i < profileCount - 1
             m.cursor = i + 1
-            if m.cursor >= m.profileOffset + 3 then m.profileOffset = m.cursor - 2
+            UpdateProfileWindow()
         end if
         RefreshCards() : return true
     else if key = "up"
         if i = createIndex and profileCount > 0
             m.cursor = profileCount - 1
-            if m.cursor < m.profileOffset then m.profileOffset = m.cursor
+            UpdateProfileWindow()
         end if
         RefreshCards() : return true
     else if key = "down"

@@ -1,4 +1,16 @@
-Versión: 7.1 build 162
+Versión: 7.1 build 167
+Fecha: 09/12/2026
+Hora: 22:40:45 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · composición horizontal y roles tipográficos
+Motivo / Contexto: Se reemplazó la cuadrícula por una fila horizontal con hasta tres perfiles visibles y se incorporaron los roles globales Texto informativo y Texto leyenda.
+Cambio realizado:
+- Centrada una fila horizontal de perfiles con navegación lateral y flechas; acceso «Crear perfil» abajo a la izquierda cuando existen perfiles.
+- Nombre de perfil de 42 px; tipo/PIN como Texto informativo de 24 px; instrucciones como Texto leyenda de 30 px.
+- Conservada la versión técnica en 24 px y los PNG transparentes sin marco.
+- Incrementada build_version de 166 a 167.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva el límite de seis perfiles, el flujo de creación/administración y el almacenamiento. La navegación y la presentación quedan pendientes de validación física en Roku.
+
 Versión: 7.1 build 166
 Fecha: 09/12/2026
 Hora: 22:22:00 (UTC-6)
@@ -14,15 +26,6 @@ Cambio realizado:
 Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
 Impacto / Notas: No se modifican los PNG, el catálogo, los datos de perfiles, el PIN ni el flujo de creación/administración. El usuario puede sustituir manualmente los PNG transparentes. Pendiente validar la composición y el foco en un dispositivo Roku.
 
-Fecha: 09/12/2026
-Hora: 21:50:09 (UTC-6)
-Área / Plataforma: Roku · perfiles · corrección de compilación BrightScript
-Motivo / Contexto: Build 161 no iniciaba en Roku porque ProfileScreen.brs usaba «dim», palabra reservada de BrightScript, como identificador; el compilador reportó errores de sintaxis en las líneas 113–115.
-Cambio realizado:
-- Renombrado el identificador local y la propiedad de tarjeta «dim» a «shadeOverlay» en BuildProfileCards() y RefreshCards(), conservando el rectángulo de atenuación y su comportamiento visual.
-- Incrementada build_version de 161 a 162.
-Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt
-Impacto / Notas: Corrección acotada al error de sintaxis que impedía compilar ProfileScreen. Se validó estáticamente la sustitución y las referencias; la compilación BrightScript y el arranque en Roku deben confirmarse en el dispositivo.
 
 Versión: 7.1 build 165
 Fecha: 09/12/2026
@@ -61,6 +64,17 @@ Cambio realizado:
 - Actualizadas las reglas globales y build_version 162 → 163.
 Módulos afectados: components/ProfileScreen.brs, components/ProfileScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
 Impacto / Notas: No se modifican los PNG ni el catálogo de avatares; el usuario los sustituirá manualmente por versiones con transparencia. Se conserva la lógica de creación, PIN, edición, eliminación y almacenamiento. Presentación y navegación pendientes de validación en Roku físico.
+
+Versión: 7.1 build 162
+Fecha: 09/12/2026
+Hora: 21:50:09 (UTC-6)
+Área / Plataforma: Roku · perfiles · corrección de compilación BrightScript
+Motivo / Contexto: Build 161 no iniciaba en Roku porque ProfileScreen.brs usaba «dim», palabra reservada de BrightScript, como identificador; el compilador reportó errores de sintaxis en las líneas 113–115.
+Cambio realizado:
+- Renombrado el identificador local y la propiedad de tarjeta «dim» a «shadeOverlay» en BuildProfileCards() y RefreshCards(), conservando el rectángulo de atenuación y su comportamiento visual.
+- Incrementada build_version de 161 a 162.
+Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección acotada al error de sintaxis que impedía compilar ProfileScreen. Se validó estáticamente la sustitución y las referencias; la compilación BrightScript y el arranque en Roku deben confirmarse en el dispositivo.
 
 Versión: 7.1 build 161
 Fecha: 09/12/2026
