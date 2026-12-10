@@ -1,5 +1,17 @@
 Versión: 7.1 build 173
 
+Versión: 7.1 build 184
+Fecha: 10/12/2026
+Hora: 02:57:59 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · leyendas de control
+Motivo / Contexto: Aplicar la regla global de leyendas: la tecla o botón va en negrita y la acción en texto regular. Se trabaja sobre la última versión del repositorio (build 183).
+Cambio realizado:
+- Leyendas del selector de perfiles y de avatares: la tecla (OK, Atrás, flechas) va en negrita y la acción en regular. El asterisco dibujado conserva su peso visual.
+- Reglas globales: secciones 5 y 14 actualizadas con la regla de negrita por tecla y acción.
+- Incrementada build_version de 183 a 184.
+Módulos afectados: components/ProfileScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: El tamaño de las leyendas y el resto de funciones no cambian. Ancho de cada parte calculado con TextW; pendiente de comprobación visual en Roku físico. Pendiente de decisión: el halo de foco no se implementó porque la sección 10.1 prohíbe el halo y se retiró en builds anteriores; el color dorado de perfiles infantiles y la leyenda de «Crear perfil» (muestra también «↑: Volver al perfil») quedan sin confirmar.
+
 Versión: 7.1 build 183
 Fecha: 10/12/2026
 Hora: 02:21:32 (UTC-6)

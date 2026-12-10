@@ -207,14 +207,29 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
             description.translation = [iconWidth + pairGap, 0]
             description.width = descriptionWidth : description.height = height
             description.horizAlign = "left" : description.vertAlign = "center"
-            description.color = "0x8FB0ABFF" : description.font = ThemeFont(textSize, true)
+            description.color = "0x8FB0ABFF" : description.font = ThemeFont(textSize, false)
             description.text = descriptionText
         else
-            label = item.CreateChild("Label")
-            label.translation = [0, 0] : label.width = itemWidth : label.height = height
-            label.horizAlign = "center" : label.vertAlign = "center"
-            label.color = "0x8FB0ABFF" : label.font = ThemeFont(textSize, true)
-            label.text = action
+            ' La tecla (antes de los dos puntos) va en negrita y la acción en regular.
+            keyText = action
+            restText = ""
+            if separator > 0
+                keyText = Left(action, separator - 1)
+                restText = Mid(action, separator)
+            end if
+            keyWidth = TextW(keyText, textSize)
+            keyLabel = item.CreateChild("Label")
+            keyLabel.translation = [0, 0] : keyLabel.width = keyWidth : keyLabel.height = height
+            keyLabel.horizAlign = "left" : keyLabel.vertAlign = "center"
+            keyLabel.color = "0x8FB0ABFF" : keyLabel.font = ThemeFont(textSize, true)
+            keyLabel.text = keyText
+            if restText <> ""
+                restLabel = item.CreateChild("Label")
+                restLabel.translation = [keyWidth, 0] : restLabel.width = itemWidth - keyWidth : restLabel.height = height
+                restLabel.horizAlign = "left" : restLabel.vertAlign = "center"
+                restLabel.color = "0x8FB0ABFF" : restLabel.font = ThemeFont(textSize, false)
+                restLabel.text = restText
+            end if
         end if
         cursorX = cursorX + itemWidth + itemGap
     end for
