@@ -1,0 +1,1426 @@
+sub init()
+    m.video       = m.top.FindNode("video")
+    m.playerBg    = m.top.FindNode("playerBg")
+    m.spinner     = m.top.FindNode("spinner")
+    m.brandLoading = m.top.FindNode("brandLoading")
+    m.brandLoadingAnimations = [
+        m.top.FindNode("brandParticleAnim0"), m.top.FindNode("brandParticleAnim1"),
+        m.top.FindNode("brandParticleAnim2"), m.top.FindNode("brandParticleAnim3"),
+        m.top.FindNode("brandParticleAnim4"), m.top.FindNode("brandParticleAnim5"),
+        m.top.FindNode("brandParticleAnim6"), m.top.FindNode("brandParticleAnim7")
+    ]
+    m.brandMessageAnimation = m.top.FindNode("brandMessageAnimation")
+    m.osd         = m.top.FindNode("osd")
+    m.liveOsd     = m.top.FindNode("liveOsd")
+    m.liveOsdLogo = m.top.FindNode("liveOsdLogo")
+    m.liveOsdTitle = m.top.FindNode("liveOsdTitle")
+    m.liveOsdCategory = m.top.FindNode("liveOsdCategory")
+    m.liveStatus = m.top.FindNode("liveStatus")
+    m.liveStatusLabel = m.top.FindNode("liveStatusLabel")
+    m.osdTitle    = m.top.FindNode("osdTitle")
+    m.osdProgram  = m.top.FindNode("osdProgram")
+    m.osdLogo     = m.top.FindNode("osdLogo")
+    m.osdCategory = m.top.FindNode("osdCategory")
+    m.vodProviderBadge = m.top.FindNode("vodProviderBadge")
+    m.osdChNumber = m.top.FindNode("osdChNumber")
+    m.liveBadge   = m.top.FindNode("liveBadge")
+    m.liveBadgeLbl= m.top.FindNode("liveBadgeLbl")
+    m.directoBadge= m.top.FindNode("directoBadge")
+    m.directoLbl  = m.top.FindNode("directoLbl")
+    m.progressFill= m.top.FindNode("progressFill")
+    m.avInfo      = m.top.FindNode("avInfo")
+    m.subGroup    = m.top.FindNode("subGroup")
+    m.subLabel    = m.top.FindNode("subLabel")
+    m.subShadow   = m.top.FindNode("subShadow")
+    m.vodSubs     = []
+    m.subTracks   = []
+    m.subCues     = []
+    m.subCache    = {}
+    m.subLangIdx  = -1        ' -1 = apagado
+    m.audioTrackIdx = -1
+    m.subtitleTrackIdx = -1
+    m.audioTracksLoggedGeneration = -1
+    m.subCueIdx   = 0         ' cursor: última cue mostrada
+    m.subOffset   = 2.0
+    m.srtTask     = invalid
+    m.streamTask = invalid
+    m.osdMode = "live"
+    m.playGeneration = 0
+    m.playStartedAt = 0
+    m.previousVideoState = "none"
+    m.liveGen = 0
+    m.vodGen = 0
+    m.vodPlaybackState = "PLAYBACK_CANCELLED"
+    m.top.vodPlaybackState = m.vodPlaybackState
+    m.acceptLiveVideoEvents = true
+    m.video.enableUI = false
+    m.video.enableTrickPlay = false
+    m.playingVod   = false
+    m.hardwareInfo = Hardware_Detect()
+    m.video.ObserveField("state", "OnVideoState")
+    m.video.ObserveField("errorMsg", "OnVideoErrorInfo")
+    m.video.ObserveField("bufferingStatus", "OnLiveBufferingStatusChanged")
+    m.video.ObserveField("position", "OnPosition")
+    m.video.ObserveField("videoFormat", "OnVideoFormat")
+    m.video.ObserveField("audioFormat", "OnAudioFormat")
+    m.video.ObserveField("availableAudioTracks", "OnAvailableAudioTracks")
+    m.audioAutoDone = true
+    m.top.ObserveField("channelCode",  "OnChannelCodeSet")
+    m.top.ObserveField("vodContentId", "OnVodContentSet")
+    m.top.ObserveField("vodProviderId", "OnVodProviderId")
+    m.top.ObserveField("vodUrl",       "OnVodUrlSet")
+    m.top.ObserveField("control",      "OnControlChanged")
+    m.top.ObserveField("poke",         "OnPoke")
+    m.top.ObserveField("transport",    "OnTransport")
+    m.top.ObserveField("displayMode",  "OnDisplayMode")
+    m.top.ObserveField("statusMessage", "OnStatusMessage")
+    m.top.ObserveField("localLiveSelectAlternative", "OnLocalLiveSelectAlternative")
+    m.vodDuration = 0
+    m.localLiveUrls = []
+    m.localLiveHeaders = []
+    m.localLiveIndex = -1
+    m.localLiveActive = false
+    m.localLiveEverPlayed = false
+    m.localLivePlayingAt = 0
+    m.localLiveSegmentSeen = {}
+    m.localLiveLastBufferSignature = ""
+    m.localLiveStartGeneration = -1
+    m.localLiveStartTimer = CreateObject("roSGNode", "Timer")
+    if m.localLiveStartTimer <> invalid
+        m.localLiveStartTimer.duration = 0.25
+        m.localLiveStartTimer.repeat = false
+        m.localLiveStartTimer.ObserveField("fire", "OnLocalLiveStartTimer")
+    end if
+    m.localLiveTimer = CreateObject("roSGNode", "Timer")
+    m.localLiveTimer.duration = 15
+    m.localLiveTimer.repeat = false
+    m.localLiveTimer.ObserveField("fire", "OnLocalLiveTimeout")
+    m.livePrebufferPending = false
+    m.livePrebufferGeneration = -1
+    m.livePrebufferTimer = CreateObject("roSGNode", "Timer")
+    m.livePrebufferTimer.duration = 8
+    m.livePrebufferTimer.repeat = false
+    m.livePrebufferTimer.ObserveField("fire", "OnLivePrebufferTimeout")
+    m.vodStartupTimer = CreateObject("roSGNode", "Timer")
+    m.vodStartupTimer.duration = 30
+    m.vodStartupTimer.repeat = false
+    m.vodStartupTimer.ObserveField("fire", "OnVodStartupTimeout")
+    m.vodStartupGeneration = -1
+    m.vodStartupStage = ""
+    m.lastLoggedVodErrorKey = ""
+end sub
+sub OnStatusMessage(event as Object)
+    msg = SafeStr(event.GetData())
+    if msg = "Tú solo disfruta. Nosotros nos encargamos de todo."
+        m.liveStatus.visible = false
+        SetBrandLoading(true)
+        return
+    end if
+    if m.osdMode = "vod"
+        m.liveStatus.visible = false
+        if msg <> "" then SetBrandLoading(true)
+        return
+    end if
+    m.liveStatusLabel.text = msg
+    ' Igual en vista pequeña y pantalla completa: la barra muestra el mismo mensaje.
+    m.liveStatus.visible = (msg <> "")
+end sub
+sub SetBrandLoading(show as Boolean)
+    if m.brandLoading = invalid then return
+    if m.brandLoading.visible = show then return
+    m.brandLoading.visible = show
+    for each anim in m.brandLoadingAnimations
+        if anim <> invalid then anim.control = Tern(show, "start", "stop")
+    end for
+    if m.brandMessageAnimation <> invalid
+        m.brandMessageAnimation.control = Tern(show, "start", "stop")
+    end if
+end sub
+sub OnVideoFormat(event as Object)
+    raw = SafeStr(event.GetData())
+    m.top.detectedVideoFormat = raw
+    codec = Hardware_CodecLabel(raw)
+    if codec <> "" then m.top.detectedVideoCodec = codec
+end sub
+sub OnAudioFormat(event as Object)
+    raw = SafeStr(event.GetData())
+    if raw <> "" then m.top.detectedAudioFormat = raw
+end sub
+sub OnDisplayMode(event as Object)
+    mode = SafeStr(event.GetData())
+    if mode = "embedded"
+        ' Vista pequeña: mismo cuadro que el marco de la guía de TV (1152x648 en 0,216).
+        m.playerBg.translation = [0, 216]
+        m.playerBg.width = 1152
+        m.playerBg.height = 648
+        m.video.translation = [0, 216]
+        m.video.width = 1152
+        m.video.height = 648
+        m.osd.visible = false
+        m.liveOsd.visible = false
+        ' La barra de estado se centra dentro del cuadro pequeño (misma barra que en pantalla completa).
+        m.liveStatus.translation = [196, 782]
+        m.liveStatusLabel.translation = [220, 782]
+        m.spinner.translation = [536, 490]
+    else
+        m.playerBg.translation = [0, 0]
+        m.playerBg.width = 1920
+        m.playerBg.height = 1080
+        m.video.translation = [0, 0]
+        m.video.width = 1920
+        m.video.height = 1080
+        m.liveStatus.translation = [580, 820]
+        m.liveStatusLabel.translation = [604, 820]
+        m.spinner.translation = [920, 490]
+    end if
+    m.liveStatus.visible = (SafeStr(m.top.statusMessage) <> "")
+end sub
+sub OnTransport(event as Object)
+    cmd = event.GetData()
+    if cmd = "cyclesub"
+        CycleSubtitleTrack()
+    else if cmd = "cycleaudio"
+        CycleAudioTrack()
+    else if cmd = "playpause"
+        if m.video.state = "paused"
+            m.video.control = "resume"
+            FlashAV("Reproduciendo")
+        else
+            m.video.control = "pause"
+            FlashAV("Pausa")
+        end if
+    else if cmd = "seekfwd"
+        seconds = m.top.seekBurstSeconds
+        if seconds = invalid or seconds < 1 then seconds = 120
+        SeekBy(seconds)
+    else if cmd = "seekback"
+        seconds = m.top.seekBurstSeconds
+        if seconds = invalid or seconds < 1 then seconds = 120
+        SeekBy(-seconds)
+    else if cmd = "seekfwdLong"
+        SeekBy(240)
+    else if cmd = "seekbackLong"
+        SeekBy(-240)
+    else if cmd = "seekfwdLonger"
+        SeekBy(480)
+    else if cmd = "seekbackLonger"
+        SeekBy(-480)
+    else if cmd = "sublater"
+        NudgeSub(0.5)
+    else if cmd = "subearlier"
+        NudgeSub(-0.5)
+    end if
+    ShowOSD()
+end sub
+sub NudgeSub(delta as Float)
+    m.subOffset = m.subOffset + delta
+    RenderSubAt(CurPos())
+    sign = "+"
+    if m.subOffset < 0 then sign = ""
+    FlashAV("Subtítulos: " + sign + Str(m.subOffset).Trim() + " s")
+end sub
+sub SeekBy(secs as Integer)
+    posn = m.video.position
+    if posn = invalid then posn = 0
+    target = posn + secs
+    if target < 0 then target = 0
+    if m.vodDuration > 0 and target > m.vodDuration - 2 then target = m.vodDuration - 2
+    m.video.seek = target
+    FlashAV(Tern(secs > 0, "Avance +", "Retroceso -") + Abs(secs).ToStr() + "s")
+end sub
+sub OnVodProviderId(event as Object)
+    providerId = SafeStr(event.GetData())
+    if providerId = ""
+        m.vodProviderBadge.text = ""
+        m.vodProviderBadge.visible = false
+        return
+    end if
+    m.vodProviderBadge.text = PraxiProviderCode(providerId)
+    m.vodProviderBadge.color = PraxiProviderColor(providerId)
+    m.vodProviderBadge.visible = true
+end sub
+
+sub StopLivePlaybackForVod()
+    m.localLiveActive = false
+    m.livePrebufferPending = false
+    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+end sub
+
+sub OnVodContentSet(event as Object)
+    contentId = event.GetData()
+    if contentId = "" then return
+    m.previousVideoState = "none"
+    StopLivePlaybackForVod()
+    StopVodStartupWatchdog()
+    m.vodGen = m.vodGen + 1
+    m.acceptLiveVideoEvents = false
+    m.osdMode = "vod"
+    ClearPlaybackError()
+    FailVodStartup("La reproducción por catálogo requiere un resolvedor CDN, retirado del reproductor")
+end sub
+
+
+
+
+
+
+
+
+
+
+function StreamFormatForUrl(url as String) as String
+    path = LCase(url)
+    queryPos = Instr(1, path, "?")
+    if queryPos > 0 then path = Left(path, queryPos - 1)
+    if Right(path, 5) = ".m3u8" then return "hls"
+    if Right(path, 4) = ".mp4" then return "mp4"
+    if Right(path, 4) = ".mkv" then return "mkv"
+    if Right(path, 4) = ".mpd" then return "dash"
+    if Right(path, 3) = ".ts" then return "ts"
+    return ""
+end function
+
+
+
+
+
+
+
+
+function LangName(code as String) as String
+    c = LCase(code)
+    if c = "es" or c = "spa" or Left(c, 3) = "es-" then return "Español"
+    if c = "en" or c = "eng" then return "English"
+    if c = "pt" or c = "por" then return "Português"
+    if c = "fr" or c = "fra" then return "Français"
+    if c = "" then return "Idioma"
+    return UCase(code)
+end function
+
+' Respaldo de idioma: latino primero, español después, entre las pistas que reporta el reproductor.
+function VodSpanishTrackRank(track as Object) as Integer
+    lang = LCase(SafeStr(track.Language)).Replace("_", "-")
+    name = LCase(SafeStr(track.Name))
+    if lang = "es-419" or Instr(1, name, "latino") > 0 then return 2
+    if lang = "es" or lang = "spa" or Left(lang, 3) = "es-" then return 1
+    if Instr(1, name, "español") > 0 or Instr(1, name, "espanol") > 0 or Instr(1, name, "castellano") > 0 then return 1
+    return 0
+end function
+
+sub PreferSpanishAudio()
+    tracks = m.video.availableAudioTracks
+    if tracks = invalid or tracks.Count() = 0 then return
+    m.audioAutoDone = true
+    bestIdx = -1
+    bestRank = 0
+    for i = 0 to tracks.Count() - 1
+        r = VodSpanishTrackRank(tracks[i])
+        if r > bestRank and SafeStr(tracks[i].Track) <> ""
+            bestRank = r
+            bestIdx = i
+        end if
+    end for
+    if bestIdx < 0 then return
+    current = SafeStr(m.video.currentAudioTrack)
+    for i = 0 to tracks.Count() - 1
+        if SafeStr(tracks[i].Track) = current and VodSpanishTrackRank(tracks[i]) >= bestRank then return
+    end for
+    m.video.audioTrack = tracks[bestIdx].Track
+    m.audioTrackIdx = bestIdx
+    logScope = "VOD/Audio"
+    if m.osdMode = "live" then logScope = "TV/Audio"
+    PraxiAudioTrackLog("Pista en español elegida: " + SafeStr(tracks[bestIdx].Language) + " " + SafeStr(tracks[bestIdx].Name), logScope)
+end sub
+
+sub OnAvailableAudioTracks(event as Object)
+    if m.video.state = "playing" and (m.osdMode = "vod" or m.osdMode = "live") and m.audioAutoDone <> true
+        PreferSpanishAudio()
+    end if
+end sub
+
+sub CycleAudioTrack()
+    tracks = m.video.availableAudioTracks
+    if tracks = invalid or tracks.Count() = 0
+        FlashAV("No hay pistas de audio alternativas")
+        return
+    end if
+    currentTrack = SafeStr(m.video.currentAudioTrack)
+    currentIdx = -1
+    for i = 0 to tracks.Count() - 1
+        if SafeStr(tracks[i].Track) = currentTrack
+            currentIdx = i
+            exit for
+        end if
+    end for
+    if currentIdx < 0 then currentIdx = m.audioTrackIdx
+    nextIdx = currentIdx + 1
+    if nextIdx >= tracks.Count() then nextIdx = 0
+    selected = tracks[nextIdx]
+    if selected <> invalid and SafeStr(selected.Track) <> ""
+        m.video.audioTrack = selected.Track
+        m.audioTrackIdx = nextIdx
+        m.audioAutoDone = true
+        label = SafeStr(selected.Name)
+        language = SafeStr(selected.Language)
+        if label = "" then label = LangName(language)
+        if language <> "" then label = label + " (" + language + ")"
+        FlashAV("Audio: " + label)
+    else
+        FlashAV("No se pudo cambiar la pista de audio")
+    end if
+end sub
+
+sub CycleSubtitleTrack()
+    tracks = m.video.availableSubtitleTracks
+    if tracks = invalid or tracks.Count() = 0
+        FlashAV("No hay pistas de subtítulos alternativas")
+        return
+    end if
+    currentTrack = SafeStr(m.video.subtitleTrack)
+    currentIdx = -1
+    for i = 0 to tracks.Count() - 1
+        if SafeStr(tracks[i].TrackName) = currentTrack
+            currentIdx = i
+            exit for
+        end if
+    end for
+    if currentIdx < 0 then currentIdx = m.subtitleTrackIdx
+    nextIdx = currentIdx + 1
+    if nextIdx >= tracks.Count() then nextIdx = 0
+    selected = tracks[nextIdx]
+    trackName = SafeStr(selected.TrackName)
+    if trackName <> ""
+        m.video.subtitleTrack = trackName
+        m.video.globalCaptionMode = "On"
+        m.subtitleTrackIdx = nextIdx
+        label = SafeStr(selected.Name)
+        language = SafeStr(selected.Language)
+        if label = "" then label = trackName
+        if language <> "" then label = label + " (" + language + ")"
+        FlashAV("Subtítulos: " + label)
+    else
+        FlashAV("No se pudo cambiar la pista de subtítulos")
+    end if
+end sub
+
+sub LogAvailableAudioTracks()
+    tracks = m.video.availableAudioTracks
+    trackCount = 0
+    if tracks <> invalid then trackCount = tracks.Count()
+    PraxiAudioTrackLog("availableAudioTracks count=" + trackCount.ToStr())
+    if trackCount = 0 then return
+    for i = 0 to trackCount - 1
+        track = tracks[i]
+        PraxiAudioTrackLog("Audio[" + i.ToStr() + "] Language=" + SafeStr(track.Language) + " Name=" + SafeStr(track.Name) + " Track=" + SafeStr(track.Track))
+    end for
+end sub
+
+sub PraxiAudioTrackLog(message as String, scope = "VOD/Audio" as String)
+    category = "Peliculas"
+    if scope = "TV/Audio" or Left(scope, 2) = "TV"
+        category = "TV"
+    else if SafeStr(m.top.vodSeriesContentId) <> ""
+        category = "Series"
+    end if
+    sourceCode = ""
+    if category = "TV"
+        sourceCode = SafeStr(m.top.channelCode)
+        if Len(sourceCode) > 4 then sourceCode = ""
+    else
+        providerId = SafeStr(m.top.vodProviderId)
+        if providerId <> ""
+            code = PraxiProviderCode(providerId)
+            if code <> "??" then sourceCode = code
+        end if
+    end if
+    title = SafeStr(m.top.vodTitle)
+    if title = "" then title = SafeStr(m.top.channelName)
+    if sourceCode = "" then sourceCode = "--"
+    if title = "" then title = "--" else title = Left(title, 7)
+    line = "[" + sourceCode + "] [" + title + "] " + message
+    print line
+    if category = "TV"
+        PraxiAppendTvLogEntry(line)
+    else
+        PraxiAppendLogEntry(line, category)
+    end if
+end sub
+
+function PraxiLogTimestamp() as String
+    dt = CreateObject("roDateTime")
+    dt.ToLocalTime()
+    return Right("0" + dt.GetDayOfMonth().ToStr(), 2) + "/" + Right("0" + dt.GetMonth().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
+end function
+
+sub PraxiAppendLogEntry(line as String, category = "Peliculas" as String)
+    reg = CreateObject("roRegistrySection", "PraxiLogs")
+    seq = 0
+    seqText = reg.Read("seq")
+    if seqText <> "" then seq = Val(seqText)
+    seq = seq + 1
+    slot = seq mod 90
+    stampedLine = PraxiLogTimestamp() + " " + line
+    reg.Write("entry90_" + slot.ToStr(), stampedLine)
+    reg.Write("cat90_" + slot.ToStr(), category)
+    reg.Write("seq", seq.ToStr())
+    reg.Flush()
+end sub
+
+sub PraxiAppendTvLogEntry(line as String)
+    reg = CreateObject("roRegistrySection", "PraxiTvLogs")
+    seq = 0
+    seqText = reg.Read("seq")
+    if seqText <> "" then seq = Val(seqText)
+    seq = seq + 1
+    reg.Write("entry_" + (seq mod 200).ToStr(), PraxiLogTimestamp() + " " + PraxiTvLogClean(line))
+    reg.Write("seq", seq.ToStr())
+    reg.Flush()
+end sub
+
+function PraxiTvLogClean(text as String) as String
+    out = ""
+    for each part in text.Split(" ")
+        low = LCase(part)
+        if Instr(1, low, "://") = 0 and Instr(1, low, "http") = 0 and Instr(1, low, "direct_multi") = 0
+            out = out + part + " "
+        end if
+    end for
+    return out.Trim()
+end function
+sub OnChannelCodeSet(event as Object)
+    channelCode = event.GetData()
+    if channelCode = "" then return
+    m.top.localLiveAlternativeIndex = -1
+    m.top.localLiveAlternativeCount = 0
+    m.top.localLiveSelectAlternative = -1
+    m.livePrebufferPending = false
+    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
+    m.localLiveStartGeneration = -1
+    StopVodStartupWatchdog()
+    m.liveGen = m.top.requestGeneration
+    m.vodGen = m.vodGen + 1
+    m.acceptLiveVideoEvents = false
+    m.video.control = "stop"
+    m.video.content = invalid
+    m.video.visible = false
+    m.previousVideoState = "none"
+    m.playGeneration = m.playGeneration + 1
+    m.playStartedAt = CreateObject("roDateTime").AsSeconds()
+    m.osdMode = "live"
+    SetBrandLoading(false)
+    m.top.statusMessage = ""
+    m.osd.visible = false
+    m.spinner.visible = true
+    m.liveOsdTitle.text = m.top.channelName
+    m.liveOsdCategory.text = SafeStr(m.top.channelCategory)
+    m.liveOsdLogo.uri = SafeStr(m.top.channelLogo)
+    m.osdTitle.text    = m.top.channelName
+    m.osdCategory.text = SafeStr(m.top.channelCategory)
+    m.osdChNumber.text = "Canal " + SafeStr(m.top.channelNumber)
+    m.osdLogo.uri       = SafeStr(m.top.channelLogo)
+    m.liveBadge.visible = true
+    m.liveBadgeLbl.visible = true
+    m.directoBadge.visible = true
+    m.directoLbl.visible = true
+    m.progressFill.visible = true
+    m.localLiveActive = false
+    m.localLiveUrls = []
+    m.localLiveHeaders = []
+    m.localLiveIndex = -1
+    LiveStallDisarm()
+    if m.top.localLiveUrls <> invalid and m.top.localLiveUrls.Count() > 0
+        m.localLiveUrls = m.top.localLiveUrls
+        if m.top.localLiveHeaders <> invalid then m.localLiveHeaders = m.top.localLiveHeaders
+        m.localLiveActive = true
+        m.localLiveIndex = 0
+        m.top.localLiveAlternativeCount = m.localLiveUrls.Count()
+        m.top.vodHeaders = invalid
+        m.top.localLiveExhausted = false
+        m.localLiveStartGeneration = m.liveGen
+        if m.localLiveStartTimer <> invalid
+            m.localLiveStartTimer.control = "stop"
+            m.localLiveStartTimer.duration = 0.25
+            m.localLiveStartTimer.control = "start"
+        else
+            PlayLocalLiveUrlAt(0)
+        end if
+        return
+    end if
+    if Left(channelCode, 13) = "DIRECT_MULTI:"
+        rawList = Mid(channelCode, 14)
+        candUrls = rawList.Split("|")
+        for each cu in candUrls
+            if Left(LCase(cu), 7) = "http://" or Left(LCase(cu), 8) = "https://"
+                directUrl = SafeStr(cu)
+                m.spinner.visible = false
+                fmt = StreamFormatForUrl(directUrl)
+                if fmt = "" then fmt = "hls"
+                PlayUrl(directUrl, invalid, true, fmt)
+                return
+            end if
+        end for
+        m.spinner.visible = false
+        m.top.stateGeneration = m.liveGen
+        m.top.state = "error"
+        return
+    end if
+    if Left(channelCode, 7) = "DIRECT:"
+        directUrl = Mid(channelCode, 8)
+        m.spinner.visible = false
+        fmt = StreamFormatForUrl(directUrl)
+        if fmt = "" then fmt = "hls"
+        PlayUrl(directUrl, invalid, true, fmt)
+        return
+    end if
+    m.spinner.visible = false
+    m.top.stateGeneration = m.liveGen
+    m.top.state = "error"
+end sub
+' Precarga de 8 s antes de reproducir: TV en vivo, películas, series y fuentes Portal.
+sub StartPrebuffer(isLive as Boolean)
+    if m.video = invalid then return
+    m.livePrebufferPending = true
+    m.livePrebufferIsLive = isLive
+    m.livePrebufferGeneration = PrebufferGeneration()
+    if m.livePrebufferTimer <> invalid
+        m.livePrebufferTimer.control = "stop"
+        m.livePrebufferTimer.duration = 8
+        m.livePrebufferTimer.control = "start"
+    end if
+    modo = "VOD"
+    if isLive then modo = "TV"
+    print "[Praxi][" + modo + "] Precarga iniciada; esperando bufferingStatus.prebufferDone (máximo 8 s)"
+    if isLive then PraxiAppendTvLogEntry("PREBUFFER: solicitado · generación=" + m.liveGen.ToStr() + " · estado=" + SafeStr(m.video.state))
+    m.video.control = "prebuffer"
+end sub
+
+' Generación de la reproducción que inició la precarga (TV: liveGen; VOD: vodGen).
+function PrebufferGeneration()
+    if m.livePrebufferIsLive <> true then return m.vodGen
+    return m.liveGen
+end function
+
+' Estas funciones sirven a TV y VOD; cada precarga se identifica por livePrebufferPending y su generación.
+function LocalLiveBufferingSummary(status as Dynamic) as String
+    if status = invalid then return "invalid"
+    if type(status) <> "roAssociativeArray" then return "tipo=" + type(status)
+    summary = ""
+    if status.DoesExist("percentage") then summary = summary + "porcentaje=" + SafeStr(status.percentage)
+    if status.DoesExist("isUnderrun")
+        if summary <> "" then summary = summary + " · "
+        summary = summary + "underrun=" + SafeStr(status.isUnderrun)
+    end if
+    if status.DoesExist("isInProgress")
+        if summary <> "" then summary = summary + " · "
+        summary = summary + "enProgreso=" + SafeStr(status.isInProgress)
+    end if
+    if status.DoesExist("prebufferDone")
+        if summary <> "" then summary = summary + " · "
+        summary = summary + "prebufferDone=" + SafeStr(status.prebufferDone)
+    end if
+    if summary = "" then summary = "sin campos reconocidos"
+    return summary
+end function
+
+sub OnLiveBufferingStatusChanged(event as Object)
+    status = event.GetData()
+    if m.osdMode = "live" and m.localLiveActive and status <> invalid
+        summary = LocalLiveBufferingSummary(status)
+        if summary <> m.localLiveLastBufferSignature
+            m.localLiveLastBufferSignature = summary
+            fase = "antes de playing"
+            if m.localLiveEverPlayed then fase = "posterior a playing"
+            PraxiAppendTvLogEntry("BUFFERING LOCAL: " + summary + " · estado=" + SafeStr(m.video.state) + " · fase=" + fase + " · generación=" + m.liveGen.ToStr())
+        end if
+    end if
+    if m.liveStallWatching = true then LiveStallProgress(status)
+    if not m.livePrebufferPending then return
+    if m.livePrebufferGeneration <> PrebufferGeneration() then return
+    if status = invalid then return
+    if status.prebufferDone = true
+        if m.livePrebufferIsLive then PraxiAppendTvLogEntry("PREBUFFER: completado · generación=" + m.liveGen.ToStr())
+        StartLivePlayback()
+    end if
+end sub
+
+sub OnLivePrebufferTimeout(event as Object)
+    if not m.livePrebufferPending then return
+    if m.livePrebufferGeneration <> PrebufferGeneration() then return
+    print "[Praxi] Precarga excedió 8 s; inicio de respaldo para evitar espera indefinida"
+    StartLivePlayback()
+end sub
+
+sub StartLivePlayback()
+    if not m.livePrebufferPending then return
+    if m.livePrebufferGeneration <> PrebufferGeneration() then return
+    m.livePrebufferPending = false
+    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    if m.osdMode = "live"
+        PraxiAppendTvLogEntry("PLAY: orden enviado · generación=" + m.liveGen.ToStr() + " · estado previo=" + SafeStr(m.video.state))
+    end if
+    m.video.control = "play"
+    if m.osdMode = "live" then LiveStallArm()
+    ShowOSD()
+end sub
+
+sub OnLocalLiveStartTimer(event as Object)
+    timer = event.GetRoSGNode()
+    if timer = invalid or m.localLiveStartTimer = invalid then return
+    if not timer.isSameNode(m.localLiveStartTimer) then return
+    if m.localLiveActive <> true then return
+    if m.localLiveStartGeneration <> m.liveGen then return
+    if m.localLiveStartGeneration <> m.top.requestGeneration then return
+    if m.osdMode <> "live" then return
+    m.localLiveStartGeneration = -1
+    PraxiAppendTvLogEntry("INICIO: sesión anterior liberada; iniciando canal local")
+    PlayLocalLiveUrlAt(0)
+end sub
+
+' User-Agent de navegador para canales locales sin encabezados declarados (mismo valor que usa la sonda de canales).
+function LocalLiveBrowserUserAgent() as String
+    return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+end function
+
+sub PlayLocalLiveUrlAt(index as Integer)
+    if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
+    m.localLiveIndex = index
+    m.top.localLiveAlternativeIndex = index
+    m.top.localLiveAlternativeCount = m.localLiveUrls.Count()
+    m.localLiveEverPlayed = false
+    m.localLivePlayingAt = 0
+    m.localLiveLastBufferSignature = ""
+    m.top.lastErrorCode = 0
+    m.top.lastErrorMessage = ""
+    m.top.lastErrorDetail = ""
+    url = SafeStr(m.localLiveUrls[index]).Trim()
+    if not (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://") then return
+    LiveStallDisarm()
+    m.livePrebufferPending = false
+    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    m.spinner.visible = true
+    m.top.statusMessage = ""
+    m.top.vodHeaders = invalid
+    m.video.control = "stop"
+    m.video.content = invalid
+    agent = CreateObject("roHttpAgent")
+    headers = invalid
+    if m.localLiveHeaders <> invalid and index < m.localLiveHeaders.Count()
+        headers = m.localLiveHeaders[index]
+    end if
+    declaredHeaderCount = 0
+    if type(headers) = "roAssociativeArray" then declaredHeaderCount = headers.Count()
+    uaSource = "declarado"
+    if declaredHeaderCount = 0
+        uaSource = "navegador"
+        headers = {}
+        headers["User-Agent"] = LocalLiveBrowserUserAgent()
+    end if
+    agent.SetHeaders(headers)
+    m.video.SetHttpAgent(agent)
+    m.video.enableTrickPlay = false
+    m.acceptLiveVideoEvents = true
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = url
+    content.streamFormat = "hls"
+    content.title = SafeStr(m.top.channelName)
+    content.live = true
+    content.playStart = 9999
+    m.video.visible = true
+    m.video.content = content
+    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | vigilancia=solo inicio hasta playing"
+    StartPrebuffer(true)
+end sub
+
+sub OnLocalLiveSelectAlternative(event as Object)
+    if not m.localLiveActive or m.localLiveUrls = invalid then return
+    requestedIndex = event.GetData()
+    if requestedIndex = invalid or requestedIndex < 0 or requestedIndex >= m.localLiveUrls.Count() then return
+    if requestedIndex = m.localLiveIndex then return
+    PraxiAppendTvLogEntry("CAMBIO MANUAL: alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · generación=" + m.liveGen.ToStr())
+    print "[Praxi][TV Local] Cambio manual a alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName)
+    PlayLocalLiveUrlAt(requestedIndex)
+end sub
+
+function TryNextLocalLiveUrl() as Boolean
+    if not m.localLiveActive or m.localLiveUrls = invalid then return false
+    nextIndex = m.localLiveIndex + 1
+    if nextIndex >= m.localLiveUrls.Count()
+        return false
+    end if
+    PlayLocalLiveUrlAt(nextIndex)
+    return true
+end function
+
+sub FinishLocalLiveFailure(errorCode as Integer)
+    if not m.localLiveActive then return
+    m.localLiveActive = false
+    m.localLiveStartGeneration = -1
+    if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
+    LiveStallDisarm()
+    m.spinner.visible = false
+    m.acceptLiveVideoEvents = false
+    PraxiAppendTvLogEntry("FALLO LOCAL: URLs agotadas · generación=" + m.liveGen.ToStr() + " · código=" + errorCode.ToStr())
+    print "[Praxi][TV Local] Agotadas URLs para: " + SafeStr(m.top.channelName)
+    m.video.control = "stop"
+    m.video.content = invalid
+    m.top.localLiveExhausted = true
+    m.top.stateGeneration = m.liveGen
+    m.top.state = "error"
+    ' Notifica el fallo aunque state ya tuviera el valor "error".
+    m.top.localLiveFailureGeneration = m.top.requestGeneration
+end sub
+
+' Vigilancia de atasco en TV en vivo: 10 s sin progreso de bufferingStatus después de "play".
+' Solo corre durante la carga inicial. Se apaga al llegar a "playing", al cambiar de canal y al cerrar.
+sub LiveStallArm()
+    m.liveStallWatching = true
+    m.liveStallLastPct = -1
+    LiveStallRestart()
+end sub
+
+sub LiveStallRestart()
+    if m.localLiveTimer = invalid then return
+    m.liveStallClock = CreateObject("roTimespan")
+    m.liveStallClock.Mark()
+    m.localLiveTimer.control = "stop"
+    m.localLiveTimer.duration = 10
+    m.localLiveTimer.control = "start"
+end sub
+
+sub LiveStallDisarm()
+    m.liveStallWatching = false
+    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+end sub
+
+' Cada cambio en bufferingStatus es progreso: reinicia el conteo de 10 s.
+sub LiveStallProgress(status as Dynamic)
+    if type(status) = "roAssociativeArray"
+        if status.DoesExist("percentage") then m.liveStallLastPct = status.percentage
+    end if
+    LiveStallRestart()
+end sub
+
+sub OnLocalLiveTimeout(event as Object)
+    if m.liveStallWatching <> true then return
+    ' Un disparo que ya estaba en cola antes de un reinicio por progreso se ignora.
+    if m.liveStallClock <> invalid and m.liveStallClock.TotalMilliseconds() < 9500 then return
+    LiveStallDisarm()
+    if m.osdMode <> "live" or m.video.state = "playing" then return
+    if m.localLiveActive = true
+        errorCode = m.video.errorCode
+        if errorCode = invalid then errorCode = 0
+        alternativeNumber = m.localLiveIndex + 1
+        alternativeTotal = m.localLiveUrls.Count()
+        PraxiAppendTvLogEntry("ATASCO LOCAL: alternativa " + alternativeNumber.ToStr() + "/" + alternativeTotal.ToStr() + " sin progreso durante 10 s · estado=" + SafeStr(m.video.state) + " · último porcentaje=" + SafeStr(m.liveStallLastPct))
+        print "[Praxi][TV Local] Sin progreso en alternativa " + alternativeNumber.ToStr() + "/" + alternativeTotal.ToStr() + "; probando la siguiente"
+        if TryNextLocalLiveUrl() then return
+        FinishLocalLiveFailure(errorCode)
+        return
+    end if
+    PraxiAppendTvLogEntry("ATASCO: sin progreso durante 10 s después de play · estado=" + SafeStr(m.video.state) + " · último porcentaje=" + SafeStr(m.liveStallLastPct))
+    m.top.stateGeneration = m.liveGen
+    m.top.state = "stalled"
+end sub
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+sub OnVodUrlSet(event as Object)
+    url = event.GetData()
+    if url = "" or url = invalid
+        FailVodStartup("La opción seleccionada no contiene una URL de reproducción")
+        return
+    end if
+    PraxiAudioTrackLog("Fuente directa recibida · iniciando carga", "VOD")
+    m.previousVideoState = "none"
+    StopLivePlaybackForVod()
+    StopVodStartupWatchdog()
+    m.vodGen = m.vodGen + 1
+    SetVodPlaybackState("PLAYBACK_LOADING")
+    ClearPlaybackError()
+    m.acceptLiveVideoEvents = false
+    m.playingVod = true
+    m.osdMode = "vod"
+    SetBrandLoading(true)
+    m.liveOsd.visible = false
+    m.spinner.visible = false
+    m.osdTitle.text = m.top.vodTitle
+    m.osdCategory.text = SafeStr(m.top.channelCategory)
+    m.osdChNumber.text = ""
+    m.osdLogo.uri = SafeStr(m.top.channelLogo)
+    m.liveBadge.visible = false
+    m.liveBadgeLbl.visible = false
+    m.directoBadge.visible = false
+    m.directoLbl.visible = false
+    fmt = SafeStr(m.top.streamFormat)
+    if fmt = "" then fmt = StreamFormatForUrl(url)
+    if fmt = "" then fmt = "hls"
+    PlayUrl(url, m.top.vodHeaders, false, fmt)
+end sub
+
+
+
+
+
+
+sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolean, fmt = "hls" as String)
+    if m.video.state = "error" or m.video.state = "finished"
+        m.video.control = "stop"
+    end if
+    ' Reemplazar siempre el agente evita reutilizar Referer/cookies de otra fuente.
+    agent = CreateObject("roHttpAgent")
+    if headers <> invalid then agent.SetHeaders(headers)
+    m.video.SetHttpAgent(agent)
+    if isLive
+        m.audioAutoDone = false
+        m.audioTrackIdx = -1
+        m.top.lastErrorCode = 0
+        m.top.lastErrorMessage = ""
+        m.top.lastErrorDetail = ""
+    else
+        PraxiAudioTrackLog("URL entregada al reproductor · formato=" + fmt + " · duración=" + SafeStr(m.vodDuration), "VOD")
+        m.video.audioSelectionPreferences = { values: [{ language: ["es-419", "es", "spa", "es-*"] }], overrideSystem: true }
+        m.video.seamlessAudioTrackSelection = (fmt = "hls")
+        m.audioAutoDone = false
+        m.audioTrackIdx = -1
+        m.subtitleTrackIdx = -1
+    end if
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url          = url
+    content.streamformat = fmt      ' "hls" para live, "ts" para el _media.ts de VOD
+    content.live = isLive
+    if isLive
+        content.playStart = 0
+        m.video.enableTrickPlay = false
+    else
+        m.video.enableTrickPlay = true
+        m.video.notificationInterval = 0.1
+        if m.vodDuration > 0 then content.length = m.vodDuration
+    end if
+    if not isLive then SubOff()
+    m.subLangIdx = -1      ' -1 = subtítulos apagados
+    m.audioIdx = 0
+    if not isLive and m.vodDuration > 0
+        m.progressFill.width = 0
+        m.progressFill.visible = true
+    end if
+    if isLive then m.acceptLiveVideoEvents = true
+    m.top.statusMessage = ""
+    m.liveStatus.visible = false
+    m.video.visible = true
+    m.video.content = content
+    if not isLive then StartVodStartupWatchdog(30, "inicio de reproducción")
+    StartPrebuffer(isLive)
+    ShowOSD()
+end sub
+sub CycleSub()
+    n = 0
+    if m.vodSubs <> invalid then n = m.vodSubs.Count()
+    if n = 0
+        FlashAV("Sin subtítulos")
+        return
+    end if
+    m.subLangIdx = m.subLangIdx + 1
+    if m.subLangIdx >= n
+        m.subLangIdx = -1
+        SubOff()
+        FlashAV("Subtítulos: Off")
+    else
+        sub_ = m.vodSubs[m.subLangIdx]
+        lang = SafeStr(sub_.lang)
+        FlashAV("Subtítulos: " + LangName(lang))
+        LoadSub(SafeStr(sub_.url))
+    end if
+end sub
+sub SubOff()
+    m.subCues = []
+    m.subCueIdx = 0
+    m.subLabel.text = ""
+    m.subShadow.text = ""
+    m.subGroup.visible = false
+end sub
+sub LoadSub(url as String)
+    if url = "" then return
+    m.subCueIdx = 0
+    m.subLabel.text = ""
+    m.subShadow.text = ""
+    cached = m.subCache[url]
+    if cached <> invalid
+        m.subCues = cached
+        m.subGroup.visible = true
+        RenderSubAt(CurPos())
+        return
+    end if
+    m.subPendingUrl = url
+    m.srtTask = CreateObject("roSGNode", "SrtTask")
+    m.srtTask.ObserveField("cues", "OnSrtParsed")
+    m.srtTask.url = url
+    m.srtTask.control = "RUN"
+end sub
+sub OnSrtParsed(event as Object)
+    cues = event.GetData()
+    if cues = invalid then cues = []
+    if m.subPendingUrl <> invalid then m.subCache[m.subPendingUrl] = cues
+    m.subCues = cues
+    m.subCueIdx = 0
+    if cues.Count() = 0
+        FlashAV("Subtítulo vacío")
+        m.subGroup.visible = false
+        return
+    end if
+    m.subGroup.visible = true
+    RenderSubAt(CurPos())
+end sub
+function CurPos() as Integer
+    p = m.video.position
+    if p = invalid then return 0
+    return p
+end function
+sub RenderSubAt(posn as Integer)
+    if m.subLangIdx < 0 or m.subCues.Count() = 0 then return
+    look = posn - m.subOffset
+    if look < 0 then look = 0
+    if m.subCueIdx >= m.subCues.Count() then m.subCueIdx = 0
+    if m.subCues[m.subCueIdx].s > look then m.subCueIdx = 0
+    txt = ""
+    i = m.subCueIdx
+    while i < m.subCues.Count()
+        c = m.subCues[i]
+        if look < c.s
+            exit while
+        else if look <= c.e
+            txt = c.t
+            m.subCueIdx = i
+            exit while
+        end if
+        i = i + 1
+    end while
+    if m.subLabel.text <> txt
+        m.subLabel.text = txt
+        m.subShadow.text = txt
+    end if
+end sub
+sub FlashAV(msg as String)
+    m.avInfo.text = msg
+    m.avInfo.visible = true
+    ShowOSD()
+    m.avTimer = CreateObject("roSGNode", "Timer")
+    m.avTimer.duration = 3
+    m.avTimer.repeat = false
+    m.avTimer.ObserveField("fire", "HideAV")
+    m.avTimer.control = "start"
+end sub
+sub HideAV(event as Object)
+    m.avInfo.visible = false
+end sub
+sub ShowOSD()
+    if m.top.displayMode = "embedded"
+        m.osd.visible = false
+        m.liveOsd.visible = false
+        return
+    end if
+    if m.osdMode = "live"
+        m.osd.visible = false
+        m.liveOsd.visible = true
+    else
+        m.liveOsd.visible = false
+        m.osd.visible = true
+    end if
+    if m.osdTimer <> invalid then m.osdTimer.control = "stop"
+    m.osdTimer = CreateObject("roSGNode", "Timer")
+    m.osdTimer.duration = 4
+    m.osdTimer.repeat   = false
+    m.osdTimer.ObserveField("fire", "HideOSD")
+    m.osdTimer.control  = "start"
+end sub
+sub HideOSD(event as Object)
+    m.osd.visible = false
+    m.liveOsd.visible = false
+end sub
+sub OnVideoState(event as Object)
+    state = event.GetData()
+    if m.osdMode = "live" and not m.acceptLiveVideoEvents then return
+    elapsed = 0
+    if m.playStartedAt > 0 then elapsed = CreateObject("roDateTime").AsSeconds() - m.playStartedAt
+    opLabel = "LIVE"
+    opGen = m.liveGen
+    if m.osdMode = "vod"
+        opLabel = "VOD"
+        opGen = m.vodGen
+    end if
+    previousState = m.previousVideoState
+    m.previousVideoState = state
+    if m.osdMode = "live" and m.localLiveActive and state = "playing"
+        m.localLiveEverPlayed = true
+        m.localLivePlayingAt = CreateObject("roDateTime").AsSeconds()
+        PraxiAppendTvLogEntry("REPRODUCCIÓN LOCAL: estado playing confirmado · generación=" + m.liveGen.ToStr())
+    end if
+    if m.osdMode = "live" and state <> previousState
+        if state = "buffering" or state = "playing" or state = "error" or state = "stopped" or state = "finished" or state = "closed"
+            PraxiAppendTvLogEntry("ESTADO: " + state + " a los " + elapsed.ToStr() + " s desde la carga · generación=" + m.liveGen.ToStr() + " · precarga=" + Tern(m.livePrebufferPending, "pendiente", "finalizada"))
+        end if
+    end if
+    if m.osdMode = "vod" and state <> previousState
+        if state = "buffering"
+            PraxiAudioTrackLog("Reproductor en buffering", "VOD")
+        else if state = "playing"
+            PraxiAudioTrackLog("Reproducción iniciada correctamente", "VOD")
+        else if state = "error"
+            CapturePlaybackError()
+        else if state = "finished"
+            PraxiAudioTrackLog("Reproducción finalizada", "VOD")
+        else if state = "stopped" or state = "closed"
+            PraxiAudioTrackLog("Reproductor detenido · estado=" + state, "VOD")
+        end if
+    end if
+    if m.osdMode = "vod" and state = "playing" then StopVodStartupWatchdog()
+    if state = "error" or state = "finished" or state = "closed"
+        m.livePrebufferPending = false
+        if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+        LiveStallDisarm()
+    end if
+    if m.osdMode = "live"
+        if state = "playing" then LiveStallDisarm()
+        if state = "error" and m.video.state = "error"
+            CaptureLivePlaybackError("error informado por el reproductor", previousState)
+        end if
+        if m.localLiveActive and state = "error" and m.video.state = "error"
+            errorCode = m.video.errorCode
+            if errorCode = invalid then errorCode = 0
+            fase = "antes de playing"
+            if m.localLiveEverPlayed then fase = "posterior a playing"
+            print "[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | fase=" + fase
+            if TryNextLocalLiveUrl() then return
+            FinishLocalLiveFailure(errorCode)
+            return
+        end if
+    end if
+    if m.osdMode = "vod" and m.vodPlaybackState = "PLAYBACK_FAILED"
+        if state = "finished" or state = "stopped" or state = "closed"
+            return
+        end if
+    end if
+    if state = "playing" or state = "error" or state = "closed" then m.playingVod = false
+    if m.osdMode = "vod"
+        if state = "playing"
+            SetVodPlaybackState("PLAYBACK_PLAYING")
+            StopVodStartupWatchdog()
+        else if state = "error"
+            CapturePlaybackError()
+            SetVodPlaybackState("PLAYBACK_FAILED")
+            StopVodStartupWatchdog()
+        else if state = "finished"
+            SetVodPlaybackState("PLAYBACK_FINISHED")
+            StopVodStartupWatchdog()
+        end if
+    end if
+    if state = "playing" and m.osdMode = "vod" and m.audioTracksLoggedGeneration <> m.vodGen
+        m.audioTracksLoggedGeneration = m.vodGen
+        LogAvailableAudioTracks()
+    end if
+    if state = "playing" and (m.osdMode = "vod" or m.osdMode = "live") and m.audioAutoDone <> true
+        PreferSpanishAudio()
+    end if
+    m.top.stateGeneration = m.liveGen
+    m.top.state = state
+    if state = "playing"
+        m.spinner.visible = false
+        SetBrandLoading(false)
+    else if state = "buffering"
+        if m.osdMode = "vod"
+            m.spinner.visible = false
+            SetBrandLoading(true)
+        else
+            m.spinner.visible = true
+        end if
+    else if state = "error" or state = "finished" or state = "closed"
+        SetBrandLoading(false)
+    end if
+end sub
+sub OnPosition(event as Object)
+    posn = event.GetData()
+    if posn = invalid then posn = 0
+    RenderSubAt(posn)
+    if m.vodDuration = invalid or m.vodDuration <= 0 then return
+    if not m.osd.visible then return
+    frac = posn / m.vodDuration
+    if frac < 0 then frac = 0
+    if frac > 1 then frac = 1
+    m.progressFill.width = Int(1500 * frac)
+    m.osdProgram.text = FmtTime(posn) + " / " + FmtTime(m.vodDuration)
+end sub
+function FmtTime(s as Integer) as String
+    if s < 0 then s = 0
+    h = s \ 3600
+    mn = (s mod 3600) \ 60
+    sec = s mod 60
+    ss = Right("0" + sec.ToStr(), 2)
+    if h > 0
+        return h.ToStr() + ":" + Right("0" + mn.ToStr(), 2) + ":" + ss
+    end if
+    return mn.ToStr() + ":" + ss
+end function
+sub OnControlChanged(event as Object)
+    if event.GetData() = "stop"
+        if m.top.vodHandoff = true
+            m.top.vodHandoff = false
+            return
+        end if
+        StopVodStartupWatchdog()
+        if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
+        m.localLiveStartGeneration = -1
+        LiveStallDisarm()
+        m.localLiveActive = false
+        if m.osdTimer <> invalid
+            m.osdTimer.control = "stop"
+            m.osdTimer = invalid
+        end if
+        if m.avTimer <> invalid
+            m.avTimer.control = "stop"
+            m.avTimer = invalid
+        end if
+        m.osd.visible = false
+        m.liveOsd.visible = false
+        m.avInfo.visible = false
+        m.vodGen = m.vodGen + 1
+        m.liveGen = m.liveGen + 1
+        m.acceptLiveVideoEvents = false
+        if m.vodPlaybackState <> "PLAYBACK_FAILED" then SetVodPlaybackState("PLAYBACK_CANCELLED")
+        if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+        m.livePrebufferPending = false
+        SetBrandLoading(false)
+        m.video.control = "stop"
+        m.video.content = invalid
+        SubOff()
+        m.subLangIdx = -1
+    end if
+end sub
+sub SetVodPlaybackState(value as String)
+    m.vodPlaybackState = value
+    m.top.vodPlaybackState = value
+end sub
+
+sub StartVodStartupWatchdog(seconds as Integer, stage as String)
+    if m.vodStartupTimer = invalid
+        m.vodStartupTimer = CreateObject("roSGNode", "Timer")
+        if m.vodStartupTimer = invalid then return
+        m.vodStartupTimer.ObserveField("fire", "OnVodStartupTimeout")
+    end if
+    m.vodStartupTimer.control = "stop"
+    m.vodStartupTimer.duration = seconds
+    m.vodStartupTimer.repeat = false
+    m.vodStartupGeneration = m.vodGen
+    m.vodStartupStage = stage
+    m.vodStartupTimer.control = "start"
+end sub
+
+sub StopVodStartupWatchdog()
+    if m.vodStartupTimer <> invalid then m.vodStartupTimer.control = "stop"
+    m.vodStartupStage = ""
+end sub
+
+sub OnVodStartupTimeout(event as Object)
+    timer = event.GetRoSGNode()
+    if timer = invalid or m.vodStartupTimer = invalid then return
+    if not timer.isSameNode(m.vodStartupTimer) then return
+    if m.vodStartupGeneration <> m.vodGen then return
+    if m.osdMode <> "vod" or m.vodPlaybackState <> "PLAYBACK_LOADING" then return
+    stage = m.vodStartupStage
+    FailVodStartup("Tiempo agotado durante " + stage)
+end sub
+
+sub FailVodStartup(reason as String)
+    StopVodStartupWatchdog()
+    PraxiAudioTrackLog("Fallo controlado: " + reason, "VOD")
+    m.vodGen = m.vodGen + 1
+    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    m.livePrebufferPending = false
+    m.playingVod = false
+    SetVodPlaybackState("PLAYBACK_FAILED")
+    m.top.lastErrorMessage = reason
+    m.top.lastErrorDetail = reason
+    m.video.control = "stop"
+    m.video.content = invalid
+    m.spinner.visible = false
+    SetBrandLoading(false)
+    m.top.state = "error"
+end sub
+sub ClearPlaybackError()
+    m.top.lastErrorCode = 0
+    m.top.lastErrorMessage = ""
+    m.top.lastErrorDetail = ""
+end sub
+sub OnVideoErrorInfo(event as Object)
+    if m.osdMode <> "vod" or m.video.state <> "error" then return
+    CapturePlaybackError()
+end sub
+
+function PraxiSafeLogErrorText(value as String) as String
+    safe = value
+    lower = LCase(safe)
+    httpAt = InStr(1, lower, "http://")
+    httpsAt = InStr(1, lower, "https://")
+    if httpAt = 0 or (httpsAt > 0 and httpsAt < httpAt) then httpAt = httpsAt
+    if httpAt > 0 then safe = Left(safe, httpAt - 1) + "[URL omitida]"
+    if Len(safe) > 180 then safe = Left(safe, 180) + "..."
+    return safe
+end function
+
+function LocalLiveInfoFields(info as Dynamic, keys as Object) as String
+    if info = invalid or type(info) <> "roAssociativeArray" then return ""
+    out = ""
+    for each key in keys
+        if info.DoesExist(key)
+            value = SafeStr(info[key])
+            if value <> "" and value <> "invalid"
+                if out <> "" then out = out + ", "
+                out = out + key + "=" + PraxiSafeLogErrorText(value)
+            end if
+        end if
+    end for
+    return out
+end function
+
+' Los campos de segmento del reproductor pueden conservar valores de un intento anterior.
+' Si llegan idénticos al error registrado antes, se marca para no interpretarlos como datos nuevos.
+function LocalLiveSegmentStamp(key as String, fields as String) as String
+    if fields = "" then return ""
+    if m.localLiveSegmentSeen = invalid then m.localLiveSegmentSeen = {}
+    previous = m.localLiveSegmentSeen[key]
+    m.localLiveSegmentSeen[key] = fields
+    if previous <> invalid
+        if previous = fields then return fields + ", sinCambioDesdeErrorAnterior=si"
+    end if
+    return fields
+end function
+
+function LocalLiveDiagnosticSummary() as String
+    summary = ""
+    if m.video.HasField("errorInfo")
+        fields = LocalLiveInfoFields(m.video.GetField("errorInfo"), ["category", "errcode", "source", "drmerrcode", "ignored", "clipId", "dbgmsg"])
+        if fields <> "" then summary = "errorInfo{" + fields + "}"
+    end if
+    if m.video.HasField("completedStreamInfo")
+        fields = LocalLiveSegmentStamp("completedStream", LocalLiveInfoFields(m.video.GetField("completedStreamInfo"), ["isFullResult", "isUnderrun", "streamBitrate", "measuredBItrate"]))
+        if fields <> ""
+            if summary <> "" then summary = summary + " · "
+            summary = summary + "completedStream{" + fields + "}"
+        end if
+    end if
+    if m.video.HasField("streamingSegment")
+        fields = LocalLiveSegmentStamp("streamingSegment", LocalLiveInfoFields(m.video.GetField("streamingSegment"), ["segSequence", "segTypeStr", "segBitrateBps", "width", "height", "segStart", "latency", "hdrModeStr"]))
+        if fields <> ""
+            if summary <> "" then summary = summary + " · "
+            summary = summary + "streamingSegment{" + fields + "}"
+        end if
+    end if
+    if m.video.HasField("downloadedSegment")
+        fields = LocalLiveSegmentStamp("downloadedSegment", LocalLiveInfoFields(m.video.GetField("downloadedSegment"), ["segSequence", "segType", "segDuration", "segSize", "downloadDuration", "status", "bitrateBPS", "width", "height"]))
+        if fields <> ""
+            if summary <> "" then summary = summary + " · "
+            summary = summary + "downloadedSegment{" + fields + "}"
+        end if
+    end if
+    if m.video.HasField("videoFormat")
+        value = SafeStr(m.video.GetField("videoFormat"))
+        if value <> "" and value <> "invalid"
+            if summary <> "" then summary = summary + " · "
+            summary = summary + "videoFormat=" + PraxiSafeLogErrorText(value)
+        end if
+    end if
+    if m.video.HasField("audioFormat")
+        value = SafeStr(m.video.GetField("audioFormat"))
+        if value <> "" and value <> "invalid"
+            if summary <> "" then summary = summary + " · "
+            summary = summary + "audioFormat=" + PraxiSafeLogErrorText(value)
+        end if
+    end if
+    if Len(summary) > 900 then summary = Left(summary, 900) + "..."
+    return summary
+end function
+
+sub CaptureLivePlaybackError(reason as String, previousState as String)
+    errorCode = m.video.errorCode
+    if errorCode = invalid then errorCode = 0
+    message = PraxiSafeLogErrorText(SafeStr(m.video.errorMsg))
+    detail = ""
+    if m.video.HasField("errorStr") then detail = PraxiSafeLogErrorText(SafeStr(m.video.GetField("errorStr")))
+    if detail = "" and m.video.HasField("errorInfo") then detail = PraxiSafeLogErrorText(SafeStr(m.video.GetField("errorInfo")))
+    diagnostics = LocalLiveDiagnosticSummary()
+    if diagnostics <> ""
+        if detail <> "" then detail = detail + " · "
+        detail = detail + "diagnóstico=" + diagnostics
+    end if
+    if reason <> ""
+        if detail <> "" then detail = reason + " · " + detail else detail = reason
+    end if
+    if m.localLiveActive
+        fase = "antes de playing"
+        if m.localLiveEverPlayed then fase = "posterior a playing"
+        if detail <> "" then detail = detail + " · "
+        detail = detail + "fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · buffering=" + LocalLiveBufferingSummary(m.video.bufferingStatus)
+        if m.localLiveUrls <> invalid
+            localSource = "alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr()
+            detail = detail + " · " + localSource
+        end if
+        tiempoPlaying = ""
+        if m.localLiveEverPlayed and m.localLivePlayingAt > 0
+            tiempoPlaying = " · segundos desde playing=" + (CreateObject("roDateTime").AsSeconds() - m.localLivePlayingAt).ToStr()
+        end if
+        errorLogLine = "ERROR LOCAL: código=" + errorCode.ToStr() + " · fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · mensaje=" + message + " · detalle=" + detail + tiempoPlaying
+        print "[Praxi][TV Local] " + PraxiTvLogClean(errorLogLine)
+        PraxiAppendTvLogEntry(errorLogLine)
+    end if
+    m.top.lastErrorCode = errorCode
+    m.top.lastErrorMessage = message
+    m.top.lastErrorDetail = detail
+end sub
+
+sub CapturePlaybackError()
+    errorCode = m.video.errorCode
+    if errorCode = invalid then errorCode = 0
+    message = PraxiSafeLogErrorText(SafeStr(m.video.errorMsg))
+    detail = ""
+    if m.video.HasField("errorStr") then detail = PraxiSafeLogErrorText(SafeStr(m.video.GetField("errorStr")))
+    if detail = "" and m.video.HasField("errorInfo") then detail = PraxiSafeLogErrorText(SafeStr(m.video.GetField("errorInfo")))
+    m.top.lastErrorCode = errorCode
+    m.top.lastErrorMessage = message
+    m.top.lastErrorDetail = detail
+
+    errorKey = m.vodGen.ToStr() + ":" + errorCode.ToStr() + ":" + message
+    if errorKey <> m.lastLoggedVodErrorKey
+        m.lastLoggedVodErrorKey = errorKey
+        stage = SafeStr(m.vodStartupStage)
+        if stage = "" then stage = "reproducción"
+        logMessage = "ERROR del reproductor · código=" + errorCode.ToStr() + " · etapa=" + stage
+        if message <> "" then logMessage = logMessage + " · mensaje=" + message
+        if detail <> "" then logMessage = logMessage + " · detalle=" + detail
+        PraxiAudioTrackLog(logMessage, "VOD")
+    end if
+end sub
+sub OnPoke(event as Object)
+    ShowOSD()
+end sub
