@@ -1,4 +1,17 @@
 Versión: 7.1 build 210
+
+Versión: 7.1 build 211
+Fecha: 11/12/2026
+Hora: 14:40:15 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco
+Motivo / Contexto: Reducir otro 15 % el brillo del destello detrás del avatar enfocado, conservando el canal alfa y la geometría actuales.
+Cambio realizado:
+- images/profiles/focus_halo.png: RGB uniforme 102 (40 % de 255), conservando exactamente el canal alfa de build 210.
+- reglas_globales_del_proyecto.txt: sección 10.1 actualizada para reflejar el nuevo brillo.
+- Incrementada build_version de 210 a 211.
+Módulos afectados: images/profiles/focus_halo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio limitado al brillo del destello del selector de perfiles. No modifica alfa, tamaño, posición, color de tinte adulto/infantil, animación de 0.50 segundos, opacidad de tarjetas, navegación, foco, avatares, PIN ni almacenamiento. Validación: PNG decodificado y reconstruido; dimensiones 512 × 512 y canal alfa conservado byte por byte. Pendiente de comprobación visual en Roku físico.
+
 Fecha: 11/12/2026
 Hora: 05:36:34 (UTC-6)
 Área / Plataforma: Roku · marca · logotipo de todas las pantallas
