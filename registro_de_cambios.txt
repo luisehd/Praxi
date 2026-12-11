@@ -1,3 +1,15 @@
+Versión: 7.1 build 208
+Fecha: 11/12/2026
+Hora: 05:18:26 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco
+Motivo / Contexto: Bajar 15 % más el brillo del destello, de RGB 141 a RGB 120, para que quede menos intenso detrás del avatar enfocado. El alfa no cambia.
+Cambio realizado:
+- images/profiles/focus_halo.png: RGB 120 uniforme (47 % de 255), con el mismo alfa de la build 203.
+- reglas_globales_del_proyecto.txt: sección 10.1 actualizada (brillo RGB 120).
+- Incrementada build_version de 207 a 208.
+Módulos afectados: images/profiles/focus_halo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio visual limitado al brillo del destello del selector de perfiles. No modifica tamaño, posición, alfa, borde de nombre y tipo, duración, escala, opacidad de tarjetas, navegación, foco, avatares, PIN ni almacenamiento. No se modificó código BrightScript. Validación: PNG comprobado (512 × 512, RGBA; alfa idéntico al de la build 207; RGB uniforme 120). En la vista previa simulada, el brillo en el borde del avatar baja de 35 % a 27 %. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 207
 Fecha: 10/12/2026
 Hora: 19:22:39 (UTC-6)
