@@ -1,3 +1,16 @@
+Versión: 7.1 build 206
+Fecha: 10/12/2026
+Hora: 19:18:06 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco y etiquetas de perfil
+Motivo / Contexto: Bajar 10 % el brillo del destello (RGB 184 a 166) y dar legibilidad al nombre y al tipo de perfil con un borde ligero de 1 px en #0F2B2E. Label de Roku no tiene contorno, así que el borde se dibuja con copias del texto.
+Cambio realizado:
+- images/profiles/focus_halo.png: RGB 166 uniforme (65 % de 255), con el mismo alfa de la build 203.
+- components/ProfileScreen.brs: nuevas funciones CreateProfileTextOutline y SetProfileOutlineText. Las etiquetas de nombre y tipo de cada tarjeta de perfil crean 8 copias de borde detrás; RefreshCards actualiza su texto junto con la etiqueta principal.
+- reglas_globales_del_proyecto.txt: secciones 10.1 y 14 actualizadas.
+- Incrementada build_version de 205 a 206.
+Módulos afectados: components/ProfileScreen.brs, images/profiles/focus_halo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio visual en el selector de perfiles: brillo del destello y borde de nombre y tipo en todos los perfiles, enfocados o no. Agrega hasta 96 etiquetas (6 perfiles × 2 etiquetas × 8 copias). No modifica tamaño, posición, duración, escala, opacidad de tarjetas, navegación, foco, avatares, PIN ni almacenamiento. Validación: PNG comprobado (512 × 512, RGBA, alfa de build 203, RGB uniforme 166). Sintaxis BrightScript no comprobada con validador, porque no está disponible en este entorno. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 205
 Fecha: 10/12/2026
 Hora: 19:06:00 (UTC-6)

@@ -294,6 +294,9 @@ sub BuildProfileCards()
         haloBoost.loadDisplayMode = "scaleToFit"
         haloBoost.opacity = 0.0
 
+        ' Borde ligero del nombre: las copias quedan detrás de la etiqueta principal.
+        titleBorders = CreateProfileTextOutline(group, [0, 240], 420, 60, "center", "center", ThemeFont(46, true))
+
         title = group.CreateChild("Label")
         title.id = "profileCardTitle" + i.ToStr()
         title.translation = [0, 240] : title.width = 420 : title.height = 60
@@ -323,12 +326,15 @@ sub BuildProfileCards()
         poster.translation = [70, 0] : poster.width = 280 : poster.height = 212
         poster.loadDisplayMode = "scaleToFit"
 
+        ' Borde ligero del tipo y PIN: mismo criterio que el nombre.
+        infoBorders = CreateProfileTextOutline(group, [0, 302], 420, 40, "center", "center", ThemeFont(26, false))
+
         info = group.CreateChild("Label")
         info.translation = [0, 302] : info.width = 420 : info.height = 40
         info.horizAlign = "center" : info.vertAlign = "center"
         info.color = "0xB9D3CEFF" : info.font = ThemeFont(26, false)
 
-        m.cards.Push({ group: group, poster: poster, title: title, info: info, halo: halo, haloBoost: haloBoost, focusHaloInterpolator: focusHaloInterpolator, focusHaloBoostInterpolator: focusHaloBoostInterpolator, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusOpacityInterpolator: focusOpacityInterpolator, focusColorInterpolator: focusColorInterpolator, focusAnimating: false, isCreate: false, layout: "profile" })
+        m.cards.Push({ group: group, poster: poster, title: title, info: info, titleBorders: titleBorders, infoBorders: infoBorders, halo: halo, haloBoost: haloBoost, focusHaloInterpolator: focusHaloInterpolator, focusHaloBoostInterpolator: focusHaloBoostInterpolator, focusAnimation: focusAnimation, focusScaleInterpolator: focusScaleInterpolator, focusOpacityInterpolator: focusOpacityInterpolator, focusColorInterpolator: focusColorInterpolator, focusAnimating: false, isCreate: false, layout: "profile" })
     end for
 
     if profileCount < 6
@@ -641,12 +647,38 @@ sub RefreshCards()
             if m.mode = "avatar" and entry.id = m.avatarProfileId then avatar = m.avatarCursor
             card.poster.uri = ProfileAvatarUri(avatar)
             card.title.text = entry.name
-            card.info.text = Tern(entry.type = "kids", "Infantil", "Adulto") + Tern(entry.hasPin, " · PIN", "")
+            SetProfileOutlineText(card.titleBorders, entry.name)
+            infoText = Tern(entry.type = "kids", "Infantil", "Adulto") + Tern(entry.hasPin, " · PIN", "")
+            card.info.text = infoText
+            SetProfileOutlineText(card.infoBorders, infoText)
             card.info.color = "0xB9D3CEFF"
         end if
     end for
     if m.leftArrow <> invalid then m.leftArrow.visible = (m.profileOffset > 0)
     if m.rightArrow <> invalid then m.rightArrow.visible = (m.profileOffset + 3 < profileCount)
+end sub
+
+' Roku no tiene contorno de texto en Label: el borde se dibuja con copias del mismo texto
+' desplazadas 1 px en las ocho direcciones, colocadas detrás de la etiqueta principal.
+function CreateProfileTextOutline(container as Object, origin as Object, boxWidth as Integer, boxHeight as Integer, horizAlign as String, vertAlign as String, labelFont as Object) as Object
+    outlineColor = "0x0F2B2EFF"
+    offsets = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
+    outlineLabels = []
+    for each offset in offsets
+        outlineLabel = container.CreateChild("Label")
+        outlineLabel.translation = [origin[0] + offset[0], origin[1] + offset[1]]
+        outlineLabel.width = boxWidth : outlineLabel.height = boxHeight
+        outlineLabel.horizAlign = horizAlign : outlineLabel.vertAlign = vertAlign
+        outlineLabel.color = outlineColor : outlineLabel.font = labelFont
+        outlineLabels.Push(outlineLabel)
+    end for
+    return outlineLabels
+end function
+
+sub SetProfileOutlineText(outlineLabels as Object, labelText as Dynamic)
+    for each outlineLabel in outlineLabels
+        outlineLabel.text = labelText
+    end for
 end sub
 
 function ProfileAvatarUri(index as Integer) as String
