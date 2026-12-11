@@ -145,7 +145,7 @@ Valores de interfaz en components/SearchScreen.brs:
 
 12. PANTALLA PRINCIPAL — MENÚ DE PERFIL ESTÁNDAR
 Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolución FHD de 1920 × 1080:
-- Mantener el logotipo, el título «¿Qué quieres ver?» y la identificación del perfil en la cabecera. Desde build 209, el logotipo es images/praxi_logo.png (1840 × 1664 px, casi cuadrado, sin recortes); su caja conserva esa proporción: 84 × 76 px en el menú y en TV en vivo, 88 × 80 px en el selector de perfiles, 111 × 100 px en la pantalla sin señal, 144 × 130 px en la carga y 48 × 43 px en modo compacto. La miniatura del menú de Roku usa images/icon_focus_hd.png (290 × 218) e images/icon_focus_fhd.png (540 × 405).
+- Mantener el logotipo, el título «¿Qué quieres ver?» y la identificación del perfil en la cabecera. Desde build 209, el logotipo es images/praxi_logo.png (384 × 347 px desde build 210, casi cuadrado, sin recortes; el original era de 1840 × 1664 px y se redujo para nitidez en pantallas de hasta 100 pulgadas); su caja conserva esa proporción: 84 × 76 px en el menú y en TV en vivo, 88 × 80 px en el selector de perfiles, 111 × 100 px en la pantalla sin señal, 144 × 130 px en la carga y 48 × 43 px en modo compacto. La miniatura del menú de Roku usa images/icon_focus_hd.png (290 × 218) e images/icon_focus_fhd.png (540 × 405).
 - Mostrar nueve accesos principales en una cuadrícula de tres columnas y tres filas, en este orden:
   1. Búsqueda · Películas · Series
   2. Anime · Infantil · TV en vivo

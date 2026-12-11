@@ -1,3 +1,15 @@
+Versión: 7.1 build 210
+Fecha: 11/12/2026
+Hora: 05:36:34 (UTC-6)
+Área / Plataforma: Roku · marca · logotipo de todas las pantallas
+Motivo / Contexto: Reducir el logotipo para que se vea nítido en pantallas de hasta 100 pulgadas. La caja más grande (144 × 130 px de interfaz) ocupa 288 × 260 px físicos en una pantalla 4K; el original de 1840 × 1664 px pesaba 1.46 MB sin aportar detalle útil.
+Cambio realizado:
+- images/praxi_logo.png: redimensionado de 1840 × 1664 a 384 × 347 px (RGBA, LANCZOS), de 1.46 MB a 123 KB. Mismo arte, sin recortes ni ediciones.
+- reglas_globales_del_proyecto.txt: sección de cabecera actualizada con el nuevo tamaño de origen.
+- Incrementada build_version de 209 a 210.
+Módulos afectados: images/praxi_logo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Sin cambios de layout: las cajas de logotipo en las pantallas son las mismas de build 209. Cambia solo el archivo fuente. Validación: dimensiones 384 × 347 y RGBA comprobadas. Pendiente de comprobación visual en un televisor de 100 pulgadas o en Roku físico.
+
 Versión: 7.1 build 209
 Fecha: 11/12/2026
 Hora: 05:33:26 (UTC-6)
