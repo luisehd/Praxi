@@ -1,4 +1,15 @@
-Versión: 7.1 build 210
+Versión: 7.1 build 212
+Fecha: 11/12/2026
+Hora: 14:43:12 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco
+Motivo / Contexto: El PNG images/profiles/focus_halo.png de build 211 no decodificaba (flujo zlib inválido), así que Roku no podía cargar el destello. Se regenera con el alfa exacto de build 210 y RGB uniforme 102 (40 % de 255), el brillo pedido en build 211.
+Cambio realizado:
+- images/profiles/focus_halo.png: regenerado como PNG válido, 512 × 512 RGBA, con el canal alfa idéntico al de build 210 y RGB uniforme 102.
+- reglas_globales_del_proyecto.txt: sección 10.1 corregida (build 208 RGB 120; build 211 RGB 102; build 212 regenera el archivo).
+- registro_de_cambios.txt: corrección en la entrada de build 211.
+- Incrementada build_version de 211 a 212. Build 211 ya estaba publicado con el archivo roto, así que su número no se reutiliza.
+Módulos afectados: images/profiles/focus_halo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Sin cambios en BrightScript, geometría, alfa, animación de 0.50 segundos, navegación, foco, avatares, PIN ni almacenamiento. Respecto a build 211, cambia solo que el archivo sí se puede cargar. Validación: se comprobó que el PNG se carga, que el flujo zlib se decodifica completo, que el alfa es idéntico al de build 210 y que el RGB es uniforme 102. No se ejecutó en Roku físico. Pendiente de comprobación visual en Roku físico.
 
 Versión: 7.1 build 211
 Fecha: 11/12/2026
@@ -10,8 +21,9 @@ Cambio realizado:
 - reglas_globales_del_proyecto.txt: sección 10.1 actualizada para reflejar el nuevo brillo.
 - Incrementada build_version de 210 a 211.
 Módulos afectados: images/profiles/focus_halo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
-Impacto / Notas: Cambio limitado al brillo del destello del selector de perfiles. No modifica alfa, tamaño, posición, color de tinte adulto/infantil, animación de 0.50 segundos, opacidad de tarjetas, navegación, foco, avatares, PIN ni almacenamiento. Validación: PNG decodificado y reconstruido; dimensiones 512 × 512 y canal alfa conservado byte por byte. Pendiente de comprobación visual en Roku físico.
+Impacto / Notas: Cambio limitado al brillo del destello del selector de perfiles. No modifica alfa, tamaño, posición, color de tinte adulto/infantil, animación de 0.50 segundos, opacidad de tarjetas, navegación, foco, avatares, PIN ni almacenamiento. Validación: esta afirmación era incorrecta. El PNG de build 211 no decodifica (flujo zlib inválido) y no debe usarse; se corrige en build 212. Pendiente de comprobación visual en Roku físico.
 
+Versión: 7.1 build 210
 Fecha: 11/12/2026
 Hora: 05:36:34 (UTC-6)
 Área / Plataforma: Roku · marca · logotipo de todas las pantallas
