@@ -1,3 +1,15 @@
+Versión: 7.1 build 205
+Fecha: 10/12/2026
+Hora: 19:06:00 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco
+Motivo / Contexto: Reducir el brillo del destello 28 % respecto a la build 203 con un brillo plano, manteniendo su alfa. Sustituye la caída de brillo desde el borde del avatar de la build 204.
+Cambio realizado:
+- images/profiles/focus_halo.png regenerada a 512 × 512 px (RGBA) con el alfa de la build 203 y color RGB 184 (72 % de 255) uniforme en toda la imagen, en lugar de blanco.
+- reglas_globales_del_proyecto.txt: sección 10.1 actualizada (brillo plano de la imagen).
+- Incrementada build_version de 204 a 205.
+Módulos afectados: images/profiles/focus_halo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio visual limitado al destello del selector de perfiles. No modifica tamaño (718 × 718 px), posición, duración (0.50 s), escala, opacidad de las tarjetas, colores de tinte, navegación, foco, avatares, PIN ni almacenamiento. No se modificó código BrightScript. Validación: PNG comprobado (512 × 512, RGBA; alfa idéntico al de la build 203; RGB uniforme 184). En la vista previa simulada, el brillo en el borde del avatar se ve al 50 %. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 204
 Fecha: 10/12/2026
 Hora: 19:00:48 (UTC-6)
