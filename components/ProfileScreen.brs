@@ -282,7 +282,7 @@ sub BuildProfileCards()
         halo = group.CreateChild("Poster")
         halo.id = "profileHalo" + i.ToStr()
         halo.uri = "pkg:/images/profiles/focus_halo.png"
-        halo.translation = [-56, -160] : halo.width = 532 : halo.height = 532
+        halo.translation = [-149, -253] : halo.width = 718 : halo.height = 718
         halo.loadDisplayMode = "scaleToFit"
         halo.opacity = 0.0
 
@@ -290,7 +290,7 @@ sub BuildProfileCards()
         haloBoost = group.CreateChild("Poster")
         haloBoost.id = "profileHaloBoost" + i.ToStr()
         haloBoost.uri = "pkg:/images/profiles/focus_halo.png"
-        haloBoost.translation = [-56, -160] : haloBoost.width = 532 : haloBoost.height = 532
+        haloBoost.translation = [-149, -253] : haloBoost.width = 718 : haloBoost.height = 718
         haloBoost.loadDisplayMode = "scaleToFit"
         haloBoost.opacity = 0.0
 

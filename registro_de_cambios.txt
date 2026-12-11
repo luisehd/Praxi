@@ -1,3 +1,16 @@
+Versión: 7.1 build 203
+Fecha: 10/12/2026
+Hora: 18:46:02 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · destello de foco
+Motivo / Contexto: Aumentar el destello 35 % y que su intensidad baje desde el centro (100 %) hasta el borde (0 %), con una caída suave y sin un contorno visible del destello.
+Cambio realizado:
+- images/profiles/focus_halo.png regenerada a 512 × 512 px (RGBA) con caída radial suave: alfa 1.0 en el centro, pendiente nula en el borde (exponente 2 sobre el radio 256) y difuminado gaussiano de 16 px, con rayos irregulares.
+- Las dos capas del destello pasan de 532 × 532 a 718 × 718 px (+35 %), con posición de [-56, -160] a [-149, -253] para conservar el centro.
+- reglas_globales_del_proyecto.txt: sección 10.1 actualizada (tamaño y descripción de la caída).
+- Incrementada build_version de 202 a 203.
+Módulos afectados: components/ProfileScreen.brs, images/profiles/focus_halo.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio visual limitado al destello del selector de perfiles. No modifica duración (0.50 s), escala, opacidad de tarjetas, colores, navegación, foco, avatares, PIN ni almacenamiento. Validación: PNG comprobado (512 × 512, RGBA); posiciones y tamaños revisados en components/ProfileScreen.brs. Pendiente de comprobación visual en Roku físico. En vista previa simulada no se aprecia borde del destello.
+
 Versión: 7.1 build 202
 Fecha: 10/12/2026
 Hora: 08:23:47 (UTC-6)
