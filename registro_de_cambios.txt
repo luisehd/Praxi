@@ -1,3 +1,20 @@
+Versión: 7.1 build 213
+Fecha: 11/12/2026
+Hora: 14:47:05 (UTC-6)
+Área / Plataforma: Roku · marca · logotipo de menú, perfiles, TV en vivo y carga
+Motivo / Contexto: Regresar el logotipo y sus miniaturas al estado anterior al cambio de logo (build 209). El arte nuevo de 1840 × 1664 px, reducido después en build 210, no se aprobó para la marca.
+Cambio realizado:
+- images/praxi_logo.png: restaurado el archivo de build 208 (960 × 260 px, RGBA); sustituye al de 384 × 347 px de build 210.
+- images/icon_focus_hd.png (290 × 218) e images/icon_focus_fhd.png (540 × 405): restauradas las miniaturas de build 208.
+- components/MenuScreen.xml: logotipo 260 × 76 (antes 84 × 76).
+- components/ProfileScreen.xml: logotipo 280 × 80 (antes 88 × 80).
+- components/LiveTvScreen.xml: logotipo de marca 280 × 76 (antes 84 × 76); pantalla sin señal 250 × 100 en [451,120] (antes 111 × 100 en [520,120]).
+- components/BrandLoadingMark.xml y .brs: carga 480 × 130 en [720,250] (antes 144 × 130 en [888,250]); modo compacto 160 × 43 (antes 48 × 43).
+- reglas_globales_del_proyecto.txt: sección 12 actualizada con los valores de build 208 y el historial.
+- Incrementada build_version de 212 a 213.
+Módulos afectados: images/praxi_logo.png, images/icon_focus_hd.png, images/icon_focus_fhd.png, components/MenuScreen.xml, components/ProfileScreen.xml, components/LiveTvScreen.xml, components/BrandLoadingMark.xml, components/BrandLoadingMark.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Revierte solo el logotipo y sus miniaturas. No modifica el destello (build 212), la paleta, la navegación, el foco, los perfiles, el PIN ni el almacenamiento. Los tres archivos de imagen y los cuatro de componentes son idénticos a build 208 según git diff. Validación: los PNG cargan con sus dimensiones de build 208 y los XML están bien formados. No hay validador BrightScript en este entorno. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 212
 Fecha: 11/12/2026
 Hora: 14:43:12 (UTC-6)

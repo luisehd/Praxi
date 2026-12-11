@@ -29,11 +29,11 @@ sub ApplyLayout()
     if m.logo = invalid then return
     if isCompact
         m.logo.translation = [0, 0]
-        m.logo.width = 48
+        m.logo.width = 160
         m.logo.height = 43
     else
-        m.logo.translation = [888, 250]
-        m.logo.width = 144
+        m.logo.translation = [720, 250]
+        m.logo.width = 480
         m.logo.height = 130
     end if
 end sub
