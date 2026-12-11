@@ -11,7 +11,7 @@
   <children>
     <Poster id="background" uri="pkg:/images/ui/app-background-calm.jpg" width="1920" height="1080" loadDisplayMode="scaleToFill" />
     <Rectangle id="shade" width="1920" height="1080" color="0x0F2B2EE6" />
-    <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="260" height="76" translation="[120,70]" loadDisplayMode="scaleToFit" />
+    <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="84" height="76" translation="[120,70]" loadDisplayMode="scaleToFit" />
     <Label id="title" text="¿Qué quieres ver?" translation="[120,184]" width="1200" height="56" color="0xF8F5EEFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="40" />
     </Label>

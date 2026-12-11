@@ -1,3 +1,20 @@
+Versión: 7.1 build 209
+Fecha: 11/12/2026
+Hora: 05:33:26 (UTC-6)
+Área / Plataforma: Roku · marca · menú, TV en vivo, perfiles y carga
+Motivo / Contexto: Implementar el nuevo logotipo de Praxi y la nueva miniatura del menú de Roku. El logotipo se usa completo, sin recortes ni ediciones; sus cajas se ajustan a su proporción casi cuadrada. Los ajustes visuales se harán en una tanda posterior.
+Cambio realizado:
+- images/praxi_logo.png: nuevo logotipo, 1840 × 1664 px RGBA, sin recortes.
+- images/icon_focus_hd.png (290 × 218) e images/icon_focus_fhd.png (540 × 405): nueva miniatura del menú de Roku.
+- components/MenuScreen.xml: logotipo 84 × 76 px (antes 260 × 76).
+- components/ProfileScreen.xml: logotipo 88 × 80 px (antes 280 × 80).
+- components/LiveTvScreen.xml: logotipo de marca 84 × 76 px (antes 280 × 76); pantalla sin señal 111 × 100 px centrada en [520,120] (antes 250 × 100 en [451,120]).
+- components/BrandLoadingMark.xml y .brs: logotipo de carga 144 × 130 px en [888,250] (antes 480 × 130 en [720,250]); modo compacto 48 × 43 px (antes 160 × 43).
+- reglas_globales_del_proyecto.txt: sección de cabecera actualizada.
+- Incrementada build_version de 208 a 209.
+Módulos afectados: images/praxi_logo.png, images/icon_focus_hd.png, images/icon_focus_fhd.png, components/MenuScreen.xml, components/ProfileScreen.xml, components/LiveTvScreen.xml, components/BrandLoadingMark.xml, components/BrandLoadingMark.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio visual en la marca de las pantallas que usan praxi_logo.png; el logotipo se ve más pequeño porque su caja es casi cuadrada. El splash (splash_hd.png, splash_fhd.png) y el icono lateral (icon_side_hd.png) no cambian. El logotipo nuevo pesa 1.46 MB y se decodifica a 1840 × 1664 px para mostrarse en cajas de 84 × 76 a 144 × 130 px; conviene reducirlo en una tanda posterior por consumo de memoria en Roku. Validación: dimensiones y RGBA de las tres imágenes comprobados; XML de las cuatro pantallas comprobado como bien formado. No hay validador BrightScript en este entorno: la línea modificada de BrandLoadingMark.brs no se comprobó con herramienta. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 208
 Fecha: 11/12/2026
 Hora: 05:18:26 (UTC-6)

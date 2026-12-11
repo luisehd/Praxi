@@ -21,7 +21,7 @@
     <Timer id="guardTimer" duration="0.4" repeat="false" />
     <Group id="videoContainer" translation="[0,216]" focusable="true">
       <Rectangle id="noSignalScrim" width="1152" height="648" color="0x071E26E6" />
-      <Poster id="noSignalPoster" uri="pkg:/images/praxi_logo.png" width="250" height="100" translation="[451,120]" loadDisplayMode="scaleToFit" />
+      <Poster id="noSignalPoster" uri="pkg:/images/praxi_logo.png" width="111" height="100" translation="[520,120]" loadDisplayMode="scaleToFit" />
       <Label id="noSignalLabel" text="Selecciona un canal para comenzar" translation="[96,250]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF4F1E8FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="38" />
       </Label>
@@ -32,7 +32,7 @@
         <Rectangle translation="[1146,0]" width="6" height="648" color="0xF5C451FF" />
       </Group>
     </Group>
-    <Poster id="praxiBrandLogo" uri="pkg:/images/praxi_logo.png" translation="[40,40]" width="280" height="76" loadDisplayMode="scaleToFit" />
+    <Poster id="praxiBrandLogo" uri="pkg:/images/praxi_logo.png" translation="[40,40]" width="84" height="76" loadDisplayMode="scaleToFit" />
     <Group id="channelBar" translation="[0,880]">
       <Rectangle id="channelBarBg" width="1152" height="120" color="0x0F3B45FF" />
       <Rectangle id="channelBarAccent" width="6" height="120" color="0xF5C451FF" />

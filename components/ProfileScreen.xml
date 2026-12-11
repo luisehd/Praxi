@@ -13,7 +13,7 @@
   <children>
     <Poster id="background" uri="pkg:/images/ui/app-background-calm.jpg" width="1920" height="1080" loadDisplayMode="scaleToFill" />
     <Rectangle id="shade" width="1920" height="1080" color="0x0F2B2EE6" />
-    <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="280" height="80" translation="[80,54]" loadDisplayMode="scaleToFit" />
+    <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="88" height="80" translation="[80,54]" loadDisplayMode="scaleToFit" />
     <Label id="versionLabel" text="" translation="[1380,54]" width="460" height="36" horizAlign="right" color="0xB9D3CEFF">
       <Font role="font" uri="font:SystemFontFile" size="24" />
     </Label>
