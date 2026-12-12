@@ -1,3 +1,16 @@
+Versión: 7.1 build 221
+Fecha: 12/12/2026
+Hora: 05:10:05 (UTC-6)
+Área / Plataforma: Roku · intro · etiquetas de color del MP4
+Motivo / Contexto: El MP4 de la intro no declaraba su espacio de color. El video original sí (rango limitado, matriz BT.601, primarios y transferencia BT.709), y la re-codificación de build 217 las perdió. Sin etiquetas, cada reproductor puede interpretar los colores de forma distinta.
+Cambio realizado:
+- videos/intro.mp4: se restauraron las etiquetas del original (rango tv, matriz smpte170m, primarios bt709, transferencia bt709) en el contenedor y en la cabecera H.264 con el filtro h264_metadata. Sin recodificar.
+- manifest: build_version 220 → 221.
+- reglas_globales_del_proyecto.txt: sección 15 con las etiquetas del MP4.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: videos/intro.mp4, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Píxeles decodificados idénticos al build 220 (mismo md5 de salida YUV420p) y audio idéntico (MD5 2656dff423ea62e0e2e66c36d33319bc). Color medido del último cuadro sin cambio: (13.2, 36.6, 42.3). Se mantiene #0D242A, el valor aprobado; redondeado sería #0D252A, con una diferencia de 1 nivel en el verde. Validación: ffprobe muestra las etiquetas en el archivo del repositorio; la caja moov sigue al inicio; el tamaño pasa de 9,591,036 a 9,591,057 bytes. Sin verificar en Roku: si el reproductor de Roku usa las etiquetas tal como vienen. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 220
 Fecha: 12/12/2026
 Hora: 05:06:44 (UTC-6)
