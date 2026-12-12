@@ -1,8 +1,10 @@
 ' Intro: reproduce una vez videos/intro.mp4 a pantalla completa, con el sonido del televisor.
 ' No tiene controles ni interacción: el nodo Video no recibe foco, enableUI = false y las
 ' teclas se ignoran.
-' Mientras el video carga, un velo sólido #0D242A (mismo color del último cuadro de la intro)
-' cubre el nodo Video. Al llegar al estado playing el velo se oculta de inmediato.
+' Al iniciar, un velo sólido #0D242A (mismo color del último cuadro) cubre el nodo Video.
+' Al llegar al estado playing, el velo se desvanece en 0.5 s y deja ver el video
+' (transición de fondo sólido a intro). Un temporizador de respaldo de 0.5 s lo oculta
+' por completo aunque la animación no corra.
 ' Al terminar, el velo se desvanece sobre el último cuadro en 0.8 s; con el velo opaco,
 ' done = true y MainScene retira la intro y muestra el selector de perfiles.
 ' Salida: done = true al terminar (finished, stopped o error) o al pasar 20 segundos.
@@ -10,12 +12,15 @@
 sub init()
     m.video = m.top.FindNode("introVideo")
     m.cover = m.top.FindNode("introCover")
+    m.revealFade = m.top.FindNode("introRevealFade")
+    m.revealTimer = m.top.FindNode("introRevealTimer")
     m.veilFade = m.top.FindNode("introVeilFade")
     m.guard = m.top.FindNode("introGuardTimer")
     m.fadeTimer = m.top.FindNode("introFadeTimer")
     m.revealed = false
     m.finished = false
     m.video.ObserveField("state", "OnVideoState")
+    m.revealTimer.ObserveField("fire", "OnRevealFired")
     m.guard.ObserveField("fire", "OnGuardFired")
     m.fadeTimer.ObserveField("fire", "OnFadeFired")
 end sub
@@ -42,10 +47,17 @@ sub OnVideoState(event as Object)
     end if
 end sub
 
-' Oculta el velo cuando el video ya está reproduciendo.
+' Transición de fondo sólido a intro: el velo se desvanece y se oculta al final.
 sub RevealVideo()
-    if m.revealed then return
+    if m.revealed or m.finished then return
     m.revealed = true
+    m.revealFade.control = "start"
+    m.revealTimer.control = "start"
+    print "[Praxi] Intro: transición de fondo sólido a video"
+end sub
+
+sub OnRevealFired(event as Object)
+    if m.finished then return
     m.cover.visible = false
     print "[Praxi] Intro: velo retirado"
 end sub
@@ -60,6 +72,8 @@ sub FinishIntro()
     if m.finished then return
     m.finished = true
     m.guard.control = "stop"
+    m.revealTimer.control = "stop"
+    m.revealFade.control = "stop"
     m.cover.visible = true
     m.cover.opacity = 0
     m.veilFade.control = "start"

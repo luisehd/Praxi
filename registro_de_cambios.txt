@@ -1,3 +1,18 @@
+Versión: 7.1 build 225
+Fecha: 12/12/2026
+Hora: 08:10:19 (UTC-6)
+Área / Plataforma: Roku · intro · arranque con fondo sólido y transición
+Motivo / Contexto: Al iniciar la app se veía el primer cuadro de la intro antes del fondo sólido. Se pidió fondo sólido al arrancar y una transición de fondo sólido a la intro.
+Cambio realizado:
+- images/splash_hd.png e images/splash_fhd.png: fondo sólido #0D242A (1280 × 720 y 1920 × 1080 px, RGB) en lugar del primer cuadro del video.
+- manifest: splash_color #07101F -> #0D242A; build_version 224 -> 225.
+- components/IntroScreen.xml: se añade introRevealFade (0.5 s, opacidad 1 -> 0) y el temporizador de respaldo introRevealTimer (0.5 s).
+- components/IntroScreen.brs: al llegar a playing, el velo se desvanece y el temporizador lo oculta por completo; FinishIntro detiene ambos antes del velo de salida.
+- reglas_globales_del_proyecto.txt: sección 15 actualizada (splash sólido y transición de 0.5 s).
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: images/splash_hd.png, images/splash_fhd.png, manifest, components/IntroScreen.xml, components/IntroScreen.brs, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: XML bien formado; bloques sub/end sub equilibrados (10 y 10); referencias de nodos e interfaz verificadas; observadores apuntan a funciones existentes; splash con todos los píxeles #0D242A y tamaños correctos. Sin verificar en dispositivo Roku: que la animación de 0.5 s se ejecute en Roku, y que el velo de salida siga tapando el último cuadro. Si la animación no corre, el temporizador de respaldo oculta el velo sin fundido. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 224
 Fecha: 12/12/2026
 Hora: 08:01:54 (UTC-6)
