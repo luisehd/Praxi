@@ -13,7 +13,7 @@
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
     <ProfileScreen id="profileScreen" visible="false" />
-    <Animation id="profileFadeIn" duration="0.8" repeat="false" easeFunction="outQuad">
+    <Animation id="profileFadeIn" duration="1.2" repeat="false" easeFunction="inOutQuad">
       <FloatFieldInterpolator id="profileFadeInInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="profileScreen.opacity" />
     </Animation>
   </children>

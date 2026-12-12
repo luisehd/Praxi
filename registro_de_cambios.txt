@@ -1,3 +1,19 @@
+Versión: 7.1 build 227
+Fecha: 12/12/2026
+Hora: 15:39:23 (UTC-6)
+Área / Plataforma: Roku · menú, perfiles, TV en vivo · logotipo y fundido de perfiles
+Motivo / Contexto: Se pidió reducir 12 % el logotipo de la esquina superior izquierda, centrar el título del menú y hacer más suave la aparición de la pantalla de perfiles.
+Cambio realizado:
+- components/MenuScreen.xml: logotipo 260 × 171 -> 229 × 150 px (en [120,24]); título «¿Qué quieres ver?» centrado horizontalmente (translation [0,212], ancho 1920, alineación centrada).
+- components/ProfileScreen.xml: logotipo 238 × 156 -> 209 × 137 px (en [80,54]).
+- components/LiveTvScreen.xml: logotipo de TV en vivo 280 × 184 -> 246 × 162 px (en [40,20]).
+- components/MainScene.xml: fundido de entrada de perfiles 0.8 s outQuad -> 1.2 s inOutQuad.
+- manifest: build_version 226 -> 227.
+- reglas_globales_del_proyecto.txt: secciones 12 y 15 actualizadas con las nuevas medidas, la posición del título y la duración del fundido.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/MenuScreen.xml, components/ProfileScreen.xml, components/LiveTvScreen.xml, components/MainScene.xml, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: XML bien formado en los cuatro componentes; reducción de 12 % en ancho y alto redondeada al píxel; sin cambios en el logotipo de carga ni en el de sin señal (centrados). Sin verificar en dispositivo Roku: aspecto del fundido de 1.2 s y centrado del título. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 226
 Fecha: 12/12/2026
 Hora: 08:21:37 (UTC-6)
