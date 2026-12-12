@@ -9,6 +9,10 @@
   <children>
     <Video id="introVideo" width="1920" height="1080" enableUI="false" />
     <Rectangle id="introCover" width="1920" height="1080" color="0x0D242AFF" opacity="1" />
+    <Animation id="introVeilFade" duration="0.8" repeat="false" easeFunction="linear">
+      <FloatFieldInterpolator id="introVeilInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="introCover.opacity" />
+    </Animation>
     <Timer id="introGuardTimer" duration="20" repeat="false" />
+    <Timer id="introFadeTimer" duration="0.8" repeat="false" />
   </children>
 </component>

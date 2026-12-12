@@ -16,6 +16,5 @@
     <Animation id="profileFadeIn" duration="0.8" repeat="false" easeFunction="outQuad">
       <FloatFieldInterpolator id="profileFadeInInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="profileScreen.opacity" />
     </Animation>
-    <Timer id="profileFadeTimer" duration="0.8" repeat="false" />
   </children>
 </component>

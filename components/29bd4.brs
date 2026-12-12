@@ -15,8 +15,6 @@ sub init()
     m.settingsScreen = invalid
     m.profileChosen = false
     m.profileFade = m.top.FindNode("profileFadeIn")
-    m.profileFadeTimer = m.top.FindNode("profileFadeTimer")
-    m.profileFadeTimer.ObserveField("fire", "OnProfileFadeDone")
 
     m.profileScreen.ObserveField("choice", "OnProfileChosen")
     m.profileScreen.ObserveField("action", "OnProfileAction")
@@ -43,8 +41,8 @@ function EnsureIntroScreen() as Boolean
     m.introScreen = node
     m.introScreen.visible = false
     m.introScreen.ObserveField("done", "OnIntroDone")
-    ' Índice 1: encima del fondo y debajo del selector, que se funde sobre la intro.
-    m.top.InsertChild(m.introScreen, 1)
+    ' Encima de todo: la intro se muestra sobre el fondo y el selector.
+    m.top.AppendChild(m.introScreen)
     return true
 end function
 
@@ -58,11 +56,11 @@ sub ShowIntro()
 end sub
 
 ' Al terminar la intro, el selector de perfiles entra con un fundido de 0.8 s (opacidad 0 → 1)
-' encima del último cuadro. Al terminar el fundido, OnProfileFadeDone retira la intro.
+' sobre el fondo sólido que dejó el velo de salida de la intro (la intro ya se retiró).
 ' Con perfil activo, o si falta el fundido, se muestra directamente.
 sub OnIntroDone(event as Object)
     if event.GetData() <> true then return
-    if m.profileChosen or m.profileScreen = invalid or m.profileFade = invalid or m.profileFadeTimer = invalid
+    if m.profileChosen or m.profileScreen = invalid or m.profileFade = invalid
         DestroyIntroScreen()
         ShowHome()
         return
@@ -70,11 +68,6 @@ sub OnIntroDone(event as Object)
     m.profileScreen.opacity = 0
     ShowHome()
     m.profileFade.control = "start"
-    m.profileFadeTimer.control = "start"
-end sub
-
-sub OnProfileFadeDone(event as Object)
-    DestroyIntroScreen()
 end sub
 
 sub DestroyIntroScreen()

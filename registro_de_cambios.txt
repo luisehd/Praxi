@@ -1,3 +1,18 @@
+Versión: 7.1 build 223
+Fecha: 12/12/2026
+Hora: 05:51:36 (UTC-6)
+Área / Plataforma: Roku · intro · orden de capas y transición
+Motivo / Contexto: En builds 220 a 222 la intro quedaba debajo del selector y en Roku se escuchaba el audio sin ver el video. La build 218 sí mostraba el video, con la intro encima de todo.
+Cambio realizado:
+- components/29bd4.brs: la intro se añade encima de todo (AppendChild). Se eliminan el Timer del fundido del selector y OnProfileFadeDone; al terminar, la intro se retira y el selector entra con su fundido de 0.8 s.
+- components/MainScene.xml: se elimina profileFadeTimer.
+- components/IntroScreen.xml e IntroScreen.brs: al terminar, el velo #0D242A se desvanece sobre el último cuadro en 0.8 s (Timer introFadeTimer); con el velo opaco se emite done. Se mantienen el velo de carga, la retirada en playing y los mensajes [Praxi] Intro.
+- manifest: build_version 222 -> 223.
+- reglas_globales_del_proyecto.txt: sección 15 actualizada.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/IntroScreen.xml, components/IntroScreen.brs, components/29bd4.brs, components/MainScene.xml, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: XML bien formado; bloques sub/end sub equilibrados; referencias de la interfaz y de nodos verificadas. Sin verificar en dispositivo Roku: que el video se vea tras el velo de carga, y que el velo de salida tape el último cuadro. Si la animación del velo no corre en Roku, el selector aparece tras 0.8 s sin velo. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 222
 Fecha: 12/12/2026
 Hora: 05:34:41 (UTC-6)

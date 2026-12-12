@@ -2,19 +2,22 @@
 ' No tiene controles ni interacción: el nodo Video no recibe foco, enableUI = false y las
 ' teclas se ignoran.
 ' Mientras el video carga, un velo sólido #0D242A (mismo color del último cuadro de la intro)
-' cubre el nodo Video. Al llegar al estado playing el velo se oculta de inmediato (visible = false).
-' Salida: done = true al terminar el video (finished, stopped o error) o al pasar 20 segundos.
-' MainScene muestra el selector de perfiles encima de la intro con un fundido y después
-' llama a StopIntro, que detiene el video.
+' cubre el nodo Video. Al llegar al estado playing el velo se oculta de inmediato.
+' Al terminar, el velo se desvanece sobre el último cuadro en 0.8 s; con el velo opaco,
+' done = true y MainScene retira la intro y muestra el selector de perfiles.
+' Salida: done = true al terminar (finished, stopped o error) o al pasar 20 segundos.
 
 sub init()
     m.video = m.top.FindNode("introVideo")
     m.cover = m.top.FindNode("introCover")
+    m.veilFade = m.top.FindNode("introVeilFade")
     m.guard = m.top.FindNode("introGuardTimer")
+    m.fadeTimer = m.top.FindNode("introFadeTimer")
     m.revealed = false
     m.finished = false
     m.video.ObserveField("state", "OnVideoState")
     m.guard.ObserveField("fire", "OnGuardFired")
+    m.fadeTimer.ObserveField("fire", "OnFadeFired")
 end sub
 
 sub StartIntro()
@@ -52,11 +55,20 @@ sub OnGuardFired(event as Object)
     FinishIntro()
 end sub
 
+' Velo de salida: el color de fondo cubre el último cuadro en 0.8 s.
 sub FinishIntro()
     if m.finished then return
     m.finished = true
     m.guard.control = "stop"
-    print "[Praxi] Intro: terminada"
+    m.cover.visible = true
+    m.cover.opacity = 0
+    m.veilFade.control = "start"
+    m.fadeTimer.control = "start"
+    print "[Praxi] Intro: terminada, velo de salida"
+end sub
+
+' Con el velo opaco se avisa a MainScene para retirar la intro.
+sub OnFadeFired(event as Object)
     m.top.done = true
 end sub
 
