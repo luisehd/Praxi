@@ -6,6 +6,7 @@ Estas reglas describen decisiones aprobadas y valores comprobados en el código 
 - La pantalla principal es donde se muestran el texto «¿Qué quieres ver?» y las opciones.
 - Esta definición identifica la pantalla principal del producto y debe conservarse al realizar cambios de navegación o presentación.
 - No sustituir este contenido por otra pantalla ni iniciar módulos antes de que el usuario entre en ellos.
+- La intro de inicio (sección 15) se muestra antes del selector de perfiles y no sustituye esta pantalla.
 
 2. RESOLUCIÓN Y SISTEMA DE MEDIDAS
 - La interfaz Roku se diseña para resolución FHD de 1920 × 1080 píxeles (manifest: ui_resolutions=fhd).
@@ -240,3 +241,9 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Sin perfiles: mostrar «Crear perfil» centrado, con círculo grande, signo + dentro y texto debajo. Debe ser seleccionable con OK y conservar el foco visible.
 - La acción de creación desaparece al alcanzar seis perfiles. No cambiar creación, selección, edición, eliminación de perfiles, validación ni almacenamiento del PIN, almacenamiento por perfil ni restricciones infantiles; las únicas opciones de administración del PIN están en Ajustes.
 - Leyenda de la tarjeta «Crear perfil» con perfiles existentes (build 185): «OK : Crear»; «Atrás : Volver» cuando la pantalla permite volver.
+
+15. INTRO DE INICIO (build 216)
+- Al abrir la app se reproduce una vez videos/intro.mp4 a pantalla completa (1920 × 1080 px). El archivo es de 10 s, 1280 × 720 px (16:9), H.264 y AAC mono, y se reproduce con el sonido del televisor. Se muestra en cada apertura, antes del selector de perfiles.
+- La intro no tiene controles, botones ni interacción: el nodo Video no recibe foco, enableUI = false y las teclas del control remoto se ignoran durante la reproducción.
+- Al terminar (estado finished, stopped o error) o si pasan 20 s sin cierre, muestra el selector de perfiles mediante ShowHome(). Si el componente no se puede crear, se omite y se sigue directamente al selector.
+- La intro no carga datos ni listas: usa solo el archivo local del paquete y no depende de la red.

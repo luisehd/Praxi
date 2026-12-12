@@ -1,3 +1,17 @@
+Versión: 7.1 build 216
+Fecha: 11/12/2026
+Hora: 21:27:14 (UTC-6)
+Área / Plataforma: Roku · arranque · intro de inicio
+Motivo / Contexto: Se pidió una intro de marca al abrir la app: el video de 10 s se reproduce a pantalla completa antes del selector de perfiles. Es una intro sin controles ni interacción, con el sonido del televisor.
+Cambio realizado:
+- videos/intro.mp4 (nuevo): video de 10 s, 1280 × 720 px (16:9), H.264 y AAC mono, copiado sin cambios.
+- components/IntroScreen.xml y IntroScreen.brs (nuevos): nodo Video a 1920 × 1080 px con enableUI = false; no recibe foco y las teclas del control remoto se ignoran durante la reproducción. Termina con finished, stopped o error, o a los 20 s.
+- components/29bd4.brs: StartApp muestra la intro antes del selector de perfiles (ShowIntro). Al terminar llama a ShowHome(). Si el componente no se puede crear, se sigue directamente al selector.
+- reglas_globales_del_proyecto.txt: sección 1 con referencia a la intro y nueva sección 15.
+- Incrementada build_version de 215 a 216.
+Módulos afectados: videos/intro.mp4, components/IntroScreen.xml, components/IntroScreen.brs, components/29bd4.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: La intro se muestra en cada apertura de la app y añade 10 s al arranque, salvo que el sistema falle. No carga datos ni depende de red. El selector de perfiles y la pantalla principal no cambian. El paquete crece unos 6.3 MB por el video. Validación: XML de IntroScreen bien formado; video comprobado con ffprobe (H.264 High 1280 × 720, yuv420p, AAC mono 24 kHz, 10.0 s); copia idéntica al archivo recibido; bloques sub/function y if/end if de los .brs modificados revisados con un script. No hay validador BrightScript en este entorno y no se ha ejecutado en Roku físico: la reproducción, el sonido y la ausencia de controles quedan pendientes de comprobación en el dispositivo.
+
 Versión: 7.1 build 215
 Fecha: 11/12/2026
 Hora: 20:33:32 (UTC-6)

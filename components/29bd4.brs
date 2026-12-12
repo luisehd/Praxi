@@ -10,6 +10,7 @@ sub init()
     m.startupReady = true
     m.startupStarted = false
     m.homeScreen = invalid
+    m.introScreen = invalid
     m.debugScreen = invalid
     m.settingsScreen = invalid
     m.profileChosen = false
@@ -25,7 +26,44 @@ end sub
 sub StartApp()
     if m.startupReady <> true or m.startupStarted = true then return
     m.startupStarted = true
+    ShowIntro()
+end sub
+
+' Intro de inicio: se muestra en cada apertura antes del selector de perfiles.
+function EnsureIntroScreen() as Boolean
+    if m.introScreen <> invalid then return true
+    node = CreateObject("roSGNode", "IntroScreen")
+    if node = invalid
+        print "[Praxi] No se pudo crear IntroScreen"
+        return false
+    end if
+    m.introScreen = node
+    m.introScreen.visible = false
+    m.introScreen.ObserveField("done", "OnIntroDone")
+    m.top.AppendChild(m.introScreen)
+    return true
+end function
+
+sub ShowIntro()
+    if not EnsureIntroScreen()
+        ShowHome()
+        return
+    end if
+    m.introScreen.visible = true
+    m.introScreen.CallFunc("StartIntro")
+end sub
+
+sub OnIntroDone(event as Object)
+    if event.GetData() <> true then return
+    DestroyIntroScreen()
     ShowHome()
+end sub
+
+sub DestroyIntroScreen()
+    if m.introScreen = invalid then return
+    m.introScreen.UnobserveField("done")
+    m.top.RemoveChild(m.introScreen)
+    m.introScreen = invalid
 end sub
 
 function EnsureHomeScreen() as Boolean

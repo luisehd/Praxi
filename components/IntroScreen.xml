@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="IntroScreen" extends="Group">
+  <interface>
+    <field id="done" type="boolean" alwaysNotify="true" />
+    <function name="StartIntro" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/IntroScreen.brs" />
+  <children>
+    <Video id="introVideo" width="1920" height="1080" enableUI="false" />
+    <Timer id="introGuardTimer" duration="20" repeat="false" />
+  </children>
+</component>
