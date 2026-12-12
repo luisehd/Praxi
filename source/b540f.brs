@@ -8,7 +8,6 @@ function THEME_BG() as String : return "0x0D242AFF" : end function
 function THEME_SURFACE() as String : return "0x173F42E6" : end function
 function THEME_SURFACE2() as String : return "0x1D4E52EB" : end function
 function THEME_LINE() as String : return "0x7FD1C799" : end function
-function THEME_RAIL() as String : return "0x12363AF0" : end function
 function THEME_TEXT() as String : return "0xF8F5EEFF" : end function
 function THEME_MUTED() as String : return "0xB9D3CEFF" : end function
 function THEME_MUTED2() as String : return "0x8FB0ABFF" : end function
@@ -39,8 +38,6 @@ end function
 function TextW(s as String, size as Integer) as Integer
     return Int(Len(s) * size * 0.56)
 end function
-function RAIL_W_COLLAPSED() as Integer : return 360 : end function
-function RAIL_W_EXPANDED()  as Integer : return 360 : end function
 function Tern(cond as Boolean, a as Dynamic, b as Dynamic) as Dynamic
     if cond then return a
     return b

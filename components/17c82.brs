@@ -211,7 +211,7 @@ sub init()
     m.top.ObserveField("halt",  "OnHalt")
     m.profileSwitchTimer = m.top.FindNode("profileSwitchTimer")
     if m.profileSwitchTimer <> invalid then m.profileSwitchTimer.ObserveField("fire", "OnProfileSwitchFired")
-    RenderRail()
+    SyncMenuVisibility()
     RenderHeader()
     ' La detección de hardware (pruebas de decodificación) se difiere para que el menú principal aparezca antes.
     m.hardwareDetectTimer = m.top.FindNode("hardwareDetectTimer")
@@ -365,7 +365,7 @@ sub OnStart(event as Object)
     m.top.SetFocus(true)
     m.region = "nav"
     m.menuVisible = false
-    RenderRail()
+    SyncMenuVisibility()
 end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
@@ -507,7 +507,7 @@ sub OpenSearchScreen()
     m.searchReturnToScreen = false
     m.menuVisible = false
     if m.menu <> invalid then m.menu.visible = false
-    RenderRail() : RenderHeader()
+    SyncMenuVisibility() : RenderHeader()
     m.searchScreen.CallFunc("Open")
 end sub
 
@@ -717,10 +717,6 @@ sub HistoryAdd(it as Object, kind as String)
     end for
     reg.Write("praxi.history", FormatJson(out))
     reg.Flush()
-end sub
-sub RenderRail()
-    ' La barra lateral heredada fue retirada; se conserva la sincronización del menú principal.
-    SyncMenuVisibility()
 end sub
 sub RenderHeader()
     if m.NAV = invalid then return
@@ -2033,8 +2029,6 @@ sub RenderVodDetail()
     bg.width = 1920 : bg.height = 1080 : bg.color = "0x0D242AFF"
     card = g.CreateChild("Rectangle")
     card.translation = [64, 54] : card.width = 1792 : card.height = 972 : card.color = "0x0D242AFF"
-    accentRail = g.CreateChild("Rectangle")
-    accentRail.translation = [64, 54] : accentRail.width = 8 : accentRail.height = 972 : accentRail.color = THEME_ACCENT()
     if m.vodDetailMode = "series"
         RenderVodSeriesDetail(g)
     else if m.vodDetailMode <> ""
@@ -3468,7 +3462,7 @@ sub UnlockAndOpenPending()
         m.region    = "grid"
         m.gridIdx   = 0
         m.rowOffset = 0
-        RenderRail()
+        SyncMenuVisibility()
         RenderCategories()
         RenderGrid()
         LoadItemsForCurrentCategory()
@@ -3601,7 +3595,7 @@ sub SetSection(i as Integer)
     m.region     = "nav"
     m.adultUnlocked   = false   ' al cambiar de sección se resetea el desbloqueo
     m.adultPendingCat = -1
-    RenderRail()
+    SyncMenuVisibility()
     LoadCategoriesForSection()
 end sub
 sub EnterContent()
@@ -3619,7 +3613,7 @@ sub EnterContent()
             m.region = "grid"
             m.menuVisible = false
             if m.menu <> invalid then m.menu.visible = false
-            RenderRail() : RenderHeader()
+            SyncMenuVisibility() : RenderHeader()
             OpenSearchScreen()
             return
         else if target.id = "settings"
@@ -3627,7 +3621,7 @@ sub EnterContent()
             StopLivePreview()
             m.navIdx = m.navCursor
             m.section = target.id
-            RenderRail() : RenderHeader()
+            SyncMenuVisibility() : RenderHeader()
             scene = m.top.GetScene()
             if scene <> invalid then scene.showSettings = true
             return
@@ -3673,7 +3667,7 @@ sub EnterContent()
         m.section = id
         m.region = "cats"
     end if
-    RenderRail()
+    SyncMenuVisibility()
     RenderCategories()
     RenderGrid()
     if m.region = "grid" then FocusContentGrid()
@@ -3694,7 +3688,7 @@ sub MaybeEnterPending()
     m.pendingEnter = false
     if m.gridState = "ready" or m.gridState = "locked" then EnterContent()
     ' si la sección no pudo entrar (vacía, error o sin desbloquear), se devuelve el menú para no dejar la pantalla sin foco
-    if m.region = "nav" then RenderRail()
+    if m.region = "nav" then SyncMenuVisibility()
 end sub
 function IsCatAdult(cat as Object) as Boolean
     name = LCase(SafeStr(cat.name))
@@ -3933,7 +3927,7 @@ function HandleFullLiveKey(key as String) as Boolean
             OpenFullLivePanel()
         else if key = "back"
             ExitLiveFullscreen()
-            RenderRail() : RenderHeader() : RenderGrid()
+            SyncMenuVisibility() : RenderHeader() : RenderGrid()
         else
             m.player.poke = true
         end if
@@ -4227,7 +4221,7 @@ sub Select_()
         if m.NAV[m.navIdx].id = "vivo" and m.navCursor = m.navIdx and m.categories.Count() > 0
             m.liveCatCursor = m.catIdx
             m.region = "cats"
-            RenderRail() : RenderCategories() : RenderGrid()
+            SyncMenuVisibility() : RenderCategories() : RenderGrid()
         else
             EnterContent()
         end if
@@ -4243,7 +4237,7 @@ sub Select_()
                 m.region = "grid"
                 m.gridIdx = 0
                 m.rowOffset = 0
-                RenderRail() : RenderCategories() : RenderGrid()
+                SyncMenuVisibility() : RenderCategories() : RenderGrid()
             end if
             return
         end if
@@ -4261,7 +4255,7 @@ sub Select_()
             m.region  = "grid"
             m.gridIdx = 0
             m.rowOffset = 0
-            RenderRail()
+            SyncMenuVisibility()
             RenderCategories()
             RenderGrid()
         end if
@@ -4270,7 +4264,7 @@ sub Select_()
             if m.previewBtnIdx = 1 and m.NAV[m.navIdx].id = "vivo" and m.categories.Count() > 0
                 m.liveCatCursor = m.catIdx
                 m.region = "cats"
-                RenderRail() : RenderCategories() : RenderGrid()
+                SyncMenuVisibility() : RenderCategories() : RenderGrid()
             else if m.previewBtnIdx = 2 and m.NAV[m.navIdx].id = "vivo"
                 ShowLiveChannelSearchDialog()
             else if m.player.visible and SafeStr(m.player.channelCode) <> ""
@@ -4368,7 +4362,7 @@ function MoveBack() as Boolean
         return false ' ya estamos en "nav": dejar que suba (salir de la app)
     end if
     if m.region = "nav" and IsLiveSection(m.NAV[m.navIdx].id) then ResetLiveScreenForMenu()
-    RenderRail()
+    SyncMenuVisibility()
     RenderCategories()
     RenderGrid()
     return true
@@ -4386,18 +4380,18 @@ sub Move(d as String)
         if d = "up"
             if m.navCursor > 0
                 m.navCursor = m.navCursor - 1
-                RenderRail()
+                SyncMenuVisibility()
             end if
         else if d = "down"
             if m.navCursor < m.NAV.Count() - 1
                 m.navCursor = m.navCursor + 1
-                RenderRail()
+                SyncMenuVisibility()
             end if
         else if d = "right"
             if IsLiveSection(m.NAV[m.navIdx].id) and m.navCursor = m.navIdx and m.gridState = "ready" and m.items.Count() > 0
                 m.region = "preview"
                 m.previewBtnIdx = 0
-                RenderRail() : RenderCategories() : RenderGrid()
+                SyncMenuVisibility() : RenderCategories() : RenderGrid()
             else
                 EnterContent()
             end if
@@ -4417,7 +4411,7 @@ sub Move(d as String)
                 Select_()
             else if d = "up"
                 m.region = "nav"
-                RenderRail() : RenderCategories()
+                SyncMenuVisibility() : RenderCategories()
             end if
             return
         else if d = "left"
@@ -4435,7 +4429,7 @@ sub Move(d as String)
                 m.region  = "grid"
                 m.gridIdx = 0
                 m.rowOffset = 0
-                RenderRail()
+                SyncMenuVisibility()
                 RenderCategories()
                 RenderGrid()
             end if
@@ -4446,7 +4440,7 @@ sub Move(d as String)
         if m.gridState <> "ready"
             if d = "left"
                 m.region = "nav"
-                RenderRail()
+                SyncMenuVisibility()
                 RenderCategories()
                 RenderGrid()
             end if
@@ -4548,7 +4542,7 @@ sub Move(d as String)
             m.gridIdx = m.gridIdx + 1
             EnsureLiveChannelVisible()
         end if
-        RenderRail() : RenderCategories() : RenderGrid()
+        SyncMenuVisibility() : RenderCategories() : RenderGrid()
         return
     end if
 end sub
@@ -4649,7 +4643,7 @@ sub OnMenuPick(event as Object)
         m.region = "grid"
         m.menuVisible = false
         if m.menu <> invalid then m.menu.visible = false
-        RenderRail() : RenderHeader()
+        SyncMenuVisibility() : RenderHeader()
         OpenSearchScreen()
         return
     end if
@@ -4659,7 +4653,7 @@ sub OnMenuPick(event as Object)
         m.navIdx = idx
         m.navCursor = idx
         m.section = id
-        RenderRail() : RenderHeader()
+        SyncMenuVisibility() : RenderHeader()
         scene = m.top.GetScene()
         if scene <> invalid then scene.showSettings = true
         return
@@ -4706,7 +4700,7 @@ sub OnProfileChanged(event as Object)
     if m.player <> invalid and m.player.visible then ClosePlayer()
     DestroyLiveTvScreen()
     DestroyPlayer()
-    RenderRail()
+    SyncMenuVisibility()
 end sub
 
 sub KidsFilterGrid()
@@ -5693,7 +5687,7 @@ sub ExitLiveGuideToMenu()
     m.menuVisible = false
     if m.menu <> invalid then m.menu.visible = false
     ResetLiveScreenForMenu()
-    RenderRail()
+    SyncMenuVisibility()
     if m.menuHintLabel <> invalid then m.menuHintLabel.visible = true
 end sub
 

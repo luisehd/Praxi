@@ -1,3 +1,18 @@
+Versión: 7.1 build 231
+Fecha: 12/12/2026
+Hora: 16:23:24 (UTC-6)
+Área / Plataforma: Roku · código heredado · barra lateral
+Motivo / Contexto: La barra lateral ya no existe en el diseño actual. Quedaban restos: una función vacía, llamadas sin efecto, constantes sin uso, el icono lateral y su clave en el manifest.
+Cambio realizado:
+- components/17c82.brs: 26 llamadas RenderRail() reemplazadas por SyncMenuVisibility() (equivalente, porque RenderRail solo hacía esa llamada); función RenderRail eliminada; accentRail eliminada de RenderVodDetail (franja de la barra lateral; la ficha VOD no cambia).
+- source/b540f.brs: THEME_RAIL, RAIL_W_COLLAPSED y RAIL_W_EXPANDED eliminadas (sin uso).
+- images/icon_side_hd.png: eliminado.
+- manifest: clave mm_icon_side_hd eliminada; build_version 230 -> 231.
+- reglas_globales_del_proyecto.txt: THEME_RAIL retirado de la sección 3; icono lateral de la sección 12 marcado como eliminado.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, source/b540f.brs, images/icon_side_hd.png, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: bloques sub/end sub de 17c82.brs revisados por conteo; cero referencias restantes a RenderRail, THEME_RAIL, RAIL_W_ y icon_side_hd en código y manifest. Sin verificar en dispositivo Roku. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 230
 Fecha: 12/12/2026
 Hora: 16:11:20 (UTC-6)
