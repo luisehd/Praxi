@@ -1,3 +1,18 @@
+Versión: 7.1 build 222
+Fecha: 12/12/2026
+Hora: 05:34:41 (UTC-6)
+Área / Plataforma: Roku · intro · velo de carga
+Motivo / Contexto: En Roku se escuchaba el audio de la intro y se veía solo el velo sólido, sin cuadros del video. El fundido de 0.25 s que retiraba el velo en el estado playing no se ejecutó, así que el velo tapó el video hasta el final.
+Cambio realizado:
+- components/IntroScreen.brs: al llegar a playing, el velo se oculta de inmediato (introCover.visible = false). Se elimina el fundido.
+- components/IntroScreen.xml: se elimina la Animation del velo.
+- components/IntroScreen.brs: mensajes print [Praxi] Intro en el inicio del video, cada cambio de estado, retiro del velo, límite de 20 s y fin de la intro.
+- manifest: build_version 221 -> 222.
+- reglas_globales_del_proyecto.txt: sección 15 actualizada.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/IntroScreen.xml, components/IntroScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: XML bien formado; bloques sub/end sub equilibrados; sin referencias al fundido eliminado. Causa probable, no confirmada: la animación del velo no corría en Roku. Sin verificar en dispositivo: el video visible tras el velo y el orden de estados en la consola de depuración (puerto 8085). No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 221
 Fecha: 12/12/2026
 Hora: 05:10:05 (UTC-6)
