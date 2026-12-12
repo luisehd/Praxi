@@ -209,6 +209,8 @@ sub init()
     m.liveGuidePendingOwner = invalid
     m.top.ObserveField("start", "OnStart")
     m.top.ObserveField("halt",  "OnHalt")
+    m.profileSwitchTimer = m.top.FindNode("profileSwitchTimer")
+    if m.profileSwitchTimer <> invalid then m.profileSwitchTimer.ObserveField("fire", "OnProfileSwitchFired")
     RenderRail()
     RenderHeader()
     ' La detección de hardware (pruebas de decodificación) se difiere para que el menú principal aparezca antes.
@@ -4609,6 +4611,10 @@ sub RefocusMenu()
     if m.menuVisible = true then m.menu.SetFocus(true)
 end sub
 
+sub OnProfileSwitchFired(event as Object)
+    m.top.showProfile = true
+end sub
+
 sub OnMenuBackPressed(event as Object)
     if event.GetData() <> true then return
     m.menu.backPressed = false
@@ -4621,9 +4627,15 @@ sub OnMenuPick(event as Object)
     id = SafeStr(event.GetData())
     if id = "" then return
     if id = "switch"
-        StopLivePreview()
-        if m.player <> invalid and m.player.visible then ClosePlayer()
-        m.top.showProfile = true
+        ' El menú se oculta y el cambio a perfiles se difiere al temporizador,
+        ' fuera de este evento del menú, para no congelar la app.
+        m.menuVisible = false
+        if m.menu <> invalid then m.menu.visible = false
+        if m.profileSwitchTimer <> invalid
+            m.profileSwitchTimer.control = "start"
+        else
+            m.top.showProfile = true
+        end if
         return
     end if
     idx = NavIndexOf(id)

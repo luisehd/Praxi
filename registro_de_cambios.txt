@@ -1,3 +1,19 @@
+Versión: 7.1 build 228
+Fecha: 12/12/2026
+Hora: 15:54:51 (UTC-6)
+Área / Plataforma: Roku · menú principal, perfiles, TV en vivo · navegación y márgenes
+Motivo / Contexto: La tarjeta «Cambiar perfil» del menú principal dejaba la app congelada. Se pidió márgenes globales tomados de la pantalla de perfiles.
+Cambio realizado:
+- components/17c82.brs: «Cambiar perfil» oculta el menú y difiere el cambio a perfiles con un temporizador (OnProfileSwitchFired).
+- components/HomeScreen.xml: temporizador profileSwitchTimer (0.05 s).
+- components/MenuScreen.xml: logotipo en [80,54]; etiqueta de perfil en [1240,54] (borde derecho 1840).
+- components/LiveTvScreen.xml: logotipo en [80,54].
+- reglas_globales_del_proyecto.txt: sección 12 actualizada; nueva sección 16 de márgenes globales.
+- manifest: build_version 227 -> 228.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, components/HomeScreen.xml, components/MenuScreen.xml, components/LiveTvScreen.xml, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: XML bien formado; bloques sub/end sub equilibrados en 17c82.brs; referencias del temporizador verificadas. Causa del congelamiento no confirmada en dispositivo: el cambio es una hipótesis (re-entrada del menú durante la limpieza del inicio). Sin verificar en Roku: que «Cambiar perfil» ya abra el selector sin congelarse, y el aspecto de los nuevos márgenes. Pantalla dividida de TV no modificada. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 227
 Fecha: 12/12/2026
 Hora: 15:39:23 (UTC-6)
