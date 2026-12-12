@@ -10,7 +10,7 @@
   <script type="text/brightscript" uri="pkg:/source/a7f19.brs" />
   <script type="text/brightscript" uri="pkg:/components/03fa1.brs" />
   <children>
-    <Rectangle width="1920" height="1080" color="0x0F2B2EF5" />
+    <Rectangle width="1920" height="1080" color="0x0D242AF5" />
     <Label text="Diagnóstico de Praxi" color="0x7FD1C7FF" translation="[260, 120]">
       <Font role="font" uri="font:BoldSystemFontFile" size="34" />
     </Label>

@@ -4,7 +4,7 @@ function PraxiIsKids() as Boolean
     return g.praxiProfile = "kids"
 end function
 
-function THEME_BG() as String : return "0x0F2B2EFF" : end function
+function THEME_BG() as String : return "0x0D242AFF" : end function
 function THEME_SURFACE() as String : return "0x173F42E6" : end function
 function THEME_SURFACE2() as String : return "0x1D4E52EB" : end function
 function THEME_LINE() as String : return "0x7FD1C799" : end function

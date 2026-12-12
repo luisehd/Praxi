@@ -348,10 +348,10 @@ sub SearchBuildStage()
     base.color = "0x07101FFF"
     m.bg = m.view.CreateChild("Rectangle")
     m.bg.width = 1920 : m.bg.height = 1080
-    m.bg.color = "0x0F2B2EFF"
+    m.bg.color = "0x0D242AFF"
     shade = m.view.CreateChild("Rectangle")
     shade.width = 1920 : shade.height = 1080
-    shade.color = "0x0F2B2EE8"
+    shade.color = "0x0D242AE8"
     accent = m.view.CreateChild("Rectangle")
     accent.width = 1920 : accent.height = 5
     accent.color = "0x7FD1C7FF"

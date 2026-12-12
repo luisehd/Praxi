@@ -955,7 +955,7 @@ sub RenderLiveCategories()
             selected = (i = m.catIdx)
             bg = chip.CreateChild("Rectangle")
             bg.width = w : bg.height = 84
-            bg.color = Tern(focused, "0x173F42FF", Tern(selected, "0x0F2B2EFF", "0x0F2B2EFF"))
+            bg.color = Tern(focused, "0x173F42FF", Tern(selected, "0x0D242AFF", "0x0D242AFF"))
             edge = chip.CreateChild("Rectangle")
             edge.width = w : edge.height = 3
             edge.color = Tern(focused or selected, "0x7FD1C7FF", "0x1D4E52FF")
@@ -1262,7 +1262,7 @@ sub MakeLivePreview()
     preview.translation = [40, 80]
     panel = preview.CreateChild("Rectangle")
     panel.width = 1044 : panel.height = 796
-    panel.color = "0x0F2B2EFF"
+    panel.color = "0x0D242AFF"
     edge = preview.CreateChild("Rectangle")
     edge.width = 1044 : edge.height = 4
     edge.color = "0x7FD1C7FF"
@@ -1586,7 +1586,7 @@ sub MakeTileGrid(isPoster as Boolean)
         if isPoster and SafeStr(it.audioLanguage) <> ""
             audioBg = tile.CreateChild("Rectangle")
             audioBg.width = 122 : audioBg.height = 30 : audioBg.translation = [8, 8]
-            audioBg.color = "0x0F2B2EEE"
+            audioBg.color = "0x0D242AEE"
             audioLbl = tile.CreateChild("Label")
             audioLbl.text = "AUDIO ESPAÑOL"
             audioLbl.font = ThemeFont(14, true) : audioLbl.color = "0xF8F5EEFF"
@@ -1827,7 +1827,7 @@ function AddVodTag(root as Object, text as String, x as Integer, y as Integer) a
     width = TextW(text, 21) + 38
     if width < 104 then width = 104
     bg = root.CreateChild("Rectangle")
-    bg.translation = [x, y] : bg.width = width : bg.height = 44 : bg.color = "0x0F2B2EEE"
+    bg.translation = [x, y] : bg.width = width : bg.height = 44 : bg.color = "0x0D242AEE"
     label = root.CreateChild("Label")
     label.translation = [x, y] : label.width = width : label.height = 44
     label.text = text : label.font = ThemeFont(21, true) : label.color = "0xE9E4D6FF"
@@ -2028,9 +2028,9 @@ sub RenderVodDetail()
     if m.vodDetailMode = "" and not m.vodErrorActive then g.visible = false : return
     g.visible = true
     bg = g.CreateChild("Rectangle")
-    bg.width = 1920 : bg.height = 1080 : bg.color = "0x0F2B2EFF"
+    bg.width = 1920 : bg.height = 1080 : bg.color = "0x0D242AFF"
     card = g.CreateChild("Rectangle")
-    card.translation = [64, 54] : card.width = 1792 : card.height = 972 : card.color = "0x0F2B2EFF"
+    card.translation = [64, 54] : card.width = 1792 : card.height = 972 : card.color = "0x0D242AFF"
     accentRail = g.CreateChild("Rectangle")
     accentRail.translation = [64, 54] : accentRail.width = 8 : accentRail.height = 972 : accentRail.color = THEME_ACCENT()
     if m.vodDetailMode = "series"
@@ -2042,7 +2042,7 @@ sub RenderVodDetail()
     if m.vodDetailMode = "movie" and m.hdOptionTasks <> invalid and m.hdOptionTasks.Count() > 0
         searchShade = g.CreateChild("Rectangle")
         searchShade.width = 1920 : searchShade.height = 1080
-        searchShade.color = "0x0F2B2E88"
+        searchShade.color = "0x0D242A88"
         searchPanel = g.CreateChild("Rectangle")
         searchPanel.translation = [500, 398] : searchPanel.width = 920 : searchPanel.height = 252
         searchPanel.color = "0x173F42FF"
@@ -5751,7 +5751,7 @@ sub RenderLiveProbeLoadingCard()
     tile.translation = [600, 340]
     bg = tile.CreateChild("Rectangle")
     bg.width = 720 : bg.height = 220
-    bg.color = "0x0F2B2EFF"
+    bg.color = "0x0D242AFF"
     edge = tile.CreateChild("Rectangle")
     edge.width = 720 : edge.height = 4
     edge.color = "0x7FD1C7FF"
@@ -5835,7 +5835,7 @@ sub AddLiveLoadingTile()
     focused = (m.region = "grid" and m.gridIdx = idx)
     bg = tile.CreateChild("Rectangle")
     bg.width = 564 : bg.height = 200
-    bg.color = Tern(focused, "0x173F42FF", "0x0F2B2EFF")
+    bg.color = Tern(focused, "0x173F42FF", "0x0D242AFF")
     edge = tile.CreateChild("Rectangle")
     edge.width = 564 : edge.height = 3
     edge.color = "0x7FD1C7FF"
@@ -5864,7 +5864,7 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
     focused = (m.region = "grid" and index = m.gridIdx)
     bg = card.CreateChild("Rectangle")
     bg.width = 564 : bg.height = 200
-    bg.color = Tern(focused, "0x173F42FF", "0x0F2B2EFF")
+    bg.color = Tern(focused, "0x173F42FF", "0x0D242AFF")
     edge = card.CreateChild("Rectangle")
     edge.width = 564 : edge.height = 3
     edge.color = Tern(focused, "0x7FD1C7FF", Tern(playing, "0xA3CFA6FF", "0x1D4E52FF"))
@@ -5875,7 +5875,7 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
     end if
     logoPanel = card.CreateChild("Rectangle")
     logoPanel.width = 168 : logoPanel.height = 200
-    logoPanel.color = "0x0F2B2EFF"
+    logoPanel.color = "0x0D242AFF"
     logo = card.CreateChild("Poster")
     logo.uri = FirstImageUrl(channel)
     logo.width = 144 : logo.height = 150

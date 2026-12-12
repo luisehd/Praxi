@@ -15,6 +15,8 @@ sub init()
     m.settingsScreen = invalid
     m.profileChosen = false
     m.profileFade = m.top.FindNode("profileFadeIn")
+    m.profileFadeTimer = m.top.FindNode("profileFadeTimer")
+    m.profileFadeTimer.ObserveField("fire", "OnProfileFadeDone")
 
     m.profileScreen.ObserveField("choice", "OnProfileChosen")
     m.profileScreen.ObserveField("action", "OnProfileAction")
@@ -41,7 +43,8 @@ function EnsureIntroScreen() as Boolean
     m.introScreen = node
     m.introScreen.visible = false
     m.introScreen.ObserveField("done", "OnIntroDone")
-    m.top.AppendChild(m.introScreen)
+    ' Índice 1: encima del fondo y debajo del selector, que se funde sobre la intro.
+    m.top.InsertChild(m.introScreen, 1)
     return true
 end function
 
@@ -54,27 +57,30 @@ sub ShowIntro()
     m.introScreen.CallFunc("StartIntro")
 end sub
 
-' La intro ya cubre la pantalla con el fondo sólido: se retira y el selector de perfiles
-' entra con un fundido de 0.8 s (opacidad 0 → 1). Con perfil activo se muestra directamente.
+' Al terminar la intro, el selector de perfiles entra con un fundido de 0.8 s (opacidad 0 → 1)
+' encima del último cuadro. Al terminar el fundido, OnProfileFadeDone retira la intro.
+' Con perfil activo, o si falta el fundido, se muestra directamente.
 sub OnIntroDone(event as Object)
     if event.GetData() <> true then return
-    DestroyIntroScreen()
-    if m.profileChosen or m.profileScreen = invalid
+    if m.profileChosen or m.profileScreen = invalid or m.profileFade = invalid or m.profileFadeTimer = invalid
+        DestroyIntroScreen()
         ShowHome()
         return
     end if
     m.profileScreen.opacity = 0
     ShowHome()
-    if m.profileFade <> invalid
-        m.profileFade.control = "start"
-    else
-        m.profileScreen.opacity = 1
-    end if
+    m.profileFade.control = "start"
+    m.profileFadeTimer.control = "start"
+end sub
+
+sub OnProfileFadeDone(event as Object)
+    DestroyIntroScreen()
 end sub
 
 sub DestroyIntroScreen()
     if m.introScreen = invalid then return
     m.introScreen.UnobserveField("done")
+    m.introScreen.CallFunc("StopIntro")
     m.top.RemoveChild(m.introScreen)
     m.introScreen = invalid
 end sub

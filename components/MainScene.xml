@@ -11,10 +11,11 @@
   <script type="text/brightscript" uri="pkg:/source/a7f19.brs" />
   <script type="text/brightscript" uri="pkg:/components/29bd4.brs" />
   <children>
-    <Rectangle id="background" width="1920" height="1080" color="0x0F2B2EFF" />
+    <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
     <ProfileScreen id="profileScreen" visible="false" />
-    <Animation id="profileFadeIn" duration="0.8" repeat="false">
+    <Animation id="profileFadeIn" duration="0.8" repeat="false" easeFunction="outQuad">
       <FloatFieldInterpolator id="profileFadeInInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="profileScreen.opacity" />
     </Animation>
+    <Timer id="profileFadeTimer" duration="0.8" repeat="false" />
   </children>
 </component>

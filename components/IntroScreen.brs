@@ -1,21 +1,21 @@
-' Intro de inicio: reproduce una vez videos/intro.mp4 a pantalla completa, con el
-' sonido del televisor, y avisa cuando termina. No tiene controles ni interacción:
-' el nodo Video no recibe foco, enableUI = false y las teclas se ignoran.
-' Al terminar, un velo del color de fondo (THEME_BG #0F2B2E) cubre el video en 0.8 s;
-' después se detiene el video y se avisa con done = true.
-' Salida: done = true cuando el velo cubre la pantalla. El video termina con
-' finished, stopped o error, o al pasar 20 segundos.
+' Intro: reproduce una vez videos/intro.mp4 a pantalla completa, con el sonido del televisor.
+' No tiene controles ni interacción: el nodo Video no recibe foco, enableUI = false y las
+' teclas se ignoran.
+' Mientras el video carga, un velo sólido #0D242A (mismo color del último cuadro de la intro)
+' cubre el nodo Video. Al empezar la reproducción (estado playing) el velo se desvanece en 0.25 s.
+' Salida: done = true al terminar el video (finished, stopped o error) o al pasar 20 segundos.
+' MainScene muestra el selector de perfiles encima de la intro con un fundido y después
+' llama a StopIntro, que detiene el video.
 
 sub init()
     m.video = m.top.FindNode("introVideo")
-    m.veil = m.top.FindNode("introVeil")
-    m.veilFade = m.top.FindNode("introVeilFade")
+    m.cover = m.top.FindNode("introCover")
+    m.coverFade = m.top.FindNode("introCoverFade")
     m.guard = m.top.FindNode("introGuardTimer")
-    m.fadeTimer = m.top.FindNode("introFadeTimer")
+    m.revealed = false
     m.finished = false
     m.video.ObserveField("state", "OnVideoState")
     m.guard.ObserveField("fire", "OnGuardFired")
-    m.fadeTimer.ObserveField("fire", "OnFadeFired")
 end sub
 
 sub StartIntro()
@@ -31,28 +31,35 @@ end sub
 
 sub OnVideoState(event as Object)
     state = event.GetData()
-    if state = "finished" or state = "stopped" or state = "error"
+    if state = "playing"
+        RevealVideo()
+    else if state = "finished" or state = "stopped" or state = "error"
         FinishIntro()
     end if
+end sub
+
+' Retira el velo cuando el video ya está reproduciendo.
+sub RevealVideo()
+    if m.revealed then return
+    m.revealed = true
+    m.coverFade.control = "start"
 end sub
 
 sub OnGuardFired(event as Object)
     FinishIntro()
 end sub
 
-' Inicia el velo de salida: el video queda cubierto por el color de fondo en 0.8 s.
 sub FinishIntro()
     if m.finished then return
     m.finished = true
     m.guard.control = "stop"
-    m.veilFade.control = "start"
-    m.fadeTimer.control = "start"
+    m.top.done = true
 end sub
 
-' Con el velo ya opaco se detiene el video y se avisa a MainScene.
-sub OnFadeFired(event as Object)
+' Llamada desde MainScene cuando el selector ya cubre la intro: detiene el video.
+sub StopIntro()
+    m.guard.control = "stop"
     m.video.control = "stop"
-    m.top.done = true
 end sub
 
 ' Ignora todas las teclas del control remoto durante la intro.

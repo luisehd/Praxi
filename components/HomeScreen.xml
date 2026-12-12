@@ -23,10 +23,10 @@
   <script type="text/brightscript" uri="pkg:/components/Tasks/LiveCountryCatalog.brs" />
   <script type="text/brightscript" uri="pkg:/components/LiveGuideBatch.brs" />
   <children>
-    <Rectangle id="background" width="1920" height="1080" color="0x0F2B2EFF" />
+    <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
     <Timer id="hardwareDetectTimer" duration="0.05" repeat="false" />
-    <Rectangle id="bgShade" width="1920" height="1080" color="0x0F2B2E59" />
-    <Rectangle id="liveBackground" width="1920" height="1080" color="0x0F2B2EFF" visible="false" />
+    <Rectangle id="bgShade" width="1920" height="1080" color="0x0D242A59" />
+    <Rectangle id="liveBackground" width="1920" height="1080" color="0x0D242AFF" visible="false" />
     <Group id="content" translation="[0,0]">
       <Group id="header" translation="[60,26]">
         <Label id="eyebrow" text="Inicio" color="0x7FD1C7FF" width="660" height="42">

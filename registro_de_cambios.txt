@@ -1,3 +1,17 @@
+Versión: 7.1 build 220
+Fecha: 12/12/2026
+Hora: 05:06:44 (UTC-6)
+Área / Plataforma: Roku · intro, arranque y color de fondo
+Motivo / Contexto: Al entrar se veía el primer cuadro congelado y después negro hasta que arrancaba el video. El fondo del último cuadro de la intro no coincidía con el de perfiles, y el velo seguido del fundido producía un paso de color y un momento de fondo vacío.
+Cambio realizado:
+- components/IntroScreen.xml e IntroScreen.brs: velo sólido #0D242A sobre el nodo Video mientras carga; se retira en 0.25 s al estado playing. Se elimina el velo de salida. Al terminar, done = true; la nueva función StopIntro detiene el video.
+- components/29bd4.brs y MainScene.xml: la intro se inserta debajo del selector (índice 1). El selector entra con un fundido de 0.8 s (outQuad) encima del último cuadro; al terminar, OnProfileFadeDone retira la intro (Timer profileFadeTimer).
+- THEME_BG (source/b540f.brs) y 30 usos de fondo pasan de #0F2B2E a #0D242A en 11 archivos: Inicio, Menú, Perfiles, Búsqueda, Ajustes, Depuración, TV en vivo (17c82.brs), reproductor (VideoPlayer.xml) y borde del nombre de perfil (ProfileScreen.brs). Se mantiene #0F2B2E en components/03fa1.brs (texto seleccionado) y en el icono de pausa de VideoPlayer.xml.
+- reglas_globales_del_proyecto.txt: THEME_BG, perfiles, borde del nombre y sección 15 (definición de «intro», velo, fundido y color).
+- manifest: build_version 219 → 220.
+Módulos afectados: components/IntroScreen.xml, components/IntroScreen.brs, components/29bd4.brs, components/MainScene.xml, components/HomeScreen.xml, components/MenuScreen.xml, components/ProfileScreen.xml, components/ProfileScreen.brs, components/SearchScreen.brs, components/DebugScreen.xml, components/SettingsScreen.xml, components/VideoPlayer.xml, components/17c82.brs, source/b540f.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Medido en videos/intro.mp4 (sin cambios): último cuadro RGB (13, 36, 42) = #0D242A. El MP4 no declara metadatos de color; si el TV muestra otro tono, la causa puede estar en el decodificador o en la calibración del televisor. Sin verificar en Roku: que el video mantenga el último cuadro al terminar (si no, el fundido parte de negro) y que el velo cubra el arranque negro. Validación: XML bien formado (8 archivos), bloques sub/function/if equilibrados, funciones y nodos referenciados presentes, y sin residuales de #0F2B2E salvo los dos usos de texto e icono. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 219
 Fecha: 11/12/2026
 Hora: 22:56:30 (UTC-6)

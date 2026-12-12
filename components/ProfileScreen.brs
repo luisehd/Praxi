@@ -661,7 +661,7 @@ end sub
 ' Roku no tiene contorno de texto en Label: el borde se dibuja con copias del mismo texto
 ' desplazadas 1 px en las ocho direcciones, colocadas detrás de la etiqueta principal.
 function CreateProfileTextOutline(container as Object, origin as Object, boxWidth as Integer, boxHeight as Integer, horizAlign as String, vertAlign as String, labelFont as Object) as Object
-    outlineColor = "0x0F2B2EFF"
+    outlineColor = "0x0D242AFF"
     offsets = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
     outlineLabels = []
     for each offset in offsets

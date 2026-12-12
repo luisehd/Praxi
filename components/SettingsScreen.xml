@@ -74,7 +74,7 @@
       <Font role="font" uri="font:BoldSystemFontFile" size="24" />
     </Label>
     <Group id="logsOverlay" visible="false">
-      <Rectangle width="1920" height="1080" color="0x0F2B2EF5" />
+      <Rectangle width="1920" height="1080" color="0x0D242AF5" />
       <Rectangle translation="[190,130]" width="1540" height="820" color="0x173F42FF" />
       <Rectangle translation="[190,130]" width="8" height="820" color="0x7FD1C7FF" />
       <Label text="DEPURACIÓN · REGISTROS DE ACTIVIDAD" translation="[240,170]" width="1120" height="58" color="0x7FD1C7FF">
