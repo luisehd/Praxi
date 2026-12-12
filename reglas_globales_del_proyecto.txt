@@ -243,7 +243,7 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Leyenda de la tarjeta «Crear perfil» con perfiles existentes (build 185): «OK : Crear»; «Atrás : Volver» cuando la pantalla permite volver.
 
 15. INTRO DE INICIO (build 216)
-- Al abrir la app se reproduce una vez videos/intro.mp4 a pantalla completa (1920 × 1080 px). El archivo es de 10 s, 1280 × 720 px (16:9), H.264 y AAC mono, y se reproduce con el sonido del televisor. Se muestra en cada apertura, antes del selector de perfiles.
+- Al abrir la app se reproduce una vez videos/intro.mp4 a pantalla completa (1920 × 1080 px). El archivo es de 10 s, 1280 × 720 px (16:9), H.264 y AAC mono, y se reproduce con el sonido del televisor. Desde build 217 el encuadre está centrado: el contenido se desplazó 34 px a la derecha respecto a la versión de build 216 (el logotipo final queda centrado en x = 640); el audio es idéntico. Se muestra en cada apertura, antes del selector de perfiles.
 - La intro no tiene controles, botones ni interacción: el nodo Video no recibe foco, enableUI = false y las teclas del control remoto se ignoran durante la reproducción.
 - Al terminar (estado finished, stopped o error) o si pasan 20 s sin cierre, muestra el selector de perfiles mediante ShowHome(). Si el componente no se puede crear, se omite y se sigue directamente al selector.
 - La intro no carga datos ni listas: usa solo el archivo local del paquete y no depende de la red.

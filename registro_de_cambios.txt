@@ -1,3 +1,15 @@
+Versión: 7.1 build 217
+Fecha: 11/12/2026
+Hora: 21:59:28 (UTC-6)
+Área / Plataforma: Roku · arranque · intro de inicio
+Motivo / Contexto: El logotipo final de la intro quedaba cargado a la izquierda (centro en x = 606). Se centra el encuadre del mismo video, sin cambiar animación ni audio.
+Cambio realizado:
+- videos/intro.mp4: sustituido por la versión centrada. Todo el contenido se desplazó 34 px a la derecha; el borde izquierdo libre se rellenó con la imagen reflejada del propio borde. El video se recodificó (H.264 High, 1280 × 720, 24 fps, 10 s, CRF 17). El audio (AAC mono 24 kHz) se copió sin recodificar.
+- reglas_globales_del_proyecto.txt: sección 15 con el encuadre centrado.
+- Incrementada build_version de 216 a 217.
+Módulos afectados: videos/intro.mp4, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: El video pesa 9.6 MB (antes 6.3 MB), por lo que el ZIP crece unos 3.3 MB. La animación no cambia en tiempo ni en movimiento; la recodificación produce diferencias mínimas de compresión (43 a 48 dB frente al original desplazado). Validación: ffprobe del archivo del repositorio (H.264 High 1280 × 720, yuv420p, 24 fps, AAC, 10.0 s); audio idéntico al original (hash de paquetes); logotipo final centrado en x = 640 en los cuadros de 8 s a 9.5 s. No hay validador BrightScript en este entorno y no se ha ejecutado en Roku físico. Pendiente de comprobación visual en Roku físico, incluido el borde izquierdo durante la animación.
+
 Versión: 7.1 build 216
 Fecha: 11/12/2026
 Hora: 21:27:14 (UTC-6)
