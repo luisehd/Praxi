@@ -11,7 +11,7 @@
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
     <Rectangle id="shade" width="1920" height="1080" color="0x0D242AE6" />
-    <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="229" height="150" translation="[80,54]" loadDisplayMode="scaleToFit" />
+    <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="209" height="137" translation="[80,54]" loadDisplayMode="scaleToFit" />
     <Label id="title" text="¿Qué quieres ver?" translation="[0,212]" width="1920" height="56" horizAlign="center" color="0xF8F5EEFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="40" />
     </Label>

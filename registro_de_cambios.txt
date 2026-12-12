@@ -1,3 +1,18 @@
+Versión: 7.1 build 230
+Fecha: 12/12/2026
+Hora: 16:11:20 (UTC-6)
+Área / Plataforma: Roku · menú principal, selector de perfiles, TV en vivo · logotipo y alineación
+Motivo / Contexto: Los logotipos de la esquina superior izquierda tenían tamaños distintos. Se pidió que todos sean como en el selector de perfiles, que «Crear perfil» quede alineado al margen izquierdo y que la fila de perfiles baje.
+Cambio realizado:
+- components/MenuScreen.xml: logotipo 229 × 150 -> 209 × 137 px en [80,54].
+- components/LiveTvScreen.xml: logotipo 246 × 162 -> 209 × 137 px en [80,54].
+- components/ProfileScreen.brs: fila de perfiles Y 425 -> 465; flechas Y 485 -> 525; círculo de «Crear perfil» en [100,900] -> [80,900].
+- reglas_globales_del_proyecto.txt: secciones 10.1 y 16 actualizadas.
+- manifest: build_version 229 -> 230.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/MenuScreen.xml, components/LiveTvScreen.xml, components/ProfileScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: XML bien formado en los componentes modificados; bloques function/sub equilibrados en ProfileScreen.brs. El arte del logotipo no se recortó, por lo que el halo tenue de sus bordes sigue dentro de la caja: el margen visible puede quedar unos píxeles dentro del margen de 80 px / 54 px. Sin verificar en dispositivo Roku. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 229
 Fecha: 12/12/2026
 Hora: 15:59:04 (UTC-6)

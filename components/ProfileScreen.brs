@@ -273,7 +273,7 @@ sub BuildProfileCards()
     ' La fila de perfiles vive en un track independiente para desplazarla sin mover el acceso Crear perfil ni las flechas.
     for i = 0 to profileCount - 1
         slot = i - m.profileOffset
-        x = 250 + slot * 500 : y = 425
+        x = 250 + slot * 500 : y = 465
         group = m.track.CreateChild("Group")
         group.id = "profileCard" + i.ToStr()
         group.translation = [x, y] : group.scaleRotateCenter = [210, 185]
@@ -359,7 +359,7 @@ sub BuildProfileCards()
             title.color = "0xF8F5EEFF" : title.font = ThemeFont(42, true)
             layout = "empty"
         else
-            group.translation = [100, 900] : group.scaleRotateCenter = [190, 39]
+            group.translation = [80, 900] : group.scaleRotateCenter = [190, 39]
             circle = group.CreateChild("Rectangle")
             circle.translation = [0, 0] : circle.width = 78 : circle.height = 78
             circle.color = "0x1D4E52FF"
@@ -407,11 +407,11 @@ sub BuildProfileCards()
 
     if profileCount > 3
         m.leftArrow = m.grid.CreateChild("Label")
-        m.leftArrow.translation = [95, 485] : m.leftArrow.width = 75 : m.leftArrow.height = 90
+        m.leftArrow.translation = [95, 525] : m.leftArrow.width = 75 : m.leftArrow.height = 90
         m.leftArrow.text = "‹" : m.leftArrow.horizAlign = "center" : m.leftArrow.vertAlign = "center"
         m.leftArrow.color = "0x7FD1C7FF" : m.leftArrow.font = ThemeFont(76, true)
         m.rightArrow = m.grid.CreateChild("Label")
-        m.rightArrow.translation = [1750, 485] : m.rightArrow.width = 75 : m.rightArrow.height = 90
+        m.rightArrow.translation = [1750, 525] : m.rightArrow.width = 75 : m.rightArrow.height = 90
         m.rightArrow.text = "›" : m.rightArrow.horizAlign = "center" : m.rightArrow.vertAlign = "center"
         m.rightArrow.color = "0x7FD1C7FF" : m.rightArrow.font = ThemeFont(76, true)
     end if
@@ -468,7 +468,7 @@ sub StartProfileSlide(nextCursor as Integer, targetOffset as Integer)
     for i = 0 to m.profiles.Count() - 1
         card = m.cards[i]
         slot = i - baseOffset
-        card.group.translation = [250 + slot * 500, 425]
+        card.group.translation = [250 + slot * 500, 465]
         card.group.visible = (i >= firstVisible and i <= lastVisible)
     end for
     targetX = (baseOffset - targetOffset) * 500.0
@@ -630,7 +630,7 @@ sub RefreshCards()
             if not m.profileSliding
                 slot = i - m.profileOffset
                 card.group.visible = (slot >= 0 and slot < 3)
-                if card.group.visible then card.group.translation = [250 + slot * 500, 425]
+                if card.group.visible then card.group.translation = [250 + slot * 500, 465]
             end if
             if card.group.visible then card.group.scaleRotateCenter = [210, 185]
             if not m.focusTransition and not card.focusAnimating
