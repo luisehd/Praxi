@@ -65,6 +65,7 @@ sub OnIntroDone(event as Object)
         ShowHome()
         return
     end if
+    DestroyIntroScreen()
     m.profileScreen.opacity = 0
     ShowHome()
     m.profileFade.control = "start"

@@ -1,3 +1,16 @@
+Versión: 7.1 build 224
+Fecha: 12/12/2026
+Hora: 08:01:54 (UTC-6)
+Área / Plataforma: Roku · intro · retirada antes del selector
+Motivo / Contexto: En build 223 el selector de perfiles no se veía tras el video. OnIntroDone no retiraba la intro en la ruta principal, y el velo de salida opaco quedaba encima de los perfiles.
+Cambio realizado:
+- components/29bd4.brs: OnIntroDone llama a DestroyIntroScreen() antes de mostrar el selector en la ruta principal.
+- manifest: build_version 223 -> 224.
+- reglas_globales_del_proyecto.txt: sin cambios; la sección 15 ya describe retirar la intro antes del selector.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/29bd4.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación: bloques sub/end sub equilibrados; DestroyIntroScreen precede a ShowHome en la ruta principal. Sin verificar en dispositivo Roku. No ejecutado en Roku.
+
 Versión: 7.1 build 223
 Fecha: 12/12/2026
 Hora: 05:51:36 (UTC-6)
