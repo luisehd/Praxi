@@ -1,3 +1,16 @@
+Versión: 7.1 build 226
+Fecha: 12/12/2026
+Hora: 08:21:37 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · fondo sólido
+Motivo / Contexto: La pantalla de perfiles tenía una capa de sombreado adicional sobre el fondo. Se solicitó conservar únicamente el color sólido.
+Cambio realizado:
+- components/ProfileScreen.xml: se elimina el Rectangle shade; background permanece como única capa base y conserva el color opaco #0D242A.
+- reglas_globales_del_proyecto.txt: se especifica que Perfiles no utiliza sombreado, velos ni transparencias sobre el fondo base; se aclara que el overlay modal del selector de avatares es independiente.
+- manifest: build_version 225 -> 226.
+- registro_de_cambios.txt: se agrega esta entrada.
+Módulos afectados: components/ProfileScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican avatares, halo de foco, perfiles, navegación, animaciones ni selector de avatares. Validación estática: eliminación exacta del nodo shade, balance de etiquetas Rectangle y coherencia de versión/reglas. La ejecución en Roku queda pendiente.
+
 Versión: 7.1 build 225
 Fecha: 12/12/2026
 Hora: 08:10:19 (UTC-6)
