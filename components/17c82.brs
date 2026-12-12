@@ -384,7 +384,7 @@ sub OnHalt(event as Object)
     end if
     if m.player <> invalid and m.player.visible then ClosePlayer()
     StopSectionTasks()
-    if m.liveGuideActive then ResetLiveScreenForMenu()
+    if m.liveGuideActive = true then ResetLiveScreenForMenu()
     DestroyLiveTvScreen()
     DestroyPlayer()
     m.liveGuideActive = false

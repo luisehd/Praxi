@@ -260,4 +260,4 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Desde build 228 el menú principal usa el logotipo en [80,54] y la etiqueta «Perfil:» con borde derecho en x = 1840 (translation [1240,54], ancho 600); la TV en vivo usa el logotipo en [80,54]. El título «¿Qué quieres ver?» permanece centrado horizontalmente.
 - Las cuadrículas, carátulas y filas de contenido conservan sus posiciones actuales; el margen se aplica a la cabecera y a los elementos de borde de cada pantalla.
 - La pantalla dividida de TV en vivo conserva su propio margen y no se rige por esta sección.
-- La tarjeta «Cambiar perfil» del menú principal abre la pantalla de perfiles de forma diferida (temporizador profileSwitchTimer en HomeScreen, 0.05 s), para no congelar la app.
+- La tarjeta «Cambiar perfil» del menú principal abre la pantalla de perfiles de forma diferida (temporizador profileSwitchTimer en HomeScreen, 0.05 s). La causa del congelamiento en build 227 era un error de tipo en OnHalt: se evaluaba m.liveGuideActive sin comparar, y ese valor no estaba inicializado; desde build 229 la comparación es = true.

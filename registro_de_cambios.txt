@@ -1,3 +1,16 @@
+Versión: 7.1 build 229
+Fecha: 12/12/2026
+Hora: 15:59:04 (UTC-6)
+Área / Plataforma: Roku · menú principal · Cambiar perfil
+Motivo / Contexto: Al pulsar «Cambiar perfil» la app se congelaba. El depurador mostró un error de tipo en OnHalt (17c82.brs, línea 387), donde m.liveGuideActive se evaluaba sin comparar y no estaba inicializado.
+Cambio realizado:
+- components/17c82.brs: línea 387, if m.liveGuideActive pasa a if m.liveGuideActive = true.
+- manifest: build_version 228 -> 229.
+- reglas_globales_del_proyecto.txt: nota de causa en la sección 16.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Causa confirmada con la traza del depurador en build 228 (runtime error &h18, Type Mismatch, «Invalid» usado en IF). Validación: sub/end sub equilibrados; el resto de condiciones de OnHalt y de sus funciones auxiliares ya comparan con = true o con invalid. Sin verificar en dispositivo Roku tras esta build. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 228
 Fecha: 12/12/2026
 Hora: 15:54:51 (UTC-6)
