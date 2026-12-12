@@ -32,9 +32,9 @@ sub ApplyLayout()
         m.logo.width = 160
         m.logo.height = 105
     else
-        m.logo.translation = [720, 150]
-        m.logo.width = 480
-        m.logo.height = 315
+        m.logo.translation = [756, 174]
+        m.logo.width = 408
+        m.logo.height = 268
     end if
 end sub
 

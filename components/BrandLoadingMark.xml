@@ -26,7 +26,7 @@
       <Poster id="markSpark6" uri="pkg:/images/ui/circle.png" translation="[1720,420]" width="9" height="9" blendColor="0x7FD1C7FF" opacity="0.0" />
       <Poster id="markSpark7" uri="pkg:/images/ui/circle.png" translation="[820,800]" width="6" height="6" blendColor="0xC7B8EAFF" opacity="0.0" />
     </Group>
-    <Poster id="markLogo" uri="pkg:/images/praxi_logo.png" translation="[720,150]" width="480" height="315" loadDisplayMode="scaleToFit" />
+    <Poster id="markLogo" uri="pkg:/images/praxi_logo.png" translation="[756,174]" width="408" height="268" loadDisplayMode="scaleToFit" />
     <Animation id="markPulse" duration="2.4" repeat="true" easeFunction="linear" control="stop"><FloatFieldInterpolator key="[0.0, 0.5, 1.0]" keyValue="[0.8, 1.0, 0.8]" fieldToInterp="markLogo.opacity" /></Animation>
     <Animation id="markAnim0" duration="8.2" repeat="true" easeFunction="linear" control="stop"><Vector2DFieldInterpolator key="[0.0, 0.5, 1.0]" keyValue="[ [120,960], [180,432], [90,-80] ]" fieldToInterp="markParticle0.translation" /><FloatFieldInterpolator key="[0.0, 0.2, 1.0]" keyValue="[0.0, 0.55, 0.0]" fieldToInterp="markParticle0.opacity" /></Animation>
     <Animation id="markAnim1" duration="7.1" repeat="true" easeFunction="linear" control="stop"><Vector2DFieldInterpolator key="[0.0, 0.5, 1.0]" keyValue="[ [300,1010], [240,454], [330,-80] ]" fieldToInterp="markParticle1.translation" /><FloatFieldInterpolator key="[0.0, 0.2, 1.0]" keyValue="[0.0, 0.55, 0.0]" fieldToInterp="markParticle1.opacity" /></Animation>
