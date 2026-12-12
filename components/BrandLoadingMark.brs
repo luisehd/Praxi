@@ -30,11 +30,11 @@ sub ApplyLayout()
     if isCompact
         m.logo.translation = [0, 0]
         m.logo.width = 160
-        m.logo.height = 43
+        m.logo.height = 105
     else
-        m.logo.translation = [720, 250]
+        m.logo.translation = [720, 150]
         m.logo.width = 480
-        m.logo.height = 130
+        m.logo.height = 315
     end if
 end sub
 

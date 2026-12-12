@@ -1,3 +1,22 @@
+Versión: 7.1 build 214
+Fecha: 11/12/2026
+Hora: 20:13:33 (UTC-6)
+Área / Plataforma: Roku · marca · logotipo de menú, perfiles, TV en vivo, carga e icono de Roku
+Motivo / Contexto: Se sustituyen el logotipo, las miniaturas y el icono lateral por el arte de marca nuevo. El logotipo se recorta a su contenido visible (1.52:1); para conservar su ancho, las cajas cambian de alto y se recolocan los títulos afectados.
+Cambio realizado:
+- images/praxi_logo.png: sustituido por el recorte de 1049 × 689 px RGBA (alfa ≥ 8), con transparencia.
+- images/icon_focus_hd.png (290 × 218) e images/icon_focus_fhd.png (540 × 405): sustituidas por la tarjeta de marca, RGBA.
+- images/icon_side_hd.png (108 × 69): sustituido por la marca completa, centrada con bandas transparentes de 8 px.
+- components/MenuScreen.xml: logotipo 260 × 171 en [120,24]; título «¿Qué quieres ver?» en [120,212].
+- components/LiveTvScreen.xml: logotipo de marca 280 × 184 en [40,20]; pantalla sin señal 250 × 164 en [451,120].
+- components/ProfileScreen.xml: logotipo 280 × 184 en [80,54].
+- components/BrandLoadingMark.xml y .brs: carga 480 × 315 en [720,150]; modo compacto 160 × 105.
+- components/HomeScreen.xml: texto de la tarjeta de carga compacta en [20,160].
+- reglas_globales_del_proyecto.txt: sección 12 actualizada con las medidas nuevas.
+- Incrementada build_version de 213 a 214.
+Módulos afectados: images/praxi_logo.png, images/icon_focus_hd.png, images/icon_focus_fhd.png, images/icon_side_hd.png, components/MenuScreen.xml, components/LiveTvScreen.xml, components/ProfileScreen.xml, components/BrandLoadingMark.xml, components/BrandLoadingMark.brs, components/HomeScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio visual en la marca de menú, perfiles, TV en vivo, carga e Inicio. Los títulos de carga de TV en vivo e Inicio no se mueven (y = 510–520). El icono lateral se mantiene en 108 × 69 px: Roku documenta solo mm_icon_side_hd, obsoleto y sin medida, y no existe clave FHD documentada. Validación: XML de los cinco componentes bien formados; dimensiones, modo RGBA y transparencia de los cuatro PNG comprobados; diff revisado (solo cambian las líneas listadas). No hay validador BrightScript en este entorno y no se ha ejecutado en Roku físico. Pendiente de comprobación visual en Roku físico.
+
 Versión: 7.1 build 213
 Fecha: 11/12/2026
 Hora: 14:47:05 (UTC-6)
