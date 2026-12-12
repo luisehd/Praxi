@@ -56,9 +56,9 @@ Antes de proponer cambios, editar o publicar, revisa en una sola tanda (vía `gi
 ## 6. Respuesta al terminar una publicación
 Responde solo con este formato:
 - `Cambios:` lista breve
-- `Validación:` comprobado / no comprobado (qué sí y qué no)
+- `Validación:` comprobado / no comprobado (qué sí y qué no). Las pruebas que requieren un dispositivo Roku, TV, navegador o emulador se reportan aquí como no comprobadas, con la lista de lo que debe probarse en ese dispositivo; no son pendientes del agente.
 - `Publicación:` rama, commit, PR o versión (y URL del paquete/asset de distribución si el repositorio usa ese flujo)
-- `Pendientes:` tareas abiertas identificadas; no inventes pendientes.
+- `Pendientes:` tareas abiertas que el agente debe realizar o decisiones que el usuario debe tomar; no inventes pendientes. Las pruebas en dispositivo no se listan aquí.
 
 ## 7. Versionado, registro y distribución (obligatorio para equipo de IAs y humanos)
 - Si existe archivo de versión en el repositorio (`manifest`, `manifest.json`, `build.gradle` / `build.gradle.kts`, `package.json`), confirma antes de editar versiones mayores o menores (`major_version`, `minor_version` / `versionName`). Cada publicación incrementa el número de compilación (`build_version` / `versionCode`) en `+1` sin reutilizar números; si el siguiente valor no está claro, pregunta.
