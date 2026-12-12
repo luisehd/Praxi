@@ -1,27 +1,48 @@
 ' Filtro de idioma y país para la TV en vivo (módulo independiente).
-' Excluye señales en inglés, de países angloparlantes, Brasil y plataformas de video social.
-' EN/ENG/INGLÉS se aceptan como códigos o nombres de idioma en metadatos; en el nombre,
-' EN solo se interpreta como etiqueta cuando aparece al final para no excluir "Canal en vivo".
+' Excluye señales en inglés, portugués, de países angloparlantes, Brasil y plataformas sociales.
+' Los metadatos tvg-language aceptan códigos ISO habituales y nombres de idioma.
+' Las etiquetas de idioma en nombres se comparan por palabra completa para evitar falsos positivos.
 ' Los parámetros de metadatos pueden venir vacíos.
 function PraxiLiveChannelExcluded(name as String, tvgCountry as String, tvgLanguage as String) as Boolean
-    if PraxiLiveHasBracketedLanguageTag(name) then return true
-    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ENG", "ENGLISH", "INGLES", "ESPANA", "TWITCH", "TWICH", "TTV", "YOUTUBE", "BR", "BRAZIL"]) then return true
-    if PraxiLiveNameHasFinalWord(name, ["EN"]) then return true
-    codes = "," + LCase(tvgCountry).Replace(" ", "").Replace(";", ",") + ","
-    for each tag in ["us", "usa", "uk", "gb", "au", "nz", "ie", "br", "brazil"]
-        if Instr(1, codes, "," + tag + ",") > 0 then return true
+    return PraxiLiveChannelExclusionReason(name, tvgCountry, tvgLanguage) <> ""
+end function
+
+' Devuelve "portuguese", "other" o "" para registrar el motivo del filtro por fuente.
+function PraxiLiveChannelExclusionReason(name as String, tvgCountry as String, tvgLanguage as String) as String
+    if PraxiLiveHasBracketedLanguageTag(name)
+        if PraxiLiveHasBracketedPortugueseTag(name) then return "portuguese"
+        return "other"
+    end if
+    if PraxiLiveNameHasWord(name, ["PORTUGUESE", "PORTUGUES", "PORTUGUESA", "BRAZILIAN", "BRAZIL", "BRASIL", "BR"]) then return "portuguese"
+    if PraxiLiveNameHasFinalWord(name, ["PT", "POR"]) then return "portuguese"
+    if PraxiLiveNameHasWord(tvgCountry, ["BR", "BRA", "BRAZIL", "BRASIL"]) then return "portuguese"
+    if PraxiLiveNameHasWord(tvgLanguage, ["PT", "POR", "PORTUGUESE", "PORTUGUES", "PORTUGUESA", "BRAZILIAN"]) then return "portuguese"
+
+    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ENG", "ENGLISH", "INGLES", "ESPANA", "TWITCH", "TWICH", "TTV", "YOUTUBE"]) then return "other"
+    if PraxiLiveNameHasFinalWord(name, ["EN"]) then return "other"
+    if PraxiLiveNameHasWord(tvgCountry, ["US", "USA", "UK", "GB", "AU", "NZ", "IE", "IN"]) then return "other"
+    if PraxiLiveNameHasWord(tvgLanguage, ["EN", "ENG", "ENGLISH", "INGLES"]) then return "other"
+    return ""
+end function
+
+function PraxiLiveHasBracketedPortugueseTag(name as String) as Boolean
+    text = UCase(name)
+    text = text.Replace("á", "A").Replace("Á", "A").Replace("é", "E").Replace("É", "E").Replace("í", "I").Replace("Í", "I").Replace("ó", "O").Replace("Ó", "O").Replace("ú", "U").Replace("Ú", "U").Replace("ü", "U").Replace("Ü", "U").Replace("ñ", "N").Replace("Ñ", "N")
+    for each tag in ["PT", "POR", "PORTUGUESE", "PORTUGUES", "PORTUGUESA", "PT-BR", "PT_BR"]
+        for each opener in ["(", "[", "/"]
+            for each closer in [")", "]", "/"]
+                if Instr(1, text, opener + tag + closer) > 0 then return true
+            end for
+        end for
     end for
-    if PraxiLiveNameHasWord(tvgLanguage, ["EN", "ENG", "ENGLISH", "INGLES"]) then return true
     return false
 end function
 
-' Etiqueta de idioma o país entre paréntesis, corchetes o «/»: «(EN)», «[EN/LAT]», «[GB]».
-' No cuenta «en» dentro de una frase («Cine en Español»). Las señales con etiqueta dual
-' inglés/latino se excluyen porque no hay forma fiable de garantizar la pista latina.
+' Reconoce etiquetas de idioma entre paréntesis, corchetes o barras; no la preposición «en».
 function PraxiLiveHasBracketedLanguageTag(name as String) as Boolean
     text = UCase(name)
     text = text.Replace("á", "A").Replace("Á", "A").Replace("é", "E").Replace("É", "E").Replace("í", "I").Replace("Í", "I").Replace("ó", "O").Replace("Ó", "O").Replace("ú", "U").Replace("Ú", "U").Replace("ü", "U").Replace("Ü", "U").Replace("ñ", "N").Replace("Ñ", "N")
-    for each tag in ["EN", "ENG", "ENGLISH", "INGLES"]
+    for each tag in ["EN", "ENG", "ENGLISH", "INGLES", "PT", "POR", "PORTUGUESE", "PORTUGUES", "PORTUGUESA", "PT-BR", "PT_BR"]
         for each opener in ["(", "[", "/"]
             for each closer in [")", "]", "/"]
                 if Instr(1, text, opener + tag + closer) > 0 then return true
@@ -47,7 +68,7 @@ function PraxiLiveNameHasFinalWord(name as String, terms as Object) as Boolean
     return false
 end function
 
-' Compara por palabras completas: "EE. UU." queda como "EE UU" y "USA2" no coincide con "USA".
+' Compara por palabras completas: «EE. UU.» queda como «EE UU» y «USA2» no coincide con «USA».
 function PraxiLiveNameHasWord(name as String, terms as Object) as Boolean
     padded = " " + PraxiLiveNormalizeName(name) + " "
     for each term in terms
@@ -58,7 +79,6 @@ end function
 
 function PraxiLiveNormalizeName(name as String) as String
     text = UCase(name)
-    ' Unifica la É acentuada con la E para que "Inglés" y "INGLES" coincidan.
     text = text.Replace("á", "A").Replace("Á", "A").Replace("é", "E").Replace("É", "E").Replace("í", "I").Replace("Í", "I").Replace("ó", "O").Replace("Ó", "O").Replace("ú", "U").Replace("Ú", "U").Replace("ü", "U").Replace("Ü", "U").Replace("ñ", "N").Replace("Ñ", "N")
     for each sep in [".", ",", "-", "_", "(", ")", "[", "]", "|", "/", ":", ";", "+", "&", "!", "?", chr(34)]
         text = text.Replace(sep, " ")

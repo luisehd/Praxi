@@ -37,8 +37,8 @@ function LiveSourceList(sourceKey as String) as Object
             filterCountry: false
         })
         sources.Push({
-            name: "iptv-org LATAM",
-            url: "https://iptv-org.github.io/iptv/regions/latam.m3u",
+            name: "iptv-org Hispanoamérica",
+            url: "https://iptv-org.github.io/iptv/regions/hispam.m3u",
             filterCountry: false
         })
         sources.Push({

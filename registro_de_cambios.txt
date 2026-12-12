@@ -1,3 +1,17 @@
+Versión: 7.1 build 219
+Fecha: 11/12/2026
+Hora: 22:56:30 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · fuentes generales y filtro de idioma
+Motivo / Contexto: Se detectaron canales con audio en portugués en el catálogo general. Se ajusta la región de iptv-org y se amplía la exclusión por metadatos y etiquetas, con trazabilidad para identificar la fuente responsable.
+Cambio realizado:
+- components/Tasks/LiveCountryCatalog.brs: sustituida la lista regional iptv-org LATAM por Hispanoamérica (regions/hispam.m3u). IPTV-SV y Nexonic Español se conservan; las listas nacionales no cambian.
+- components/Tasks/LiveChannelLangFilter.brs: añadido el reconocimiento de portugués en tvg-language, tvg-country y etiquetas/nombres; se conserva la exclusión existente de inglés y plataformas sociales. La función de motivo distingue descartes por portugués de otros filtros.
+- components/Tasks/LiveLocalTask.brs: cada canal combinado conserva sourceNames con las fuentes que contribuyen; se mantiene sourceName como primera fuente. Se registran candidatos, descartes por portugués y otros filtros, aceptados, canales nuevos y URLs alternativas agregadas por fuente.
+- reglas_globales_del_proyecto.txt: actualizadas las fuentes generales, los criterios de idioma y el diagnóstico por fuente.
+- manifest: build_version 218 → 219.
+Módulos afectados: components/Tasks/LiveCountryCatalog.brs, components/Tasks/LiveChannelLangFilter.brs, components/Tasks/LiveLocalTask.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Todos los canales, Búsqueda y las categorías que consumen las fuentes generales usan ahora iptv-org Hispanoamérica. IPTV-SV y Nexonic Español permanecen activos. Las listas nacionales por país, la disponibilidad, la selección de audio, el formato y la interfaz no cambian. El filtro no puede identificar audio portugués si la M3U y el manifiesto no publican metadatos suficientes. La validación en Roku físico queda pendiente.
+
 Versión: 7.1 build 218
 Fecha: 11/12/2026
 Hora: 22:09:26 (UTC-6)

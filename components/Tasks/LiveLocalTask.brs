@@ -460,6 +460,10 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
         aggregationTimer.Mark()
     end if
     addedCount = 0
+    excludedPortugueseCount = 0
+    excludedOtherCount = 0
+    acceptedEntryCount = 0
+    alternateUrlCount = 0
     for each item in parsedChannels
         if m.top.cancelRequested then exit for
         if channels.Count() >= 6000 then exit for
@@ -483,6 +487,8 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
         end if
         if matches.Count() = 0 then url = ""
         if filterCountry and not LiveLocalCountryItemMatches(item, countryCode) then url = ""
+        exclusionCounted = false
+        acceptedCounted = false
         if LiveLocalIsHttp(url)
             for each popularMatch in matches
                 channelName = LiveLocalText(popularMatch.name).Trim()
@@ -505,7 +511,21 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                     channelId = "popular:" + popularCategory + ":" + LiveLocalNormalizeChannelName(channelName) + ":" + regionKey
                     bucket = popularCategory
                 end if
-                if not PraxiLiveChannelExcluded(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage)) and channelId <> ""
+                exclusionReason = PraxiLiveChannelExclusionReason(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage))
+                if exclusionReason <> ""
+                    if not exclusionCounted
+                        if exclusionReason = "portuguese"
+                            excludedPortugueseCount = excludedPortugueseCount + 1
+                        else
+                            excludedOtherCount = excludedOtherCount + 1
+                        end if
+                        exclusionCounted = true
+                    end if
+                else if channelId <> ""
+                    if not acceptedCounted
+                        acceptedEntryCount = acceptedEntryCount + 1
+                        acceptedCounted = true
+                    end if
                     idKey = "id:" + LCase(channelId)
                     nameKey = "name:" + LCase(popularCategory) + ":" + LiveLocalNormalizeChannelName(channelName) + ":" + regionKey
                     if not isPopular then nameKey = "name:" + LiveLocalNormalizeChannelName(channelName) + ":" + regionKey
@@ -520,6 +540,14 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                     quality = LiveLocalChannelQuality(originalName + " " + LiveLocalText(item.name))
                     if existingIndex <> invalid
                         existingChannel = channels[existingIndex]
+                        sourceNames = existingChannel.sourceNames
+                        if sourceNames = invalid then sourceNames = []
+                        sourceKnown = false
+                        for each knownSource in sourceNames
+                            if knownSource = sourceName then sourceKnown = true
+                        end for
+                        if sourceName <> "" and not sourceKnown then sourceNames.Push(sourceName)
+                        existingChannel.sourceNames = sourceNames
                         if not popularFill then existingChannel.isPopularFill = false
                         urlExists = false
                         for urlIndex = 0 to existingChannel.candidateUrls.Count() - 1
@@ -529,6 +557,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                             end if
                         end for
                         if not urlExists
+                            alternateUrlCount = alternateUrlCount + 1
                             existingChannel.candidateUrls.Push(url)
                             existingChannel.candidateHeaders.Push(headers)
                             if existingChannel.candidateQualities = invalid then existingChannel.candidateQualities = []
@@ -559,6 +588,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                             channelCode: "DIRECT_MULTI:" + url,
                             countryCode: countryCode,
                             sourceName: sourceName,
+                            sourceNames: [sourceName],
                             isPopularFill: popularFill,
                             _isLocalLive: true
                         }
@@ -578,7 +608,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
     if isPopular
         print "[Praxi][TV Popular] AGREGACION terminada | fuente="; sourceName; " | ms="; aggregationTimer.TotalMilliseconds(); " | canalesAcumulados="; channels.Count(); " | nuevos="; addedCount
     end if
-    return { channels: channels, addedCount: addedCount }
+    return { channels: channels, addedCount: addedCount, stats: { candidates: parsedChannels.Count(), excludedPortuguese: excludedPortugueseCount, excludedOther: excludedOtherCount, accepted: acceptedEntryCount, newChannels: addedCount, alternateUrls: alternateUrlCount } }
 end function
 
 
@@ -701,6 +731,7 @@ sub runLiveLocalRequest()
     successfulSources = 0
     failedSources = 0
     downloadedSources = []
+    sourceDiagnostics = []
     popularIndex = {}
     if sourceKey = "popular"
         indexTimer = CreateObject("roTimespan")
@@ -722,7 +753,10 @@ sub runLiveLocalRequest()
                     print "[Praxi][TV Popular] PROCESAMIENTO iniciado | fuente="; LiveLocalText(sources[sourceIndex].name); " | bytes="; Len(m3uContent)
                     successfulSources = successfulSources + 1
                     downloadedSources.Push(LiveLocalText(sources[sourceIndex].name))
-                    BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, sources[sourceIndex].filterCountry = true, LiveLocalText(sources[sourceIndex].name), popularIndex)
+                    buildResult = BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, sources[sourceIndex].filterCountry = true, LiveLocalText(sources[sourceIndex].name), popularIndex)
+                    stats = buildResult.stats
+                    sourceDiagnostics.Push({ name: LiveLocalText(sources[sourceIndex].name), candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls })
+                    print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].name); " | candidatos="; stats.candidates; " | portugues="; stats.excludedPortuguese; " | otrosFiltros="; stats.excludedOther; " | aceptados="; stats.accepted; " | nuevos="; stats.newChannels; " | urlsAlternativas="; stats.alternateUrls
                 else
                     failedSources = failedSources + 1
                 end if
@@ -740,7 +774,10 @@ sub runLiveLocalRequest()
             if m3uContent <> ""
                 successfulSources = successfulSources + 1
                 downloadedSources.Push(LiveLocalText(source.name))
-                BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, source.filterCountry = true, LiveLocalText(source.name), {})
+                buildResult = BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, source.filterCountry = true, LiveLocalText(source.name), {})
+                stats = buildResult.stats
+                sourceDiagnostics.Push({ name: LiveLocalText(source.name), candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls })
+                print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.name); " | candidatos="; stats.candidates; " | portugues="; stats.excludedPortuguese; " | otrosFiltros="; stats.excludedOther; " | aceptados="; stats.accepted; " | nuevos="; stats.newChannels; " | urlsAlternativas="; stats.alternateUrls
             else
                 failedSources = failedSources + 1
             end if
@@ -794,6 +831,7 @@ sub runLiveLocalRequest()
             successfulSources: successfulSources,
             failedSources: failedSources,
             downloadedSources: downloadedSources,
+            sourceDiagnostics: sourceDiagnostics,
             refreshGeneration: m.top.refreshGeneration,
             refreshChannelId: m.top.refreshChannelId
         }
@@ -810,6 +848,7 @@ sub runLiveLocalRequest()
         source: "combined",
         successfulSources: 0,
         failedSources: failedSources,
+        sourceDiagnostics: sourceDiagnostics,
         refreshGeneration: m.top.refreshGeneration,
         refreshChannelId: m.top.refreshChannelId
     }
