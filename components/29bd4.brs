@@ -14,6 +14,7 @@ sub init()
     m.debugScreen = invalid
     m.settingsScreen = invalid
     m.profileChosen = false
+    m.profileFade = m.top.FindNode("profileFadeIn")
 
     m.profileScreen.ObserveField("choice", "OnProfileChosen")
     m.profileScreen.ObserveField("action", "OnProfileAction")
@@ -53,10 +54,22 @@ sub ShowIntro()
     m.introScreen.CallFunc("StartIntro")
 end sub
 
+' La intro ya cubre la pantalla con el fondo sólido: se retira y el selector de perfiles
+' entra con un fundido de 0.8 s (opacidad 0 → 1). Con perfil activo se muestra directamente.
 sub OnIntroDone(event as Object)
     if event.GetData() <> true then return
     DestroyIntroScreen()
+    if m.profileChosen or m.profileScreen = invalid
+        ShowHome()
+        return
+    end if
+    m.profileScreen.opacity = 0
     ShowHome()
+    if m.profileFade <> invalid
+        m.profileFade.control = "start"
+    else
+        m.profileScreen.opacity = 1
+    end if
 end sub
 
 sub DestroyIntroScreen()

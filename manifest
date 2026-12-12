@@ -2,7 +2,7 @@ title=Praxi
 subtitle=Tu entretenimiento, en un solo lugar
 major_version=7
 minor_version=1
-build_version=217
+build_version=218
 copyright=Copyright 2026 Praxi
 
 mm_icon_focus_hd=pkg:/images/icon_focus_hd.png
@@ -11,7 +11,7 @@ mm_icon_side_hd=pkg:/images/icon_side_hd.png
 splash_screen_hd=pkg:/images/splash_hd.png
 splash_screen_fhd=pkg:/images/splash_fhd.png
 splash_color=#07101F
-splash_min_time=1200
+splash_min_time=0
 
 ui_resolutions=fhd
 rsg_version=1.2

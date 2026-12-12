@@ -1,3 +1,19 @@
+Versión: 7.1 build 218
+Fecha: 11/12/2026
+Hora: 22:09:26 (UTC-6)
+Área / Plataforma: Roku · arranque · intro, splash y fondos
+Motivo / Contexto: Al entrar a la app se veía el fondo de cine (images/ui/app-background-calm.jpg y el splash anterior con el logotipo previo). Se sustituye el splash por el primer fotograma de la intro, el fondo de imagen por el sólido THEME_BG #0F2B2E, y la intro pasa a perfiles con fundido.
+Cambio realizado:
+- images/splash_hd.png (1280 × 720) e images/splash_fhd.png (1920 × 1080): sustituidos por el primer fotograma de videos/intro.mp4, en RGB. Comprobado: el splash coincide con el fotograma (PSNR infinito a 1280 × 720).
+- manifest: splash_min_time 1200 → 0; build_version 217 → 218.
+- components/IntroScreen.xml e IntroScreen.brs: al terminar la intro (finished, stopped, error o 20 s), un velo del color THEME_BG pasa de opacidad 0 a 1 en 0.8 s; después se detiene el video y se avisa con done = true.
+- components/29bd4.brs y MainScene.xml: al retirar la intro, el selector de perfiles entra con un fundido de 0.8 s (opacidad 0 → 1, animación profileFadeIn). Con perfil activo se muestra directamente.
+- components/HomeScreen.xml, MenuScreen.xml, ProfileScreen.xml y SearchScreen.brs: el Poster con app-background-calm.jpg se sustituye por un Rectangle THEME_BG #0F2B2E. Se conservan las capas de sombreado.
+- images/ui/app-background-calm.jpg: eliminado (sin referencias en el proyecto).
+- reglas_globales_del_proyecto.txt: secciones 15, 222 y 232 actualizadas al fondo sólido y al nuevo arranque.
+Módulos afectados: manifest, images/splash_hd.png, images/splash_fhd.png, images/ui/app-background-calm.jpg (eliminado), components/IntroScreen.xml, components/IntroScreen.brs, components/29bd4.brs, components/MainScene.xml, components/HomeScreen.xml, components/MenuScreen.xml, components/ProfileScreen.xml, components/SearchScreen.brs, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: La transición dura 0.8 s de velo y 0.8 s de fundido del selector de perfiles. Inicio, Menú, Búsqueda y Perfiles dejan de mostrar la imagen de cine; el resto de la paleta no cambia. Validación: XML bien formado (5 archivos cambiados), bloques sub/function/if equilibrados, sin referencias restantes a app-background-calm.jpg. No ejecutado en dispositivo Roku: falta comprobar el aspecto del splash, el velo y el fundido de perfiles.
+
 Versión: 7.1 build 217
 Fecha: 11/12/2026
 Hora: 21:59:28 (UTC-6)

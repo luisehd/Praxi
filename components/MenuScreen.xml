@@ -9,7 +9,7 @@
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
   <script type="text/brightscript" uri="pkg:/components/MenuScreen.brs" />
   <children>
-    <Poster id="background" uri="pkg:/images/ui/app-background-calm.jpg" width="1920" height="1080" loadDisplayMode="scaleToFill" />
+    <Rectangle id="background" width="1920" height="1080" color="0x0F2B2EFF" />
     <Rectangle id="shade" width="1920" height="1080" color="0x0F2B2EE6" />
     <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="260" height="171" translation="[120,24]" loadDisplayMode="scaleToFit" />
     <Label id="title" text="¿Qué quieres ver?" translation="[120,212]" width="1200" height="56" color="0xF8F5EEFF">
