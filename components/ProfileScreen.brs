@@ -273,7 +273,7 @@ sub BuildProfileCards()
     ' La fila de perfiles vive en un track independiente para desplazarla sin mover el acceso Crear perfil ni las flechas.
     for i = 0 to profileCount - 1
         slot = i - m.profileOffset
-        x = 250 + slot * 500 : y = 465
+        x = 250 + slot * 500 : y = 343
         group = m.track.CreateChild("Group")
         group.id = "profileCard" + i.ToStr()
         group.translation = [x, y] : group.scaleRotateCenter = [210, 185]
@@ -408,11 +408,11 @@ sub BuildProfileCards()
 
     if profileCount > 3
         m.leftArrow = m.grid.CreateChild("Label")
-        m.leftArrow.translation = [95, 525] : m.leftArrow.width = 75 : m.leftArrow.height = 90
+        m.leftArrow.translation = [95, 510] : m.leftArrow.width = 75 : m.leftArrow.height = 90
         m.leftArrow.text = "‹" : m.leftArrow.horizAlign = "center" : m.leftArrow.vertAlign = "center"
         m.leftArrow.color = "0x7FD1C7FF" : m.leftArrow.font = ThemeFont(76, true)
         m.rightArrow = m.grid.CreateChild("Label")
-        m.rightArrow.translation = [1750, 525] : m.rightArrow.width = 75 : m.rightArrow.height = 90
+        m.rightArrow.translation = [1750, 510] : m.rightArrow.width = 75 : m.rightArrow.height = 90
         m.rightArrow.text = "›" : m.rightArrow.horizAlign = "center" : m.rightArrow.vertAlign = "center"
         m.rightArrow.color = "0x7FD1C7FF" : m.rightArrow.font = ThemeFont(76, true)
     end if
@@ -469,7 +469,7 @@ sub StartProfileSlide(nextCursor as Integer, targetOffset as Integer)
     for i = 0 to m.profiles.Count() - 1
         card = m.cards[i]
         slot = i - baseOffset
-        card.group.translation = [250 + slot * 500, 465]
+        card.group.translation = [250 + slot * 500, 343]
         card.group.visible = (i >= firstVisible and i <= lastVisible)
     end for
     targetX = (baseOffset - targetOffset) * 500.0
@@ -631,7 +631,7 @@ sub RefreshCards()
             if not m.profileSliding
                 slot = i - m.profileOffset
                 card.group.visible = (slot >= 0 and slot < 3)
-                if card.group.visible then card.group.translation = [250 + slot * 500, 465]
+                if card.group.visible then card.group.translation = [250 + slot * 500, 343]
             end if
             if card.group.visible then card.group.scaleRotateCenter = [210, 185]
             if not m.focusTransition and not card.focusAnimating

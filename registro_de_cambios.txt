@@ -1,3 +1,16 @@
+Versión: 7.1 build 235
+Fecha: 12/12/2026
+Hora: 20:13:37 (UTC-6)
+Área / Plataforma: Roku · pantalla de perfiles · centrado vertical
+Motivo / Contexto: La fila de perfiles quedaba pegada abajo y la info de la tarjeta central se encimaba con la leyenda inferior. Se pidió centrar la fila entre el título y la leyenda, y centrar las flechas con el avatar.
+Cambio realizado:
+- components/ProfileScreen.brs: fila de perfiles Y 465 -> 343 (tres lugares); flechas Y 525 -> 510 (centro en y = 555, igual que el avatar de 424 px).
+- reglas_globales_del_proyecto.txt: sección 10.1 actualizada.
+- manifest: build_version 234 -> 235.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/ProfileScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: bloques sub/function equilibrados en ProfileScreen.brs. Horizontal sin cambios. «Crear perfil» se queda en Y = 900. El mensaje de PIN (Y = 875) puede encimarse con la info de la tarjeta central cuando aparezca; se dejó así por decisión. Sin verificar en dispositivo Roku. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 234
 Fecha: 12/12/2026
 Hora: 20:07:26 (UTC-6)
