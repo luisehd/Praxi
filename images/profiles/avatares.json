@@ -1,287 +1,190 @@
 {
-  "version": 1,
+  "version": 2,
   "avatars": [
     {
-      "id": "adult-31",
-      "type": "adult",
-      "index": 31,
-      "file": "adulto/01.png"
+      "id": "avatar-01",
+      "index": 1,
+      "file": "01.png"
     },
     {
-      "id": "adult-32",
-      "type": "adult",
-      "index": 32,
-      "file": "adulto/02.png"
+      "id": "avatar-02",
+      "index": 2,
+      "file": "02.png"
     },
     {
-      "id": "adult-33",
-      "type": "adult",
-      "index": 33,
-      "file": "adulto/03.png"
+      "id": "avatar-03",
+      "index": 3,
+      "file": "03.png"
     },
     {
-      "id": "adult-34",
-      "type": "adult",
-      "index": 34,
-      "file": "adulto/04.png"
+      "id": "avatar-04",
+      "index": 4,
+      "file": "04.png"
     },
     {
-      "id": "adult-35",
-      "type": "adult",
-      "index": 35,
-      "file": "adulto/05.png"
+      "id": "avatar-05",
+      "index": 5,
+      "file": "05.png"
     },
     {
-      "id": "adult-36",
-      "type": "adult",
-      "index": 36,
-      "file": "adulto/06.png"
+      "id": "avatar-06",
+      "index": 6,
+      "file": "06.png"
     },
     {
-      "id": "adult-37",
-      "type": "adult",
-      "index": 37,
-      "file": "adulto/07.png"
+      "id": "avatar-07",
+      "index": 7,
+      "file": "07.png"
     },
     {
-      "id": "adult-38",
-      "type": "adult",
-      "index": 38,
-      "file": "adulto/08.png"
+      "id": "avatar-08",
+      "index": 8,
+      "file": "08.png"
     },
     {
-      "id": "adult-39",
-      "type": "adult",
-      "index": 39,
-      "file": "adulto/09.png"
+      "id": "avatar-09",
+      "index": 9,
+      "file": "09.png"
     },
     {
-      "id": "adult-40",
-      "type": "adult",
-      "index": 40,
-      "file": "adulto/10.png"
+      "id": "avatar-10",
+      "index": 10,
+      "file": "10.png"
     },
     {
-      "id": "adult-41",
-      "type": "adult",
-      "index": 41,
-      "file": "adulto/11.png"
+      "id": "avatar-11",
+      "index": 11,
+      "file": "11.png"
     },
     {
-      "id": "adult-42",
-      "type": "adult",
-      "index": 42,
-      "file": "adulto/12.png"
+      "id": "avatar-12",
+      "index": 12,
+      "file": "12.png"
     },
     {
-      "id": "adult-43",
-      "type": "adult",
-      "index": 43,
-      "file": "adulto/13.png"
+      "id": "avatar-13",
+      "index": 13,
+      "file": "13.png"
     },
     {
-      "id": "adult-44",
-      "type": "adult",
-      "index": 44,
-      "file": "adulto/14.png"
+      "id": "avatar-14",
+      "index": 14,
+      "file": "14.png"
     },
     {
-      "id": "adult-45",
-      "type": "adult",
-      "index": 45,
-      "file": "adulto/15.png"
+      "id": "avatar-15",
+      "index": 15,
+      "file": "15.png"
     },
     {
-      "id": "adult-46",
-      "type": "adult",
-      "index": 46,
-      "file": "adulto/16.png"
-    },
-    {
-      "id": "adult-47",
-      "type": "adult",
-      "index": 47,
-      "file": "adulto/17.png"
-    },
-    {
-      "id": "adult-48",
-      "type": "adult",
-      "index": 48,
-      "file": "adulto/18.png"
-    },
-    {
-      "id": "adult-49",
-      "type": "adult",
-      "index": 49,
-      "file": "adulto/19.png"
-    },
-    {
-      "id": "adult-50",
-      "type": "adult",
-      "index": 50,
-      "file": "adulto/20.png"
-    },
-    {
-      "id": "adult-51",
-      "type": "adult",
-      "index": 51,
-      "file": "adulto/21.png"
-    },
-    {
-      "id": "adult-52",
-      "type": "adult",
-      "index": 52,
-      "file": "adulto/22.png"
-    },
-    {
-      "id": "adult-53",
-      "type": "adult",
-      "index": 53,
-      "file": "adulto/23.png"
-    },
-    {
-      "id": "adult-54",
-      "type": "adult",
-      "index": 54,
-      "file": "adulto/24.png"
-    },
-    {
-      "id": "adult-55",
-      "type": "adult",
-      "index": 55,
-      "file": "adulto/25.png"
-    },
-    {
-      "id": "adult-56",
-      "type": "adult",
-      "index": 56,
-      "file": "adulto/26.png"
-    },
-    {
-      "id": "adult-57",
-      "type": "adult",
-      "index": 57,
-      "file": "adulto/27.png"
-    },
-    {
-      "id": "adult-58",
-      "type": "adult",
-      "index": 58,
-      "file": "adulto/28.png"
-    },
-    {
-      "id": "adult-59",
-      "type": "adult",
-      "index": 59,
-      "file": "adulto/29.png"
-    },
-    {
-      "id": "adult-60",
-      "type": "adult",
-      "index": 60,
-      "file": "adulto/30.png"
-    },
-    {
-      "id": "adult-61",
-      "type": "adult",
-      "index": 61,
-      "file": "adulto/31.png"
-    },
-    {
-      "id": "adult-62",
-      "type": "adult",
-      "index": 62,
-      "file": "adulto/32.png"
-    },
-    {
-      "id": "kids-01",
-      "type": "kids",
+      "id": "avatar-16",
       "index": 16,
-      "file": "infantil/avatar_16.png"
+      "file": "16.png"
     },
     {
-      "id": "kids-02",
-      "type": "kids",
+      "id": "avatar-17",
       "index": 17,
-      "file": "infantil/avatar_17.png"
+      "file": "17.png"
     },
     {
-      "id": "kids-03",
-      "type": "kids",
+      "id": "avatar-18",
       "index": 18,
-      "file": "infantil/avatar_18.png"
+      "file": "18.png"
     },
     {
-      "id": "kids-04",
-      "type": "kids",
+      "id": "avatar-19",
       "index": 19,
-      "file": "infantil/avatar_19.png"
+      "file": "19.png"
     },
     {
-      "id": "kids-05",
-      "type": "kids",
+      "id": "avatar-20",
       "index": 20,
-      "file": "infantil/avatar_20.png"
+      "file": "20.png"
     },
     {
-      "id": "kids-06",
-      "type": "kids",
+      "id": "avatar-21",
       "index": 21,
-      "file": "infantil/avatar_21.png"
+      "file": "21.png"
     },
     {
-      "id": "kids-07",
-      "type": "kids",
+      "id": "avatar-22",
       "index": 22,
-      "file": "infantil/avatar_22.png"
+      "file": "22.png"
     },
     {
-      "id": "kids-08",
-      "type": "kids",
+      "id": "avatar-23",
       "index": 23,
-      "file": "infantil/avatar_23.png"
+      "file": "23.png"
     },
     {
-      "id": "kids-09",
-      "type": "kids",
+      "id": "avatar-24",
       "index": 24,
-      "file": "infantil/avatar_24.png"
+      "file": "24.png"
     },
     {
-      "id": "kids-10",
-      "type": "kids",
+      "id": "avatar-25",
       "index": 25,
-      "file": "infantil/avatar_25.png"
+      "file": "25.png"
     },
     {
-      "id": "kids-11",
-      "type": "kids",
+      "id": "avatar-26",
       "index": 26,
-      "file": "infantil/avatar_26.png"
+      "file": "26.png"
     },
     {
-      "id": "kids-12",
-      "type": "kids",
+      "id": "avatar-27",
       "index": 27,
-      "file": "infantil/avatar_27.png"
+      "file": "27.png"
     },
     {
-      "id": "kids-13",
-      "type": "kids",
+      "id": "avatar-28",
       "index": 28,
-      "file": "infantil/avatar_28.png"
+      "file": "28.png"
     },
     {
-      "id": "kids-14",
-      "type": "kids",
+      "id": "avatar-29",
       "index": 29,
-      "file": "infantil/avatar_29.png"
+      "file": "29.png"
     },
     {
-      "id": "kids-15",
-      "type": "kids",
+      "id": "avatar-30",
       "index": 30,
-      "file": "infantil/avatar_30.png"
+      "file": "30.png"
+    },
+    {
+      "id": "avatar-31",
+      "index": 31,
+      "file": "31.png"
+    },
+    {
+      "id": "avatar-32",
+      "index": 32,
+      "file": "32.png"
+    },
+    {
+      "id": "avatar-33",
+      "index": 33,
+      "file": "33.png"
+    },
+    {
+      "id": "avatar-34",
+      "index": 34,
+      "file": "34.png"
+    },
+    {
+      "id": "avatar-35",
+      "index": 35,
+      "file": "35.png"
+    },
+    {
+      "id": "avatar-36",
+      "index": 36,
+      "file": "36.png"
+    },
+    {
+      "id": "avatar-37",
+      "index": 37,
+      "file": "37.png"
     }
   ]
 }

@@ -34,16 +34,13 @@
     <Group id="hint" translation="[0,995]" />
     <Group id="avatarOverlay" visible="false">
       <Rectangle width="1920" height="1080" color="0x071719D9" />
-      <Rectangle translation="[220,160]" width="1480" height="760" color="0x173F42FF" />
-      <Rectangle translation="[220,160]" width="8" height="760" color="0x7FD1C7FF" />
-      <Label id="avatarPickerTitle" text="Selecciona un avatar" translation="[270,205]" width="1380" height="62" color="0xF8F5EEFF">
+      <Rectangle translation="[80,150]" width="1760" height="850" color="0x173F42FF" />
+      <Rectangle translation="[80,150]" width="8" height="850" color="0x7FD1C7FF" />
+      <Label id="avatarPickerTitle" text="Selecciona un avatar" translation="[130,178]" width="1660" height="62" color="0xF8F5EEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="42" />
       </Label>
-      <Label text="El catálogo se filtra según el tipo de perfil." translation="[270,264]" width="1380" height="36" color="0xB9D3CEFF">
-        <Font role="font" uri="font:SystemFontFile" size="23" />
-      </Label>
-      <Group id="avatarPickerGrid" translation="[380,320]" />
-      <Group id="avatarPickerHint" translation="[270,865]" />
+      <MarkupGrid id="avatarPickerGrid" translation="[130,270]" numColumns="5" numRows="2" itemSize="[300,300]" itemSpacing="[40,40]" itemComponentName="AvatarCell" />
+      <Group id="avatarPickerHint" translation="[130,940]" />
     </Group>
   </children>
 </component>

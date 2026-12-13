@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="AvatarCell" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" />
+    <field id="itemHasFocus" type="boolean" />
+    <field id="focusPercent" type="float" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
+  <script type="text/brightscript" uri="pkg:/components/AvatarCell.brs" />
+  <children>
+    <Rectangle id="ring" translation="[-10,-10]" width="320" height="320" color="0x7FD1C7FF" visible="false" />
+    <Rectangle id="bg" width="300" height="300" color="0x12363AFF" />
+    <Poster id="poster" width="300" height="300" loadWidth="300" loadHeight="300" loadDisplayMode="scaleToFit" />
+  </children>
+</component>

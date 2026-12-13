@@ -1,3 +1,22 @@
+Versión: 7.1 build 237
+Fecha: 13/12/2026
+Hora: 12:42:00 (UTC-6)
+Área / Plataforma: Roku · perfiles (selector de avatares y catálogo) · transiciones entre pantallas
+Motivo / Contexto: Se reemplazaron los avatares por el juego de 37 del ZIP entregado por el usuario, con una sola carpeta, sin separación por tipo de perfil. El selector pasó a una cuadrícula de 5 × 2 con desplazamiento vertical suave. Todo cambio de pantalla usa la transición de la intro hacia perfiles.
+Cambio realizado:
+- images/profiles/avatares/: 01.png a 37.png (800 × 800 RGBA); 15 y 17 reducidos de 1024 a 800 px con LANCZOS. Se eliminaron images/profiles/adulto/, images/profiles/infantil/ y avatar_round_mask.png.
+- images/profiles/avatares.json: 37 entradas con id avatar-01..avatar-37, index 1..37 y file "NN.png"; sin campo type.
+- components/ProfileStore.brs: el catálogo no filtra por tipo; PraxiAvatarList devuelve todos; PraxiAvatarFirst = 1; PraxiAvatarValid solo verifica existencia; un avatar_id desconocido vuelve al avatar de respaldo.
+- components/ProfileScreen.xml y .brs: selector con MarkupGrid (numColumns 5, numRows 2, celdas 300 px, separación 40); título «Selecciona un avatar» en Y 178; panel de 1760 × 850 px en [80,150]; leyenda ↑/↓ con OK y Atrás; flechas izquierda/derecha/arriba/abajo gestionadas por la cuadrícula; ProfileAvatarUri usa images/profiles/avatares/.
+- components/AvatarCell.xml y .brs (nuevo): celda con imagen, anillo de foco y escala 1.0 a 1.06 según focusPercent.
+- components/MainScene.xml y 29bd4.brs: capa screenVeil (THEME_BG) con animación screenVeilFade (1.2 s, inOutQuad) que se dispara al mostrarse Inicio, Perfiles, Ajustes y Depuración; la entrega desde la intro conserva su fundido propio.
+- components/HomeScreen.xml y 17c82.brs: campo screenFlip que se incrementa al mostrarse reproductor, TV en vivo, búsqueda, detalle VOD, guía de TV en vivo o categorías de TV en vivo.
+- reglas_globales_del_proyecto.txt: secciones 14, 17 y nueva sección 18 (transiciones).
+- manifest: build_version 236 -> 237.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/ProfileScreen.xml, components/ProfileScreen.brs, components/ProfileStore.brs, components/AvatarCell.xml, components/AvatarCell.brs, components/MainScene.xml, components/29bd4.brs, components/HomeScreen.xml, components/17c82.brs, images/profiles/, images/profiles/avatares.json, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática: bloques sub/function y end balanceados en los .brs modificados; avatares.json válido con 37 entradas; sin referencias a adulto/, infantil/ ni avatar_round_mask.png. Los perfiles con avatar_id anterior muestran el avatar 1 (respaldo) y su avatar_id se actualiza al leerlos. Sin verificar en dispositivo Roku: el recorte y el desplazamiento de MarkupGrid durante la animación (si se ven filas parciales fuera del panel, revisar numRows y el área del grid); el orden de foco; la transición en cada pantalla; y que la semilla de título y la cuadrícula se vean bien. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 236
 Fecha: 12/12/2026
 Hora: 20:33:00 (UTC-6)

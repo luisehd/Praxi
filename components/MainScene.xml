@@ -16,5 +16,9 @@
     <Animation id="profileFadeIn" duration="1.2" repeat="false" easeFunction="inOutQuad">
       <FloatFieldInterpolator id="profileFadeInInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="profileScreen.opacity" />
     </Animation>
+    <Rectangle id="screenVeil" width="1920" height="1080" color="0x0D242AFF" opacity="0" />
+    <Animation id="screenVeilFade" duration="1.2" repeat="false" easeFunction="inOutQuad">
+      <FloatFieldInterpolator id="screenVeilFadeInterp" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="screenVeil.opacity" />
+    </Animation>
   </children>
 </component>

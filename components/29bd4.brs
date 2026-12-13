@@ -18,6 +18,8 @@ sub init()
 
     m.profileScreen.ObserveField("choice", "OnProfileChosen")
     m.profileScreen.ObserveField("action", "OnProfileAction")
+    m.profileScreen.ObserveField("visible", "OnScreenVisibleChanged")
+    m.skipScreenVeil = false
     m.top.ObserveField("showDebug", "OnShowDebug")
     m.top.ObserveField("showSettings", "OnShowSettings")
 end sub
@@ -67,8 +69,32 @@ sub OnIntroDone(event as Object)
     end if
     DestroyIntroScreen()
     m.profileScreen.opacity = 0
+    m.skipScreenVeil = true
     ShowHome()
+    m.skipScreenVeil = false
     m.profileFade.control = "start"
+end sub
+
+' Transición de cambio de pantalla: la capa screenVeil (color del fondo) se desvanece de 1 a 0
+' en 1.2 s con inOutQuad, la misma curva que la aparición de perfiles desde la intro.
+sub OnScreenVisibleChanged(event as Object)
+    if event.GetData() = true then PlayScreenVeil()
+end sub
+
+sub OnScreenFlip(event as Object)
+    PlayScreenVeil()
+end sub
+
+sub PlayScreenVeil()
+    if m.skipScreenVeil = true then return
+    veil = m.top.FindNode("screenVeil")
+    fade = m.top.FindNode("screenVeilFade")
+    if veil = invalid or fade = invalid then return
+    fade.control = "stop"
+    veil.opacity = 1.0
+    m.top.RemoveChild(veil)
+    m.top.AppendChild(veil)
+    fade.control = "start"
 end sub
 
 sub DestroyIntroScreen()
@@ -89,6 +115,8 @@ function EnsureHomeScreen() as Boolean
     m.homeScreen = node
     m.homeScreen.visible = false
     m.homeScreen.ObserveField("showProfile", "OnShowProfile")
+    m.homeScreen.ObserveField("visible", "OnScreenVisibleChanged")
+    m.homeScreen.ObserveField("screenFlip", "OnScreenFlip")
     m.top.AppendChild(m.homeScreen)
     return true
 end function
@@ -100,6 +128,7 @@ function EnsureSettingsScreen() as Boolean
     m.settingsScreen = node
     m.settingsScreen.visible = false
     m.settingsScreen.ObserveField("action", "OnSettingsAction")
+    m.settingsScreen.ObserveField("visible", "OnScreenVisibleChanged")
     m.top.AppendChild(m.settingsScreen)
     return true
 end function
@@ -110,6 +139,7 @@ function EnsureDebugScreen() as Boolean
     if node = invalid then return false
     m.debugScreen = node
     m.debugScreen.visible = false
+    m.debugScreen.ObserveField("visible", "OnScreenVisibleChanged")
     m.debugScreen.ObserveField("action", "OnDebugAction")
     m.top.AppendChild(m.debugScreen)
     return true

@@ -23,6 +23,10 @@ sub init()
     m.liveCatOverlay = m.top.FindNode("liveCatOverlay")
     m.fullPanelSlide = m.top.FindNode("fullPanelSlide")
     m.vodDetailOverlay = m.top.FindNode("vodDetailOverlay")
+    for each screenNodeId in ["vodDetailOverlay", "liveCatOverlay", "liveGuideRoot"]
+        screenNode = m.top.FindNode(screenNodeId)
+        if screenNode <> invalid then screenNode.ObserveField("visible", "OnChildScreenVisible")
+    end for
     m.gridArea  = m.top.FindNode("gridArea")
     m.player = invalid
     m.liveTvScreen = invalid
@@ -234,6 +238,7 @@ function EnsurePlayer() as Boolean
     node.visible = false
     m.player = node
     m.top.AppendChild(node)
+    m.player.ObserveField("visible", "OnChildScreenVisible")
     m.player.ObserveField("state", "OnPlayerState")
     m.player.ObserveField("localLiveFailureGeneration", "OnLocalLiveFailure")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
@@ -251,6 +256,7 @@ function EnsureLiveTvScreen() as Boolean
     m.liveTvScreen = node
     m.top.AppendChild(node)
     m.liveTvScreen.ObserveField("selectedIndex", "OnLiveTvSelectionChanged")
+    m.liveTvScreen.ObserveField("visible", "OnChildScreenVisible")
     return true
 end function
 
@@ -263,9 +269,15 @@ function EnsureSearchScreen() as Boolean
     m.searchScreen.ObserveField("selectedItem", "OnSearchScreenItemSelected")
     m.searchScreen.ObserveField("backPressed", "OnSearchScreenBack")
     m.searchScreen.ObserveField("logLine", "OnSearchScreenLog")
+    m.searchScreen.ObserveField("visible", "OnChildScreenVisible")
     m.top.AppendChild(node)
     return true
 end function
+
+' Cambio de pantalla interna: MainScene desvanece la pantalla con la transición de la intro a perfiles.
+sub OnChildScreenVisible(event as Object)
+    if event.GetData() = true then m.top.screenFlip = m.top.screenFlip + 1
+end sub
 
 sub DestroySearchScreen()
     m.searchReturnToScreen = false

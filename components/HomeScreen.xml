@@ -8,6 +8,7 @@
     <function name="ClearHistoryMemory" />
     <field id="profile" type="string" alwaysNotify="true" />
     <field id="showProfile" type="boolean" alwaysNotify="true" />
+    <field id="screenFlip" type="integer" value="0" alwaysNotify="true" />
     <function name="RefocusMenu" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/d29a3.brs" />

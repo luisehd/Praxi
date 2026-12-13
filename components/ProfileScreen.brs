@@ -19,7 +19,7 @@ sub init()
     m.avatarPickerGrid = m.top.FindNode("avatarPickerGrid")
     m.avatarPickerTitle = m.top.FindNode("avatarPickerTitle")
     m.avatarPickerHint = m.top.FindNode("avatarPickerHint")
-    m.avatarItems = [] : m.avatarSelection = 0 : m.avatarOffsetRow = 0 : m.avatarTiles = invalid
+    m.avatarItems = [] : m.avatarSelection = 0 : m.avatarGridObserved = false
     m.avatarPurpose = "" : m.avatarType = ""
     m.profiles = [] : m.entries = [] : m.cards = []
     m.cursor = 0 : m.profileOffset = 0 : m.mode = "browse"
@@ -711,7 +711,7 @@ function ProfileAvatarUri(index as Integer) as String
     item = PraxiAvatarByIndex(index)
     if item = invalid then item = PraxiAvatarByIndex(PraxiAvatarFirst("adult"))
     if item = invalid then return ""
-    return "pkg:/images/profiles/" + item.file
+    return "pkg:/images/profiles/avatares/" + item.file
 end function
 
 function NextProfileAvatar(profileType as String) as Integer
@@ -1112,87 +1112,59 @@ sub BeginAvatarPicker(purpose as String, profileType as String, profileId as Str
         if m.avatarItems[i].index = currentAvatar then m.avatarSelection = i : exit for
     end for
     m.avatarCursor = m.avatarItems[m.avatarSelection].index
-    m.avatarOffsetRow = 0
-    m.avatarPickerTitle.text = "Selecciona un avatar · " + Tern(profileType = "kids", "Infantil", "Adulto")
+    m.avatarPickerTitle.text = "Selecciona un avatar"
     m.avatarOverlay.visible = true
     RefreshAvatarPicker()
+    if m.avatarPickerGrid <> invalid then m.avatarPickerGrid.SetFocus(true)
     RefreshCards()
 end sub
 
-sub EnsureAvatarTiles()
-    if m.avatarPickerGrid = invalid then return
-    if m.avatarTiles <> invalid then return
-    m.avatarTiles = []
-    for k = 0 to 2
-        tile = m.avatarPickerGrid.CreateChild("Group")
-        tile.translation = [k * 400, 0]
-        ring = tile.CreateChild("Rectangle")
-        ring.translation = [-6, -6] : ring.width = 372 : ring.height = 372
-        bg = tile.CreateChild("Rectangle")
-        bg.width = 360 : bg.height = 360
-        poster = tile.CreateChild("Poster")
-        poster.width = 360 : poster.height = 360
-        poster.loadWidth = 360 : poster.loadHeight = 360
-        poster.loadDisplayMode = "scaleToFit"
-        label = tile.CreateChild("Label")
-        label.translation = [0, 370] : label.width = 360 : label.height = 30
-        label.horizAlign = "center" : label.vertAlign = "center"
-        label.font = ThemeFont(21, true)
-        m.avatarTiles.Push({ group: tile, ring: ring, bg: bg, poster: poster, label: label })
-    end for
+' Cuadrícula de avatares: 5 columnas × 2 filas visibles, desplazamiento vertical animado.
+' El MarkupGrid recorta las filas fuera de su área y gestiona el foco y el desplazamiento.
+sub EnsureAvatarGrid()
+    if m.avatarPickerGrid = invalid or m.avatarGridObserved = true then return
+    m.avatarPickerGrid.ObserveField("itemFocused", "OnAvatarGridFocus")
+    m.avatarGridObserved = true
+end sub
+
+sub OnAvatarGridFocus(event as Object)
+    index = event.GetData()
+    if m.avatarItems = invalid or index = invalid then return
+    if index < 0 or index >= m.avatarItems.Count() then return
+    m.avatarSelection = index
+    m.avatarCursor = m.avatarItems[index].index
 end sub
 
 sub RefreshAvatarPicker()
-    if m.avatarPickerGrid = invalid then return
-    EnsureAvatarTiles()
-    count = m.avatarItems.Count()
-    if count = 0 then return
-    ' Ventana de tres avatares visibles: m.avatarOffsetRow es el primer índice visible.
-    if m.avatarSelection < m.avatarOffsetRow then m.avatarOffsetRow = m.avatarSelection
-    if m.avatarSelection >= m.avatarOffsetRow + 3 then m.avatarOffsetRow = m.avatarSelection - 2
-    maxOffset = count - 3
-    if maxOffset < 0 then maxOffset = 0
-    if m.avatarOffsetRow > maxOffset then m.avatarOffsetRow = maxOffset
-    if m.avatarOffsetRow < 0 then m.avatarOffsetRow = 0
-    for k = 0 to 2
-        t = m.avatarTiles[k]
-        itemIndex = m.avatarOffsetRow + k
-        if itemIndex < count
-            item = m.avatarItems[itemIndex]
-            selected = (itemIndex = m.avatarSelection)
-            t.group.visible = true
-            t.ring.color = "0x7FD1C7FF" : t.ring.visible = selected
-            t.bg.color = Tern(selected, "0x1D4E52FF", "0x12363AFF")
-            t.poster.uri = "pkg:/images/profiles/" + item.file
-            t.label.text = "Avatar " + Right("0" + item.index.ToStr(), 2)
-            t.label.color = Tern(selected, "0xF8F5EEFF", "0xB9D3CEFF")
-        else
-            t.group.visible = false
-        end if
+    if m.avatarPickerGrid = invalid or m.avatarItems = invalid then return
+    if m.avatarItems.Count() = 0 then return
+    EnsureAvatarGrid()
+    content = CreateObject("roSGNode", "ContentNode")
+    for each item in m.avatarItems
+        child = content.CreateChild("ContentNode")
+        child.title = item.id
+        child.HDPosterUrl = "pkg:/images/profiles/avatares/" + item.file
     end for
+    m.avatarPickerGrid.content = content
+    m.avatarPickerGrid.jumpToItem = m.avatarSelection
     UpdateAvatarPickerHint()
 end sub
 
 sub UpdateAvatarPickerHint()
     if m.avatarPickerHint = invalid then return
     hint = []
+    hint = AppendProfileHint(hint, "↑: Fila anterior")
+    hint = AppendProfileHint(hint, "↓: Fila siguiente")
     hint = AppendProfileHint(hint, "OK : Seleccionar")
     hint = AppendProfileHint(hint, "Atrás : Cancelar")
-    RenderProfileHint(m.avatarPickerHint, hint, 1380, 42, 38, 23)
-end sub
-
-sub MoveAvatarSelection(delta as Integer)
-    nextIndex = m.avatarSelection + delta
-    if nextIndex < 0 or nextIndex >= m.avatarItems.Count() then return
-    m.avatarSelection = nextIndex
-    m.avatarCursor = m.avatarItems[nextIndex].index
-    RefreshAvatarPicker()
+    RenderProfileHint(m.avatarPickerHint, hint, 1660, 42, 38, 23)
 end sub
 
 sub SelectAvatarFromPicker()
     if m.avatarItems.Count() = 0 then return
     m.avatarCursor = m.avatarItems[m.avatarSelection].index
     if m.avatarOverlay <> invalid then m.avatarOverlay.visible = false
+    m.top.SetFocus(true)
     if m.avatarPurpose = "create"
         if m.wiz = invalid then return
         m.wiz.avatar = m.avatarCursor
@@ -1211,6 +1183,7 @@ end sub
 
 sub CancelAvatarPicker()
     if m.avatarOverlay <> invalid then m.avatarOverlay.visible = false
+    m.top.SetFocus(true)
     purpose = m.avatarPurpose
     m.avatarPurpose = "" : m.avatarItems = []
     if purpose = "create"
@@ -1353,13 +1326,8 @@ end function
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
     if m.avatarOverlay <> invalid and m.avatarOverlay.visible
-        if key = "left"
-            if m.avatarSelection > 0 then MoveAvatarSelection(-1)
-            return true
-        else if key = "right"
-            if m.avatarSelection + 1 < m.avatarItems.Count() then MoveAvatarSelection(1)
-            return true
-        else if key = "up" or key = "down"
+        ' Izquierda, derecha, arriba y abajo los gestiona la cuadrícula; aquí solo se bloquean.
+        if key = "left" or key = "right" or key = "up" or key = "down"
             return true
         else if key = "OK"
             SelectAvatarFromPicker() : return true

@@ -89,9 +89,12 @@ function PraxiProfileRead(id as String) as Object
     profileType = reg.Read("type")
     if name = "" or (profileType <> "adult" and profileType <> "kids") then return invalid
     avatarId = reg.Read("avatar_id")
-    avatar = PraxiAvatarIndex(avatarId)
-    if avatar < 1 or not PraxiAvatarValid(profileType, avatar)
+    ' Con avatar_id, solo cuenta el ID permanente: un ID desconocido vuelve al avatar de respaldo.
+    ' Sin avatar_id (perfiles anteriores a build 233) se migra el índice guardado.
+    if avatarId = ""
         avatar = Val(reg.Read("avatar"))
+    else
+        avatar = PraxiAvatarIndex(avatarId)
     end if
     if not PraxiAvatarValid(profileType, avatar) then avatar = PraxiAvatarFirst(profileType)
     resolvedAvatarId = PraxiAvatarId(avatar)
@@ -262,8 +265,8 @@ function PraxiProfileNormalizeName(name as String) as String
     return UCase(Left(cleanName, 1)) + Mid(cleanName, 2)
 end function
 
-' El catálogo JSON conserva IDs permanentes. El índice numérico se mantiene por
-' compatibilidad con los perfiles existentes y nunca se reutiliza para otro avatar.
+' El catálogo JSON conserva IDs permanentes. Desde build 237 el índice se reutiliza:
+' los perfiles guardan avatar_id y un ID desconocido vuelve al avatar de respaldo.
 function PraxiAvatarCatalog() as Object
     g = GetGlobalAA()
     if g <> invalid and g.praxiAvatarCatalog <> invalid then return g.praxiAvatarCatalog
@@ -273,13 +276,12 @@ function PraxiAvatarCatalog() as Object
         parsed = ParseJson(raw)
         if parsed <> invalid and parsed.avatars <> invalid
             for each item in parsed.avatars
-                if item.id <> invalid and item.type <> invalid and item.index <> invalid and item.file <> invalid
+                if item.id <> invalid and item.index <> invalid and item.file <> invalid
                     avatarIndex = Val(item.index.ToStr())
                     avatarId = item.id.ToStr()
-                    avatarType = item.type.ToStr()
                     avatarFile = item.file.ToStr()
-                    if avatarIndex > 0 and avatarId <> "" and avatarFile <> "" and (avatarType = "adult" or avatarType = "kids")
-                        out.Push({ id: avatarId, type: avatarType, index: avatarIndex, file: avatarFile })
+                    if avatarIndex > 0 and avatarId <> "" and avatarFile <> ""
+                        out.Push({ id: avatarId, index: avatarIndex, file: avatarFile })
                     end if
                 end if
             end for
@@ -310,33 +312,35 @@ function PraxiAvatarIndex(avatarId as String) as Integer
     return 0
 end function
 
+' Todos los avatares están disponibles para cualquier perfil; profileType se conserva por compatibilidad de firma.
 function PraxiAvatarList(profileType as String) as Object
     out = []
     for each item in PraxiAvatarCatalog()
-        if item.type = profileType then out.Push(item)
+        out.Push(item)
     end for
     return out
 end function
 
 function PraxiAvatarFirst(profileType as String) as Integer
+    firstIndex = 0
     for each item in PraxiAvatarCatalog()
-        if item.type = profileType then return item.index
+        if firstIndex = 0 or item.index < firstIndex then firstIndex = item.index
     end for
-    return Tern(profileType = "kids", 16, 1)
+    if firstIndex > 0 then return firstIndex
+    return 1
 end function
 
 function PraxiAvatarLast(profileType as String) as Integer
     lastIndex = 0
     for each item in PraxiAvatarCatalog()
-        if item.type = profileType and item.index > lastIndex then lastIndex = item.index
+        if item.index > lastIndex then lastIndex = item.index
     end for
     if lastIndex > 0 then return lastIndex
     return PraxiAvatarFirst(profileType)
 end function
 
 function PraxiAvatarValid(profileType as String, avatar as Integer) as Boolean
-    item = PraxiAvatarByIndex(avatar)
-    return item <> invalid and item.type = profileType
+    return PraxiAvatarByIndex(avatar) <> invalid
 end function
 
 function PraxiProfileDigits(pin as String) as Boolean
