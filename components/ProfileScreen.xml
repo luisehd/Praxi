@@ -7,6 +7,7 @@
     <function name="RefreshProfiles" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
+  <script type="text/brightscript" uri="pkg:/source/praxi_legend.brs" />
   <script type="text/brightscript" uri="pkg:/source/e4b72.brs" />
   <script type="text/brightscript" uri="pkg:/components/ProfileStore.brs" />
   <script type="text/brightscript" uri="pkg:/components/ProfileScreen.brs" />

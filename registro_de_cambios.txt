@@ -1,3 +1,19 @@
+Versión: 7.1 build 238
+Fecha: 13/12/2026
+Hora: 16:28:00 (UTC-6)
+Área / Plataforma: Roku · menú principal · precarga de reproducción
+Motivo / Contexto: Rediseño del menú principal con tarjetas 4:1, imágenes por acceso con degradado en código y perfil activo abajo a la izquierda. La precarga pasa a 6 s en TV en vivo y 15 s en el resto del contenido, según lo aprobado por el usuario.
+Cambio realizado:
+- components/MenuScreen.xml y .brs: tarjetas de 564 × 141 px en 3 columnas (separación 34 × 24, inicio X 80, Y 282); nombre en reposo; resaltado de la tarjeta enfocada con imagen y fundido de 0.5 s; degradado de 24 franjas dibujado con código; se elimina el texto «Perfil:» superior derecho; bloque de perfil abajo a la izquierda ([80,880], avatar 96 × 96 y nombre); Ajustes movido a [1590,930]; leyenda dinámica por foco.
+- images/menu/: busqueda, peliculas, series, anime, infantil, tv_en_vivo, youtube, historial y perfiles (.jpg), tomadas del ZIP entregado por el usuario sin modificar.
+- source/praxi_legend.brs (nuevo): helpers de la leyenda de controles movidos desde components/ProfileScreen.brs; los incluyen ProfileScreen.xml y MenuScreen.xml. Sin cambios de comportamiento en la pantalla de perfiles.
+- components/5ac93.brs: StartPrebuffer usa límite Tern(isLive, 6, 15) para el timer y el mensaje de consola; el timer por defecto pasa de 8 a 6 s; el mensaje de excedido muestra el límite aplicado.
+- reglas_globales_del_proyecto.txt: sección 12 con los puntos de build 238 y nueva sección 19 (precarga).
+- manifest: build_version 237 -> 238.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/MenuScreen.xml, components/MenuScreen.brs, components/ProfileScreen.xml, components/ProfileScreen.brs, source/praxi_legend.brs, components/5ac93.brs, images/menu/, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática: bloques sub/function y end balanceados en los .brs modificados; referencias a profileLabel eliminadas; ids de los accesos asignados a sus imágenes (incluidos los de perfil infantil); ningún nombre de función duplicado entre MenuScreen y los archivos que incluye. Sin verificar en dispositivo Roku: el fundido de la imagen y la alineación del degradado sobre la tarjeta; el recorte de imágenes escaladas con scaleToZoom; la leyenda y el foco; el bloque de perfil cuando cambia de perfil; si el menú infantil con dos accesos debe quedar alineado a la izquierda (así está, con inicio X 80) o centrado; la precarga de 6 s en TV y de 15 s en VOD. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 237
 Fecha: 13/12/2026
 Hora: 12:42:00 (UTC-6)

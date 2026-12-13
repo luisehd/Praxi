@@ -7,6 +7,9 @@
     <field id="backPressed" type="boolean" alwaysNotify="true" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
+  <script type="text/brightscript" uri="pkg:/source/praxi_legend.brs" />
+  <script type="text/brightscript" uri="pkg:/source/e4b72.brs" />
+  <script type="text/brightscript" uri="pkg:/components/ProfileStore.brs" />
   <script type="text/brightscript" uri="pkg:/components/MenuScreen.brs" />
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
@@ -15,11 +18,24 @@
     <Label id="title" text="¿Qué quieres ver?" translation="[0,212]" width="1920" height="56" horizAlign="center" color="0xF8F5EEFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="40" />
     </Label>
-    <Label id="profileLabel" text="" translation="[1240,54]" width="600" height="44" horizAlign="right" color="0x7FD1C7FF">
-      <Font role="font" uri="font:BoldSystemFontFile" size="28" />
-    </Label>
     <Group id="tiles" translation="[0,282]" />
-    <Group id="settingsButton" translation="[1550,930]">
+    <Group id="spotlight" visible="false">
+      <Poster id="spotImage" translation="[0,0]" width="564" height="141" loadWidth="564" loadHeight="141" loadDisplayMode="scaleToZoom" opacity="0" />
+      <Group id="spotGradient" />
+      <Label id="spotLabel" text="" translation="[36,0]" width="420" height="141" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="36" />
+      </Label>
+    </Group>
+    <Animation id="spotFadeIn" duration="0.50" repeat="false" easeFunction="outCubic">
+      <FloatFieldInterpolator id="spotFadeInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="spotImage.opacity" />
+    </Animation>
+    <Group id="profileBlock" translation="[80,880]">
+      <Poster id="profileAvatar" width="96" height="96" loadDisplayMode="scaleToFit" />
+      <Label id="profileName" text="" translation="[116,0]" width="600" height="96" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="40" />
+      </Label>
+    </Group>
+    <Group id="settingsButton" translation="[1590,930]">
       <Rectangle id="settingsRing" translation="[-6,-6]" width="262" height="76" color="0x7FD1C7FF" visible="false" />
       <Rectangle id="settingsBg" width="250" height="64" color="0x173F42E6" />
       <Poster id="settingsIcon" uri="pkg:/images/nav/settings.png" translation="[22,16]" width="32" height="32" loadDisplayMode="scaleToFit" />
@@ -27,8 +43,6 @@
         <Font role="font" uri="font:BoldSystemFontFile" size="28" />
       </Label>
     </Group>
-    <Label id="footer" text="OK: abrir   ·   ATRÁS: salir de Praxi" translation="[120,1018]" width="1680" height="36" horizAlign="center" color="0xB9D3CEFF">
-      <Font role="font" uri="font:SystemFontFile" size="26" />
-    </Label>
+    <Group id="hint" translation="[0,995]" />
   </children>
 </component>

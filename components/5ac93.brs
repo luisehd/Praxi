@@ -98,7 +98,7 @@ sub init()
     m.livePrebufferPending = false
     m.livePrebufferGeneration = -1
     m.livePrebufferTimer = CreateObject("roSGNode", "Timer")
-    m.livePrebufferTimer.duration = 8
+    m.livePrebufferTimer.duration = 6
     m.livePrebufferTimer.repeat = false
     m.livePrebufferTimer.ObserveField("fire", "OnLivePrebufferTimeout")
     m.vodStartupTimer = CreateObject("roSGNode", "Timer")
@@ -578,20 +578,22 @@ sub OnChannelCodeSet(event as Object)
     m.top.stateGeneration = m.liveGen
     m.top.state = "error"
 end sub
-' Precarga de 8 s antes de reproducir: TV en vivo, películas, series y fuentes Portal.
+' Precarga antes de reproducir (sección 19 de reglas): TV en vivo 6 s máximo; películas, series, caricaturas, anime y demás fuentes VOD 15 s máximo.
 sub StartPrebuffer(isLive as Boolean)
     if m.video = invalid then return
+    limite = Tern(isLive, 6, 15)
     m.livePrebufferPending = true
     m.livePrebufferIsLive = isLive
+    m.livePrebufferLimit = limite
     m.livePrebufferGeneration = PrebufferGeneration()
     if m.livePrebufferTimer <> invalid
         m.livePrebufferTimer.control = "stop"
-        m.livePrebufferTimer.duration = 8
+        m.livePrebufferTimer.duration = limite
         m.livePrebufferTimer.control = "start"
     end if
     modo = "VOD"
     if isLive then modo = "TV"
-    print "[Praxi][" + modo + "] Precarga iniciada; esperando bufferingStatus.prebufferDone (máximo 8 s)"
+    print "[Praxi][" + modo + "] Precarga iniciada; esperando bufferingStatus.prebufferDone (máximo " + limite.ToStr() + " s)"
     if isLive then PraxiAppendTvLogEntry("PREBUFFER: solicitado · generación=" + m.liveGen.ToStr() + " · estado=" + SafeStr(m.video.state))
     m.video.control = "prebuffer"
 end sub
@@ -648,7 +650,7 @@ end sub
 sub OnLivePrebufferTimeout(event as Object)
     if not m.livePrebufferPending then return
     if m.livePrebufferGeneration <> PrebufferGeneration() then return
-    print "[Praxi] Precarga excedió 8 s; inicio de respaldo para evitar espera indefinida"
+    print "[Praxi] Precarga excedió " + SafeStr(m.livePrebufferLimit) + " s; inicio de respaldo para evitar espera indefinida"
     StartLivePlayback()
 end sub
 

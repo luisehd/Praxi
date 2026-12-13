@@ -160,6 +160,17 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - La paleta, tipografía base y contraste siguen las secciones 3, 4, 5 y 9. El foco y la navegación siguen la sección 10.
 - Build 150: el acceso Anime abre el catálogo JKAnime (TMDb) en la cuadrícula de VOD; su posición y tarjeta no cambian.
 
+- Desde build 238 (13/12/2026), esta sección se rige por los puntos siguientes, que sustituyen las especificaciones de tarjetas, iconos, posición de Ajustes y leyenda de build 237; las anteriores quedan como historial:
+  a. Cabecera: se elimina el texto «Perfil: …» de la esquina superior derecha. Logotipo en [80,54] (209 × 137 px) y título «¿Qué quieres ver?» en Y 212, con márgenes globales de 80 px (sección 16).
+  b. Los nueve accesos conservan el orden de la lista anterior. Cada tarjeta mide 564 × 141 px (proporción 4:1, igual que las imágenes). Separación horizontal 34 px y vertical 24 px. Inicio X 80 px; contenedor en Y 282 px; filas en Y 282, 447 y 612.
+  c. En reposo, cada tarjeta muestra su nombre en 36 px negrita con color secundario sobre fondo #173F42. El foco añade un borde de 6 px #7FD1C7 y fondo #1D4E52.
+  d. Al enfocar un acceso aparece su imagen a la derecha del nombre, dentro de la tarjeta (564 × 141 px, escalada para llenar la tarjeta), con fundido de 0.5 s (curva outCubic). Un degradado dibujado con código (24 franjas de #1D4E52, de 360 px desde el borde izquierdo, opacidad de 1 a 0) mantiene legible el nombre, que se dibuja encima en 36 px negrita con color principal. Sin foco, la imagen se oculta.
+  e. Imagen por acceso (carpeta images/menu/, archivos del ZIP entregado por el usuario, usados sin modificar): Búsqueda busqueda.jpg; Películas peliculas.jpg; Series series.jpg; Anime anime.jpg; Infantil infantil.jpg; TV en vivo tv_en_vivo.jpg; YouTube youtube.jpg; Historial historial.jpg; Cambiar perfil perfiles.jpg. En el perfil infantil, Caricaturas usa infantil.jpg y TV en vivo usa tv_en_vivo.jpg. No se crean imágenes nuevas.
+  f. Ajustes: botón de 250 × 64 px en [1590,930], con su borde derecho en X 1840 (margen de 80 px). Mismo estilo de botón. No aparece en el perfil infantil.
+  g. Perfil activo: abajo a la izquierda, en [80,880]. Avatar de 96 × 96 px (escalado para ajustarse) y nombre a 116 px de distancia, 40 px negrita, color principal, centrado verticalmente.
+  h. Leyenda de controles: misma composición y centrado que la leyenda de la pantalla de perfiles. Código compartido en source/praxi_legend.brs, en Y 995 px, ancho 1920 px. Cambia según el foco. En un acceso: «OK : Abrir»; «↓: Ajustes» solo en el último acceso y sin perfil infantil; «Atrás : Salir de Praxi». En Ajustes: «OK : Ajustes», «↑: Volver al menú» y «Atrás : Salir de Praxi».
+  i. La referencia visual de streaming aportada por el usuario solo sirve de inspiración de diseño. No se copian logotipos ni arte de terceros.
+
 13. TV EN VIVO — CATÁLOGO DE CANALES POPULARES
 - Al ingresar a TV en vivo se muestra directamente el único menú principal de TV, que corresponde al contenido que antes aparecía dentro de «Canales populares». En el perfil estándar contiene Películas, Series, Anime/Animación, Deportes, Infantil, Documentales, Comedia y variedades, Noticias, Música, Favoritos, Búsqueda y Todos los canales. La tarjeta se denomina «Favoritos».
 - El menú antiguo de Cine y series, Deportes, Infantil, Documentales, Novedades, Otros, Canales populares y Por país está eliminado permanentemente. No conservar ni reintroducir sus funciones, estados, tarjetas, rutas de selección o retorno; tampoco debe existir una ruta alternativa que lo reconstruya. Los países disponibles se consultan exclusivamente dentro de «Todos los canales».
@@ -281,3 +292,9 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - No se incluyen los diálogos, los paneles de PIN, los menús emergentes ni los overlays pequeños (liveEntryOverlay y liveTuneOverlay), porque no son cambios de pantalla.
 - La entrada desde la intro conserva su propio fundido (sección 15: velo de 0.8 s y aparición de perfiles de 1.2 s) y no añade la capa adicional.
 - Las animaciones de foco de la sección 10 no cambian.
+
+19. PRECARGA DE REPRODUCCIÓN (build 238)
+- TV en vivo: precarga máxima de 6 s antes de iniciar la reproducción.
+- Películas, series, caricaturas, anime y el resto del contenido que no es TV (fuentes VOD y las que el usuario llama «Portal»): precarga máxima de 15 s.
+- Si la precarga no termina dentro de su límite, se inicia la reproducción de respaldo, como antes. Implementación: components/5ac93.brs, StartPrebuffer (límite = Tern(isLive, 6, 15)).
+- Aprobado por el usuario el 13/12/2026 (mensajes de las 13:14 y 13:15).

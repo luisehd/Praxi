@@ -1,17 +1,32 @@
 sub init()
     m.tiles = m.top.FindNode("tiles")
-    m.profileLabel = m.top.FindNode("profileLabel")
+    m.spotlight = m.top.FindNode("spotlight")
+    m.spotImage = m.top.FindNode("spotImage")
+    m.spotGradient = m.top.FindNode("spotGradient")
+    m.spotLabel = m.top.FindNode("spotLabel")
+    m.spotFade = m.top.FindNode("spotFadeIn")
+    m.profileAvatar = m.top.FindNode("profileAvatar")
+    m.profileName = m.top.FindNode("profileName")
     m.settingsButton = m.top.FindNode("settingsButton")
     m.settingsRing = m.top.FindNode("settingsRing")
     m.settingsBg = m.top.FindNode("settingsBg")
     m.settingsLabel = m.top.FindNode("settingsLabel")
+    m.hint = m.top.FindNode("hint")
+    ' Geometría (build 238): tarjetas 4:1 como las imágenes; margen global de 80 px.
     m.cols = 3
+    m.tileW = 564
+    m.tileH = 141
+    m.gapX = 34
+    m.gapY = 24
+    m.gridX = 80
     m.cursor = 0
     m.settingsFocused = false
     m.isKidsMenu = false
     m.tileNodes = []
     m.items = []
     m.builtKey = ""
+    m.spotIndex = -1
+    BuildSpotGradient()
     m.top.ObserveField("items", "OnItemsSet")
     m.top.ObserveField("cursorId", "OnCursorSet")
 end sub
@@ -24,6 +39,7 @@ sub OnItemsSet(event as Object)
     m.settingsFocused = false
     m.isKidsMenu = PraxiIsKids()
     if m.settingsButton <> invalid then m.settingsButton.visible = not m.isKidsMenu
+    UpdateProfileBlock()
     ' Reconstruir los accesos solo cuando cambian; al volver al menú basta con restablecer el foco.
     key = ItemsKey(m.items, m.isKidsMenu)
     if key = m.builtKey
@@ -59,87 +75,163 @@ sub OnCursorSet(event as Object)
     RefreshTileFocus()
 end sub
 
+' Perfil activo abajo a la izquierda: avatar pequeño y nombre a su derecha.
+sub UpdateProfileBlock()
+    if m.profileName = invalid then return
+    g = GetGlobalAA()
+    profileId = ""
+    if g <> invalid then profileId = SafeText(g.praxiProfileId)
+    p = invalid
+    if profileId <> "" then p = PraxiProfileRead(profileId)
+    name = ""
+    avatarIndex = 1
+    if p <> invalid
+        name = SafeText(p.name)
+        avatarIndex = p.avatar
+    end if
+    if name = "" and g <> invalid then name = SafeText(g.praxiProfileName)
+    if name = "" then name = Tern(m.isKidsMenu, "Infantil", "Adulto")
+    m.profileName.text = name
+    item = PraxiAvatarByIndex(avatarIndex)
+    if item = invalid then item = PraxiAvatarByIndex(1)
+    if item <> invalid then m.profileAvatar.uri = "pkg:/images/profiles/avatares/" + item.file
+end sub
+
+function TileX(i as Integer) as Integer
+    return m.gridX + (i mod m.cols) * (m.tileW + m.gapX)
+end function
+
+function TileY(i as Integer) as Integer
+    return Int(i / m.cols) * (m.tileH + m.gapY)
+end function
+
 sub BuildTiles()
     m.tiles.RemoveChildren(m.tiles.GetChildren(-1, 0))
     m.tileNodes = []
+    m.spotIndex = -1
     n = m.items.Count()
-    g = GetGlobalAA()
-    profileName = ""
-    if g <> invalid then profileName = SafeText(g.praxiProfileName)
-    if profileName = "" then profileName = Tern(m.isKidsMenu, "Infantil", "Adulto")
-    m.profileLabel.text = "Perfil: " + profileName
     if n = 0
         RefreshTileFocus()
         return
     end if
 
-    cols = 3
-    tileW = 500
-    gapX = 34
-    gapY = 24
-    tileH = 170
-
-    totalW = cols * tileW + (cols - 1) * gapX
-    startX = Int((1920 - totalW) / 2)
-
     for i = 0 to n - 1
         it = m.items[i]
-        col = i mod cols
-        row = Int(i / cols)
         t = m.tiles.CreateChild("Group")
-        t.translation = [startX + col * (tileW + gapX), row * (tileH + gapY)]
+        t.translation = [TileX(i), TileY(i)]
 
         ring = t.CreateChild("Rectangle")
-        ring.width = tileW + 12
-        ring.height = tileH + 12
+        ring.width = m.tileW + 12
+        ring.height = m.tileH + 12
         ring.translation = [-6, -6]
         ring.color = THEME_ACCENT_LT()
         ring.visible = false
 
         bg = t.CreateChild("Rectangle")
-        bg.width = tileW
-        bg.height = tileH
+        bg.width = m.tileW
+        bg.height = m.tileH
         bg.color = THEME_SURFACE()
-
-        textX = 40
-        iconUri = SafeText(it.icon)
-        if iconUri <> ""
-            icon = t.CreateChild("Poster")
-            icon.width = 84
-            icon.height = 84
-            icon.translation = [36, Int((tileH - 84) / 2)]
-            icon.loadDisplayMode = "scaleToFit"
-            icon.uri = iconUri
-            textX = 150
-        end if
 
         lbl = t.CreateChild("Label")
         lbl.text = SafeText(it.label)
         lbl.font = ThemeFont(36, true)
-        lbl.translation = [textX, 0]
-        lbl.width = tileW - textX - 24
-        lbl.height = tileH
+        lbl.translation = [36, 0]
+        lbl.width = m.tileW - 72
+        lbl.height = m.tileH
         lbl.vertAlign = "center"
-        if iconUri = "" then lbl.horizAlign = "center"
         m.tileNodes.Push({ ring: ring, bg: bg, lbl: lbl })
     end for
     RefreshTileFocus()
 end sub
 
 sub RefreshTileFocus()
+    focusIndex = -1
     for i = 0 to m.tileNodes.Count() - 1
         tn = m.tileNodes[i]
         focused = (i = m.cursor and not m.settingsFocused)
+        if focused then focusIndex = i
         tn.ring.visible = focused
         tn.bg.color = Tern(focused, THEME_SURFACE2(), THEME_SURFACE())
-        tn.lbl.color = Tern(focused, THEME_TEXT(), THEME_MUTED())
+        ' La tarjeta enfocada la muestra el resaltado (imagen y nombre), así que su nombre propio se oculta.
+        tn.lbl.visible = not focused
+        tn.lbl.color = THEME_MUTED()
     end for
+
+    if focusIndex >= 0
+        ShowSpotlight(focusIndex)
+    else
+        HideSpotlight()
+    end if
 
     if m.settingsRing <> invalid
         m.settingsRing.visible = m.settingsFocused
         m.settingsBg.color = Tern(m.settingsFocused, THEME_SURFACE2(), THEME_SURFACE())
         m.settingsLabel.color = Tern(m.settingsFocused, THEME_TEXT(), THEME_MUTED())
     end if
+    UpdateMenuHint()
+end sub
+
+' Resaltado: imagen de la tarjeta enfocada con fundido de 0.5 s; se mueve a la tarjeta enfocada.
+sub ShowSpotlight(i as Integer)
+    it = m.items[i]
+    m.spotlight.translation = [TileX(i), m.tiles.translation[1] + TileY(i)]
+    m.spotLabel.text = SafeText(it.label)
+    m.spotlight.visible = true
+    if m.spotIndex = i then return
+    m.spotIndex = i
+    m.spotFade.control = "stop"
+    m.spotImage.opacity = 0
+    m.spotImage.uri = MenuImageFor(SafeText(it.id))
+    m.spotFade.control = "start"
+end sub
+
+sub HideSpotlight()
+    m.spotlight.visible = false
+    m.spotIndex = -1
+end sub
+
+' Imágenes entregadas por el usuario (ZIP de build 238); se usan tal cual, sin crear nuevas.
+function MenuImageFor(id as String) as String
+    if id = "search" then return "pkg:/images/menu/busqueda.jpg"
+    if id = "framextv" then return "pkg:/images/menu/peliculas.jpg"
+    if id = "fxseries" then return "pkg:/images/menu/series.jpg"
+    if id = "anime" then return "pkg:/images/menu/anime.jpg"
+    if id = "lacartoons" then return "pkg:/images/menu/infantil.jpg"
+    if id = "vivo" then return "pkg:/images/menu/tv_en_vivo.jpg"
+    if id = "youtube" then return "pkg:/images/menu/youtube.jpg"
+    if id = "history" then return "pkg:/images/menu/historial.jpg"
+    if id = "switch" then return "pkg:/images/menu/perfiles.jpg"
+    return ""
+end function
+
+' Degradado izquierdo dibujado con código: franjas del color de foco con opacidad decreciente.
+sub BuildSpotGradient()
+    n = 24
+    stripW = 15
+    for i = 0 to n - 1
+        t = (i + 0.5) / n
+        a = 1.0
+        if t > 0.25 then a = 1.0 - ((t - 0.25) / 0.75) ^ 1.6
+        r = m.spotGradient.CreateChild("Rectangle")
+        r.translation = [i * stripW, 0]
+        r.width = stripW
+        r.height = m.tileH
+        r.color = THEME_SURFACE2()
+        r.opacity = a
+    end for
+end sub
+
+sub UpdateMenuHint()
+    if m.hint = invalid then return
+    hint = []
+    hint = AppendProfileHint(hint, Tern(m.settingsFocused, "OK : Ajustes", "OK : Abrir"))
+    if m.settingsFocused
+        hint = AppendProfileHint(hint, "↑: Volver al menú")
+    else if not m.isKidsMenu and m.items.Count() > 0 and m.cursor = m.items.Count() - 1
+        hint = AppendProfileHint(hint, "↓: Ajustes")
+    end if
+    hint = AppendProfileHint(hint, "Atrás : Salir de Praxi")
+    RenderProfileHint(m.hint, hint, 1920, 44, 48, 30)
 end sub
 
 function SafeText(v as Dynamic) as String
