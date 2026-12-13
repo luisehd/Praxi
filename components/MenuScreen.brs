@@ -1,10 +1,13 @@
 sub init()
     m.tiles = m.top.FindNode("tiles")
+    m.tileRows = m.top.FindNode("tileRows")
     m.spotlight = m.top.FindNode("spotlight")
     m.spotImage = m.top.FindNode("spotImage")
     m.spotGradient = m.top.FindNode("spotGradient")
     m.spotLabel = m.top.FindNode("spotLabel")
     m.spotFade = m.top.FindNode("spotFadeIn")
+    m.scrollAnim = m.top.FindNode("scrollAnim")
+    m.scrollInterp = m.top.FindNode("scrollInterp")
     m.profileAvatar = m.top.FindNode("profileAvatar")
     m.profileName = m.top.FindNode("profileName")
     m.settingsButton = m.top.FindNode("settingsButton")
@@ -12,13 +15,15 @@ sub init()
     m.settingsBg = m.top.FindNode("settingsBg")
     m.settingsLabel = m.top.FindNode("settingsLabel")
     m.hint = m.top.FindNode("hint")
-    ' Geometría (build 238): tarjetas 4:1 como las imágenes; margen global de 80 px.
-    m.cols = 3
-    m.tileW = 564
-    m.tileH = 141
+    ' Geometría (build 239): dos columnas de tarjetas 4:1; origen de la cuadrícula dentro de la ventana con margen de 6 px.
+    m.cols = 2
+    m.visibleRows = 2
+    m.tileW = 863
+    m.tileH = 216
     m.gapX = 34
     m.gapY = 24
-    m.gridX = 80
+    m.originX = 6
+    m.originY = 6
     m.cursor = 0
     m.settingsFocused = false
     m.isKidsMenu = false
@@ -26,9 +31,16 @@ sub init()
     m.items = []
     m.builtKey = ""
     m.spotIndex = -1
+    m.firstRow = 0
     BuildSpotGradient()
     m.top.ObserveField("items", "OnItemsSet")
     m.top.ObserveField("cursorId", "OnCursorSet")
+    ' El menú reutiliza sus accesos entre visitas: el nombre del perfil se relee cada vez que aparece.
+    m.top.ObserveField("visible", "OnMenuVisible")
+end sub
+
+sub OnMenuVisible(event as Object)
+    if event.GetData() = true then UpdateProfileBlock()
 end sub
 
 sub OnItemsSet(event as Object)
@@ -75,7 +87,7 @@ sub OnCursorSet(event as Object)
     RefreshTileFocus()
 end sub
 
-' Perfil activo abajo a la izquierda: avatar pequeño y nombre a su derecha.
+' Perfil activo abajo a la izquierda: avatar y nombre reales; el nombre queda centrado con el avatar.
 sub UpdateProfileBlock()
     if m.profileName = invalid then return
     g = GetGlobalAA()
@@ -97,8 +109,9 @@ sub UpdateProfileBlock()
     if item <> invalid then m.profileAvatar.uri = "pkg:/images/profiles/avatares/" + item.file
 end sub
 
+' Posiciones dentro de la cuadrícula (el contenedor tiles se desplaza verticalmente).
 function TileX(i as Integer) as Integer
-    return m.gridX + (i mod m.cols) * (m.tileW + m.gapX)
+    return (i mod m.cols) * (m.tileW + m.gapX)
 end function
 
 function TileY(i as Integer) as Integer
@@ -106,9 +119,12 @@ function TileY(i as Integer) as Integer
 end function
 
 sub BuildTiles()
-    m.tiles.RemoveChildren(m.tiles.GetChildren(-1, 0))
+    m.tileRows.RemoveChildren(m.tileRows.GetChildren(-1, 0))
     m.tileNodes = []
     m.spotIndex = -1
+    m.firstRow = 0
+    m.scrollAnim.control = "stop"
+    m.tiles.translation = [m.originX, m.originY]
     n = m.items.Count()
     if n = 0
         RefreshTileFocus()
@@ -117,7 +133,7 @@ sub BuildTiles()
 
     for i = 0 to n - 1
         it = m.items[i]
-        t = m.tiles.CreateChild("Group")
+        t = m.tileRows.CreateChild("Group")
         t.translation = [TileX(i), TileY(i)]
 
         ring = t.CreateChild("Rectangle")
@@ -134,7 +150,7 @@ sub BuildTiles()
 
         lbl = t.CreateChild("Label")
         lbl.text = SafeText(it.label)
-        lbl.font = ThemeFont(36, true)
+        lbl.font = ThemeFont(44, true)
         lbl.translation = [36, 0]
         lbl.width = m.tileW - 72
         lbl.height = m.tileH
@@ -159,6 +175,7 @@ sub RefreshTileFocus()
 
     if focusIndex >= 0
         ShowSpotlight(focusIndex)
+        ScrollToRow(Int(focusIndex / m.cols))
     else
         HideSpotlight()
     end if
@@ -171,10 +188,29 @@ sub RefreshTileFocus()
     UpdateMenuHint()
 end sub
 
-' Resaltado: imagen de la tarjeta enfocada con fundido de 0.5 s; se mueve a la tarjeta enfocada.
+' Desplazamiento suave: la fila enfocada siempre queda entera dentro de la ventana.
+sub ScrollToRow(row as Integer)
+    total = Int((m.items.Count() + m.cols - 1) / m.cols)
+    first = m.firstRow
+    if row < first then first = row
+    if row > first + m.visibleRows - 1 then first = row - m.visibleRows + 1
+    maxFirst = total - m.visibleRows
+    if maxFirst < 0 then maxFirst = 0
+    if first > maxFirst then first = maxFirst
+    if first < 0 then first = 0
+    if first = m.firstRow then return
+    m.firstRow = first
+    from = m.tiles.translation
+    target = [m.originX, m.originY - first * (m.tileH + m.gapY)]
+    m.scrollAnim.control = "stop"
+    m.scrollInterp.keyValue = [from, target]
+    m.scrollAnim.control = "start"
+end sub
+
+' Resaltado: imagen de la tarjeta enfocada con fundido de 0.5 s; se mueve con la cuadrícula.
 sub ShowSpotlight(i as Integer)
     it = m.items[i]
-    m.spotlight.translation = [TileX(i), m.tiles.translation[1] + TileY(i)]
+    m.spotlight.translation = [TileX(i), TileY(i)]
     m.spotLabel.text = SafeText(it.label)
     m.spotlight.visible = true
     if m.spotIndex = i then return
@@ -204,10 +240,10 @@ function MenuImageFor(id as String) as String
     return ""
 end function
 
-' Degradado izquierdo dibujado con código: franjas del color de foco con opacidad decreciente.
+' Degradado izquierdo dibujado con código: 24 franjas del color de foco con opacidad decreciente (552 px).
 sub BuildSpotGradient()
     n = 24
-    stripW = 15
+    stripW = 23
     for i = 0 to n - 1
         t = (i + 0.5) / n
         a = 1.0
@@ -250,14 +286,9 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if n = 0 then return false
 
     if m.settingsFocused
-        if key = "up"
+        if key = "up" or key = "left"
             m.settingsFocused = false
             m.cursor = n - 1
-            RefreshTileFocus()
-            return true
-        else if key = "left"
-            m.settingsFocused = false
-            m.cursor = n - 2
             RefreshTileFocus()
             return true
         else if key = "OK"

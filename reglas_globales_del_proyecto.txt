@@ -171,6 +171,15 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
   h. Leyenda de controles: misma composición y centrado que la leyenda de la pantalla de perfiles. Código compartido en source/praxi_legend.brs, en Y 995 px, ancho 1920 px. Cambia según el foco. En un acceso: «OK : Abrir»; «↓: Ajustes» solo en el último acceso y sin perfil infantil; «Atrás : Salir de Praxi». En Ajustes: «OK : Ajustes», «↑: Volver al menú» y «Atrás : Salir de Praxi».
   i. La referencia visual de streaming aportada por el usuario solo sirve de inspiración de diseño. No se copian logotipos ni arte de terceros.
 
+- Desde build 239 (13/12/2026) se aplican estos puntos, que sustituyen a los de build 238 donde cambian:
+  a. Título «¿Qué quieres ver?» en [0,120], ancho 1920, centrado, 56 px negrita, igual que el título de perfiles. El logotipo no cambia.
+  b. Accesos en dos columnas. Cada tarjeta mide 863 × 216 px (proporción 4:1, imagen completa). Separación horizontal 34 px y vertical 24 px. La cuadrícula va dentro de una ventana recortada en [74,218] de 1772 × 612 px: muestra dos filas completas y el inicio de la tercera. El desplazamiento vertical es suave (0.35 s) y mantiene entera la fila enfocada.
+  c. Orden de los accesos: TV en vivo · YouTube; Películas · Series; Anime · Infantil; Buscar · Historial; Cambiar perfil. El perfil infantil conserva TV en vivo y Caricaturas.
+  d. Texto de los accesos: 44 px negrita. El acceso de búsqueda se llama «Buscar» (antes «Búsqueda»).
+  e. Degradado de código: 24 franjas de 23 px (552 px desde el borde izquierdo de la tarjeta).
+  f. Perfil activo: avatar de 144 px (+50 % respecto de 96 px) en [80,836]. Nombre en 40 px, a 164 px del borde del avatar y centrado verticalmente con el avatar. Muestra el nombre real del perfil activo y se vuelve a leer cada vez que aparece el menú.
+  g. Ajustes y leyenda de controles no cambian (Ajustes en [1590,930]; leyenda en Y 995).
+
 13. TV EN VIVO — CATÁLOGO DE CANALES POPULARES
 - Al ingresar a TV en vivo se muestra directamente el único menú principal de TV, que corresponde al contenido que antes aparecía dentro de «Canales populares». En el perfil estándar contiene Películas, Series, Anime/Animación, Deportes, Infantil, Documentales, Comedia y variedades, Noticias, Música, Favoritos, Búsqueda y Todos los canales. La tarjeta se denomina «Favoritos».
 - El menú antiguo de Cine y series, Deportes, Infantil, Documentales, Novedades, Otros, Canales populares y Por país está eliminado permanentemente. No conservar ni reintroducir sus funciones, estados, tarjetas, rutas de selección o retorno; tampoco debe existir una ruta alternativa que lo reconstruya. Los países disponibles se consultan exclusivamente dentro de «Todos los canales».

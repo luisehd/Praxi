@@ -1,3 +1,17 @@
+Versión: 7.1 build 239
+Fecha: 13/12/2026
+Hora: 16:55:00 (UTC-6)
+Área / Plataforma: Roku · menú principal
+Motivo / Contexto: Ajustes pedidos por el usuario al menú de build 238: título en la posición del de perfiles, accesos en dos columnas con desplazamiento vertical suave, nuevo orden, texto de 44 px, perfil activo más grande y con su nombre real.
+Cambio realizado:
+- components/MenuScreen.xml y .brs: título en [0,120], 56 px; cuadrícula en dos columnas de 863 × 216 px dentro de una ventana recortada (clippingRect) de 1772 × 612 px en [74,218]; desplazamiento vertical animado (0.35 s) que mantiene entera la fila enfocada; texto de accesos en 44 px; degradado de 24 franjas de 23 px; bloque de perfil con avatar de 144 px y nombre centrado con él; el nombre del perfil se relee al aparecer el menú.
+- components/17c82.brs (PraxiMenuItems, solo menú principal adulto): orden TV en vivo, YouTube, Películas, Series, Anime, Infantil, Buscar, Historial, Cambiar perfil; etiqueta «Búsqueda» cambiada a «Buscar». El menú infantil no cambia.
+- reglas_globales_del_proyecto.txt: sección 12 con los puntos de build 239.
+- manifest: build_version 238 -> 239.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/MenuScreen.xml, components/MenuScreen.brs, components/17c82.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática: bloques sub/function y end balanceados; XML bien formado; nodos referenciados existentes; sin referencias a profileLabel. Se verificó en documentación de Roku que Group tiene el campo clippingRect (array de floats). Sin verificar en dispositivo Roku: el recorte de la ventana con el anillo de foco; el desplazamiento suave y la fila parcial inferior; el fundido de la imagen en el tamaño nuevo; que el nombre del perfil aparezca correcto al cambiar de perfil (en build 238 salía «Adulto» en la captura del usuario). No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 238
 Fecha: 13/12/2026
 Hora: 16:28:00 (UTC-6)

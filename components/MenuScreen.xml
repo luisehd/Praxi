@@ -15,23 +15,31 @@
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
     <Rectangle id="shade" width="1920" height="1080" color="0x0D242AE6" />
     <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="209" height="137" translation="[80,54]" loadDisplayMode="scaleToFit" />
-    <Label id="title" text="¿Qué quieres ver?" translation="[0,212]" width="1920" height="56" horizAlign="center" color="0xF8F5EEFF">
-      <Font role="font" uri="font:BoldSystemFontFile" size="40" />
+    <Label id="title" text="¿Qué quieres ver?" translation="[0,120]" width="1920" height="72" horizAlign="center" color="0xF8F5EEFF">
+      <Font role="font" uri="font:BoldSystemFontFile" size="56" />
     </Label>
-    <Group id="tiles" translation="[0,282]" />
-    <Group id="spotlight" visible="false">
-      <Poster id="spotImage" translation="[0,0]" width="564" height="141" loadWidth="564" loadHeight="141" loadDisplayMode="scaleToZoom" opacity="0" />
-      <Group id="spotGradient" />
-      <Label id="spotLabel" text="" translation="[36,0]" width="420" height="141" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
-        <Font role="font" uri="font:BoldSystemFontFile" size="36" />
-      </Label>
+    <!-- Ventana de desplazamiento: dos filas completas y el inicio de la tercera. El recorte deja 6 px de margen para el anillo de foco. -->
+    <Group id="viewport" translation="[74,218]" clippingRect="[0,0,1772,612]">
+      <Group id="tiles" translation="[6,6]">
+        <Group id="tileRows" />
+        <Group id="spotlight" visible="false">
+          <Poster id="spotImage" translation="[0,0]" width="863" height="216" loadWidth="863" loadHeight="216" loadDisplayMode="scaleToZoom" opacity="0" />
+          <Group id="spotGradient" />
+          <Label id="spotLabel" text="" translation="[36,0]" width="480" height="216" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="44" />
+          </Label>
+        </Group>
+      </Group>
     </Group>
     <Animation id="spotFadeIn" duration="0.50" repeat="false" easeFunction="outCubic">
       <FloatFieldInterpolator id="spotFadeInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="spotImage.opacity" />
     </Animation>
-    <Group id="profileBlock" translation="[80,880]">
-      <Poster id="profileAvatar" width="96" height="96" loadDisplayMode="scaleToFit" />
-      <Label id="profileName" text="" translation="[116,0]" width="600" height="96" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
+    <Animation id="scrollAnim" duration="0.35" repeat="false" easeFunction="outCubic">
+      <Vector2DFieldInterpolator id="scrollInterp" key="[0.0, 1.0]" keyValue="[[6.0, 6.0], [6.0, 6.0]]" fieldToInterp="tiles.translation" />
+    </Animation>
+    <Group id="profileBlock" translation="[80,836]">
+      <Poster id="profileAvatar" width="144" height="144" loadDisplayMode="scaleToFit" />
+      <Label id="profileName" text="" translation="[164,0]" width="600" height="144" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="40" />
       </Label>
     </Group>
