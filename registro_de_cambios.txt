@@ -1,3 +1,17 @@
+Versión: 7.1 build 233
+Fecha: 12/12/2026
+Hora: 19:56:06 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · avatares adultos
+Motivo / Contexto: Se reemplazaron los avatares adultos por un conjunto nuevo de 32 PNG con transparencia, enviado en ZIP.
+Cambio realizado:
+- images/profiles/adulto/: eliminados avatar_01.png a avatar_15.png; agregados 01.png a 32.png (800 × 800 px, RGBA). 28.png y 30.png se redujeron de 1024 a 800 px (LANCZOS, alfa conservado).
+- images/profiles/avatares.json: quitados los adultos índices 1 a 15; agregados adult-31 a adult-62 (índices 31 a 62, archivos adulto/01.png a 32.png). Infantiles 16 a 30 sin cambios.
+- reglas_globales_del_proyecto.txt: secciones 216-217 y 17 actualizadas (índices, archivos, medidas).
+- manifest: build_version 232 -> 233.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: images/profiles/adulto/, images/profiles/avatares.json, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: catálogo con 47 entradas (32 adultos, 15 infantiles), todas con archivo existente; IDs e índices únicos; los 32 adultos miden 800 × 800 px. Los perfiles adultos que tenían avatar 1 a 15 mostrarán el primer avatar adulto nuevo como respaldo hasta cambiar su avatar. Sin verificar en dispositivo Roku. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 232
 Fecha: 12/12/2026
 Hora: 19:12:45 (UTC-6)
