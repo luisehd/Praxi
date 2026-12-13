@@ -19,7 +19,7 @@
       <Font role="font" uri="font:BoldSystemFontFile" size="56" />
     </Label>
     <!-- Ventana de desplazamiento: tres filas completas, con 60 px de margen bajo el título. -->
-    <Group id="viewport" translation="[74,252]" clippingRect="[0,0,1772,696]>
+    <Group id="viewport" translation="[74,252]" clippingRect="[0,0,1772,696]">
       <Group id="tiles" translation="[6,0]">
         <Group id="tileRows" />
         <Group id="spotlight" visible="false">

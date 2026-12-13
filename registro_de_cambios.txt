@@ -1,3 +1,15 @@
+Versión: 7.1 build 241
+Fecha: 13/12/2026
+Hora: 17:24:19 (UTC-6)
+Área / Plataforma: Roku · menú principal · corrección de XML
+Motivo / Contexto: Corregir el fallo de instalación reportado en build 240: Roku no podía analizar components/MenuScreen.xml por una comilla de cierre ausente en el atributo clippingRect.
+Cambio realizado:
+- components/MenuScreen.xml: se añade la comilla doble de cierre a clippingRect="[0,0,1772,696]". No se modifica el diseño ni el comportamiento del menú.
+- manifest: build_version 240 -> 241.
+- registro_de_cambios.txt: se agrega esta entrada.
+Módulos afectados: components/MenuScreen.xml, manifest, registro_de_cambios.txt.
+Impacto / Notas: La validación estructural estática confirma atributos entrecomillados y etiquetas XML balanceadas. La instalación y ejecución en un dispositivo Roku no se han probado.
+
 Versión: 7.1 build 240
 Fecha: 13/12/2026
 Hora: 17:19:22 (UTC-6)
