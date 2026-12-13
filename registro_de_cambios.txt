@@ -1,3 +1,18 @@
+Versión: 7.1 build 232
+Fecha: 12/12/2026
+Hora: 19:12:45 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · avatares
+Motivo / Contexto: Se pidió separar los avatares por tipo en carpetas (adulto e infantil) para subir avatares nuevos (plan de 40 adultos y 40 infantiles, PNG de 800 × 800 con transparencia).
+Cambio realizado:
+- images/profiles/adulto/: avatar_01.png a avatar_15.png (movidos con git mv).
+- images/profiles/infantil/: avatar_16.png a avatar_30.png (movidos con git mv).
+- images/profiles/avatares.json: rutas "file" con carpeta; IDs e índices sin cambios.
+- reglas_globales_del_proyecto.txt: sección 216-217 actualizada y nueva sección 17 de avatares.
+- manifest: build_version 231 -> 232.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: images/profiles/adulto/, images/profiles/infantil/, images/profiles/avatares.json, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: el catálogo tiene 30 entradas con rutas a archivos existentes; IDs e índices únicos; sin referencias a rutas antiguas en código. El selector ya se desplaza por filas, sin cambios de código. Sin verificar en dispositivo Roku. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 231
 Fecha: 12/12/2026
 Hora: 16:23:24 (UTC-6)
