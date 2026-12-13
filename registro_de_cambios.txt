@@ -1,3 +1,17 @@
+Versión: 7.1 build 236
+Fecha: 12/12/2026
+Hora: 20:33:00 (UTC-6)
+Área / Plataforma: Roku · pantalla de perfiles · título, fila, destello y flechas
+Motivo / Contexto: El título «¿Quién está viendo?» estaba arriba y sonaba poco coloquial. La fila de perfiles, el destello y las flechas no quedaban centrados con el avatar, y las tarjetas no seleccionadas debían verse 10 % más pequeñas.
+Cambio realizado:
+- components/ProfileScreen.xml: título en [0,120] con texto inicial «¿Quién se apunta a ver algo?».
+- components/ProfileScreen.brs: PickProfileTitle() elige al azar una de 15 frases en cada apertura de la pantalla de perfiles; fila de perfiles Y 343 -> 300 (tres lugares); destello translation [-149,-253] -> [-149,-147] (centro en el avatar, x 210, y 212); escala de perfiles no enfocados 1.0 -> 0.9 (AnimateProfileCardFocus y RefreshCards; «Crear perfil» sin cambio); flechas Y 510 -> 467 (centro en y 512).
+- reglas_globales_del_proyecto.txt: secciones de la pantalla de perfiles actualizadas (escala, fila, flechas, destello, título).
+- manifest: build_version 235 -> 236.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/ProfileScreen.brs, components/ProfileScreen.xml, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: bloques sub/function y end sub/end function equilibrados (70 y 70); cambios verificados por conteo exacto de cada texto reemplazado. El centro del círculo gris no se midió por separado: las flechas usan el centro de la imagen de avatar de 424 px dentro de la tarjeta. Rnd(0) para la semilla no se verificó en dispositivo; si todas las aperturas muestran la misma frase, revisar la semilla. Sin verificar en dispositivo Roku. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 235
 Fecha: 12/12/2026
 Hora: 20:13:37 (UTC-6)

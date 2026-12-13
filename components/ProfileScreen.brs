@@ -1,6 +1,7 @@
 sub init()
     m.top.focusable = true
     m.grid = m.top.FindNode("profileGrid")
+    m.titleLabel = m.top.FindNode("title")
     m.track = m.top.FindNode("profileTrack")
     m.profileSlideAnimation = m.top.FindNode("profileSlideAnimation")
     m.profileSlideInterpolator = m.top.FindNode("profileSlideInterpolator")
@@ -42,6 +43,29 @@ sub init()
     RefreshProfiles()
 end sub
 
+sub PickProfileTitle()
+    frases = [
+        "¿Quién se apunta a ver algo?",
+        "¿Quién anda de ánimo para una peli?",
+        "¿Quién anda con ganas de maratonear?",
+        "¿Quién trae ganas de peli?",
+        "¿Quién se pone cómodo hoy?",
+        "¿Quién se queda a ver algo?",
+        "¿Quién tiene la pantalla libre?",
+        "¿Quién se apunta al maratón?",
+        "¿Quién se acomoda en el sillón?",
+        "¿Quién va a elegir la peli?",
+        "¿Quién propone la de hoy?",
+        "¿Quién se avienta una peli?",
+        "¿Quién quiere pasar un buen rato?",
+        "¿Quién se apunta a una de acción?",
+        "¿Quién se apunta al cine en casa?"
+    ]
+    Rnd(0)
+    idx = Rnd(frases.Count()) - 1
+    if m.titleLabel <> invalid then m.titleLabel.text = frases[idx]
+end sub
+
 sub SetVersionLabel()
     if m.versionLabel = invalid then return
     ai = CreateObject("roAppInfo")
@@ -53,6 +77,7 @@ sub OnProfileVisible(event as Object)
         if m.avatarOverlay <> invalid then m.avatarOverlay.visible = false
         m.mode = "browse" : m.wiz = invalid
         RefreshProfiles()
+        PickProfileTitle()
         m.top.SetFocus(true)
     end if
 end sub
@@ -273,7 +298,7 @@ sub BuildProfileCards()
     ' La fila de perfiles vive en un track independiente para desplazarla sin mover el acceso Crear perfil ni las flechas.
     for i = 0 to profileCount - 1
         slot = i - m.profileOffset
-        x = 250 + slot * 500 : y = 343
+        x = 250 + slot * 500 : y = 300
         group = m.track.CreateChild("Group")
         group.id = "profileCard" + i.ToStr()
         group.translation = [x, y] : group.scaleRotateCenter = [210, 185]
@@ -282,7 +307,7 @@ sub BuildProfileCards()
         halo = group.CreateChild("Poster")
         halo.id = "profileHalo" + i.ToStr()
         halo.uri = "pkg:/images/profiles/focus_halo.png"
-        halo.translation = [-149, -253] : halo.width = 718 : halo.height = 718
+        halo.translation = [-149, -147] : halo.width = 718 : halo.height = 718
         halo.loadDisplayMode = "scaleToFit"
         halo.opacity = 0.0
 
@@ -290,7 +315,7 @@ sub BuildProfileCards()
         haloBoost = group.CreateChild("Poster")
         haloBoost.id = "profileHaloBoost" + i.ToStr()
         haloBoost.uri = "pkg:/images/profiles/focus_halo.png"
-        haloBoost.translation = [-149, -253] : haloBoost.width = 718 : haloBoost.height = 718
+        haloBoost.translation = [-149, -147] : haloBoost.width = 718 : haloBoost.height = 718
         haloBoost.loadDisplayMode = "scaleToFit"
         haloBoost.opacity = 0.0
 
@@ -408,11 +433,11 @@ sub BuildProfileCards()
 
     if profileCount > 3
         m.leftArrow = m.grid.CreateChild("Label")
-        m.leftArrow.translation = [95, 510] : m.leftArrow.width = 75 : m.leftArrow.height = 90
+        m.leftArrow.translation = [95, 467] : m.leftArrow.width = 75 : m.leftArrow.height = 90
         m.leftArrow.text = "‹" : m.leftArrow.horizAlign = "center" : m.leftArrow.vertAlign = "center"
         m.leftArrow.color = "0x7FD1C7FF" : m.leftArrow.font = ThemeFont(76, true)
         m.rightArrow = m.grid.CreateChild("Label")
-        m.rightArrow.translation = [1750, 510] : m.rightArrow.width = 75 : m.rightArrow.height = 90
+        m.rightArrow.translation = [1750, 467] : m.rightArrow.width = 75 : m.rightArrow.height = 90
         m.rightArrow.text = "›" : m.rightArrow.horizAlign = "center" : m.rightArrow.vertAlign = "center"
         m.rightArrow.color = "0x7FD1C7FF" : m.rightArrow.font = ThemeFont(76, true)
     end if
@@ -469,7 +494,7 @@ sub StartProfileSlide(nextCursor as Integer, targetOffset as Integer)
     for i = 0 to m.profiles.Count() - 1
         card = m.cards[i]
         slot = i - baseOffset
-        card.group.translation = [250 + slot * 500, 343]
+        card.group.translation = [250 + slot * 500, 300]
         card.group.visible = (i >= firstVisible and i <= lastVisible)
     end for
     targetX = (baseOffset - targetOffset) * 500.0
@@ -499,7 +524,7 @@ end sub
 
 sub AnimateProfileCardFocus(card as Object, focused as Boolean)
     if card = invalid or card.group = invalid then return
-    targetScale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
+    targetScale = Tern(focused, [1.06, 1.06], [0.9, 0.9])
     targetOpacity = Tern(focused, 1.0, 0.60)
     targetHalo = Tern(focused, 1.0, 0.0)
     targetColor = Tern(focused, &hF8F5EEFF, &hB9D3CEFF)
@@ -631,11 +656,11 @@ sub RefreshCards()
             if not m.profileSliding
                 slot = i - m.profileOffset
                 card.group.visible = (slot >= 0 and slot < 3)
-                if card.group.visible then card.group.translation = [250 + slot * 500, 343]
+                if card.group.visible then card.group.translation = [250 + slot * 500, 300]
             end if
             if card.group.visible then card.group.scaleRotateCenter = [210, 185]
             if not m.focusTransition and not card.focusAnimating
-                card.group.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
+                card.group.scale = Tern(focused, [1.06, 1.06], [0.9, 0.9])
                 card.group.opacity = Tern(focused, 1.0, 0.60)
                 if card.halo <> invalid then card.halo.opacity = Tern(focused, 1.0, 0.0)
                 if card.haloBoost <> invalid then card.haloBoost.opacity = Tern(focused, 1.0, 0.0)
