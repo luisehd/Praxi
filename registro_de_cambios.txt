@@ -1,3 +1,18 @@
+Versión: 7.1 build 240
+Fecha: 13/12/2026
+Hora: 17:19:22 (UTC-6)
+Área / Plataforma: Roku · menú principal · foco, perfil activo y Ajustes
+Motivo / Contexto: Corrección de los detalles pendientes del rediseño de build 239: margen superior, bandas del degradado, tratamiento del foco y ubicación del nombre de perfil. Sustitución del botón de Ajustes por la tecla asterisco.
+Cambio realizado:
+- components/MenuScreen.xml: primera fila en Y=252 (60 px bajo el título); ventana de 1772 × 696 px para tres filas completas; se elimina el bloque de avatar y el botón visible de Ajustes; nombre del perfil arriba a la derecha, blanco, 28 px.
+- components/MenuScreen.brs: se elimina el borde de foco y se conserva el fondo base; al enfocar solo aparece la imagen con fundido de 0.5 s; degradado actualizado a 96 franjas de 6 px con solape de 1 px; nombre leído desde PraxiProfileActiveId()/PraxiProfileRead(), sin sustituto «Adulto»/«Infantil»; asterisco (Options) abre Ajustes y la leyenda lo indica en perfiles adultos e infantiles.
+- components/17c82.brs: sin cambios; se reutiliza la ruta existente de OnMenuPick("settings") y la apertura de SettingsScreen.
+- reglas_globales_del_proyecto.txt: sección 12 actualizada con las reglas de build 240.
+- manifest: build_version 239 -> 240.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/MenuScreen.xml, components/MenuScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: Validación estática prevista tras el cambio: XML, referencias de nodos, balance de bloques BrightScript, ausencia de referencias a avatar/botón Ajustes/anillo de foco, leyenda y ruta de Ajustes. No se ejecuta en dispositivo Roku; la apariencia del degradado, el fundido, el foco, el nombre y la tecla asterisco requieren comprobación en el dispositivo.
+
 Versión: 7.1 build 239
 Fecha: 13/12/2026
 Hora: 16:55:00 (UTC-6)
