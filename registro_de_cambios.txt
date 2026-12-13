@@ -1,3 +1,18 @@
+Versión: 7.1 build 234
+Fecha: 12/12/2026
+Hora: 20:07:26 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · avatares
+Motivo / Contexto: Los avatares de tarjeta eran pequeños. Al desplazarse en el selector de avatares algunas imágenes no se renderizaban, porque el grupo de celdas se borraba y se volvía a crear en cada desplazamiento.
+Cambio realizado:
+- components/ProfileScreen.brs: avatar de tarjeta 280 × 212 -> 560 × 424 px (centrado en x = 210); nombre e info a y = 440 y y = 502 dentro de la tarjeta.
+- components/ProfileScreen.brs: selector de avatares en una fila de tres celdas de 360 × 360 px, con grupo fijo de celdas (EnsureAvatarTiles) que solo cambian su imagen; sin MaskGroup; decodificación a 360 px; leyenda solo OK y Atrás.
+- components/ProfileScreen.xml: avatarPickerGrid en [380,320] (centrado en el panel).
+- reglas_globales_del_proyecto.txt: secciones 131 y 219 actualizadas; nuevas notas de build 234 en sección 17.
+- manifest: build_version 233 -> 234.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/ProfileScreen.brs, components/ProfileScreen.xml, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación: XML bien formado; bloques sub/end sub equilibrados en ProfileScreen.brs; el selector no usa MaskGroup ni RemoveChildren. La fila de perfiles no cambia de posición ni de separación; las tarjetas se superponen 60 px por el ancho de 560 px. El archivo images/profiles/avatar_round_mask.png queda sin uso (no se eliminó). Sin verificar en dispositivo Roku: desplazamiento rápido del selector y render de avatares. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 233
 Fecha: 12/12/2026
 Hora: 19:56:06 (UTC-6)

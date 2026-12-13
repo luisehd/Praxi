@@ -18,7 +18,7 @@ sub init()
     m.avatarPickerGrid = m.top.FindNode("avatarPickerGrid")
     m.avatarPickerTitle = m.top.FindNode("avatarPickerTitle")
     m.avatarPickerHint = m.top.FindNode("avatarPickerHint")
-    m.avatarItems = [] : m.avatarSelection = 0 : m.avatarOffsetRow = 0
+    m.avatarItems = [] : m.avatarSelection = 0 : m.avatarOffsetRow = 0 : m.avatarTiles = invalid
     m.avatarPurpose = "" : m.avatarType = ""
     m.profiles = [] : m.entries = [] : m.cards = []
     m.cursor = 0 : m.profileOffset = 0 : m.mode = "browse"
@@ -295,11 +295,11 @@ sub BuildProfileCards()
         haloBoost.opacity = 0.0
 
         ' Borde ligero del nombre: las copias quedan detrás de la etiqueta principal.
-        titleBorders = CreateProfileTextOutline(group, [0, 240], 420, 60, "center", "center", ThemeFont(46, true))
+        titleBorders = CreateProfileTextOutline(group, [0, 440], 420, 60, "center", "center", ThemeFont(46, true))
 
         title = group.CreateChild("Label")
         title.id = "profileCardTitle" + i.ToStr()
-        title.translation = [0, 240] : title.width = 420 : title.height = 60
+        title.translation = [0, 440] : title.width = 420 : title.height = 60
         title.horizAlign = "center" : title.vertAlign = "center"
         title.color = "0xF8F5EEFF" : title.font = ThemeFont(46, true)
 
@@ -323,14 +323,15 @@ sub BuildProfileCards()
         focusHaloBoostInterpolator.fieldToInterp = haloBoost.id + ".opacity"
 
         poster = group.CreateChild("Poster")
-        poster.translation = [70, 0] : poster.width = 280 : poster.height = 212
+        poster.translation = [-70, 0] : poster.width = 560 : poster.height = 424
         poster.loadDisplayMode = "scaleToFit"
+        poster.loadWidth = 560 : poster.loadHeight = 424
 
         ' Borde ligero del tipo y PIN: mismo criterio que el nombre.
-        infoBorders = CreateProfileTextOutline(group, [0, 302], 420, 40, "center", "center", ThemeFont(26, false))
+        infoBorders = CreateProfileTextOutline(group, [0, 502], 420, 40, "center", "center", ThemeFont(26, false))
 
         info = group.CreateChild("Label")
-        info.translation = [0, 302] : info.width = 420 : info.height = 40
+        info.translation = [0, 502] : info.width = 420 : info.height = 40
         info.horizAlign = "center" : info.vertAlign = "center"
         info.color = "0xB9D3CEFF" : info.font = ThemeFont(26, false)
 
@@ -1093,60 +1094,63 @@ sub BeginAvatarPicker(purpose as String, profileType as String, profileId as Str
     RefreshCards()
 end sub
 
+sub EnsureAvatarTiles()
+    if m.avatarPickerGrid = invalid then return
+    if m.avatarTiles <> invalid then return
+    m.avatarTiles = []
+    for k = 0 to 2
+        tile = m.avatarPickerGrid.CreateChild("Group")
+        tile.translation = [k * 400, 0]
+        ring = tile.CreateChild("Rectangle")
+        ring.translation = [-6, -6] : ring.width = 372 : ring.height = 372
+        bg = tile.CreateChild("Rectangle")
+        bg.width = 360 : bg.height = 360
+        poster = tile.CreateChild("Poster")
+        poster.width = 360 : poster.height = 360
+        poster.loadWidth = 360 : poster.loadHeight = 360
+        poster.loadDisplayMode = "scaleToFit"
+        label = tile.CreateChild("Label")
+        label.translation = [0, 370] : label.width = 360 : label.height = 30
+        label.horizAlign = "center" : label.vertAlign = "center"
+        label.font = ThemeFont(21, true)
+        m.avatarTiles.Push({ group: tile, ring: ring, bg: bg, poster: poster, label: label })
+    end for
+end sub
+
 sub RefreshAvatarPicker()
     if m.avatarPickerGrid = invalid then return
-    m.avatarPickerGrid.RemoveChildren(m.avatarPickerGrid.GetChildren(-1, 0))
+    EnsureAvatarTiles()
     count = m.avatarItems.Count()
     if count = 0 then return
-    maxRows = Int((count + 4) / 5)
-    selectedRow = Int(m.avatarSelection / 5)
-    if selectedRow < m.avatarOffsetRow then m.avatarOffsetRow = selectedRow
-    if selectedRow >= m.avatarOffsetRow + 3 then m.avatarOffsetRow = selectedRow - 2
-    maxOffset = maxRows - 3
+    ' Ventana de tres avatares visibles: m.avatarOffsetRow es el primer índice visible.
+    if m.avatarSelection < m.avatarOffsetRow then m.avatarOffsetRow = m.avatarSelection
+    if m.avatarSelection >= m.avatarOffsetRow + 3 then m.avatarOffsetRow = m.avatarSelection - 2
+    maxOffset = count - 3
     if maxOffset < 0 then maxOffset = 0
     if m.avatarOffsetRow > maxOffset then m.avatarOffsetRow = maxOffset
     if m.avatarOffsetRow < 0 then m.avatarOffsetRow = 0
-    for row = 0 to 2
-        for col = 0 to 4
-            itemIndex = (m.avatarOffsetRow + row) * 5 + col
-            if itemIndex < count
-                item = m.avatarItems[itemIndex]
-                tile = m.avatarPickerGrid.CreateChild("Group")
-                tile.translation = [col * 230, row * 180]
-                ring = tile.CreateChild("Rectangle")
-                ring.translation = [-2, -2] : ring.width = 214 : ring.height = 174
-                selected = (itemIndex = m.avatarSelection)
-                ring.color = "0x7FD1C7FF" : ring.visible = selected
-                bg = tile.CreateChild("Rectangle")
-                bg.width = 210 : bg.height = 170
-                bg.color = Tern(selected, "0x1D4E52FF", "0x12363AFF")
-                mask = tile.CreateChild("MaskGroup")
-                mask.translation = [45, 4]
-                mask.maskUri = "pkg:/images/profiles/avatar_round_mask.png"
-                mask.maskSize = [120, 120]
-                poster = mask.CreateChild("Poster")
-                poster.width = 120 : poster.height = 120
-                poster.loadDisplayMode = "scaleToFit"
-                poster.uri = "pkg:/images/profiles/" + item.file
-                label = tile.CreateChild("Label")
-                label.translation = [0, 130] : label.width = 210 : label.height = 30
-                label.horizAlign = "center" : label.vertAlign = "center"
-                label.color = Tern(selected, "0xF8F5EEFF", "0xB9D3CEFF")
-                label.font = ThemeFont(21, true)
-                label.text = "Avatar " + Right("0" + item.index.ToStr(), 2)
-            end if
-        end for
+    for k = 0 to 2
+        t = m.avatarTiles[k]
+        itemIndex = m.avatarOffsetRow + k
+        if itemIndex < count
+            item = m.avatarItems[itemIndex]
+            selected = (itemIndex = m.avatarSelection)
+            t.group.visible = true
+            t.ring.color = "0x7FD1C7FF" : t.ring.visible = selected
+            t.bg.color = Tern(selected, "0x1D4E52FF", "0x12363AFF")
+            t.poster.uri = "pkg:/images/profiles/" + item.file
+            t.label.text = "Avatar " + Right("0" + item.index.ToStr(), 2)
+            t.label.color = Tern(selected, "0xF8F5EEFF", "0xB9D3CEFF")
+        else
+            t.group.visible = false
+        end if
     end for
     UpdateAvatarPickerHint()
 end sub
 
 sub UpdateAvatarPickerHint()
     if m.avatarPickerHint = invalid then return
-    count = m.avatarItems.Count()
-    index = m.avatarSelection
     hint = []
-    if index >= 5 then hint = AppendProfileHint(hint, "↑: Anterior fila")
-    if index + 5 < count then hint = AppendProfileHint(hint, "↓: Siguiente fila")
     hint = AppendProfileHint(hint, "OK : Seleccionar")
     hint = AppendProfileHint(hint, "Atrás : Cancelar")
     RenderProfileHint(m.avatarPickerHint, hint, 1380, 42, 38, 23)
@@ -1325,15 +1329,13 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
     if m.avatarOverlay <> invalid and m.avatarOverlay.visible
         if key = "left"
-            if (m.avatarSelection mod 5) > 0 then MoveAvatarSelection(-1)
+            if m.avatarSelection > 0 then MoveAvatarSelection(-1)
             return true
         else if key = "right"
-            if (m.avatarSelection mod 5) < 4 and m.avatarSelection + 1 < m.avatarItems.Count() then MoveAvatarSelection(1)
+            if m.avatarSelection + 1 < m.avatarItems.Count() then MoveAvatarSelection(1)
             return true
-        else if key = "up"
-            MoveAvatarSelection(-5) : return true
-        else if key = "down"
-            MoveAvatarSelection(5) : return true
+        else if key = "up" or key = "down"
+            return true
         else if key = "OK"
             SelectAvatarFromPicker() : return true
         else if key = "back"

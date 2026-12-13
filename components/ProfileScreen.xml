@@ -42,7 +42,7 @@
       <Label text="El catálogo se filtra según el tipo de perfil." translation="[270,264]" width="1380" height="36" color="0xB9D3CEFF">
         <Font role="font" uri="font:SystemFontFile" size="23" />
       </Label>
-      <Group id="avatarPickerGrid" translation="[395,320]" />
+      <Group id="avatarPickerGrid" translation="[380,320]" />
       <Group id="avatarPickerHint" translation="[270,865]" />
     </Group>
   </children>
