@@ -205,10 +205,10 @@ function MenuImageFor(id as String) as String
     return ""
 end function
 
-' Degradado izquierdo: 96 franjas con paso de 5.1 px y solape de 1 px (490.6 px; ~15% más corto).
+' Degradado izquierdo dibujado con código: 24 franjas del color de foco con opacidad decreciente (552 px).
 sub BuildSpotGradient()
     n = 96
-    stripW = 5.1
+    stripW = 6
     for i = 0 to n - 1
         t = (i + 0.5) / n
         a = 1.0

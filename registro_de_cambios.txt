@@ -1,3 +1,16 @@
+Versión: 7.1 build 243
+Fecha: 14/12/2026
+Hora: 05:19:26 (UTC-6)
+Área / Plataforma: Roku · pantalla principal · restauración del degradado
+Motivo / Contexto: Retirar el ajuste de longitud introducido en build 242 y regresar al comportamiento de build 241, conservando la numeración secuencial de publicaciones.
+Cambio realizado:
+- components/MenuScreen.brs: se restaura el degradado de build 241: 96 franjas con paso de 6 px, ancho de 7 px y solapamiento de 1 px (extensión total de 577 px).
+- reglas_globales_del_proyecto.txt: se retira el punto l introducido en build 242; vuelve a quedar vigente la especificación de 96 franjas de 6 px con solapamiento de 1 px.
+- manifest: build_version 242 -> 243.
+- registro_de_cambios.txt: se agrega esta entrada; se conserva la entrada histórica de build 242 y se identifica como retirada por esta restauración.
+Módulos afectados: components/MenuScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: El degradado vuelve al valor de build 241. No se modifican otros comportamientos del menú. La validación en dispositivo Roku queda pendiente.
+
 Versión: 7.1 build 242
 Fecha: 14/12/2026
 Hora: 05:12:08 (UTC-6)
