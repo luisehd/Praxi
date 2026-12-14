@@ -1,3 +1,15 @@
+Versión: 7.1 build 269
+Fecha: 14/12/2026
+Hora: 17:42:28 (UTC-6)
+Área / Plataforma: Roku · navegación VOD · foco de categorías
+Motivo / Contexto: Al entrar en Anime, la carga asíncrona del catálogo puede terminar con la región «cats» activa sin que HomeScreen recupere explícitamente el foco para procesar las teclas del control remoto.
+Cambio realizado:
+- components/17c82.brs: al finalizar EnterContent(), si la región activa es «cats», HomeScreen recibe el foco explícitamente. La región «grid» conserva su transferencia de foco a gridArea.
+- manifest: build_version 268 -> 269.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección de transferencia de foco tras la carga asíncrona de categorías; no modifica el catálogo JKAnime, consultas, resultados ni reproducción. El workflow de GitHub genera el ZIP, pero no compila BrightScript. La navegación real debe confirmarse en Roku.
+
 Versión: 7.1 build 268
 Fecha: 14/12/2026
 Hora: 17:35:32 (UTC-6)

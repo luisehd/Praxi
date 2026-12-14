@@ -3727,7 +3727,12 @@ sub EnterContent()
     SyncMenuVisibility()
     RenderCategories()
     RenderGrid()
-    if m.region = "grid" then FocusContentGrid()
+    if m.region = "grid"
+        FocusContentGrid()
+    else if m.region = "cats"
+        ' La navegación de categorías se procesa en HomeScreen; recuperar el foco al terminar la carga asíncrona.
+        m.top.SetFocus(true)
+    end if
 end sub
 
 sub FocusContentGrid()
