@@ -207,6 +207,10 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
   b. Tarjetas no seleccionadas: texto THEME_MUTED (#B9D3CE), más oscuro que el texto de build 246. Son más oscuras que las de build 246 y no más brillantes, para que se note que no tienen el foco.
   c. Salida: el ciclo principal de source/main.brs consulta el campo exitApp en cada vuelta (espera de 250 ms), además del evento del puerto. En el registro de build 246 se vio que exitApp se asignaba pero el evento no llegaba al ciclo.
 
+- Desde build 248 (14/12/2026) se aplican estos puntos, que sustituyen a los de build 247 donde cambian:
+  a. Degradado: un bloque sólido opaco #1D4E52 (FF) de 122 px a la izquierda (25 % de la extensión) tapa la imagen bajo el nombre. A partir de ahí, 98 franjas de 5 px sin solape con opacidad decreciente hasta el borde derecho (extensión total de 490 px).
+  b. Tarjetas no seleccionadas: 25 % más oscuras que el color de foco, sin máscara de alfa: fondo #112F32 (FF, base #173F42 × 0,75) y texto #8B9E9B (base THEME_MUTED #B9D3CE × 0,75). La tarjeta enfocada conserva #173F42 y THEME_MUTED.
+
 13. TV EN VIVO — CATÁLOGO DE CANALES POPULARES
 - Al ingresar a TV en vivo se muestra directamente el único menú principal de TV, que corresponde al contenido que antes aparecía dentro de «Canales populares». En el perfil estándar contiene Películas, Series, Anime/Animación, Deportes, Infantil, Documentales, Comedia y variedades, Noticias, Música, Favoritos, Búsqueda y Todos los canales. La tarjeta se denomina «Favoritos».
 - El menú antiguo de Cine y series, Deportes, Infantil, Documentales, Novedades, Otros, Canales populares y Por país está eliminado permanentemente. No conservar ni reintroducir sus funciones, estados, tarjetas, rutas de selección o retorno; tampoco debe existir una ruta alternativa que lo reconstruya. Los países disponibles se consultan exclusivamente dentro de «Todos los canales».

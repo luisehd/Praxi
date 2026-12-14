@@ -140,9 +140,10 @@ sub RefreshTileFocus()
         focused = (i = m.cursor)
         if focused then focusIndex = i
         ' Build 247: sin máscara de alfa; las tarjetas usan THEME_SURFACE opaco y el texto THEME_MUTED.
-        tn.bg.color = "0x173F42FF"
+        ' Build 248: no seleccionadas, 25 % más oscuras (color base x 0.75); la enfocada conserva THEME_SURFACE.
+        tn.bg.color = Tern(focused, "0x173F42FF", "0x112F32FF")
         tn.lbl.visible = not focused
-        tn.lbl.color = THEME_MUTED()
+        tn.lbl.color = Tern(focused, THEME_MUTED(), "0x8B9E9BFF")
     end for
 
     if focusIndex >= 0
@@ -208,18 +209,29 @@ end function
 ' Degradado izquierdo dibujado con código: 98 franjas de 5 px sin solape (pasos enteros) con opacidad decreciente.
 ' Build 246: sin solape para evitar la mezcla de alfas que se veía como barras; extensión total de 490 px.
 sub BuildSpotGradient()
+    ' Build 248: bloque sólido opaco a la izquierda (122 px, 25 % de la extensión) que tapa la imagen bajo el nombre;
+    ' después, franjas de 5 px sin solape con opacidad decreciente hasta el borde derecho (extensión total de 490 px).
     n = 98
     stripW = 5
+    solidW = 122
+    solid = m.spotGradient.CreateChild("Rectangle")
+    solid.translation = [0, 0]
+    solid.width = solidW
+    solid.height = m.tileH
+    solid.color = "0x1D4E52FF"
+    solid.opacity = 1.0
     for i = 0 to n - 1
-        t = (i + 0.5) / n
-        a = 1.0
-        if t > 0.25 then a = 1.0 - ((t - 0.25) / 0.75) ^ 1.6
-        r = m.spotGradient.CreateChild("Rectangle")
-        r.translation = [i * stripW, 0]
-        r.width = stripW
-        r.height = m.tileH
-        r.color = "0x1D4E52FF"
-        r.opacity = a
+        if i * stripW >= solidW
+            t = (i + 0.5) / n
+            a = 1.0
+            if t > 0.25 then a = 1.0 - ((t - 0.25) / 0.75) ^ 1.6
+            r = m.spotGradient.CreateChild("Rectangle")
+            r.translation = [i * stripW, 0]
+            r.width = stripW
+            r.height = m.tileH
+            r.color = "0x1D4E52FF"
+            r.opacity = a
+        end if
     end for
 end sub
 

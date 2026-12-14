@@ -1,3 +1,17 @@
+Versión: 7.1 build 248
+Fecha: 14/12/2026
+Hora: 06:08:00 (UTC-6)
+Área / Plataforma: Roku · pantalla principal · degradado y tarjetas no seleccionadas
+Motivo / Contexto: La captura de la pantalla principal mostraba la imagen sin cubrir a la izquierda, bajo el nombre, con el degradado sin efecto visible. Se pidió que las tarjetas no seleccionadas se vean 25 % más opacas, para que se note que no tienen foco.
+Cambio realizado:
+- components/MenuScreen.brs: BuildSpotGradient dibuja primero un bloque sólido #1D4E52FF de 122 px y después 98 franjas de 5 px sin solape desde x = 122 hasta 490 px, con la misma opacidad decreciente.
+- components/MenuScreen.brs: tarjetas no seleccionadas con fondo #112F32FF y texto #8B9E9BFF (25 % más oscuras que el foco); la tarjeta enfocada conserva #173F42FF y THEME_MUTED.
+- reglas_globales_del_proyecto.txt: bloque de build 248 en la sección 12.
+- manifest: build_version 247 -> 248.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/MenuScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática: bloques sub/function y if/end if balanceados en MenuScreen.brs. La causa exacta por la que el degradado no se veía en el dispositivo no se confirmó; el bloque sólido no depende de las franjas. Sin verificar en dispositivo Roku: el degradado sobre la imagen y el aspecto de las tarjetas no seleccionadas. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 247
 Fecha: 14/12/2026
 Hora: 06:03:00 (UTC-6)
