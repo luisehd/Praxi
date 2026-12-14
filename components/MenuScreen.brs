@@ -231,7 +231,6 @@ sub UpdateMenuHint()
     if m.hint = invalid then return
     hint = []
     hint = AppendProfileHint(hint, "OK : Abrir")
-    hint = AppendProfileHint(hint, "Atrás : Salir de Praxi")
     hint = AppendProfileHint(hint, "asterisco : Ajustes")
     RenderProfileHint(m.hint, hint, 1920, 44, 48, 30)
 end sub
@@ -244,7 +243,6 @@ end function
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
     if key = "back"
-        m.top.backPressed = true
         return true
     else if key = "options"
         m.top.pickId = "settings"

@@ -27,7 +27,7 @@ sub init()
     legendActions = []
     legendActions = AppendProfileHint(legendActions, "Atrás : Salir de pantalla completa")
     legendActions = AppendProfileHint(legendActions, "↑↓ : Cambiar de canal")
-    legendActions = AppendProfileHint(legendActions, "asterisco : Opciones de brillo y audio")
+    legendActions = AppendProfileHint(legendActions, "asterisco : Brillo e idioma del audio")
     RenderProfileHint(m.tvControlLegendRow, legendActions, 1760, 80, 48, 30)
     m.osdTitle    = m.top.FindNode("osdTitle")
     m.osdProgram  = m.top.FindNode("osdProgram")

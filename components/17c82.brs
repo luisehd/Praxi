@@ -3968,7 +3968,7 @@ sub ExitLiveFullscreen()
             bgNode.width = 1152
             bgNode.height = 648
         end if
-        TvFocusVideo()
+        TvFocusList()
     end if
 end sub
 function HandleFullLiveKey(key as String) as Boolean
@@ -4192,10 +4192,7 @@ function HandleRemoteKey(key as String) as Boolean
         return true
     end if
     if m.region = "nav" and m.menuVisible <> true
-        if key = "back"
-            m.pendingEnter = false
-            ShowExitConfirmDialog()
-        end if
+        if key = "back" then m.pendingEnter = false
         return true
     end if
     if m.vodErrorActive then return HandleVodErrorKey(key)
@@ -4665,9 +4662,7 @@ end sub
 sub OnMenuBackPressed(event as Object)
     if event.GetData() <> true then return
     m.menu.backPressed = false
-    if m.menuVisible = true and m.region = "nav"
-        ShowExitConfirmDialog()
-    end if
+    ' Atrás en la pantalla principal se consume sin abrir el diálogo de salida.
 end sub
 
 sub OnMenuPick(event as Object)

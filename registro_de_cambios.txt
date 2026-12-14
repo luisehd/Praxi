@@ -1,3 +1,18 @@
+Versión: 7.1 build 266
+Fecha: 14/12/2026
+Hora: 17:24:24 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · leyendas de pantalla completa · navegación y foco
+Motivo / Contexto: Se solicita aclarar la acción del asterisco gráfico, devolver el foco a la lista de canales al salir de pantalla completa y desactivar la acción Atrás en la pantalla principal.
+Cambio realizado:
+- components/5ac93.brs: la leyenda del asterisco gráfico cambia a «Brillo e idioma del audio».
+- components/17c82.brs: al salir de pantalla completa, el foco vuelve al botón del canal seleccionado en la lista derecha. Atrás en la pantalla principal ya no abre el diálogo de salida, tanto desde el callback del menú como desde la ruta general de navegación.
+- components/MenuScreen.brs: se elimina «Atrás : Salir de Praxi» de la leyenda principal y la tecla Atrás se consume sin acción.
+- reglas_globales_del_proyecto.txt: documenta los comportamientos aprobados de pantalla principal y pantalla completa de TV.
+- manifest: build_version 265 -> 266.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/5ac93.brs, components/17c82.brs, components/MenuScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se mantienen las funciones de Ajustes con asterisco, OK, cambio de canal y reproducción. No se ejecutó una prueba en dispositivo Roku físico.
+
 Versión: 7.1 build 265
 Fecha: 14/12/2026
 Hora: 17:18:53 (UTC-6)
