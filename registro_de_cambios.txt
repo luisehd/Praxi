@@ -1,3 +1,16 @@
+Versión: 7.1 build 254
+Fecha: 14/12/2026
+Hora: 14:46:00 (UTC-6)
+Área / Plataforma: Roku · corrección estructural del sondeo en segundo plano y del control de brillo
+Motivo / Contexto: Se detectaron construcciones BrightScript compactadas que podían interpretarse como bloques de control anidados de forma ambigua. Se separan los bloques para mantener una sintaxis explícita.
+Cambio realizado:
+- components/17c82.brs: los bucles de combinación de índices, ordenación por latencia, recepción de resultados de reintento, cancelación de tareas y captura de teclas se expresan con bloques BrightScript explícitos.
+- components/BrightnessHint.brs: el ajuste izquierda/derecha usa un bloque if/else/end if explícito.
+- manifest: build_version 253 -> 254.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, components/BrightnessHint.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: No cambia el comportamiento funcional definido en build 253. Validación estática: balance de sub/function, if/end if y for/end for; sin ejecución en Roku. Build 253 queda sustituida por esta corrección estructural.
+
 Versión: 7.1 build 253
 Fecha: 14/12/2026
 Hora: 14:33:28 (UTC-6)

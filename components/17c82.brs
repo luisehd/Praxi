@@ -395,9 +395,16 @@ function HandleFullscreenBrightnessKey(key as String) as Boolean
     if SafeStr(m.player.displayMode)<>"fullscreen" then return false
     hint=m.player.FindNode("brightnessHint")
     if hint=invalid then return false
-    if key="options" then hint.command="open":return true
+    if key="options"
+        hint.command="open"
+        return true
+    end if
     if hint.isOpen=true
-        if key="left" or key="right" then hint.command=key else if key="OK" or key="back" then hint.command="close"
+        if key="left" or key="right"
+            hint.command=key
+        else if key="OK" or key="back"
+            hint.command="close"
+        end if
         return true
     end if
     return false
@@ -6471,25 +6478,38 @@ function LiveProbeCacheQualityRank(cache as Object,index as Integer) as Integer
 end function
 function LiveProbeMergeIndexes(a as Object,b as Object) as Object
     out=[]
-    if a<>invalid then for each v in a
-        if not LiveProbeArrayHasIndex(out,v) then out.Push(v)
-    end for
-    if b<>invalid then for each v in b
-        if not LiveProbeArrayHasIndex(out,v) then out.Push(v)
-    end for
+    if a<>invalid
+        for each v in a
+            if not LiveProbeArrayHasIndex(out,v) then out.Push(v)
+        end for
+    end if
+    if b<>invalid
+        for each v in b
+            if not LiveProbeArrayHasIndex(out,v) then out.Push(v)
+        end for
+    end if
     return out
 end function
 function LiveProbeSortElapsed(cache as Object,items as Object) as Object
     out=[]
-    for each v in items:out.Push(v):end for
+    if items<>invalid
+        for each v in items
+            out.Push(v)
+        end for
+    end if
     for i=0 to out.Count()-2
         for j=i+1 to out.Count()-1
-            a=999999:b=999999
+            elapsedA=999999
+            elapsedB=999999
             if cache.elapsedByIndex<>invalid
-                if cache.elapsedByIndex.DoesExist(out[i].ToStr()) then a=cache.elapsedByIndex[out[i].ToStr()]
-                if cache.elapsedByIndex.DoesExist(out[j].ToStr()) then b=cache.elapsedByIndex[out[j].ToStr()]
+                if cache.elapsedByIndex.DoesExist(out[i].ToStr()) then elapsedA=cache.elapsedByIndex[out[i].ToStr()]
+                if cache.elapsedByIndex.DoesExist(out[j].ToStr()) then elapsedB=cache.elapsedByIndex[out[j].ToStr()]
             end if
-            if b<a then tmp=out[i]:out[i]=out[j]:out[j]=tmp
+            if elapsedB<elapsedA
+                temp=out[i]
+                out[i]=out[j]
+                out[j]=temp
+            end if
         end for
     end for
     return out
@@ -6556,28 +6576,39 @@ sub OnLiveProbeRetryTaskResult(event as Object)
     if res.generation<>m.liveProbeRetryGeneration then return
     key=SafeStr(res.seq)
     if not m.liveProbeRetryInFlight.DoesExist(key) then return
-    entry=m.liveProbeRetryInFlight[key]:m.liveProbeRetryInFlight.Delete(key)
+    entry=m.liveProbeRetryInFlight[key]
+    m.liveProbeRetryInFlight.Delete(key)
     LiveProbeLogLanguages(entry.channel,res,"SONDEO IDIOMAS REINTENTO:")
     cache=m.liveProbeResultCache[entry.key]
     if cache<>invalid and res.show=true
         if cache.elapsedByIndex=invalid then cache.elapsedByIndex={}
-        if res.elapsedByIndex<>invalid then for each k in res.elapsedByIndex
-            cache.elapsedByIndex[k]=res.elapsedByIndex[k]
-        end for
+        if res.elapsedByIndex<>invalid
+            for each elapsedKey in res.elapsedByIndex
+                cache.elapsedByIndex[elapsedKey]=res.elapsedByIndex[elapsedKey]
+            end for
+        end if
         order=LiveProbeRetryMergedOrder(cache,res)
         cache.successfulIndexes=LiveProbeMergeIndexes(cache.successfulIndexes,res.successfulIndexes)
         cache.spanishIndexes=LiveProbeMergeIndexes(cache.spanishIndexes,res.spanishIndexes)
-        cache.show=true:LiveProbeCacheSetOrder(cache,order):m.liveProbeResultCache[entry.key]=cache:LiveProbeApplySessionCache(entry.channel,cache)
+        cache.show=true
+        LiveProbeCacheSetOrder(cache,order)
+        m.liveProbeResultCache[entry.key]=cache
+        LiveProbeApplySessionCache(entry.channel,cache)
     end if
     LiveProbeRetryPump()
 end sub
 sub StopLiveProbeRetries()
     m.liveProbeRetryGeneration=m.liveProbeRetryGeneration+1
-    if m.liveProbeRetryInFlight<>invalid then for each k in m.liveProbeRetryInFlight
-        e=m.liveProbeRetryInFlight[k]
-        if e.task<>invalid then e.task.control="STOP"
-    end for
-    m.liveProbeRetryInFlight={}:m.liveProbeRetryQueue=[]:m.liveProbeRetryQueueNext=0:m.liveProbeResultCache={}
+    if m.liveProbeRetryInFlight<>invalid
+        for each key in m.liveProbeRetryInFlight
+            entry=m.liveProbeRetryInFlight[key]
+            if entry.task<>invalid then entry.task.control="STOP"
+        end for
+    end if
+    m.liveProbeRetryInFlight={}
+    m.liveProbeRetryQueue=[]
+    m.liveProbeRetryQueueNext=0
+    m.liveProbeResultCache={}
 end sub
 
 ' Diagnóstico de idiomas por opción sondeada: solo códigos de fuente e idioma, sin URLs ni nombres de pistas.

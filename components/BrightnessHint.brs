@@ -67,7 +67,11 @@ sub AdjustBrightness(direction as String)
     if m.top.isOpen<>true then return
     level=m.top.level
     if level=invalid then level=100
-    if direction="left" then level=level-10 else level=level+10
+    if direction="left"
+        level=level-10
+    else
+        level=level+10
+    end if
     if level<20 then level=20
     if level>100 then level=100
     m.top.level=level
