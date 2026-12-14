@@ -31,6 +31,7 @@ sub Main()
             exit while
         end if
         if type(msg) = "roSGNodeEvent" and msg.getField() = "exitApp" and msg.getData() = true
+            print "[Praxi][Salir] exitApp recibido: cerrando app"
             exit while
         end if
     end while

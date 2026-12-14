@@ -133,16 +133,20 @@ sub BuildTiles()
     RefreshTileFocus()
 end sub
 
+function THEME_SURFACE2_OPAQUE() as String
+    return "0x1D4E52FF"
+end function
+
 sub RefreshTileFocus()
     focusIndex = -1
     for i = 0 to m.tileNodes.Count() - 1
         tn = m.tileNodes[i]
         focused = (i = m.cursor)
         if focused then focusIndex = i
-        ' Build 244: las tarjetas no seleccionadas usan opacidad total (FF); la enfocada conserva THEME_SURFACE.
-        tn.bg.color = Tern(focused, THEME_SURFACE(), "0x173F42FF")
+        ' Build 246: las tarjetas no seleccionadas usan THEME_SURFACE2 con opacidad total y texto THEME_TEXT; la enfocada conserva THEME_SURFACE.
+        tn.bg.color = Tern(focused, THEME_SURFACE(), THEME_SURFACE2_OPAQUE())
         tn.lbl.visible = not focused
-        tn.lbl.color = THEME_MUTED()
+        tn.lbl.color = Tern(focused, THEME_MUTED(), THEME_TEXT())
     end for
 
     if focusIndex >= 0
@@ -205,18 +209,18 @@ function MenuImageFor(id as String) as String
     return ""
 end function
 
-' Degradado izquierdo dibujado con código: 96 franjas del color de superficie secundaria con opacidad decreciente.
-' Build 244: paso de 5.1 px (antes 6) con solape de 1 px; extensión total de 490.6 px.
+' Degradado izquierdo dibujado con código: 98 franjas de 5 px sin solape (pasos enteros) con opacidad decreciente.
+' Build 246: sin solape para evitar la mezcla de alfas que se veía como barras; extensión total de 490 px.
 sub BuildSpotGradient()
-    n = 96
-    stripW = 5.1
+    n = 98
+    stripW = 5
     for i = 0 to n - 1
         t = (i + 0.5) / n
         a = 1.0
         if t > 0.25 then a = 1.0 - ((t - 0.25) / 0.75) ^ 1.6
         r = m.spotGradient.CreateChild("Rectangle")
         r.translation = [i * stripW, 0]
-        r.width = stripW + 1
+        r.width = stripW
         r.height = m.tileH
         r.color = THEME_SURFACE2()
         r.opacity = a
@@ -227,8 +231,8 @@ sub UpdateMenuHint()
     if m.hint = invalid then return
     hint = []
     hint = AppendProfileHint(hint, "OK : Abrir")
-    hint = AppendProfileHint(hint, "asterisco : Ajustes")
     hint = AppendProfileHint(hint, "Atrás : Salir de Praxi")
+    hint = AppendProfileHint(hint, "asterisco : Ajustes")
     RenderProfileHint(m.hint, hint, 1920, 44, 48, 30)
 end sub
 

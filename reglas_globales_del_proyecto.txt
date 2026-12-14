@@ -117,7 +117,7 @@ Valores de interfaz en components/SearchScreen.brs:
 - Los indicadores de estado conservan sus colores semánticos: verde para compatibilidad/estado correcto, coral para EN VIVO o error según contexto, dorado para advertencias/restricciones y acento para foco/selección.
 - No cambiar el color de una leyenda, contador, estado o metadato de forma aislada si rompe la jerarquía visual de su pantalla.
 
-- Cada vez que se use el asterisco en las leyendas de las funciones del control remoto (Options, Administrar, Ajustes u otras), debe mostrarse el símbolo gráfico de tres barras cruzadas (images/profiles/legend_asterisk.png) seguido de dos puntos y la acción (por ejemplo, símbolo : Ajustes). Nunca se usa la palabra «asterisco» ni el carácter *. Desde build 244.
+- Cada vez que se use el asterisco en las leyendas de las funciones del control remoto (Options, Administrar, Ajustes u otras), debe mostrarse el símbolo gráfico de tres barras cruzadas (images/profiles/legend_asterisk.png) seguido de dos puntos y la acción (por ejemplo, símbolo : Ajustes). Nunca se usa la palabra «asterisco» ni el carácter *. Desde build 244. Cuando una leyenda de control incluya asterisco, este se muestra siempre al final, a la derecha de la leyenda, en todas las pantallas (build 246); la alineación del conjunto no cambia por esta regla.
 
 10. NAVEGACIÓN, FOCO Y ESTADOS
 - El foco debe distinguirse visualmente del estado normal usando el acento definido para el perfil activo.
@@ -195,6 +195,13 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
   d. Foco centrado: la ventana de accesos desplaza las filas con offset = máx(0, mín(fila enfocada − 1, filas totales − 3)), igual que el selector de perfiles. En el menú adulto de cinco filas, las filas 1 y 2 quedan arriba, la 3 en el centro y las 4 y 5 abajo. El menú infantil (dos filas) no se desplaza. La animación de desplazamiento se mantiene en 0.35 s.
   e. Leyenda: el asterisco se reconoce aunque haya espacio antes de los dos puntos. «asterisco : Ajustes» se muestra con el símbolo gráfico (images/profiles/legend_asterisk.png), igual que en el selector de perfiles.
 
+- Desde build 246 (14/12/2026) se aplican estos puntos, que sustituyen a los de build 244 donde cambian:
+  a. Degradado de código: 98 franjas de 5 px sin solape (pasos enteros), extensión total de 490 px. Se elimina el solape de 1 px de build 244 porque mezclaba la opacidad en los bordes y se veían barras.
+  b. Tarjetas no seleccionadas: fondo THEME_SURFACE2 (#1D4E52) con opacidad total y texto THEME_TEXT (#F8F5EE). La tarjeta enfocada conserva THEME_SURFACE (#173F42, alfa E6) y el texto de la tarjeta enfocada no cambia. La opacidad ya estaba al 100 %, por lo que el aumento pedido se resuelve con colores de la paleta.
+  c. Leyenda de la pantalla principal: orden «OK : Abrir · Atrás : Salir de Praxi · símbolo : Ajustes». La alineación centrada no cambia. El asterisco va siempre al final (sección 9).
+  d. Icono del canal (images/icon_focus_hd.png y images/icon_focus_fhd.png): se quita el perfil de color ICC (chunk iCCP). Los píxeles y el tamaño (290 × 218 y 540 × 405) no cambian. Hipótesis pendiente de verificar en el dispositivo Roku.
+  e. Salida desde la pantalla principal: el diálogo «Salir de Praxi» registra en el depurador el botón elegido, la salida y el cierre de la app («[Praxi][Salir] …»). Sin ese registro no se confirmó la causa del fallo; se verifica en el dispositivo.
+
 13. TV EN VIVO — CATÁLOGO DE CANALES POPULARES
 - Al ingresar a TV en vivo se muestra directamente el único menú principal de TV, que corresponde al contenido que antes aparecía dentro de «Canales populares». En el perfil estándar contiene Películas, Series, Anime/Animación, Deportes, Infantil, Documentales, Comedia y variedades, Noticias, Música, Favoritos, Búsqueda y Todos los canales. La tarjeta se denomina «Favoritos».
 - El menú antiguo de Cine y series, Deportes, Infantil, Documentales, Novedades, Otros, Canales populares y Por país está eliminado permanentemente. No conservar ni reintroducir sus funciones, estados, tarjetas, rutas de selección o retorno; tampoco debe existir una ruta alternativa que lo reconstruya. Los países disponibles se consultan exclusivamente dentro de «Todos los canales».
@@ -247,6 +254,11 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Aviso: se muestra el aviso de pantalla completa «Cargando canales...» cada vez que se entra a una lista de TV, tanto con caché como sin ella: categorías editoriales, grupos M3U de «Todos los canales», países y resultados de «Búsqueda». En las categorías fijas se quita al llegar a 25 canales válidos (en Música, al completar 10), o al agotar candidatos; la carga continúa en segundo plano hasta completar el total correspondiente (40, Anime/Animación 53, Música 10). En las demás listas se quita al terminar el primer lote de comprobación. En el menú de «Todos los canales» se quita al obtener las categorías. Mientras el aviso está visible, la lista de canales permanece oculta.
 - Aviso visual (build 150): el aviso de pantalla completa muestra el logotipo de Praxi con animación de burbujas y destellos (componente BrandLoadingMark) en lugar de spinner. Subtítulo: «Estamos cargando el contenido, por favor espera.». La tarjeta de carga dentro de la lista muestra solo el logotipo (modo compacto). Las versiones anteriores usaban BusySpinner.
 - Lotes: en listas fijas, el primer lote busca 25 canales válidos y el segundo los restantes hasta completar 40 (Música: un lote de 10), con hasta 120 candidatos por lote. En Búsqueda, lotes de 25 canales válidos con hasta 60 candidatos por lote. En Todos los canales, lotes de 20 canales válidos.
+
+13.3. OPCIÓN PREFERIDA DE HBO (build 246)
+- En TV en vivo, el canal HBO muestra primero la opción marcada como «Opc.3» (fuente IPTVSV.m3u del repositorio JMigue85/IPTV-SV, entrada «HBO HD [Opc.3]», grupo «Cine / Películas Premium», stream en 186.148.196.100). Las demás opciones quedan después y se cambian con Arriba/Abajo.
+- La preferencia solo aplica al canal HBO. El orden del resto de canales sigue las reglas de la sección 13.2 (HD primero, después la respuesta más rápida).
+- Es una fuente de terceros, no oficial; su disponibilidad depende de la fuente.
 
 14. SISTEMA DE PERFILES
 - Praxi admite hasta seis perfiles locales. Cada perfil tiene nombre, tipo interno (adult o kids) y un avatar del catálogo images/profiles/avatares.json. En pantalla, los tipos se muestran como «Adulto» e «Infantil»; no cambiar los valores internos adult/kids ni el aislamiento de datos.

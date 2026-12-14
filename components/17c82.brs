@@ -2679,6 +2679,7 @@ sub ShowExitConfirmDialog()
     dlg.message = ["¿Deseas salir de la aplicación?"]
     dlg.buttons = ["Salir", "Cancelar"]
     m.exitConfirmDlg = dlg
+    print "[Praxi][Salir] diálogo mostrado"
     dlg.ObserveField("buttonSelected", "OnExitConfirmButton")
     dlg.ObserveField("wasClosed", "OnExitConfirmClosed")
     scene = m.top.GetScene()
@@ -2690,6 +2691,7 @@ sub OnExitConfirmButton(event as Object)
     if dlg = invalid or m.exitConfirmDlg = invalid then return
     if not dlg.isSameNode(m.exitConfirmDlg) then return
     shouldExit = (event.GetData() = 0)
+    print "[Praxi][Salir] boton="; event.GetData(); " salir="; shouldExit
     dlg.UnobserveField("buttonSelected")
     dlg.UnobserveField("wasClosed")
     dlg.close = true
@@ -2703,6 +2705,7 @@ sub OnExitConfirmButton(event as Object)
 end sub
 
 sub OnExitConfirmClosed(event as Object)
+    print "[Praxi][Salir] diálogo cerrado sin botón"
     dlg = event.GetRoSGNode()
     if dlg = invalid or m.exitConfirmDlg = invalid then return
     if not dlg.isSameNode(m.exitConfirmDlg) then return

@@ -1,3 +1,20 @@
+Versión: 7.1 build 246
+Fecha: 14/12/2026
+Hora: 05:58:00 (UTC-6)
+Área / Plataforma: Roku · pantalla principal · degradado, tarjetas, leyenda, icono del canal y salida · TV en vivo · HBO
+Motivo / Contexto: Ajustes pedidos: opción 3 de HBO como principal; degradado sin barras; tarjetas no seleccionadas más visibles; orden de la leyenda con el asterisco al final; icono del canal que no se mostraba; diagnóstico del botón Salir.
+Cambio realizado:
+- components/Tasks/LiveLocalTask.brs: LiveLocalIsPreferredOption; las opciones de HBO marcadas Opc.3 reciben calidad «preferred».
+- components/Tasks/LiveChannelProbeTask.brs: LiveProbeQualityRank asigna rango -1 a «preferred», por delante de HD.
+- components/MenuScreen.brs: degradado de 98 franjas de 5 px sin solape (490 px); tarjetas no seleccionadas con THEME_SURFACE2 opaco y texto THEME_TEXT; leyenda en orden OK, Atrás, asterisco.
+- components/17c82.brs y source/main.brs: mensajes «[Praxi][Salir]» en el depurador para el diálogo de salida.
+- images/icon_focus_hd.png y images/icon_focus_fhd.png: se quita el perfil de color ICC (iCCP); píxeles y tamaño sin cambios.
+- reglas_globales_del_proyecto.txt: regla global del asterisco al final (sección 9); bloque build 246 (sección 12); sección 13.3 de HBO.
+- manifest: build_version 245 -> 246.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/MenuScreen.brs, components/17c82.brs, components/Tasks/LiveLocalTask.brs, components/Tasks/LiveChannelProbeTask.brs, source/main.brs, images/icon_focus_hd.png, images/icon_focus_fhd.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática: bloques sub/function y end balanceados en los .brs modificados; PNG de iconos válidos con tamaños originales y píxeles idénticos. Sin verificar en dispositivo Roku: el orden de HBO (la opción 3 debe ser la primera), el degradado sin barras, el color de las tarjetas, la posición del asterisco, el icono de la pantalla de inicio de Roku y el diálogo Salir (revisar el depurador con «[Praxi][Salir]»). No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 245
 Fecha: 14/12/2026
 Hora: 05:36:00 (UTC-6)

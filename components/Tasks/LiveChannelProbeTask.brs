@@ -141,6 +141,7 @@ end sub
 function LiveProbeQualityRank(qualities as Object, index as Integer) as Integer
     if qualities = invalid or index < 0 or index >= qualities.Count() then return 2
     quality = LCase(SafeProbeString(qualities[index]))
+    if quality = "preferred" then return -1
     if quality = "hd" then return 0
     if quality = "sd" then return 1
     return 2
