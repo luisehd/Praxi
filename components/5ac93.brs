@@ -11,10 +11,6 @@ sub init()
     ]
     m.brandMessageAnimation = m.top.FindNode("brandMessageAnimation")
     m.osd         = m.top.FindNode("osd")
-    m.liveOsd     = m.top.FindNode("liveOsd")
-    m.liveOsdLogo = m.top.FindNode("liveOsdLogo")
-    m.liveOsdTitle = m.top.FindNode("liveOsdTitle")
-    m.liveOsdCategory = m.top.FindNode("liveOsdCategory")
     m.liveStatus = m.top.FindNode("liveStatus")
     m.liveStatusLabel = m.top.FindNode("liveStatusLabel")
     m.osdTitle    = m.top.FindNode("osdTitle")
@@ -158,7 +154,6 @@ sub OnDisplayMode(event as Object)
         m.video.width = 1152
         m.video.height = 648
         m.osd.visible = false
-        m.liveOsd.visible = false
         ' La barra de estado se centra dentro del cuadro pequeño (misma barra que en pantalla completa).
         m.liveStatus.translation = [196, 782]
         m.liveStatusLabel.translation = [220, 782]
@@ -548,9 +543,6 @@ sub OnChannelCodeSet(event as Object)
     m.top.statusMessage = ""
     m.osd.visible = false
     m.spinner.visible = true
-    m.liveOsdTitle.text = m.top.channelName
-    m.liveOsdCategory.text = SafeStr(m.top.channelCategory)
-    m.liveOsdLogo.uri = SafeStr(m.top.channelLogo)
     m.osdTitle.text    = m.top.channelName
     m.osdCategory.text = SafeStr(m.top.channelCategory)
     m.osdChNumber.text = "Canal " + SafeStr(m.top.channelNumber)
@@ -914,7 +906,6 @@ sub OnVodUrlSet(event as Object)
     m.playingVod = true
     m.osdMode = "vod"
     SetBrandLoading(true)
-    m.liveOsd.visible = false
     m.spinner.visible = false
     m.osdTitle.text = m.top.vodTitle
     m.osdCategory.text = SafeStr(m.top.channelCategory)
@@ -1087,18 +1078,19 @@ sub HideAV(event as Object)
     m.avInfo.visible = false
 end sub
 sub ShowOSD()
-    if m.top.displayMode = "embedded"
-        m.osd.visible = false
-        m.liveOsd.visible = false
-        return
-    end if
     if m.osdMode = "live"
         m.osd.visible = false
-        m.liveOsd.visible = true
-    else
-        m.liveOsd.visible = false
-        m.osd.visible = true
+        if m.osdTimer <> invalid
+            m.osdTimer.control = "stop"
+            m.osdTimer = invalid
+        end if
+        return
     end if
+    if m.top.displayMode = "embedded"
+        m.osd.visible = false
+        return
+    end if
+    m.osd.visible = true
     if m.osdTimer <> invalid then m.osdTimer.control = "stop"
     m.osdTimer = CreateObject("roSGNode", "Timer")
     m.osdTimer.duration = 4
@@ -1108,7 +1100,6 @@ sub ShowOSD()
 end sub
 sub HideOSD(event as Object)
     m.osd.visible = false
-    m.liveOsd.visible = false
 end sub
 sub OnVideoState(event as Object)
     state = event.GetData()
@@ -1254,7 +1245,6 @@ sub OnControlChanged(event as Object)
             m.avTimer = invalid
         end if
         m.osd.visible = false
-        m.liveOsd.visible = false
         m.avInfo.visible = false
         m.vodGen = m.vodGen + 1
         m.liveGen = m.liveGen + 1

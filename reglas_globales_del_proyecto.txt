@@ -272,6 +272,12 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Desde build 253 HBO no tiene preferencia por posición, etiqueta ni fuente. Sus alternativas siguen la misma regla general: primero las que declaran audio español/latino; después calidad HD/SD y latencia.
 - La identificación de una URL fija de HBO deja de ser necesaria para ordenar sus alternativas.
 
+13.4. PANTALLA COMPLETA DE TV EN VIVO
+- En pantalla completa, la reproducción de TV en vivo no muestra panel OSD ni información del canal: sin logotipo, nombre, categoría, número, insignia EN VIVO, fondos decorativos ni leyendas de controles.
+- El video permanece limpio de esos elementos tanto al iniciar la reproducción como al recibir acciones que normalmente mostrarían el OSD. No se muestran instrucciones de navegación ni controles superpuestos.
+- Se conserva únicamente la barra de estado técnica para mensajes necesarios de carga, error o reconexión. Esta barra no incluye información del canal ni leyendas de controles.
+- Esta regla no modifica el OSD de VOD ni la vista dividida de TV.
+
 14. SISTEMA DE PERFILES
 - Praxi admite hasta seis perfiles locales. Cada perfil tiene nombre, tipo interno (adult o kids) y un avatar del catálogo images/profiles/avatares.json. En pantalla, los tipos se muestran como «Adulto» e «Infantil»; no cambiar los valores internos adult/kids ni el aislamiento de datos.
 - El catálogo JSON define para cada avatar un ID permanente, índice numérico y archivo PNG. Desde build 237 el catálogo no tiene campo de tipo: los 37 avatares (IDs avatar-01 a avatar-37, índices 1 a 37, archivos images/profiles/avatares/01.png a 37.png) están disponibles para cualquier perfil adulto o infantil. Desde build 237 los índices 1 a 37 se reutilizan para los avatares nuevos, por decisión del usuario; los avatares de builds anteriores (adult-31 a adult-62 y los infantiles) se retiran. Un perfil cuyo avatar_id ya no existe muestra el avatar de respaldo (primer avatar del catálogo, índice 1) y su avatar_id se actualiza. Desde build 233 los índices 31 a 62 correspondían a Adulto y los 16 a 30 a Infantil; ya no aplican.

@@ -1,3 +1,17 @@
+Versión: 7.1 build 261
+Fecha: 14/12/2026
+Hora: 15:44:06 (UTC-6)
+Área / Plataforma: Roku · reproductor TV en vivo · eliminación del OSD de pantalla completa
+Motivo / Contexto: El panel semitransparente y sus leyendas de control pertenecían a una interfaz anterior y no deben aparecer durante la reproducción de TV en vivo a pantalla completa.
+Cambio realizado:
+- components/VideoPlayer.xml: eliminado íntegramente el grupo liveOsd, incluidos fondos, logotipo, datos del canal, insignia EN VIVO y leyendas de flechas, OK y Atrás.
+- components/5ac93.brs: retiradas las referencias y asignaciones a liveOsd; ShowOSD mantiene oculto el OSD cuando la reproducción es TV en vivo y detiene cualquier temporizador OSD pendiente. El OSD de VOD permanece sin cambios.
+- reglas_globales_del_proyecto.txt: añadida la sección 13.4 que establece la ausencia del panel y de leyendas en pantalla completa de TV en vivo y conserva únicamente avisos técnicos de estado.
+- manifest: build_version 260 -> 261.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/VideoPlayer.xml, components/5ac93.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conservan la reproducción, navegación por canales, audio, subtítulos, selección de alternativas, mensajes técnicos y OSD de VOD. Validación automática y paquete de GitHub Actions pendientes; no se ha probado en un dispositivo Roku físico.
+
 Versión: 7.1 build 260
 Fecha: 14/12/2026
 Hora: 15:27:51 (UTC-6)
