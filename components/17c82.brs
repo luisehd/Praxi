@@ -7397,8 +7397,7 @@ sub PraxiProviderLog(providerId as String, message as String, category = "" as S
         if m.player <> invalid then sourceCode = SafeStr(m.player.channelCode)
         if Len(sourceCode) > 4 then sourceCode = ""
     else
-        code = PraxiProviderCode(providerId)
-        if code <> "??" then sourceCode = code
+        sourceCode = PraxiProviderLogCode(providerId)
     end if
     title = ""
     if category = "TV"

@@ -14,6 +14,7 @@
         <field id="cancelRequested" type="boolean" value="false" />
         <field id="result" type="assocarray" alwaysNotify="true" />
     </interface>
+    <script type="text/brightscript" uri="pkg:/source/ProviderBadge.brs" />
     <script type="text/brightscript" uri="pkg:/components/Tasks/CatalogData.brs" />
     <script type="text/brightscript" uri="pkg:/components/Tasks/HdOnlineData.brs" />
     <script type="text/brightscript" uri="pkg:/components/Tasks/HdCinehaxData.brs" />

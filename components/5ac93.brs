@@ -430,8 +430,7 @@ sub PraxiAudioTrackLog(message as String, scope = "VOD/Audio" as String)
     else
         providerId = SafeStr(m.top.vodProviderId)
         if providerId <> ""
-            code = PraxiProviderCode(providerId)
-            if code <> "??" then sourceCode = code
+            sourceCode = PraxiProviderLogCode(providerId)
         end if
     end if
     title = SafeStr(m.top.vodTitle)

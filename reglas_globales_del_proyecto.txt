@@ -355,5 +355,5 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
   · «OPCIONES: orden de fuentes N:código …» al seleccionar un canal, con el orden ya reordenado por el sondeo.
   · «Alternativa N/M | fuente=código» al reproducir una opción; «CAMBIO MANUAL … fuente=código» al cambiarla con Arriba/Abajo; «Falló alternativa … fuente=código» y el detalle de CORTE con «fuente=código».
   · Los logs de lectura de listas M3U (PARSEO, AGREGACIÓN, DESCARGA, PROCESAMIENTO y FUENTE) usan el código de fuente.
-- Pendiente, fuera del alcance de build 250: los logs VOD de components/Tasks/HdCatalogTask.brs (líneas 263, 271 y 281) imprimen el identificador de proveedor. Deben revisarse y ajustarse en una tarea aprobada para cumplir esta regla.
+- Logs VOD (build 251): los logs de búsqueda y reproducción usan códigos neutros V1 a V6 definidos en source/ProviderBadge.brs (función PraxiProviderLogCode). Los códigos de insignia de PraxiProviderCode (CH, SM, CC, LM, AC) son identidad visual de la interfaz y no se registran en logs. Lo desconocido se muestra como «--».
 - La opción preferida de HBO (sección 13.3) no cambió en build 250.

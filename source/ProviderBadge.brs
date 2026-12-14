@@ -18,6 +18,18 @@ function PraxiProviderCode(providerId as String) as String
     return PraxiProviderBadge(providerId).code
 end function
 
+' Código neutro para logs VOD. Los logs nunca muestran nombres ni códigos de insignia de proveedores.
+function PraxiProviderLogCode(providerId as String) as String
+    id = LCase(providerId.Trim())
+    if id = "cinehax" then return "V1"
+    if id = "seriesmetro" then return "V2"
+    if id = "cinecalidad" then return "V3"
+    if id = "lamovie" then return "V4"
+    if id = "allcalidad" then return "V5"
+    if id = "multirepo" then return "V6"
+    return "--"
+end function
+
 function PraxiProviderTag(providerId as String) as String
     return "[" + PraxiProviderCode(providerId) + "]"
 end function

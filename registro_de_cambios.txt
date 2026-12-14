@@ -1,3 +1,19 @@
+Versión: 7.1 build 251
+Fecha: 14/12/2026
+Hora: 13:02:00 (UTC-6)
+Área / Plataforma: Roku · logs VOD y de reproducción
+Motivo / Contexto: Confirmación del usuario para limpiar los logs VOD. Ningún log debe mostrar nombres ni datos de proveedores; los códigos de insignia (CH, SM, CC, LM, AC) son abreviaturas de proveedores y tampoco se registran en logs.
+Cambio realizado:
+- source/ProviderBadge.brs: nueva función PraxiProviderLogCode con códigos neutros V1 a V6 para logs VOD; lo desconocido se muestra como «--».
+- components/Tasks/HdCatalogTask.brs: las tres líneas [VOD] usan el código neutro en lugar del identificador de proveedor.
+- components/Tasks/HdCatalogTask.xml: incluye source/ProviderBadge.brs para que la tarea pueda usar la función.
+- components/17c82.brs (PraxiProviderLog) y components/5ac93.brs (registro de reproducción VOD): el prefijo usa PraxiProviderLogCode en lugar de PraxiProviderCode.
+- reglas_globales_del_proyecto.txt: sección 20 actualizada; el pendiente de logs VOD queda cerrado.
+- manifest: build_version 250 -> 251.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: source/ProviderBadge.brs, components/Tasks/HdCatalogTask.brs, components/Tasks/HdCatalogTask.xml, components/17c82.brs, components/5ac93.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No cambian las insignias de la interfaz (PraxiProviderBadge y PraxiProviderCode), la búsqueda ni la reproducción. Validación estática: bloques function/sub balanceados y sin nombres de función duplicados; no se ejecutó en Roku. Los registros ya guardados en el dispositivo conservan el formato anterior hasta que se sobrescriben (90 entradas).
+
 Versión: 7.1 build 250
 Fecha: 14/12/2026
 Hora: 06:31:00 (UTC-6)
