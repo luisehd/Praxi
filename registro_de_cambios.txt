@@ -1,3 +1,15 @@
+Versión: 7.1 build 245
+Fecha: 14/12/2026
+Hora: 05:36:00 (UTC-6)
+Área / Plataforma: Roku · leyendas de control · pantalla de perfiles y menú principal
+Motivo / Contexto: La build 244 fallaba al abrir la pantalla de perfiles: source/praxi_legend.brs usaba Trim(...) como función global, que no existe en BrightScript (error "Function Call Operator ( ) attempted on non-function" en la línea 42).
+Cambio realizado:
+- source/praxi_legend.brs: Trim(Left(...)) sustituido por Left(...).Trim() en las dos ubicaciones (prefijo del elemento y prefijo del siguiente elemento).
+- manifest: build_version 244 -> 245.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: source/praxi_legend.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrige el arranque de la pantalla de perfiles en la build 244. Sin verificar en dispositivo Roku: la leyenda de la pantalla de perfiles y del menú principal con el símbolo gráfico. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 244
 Fecha: 14/12/2026
 Hora: 05:34:00 (UTC-6)
