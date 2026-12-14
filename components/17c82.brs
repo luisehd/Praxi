@@ -6452,9 +6452,9 @@ function LivePlaybackMetricScore(metrics as Object) as Float
     if startSeconds > 0
         if startSeconds <= 1.5
             score = score + 18
-        elseif startSeconds <= 3
+        else if startSeconds <= 3
             score = score + 14
-        elseif startSeconds <= 6
+        else if startSeconds <= 6
             score = score + 8
         else
             score = score + 2
@@ -6463,33 +6463,33 @@ function LivePlaybackMetricScore(metrics as Object) as Float
     end if
     if pixels >= 2073600
         score = score + 30
-    elseif pixels >= 921600
+    else if pixels >= 921600
         score = score + 24
-    elseif pixels >= 409920
+    else if pixels >= 409920
         score = score + 16
-    elseif pixels > 0
+    else if pixels > 0
         score = score + 8
     end if
     if bitrate >= 5000000
         score = score + 22
-    elseif bitrate >= 3000000
+    else if bitrate >= 3000000
         score = score + 18
-    elseif bitrate >= 1500000
+    else if bitrate >= 1500000
         score = score + 13
-    elseif bitrate >= 800000
+    else if bitrate >= 800000
         score = score + 7
-    elseif bitrate > 0
+    else if bitrate > 0
         score = score + 3
     end if
     if downloadSpeed > 0 and bitrate > 0
         ratio = downloadSpeed / bitrate
         if ratio >= 2.5
             score = score + 20
-        elseif ratio >= 1.5
+        else if ratio >= 1.5
             score = score + 16
-        elseif ratio >= 1.0
+        else if ratio >= 1.0
             score = score + 10
-        elseif ratio >= 0.75
+        else if ratio >= 0.75
             score = score + 4
         end if
     else

@@ -1,3 +1,15 @@
+Versión: 7.1 build 267
+Fecha: 14/12/2026
+Hora: 17:29:53 (UTC-6)
+Área / Plataforma: Roku · compilación BrightScript · TV en vivo
+Motivo / Contexto: El registro del dispositivo Roku confirmó cinco errores de sintaxis en components/17c82.brs; la aplicación no pudo compilar HomeScreen.
+Cambio realizado:
+- components/17c82.brs: corregidas las 12 ramas «elseif» de LivePlaybackMetricScore() a la sintaxis BrightScript «else if». Se conservan las condiciones, umbrales, puntuaciones, penalizaciones y el orden de evaluación.
+- manifest: build_version 266 -> 267.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección sintáctica acotada; no modifica el cálculo de puntuación ni la selección de alternativas. Se requiere confirmar la compilación e inicio en el dispositivo Roku.
+
 Versión: 7.1 build 266
 Fecha: 14/12/2026
 Hora: 17:24:24 (UTC-6)
