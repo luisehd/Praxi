@@ -273,10 +273,13 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - La identificación de una URL fija de HBO deja de ser necesaria para ordenar sus alternativas.
 
 13.4. PANTALLA COMPLETA DE TV EN VIVO
-- En pantalla completa, la reproducción de TV en vivo no muestra panel OSD ni información del canal: sin logotipo, nombre, categoría, número, insignia EN VIVO, fondos decorativos ni leyendas de controles.
-- El video permanece limpio de esos elementos tanto al iniciar la reproducción como al recibir acciones que normalmente mostrarían el OSD. No se muestran instrucciones de navegación ni controles superpuestos.
-- Se conserva únicamente la barra de estado técnica para mensajes necesarios de carga, error o reconexión. Esta barra no incluye información del canal ni leyendas de controles.
-- Esta regla no modifica el OSD de VOD ni la vista dividida de TV.
+- La reproducción de TV en vivo a pantalla completa no muestra panel OSD ni información del canal: sin logotipo, nombre, categoría, número, insignia EN VIVO ni fondos decorativos. El OSD de VOD permanece sin cambios.
+- Se muestra una única franja de leyendas de controles, sin información del canal: fondo sólido THEME_BG (#0D242A), ancho completo de 1920 px, alto de 64 px y posición inferior [0,1016]. El contenido respeta los márgenes laterales globales de 80 px.
+- La leyenda usa tipografía de 30 px y color THEME_MUTED2 (#8FB0AB); la tecla o símbolo va destacado y la acción en texto regular. Orden y descripciones: «Atrás : Salir de pantalla completa», «↑↓ : Cambiar de canal» y el asterisco gráfico : «Opciones de brillo y audio». El asterisco usa la imagen compartida de tres barras cruzadas; las flechas son imágenes separadas y ↑/↓ forman un solo grupo.
+- Tras confirmarse el estado playing, espera 2 segundos. La franja entra desde abajo con deslizamiento y fade-in de 0.5 s; una vez completamente visible permanece 5 segundos y sale con la animación inversa: deslizamiento hacia abajo y fade-out de 0.5 s.
+- La secuencia se cancela al detenerse la reproducción, cambiar de canal, entrar en vista dividida o pasar a VOD. Si se vuelve a pantalla completa mientras el canal sigue reproduciendo, comienza una nueva secuencia. La animación de entrada y salida no modifica la navegación ni los controles del reproductor.
+- Se conserva la barra de estado técnica para mensajes necesarios de carga, error o reconexión; no contiene información del canal ni leyendas de controles.
+- Esta regla no modifica la vista dividida de TV.
 
 14. SISTEMA DE PERFILES
 - Praxi admite hasta seis perfiles locales. Cada perfil tiene nombre, tipo interno (adult o kids) y un avatar del catálogo images/profiles/avatares.json. En pantalla, los tipos se muestran como «Adulto» e «Infantil»; no cambiar los valores internos adult/kids ni el aislamiento de datos.

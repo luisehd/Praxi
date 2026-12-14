@@ -13,6 +13,22 @@ sub init()
     m.osd         = m.top.FindNode("osd")
     m.liveStatus = m.top.FindNode("liveStatus")
     m.liveStatusLabel = m.top.FindNode("liveStatusLabel")
+    m.tvControlLegend = m.top.FindNode("tvControlLegend")
+    m.tvControlLegendRow = m.top.FindNode("tvControlLegendRow")
+    m.tvControlLegendEnter = m.top.FindNode("tvControlLegendEnter")
+    m.tvControlLegendExit = m.top.FindNode("tvControlLegendExit")
+    m.tvControlLegendTimer = CreateObject("roSGNode", "Timer")
+    if m.tvControlLegendTimer <> invalid
+        m.tvControlLegendTimer.repeat = false
+        m.tvControlLegendTimer.ObserveField("fire", "OnTvControlLegendTimer")
+    end if
+    m.tvControlLegendPhase = "idle"
+    m.tvControlLegendGeneration = -1
+    legendActions = []
+    legendActions = AppendProfileHint(legendActions, "Atrás : Salir de pantalla completa")
+    legendActions = AppendProfileHint(legendActions, "↑↓ : Cambiar de canal")
+    legendActions = AppendProfileHint(legendActions, "asterisco : Opciones de brillo y audio")
+    RenderProfileHint(m.tvControlLegendRow, legendActions, 1760, 64, 48, 30)
     m.osdTitle    = m.top.FindNode("osdTitle")
     m.osdProgram  = m.top.FindNode("osdProgram")
     m.osdLogo     = m.top.FindNode("osdLogo")
@@ -143,6 +159,68 @@ sub OnAudioFormat(event as Object)
     raw = SafeStr(event.GetData())
     if raw <> "" then m.top.detectedAudioFormat = raw
 end sub
+
+function CanShowTvControlLegend() as Boolean
+    if m.tvControlLegend = invalid or m.tvControlLegendTimer = invalid then return false
+    if m.osdMode <> "live" or m.top.displayMode <> "fullscreen" then return false
+    if m.video.state <> "playing" or m.acceptLiveVideoEvents <> true then return false
+    return true
+end function
+
+sub CancelTvControlLegend()
+    if m.tvControlLegendTimer <> invalid then m.tvControlLegendTimer.control = "stop"
+    if m.tvControlLegendEnter <> invalid then m.tvControlLegendEnter.control = "stop"
+    if m.tvControlLegendExit <> invalid then m.tvControlLegendExit.control = "stop"
+    if m.tvControlLegend <> invalid
+        m.tvControlLegend.opacity = 0.0
+        m.tvControlLegend.translation = [0, 1080]
+        m.tvControlLegend.visible = false
+    end if
+    m.tvControlLegendPhase = "idle"
+    m.tvControlLegendGeneration = -1
+end sub
+
+sub StartTvControlLegend()
+    if not CanShowTvControlLegend() then return
+    CancelTvControlLegend()
+    m.tvControlLegendGeneration = m.liveGen
+    m.tvControlLegendPhase = "delay"
+    m.tvControlLegendTimer.duration = 2
+    m.tvControlLegendTimer.repeat = false
+    m.tvControlLegendTimer.control = "start"
+end sub
+
+sub OnTvControlLegendTimer(event as Object)
+    if not CanShowTvControlLegend() or m.tvControlLegendGeneration <> m.liveGen
+        CancelTvControlLegend()
+        return
+    end if
+
+    if m.tvControlLegendPhase = "delay"
+        m.tvControlLegend.visible = true
+        m.tvControlLegend.opacity = 0.0
+        m.tvControlLegend.translation = [0, 1080]
+        m.tvControlLegendEnter.control = "start"
+        m.tvControlLegendPhase = "enter"
+        m.tvControlLegendTimer.duration = 0.5
+        m.tvControlLegendTimer.control = "start"
+    else if m.tvControlLegendPhase = "enter"
+        m.tvControlLegend.opacity = 1.0
+        m.tvControlLegend.translation = [0, 1016]
+        m.tvControlLegendPhase = "hold"
+        m.tvControlLegendTimer.duration = 5
+        m.tvControlLegendTimer.control = "start"
+    else if m.tvControlLegendPhase = "hold"
+        m.tvControlLegendExit.control = "start"
+        m.tvControlLegendPhase = "exit"
+        m.tvControlLegendTimer.duration = 0.5
+        m.tvControlLegendTimer.control = "start"
+    else if m.tvControlLegendPhase = "exit"
+        CancelTvControlLegend()
+    else
+        CancelTvControlLegend()
+    end if
+end sub
 sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
     if mode = "embedded"
@@ -170,6 +248,11 @@ sub OnDisplayMode(event as Object)
         m.spinner.translation = [920, 490]
     end if
     m.liveStatus.visible = (SafeStr(m.top.statusMessage) <> "")
+    if mode = "embedded"
+        CancelTvControlLegend()
+    else if m.osdMode = "live" and m.video.state = "playing"
+        StartTvControlLegend()
+    end if
 end sub
 sub OnTransport(event as Object)
     cmd = event.GetData()
@@ -245,6 +328,7 @@ end sub
 
 sub OnVodContentSet(event as Object)
     contentId = event.GetData()
+    CancelTvControlLegend()
     if contentId = "" then return
     m.previousVideoState = "none"
     StopLivePlaybackForVod()
@@ -521,6 +605,7 @@ end function
 sub OnChannelCodeSet(event as Object)
     channelCode = event.GetData()
     if channelCode = "" then return
+    CancelTvControlLegend()
     m.top.localLiveAlternativeIndex = -1
     m.top.localLiveAlternativeCount = 0
     m.top.localLiveSelectAlternative = -1
@@ -891,6 +976,7 @@ end sub
 
 sub OnVodUrlSet(event as Object)
     url = event.GetData()
+    CancelTvControlLegend()
     if url = "" or url = invalid
         FailVodStartup("La opción seleccionada no contiene una URL de reproducción")
         return
@@ -1114,6 +1200,13 @@ sub OnVideoState(event as Object)
     end if
     previousState = m.previousVideoState
     m.previousVideoState = state
+    if m.osdMode = "live"
+        if state = "playing"
+            if previousState <> "playing" then StartTvControlLegend()
+        else
+            CancelTvControlLegend()
+        end if
+    end if
     if m.osdMode = "live" and m.localLiveActive and state = "playing"
         m.localLiveEverPlayed = true
         m.localLivePlayingAt = CreateObject("roDateTime").AsSeconds()
@@ -1227,6 +1320,7 @@ function FmtTime(s as Integer) as String
 end function
 sub OnControlChanged(event as Object)
     if event.GetData() = "stop"
+        CancelTvControlLegend()
         if m.top.vodHandoff = true
             m.top.vodHandoff = false
             return

@@ -1,3 +1,18 @@
+Versión: 7.1 build 262
+Fecha: 14/12/2026
+Hora: 16:13:50 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · leyendas temporales en pantalla completa
+Motivo / Contexto: Se solicitan indicaciones breves de control al entrar a la reproducción de TV en pantalla completa, sin recuperar el OSD anterior ni mostrar datos del canal.
+Cambio realizado:
+- components/VideoPlayer.xml: añadida una franja inferior de fondo sólido THEME_BG, a todo lo ancho y con altura de 64 px; incluye animaciones SceneGraph de entrada y salida.
+- components/5ac93.brs: la franja se activa solo en TV en vivo a pantalla completa tras 2 s en estado playing; permanece 5 s completamente visible y desaparece con la animación inversa. Se cancela al cambiar de canal, detener la reproducción, entrar en vista dividida o pasar a VOD.
+- source/praxi_legend.brs: la leyenda compartida admite las flechas ↑↓ como un único control gráfico con una descripción; conserva el asterisco gráfico y la medición real de texto.
+- reglas_globales_del_proyecto.txt: actualizada la sección 13.4 para documentar la franja, los textos, los márgenes y los tiempos aprobados.
+- manifest: build_version 261 -> 262.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/VideoPlayer.xml, components/5ac93.brs, source/praxi_legend.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se recupera el OSD ni la implementación de brillo personalizado abandonada; el asterisco indica el menú de opciones de Roku para brillo y audio. La barra técnica de estado y el OSD de VOD conservan su comportamiento. Validación estática y empaquetado automatizado pendientes; no se ha probado en Roku físico.
+
 Versión: 7.1 build 261
 Fecha: 14/12/2026
 Hora: 15:44:06 (UTC-6)

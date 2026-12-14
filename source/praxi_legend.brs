@@ -40,10 +40,12 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
         prefix = ""
         ' Trim: "asterisco : Ajustes" deja un espacio antes de los dos puntos; sin Trim no se reconoce el símbolo.
         if separator > 0 then prefix = Left(action, separator - 1).Trim()
-        isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "asterisco")
+        isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "↑↓" or prefix = "asterisco")
         item = container.CreateChild("Group")
         itemNodes.Push(item)
         itemWidth = 0.0
+        itemSymbolColumnW = symbolColumnW
+        if prefix = "↑↓" then itemSymbolColumnW = iconSize + 4
 
         if isSymbol
             descriptionText = SymbolDescription(action, prefix, separator)
@@ -57,25 +59,40 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
                 star.translation = [(symbolColumnW - starSize) / 2.0, (height - starSize) / 2.0 - symbolLift]
                 star.loadDisplayMode = "scaleToFit"
                 star.blendColor = "0x8FB0ABFF"
+            else if prefix = "↑↓"
+                ' Ambas flechas forman una sola tecla visual y comparten una única descripción.
+                arrowSize = iconSize - 24
+                arrowUp = item.CreateChild("Poster")
+                arrowUp.uri = "pkg:/images/profiles/legend_arrow_up.png"
+                arrowUp.width = arrowSize : arrowUp.height = arrowSize
+                arrowUp.translation = [0, (height - arrowSize) / 2.0 - symbolLift]
+                arrowUp.loadDisplayMode = "scaleToFit"
+                arrowUp.blendColor = "0x8FB0ABFF"
+                arrowDown = item.CreateChild("Poster")
+                arrowDown.uri = "pkg:/images/profiles/legend_arrow_down.png"
+                arrowDown.width = arrowSize : arrowDown.height = arrowSize
+                arrowDown.translation = [arrowSize + 4, (height - arrowSize) / 2.0 - symbolLift]
+                arrowDown.loadDisplayMode = "scaleToFit"
+                arrowDown.blendColor = "0x8FB0ABFF"
             else
                 ' Flecha como imagen centrada en su columna; no depende de la métrica de la fuente.
                 arrowSize = iconSize - 16
                 arrow = item.CreateChild("Poster")
                 arrow.uri = Tern(prefix = "↑", "pkg:/images/profiles/legend_arrow_up.png", "pkg:/images/profiles/legend_arrow_down.png")
                 arrow.width = arrowSize : arrow.height = arrowSize
-                arrow.translation = [(symbolColumnW - arrowSize) / 2.0, (height - arrowSize) / 2.0 - symbolLift]
+                arrow.translation = [(itemSymbolColumnW - arrowSize) / 2.0, (height - arrowSize) / 2.0 - symbolLift]
                 arrow.loadDisplayMode = "scaleToFit"
                 arrow.blendColor = "0x8FB0ABFF"
             end if
 
             description = item.CreateChild("Label")
-            description.translation = [symbolColumnW + symbolGap, 0]
+            description.translation = [itemSymbolColumnW + symbolGap, 0]
             description.width = 0 : description.height = height
             description.wrap = false
             description.horizAlign = "left" : description.vertAlign = "center"
             description.color = "0x8FB0ABFF" : description.font = ThemeFont(textSize, false)
             description.text = descriptionText
-            itemWidth = symbolColumnW + symbolGap + ProfileHintMeasuredWidth(description)
+            itemWidth = itemSymbolColumnW + symbolGap + ProfileHintMeasuredWidth(description)
         else
             ' La tecla (antes de los dos puntos) va en negrita y la acción en texto regular.
             keyText = action
