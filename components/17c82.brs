@@ -6558,7 +6558,7 @@ sub LiveProbeRetryPump()
         if cache<>invalid
             task=CreateObject("roSGNode","LiveChannelProbeTask")
             if task<>invalid
-                task.url=SafeStr(cache.originalUrls[0]):task.candidateUrls=cache.originalUrls:task.candidateQualities=cache.originalQualities:task.candidateSources=cache.originalSources
+                task.url=SafeStr(cache.originalUrls[0]):task.candidateUrls=cache.originalUrls:task.candidateHeaders=cache.originalHeaders:task.candidateQualities=cache.originalQualities:task.candidateSources=cache.originalSources
                 task.candidateRetryIndexes=item.indexes
                 m.liveProbeRetrySeq=m.liveProbeRetrySeq+1:seq="retry-"+m.liveProbeRetrySeq.ToStr()
                 task.seq=seq:task.generation=m.liveProbeRetryGeneration

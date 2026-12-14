@@ -1,3 +1,17 @@
+Versión: 7.1 build 255
+Fecha: 14/12/2026
+Hora: 14:52:00 (UTC-6)
+Área / Plataforma: Roku · reintentos de sondeo de TV en vivo · control de brillo del reproductor
+Motivo / Contexto: Revisión de integración de build 254: el reintento debe conservar los encabezados HTTP de cada alternativa y el control de brillo no debe permanecer abierto al salir de pantalla completa.
+Cambio realizado:
+- components/17c82.brs: los reintentos en segundo plano también reciben candidateHeaders originales, además de URL, calidad y fuente, para conservar los requisitos HTTP de cada opción.
+- components/5ac93.brs: al volver a modo embebido se cierra la barra de brillo; el nivel aplicado se conserva.
+- reglas_globales_del_proyecto.txt: sección 22 aclara el cierre del control al salir de pantalla completa.
+- manifest: build_version 254 -> 255.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, components/5ac93.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No cambia la prioridad de idioma, el límite de 5 s ni el único reintento por opción. Validación estática de bloques y referencias; sin ejecución en Roku físico.
+
 Versión: 7.1 build 254
 Fecha: 14/12/2026
 Hora: 14:46:00 (UTC-6)

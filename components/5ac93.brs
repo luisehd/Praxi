@@ -162,6 +162,7 @@ sub OnDisplayMode(event as Object)
         m.video.width = 1152
         m.video.height = 648
         if m.brightnessOverlay <> invalid then m.brightnessOverlay.visible = false
+        if m.brightnessHint <> invalid then m.brightnessHint.command = "close"
         m.osd.visible = false
         m.liveOsd.visible = false
         ' La barra de estado se centra dentro del cuadro pequeño (misma barra que en pantalla completa).
