@@ -1,3 +1,18 @@
+Versión: 7.1 build 244
+Fecha: 14/12/2026
+Hora: 05:34:00 (UTC-6)
+Área / Plataforma: Roku · pantalla principal · nombre del perfil, degradado, tarjetas no seleccionadas, foco y leyenda
+Motivo / Contexto: Ajustes pedidos por el usuario al menú principal: nombre del perfil más grande, degradado más corto para ver más la imagen, tarjetas no seleccionadas más opacas, foco centrado al navegar y asterisco gráfico en la leyenda.
+Cambio realizado:
+- components/MenuScreen.xml: nombre del perfil a 40 px; caja de 600 × 56 px en [1240,50] (antes 28 px, 48 px de alto, [1240,54]).
+- components/MenuScreen.brs: degradado de 96 franjas con paso de 5.1 px (antes 6), extensión total de 490.6 px; tarjetas no seleccionadas con fondo #173F42FF (antes alfa E6), la enfocada conserva THEME_SURFACE; ScrollToRow centra la fila enfocada con offset = máx(0, mín(fila − 1, filas − 3)); comentario del degradado corregido.
+- source/praxi_legend.brs: el prefijo de las leyendas se recorta con Trim, de modo que «asterisco : Ajustes» muestra el símbolo gráfico.
+- reglas_globales_del_proyecto.txt: nueva regla del asterisco en la sección 9; foco centrado del menú en la sección 10; bloque de build 244 en la sección 12.
+- manifest: build_version 243 -> 244.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/MenuScreen.xml, components/MenuScreen.brs, source/praxi_legend.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: El texto no seleccionado ya tenía alfa FF (100 %), por lo que no se modificó. Validación estática: bloques sub/function y end balanceados en los .brs modificados; XML bien formado; referencias de nodos sin cambios. Sin verificar en dispositivo Roku: el aspecto del degradado de 490.6 px, la opacidad de las tarjetas, el desplazamiento centrado en filas 1 a 5, el tamaño de 40 px del nombre y la leyenda con el símbolo gráfico. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 243
 Fecha: 14/12/2026
 Hora: 05:19:26 (UTC-6)

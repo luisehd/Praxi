@@ -117,6 +117,8 @@ Valores de interfaz en components/SearchScreen.brs:
 - Los indicadores de estado conservan sus colores semánticos: verde para compatibilidad/estado correcto, coral para EN VIVO o error según contexto, dorado para advertencias/restricciones y acento para foco/selección.
 - No cambiar el color de una leyenda, contador, estado o metadato de forma aislada si rompe la jerarquía visual de su pantalla.
 
+- Cada vez que se use el asterisco en las leyendas de las funciones del control remoto (Options, Administrar, Ajustes u otras), debe mostrarse el símbolo gráfico de tres barras cruzadas (images/profiles/legend_asterisk.png) seguido de dos puntos y la acción (por ejemplo, símbolo : Ajustes). Nunca se usa la palabra «asterisco» ni el carácter *. Desde build 244.
+
 10. NAVEGACIÓN, FOCO Y ESTADOS
 - El foco debe distinguirse visualmente del estado normal usando el acento definido para el perfil activo.
 - Referencia global de animación de foco (build 198): cuando un elemento interactivo utilice aumento de escala al recibir foco, la transición de referencia es escala 1.06, duración 0.50 segundos y curva outCubic. La escala y los atributos visuales asociados deben interpolarse desde sus valores actuales, permitiendo redirigir la transición sin saltos. Aplicar esta referencia en los componentes incluidos en el alcance aprobado; no extenderla automáticamente a pantallas no autorizadas.
@@ -124,6 +126,8 @@ Valores de interfaz en components/SearchScreen.brs:
 - Las instrucciones de control remoto deben corresponder a las acciones realmente disponibles en esa pantalla.
 - Las leyendas de controles son contextuales y dinámicas: muestran únicamente las acciones disponibles para el elemento enfocado y se actualizan cada vez que cambia el foco. En el selector de perfiles, esta regla se aplica tanto a la fila de perfiles y «Crear perfil» como al selector de avatares. No extender su implementación a otras pantallas sin autorización.
 - No alterar navegación, comportamiento de foco, transiciones ni estados funcionales como parte de un cambio exclusivamente documental.
+
+- Menú principal (sección 12, desde build 244): la fila enfocada de la ventana de accesos se mantiene en la posición central cuando existen filas a ambos lados, con la misma fórmula del selector de perfiles (sección 10.1).
 
 10.1 SELECTOR DE PERFILES
 - Los perfiles se muestran en una sola fila horizontal, con hasta tres elementos visibles y foco centrado cuando la cantidad de perfiles y la posición lo permiten; al inicio y al final el foco se alinea con el extremo disponible.
@@ -183,6 +187,13 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
   i. El foco no dibuja borde ni cambia el fondo base de la tarjeta (#173F42, THEME_SURFACE). Solo aparece la imagen del acceso con fundido de 0.5 s (outCubic), el degradado y el nombre sobre la imagen. El degradado se compone de 96 franjas de 6 px, solapadas 1 px, con opacidad decreciente. Las tarjetas mantienen esquinas cuadradas; no se agregan máscaras ni imágenes nuevas.
   j. Se elimina el avatar del menú. El nombre del perfil activo aparece arriba a la derecha, en blanco, 28 px, alineado a la derecha en [1240,54] con ancho 600 px. Se obtiene del perfil activo guardado; no se muestra «Adulto» o «Infantil» como sustituto de un nombre ausente.
   k. Se elimina el botón visible de Ajustes. En perfiles adultos e infantiles, la tecla asterisco (Options del control Roku) abre Ajustes desde cualquier acceso. La leyenda fija muestra «OK : Abrir», «asterisco : Ajustes» (símbolo gráfico compartido) y «Atrás : Salir de Praxi».
+
+- Desde build 244 (14/12/2026) se aplican estos puntos, que sustituyen a los de build 239 donde cambian:
+  a. Nombre del perfil activo (arriba a la derecha): 40 px negrita, en caja de 600 × 56 px en [1240,50] (antes 28 px en [1240,54] con alto de 48 px). Alineado a la derecha, con borde derecho en x = 1840.
+  b. Degradado de código: 96 franjas con paso de 5.1 px (antes 6 px), solape de 1 px y extensión total de 490.6 px (antes 577 px; reducción de 15 %). La build 242 aplicó esta longitud y la build 243 la revirtió; la build 244 la restablece por petición del usuario. La opacidad decreciente no cambia.
+  c. Tarjetas no seleccionadas: fondo #173F42 con alfa FF (opaco; antes E6, 90 %). La tarjeta enfocada conserva THEME_SURFACE (#173F42, alfa E6). El texto no seleccionado (THEME_MUTED, #B9D3CE) ya tenía alfa FF y no cambia. Este cambio de alfa es una excepción de la sección 3 limitada a las tarjetas no seleccionadas del menú principal.
+  d. Foco centrado: la ventana de accesos desplaza las filas con offset = máx(0, mín(fila enfocada − 1, filas totales − 3)), igual que el selector de perfiles. En el menú adulto de cinco filas, las filas 1 y 2 quedan arriba, la 3 en el centro y las 4 y 5 abajo. El menú infantil (dos filas) no se desplaza. La animación de desplazamiento se mantiene en 0.35 s.
+  e. Leyenda: el asterisco se reconoce aunque haya espacio antes de los dos puntos. «asterisco : Ajustes» se muestra con el símbolo gráfico (images/profiles/legend_asterisk.png), igual que en el selector de perfiles.
 
 13. TV EN VIVO — CATÁLOGO DE CANALES POPULARES
 - Al ingresar a TV en vivo se muestra directamente el único menú principal de TV, que corresponde al contenido que antes aparecía dentro de «Canales populares». En el perfil estándar contiene Películas, Series, Anime/Animación, Deportes, Infantil, Documentales, Comedia y variedades, Noticias, Música, Favoritos, Búsqueda y Todos los canales. La tarjeta se denomina «Favoritos».

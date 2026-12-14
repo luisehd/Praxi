@@ -38,7 +38,8 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
     for each action in actions
         separator = Instr(1, action, ":")
         prefix = ""
-        if separator > 0 then prefix = Left(action, separator - 1)
+        ' Trim: "asterisco : Ajustes" deja un espacio antes de los dos puntos; sin Trim no se reconoce el símbolo.
+        if separator > 0 then prefix = Trim(Left(action, separator - 1))
         isSymbol = (prefix = "↑" or prefix = "↓" or prefix = "asterisco")
         item = container.CreateChild("Group")
         itemNodes.Push(item)
@@ -114,7 +115,7 @@ sub RenderProfileHint(container as Object, actions as Object, totalWidth as Inte
             nextAction = actions[i + 1]
             nextSeparator = Instr(1, nextAction, ":")
             nextPrefix = ""
-            if nextSeparator > 0 then nextPrefix = Left(nextAction, nextSeparator - 1)
+            if nextSeparator > 0 then nextPrefix = Trim(Left(nextAction, nextSeparator - 1))
             gap = 40
             if nextPrefix = "asterisco" then gap = 40
             itemGaps.Push(gap)

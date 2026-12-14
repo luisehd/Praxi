@@ -139,7 +139,8 @@ sub RefreshTileFocus()
         tn = m.tileNodes[i]
         focused = (i = m.cursor)
         if focused then focusIndex = i
-        tn.bg.color = THEME_SURFACE()
+        ' Build 244: las tarjetas no seleccionadas usan opacidad total (FF); la enfocada conserva THEME_SURFACE.
+        tn.bg.color = Tern(focused, THEME_SURFACE(), "0x173F42FF")
         tn.lbl.visible = not focused
         tn.lbl.color = THEME_MUTED()
     end for
@@ -153,14 +154,13 @@ sub RefreshTileFocus()
     UpdateMenuHint()
 end sub
 
-' Desplazamiento suave: la fila enfocada siempre queda entera dentro de la ventana.
+' Desplazamiento suave con foco centrado: la fila enfocada queda en la posición central de la ventana
+' siempre que existan filas a ambos lados (misma fórmula que el selector de perfiles).
 sub ScrollToRow(row as Integer)
     total = Int((m.items.Count() + m.cols - 1) / m.cols)
-    first = m.firstRow
-    if row < first then first = row
-    if row > first + m.visibleRows - 1 then first = row - m.visibleRows + 1
     maxFirst = total - m.visibleRows
     if maxFirst < 0 then maxFirst = 0
+    first = row - 1
     if first > maxFirst then first = maxFirst
     if first < 0 then first = 0
     if first = m.firstRow then return
@@ -205,10 +205,11 @@ function MenuImageFor(id as String) as String
     return ""
 end function
 
-' Degradado izquierdo dibujado con código: 24 franjas del color de foco con opacidad decreciente (552 px).
+' Degradado izquierdo dibujado con código: 96 franjas del color de superficie secundaria con opacidad decreciente.
+' Build 244: paso de 5.1 px (antes 6) con solape de 1 px; extensión total de 490.6 px.
 sub BuildSpotGradient()
     n = 96
-    stripW = 6
+    stripW = 5.1
     for i = 0 to n - 1
         t = (i + 0.5) / n
         a = 1.0
