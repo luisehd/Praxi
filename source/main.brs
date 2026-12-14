@@ -26,12 +26,17 @@ sub Main()
     scene.CallFunc("StartApp")
 
     while true
-        msg = wait(0, m.port)
+        msg = wait(250, m.port)
         if type(msg) = "roSGScreenEvent" and msg.isScreenClosed()
             exit while
         end if
         if type(msg) = "roSGNodeEvent" and msg.getField() = "exitApp" and msg.getData() = true
-            print "[Praxi][Salir] exitApp recibido: cerrando app"
+            print "[Praxi][Salir] exitApp recibido por evento: cerrando app"
+            exit while
+        end if
+        ' Build 247: el evento no llegaba al puerto; se consulta también el campo en cada vuelta.
+        if scene.exitApp = true
+            print "[Praxi][Salir] exitApp leído del campo: cerrando app"
             exit while
         end if
     end while

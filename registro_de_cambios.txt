@@ -1,3 +1,17 @@
+Versión: 7.1 build 247
+Fecha: 14/12/2026
+Hora: 06:03:00 (UTC-6)
+Área / Plataforma: Roku · pantalla principal · degradado, tarjetas y salida de la app
+Motivo / Contexto: En la build 246 el degradado y las tarjetas tenían máscaras de alfa y las tarjetas no seleccionadas se veían más brillantes. El registro del depurador mostró que el botón Salir asignaba exitApp, pero el ciclo principal no recibía el evento y la app seguía abierta.
+Cambio realizado:
+- components/MenuScreen.brs: franjas del degradado en #1D4E52FF (sin alfa); tarjetas en #173F42FF en reposo y en foco; texto no seleccionado en THEME_MUTED; se elimina THEME_SURFACE2_OPAQUE.
+- source/main.brs: el ciclo usa wait(250) y consulta scene.exitApp en cada vuelta; mensajes «[Praxi][Salir]» para el cierre.
+- reglas_globales_del_proyecto.txt: bloque de build 247 en la sección 12.
+- manifest: build_version 246 -> 247.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/MenuScreen.brs, source/main.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática: bloques sub/function y end balanceados en los .brs modificados; sin llamadas Trim( globales. Sin verificar en dispositivo Roku: el aspecto del degradado, el color de las tarjetas no seleccionadas y que la app cierre al elegir Salir. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 246
 Fecha: 14/12/2026
 Hora: 05:58:00 (UTC-6)

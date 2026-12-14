@@ -202,6 +202,11 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
   d. Icono del canal (images/icon_focus_hd.png y images/icon_focus_fhd.png): se quita el perfil de color ICC (chunk iCCP). Los píxeles y el tamaño (290 × 218 y 540 × 405) no cambian. Hipótesis pendiente de verificar en el dispositivo Roku.
   e. Salida desde la pantalla principal: el diálogo «Salir de Praxi» registra en el depurador el botón elegido, la salida y el cierre de la app («[Praxi][Salir] …»). Sin ese registro no se confirmó la causa del fallo; se verifica en el dispositivo.
 
+- Desde build 247 (14/12/2026) se aplican estos puntos, que sustituyen a los de build 246 donde cambian:
+  a. Sin máscaras de alfa en el menú principal: el degradado usa franjas #1D4E52 opacas (FF) con la opacidad decreciente de la build 246; las tarjetas usan #173F42 opaco (FF) en reposo y en foco.
+  b. Tarjetas no seleccionadas: texto THEME_MUTED (#B9D3CE), más oscuro que el texto de build 246. Son más oscuras que las de build 246 y no más brillantes, para que se note que no tienen el foco.
+  c. Salida: el ciclo principal de source/main.brs consulta el campo exitApp en cada vuelta (espera de 250 ms), además del evento del puerto. En el registro de build 246 se vio que exitApp se asignaba pero el evento no llegaba al ciclo.
+
 13. TV EN VIVO — CATÁLOGO DE CANALES POPULARES
 - Al ingresar a TV en vivo se muestra directamente el único menú principal de TV, que corresponde al contenido que antes aparecía dentro de «Canales populares». En el perfil estándar contiene Películas, Series, Anime/Animación, Deportes, Infantil, Documentales, Comedia y variedades, Noticias, Música, Favoritos, Búsqueda y Todos los canales. La tarjeta se denomina «Favoritos».
 - El menú antiguo de Cine y series, Deportes, Infantil, Documentales, Novedades, Otros, Canales populares y Por país está eliminado permanentemente. No conservar ni reintroducir sus funciones, estados, tarjetas, rutas de selección o retorno; tampoco debe existir una ruta alternativa que lo reconstruya. Los países disponibles se consultan exclusivamente dentro de «Todos los canales».

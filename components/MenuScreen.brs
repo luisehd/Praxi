@@ -133,20 +133,16 @@ sub BuildTiles()
     RefreshTileFocus()
 end sub
 
-function THEME_SURFACE2_OPAQUE() as String
-    return "0x1D4E52FF"
-end function
-
 sub RefreshTileFocus()
     focusIndex = -1
     for i = 0 to m.tileNodes.Count() - 1
         tn = m.tileNodes[i]
         focused = (i = m.cursor)
         if focused then focusIndex = i
-        ' Build 246: las tarjetas no seleccionadas usan THEME_SURFACE2 con opacidad total y texto THEME_TEXT; la enfocada conserva THEME_SURFACE.
-        tn.bg.color = Tern(focused, THEME_SURFACE(), THEME_SURFACE2_OPAQUE())
+        ' Build 247: sin máscara de alfa; las tarjetas usan THEME_SURFACE opaco y el texto THEME_MUTED.
+        tn.bg.color = "0x173F42FF"
         tn.lbl.visible = not focused
-        tn.lbl.color = Tern(focused, THEME_MUTED(), THEME_TEXT())
+        tn.lbl.color = THEME_MUTED()
     end for
 
     if focusIndex >= 0
@@ -222,7 +218,7 @@ sub BuildSpotGradient()
         r.translation = [i * stripW, 0]
         r.width = stripW
         r.height = m.tileH
-        r.color = THEME_SURFACE2()
+        r.color = "0x1D4E52FF"
         r.opacity = a
     end for
 end sub
