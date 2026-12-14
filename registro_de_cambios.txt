@@ -1,3 +1,17 @@
+Versión: 7.1 build 257
+Fecha: 14/12/2026
+Hora: 15:04:00 (UTC-6)
+Área / Plataforma: Roku · aviso de brillo en pantalla completa
+Motivo / Contexto: El aviso de ayuda no debe permanecer visible si se sale de pantalla completa antes de que termine su temporizador.
+Cambio realizado:
+- components/5ac93.brs: al volver a modo embebido envía la orden de salida al componente de brillo.
+- components/BrightnessHint.brs: la orden de salida cierra la barra y oculta el aviso, deteniendo sus temporizadores y animación; no modifica el nivel de brillo de la sesión.
+- reglas_globales_del_proyecto.txt: sección 22 aclara que aviso y control se ocultan al salir de pantalla completa.
+- manifest: build_version 256 -> 257.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/5ac93.brs, components/BrightnessHint.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No cambia el aviso al entrar, la duración de 4 s ni el rango del control. Validación estática; sin ejecución en Roku físico.
+
 Versión: 7.1 build 256
 Fecha: 14/12/2026
 Hora: 14:58:00 (UTC-6)

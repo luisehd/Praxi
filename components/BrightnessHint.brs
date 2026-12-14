@@ -35,6 +35,9 @@ sub OnBrightnessCommand(event as Object)
         AdjustBrightness(command)
     else if command="close"
         CloseBrightnessControl()
+    else if command="exit"
+        CloseBrightnessControl()
+        HideBrightnessHint()
     end if
 end sub
 function SafeBrightnessText(value as Dynamic) as String
@@ -55,8 +58,13 @@ sub ShowBrightnessHint()
     end if
 end sub
 sub OnBrightnessHintTimeout(event as Object)
-    if m.hint<>invalid then m.hint.visible=false
+    HideBrightnessHint()
+end sub
+
+sub HideBrightnessHint()
+    if m.hintTimer<>invalid then m.hintTimer.control="stop"
     if m.hintAnimation<>invalid then m.hintAnimation.control="stop"
+    if m.hint<>invalid then m.hint.visible=false
 end sub
 sub OpenBrightnessControl()
     if m.bar<>invalid then m.bar.visible=true
