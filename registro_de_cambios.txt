@@ -1,3 +1,16 @@
+Versión: 7.1 build 242
+Fecha: 14/12/2026
+Hora: 05:12:08 (UTC-6)
+Área / Plataforma: Roku · pantalla principal · degradado de imágenes
+Motivo / Contexto: Ajustar la longitud del desvanecido de las imágenes de los accesos enfocados, según la indicación del usuario.
+Cambio realizado:
+- components/MenuScreen.brs: se conserva el número de 96 franjas, la curva de opacidad y el solapamiento de 1 px; el paso entre franjas pasa de 6 a 5.1 px y la extensión total se reduce de 577 a 490.6 px (aproximadamente 15 %).
+- reglas_globales_del_proyecto.txt: se documenta la geometría del degradado vigente desde build 242.
+- manifest: build_version 241 -> 242.
+- registro_de_cambios.txt: se agrega esta entrada.
+Módulos afectados: components/MenuScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: Solo cambia la longitud horizontal del degradado. Se conserva el fundido de entrada de 0.50 s y no se alteran el foco, la navegación, la tipografía ni la opacidad de las tarjetas. Validación en dispositivo Roku no realizada.
+
 Versión: 7.1 build 241
 Fecha: 13/12/2026
 Hora: 17:24:19 (UTC-6)
