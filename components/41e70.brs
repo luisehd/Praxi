@@ -38,6 +38,17 @@ sub init()
     m.profilePinTimer.ObserveField("fire", "OnSettingsProfilePinTimer")
     m.top.ObserveField("visible", "OnSettingsShown")
 end sub
+' Dirección IPv4 de la red activa para mostrarla en Ajustes; no se registra en logs.
+function PraxiDeviceIpText() as String
+    addrs = CreateObject("roDeviceInfo").GetIPAddrs()
+    if addrs = invalid then return "no disponible"
+    for each key in addrs
+        ip = SafeStr(addrs[key]).Trim()
+        if ip <> "" and ip <> "127.0.0.1" and Instr(1, ip, ":") = 0 then return ip
+    end for
+    return "no disponible"
+end function
+
 sub OnSettingsShown(event as Object)
     if event.GetData() <> true then return
     hw = Hardware_Detect()
@@ -45,7 +56,7 @@ sub OnSettingsShown(event as Object)
     if name = "" then name = "Roku " + SafeStr(hw.model)
     mode = SafeStr(hw.videoMode)
     if mode = "" then mode = "No determinado"
-    m.info.text = "Modelo: " + name + "   ·   Resolución: " + mode
+    m.info.text = "Modelo: " + name + "   ·   Resolución: " + mode + "   ·   IP: " + PraxiDeviceIpText()
     m.avcMark.text = "H.264 " + Hardware_Mark(hw.avc)
     m.hevcMark.text = "H.265 (HEVC) " + Hardware_Mark(hw.hevc)
     m.avcMark.color = CodecMarkColor(hw.avc)

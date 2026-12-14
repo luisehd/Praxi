@@ -1,6 +1,20 @@
-Versión: 7.1 build 251
+Versión: 7.1 build 252
 Fecha: 14/12/2026
-Hora: 13:02:00 (UTC-6)
+Hora: 13:22:00 (UTC-6)
+Área / Plataforma: Roku · TV en vivo (diagnóstico de idioma por opción) · Ajustes (IP del dispositivo)
+Motivo / Contexto: El usuario observó que en HBO solo la alternativa 3 está en español y las demás en inglés. Antes de diseñar el filtro de idioma para todos los canales hace falta saber qué idioma declara cada opción y qué pistas reporta el reproductor. Además se pidió mostrar la IP en Ajustes junto al modelo. La URL para fijar la alternativa de HBO queda pendiente a petición del usuario.
+Cambio realizado:
+- components/Tasks/LiveChannelProbeTask.brs y .xml: el sondeo recibe candidateSources y devuelve por opción el código primario de idioma declarado (es, en, etc.), «lista-medios» o «sin-audio-declarado», junto con el resultado (ok, motivo de descarte, código HTTP o tiempo). No registra URLs ni nombres de pistas.
+- components/17c82.brs: LiveProbeLaunch pasa candidateSources al sondeo; OnLiveProbeTaskResult registra «SONDEO IDIOMAS» por canal, con el orden previo al sondeo.
+- components/5ac93.brs: registra «IDIOMAS REPRODUCCION» al empezar a reproducir un canal en vivo o al recibir las pistas: cantidad de pistas, códigos de idioma y pista activa. No cambia qué pista se elige.
+- components/41e70.brs: Ajustes muestra «IP» en la misma línea que el modelo y la resolución. La IP no se registra en logs.
+- reglas_globales_del_proyecto.txt: secciones 13.3 (HBO pendiente), 20 (diagnóstico de idioma) y 21 (IP en Ajustes).
+- manifest: build_version 251 -> 252.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, components/17c82.brs, components/5ac93.brs, components/41e70.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No cambian las opciones que aparecen, su orden final, el filtro de idioma ni la prioridad de HBO. Las líneas nuevas ocupan el registro de TV (anillo de 200 entradas) y pueden desplazar entradas anteriores. Validación estática: bloques balanceados en los cuatro archivos de código, también en la versión anterior, y sin nombres de función duplicados; no se ejecutó en Roku. Pendiente de dispositivo: confirmar las líneas SONDEO IDIOMAS e IDIOMAS REPRODUCCION en HBO y la IP en Ajustes.
+
+Versión: 7.1 build 251
 Área / Plataforma: Roku · logs VOD y de reproducción
 Motivo / Contexto: Confirmación del usuario para limpiar los logs VOD. Ningún log debe mostrar nombres ni datos de proveedores; los códigos de insignia (CH, SM, CC, LM, AC) son abreviaturas de proveedores y tampoco se registran en logs.
 Cambio realizado:

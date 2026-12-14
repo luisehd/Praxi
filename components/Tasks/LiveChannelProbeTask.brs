@@ -41,6 +41,12 @@ sub runLiveChannelProbe()
     qualities = m.top.candidateQualities
     if qualities = invalid then qualities = []
     firstReason = ""
+    sources = m.top.candidateSources
+    if sources = invalid then sources = []
+    diagItems = []
+    for diagIndex = 0 to urls.Count() - 1
+        diagItems.Push("")
+    end for
     for index = 0 to urls.Count() - 1
         url = SafeProbeString(urls[index]).Trim()
         if Left(LCase(url), 7) <> "http://" and Left(LCase(url), 8) <> "https://"
@@ -84,7 +90,11 @@ sub runLiveChannelProbe()
                 remaining = remaining - 1
                 code = msg.GetResponseCode()
                 if code = 200 or code = 206 or code = 301 or code = 302
-                    verdict = LiveProbeVerdict(msg.GetString())
+                    body = msg.GetString()
+                    verdict = LiveProbeVerdict(body)
+                    outcome = "ok"
+                    if not verdict.show then outcome = verdict.reason
+                    diagItems[index] = LiveProbeDiagText(index, sources, LiveProbeAudioLangSummary(body), outcome)
                     if verdict.show
                         successful.Push({ index: index, elapsed: timer.TotalMilliseconds(), quality: LiveProbeQualityRank(qualities, index) })
                     else
@@ -92,6 +102,7 @@ sub runLiveChannelProbe()
                         if firstReason = "" then firstReason = verdict.reason
                     end if
                 else
+                    diagItems[index] = LiveProbeDiagText(index, sources, "--", "http" + code.ToStr())
                     failedIndexes.Push(index)
                     if firstReason = "" then firstReason = "red"
                 end if
@@ -103,6 +114,7 @@ sub runLiveChannelProbe()
         if pending.DoesExist(identity) then transfer.AsyncCancel()
     end for
     for each identity in pending
+        diagItems[pending[identity]] = LiveProbeDiagText(pending[identity], sources, "--", "tiempo")
         failedIndexes.Push(pending[identity])
         if firstReason = "" then firstReason = "tiempo"
     end for
@@ -135,6 +147,11 @@ sub runLiveChannelProbe()
         result.reason = firstReason
         if result.reason = "" then result.reason = "red"
     end if
+    result.diag = []
+    for diagPos = 0 to diagItems.Count() - 1
+        if diagItems[diagPos] = "" then diagItems[diagPos] = LiveProbeDiagText(diagPos, sources, "--", "sin-sondeo")
+        result.diag.Push(diagItems[diagPos])
+    end for
     m.top.result = result
 end sub
 
@@ -227,6 +244,47 @@ function LiveProbeAudioIsEnglishOnly(body as String) as Boolean
         end if
     end for
     return (audioTracks > 0) and (englishTracks = audioTracks)
+end function
+
+' Diagnóstico: código primario de idioma de cada pista de audio declarada (sin nombres ni URLs).
+' Una lista de medios sin manifiesto maestro no declara idioma de audio.
+function LiveProbeAudioLangSummary(body as String) as String
+    if Instr(1, body, "#EXT-X-STREAM-INF") = 0 then return "lista-medios"
+    langs = ""
+    count = 0
+    for each rawLine in body.Split(chr(10))
+        line = rawLine.Trim()
+        if Instr(1, UCase(line), "#EXT-X-MEDIA:") = 1 and Instr(1, UCase(line), "TYPE=AUDIO") > 0
+            code = LiveProbePrimaryLang(LiveProbeMediaAttribute(line, "LANGUAGE"))
+            if langs <> "" then langs = langs + "+"
+            langs = langs + code
+            count = count + 1
+        end if
+    end for
+    if count = 0 then return "sin-audio-declarado"
+    return langs
+end function
+
+' Código primario de idioma (es, en, pt…); "sin-idioma" si la pista no lo declara.
+function LiveProbePrimaryLang(tag as String) as String
+    t = LCase(tag.Trim())
+    if t = "" then return "sin-idioma"
+    for i = 1 to Len(t)
+        ch = Mid(t, i, 1)
+        if ch = "-" or ch = "_" then
+            t = Left(t, i - 1)
+            exit for
+        end if
+    end for
+    return Left(t, 8)
+end function
+
+' Línea de diagnóstico por opción: número en orden previo al sondeo, fuente interna, idiomas y resultado.
+function LiveProbeDiagText(index as Integer, sources as Object, langs as String, outcome as String) as String
+    source = "--"
+    if index >= 0 and index < sources.Count() then source = SafeProbeString(sources[index])
+    if source = "" or Len(source) > 4 then source = "--"
+    return "c" + (index + 1).ToStr() + ":" + source + ":" + langs + ":" + outcome
 end function
 
 function LiveProbeIsEnglishTag(value as String) as Boolean

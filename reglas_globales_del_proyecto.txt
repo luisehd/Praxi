@@ -271,6 +271,7 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - En TV en vivo, el canal HBO muestra primero la opción marcada como «Opc.3» (fuente IPTVSV.m3u del repositorio JMigue85/IPTV-SV, entrada «HBO HD [Opc.3]», grupo «Cine / Películas Premium», stream en 186.148.196.100). Las demás opciones quedan después y se cambian con Arriba/Abajo.
 - La preferencia solo aplica al canal HBO. El orden del resto de canales sigue las reglas de la sección 13.2 (HD primero, después la respuesta más rápida).
 - Es una fuente de terceros, no oficial; su disponibilidad depende de la fuente.
+- Pendiente (build 252, a petición del usuario): la URL o el archivo que permitirá fijar la alternativa de HBO por identidad. El usuario pidió dejarla pendiente; la preferencia vigente no cambia hasta que se aporte y se autorice. Según el usuario, en el registro de build 251 la alternativa 3 es la única en español y las demás están en inglés.
 
 14. SISTEMA DE PERFILES
 - Praxi admite hasta seis perfiles locales. Cada perfil tiene nombre, tipo interno (adult o kids) y un avatar del catálogo images/profiles/avatares.json. En pantalla, los tipos se muestran como «Adulto» e «Infantil»; no cambiar los valores internos adult/kids ni el aislamiento de datos.
@@ -357,3 +358,10 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
   · Los logs de lectura de listas M3U (PARSEO, AGREGACIÓN, DESCARGA, PROCESAMIENTO y FUENTE) usan el código de fuente.
 - Logs VOD (build 251): los logs de búsqueda y reproducción usan códigos neutros V1 a V6 definidos en source/ProviderBadge.brs (función PraxiProviderLogCode). Los códigos de insignia de PraxiProviderCode (CH, SM, CC, LM, AC) son identidad visual de la interfaz y no se registran en logs. Lo desconocido se muestra como «--».
 - La opción preferida de HBO (sección 13.3) no cambió en build 250.
+- Diagnóstico de idioma (build 252): «SONDEO IDIOMAS» registra, por canal sondeado, cada opción como c<N>:<fuente>:<idiomas>:<resultado>. N es el orden previo al sondeo; idiomas son los códigos primarios declarados en las pistas de audio (es, en, …); «lista-medios» indica una lista de medios sin manifiesto maestro y «sin-audio-declarado» un manifiesto sin pistas de audio declaradas. Resultado: «ok», el motivo de descarte (por ejemplo «audio-ingles»), «httpNNN» o «tiempo».
+- «IDIOMAS REPRODUCCION (evento o playing)» registra la cantidad de pistas que reporta el reproductor, sus códigos de idioma y la pista activa; muestra «--» si no hay pistas. Solo registra códigos de idioma: nunca nombres de pistas, URLs ni datos de proveedores.
+- Este diagnóstico no cambia qué opciones aparecen, su orden final ni la pista elegida. El filtro de idioma queda pendiente de autorización.
+
+21. AJUSTES — IP DEL DISPOSITIVO (build 252)
+- Ajustes muestra la IP local del Roku en la misma línea que el modelo y la resolución: «Modelo: … · Resolución: … · IP: …». Toma la primera dirección IPv4 distinta de 127.0.0.1 de roDeviceInfo.GetIPAddrs(); si no hay ninguna, muestra «no disponible».
+- La IP no se registra en logs (sección 20).

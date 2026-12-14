@@ -64,6 +64,7 @@ sub init()
     m.video.ObserveField("videoFormat", "OnVideoFormat")
     m.video.ObserveField("audioFormat", "OnAudioFormat")
     m.video.ObserveField("availableAudioTracks", "OnAvailableAudioTracks")
+    m.liveAudioDiagPending = false
     m.audioAutoDone = true
     m.top.ObserveField("channelCode",  "OnChannelCodeSet")
     m.top.ObserveField("vodContentId", "OnVodContentSet")
@@ -334,6 +335,10 @@ sub PreferSpanishAudio()
 end sub
 
 sub OnAvailableAudioTracks(event as Object)
+    if m.osdMode = "live" and m.liveAudioDiagPending = true
+        availableTracks = m.video.availableAudioTracks
+        if availableTracks <> invalid and availableTracks.Count() > 0 then LogLiveAudioLanguages("evento")
+    end if
     if m.video.state = "playing" and (m.osdMode = "vod" or m.osdMode = "live") and m.audioAutoDone <> true
         PreferSpanishAudio()
     end if
@@ -414,6 +419,26 @@ sub LogAvailableAudioTracks()
         track = tracks[i]
         PraxiAudioTrackLog("Audio[" + i.ToStr() + "] Language=" + SafeStr(track.Language) + " Name=" + SafeStr(track.Name) + " Track=" + SafeStr(track.Track))
     end for
+end sub
+
+' Diagnóstico de idioma en vivo: códigos de las pistas que reporta el reproductor, sin nombres de pistas.
+sub LogLiveAudioLanguages(reason as String)
+    m.liveAudioDiagPending = false
+    tracks = m.video.availableAudioTracks
+    count = 0
+    if tracks <> invalid then count = tracks.Count()
+    current = SafeStr(m.video.currentAudioTrack)
+    langs = ""
+    active = "--"
+    for i = 0 to count - 1
+        lang = Left(SafeStr(tracks[i].Language), 8)
+        if lang = "" then lang = "sin-idioma"
+        if langs <> "" then langs = langs + "+"
+        langs = langs + lang
+        if SafeStr(tracks[i].Track) = current then active = lang
+    end for
+    if langs = "" then langs = "--"
+    PraxiAudioTrackLog("IDIOMAS REPRODUCCION (" + reason + ") | pistas=" + count.ToStr() + " | idiomas=" + langs + " | activa=" + active, "TV/Audio")
 end sub
 
 sub PraxiAudioTrackLog(message as String, scope = "VOD/Audio" as String)
@@ -703,6 +728,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.localLiveEverPlayed = false
     m.localLivePlayingAt = 0
     m.localLiveLastBufferSignature = ""
+    m.liveAudioDiagPending = true
     m.top.lastErrorCode = 0
     m.top.lastErrorMessage = ""
     m.top.lastErrorDetail = ""
@@ -907,6 +933,7 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     if headers <> invalid then agent.SetHeaders(headers)
     m.video.SetHttpAgent(agent)
     if isLive
+        m.liveAudioDiagPending = true
         m.audioAutoDone = false
         m.audioTrackIdx = -1
         m.top.lastErrorCode = 0
@@ -1153,6 +1180,7 @@ sub OnVideoState(event as Object)
         m.audioTracksLoggedGeneration = m.vodGen
         LogAvailableAudioTracks()
     end if
+    if state = "playing" and m.osdMode = "live" and m.liveAudioDiagPending = true then LogLiveAudioLanguages("playing")
     if state = "playing" and (m.osdMode = "vod" or m.osdMode = "live") and m.audioAutoDone <> true
         PreferSpanishAudio()
     end if

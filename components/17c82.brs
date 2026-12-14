@@ -6328,6 +6328,7 @@ sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
     task.url = url
     if ch.candidateUrls <> invalid then task.candidateUrls = ch.candidateUrls
     if ch.candidateQualities <> invalid then task.candidateQualities = ch.candidateQualities
+    if ch.candidateSources <> invalid then task.candidateSources = ch.candidateSources
     task.seq = seq.ToStr()
     task.generation = m.liveProbeGen
     task.ObserveField("result", "OnLiveProbeTaskResult")
@@ -6343,6 +6344,7 @@ sub OnLiveProbeTaskResult(event as Object)
     if not m.liveProbeInFlight.DoesExist(key) then return
     entry = m.liveProbeInFlight[key]
     m.liveProbeInFlight.Delete(key)
+    LiveProbeLogLanguages(entry.channel, res)
     if res.show = true
         if res.orderedIndexes <> invalid and entry.channel.candidateUrls <> invalid
             originalUrls = entry.channel.candidateUrls
@@ -6391,6 +6393,21 @@ sub OnLiveProbeTaskResult(event as Object)
         LiveProbeCountReason(SafeStr(res.reason))
     end if
     LiveProbePump()
+end sub
+
+' Diagnóstico de idiomas por opción sondeada: solo códigos de fuente e idioma, sin URLs ni nombres de pistas.
+sub LiveProbeLogLanguages(channel as Object, res as Object)
+    if channel = invalid or res = invalid then return
+    if res.diag = invalid or res.diag.Count() = 0 then return
+    text = ""
+    for each item in res.diag
+        text = text + " " + SafeStr(item)
+    end for
+    title = SafeStr(channel.name)
+    if title = "" then title = "--" else title = Left(title, 7)
+    line = "[--] [" + title + "] SONDEO IDIOMAS:" + text
+    print line
+    PraxiAppendTvLogEntry(line)
 end sub
 
 sub LiveProbeCountReason(reason as String)
