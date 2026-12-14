@@ -1,4 +1,6 @@
 sub init()
+    ' HomeScreen procesa las teclas tanto en categorías como en la cuadrícula.
+    m.top.focusable = true
     m.menu        = m.top.FindNode("menu")
     if m.menu = invalid
         PraxiProviderLog("INIT", "Falta el nodo MenuScreen en HomeScreen.xml")
@@ -4313,6 +4315,7 @@ sub Select_()
             RenderCategories()
             RenderGrid()
         end if
+        if m.region = "grid" then FocusContentGrid()
     else if m.region = "preview"
         if IsLiveSection(m.NAV[m.navIdx].id)
             if m.previewBtnIdx = 1 and m.NAV[m.navIdx].id = "vivo" and m.categories.Count() > 0
@@ -4420,6 +4423,7 @@ function MoveBack() as Boolean
     SyncMenuVisibility()
     RenderCategories()
     RenderGrid()
+    if m.region = "cats" then m.top.SetFocus(true)
     return true
 end function
 sub Move(d as String)
@@ -4487,6 +4491,7 @@ sub Move(d as String)
                 SyncMenuVisibility()
                 RenderCategories()
                 RenderGrid()
+                FocusContentGrid()
             end if
         end if
         return

@@ -1,3 +1,15 @@
+Versión: 7.1 build 270
+Fecha: 14/12/2026
+Hora: 17:50:53 (UTC-6)
+Área / Plataforma: Roku · navegación VOD · foco de Anime y cuadrícula
+Motivo / Contexto: La build 269 recuperaba el foco al finalizar la carga de categorías, pero el foco no se transfería al entrar desde categorías a las carátulas. El nodo raíz tampoco declaraba explícitamente que podía recibir foco.
+Cambio realizado:
+- components/17c82.brs: HomeScreen declara focusable=true; al pasar de categorías a la cuadrícula mediante Abajo u OK, el foco se transfiere a gridArea. Al volver de la cuadrícula a categorías, el foco regresa al nodo raíz. Se conserva la navegación y la carga existentes.
+- manifest: build_version 269 -> 270.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Ajuste de foco para la navegación entre categorías y carátulas VOD, incluido Anime. No modifica JKAnime, consultas, resultados ni reproducción. El workflow de GitHub genera el ZIP, pero no compila BrightScript; la navegación debe confirmarse en Roku.
+
 Versión: 7.1 build 269
 Fecha: 14/12/2026
 Hora: 17:42:28 (UTC-6)
