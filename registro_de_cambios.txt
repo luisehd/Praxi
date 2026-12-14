@@ -1,3 +1,19 @@
+Versión: 7.1 build 264
+Fecha: 14/12/2026
+Hora: 17:03:13 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · selección adaptativa de alternativas · leyendas de pantalla completa
+Motivo / Contexto: Se solicita corregir una línea transparente bajo la franja de leyendas y mejorar la selección de señales priorizando siempre el audio español/latino y, después, la velocidad y calidad reales.
+Cambio realizado:
+- components/VideoPlayer.xml: el rectángulo de fondo de las leyendas aumenta de 80 a 84 px, conservando el grupo en Y=1000; el lienzo recorta los 4 px adicionales y mantiene 80 px visibles.
+- components/5ac93.brs: el reproductor observa streamInfo, streamingSegment y downloadedSegment; recopila tiempo de inicio, resolución efectiva, bitrate y velocidad media de descarga, errores, underruns y rebuffering por alternativa reproducida. Publica métricas sin registrar URLs.
+- components/VideoPlayer.xml: añade los campos internos localLiveChannelKey y localLivePlaybackMetrics para comunicar el rendimiento al componente principal.
+- components/17c82.brs: conserva puntuaciones en memoria durante la sesión, asociadas al canal y a cada URL alternativa. Al seleccionar un canal, ordena primero las opciones identificadas como español/latino y, dentro de cada grupo, aplica el rendimiento aprendido; si no hay al menos dos segmentos medidos, mantiene el orden de respaldo de la sonda (HD, SD y latencia). No cambia una reproducción en curso.
+- reglas_globales_del_proyecto.txt: sección 13.3 y sección 20 documentan la prioridad absoluta de idioma y los criterios de rendimiento; sección 13.4 documenta el fondo extendido de las leyendas.
+- manifest: build_version 263 -> 264.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/5ac93.brs, components/17c82.brs, components/VideoPlayer.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: El aprendizaje es temporal y no persiste entre sesiones. La resolución y el bitrate corresponden a los segmentos realmente entregados por el reproductor; una URL no reproducida conserva el orden de respaldo. Validación estática y compilación automatizada pendientes; no se ha probado en un Roku físico.
+
 Versión: 7.1 build 263
 Fecha: 14/12/2026
 Hora: 16:34:35 (UTC-6)

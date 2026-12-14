@@ -142,6 +142,7 @@ sub init()
     m.liveProbeReasons = {}
     m.liveProbeLoadedKeys = {}
     m.liveProbeResultCache = {}
+    m.livePlaybackScores = {}
     m.liveProbeRetryInFlight = {}
     m.liveProbeRetryQueue = []
     m.liveProbeRetryQueueNext = 0
@@ -247,6 +248,7 @@ function EnsurePlayer() as Boolean
     m.player.ObserveField("visible", "OnChildScreenVisible")
     m.player.ObserveField("state", "OnPlayerState")
     m.player.ObserveField("localLiveFailureGeneration", "OnLocalLiveFailure")
+    m.player.ObserveField("localLivePlaybackMetrics", "OnLocalLivePlaybackMetrics")
     m.player.ObserveField("detectedVideoCodec", "OnDetectedVideoCodec")
     m.player.ObserveField("detectedAudioFormat", "OnDetectedAudioFormat")
     return true
@@ -2835,10 +2837,14 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.channelNumber = (idx + 1).ToStr()
     m.player.columnId = columnId
     m.player.localLiveExhausted = false
+    m.player.localLiveChannelKey = LiveProbeKeyOf(it)
+    m.player.localLivePlaybackMetrics = invalid
     m.player.localLiveUrls = []
     m.player.localLiveHeaders = []
     m.player.localLiveSourceCodes = []
     if it._isLocalLive = true and it.candidateUrls <> invalid and it.candidateUrls.Count() > 0
+        LiveApplyPlaybackScoreOrder(it)
+        m.player.localLiveChannelKey = LiveProbeKeyOf(it)
         m.player.localLiveUrls = it.candidateUrls
         if it.candidateHeaders <> invalid then m.player.localLiveHeaders = it.candidateHeaders
         if it.candidateSources <> invalid then m.player.localLiveSourceCodes = it.candidateSources
@@ -6377,8 +6383,10 @@ sub OnLiveProbeTaskResult(event as Object)
         qualities=[]
         sources=[]
         allIndexes=[]
+        originalSpanish=[]
         for i=0 to urls.Count()-1
             allIndexes.Push(i)
+            originalSpanish.Push(false)
             if entry.channel.candidateHeaders<>invalid and i<entry.channel.candidateHeaders.Count() then headers.Push(entry.channel.candidateHeaders[i]) else headers.Push({})
             if entry.channel.candidateQualities<>invalid and i<entry.channel.candidateQualities.Count() then qualities.Push(entry.channel.candidateQualities[i]) else qualities.Push("other")
             if entry.channel.candidateSources<>invalid and i<entry.channel.candidateSources.Count() then sources.Push(entry.channel.candidateSources[i]) else sources.Push("--")
@@ -6393,7 +6401,10 @@ sub OnLiveProbeTaskResult(event as Object)
             if res.spanishIndexes<>invalid then spanish=res.spanishIndexes
             if res.elapsedByIndex<>invalid then elapsed=res.elapsedByIndex
         end if
-        cache={show:(res.show=true),originalUrls:urls,originalHeaders:headers,originalQualities:qualities,originalSources:sources,allIndexes:allIndexes,successfulIndexes:successes,spanishIndexes:spanish,elapsedByIndex:elapsed,retryDone:false}
+        for each spanishIndex in spanish
+            if spanishIndex >= 0 and spanishIndex < originalSpanish.Count() then originalSpanish[spanishIndex] = true
+        end for
+        cache={show:(res.show=true),channelKey:LiveProbeKeyOf(entry.channel),originalUrls:urls,originalHeaders:headers,originalQualities:qualities,originalSources:sources,originalSpanish:originalSpanish,allIndexes:allIndexes,successfulIndexes:successes,spanishIndexes:spanish,elapsedByIndex:elapsed,retryDone:false}
         LiveProbeCacheSetOrder(cache,order)
         LiveProbeApplySessionCache(entry.channel,cache)
         if entry.fixedList=true then m.liveProbeResultCache[LiveProbeKeyOf(entry.channel)]=cache
@@ -6412,6 +6423,130 @@ sub OnLiveProbeTaskResult(event as Object)
     LiveProbePump()
 end sub
 
+
+
+' Aprende del rendimiento real de cada alternativa sin alterar la reproducción activa.
+sub OnLocalLivePlaybackMetrics(event as Object)
+    metrics = event.GetData()
+    if metrics = invalid then return
+    channelKey = SafeStr(metrics.channelKey)
+    url = SafeStr(metrics.url)
+    if channelKey = "" or url = "" then return
+    samples = Val(SafeStr(metrics.segmentCount))
+    if samples < 2 then return
+    score = LivePlaybackMetricScore(metrics)
+    if m.livePlaybackScores = invalid then m.livePlaybackScores = {}
+    key = channelKey + Chr(30) + url
+    previous = m.livePlaybackScores[key]
+    if previous <> invalid and previous.samples > samples then return
+    m.livePlaybackScores[key] = { score: score, samples: samples, width: Val(SafeStr(metrics.width)), height: Val(SafeStr(metrics.height)), startSeconds: Val(SafeStr(metrics.startSeconds)), averageBitrateBps: Val(SafeStr(metrics.averageBitrateBps)), averageDownloadBps: Val(SafeStr(metrics.averageDownloadBps)), underruns: Val(SafeStr(metrics.underruns)), rebufferCount: Val(SafeStr(metrics.rebufferCount)), segmentErrors: Val(SafeStr(metrics.segmentErrors)) }
+end sub
+
+function LivePlaybackMetricScore(metrics as Object) as Float
+    startSeconds = Val(SafeStr(metrics.startSeconds))
+    width = Val(SafeStr(metrics.width))
+    height = Val(SafeStr(metrics.height))
+    pixels = width * height
+    bitrate = Val(SafeStr(metrics.averageBitrateBps))
+    downloadSpeed = Val(SafeStr(metrics.averageDownloadBps))
+    if downloadSpeed <= 0 then downloadSpeed = Val(SafeStr(metrics.measuredNetworkBitrateBps))
+    underruns = Val(SafeStr(metrics.underruns))
+    rebuffers = Val(SafeStr(metrics.rebufferCount))
+    errors = Val(SafeStr(metrics.segmentErrors))
+    score = 0.0
+    if startSeconds > 0
+        if startSeconds <= 1.5 then score = score + 18
+        else if startSeconds <= 3 then score = score + 14
+        else if startSeconds <= 6 then score = score + 8
+        else score = score + 2
+    else
+        score = score + 6
+    end if
+    if pixels >= 2073600 then score = score + 30
+    else if pixels >= 921600 then score = score + 24
+    else if pixels >= 409920 then score = score + 16
+    else if pixels > 0 then score = score + 8
+    end if
+    if bitrate >= 5000000 then score = score + 22
+    else if bitrate >= 3000000 then score = score + 18
+    else if bitrate >= 1500000 then score = score + 13
+    else if bitrate >= 800000 then score = score + 7
+    else if bitrate > 0 then score = score + 3
+    end if
+    if downloadSpeed > 0 and bitrate > 0
+        ratio = downloadSpeed / bitrate
+        if ratio >= 2.5 then score = score + 20
+        else if ratio >= 1.5 then score = score + 16
+        else if ratio >= 1.0 then score = score + 10
+        else if ratio >= 0.75 then score = score + 4
+        end if
+    else
+        score = score + 8
+    end if
+    stabilityPenalty = underruns * 12 + rebuffers * 15 + errors * 4
+    score = score + 10 - stabilityPenalty
+    if score < 0 then score = 0
+    if score > 100 then score = 100
+    return score
+end function
+
+function LivePlaybackAlternativeScore(channelKey as String, url as String, quality as String) as Float
+    key = channelKey + Chr(30) + url
+    learned = invalid
+    if m.livePlaybackScores <> invalid then learned = m.livePlaybackScores[key]
+    if learned <> invalid and learned.samples >= 2 then return learned.score
+    q = LCase(quality)
+    if q = "hd" then return 55
+    if q = "sd" then return 48
+    return 40
+end function
+
+sub LiveApplyPlaybackScoreOrder(channel as Object)
+    if channel = invalid or channel.candidateUrls = invalid or channel.candidateUrls.Count() < 2 then return
+    channelKey = LiveProbeKeyOf(channel)
+    count = channel.candidateUrls.Count()
+    order = []
+    for i = 0 to count - 1
+        order.Push(i)
+    end for
+    for i = 0 to order.Count() - 2
+        for j = i + 1 to order.Count() - 1
+            a = order[i]
+            b = order[j]
+            spanishA = false
+            spanishB = false
+            if channel.candidateSpanish <> invalid
+                if a < channel.candidateSpanish.Count() then spanishA = (channel.candidateSpanish[a] = true)
+                if b < channel.candidateSpanish.Count() then spanishB = (channel.candidateSpanish[b] = true)
+            end if
+            qualityA = "other"
+            qualityB = "other"
+            if channel.candidateQualities <> invalid
+                if a < channel.candidateQualities.Count() then qualityA = SafeStr(channel.candidateQualities[a])
+                if b < channel.candidateQualities.Count() then qualityB = SafeStr(channel.candidateQualities[b])
+            end if
+            scoreA = LivePlaybackAlternativeScore(channelKey, SafeStr(channel.candidateUrls[a]), qualityA)
+            scoreB = LivePlaybackAlternativeScore(channelKey, SafeStr(channel.candidateUrls[b]), qualityB)
+            if (spanishB and not spanishA) or (spanishA = spanishB and scoreB > scoreA)
+                temp = order[i]
+                order[i] = order[j]
+                order[j] = temp
+            end if
+        end for
+    end for
+    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]
+    for each index in order
+        urls.Push(channel.candidateUrls[index])
+        if channel.candidateHeaders <> invalid and index < channel.candidateHeaders.Count() then headers.Push(channel.candidateHeaders[index]) else headers.Push({})
+        if channel.candidateQualities <> invalid and index < channel.candidateQualities.Count() then qualities.Push(channel.candidateQualities[index]) else qualities.Push("other")
+        if channel.candidateSources <> invalid and index < channel.candidateSources.Count() then sources.Push(channel.candidateSources[index]) else sources.Push("--")
+        isSpanish = false
+        if channel.candidateSpanish <> invalid and index < channel.candidateSpanish.Count() then isSpanish = channel.candidateSpanish[index]
+        spanish.Push(isSpanish)
+    end for
+    channel.candidateUrls=urls:channel.candidateHeaders=headers:channel.candidateQualities=qualities:channel.candidateSources=sources:channel.candidateSpanish=spanish
+    channel.channelCode="DIRECT_MULTI:"+SafeStr(urls[0])
+end sub
 
 function LiveProbeArrayHasIndex(items as Object,target as Integer) as Boolean
     if items=invalid then return false
@@ -6433,17 +6568,20 @@ function LiveProbeCacheMatches(channel as Object,cache as Object) as Boolean
     return true
 end function
 sub LiveProbeCacheSetOrder(cache as Object,order as Object)
-    urls=[]:headers=[]:qualities=[]:sources=[]
+    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]
     for each index in order
         if index>=0 and index<cache.originalUrls.Count()
             urls.Push(cache.originalUrls[index]):headers.Push(cache.originalHeaders[index]):qualities.Push(cache.originalQualities[index]):sources.Push(cache.originalSources[index])
+            isSpanish=false
+            if cache.originalSpanish<>invalid and index<cache.originalSpanish.Count() then isSpanish=cache.originalSpanish[index]
+            spanish.Push(isSpanish)
         end if
     end for
-    cache.urls=urls:cache.headers=headers:cache.qualities=qualities:cache.sources=sources
+    cache.urls=urls:cache.headers=headers:cache.qualities=qualities:cache.sources=sources:cache.spanish=spanish:cache.orderedIndexes=order
 end sub
 sub LiveProbeApplySessionCache(channel as Object,cache as Object)
     if channel=invalid or cache=invalid or cache.urls=invalid or cache.urls.Count()=0 then return
-    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources
+    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources:channel.candidateSpanish=cache.spanish
     channel.channelCode="DIRECT_MULTI:"+SafeStr(cache.urls[0])
 end sub
 function LiveProbeCacheQualityRank(cache as Object,index as Integer) as Integer
@@ -6567,6 +6705,13 @@ sub OnLiveProbeRetryTaskResult(event as Object)
         order=LiveProbeRetryMergedOrder(cache,res)
         cache.successfulIndexes=LiveProbeMergeIndexes(cache.successfulIndexes,res.successfulIndexes)
         cache.spanishIndexes=LiveProbeMergeIndexes(cache.spanishIndexes,res.spanishIndexes)
+        if cache.originalSpanish = invalid then cache.originalSpanish = []
+        for spanishPos = 0 to cache.originalUrls.Count() - 1
+            if spanishPos >= cache.originalSpanish.Count() then cache.originalSpanish.Push(false)
+        end for
+        for each spanishIndex in cache.spanishIndexes
+            if spanishIndex >= 0 and spanishIndex < cache.originalSpanish.Count() then cache.originalSpanish[spanishIndex] = true
+        end for
         cache.show=true
         LiveProbeCacheSetOrder(cache,order)
         m.liveProbeResultCache[entry.key]=cache

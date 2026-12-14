@@ -76,6 +76,9 @@ sub init()
     m.video.ObserveField("videoFormat", "OnVideoFormat")
     m.video.ObserveField("audioFormat", "OnAudioFormat")
     m.video.ObserveField("availableAudioTracks", "OnAvailableAudioTracks")
+    m.video.ObserveField("streamInfo", "OnLocalLiveStreamInfoChanged")
+    m.video.ObserveField("streamingSegment", "OnLocalLiveStreamingSegmentChanged")
+    m.video.ObserveField("downloadedSegment", "OnLocalLiveDownloadedSegment")
     m.liveAudioDiagPending = false
     m.audioAutoDone = true
     m.top.ObserveField("channelCode",  "OnChannelCodeSet")
@@ -97,6 +100,9 @@ sub init()
     m.localLivePlayingAt = 0
     m.localLiveSegmentSeen = {}
     m.localLiveLastBufferSignature = ""
+    m.localLiveMetricState = {}
+    m.localLiveMetricsUrl = ""
+    m.localLiveUnderrunActive = false
     m.localLiveStartGeneration = -1
     m.localLiveStartTimer = CreateObject("roSGNode", "Timer")
     if m.localLiveStartTimer <> invalid
@@ -742,6 +748,17 @@ end function
 
 sub OnLiveBufferingStatusChanged(event as Object)
     status = event.GetData()
+    if m.osdMode = "live" and m.localLiveActive
+        underrunNow = false
+        if type(status) = "roAssociativeArray" and status.DoesExist("isUnderrun")
+            underrunNow = (status.isUnderrun = true)
+        end if
+        if underrunNow and not m.localLiveUnderrunActive
+            m.localLiveMetricState.underruns = m.localLiveMetricState.underruns + 1
+            LocalLivePublishMetrics()
+        end if
+        m.localLiveUnderrunActive = underrunNow
+    end if
     if m.osdMode = "live" and m.localLiveActive and status <> invalid
         summary = LocalLiveBufferingSummary(status)
         if summary <> m.localLiveLastBufferSignature
@@ -816,6 +833,10 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.localLiveEverPlayed = false
     m.localLivePlayingAt = 0
     m.localLiveLastBufferSignature = ""
+    m.localLiveMetricState = { startSeconds: 0, maxWidth: 0, maxHeight: 0, bitrateSum: 0, bitrateSamples: 0, downloadSpeedSum: 0, downloadSpeedSamples: 0, segmentCount: 0, segmentErrors: 0, underruns: 0, rebufferCount: 0, measuredNetworkBitrateBps: 0 }
+    m.localLiveMetricsUrl = SafeStr(m.localLiveUrls[index]).Trim()
+    m.localLiveUnderrunActive = false
+    m.top.localLivePlaybackMetrics = invalid
     m.liveAudioDiagPending = true
     m.top.lastErrorCode = 0
     m.top.lastErrorMessage = ""
@@ -864,6 +885,7 @@ sub OnLocalLiveSelectAlternative(event as Object)
     requestedIndex = event.GetData()
     if requestedIndex = invalid or requestedIndex < 0 or requestedIndex >= m.localLiveUrls.Count() then return
     if requestedIndex = m.localLiveIndex then return
+    LocalLivePublishMetrics()
     PraxiAppendTvLogEntry("CAMBIO MANUAL: alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, requestedIndex) + " · generación=" + m.liveGen.ToStr())
     print "[Praxi][TV Local] Cambio manual a alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, requestedIndex) + " | canal=" + SafeStr(m.top.channelName)
     PlayLocalLiveUrlAt(requestedIndex)
@@ -928,6 +950,102 @@ sub LiveStallProgress(status as Dynamic)
     LiveStallRestart()
 end sub
 
+
+' Métricas de rendimiento de la alternativa que realmente se está reproduciendo.
+' No se registran URLs ni se ejecutan solicitudes adicionales.
+function LocalLiveMetricValue(info as Dynamic, key as String, alternateKey = "" as String) as Float
+    if info = invalid or type(info) <> "roAssociativeArray" then return 0
+    if info.DoesExist(key)
+        if info[key] <> invalid then return Val(SafeStr(info[key]))
+    end if
+    if alternateKey <> "" and info.DoesExist(alternateKey)
+        if info[alternateKey] <> invalid then return Val(SafeStr(info[alternateKey]))
+    end if
+    return 0
+end function
+
+sub OnLocalLiveStreamInfoChanged(event as Object)
+    if not m.localLiveActive then return
+    info = event.GetData()
+    measured = LocalLiveMetricValue(info, "measuredBItrate", "measuredBitrate")
+    if measured > 0
+        m.localLiveMetricState.measuredNetworkBitrateBps = measured
+        LocalLivePublishMetrics()
+    end if
+end sub
+
+sub OnLocalLiveStreamingSegmentChanged(event as Object)
+    if not m.localLiveActive then return
+    info = event.GetData()
+    width = LocalLiveMetricValue(info, "width", "Width")
+    height = LocalLiveMetricValue(info, "height", "Height")
+    if width > 0 and height > 0 and width * height > m.localLiveMetricState.maxWidth * m.localLiveMetricState.maxHeight
+        m.localLiveMetricState.maxWidth = width
+        m.localLiveMetricState.maxHeight = height
+        LocalLivePublishMetrics()
+    end if
+end sub
+
+sub OnLocalLiveDownloadedSegment(event as Object)
+    if not m.localLiveActive then return
+    info = event.GetData()
+    if info = invalid or type(info) <> "roAssociativeArray" then return
+    status = LocalLiveMetricValue(info, "status", "Status")
+    if status <> 0
+        m.localLiveMetricState.segmentErrors = m.localLiveMetricState.segmentErrors + 1
+        LocalLivePublishMetrics()
+        return
+    end if
+    segmentType = LocalLiveMetricValue(info, "segType", "SegType")
+    if segmentType <> 0 and segmentType <> 2 then return
+    width = LocalLiveMetricValue(info, "width", "Width")
+    height = LocalLiveMetricValue(info, "height", "Height")
+    if width > 0 and height > 0 and width * height > m.localLiveMetricState.maxWidth * m.localLiveMetricState.maxHeight
+        m.localLiveMetricState.maxWidth = width
+        m.localLiveMetricState.maxHeight = height
+    end if
+    bitrate = LocalLiveMetricValue(info, "bitrateBPS", "BitrateBPS")
+    if bitrate > 0
+        m.localLiveMetricState.bitrateSum = m.localLiveMetricState.bitrateSum + bitrate
+        m.localLiveMetricState.bitrateSamples = m.localLiveMetricState.bitrateSamples + 1
+    end if
+    sizeBytes = LocalLiveMetricValue(info, "segSize", "SegSize")
+    downloadMs = LocalLiveMetricValue(info, "downloadDuration", "DownloadDuration")
+    if sizeBytes > 0 and downloadMs > 0
+        speed = (sizeBytes * 8 * 1000) / downloadMs
+        m.localLiveMetricState.downloadSpeedSum = m.localLiveMetricState.downloadSpeedSum + speed
+        m.localLiveMetricState.downloadSpeedSamples = m.localLiveMetricState.downloadSpeedSamples + 1
+    end if
+    m.localLiveMetricState.segmentCount = m.localLiveMetricState.segmentCount + 1
+    LocalLivePublishMetrics()
+end sub
+
+sub LocalLivePublishMetrics()
+    if not m.localLiveActive or m.localLiveMetricState = invalid then return
+    averageBitrate = 0
+    if m.localLiveMetricState.bitrateSamples > 0
+        averageBitrate = m.localLiveMetricState.bitrateSum / m.localLiveMetricState.bitrateSamples
+    end if
+    averageDownloadSpeed = 0
+    if m.localLiveMetricState.downloadSpeedSamples > 0
+        averageDownloadSpeed = m.localLiveMetricState.downloadSpeedSum / m.localLiveMetricState.downloadSpeedSamples
+    end if
+    m.top.localLivePlaybackMetrics = {
+        channelKey: SafeStr(m.top.localLiveChannelKey),
+        url: m.localLiveMetricsUrl,
+        startSeconds: m.localLiveMetricState.startSeconds,
+        width: m.localLiveMetricState.maxWidth,
+        height: m.localLiveMetricState.maxHeight,
+        averageBitrateBps: averageBitrate,
+        averageDownloadBps: averageDownloadSpeed,
+        segmentCount: m.localLiveMetricState.segmentCount,
+        segmentErrors: m.localLiveMetricState.segmentErrors,
+        underruns: m.localLiveMetricState.underruns,
+        rebufferCount: m.localLiveMetricState.rebufferCount,
+        measuredNetworkBitrateBps: m.localLiveMetricState.measuredNetworkBitrateBps
+    }
+end sub
+
 sub OnLocalLiveTimeout(event as Object)
     if m.liveStallWatching <> true then return
     ' Un disparo que ya estaba en cola antes de un reinicio por progreso se ignora.
@@ -935,6 +1053,7 @@ sub OnLocalLiveTimeout(event as Object)
     LiveStallDisarm()
     if m.osdMode <> "live" or m.video.state = "playing" then return
     if m.localLiveActive = true
+        LocalLivePublishMetrics()
         errorCode = m.video.errorCode
         if errorCode = invalid then errorCode = 0
         alternativeNumber = m.localLiveIndex + 1
@@ -1207,9 +1326,16 @@ sub OnVideoState(event as Object)
             CancelTvControlLegend()
         end if
     end if
+    if m.osdMode = "live" and m.localLiveActive and state = "buffering" and previousState = "playing" and m.localLiveEverPlayed
+        m.localLiveMetricState.rebufferCount = m.localLiveMetricState.rebufferCount + 1
+        LocalLivePublishMetrics()
+    end if
     if m.osdMode = "live" and m.localLiveActive and state = "playing"
         m.localLiveEverPlayed = true
         m.localLivePlayingAt = CreateObject("roDateTime").AsSeconds()
+        startSeconds = m.video.timeToStartStreaming
+        if startSeconds <> invalid and startSeconds > 0 then m.localLiveMetricState.startSeconds = startSeconds
+        LocalLivePublishMetrics()
         PraxiAppendTvLogEntry("REPRODUCCIÓN LOCAL: estado playing confirmado · generación=" + m.liveGen.ToStr())
     end if
     if m.osdMode = "live" and state <> previousState
@@ -1239,6 +1365,7 @@ sub OnVideoState(event as Object)
     if m.osdMode = "live"
         if state = "playing" then LiveStallDisarm()
         if state = "error" and m.video.state = "error"
+            if m.localLiveActive then LocalLivePublishMetrics()
             CaptureLivePlaybackError("error informado por el reproductor", previousState)
         end if
         if m.localLiveActive and state = "error" and m.video.state = "error"
