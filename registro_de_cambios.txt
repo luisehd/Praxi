@@ -1,3 +1,15 @@
+Versión: 7.1 build 268
+Fecha: 14/12/2026
+Hora: 17:35:32 (UTC-6)
+Área / Plataforma: Roku · compilación BrightScript · TV en vivo
+Motivo / Contexto: El registro del dispositivo confirma que build 267 continúa sin compilar HomeScreen. Se reestructura la función de puntuación para evitar las ramas condicionales implicadas en el primer punto de error.
+Cambio realizado:
+- components/17c82.brs: LivePlaybackMetricScore() utiliza bloques IF/ELSE anidados con THEN explícito. Se conservan los umbrales, puntuaciones, penalizaciones y el orden de evaluación.
+- manifest: build_version 267 -> 268.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio sintáctico sin alterar el cálculo de puntuación ni la selección de alternativas. El workflow de GitHub empaqueta el ZIP, pero no compila BrightScript; la compilación real debe confirmarse en Roku.
+
 Versión: 7.1 build 267
 Fecha: 14/12/2026
 Hora: 17:29:53 (UTC-6)

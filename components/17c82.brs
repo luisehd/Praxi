@@ -6449,52 +6449,82 @@ function LivePlaybackMetricScore(metrics as Object) as Float
     rebuffers = Val(SafeStr(metrics.rebufferCount))
     errors = Val(SafeStr(metrics.segmentErrors))
     score = 0.0
-    if startSeconds > 0
-        if startSeconds <= 1.5
+
+    if startSeconds > 0 then
+        if startSeconds <= 1.5 then
             score = score + 18
-        else if startSeconds <= 3
-            score = score + 14
-        else if startSeconds <= 6
-            score = score + 8
         else
-            score = score + 2
+            if startSeconds <= 3 then
+                score = score + 14
+            else
+                if startSeconds <= 6 then
+                    score = score + 8
+                else
+                    score = score + 2
+                end if
+            end if
+        end if
     else
         score = score + 6
     end if
-    if pixels >= 2073600
+
+    if pixels >= 2073600 then
         score = score + 30
-    else if pixels >= 921600
-        score = score + 24
-    else if pixels >= 409920
-        score = score + 16
-    else if pixels > 0
-        score = score + 8
+    else
+        if pixels >= 921600 then
+            score = score + 24
+        else
+            if pixels >= 409920 then
+                score = score + 16
+            else
+                if pixels > 0 then
+                    score = score + 8
+                end if
+            end if
+        end if
     end if
-    if bitrate >= 5000000
+
+    if bitrate >= 5000000 then
         score = score + 22
-    else if bitrate >= 3000000
-        score = score + 18
-    else if bitrate >= 1500000
-        score = score + 13
-    else if bitrate >= 800000
-        score = score + 7
-    else if bitrate > 0
-        score = score + 3
+    else
+        if bitrate >= 3000000 then
+            score = score + 18
+        else
+            if bitrate >= 1500000 then
+                score = score + 13
+            else
+                if bitrate >= 800000 then
+                    score = score + 7
+                else
+                    if bitrate > 0 then
+                        score = score + 3
+                    end if
+                end if
+            end if
+        end if
     end if
-    if downloadSpeed > 0 and bitrate > 0
+
+    if downloadSpeed > 0 and bitrate > 0 then
         ratio = downloadSpeed / bitrate
-        if ratio >= 2.5
+        if ratio >= 2.5 then
             score = score + 20
-        else if ratio >= 1.5
-            score = score + 16
-        else if ratio >= 1.0
-            score = score + 10
-        else if ratio >= 0.75
-            score = score + 4
+        else
+            if ratio >= 1.5 then
+                score = score + 16
+            else
+                if ratio >= 1.0 then
+                    score = score + 10
+                else
+                    if ratio >= 0.75 then
+                        score = score + 4
+                    end if
+                end if
+            end if
         end if
     else
         score = score + 8
     end if
+
     stabilityPenalty = underruns * 12 + rebuffers * 15 + errors * 4
     score = score + 10 - stabilityPenalty
     if score < 0 then score = 0
