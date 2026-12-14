@@ -1,3 +1,15 @@
+Versión: 7.1 build 256
+Fecha: 14/12/2026
+Hora: 14:58:00 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · aplicación de resultados del reintento
+Motivo / Contexto: Si el sondeo de una alternativa termina después de reconstruir la lista, el objeto de canal del reintento puede no ser el que está visible. La actualización debe llegar a la lista actual sin alterar la reproducción activa.
+Cambio realizado:
+- components/17c82.brs: al completar un reintento, se actualiza también cualquier entrada visible que corresponda a la misma clave de canal y el mapa de selección de TV. La reproducción en curso conserva las URLs que ya recibió.
+- manifest: build_version 255 -> 256.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: El resultado queda disponible para la selección siguiente, aunque la lista ya se haya reconstruido durante el reintento. Validación estática de bloques y referencias; sin ejecución en Roku físico.
+
 Versión: 7.1 build 255
 Fecha: 14/12/2026
 Hora: 14:52:00 (UTC-6)

@@ -6594,6 +6594,14 @@ sub OnLiveProbeRetryTaskResult(event as Object)
         LiveProbeCacheSetOrder(cache,order)
         m.liveProbeResultCache[entry.key]=cache
         LiveProbeApplySessionCache(entry.channel,cache)
+        if m.items<>invalid
+            for each currentChannel in m.items
+                if LiveProbeKeyOf(currentChannel)=entry.key
+                    LiveProbeApplySessionCache(currentChannel,cache)
+                    if m.liveProbeOk<>invalid and m.liveProbeOk.DoesExist(entry.key) then m.liveProbeOk[entry.key]=currentChannel
+                end if
+            end for
+        end if
     end if
     LiveProbeRetryPump()
 end sub
