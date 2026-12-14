@@ -1,3 +1,19 @@
+Versión: 7.1 build 260
+Fecha: 14/12/2026
+Hora: 15:27:51 (UTC-6)
+Área / Plataforma: Roku · reproductor TV/VOD · retirada completa del ajuste de brillo
+Motivo / Contexto: Se decidió abandonar la funcionalidad de ajuste de brillo en pantalla completa. Se retiran sus elementos visuales, lógica de control y captura de teclas, conservando intacto el resto del reproductor.
+Cambio realizado:
+- components/BrightnessHint.xml y components/BrightnessHint.brs: eliminados.
+- components/VideoPlayer.xml: retirados el velo negro, su animación y el componente de aviso/control.
+- components/5ac93.brs: retiradas las referencias al velo, al aviso y la interpolación de opacidad.
+- components/17c82.brs: retiradas las funciones de brillo, sus llamadas, la limpieza asociada y la captura prioritaria de Options para ese control.
+- reglas_globales_del_proyecto.txt: eliminada la sección 22 dedicada al brillo. Las entradas históricas del registro de cambios se conservan.
+- manifest: build_version 259 -> 260.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/BrightnessHint.xml, components/BrightnessHint.brs, components/VideoPlayer.xml, components/5ac93.brs, components/17c82.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: El video vuelve a mostrarse sin oscurecimiento artificial. Las flechas izquierda/derecha mantienen el comportamiento existente de navegación y búsqueda temporal en VOD; Options deja de activar el control de brillo. Validación estática y paquete automatizado pendientes; no se ha probado en un dispositivo Roku físico.
+
 Versión: 7.1 build 259
 Fecha: 14/12/2026
 Hora: 15:05:01 (UTC-6)

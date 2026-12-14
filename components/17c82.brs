@@ -385,40 +385,6 @@ sub OnStart(event as Object)
     m.menuVisible = false
     SyncMenuVisibility()
 end sub
-sub TriggerBrightnessHint()
-    if m.player=invalid then return
-    hint=m.player.FindNode("brightnessHint")
-    if hint<>invalid then hint.command="fullscreen"
-end sub
-function HandleFullscreenBrightnessKey(key as String) as Boolean
-    if m.player = invalid or m.player.visible <> true then return false
-
-    mode = LCase(SafeStr(m.player.displayMode))
-    fullscreen = (mode = "fullscreen" or m.liveFullscreen = true)
-    if m.liveTvScreen <> invalid
-        if m.liveTvScreen.visible = true and m.liveTvScreen.isFullscreen = true
-            fullscreen = true
-        end if
-    end if
-    if not fullscreen then return false
-
-    hint = m.player.FindNode("brightnessHint")
-    isOptionsKey = (key = "options" or key = "star" or key = "*")
-    if isOptionsKey
-        if hint <> invalid then hint.command = "open"
-        return true
-    end if
-
-    if hint <> invalid and hint.isOpen = true
-        if key = "left" or key = "right"
-            hint.command = key
-        else if key = "OK" or key = "back"
-            hint.command = "close"
-        end if
-        return true
-    end if
-    return false
-end function
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
     StopLivePreview()
@@ -2625,7 +2591,7 @@ sub DoOpenItem(idx as Integer)
 
             m.liveCatOverlay.visible = false
             m.player.displayMode = "fullscreen"
-            TriggerBrightnessHint()
+
             m.player.poke = true
         else
             m.liveSplitEntry = true
@@ -2679,7 +2645,7 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
         PlayLiveItem(m.gridIdx, true)
         return
     end if
-    if not wasPlayerVisible then TriggerBrightnessHint()
+
     if IsValidStr(SafeStr(it.directUrl))
         m.player.vodHeaders = invalid
         m.player.vodTitle = SafeStr(it.name)
@@ -2836,7 +2802,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.gridIdx = idx
     m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")
     m.liveFullscreen = fullscreen
-    if fullscreen and not wasFullscreen then TriggerBrightnessHint()
+
     m.content.visible = false
     if m.liveTvScreen <> invalid
         m.liveTvScreen.visible = true
@@ -3289,8 +3255,7 @@ sub ClosePlayerCore()
     if not m.player.visible or m.closingPlayer then return
     m.closingPlayer = true
     RecoveryCancel()
-    brightnessHint = m.player.FindNode("brightnessHint")
-    if brightnessHint <> invalid then brightnessHint.command = "exit"
+
     if m.liveTvScreen <> invalid
         m.liveTvScreen.visible = false
         m.liveTvScreen.isFullscreen = false
@@ -4069,7 +4034,6 @@ function HandleFullLiveKey(key as String) as Boolean
     return true
 end function
 function HandleRemoteKey(key as String) as Boolean
-    if HandleFullscreenBrightnessKey(key) then return true
     if m.NAV = invalid then return false
     if m.navIdx < 0 then return false
     if m.navIdx >= m.NAV.Count() then return false
@@ -4162,7 +4126,7 @@ function HandleRemoteKey(key as String) as Boolean
                 LiveProbeInterrupt()
                 m.liveTvScreen.isFullscreen = true
                 m.player.displayMode = "fullscreen"
-                TriggerBrightnessHint()
+
                 m.top.SetFocus(true)
                 return true
             end if
@@ -4360,7 +4324,7 @@ sub Select_()
 
                         m.liveCatOverlay.visible = false
                         m.player.displayMode = "fullscreen"
-                        TriggerBrightnessHint()
+
                         m.player.poke = true
                     else if m.gridState = "ready"
                         OpenItem(m.gridIdx)
