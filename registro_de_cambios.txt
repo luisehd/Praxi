@@ -1,3 +1,16 @@
+Versión: 7.1 build 249
+Fecha: 14/12/2026
+Hora: 06:13:00 (UTC-6)
+Área / Plataforma: Roku · pantalla principal · degradado de los accesos
+Motivo / Contexto: El usuario pidió eliminar el degradado de build 248 y rehacerlo con las especificaciones de las reglas globales. El bloque sólido de build 248 no estaba en la especificación.
+Cambio realizado:
+- components/MenuScreen.brs: BuildSpotGradient vuelve a 96 franjas de 6 px con solape de 1 px (ancho 7 px), extensión total de 577 px, color THEME_SURFACE2 con su alfa y opacidad decreciente; se elimina el bloque sólido de 122 px.
+- reglas_globales_del_proyecto.txt: punto de build 249 en la sección 12, con la especificación restaurada y la decisión pendiente sobre las líneas del solape.
+- manifest: build_version 248 -> 249.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/MenuScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática: bloques sub/end sub balanceados en MenuScreen.brs; THEME_SURFACE2 definido en b540f.brs. Con el solape y el alfa EB, las franjas superpuestas pueden verse como líneas verticales (observado en builds 244 y 248); la especificación no lo resuelve y queda pendiente. Sin verificar en dispositivo Roku. No ejecutado en dispositivo Roku.
+
 Versión: 7.1 build 248
 Fecha: 14/12/2026
 Hora: 06:08:00 (UTC-6)

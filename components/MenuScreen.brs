@@ -209,29 +209,21 @@ end function
 ' Degradado izquierdo dibujado con código: 98 franjas de 5 px sin solape (pasos enteros) con opacidad decreciente.
 ' Build 246: sin solape para evitar la mezcla de alfas que se veía como barras; extensión total de 490 px.
 sub BuildSpotGradient()
-    ' Build 248: bloque sólido opaco a la izquierda (122 px, 25 % de la extensión) que tapa la imagen bajo el nombre;
-    ' después, franjas de 5 px sin solape con opacidad decreciente hasta el borde derecho (extensión total de 490 px).
-    n = 98
-    stripW = 5
-    solidW = 122
-    solid = m.spotGradient.CreateChild("Rectangle")
-    solid.translation = [0, 0]
-    solid.width = solidW
-    solid.height = m.tileH
-    solid.color = "0x1D4E52FF"
-    solid.opacity = 1.0
+    ' Especificación vigente (reglas globales, sección 12, build 240 punto i; restaurada en build 243):
+    ' 96 franjas de 6 px con solape de 1 px (ancho 7 px), extensión total de 577 px, color THEME_SURFACE2
+    ' con su alfa, y opacidad decreciente.
+    n = 96
+    stripW = 6
     for i = 0 to n - 1
-        if i * stripW >= solidW
-            t = (i + 0.5) / n
-            a = 1.0
-            if t > 0.25 then a = 1.0 - ((t - 0.25) / 0.75) ^ 1.6
-            r = m.spotGradient.CreateChild("Rectangle")
-            r.translation = [i * stripW, 0]
-            r.width = stripW
-            r.height = m.tileH
-            r.color = "0x1D4E52FF"
-            r.opacity = a
-        end if
+        t = (i + 0.5) / n
+        a = 1.0
+        if t > 0.25 then a = 1.0 - ((t - 0.25) / 0.75) ^ 1.6
+        r = m.spotGradient.CreateChild("Rectangle")
+        r.translation = [i * stripW, 0]
+        r.width = stripW + 1
+        r.height = m.tileH
+        r.color = THEME_SURFACE2()
+        r.opacity = a
     end for
 end sub
 
