@@ -319,6 +319,7 @@ function VodSpanishTrackRank(track as Object) as Integer
     lang=LCase(SafeStr(track.Language)).Replace("_","-")
     name=LCase(SafeStr(track.Name))
     if lang="spanish" or lang="español" or lang="espanol" or lang="castellano" then lang="es"
+    if lang="latino" or lang="latam" then lang="es-419"
     if lang="english" or lang="inglés" or lang="ingles" then lang="en"
     if lang<>"" and lang<>"und" and lang<>"unknown"
         if lang="es-419" or ((lang="es" or lang="spa" or Left(lang,3)="es-") and (Instr(1,name,"latino")>0 or Instr(1,name,"latam")>0)) then return 2

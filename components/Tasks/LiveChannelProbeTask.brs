@@ -40,6 +40,7 @@ sub runLiveChannelProbe()
     failedIndexes = []
     qualities = m.top.candidateQualities
     if qualities = invalid then qualities = []
+    candidateHeaders = m.top.candidateHeaders
     firstReason = ""
     sources = m.top.candidateSources
     if sources = invalid then sources = []
@@ -73,9 +74,25 @@ sub runLiveChannelProbe()
             else
                 transfer.SetUrl(url)
                 transfer.SetMessagePort(port)
-                transfer.AddHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-                transfer.AddHeader("Accept", "application/vnd.apple.mpegurl, */*")
-                transfer.AddHeader("Range", "bytes=0-4095")
+                requestHeaders = {}
+                if candidateHeaders <> invalid and index < candidateHeaders.Count()
+                    if type(candidateHeaders[index]) = "roAssociativeArray" then requestHeaders = candidateHeaders[index]
+                end if
+                if not LiveProbeHasHeader(requestHeaders, "User-Agent")
+                    transfer.AddHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+                end if
+                if not LiveProbeHasHeader(requestHeaders, "Accept")
+                    transfer.AddHeader("Accept", "application/vnd.apple.mpegurl, */*")
+                end if
+                if not LiveProbeHasHeader(requestHeaders, "Range")
+                    transfer.AddHeader("Range", "bytes=0-4095")
+                end if
+                for each headerName in requestHeaders
+                    headerValue = SafeProbeString(requestHeaders[headerName])
+                    if SafeProbeString(headerName).Trim() <> "" and headerValue <> ""
+                        transfer.AddHeader(SafeProbeString(headerName).Trim(), headerValue)
+                    end if
+                end for
                 transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
                 transfer.InitClientCertificates()
                 transfers.Push(transfer)
@@ -171,6 +188,15 @@ sub runLiveChannelProbe()
     end for
     m.top.result = result
 end sub
+
+function LiveProbeHasHeader(headers as Object, target as String) as Boolean
+    if type(headers) <> "roAssociativeArray" then return false
+    targetName = LCase(target.Trim())
+    for each headerName in headers
+        if LCase(SafeProbeString(headerName).Trim()) = targetName then return true
+    end for
+    return false
+end function
 
 function LiveProbeQualityRank(qualities as Object, index as Integer) as Integer
     if qualities = invalid or index < 0 or index >= qualities.Count() then return 2

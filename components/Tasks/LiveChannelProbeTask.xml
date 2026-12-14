@@ -3,6 +3,7 @@
     <interface>
         <field id="url" type="string" value="" />
         <field id="candidateUrls" type="array" />
+        <field id="candidateHeaders" type="array" />
         <field id="candidateQualities" type="array" />
         <field id="candidateSources" type="array" />
         <field id="candidateRetryIndexes" type="array" />

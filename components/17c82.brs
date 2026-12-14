@@ -3279,6 +3279,8 @@ sub ClosePlayerCore()
     if not m.player.visible or m.closingPlayer then return
     m.closingPlayer = true
     RecoveryCancel()
+    brightnessHint = m.player.FindNode("brightnessHint")
+    if brightnessHint <> invalid then brightnessHint.command = "exit"
     if m.liveTvScreen <> invalid
         m.liveTvScreen.visible = false
         m.liveTvScreen.isFullscreen = false
@@ -6376,6 +6378,7 @@ sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
     end if
     task.url = url
     if ch.candidateUrls <> invalid then task.candidateUrls = ch.candidateUrls
+    if ch.candidateHeaders <> invalid then task.candidateHeaders = ch.candidateHeaders
     if ch.candidateQualities <> invalid then task.candidateQualities = ch.candidateQualities
     if ch.candidateSources <> invalid then task.candidateSources = ch.candidateSources
     task.seq = seq.ToStr()

@@ -1,3 +1,19 @@
+Versión: 7.1 build 258
+Fecha: 14/12/2026
+Hora: 14:53:02 (UTC-6)
+Área / Plataforma: Roku · TV en vivo (encabezados HTTP por alternativa y reintentos) · reproducción de audio · cierre del control de brillo
+Motivo / Contexto: La sonda no estaba aplicando los encabezados HTTP específicos de cada alternativa; además, algunos valores de idioma latino no recibían la prioridad máxima y el cierre del reproductor no enviaba la orden explícita de limpieza del brillo.
+Cambio realizado:
+- components/Tasks/LiveChannelProbeTask.xml: declara candidateHeaders como arreglo de encabezados paralelos a candidateUrls.
+- components/Tasks/LiveChannelProbeTask.brs: aplica a cada solicitud los encabezados de su propia alternativa, conserva User-Agent/Accept/Range predeterminados cuando no hay reemplazo y mantiene los certificados TLS.
+- components/17c82.brs: pasa candidateHeaders al sondeo inicial; los reintentos ya transmitían el arreglo y ahora el Task lo consume. ClosePlayerCore envía «exit» al componente de brillo antes de ocultar el reproductor.
+- components/5ac93.brs: LANGUAGE «latino» y «latam» se clasifican con la prioridad máxima equivalente a es-419.
+- reglas_globales_del_proyecto.txt: documenta el uso de encabezados por alternativa y la equivalencia de idioma.
+- manifest: build_version 257 -> 258.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/Tasks/LiveChannelProbeTask.xml, components/Tasks/LiveChannelProbeTask.brs, components/17c82.brs, components/5ac93.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No cambia el límite de 5 s, la concurrencia, el único reintento por opción, el orden de calidad/latencia ni la preferencia manual de audio. Validación estática de referencias, estructura XML y bloques BrightScript; sin ejecución en Roku físico.
+
 Versión: 7.1 build 257
 Fecha: 14/12/2026
 Hora: 15:04:00 (UTC-6)
