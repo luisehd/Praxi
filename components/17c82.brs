@@ -391,19 +391,29 @@ sub TriggerBrightnessHint()
     if hint<>invalid then hint.command="fullscreen"
 end sub
 function HandleFullscreenBrightnessKey(key as String) as Boolean
-    if m.player=invalid or m.player.visible<>true then return false
-    if SafeStr(m.player.displayMode)<>"fullscreen" then return false
-    hint=m.player.FindNode("brightnessHint")
-    if hint=invalid then return false
-    if key="options"
-        hint.command="open"
+    if m.player = invalid or m.player.visible <> true then return false
+
+    mode = LCase(SafeStr(m.player.displayMode))
+    fullscreen = (mode = "fullscreen" or m.liveFullscreen = true)
+    if m.liveTvScreen <> invalid
+        if m.liveTvScreen.visible = true and m.liveTvScreen.isFullscreen = true
+            fullscreen = true
+        end if
+    end if
+    if not fullscreen then return false
+
+    hint = m.player.FindNode("brightnessHint")
+    isOptionsKey = (key = "options" or key = "star" or key = "*")
+    if isOptionsKey
+        if hint <> invalid then hint.command = "open"
         return true
     end if
-    if hint.isOpen=true
-        if key="left" or key="right"
-            hint.command=key
-        else if key="OK" or key="back"
-            hint.command="close"
+
+    if hint <> invalid and hint.isOpen = true
+        if key = "left" or key = "right"
+            hint.command = key
+        else if key = "OK" or key = "back"
+            hint.command = "close"
         end if
         return true
     end if

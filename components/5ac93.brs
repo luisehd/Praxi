@@ -2,6 +2,8 @@ sub init()
     m.video       = m.top.FindNode("video")
     m.brightnessOverlay = m.top.FindNode("brightnessOverlay")
     m.brightnessHint = m.top.FindNode("brightnessHint")
+    m.brightnessFadeAnimation = m.top.FindNode("brightnessFadeAnimation")
+    m.brightnessFadeInterpolator = m.top.FindNode("brightnessFadeInterpolator")
     if m.brightnessOverlay <> invalid then m.brightnessOverlay.opacity = 0.0
     if m.brightnessHint <> invalid then m.brightnessHint.ObserveField("level", "OnBrightnessLevelChanged")
     m.playerBg    = m.top.FindNode("playerBg")
@@ -184,11 +186,23 @@ sub OnDisplayMode(event as Object)
     m.liveStatus.visible = (SafeStr(m.top.statusMessage) <> "")
 end sub
 sub OnBrightnessLevelChanged(event as Object)
-    level=event.GetData()
-    if level=invalid then level=100
-    if level<20 then level=20
-    if level>100 then level=100
-    if m.brightnessOverlay<>invalid then m.brightnessOverlay.opacity=(100-level)/100.0
+    level = event.GetData()
+    if level = invalid then level = 100
+    if level < 20 then level = 20
+    if level > 100 then level = 100
+    if m.brightnessOverlay = invalid then return
+
+    targetOpacity = (100 - level) / 100.0
+    if m.brightnessFadeAnimation <> invalid then m.brightnessFadeAnimation.control = "stop"
+    currentOpacity = m.brightnessOverlay.opacity
+    if currentOpacity = invalid then currentOpacity = targetOpacity
+
+    if m.brightnessFadeInterpolator <> invalid
+        m.brightnessFadeInterpolator.keyValue = [currentOpacity, targetOpacity]
+        m.brightnessFadeAnimation.control = "start"
+    else
+        m.brightnessOverlay.opacity = targetOpacity
+    end if
 end sub
 
 sub OnTransport(event as Object)

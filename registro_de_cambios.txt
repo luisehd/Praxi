@@ -1,3 +1,18 @@
+Versión: 7.1 build 259
+Fecha: 14/12/2026
+Hora: 15:05:01 (UTC-6)
+Área / Plataforma: Roku · reproductor TV/VOD · aviso y control de brillo en pantalla completa
+Motivo / Contexto: El aviso de brillo no contrastaba de forma fiable sobre cualquier video y la tecla Options podía terminar abriendo el menú de Roku en lugar de activar el ajuste. Los cambios de nivel también se aplicaban sin transición.
+Cambio realizado:
+- components/BrightnessHint.xml y .brs: aviso rediseñado como tarjeta con fondo THEME_BG, acento menta, icono gráfico y texto claro; entrada y salida con desplazamiento desde/hacia el borde derecho y fade de 0.5 s. La salida se ejecuta tanto al vencer los 4 s como al abandonar pantalla completa.
+- components/17c82.brs: captura prioritaria de Options en pantalla completa para TV/VOD; reconoce «options», «star» y «*», consume el evento aunque falte el nodo del aviso y conserva el control de izquierda/derecha, OK y Atrás cuando el ajuste está abierto.
+- components/VideoPlayer.xml y components/5ac93.brs: interpolación de la opacidad del velo negro en 0.28 s con curva outCubic, redirigida desde el valor visual actual. El velo sigue siendo hermano del Video y no oscurece subtítulos ni OSD.
+- reglas_globales_del_proyecto.txt: sección 22 actualizada con el diseño, el ciclo de animación y el comportamiento de captura de tecla.
+- manifest: build_version 258 -> 259.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/BrightnessHint.xml, components/BrightnessHint.brs, components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conservan el rango 20–100 %, los nueve niveles, los pasos de 10 puntos, el cierre automático del control a los 5 s y la persistencia del nivel durante la sesión. La tecla Options mantiene sus funciones existentes fuera de pantalla completa. Validación estática y paquete automatizado pendientes de ejecución; no se ha probado en un dispositivo Roku físico.
+
 Versión: 7.1 build 258
 Fecha: 14/12/2026
 Hora: 14:53:02 (UTC-6)
