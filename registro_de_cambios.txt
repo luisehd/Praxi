@@ -1,3 +1,15 @@
+Versión: 7.1 build 265
+Fecha: 14/12/2026
+Hora: 17:18:53 (UTC-6)
+Área / Plataforma: Roku · compilación BrightScript · TV en vivo
+Motivo / Contexto: La compilación de Praxi falló al iniciar en Roku por errores de sintaxis en los bloques de puntuación del rendimiento adaptativo de señales.
+Cambio realizado:
+- components/17c82.brs: los bloques de puntuación de tiempo de inicio, resolución, bitrate y velocidad de descarga usan ahora ramas elseif y bloques multilínea válidos para BrightScript. Se conservan los mismos umbrales, puntos, penalizaciones y orden de prioridad.
+- manifest: build_version 264 -> 265.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: La corrección es exclusivamente sintáctica; no cambia la selección de idioma ni la puntuación de alternativas. La compilación de Roku y la ejecución en dispositivo deben verificarse tras generar el paquete.
+
 Versión: 7.1 build 264
 Fecha: 14/12/2026
 Hora: 17:03:13 (UTC-6)

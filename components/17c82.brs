@@ -6455,30 +6455,47 @@ function LivePlaybackMetricScore(metrics as Object) as Float
     errors = Val(SafeStr(metrics.segmentErrors))
     score = 0.0
     if startSeconds > 0
-        if startSeconds <= 1.5 then score = score + 18
-        else if startSeconds <= 3 then score = score + 14
-        else if startSeconds <= 6 then score = score + 8
-        else score = score + 2
+        if startSeconds <= 1.5
+            score = score + 18
+        elseif startSeconds <= 3
+            score = score + 14
+        elseif startSeconds <= 6
+            score = score + 8
+        else
+            score = score + 2
     else
         score = score + 6
     end if
-    if pixels >= 2073600 then score = score + 30
-    else if pixels >= 921600 then score = score + 24
-    else if pixels >= 409920 then score = score + 16
-    else if pixels > 0 then score = score + 8
+    if pixels >= 2073600
+        score = score + 30
+    elseif pixels >= 921600
+        score = score + 24
+    elseif pixels >= 409920
+        score = score + 16
+    elseif pixels > 0
+        score = score + 8
     end if
-    if bitrate >= 5000000 then score = score + 22
-    else if bitrate >= 3000000 then score = score + 18
-    else if bitrate >= 1500000 then score = score + 13
-    else if bitrate >= 800000 then score = score + 7
-    else if bitrate > 0 then score = score + 3
+    if bitrate >= 5000000
+        score = score + 22
+    elseif bitrate >= 3000000
+        score = score + 18
+    elseif bitrate >= 1500000
+        score = score + 13
+    elseif bitrate >= 800000
+        score = score + 7
+    elseif bitrate > 0
+        score = score + 3
     end if
     if downloadSpeed > 0 and bitrate > 0
         ratio = downloadSpeed / bitrate
-        if ratio >= 2.5 then score = score + 20
-        else if ratio >= 1.5 then score = score + 16
-        else if ratio >= 1.0 then score = score + 10
-        else if ratio >= 0.75 then score = score + 4
+        if ratio >= 2.5
+            score = score + 20
+        elseif ratio >= 1.5
+            score = score + 16
+        elseif ratio >= 1.0
+            score = score + 10
+        elseif ratio >= 0.75
+            score = score + 4
         end if
     else
         score = score + 8
