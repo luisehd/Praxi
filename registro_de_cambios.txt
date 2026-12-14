@@ -1,3 +1,17 @@
+Versión: 7.1 build 263
+Fecha: 14/12/2026
+Hora: 16:34:35 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · leyendas temporales en pantalla completa
+Motivo / Contexto: Se solicita prolongar la visibilidad de las leyendas y aumentar ligeramente la altura de su franja inferior.
+Cambio realizado:
+- components/VideoPlayer.xml: franja de leyendas aumentada de 64 a 80 px; posición inferior ajustada de Y=1016 a Y=1000 en las animaciones de entrada y salida.
+- components/5ac93.brs: la fila se centra en la nueva altura y la permanencia completamente visible aumenta de 5 a 8 segundos. Se conserva la espera inicial de 2 s y las animaciones de 0.5 s.
+- reglas_globales_del_proyecto.txt: sección 13.4 actualizada con las dimensiones y duración vigentes.
+- manifest: build_version 262 -> 263.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/VideoPlayer.xml, components/5ac93.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican otras funciones, leyendas, navegación, controles ni pantallas. La franja sigue apareciendo solo en TV en vivo a pantalla completa y se cancela con los mismos eventos. Validación automática y empaquetado pendientes; no se ha probado en Roku físico.
+
 Versión: 7.1 build 262
 Fecha: 14/12/2026
 Hora: 16:13:50 (UTC-6)

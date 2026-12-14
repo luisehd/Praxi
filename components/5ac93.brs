@@ -28,7 +28,7 @@ sub init()
     legendActions = AppendProfileHint(legendActions, "Atrás : Salir de pantalla completa")
     legendActions = AppendProfileHint(legendActions, "↑↓ : Cambiar de canal")
     legendActions = AppendProfileHint(legendActions, "asterisco : Opciones de brillo y audio")
-    RenderProfileHint(m.tvControlLegendRow, legendActions, 1760, 64, 48, 30)
+    RenderProfileHint(m.tvControlLegendRow, legendActions, 1760, 80, 48, 30)
     m.osdTitle    = m.top.FindNode("osdTitle")
     m.osdProgram  = m.top.FindNode("osdProgram")
     m.osdLogo     = m.top.FindNode("osdLogo")
@@ -206,9 +206,9 @@ sub OnTvControlLegendTimer(event as Object)
         m.tvControlLegendTimer.control = "start"
     else if m.tvControlLegendPhase = "enter"
         m.tvControlLegend.opacity = 1.0
-        m.tvControlLegend.translation = [0, 1016]
+        m.tvControlLegend.translation = [0, 1000]
         m.tvControlLegendPhase = "hold"
-        m.tvControlLegendTimer.duration = 5
+        m.tvControlLegendTimer.duration = 8
         m.tvControlLegendTimer.control = "start"
     else if m.tvControlLegendPhase = "hold"
         m.tvControlLegendExit.control = "start"
