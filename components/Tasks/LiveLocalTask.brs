@@ -432,12 +432,7 @@ function LiveLocalRegionKey(item as Object, originalName as String) as String
     return ""
 end function
 
-' Opción preferida por canal (build 246): HBO, marcada como Opc.3 en la fuente IPTVSV.m3u (JMigue85/IPTV-SV).
-function LiveLocalIsPreferredOption(channelName as String, originalName as String) as Boolean
-    if LCase(channelName.Trim()) <> "hbo" then return false
-    low = LCase(originalName)
-    return Instr(1, low, "opc.3") > 0 or Instr(1, low, "opc 3") > 0 or Instr(1, low, "opc3") > 0 or Instr(1, low, "opción 3") > 0 or Instr(1, low, "opcion 3") > 0
-end function
+
 
 function LiveLocalChannelQuality(value as String) as String
     low = " " + LCase(value) + " "
@@ -545,8 +540,6 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                     headers = item.headers
                     if type(headers) <> "roAssociativeArray" then headers = {}
                     quality = LiveLocalChannelQuality(originalName + " " + LiveLocalText(item.name))
-                    ' Build 246: la opción 3 de HBO se ordena primero (rango «preferred» en el sondeo).
-                    if LiveLocalIsPreferredOption(channelName, originalName) then quality = "preferred"
                     if existingIndex <> invalid
                         existingChannel = channels[existingIndex]
                         sourceNames = existingChannel.sourceNames

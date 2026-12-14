@@ -1,3 +1,21 @@
+Versión: 7.1 build 253
+Fecha: 14/12/2026
+Hora: 14:33:28 (UTC-6)
+Área / Plataforma: Roku · TV en vivo (prioridad de audio y reintento de opciones) · reproductor TV/VOD (brillo en pantalla completa)
+Motivo / Contexto: Se solicitó priorizar cualquier alternativa que declare audio español/latino, aunque incluya otros idiomas, y seleccionar esa pista incluso si llega tarde. También se pidió ajustar el oscurecimiento del video a pantalla completa con la tecla asterisco.
+Cambio realizado:
+- components/Tasks/LiveChannelProbeTask.brs y .xml: el sondeo lee LANGUAGE y NAME de cada pista de audio; solo registra códigos derivados, marca lecturas truncadas en 4096 bytes, ordena español/latino antes de calidad y latencia, y permite reintentar índices concretos que terminaron en tiempo.
+- components/17c82.brs: se elimina la prioridad especial de HBO por «Opc.3»; las listas populares conservan resultados en memoria durante la sesión y reintentan una sola vez, en segundo plano y con concurrencia limitada, las opciones sin respuesta. El nuevo orden se aplica al volver a abrir el canal, sin alterar la reproducción activa.
+- components/5ac93.brs: la selección automática de audio español/latino permanece pendiente mientras no haya pistas y vuelve a intentarlo cuando llegan; si LANGUAGE y NAME discrepan, prevalece LANGUAGE. El diagnóstico de reproducción no se cierra mientras el reproductor reporte cero pistas.
+- components/Tasks/LiveLocalTask.brs: se retira la asignación de calidad «preferred» a la opción 3 de HBO.
+- components/VideoPlayer.xml, components/BrightnessHint.xml y .brs: se añade un velo negro independiente sobre el video y el aviso/barra de brillo en la capa superior del reproductor.
+- components/17c82.brs: «*» abre el control en pantalla completa; izquierda/derecha ajustan en pasos de 10 puntos entre 100 y 20; OK/Atrás cierran y hay cierre automático tras 5 s. En VOD, ↑ conserva el cambio de audio y ↓ el de subtítulos.
+- reglas_globales_del_proyecto.txt: secciones 13.1, 13.3 y 20 actualizadas; se agrega sección 22 de brillo.
+- manifest: build_version 252 -> 253.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, components/BrightnessHint.xml, components/BrightnessHint.brs, components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, components/Tasks/LiveLocalTask.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se cambia el filtro general de idioma de M3U ni la selección manual de audio. Las opciones HLS que declaran español junto con inglés y llegan al sondeo pasan a tener prioridad; si LANGUAGE contradice NAME, se sigue LANGUAGE. Los reintentos se limitan a opciones con tiempo en las listas populares fijas y a un solo intento por opción durante la sesión. El velo solo oscurece el video; el aviso queda por encima de todo el reproductor, pero los diálogos de la escena conservan su capa superior. Validación estática: balance de bloques BrightScript, ausencia de funciones duplicadas y estructura XML comprobados; sin ejecución en Roku. No se ha probado en un dispositivo físico.
+
 Versión: 7.1 build 252
 Fecha: 14/12/2026
 Hora: 13:22:00 (UTC-6)

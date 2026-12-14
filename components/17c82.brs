@@ -141,6 +141,12 @@ sub init()
     m.liveProbeUnchecked = 0
     m.liveProbeReasons = {}
     m.liveProbeLoadedKeys = {}
+    m.liveProbeResultCache = {}
+    m.liveProbeRetryInFlight = {}
+    m.liveProbeRetryQueue = []
+    m.liveProbeRetryQueueNext = 0
+    m.liveProbeRetrySeq = 0
+    m.liveProbeRetryGeneration = 0
     m.liveGuideLoadMoreNode = invalid
     m.liveSearchProbeMode = false
     m.allPortalLiveChannels = invalid
@@ -379,11 +385,29 @@ sub OnStart(event as Object)
     m.menuVisible = false
     SyncMenuVisibility()
 end sub
+sub TriggerBrightnessHint()
+    if m.player=invalid then return
+    hint=m.player.FindNode("brightnessHint")
+    if hint<>invalid then hint.command="fullscreen"
+end sub
+function HandleFullscreenBrightnessKey(key as String) as Boolean
+    if m.player=invalid or m.player.visible<>true then return false
+    if SafeStr(m.player.displayMode)<>"fullscreen" then return false
+    hint=m.player.FindNode("brightnessHint")
+    if hint=invalid then return false
+    if key="options" then hint.command="open":return true
+    if hint.isOpen=true
+        if key="left" or key="right" then hint.command=key else if key="OK" or key="back" then hint.command="close"
+        return true
+    end if
+    return false
+end function
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
     StopLivePreview()
     DestroySearchScreen()
     StopLiveChannelProbe()
+    StopLiveProbeRetries()
     StopLiveLocalWatchdog()
     CancelLiveLocalRefresh()
     CancelLiveGuideLocalTask()
@@ -2584,6 +2608,7 @@ sub DoOpenItem(idx as Integer)
 
             m.liveCatOverlay.visible = false
             m.player.displayMode = "fullscreen"
+            TriggerBrightnessHint()
             m.player.poke = true
         else
             m.liveSplitEntry = true
@@ -2601,6 +2626,7 @@ sub DoOpenItem(idx as Integer)
     StartVodPlayback(it, seriesMode, seriesId)
 end sub
 sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
+    wasPlayerVisible = (m.player <> invalid and m.player.visible = true)
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP"
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP"
     m.player.vodHandoff = true
@@ -2636,6 +2662,7 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
         PlayLiveItem(m.gridIdx, true)
         return
     end if
+    if not wasPlayerVisible then TriggerBrightnessHint()
     if IsValidStr(SafeStr(it.directUrl))
         m.player.vodHeaders = invalid
         m.player.vodTitle = SafeStr(it.name)
@@ -2769,6 +2796,7 @@ sub OnLiveTvSelectionChanged(event as Object)
 end sub
 
 sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
+    wasFullscreen = (m.liveFullscreen = true)
     isSplitEntry = (m.liveSplitEntry = true)
     m.liveSplitEntry = false
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
@@ -2791,6 +2819,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.gridIdx = idx
     m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")
     m.liveFullscreen = fullscreen
+    if fullscreen and not wasFullscreen then TriggerBrightnessHint()
     m.content.visible = false
     if m.liveTvScreen <> invalid
         m.liveTvScreen.visible = true
@@ -4021,6 +4050,7 @@ function HandleFullLiveKey(key as String) as Boolean
     return true
 end function
 function HandleRemoteKey(key as String) as Boolean
+    if HandleFullscreenBrightnessKey(key) then return true
     if m.NAV = invalid then return false
     if m.navIdx < 0 then return false
     if m.navIdx >= m.NAV.Count() then return false
@@ -4113,6 +4143,7 @@ function HandleRemoteKey(key as String) as Boolean
                 LiveProbeInterrupt()
                 m.liveTvScreen.isFullscreen = true
                 m.player.displayMode = "fullscreen"
+                TriggerBrightnessHint()
                 m.top.SetFocus(true)
                 return true
             end if
@@ -4194,12 +4225,6 @@ function HandleRemoteKey(key as String) as Boolean
         else if key = "back"
             StopVodSeekHold()
             ClosePlayer()
-        else if isVod and key = "options"
-            if SafeStr(m.player.statusMessage) <> ""
-                if TryAutoBridgeVodOnError() then return true
-            else
-                m.player.transport = "cycleaudio"
-            end if
         else if isVod and (key = "OK" or key = "play")
             if SafeStr(m.player.statusMessage) <> ""
                 if TryAutoBridgeVodOnError() then return true
@@ -4316,6 +4341,7 @@ sub Select_()
 
                         m.liveCatOverlay.visible = false
                         m.player.displayMode = "fullscreen"
+                        TriggerBrightnessHint()
                         m.player.poke = true
                     else if m.gridState = "ready"
                         OpenItem(m.gridIdx)
@@ -6117,17 +6143,33 @@ function LiveProbeNeedsCheck(url as String) as Boolean
 end function
 
 function BuildLiveProbeCandidates() as Object
-    out = []
-    if m.liveFavoritesMode = true
-        if m.liveFavoritesCurrentPageMatches <> invalid then return m.liveFavoritesCurrentPageMatches
+    out=[]
+    if m.liveFavoritesMode=true
+        if m.liveFavoritesCurrentPageMatches<>invalid then return m.liveFavoritesCurrentPageMatches
         return out
     end if
-    sourceChannels = LiveChannelsForCurrentCategory()
-    if sourceChannels = invalid then return out
+    sourceChannels=LiveChannelsForCurrentCategory()
+    if sourceChannels=invalid then return out
+    useCache=LiveFixedListActive()
     for each channel in sourceChannels
-        if channel <> invalid and not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name), "", "")
-            key = LiveProbeKeyOf(channel)
-            if key <> "" and m.liveProbeLoadedKeys[key] <> true then out.Push(channel)
+        if channel<>invalid and not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name),"","")
+            key=LiveProbeKeyOf(channel)
+            if key<>"" and m.liveProbeLoadedKeys[key]<>true
+                cached=invalid
+                if useCache and m.liveProbeResultCache<>invalid then cached=m.liveProbeResultCache[key]
+                if cached<>invalid and LiveProbeCacheMatches(channel,cached)
+                    LiveProbeApplySessionCache(channel,cached)
+                    if cached.show=true
+                        AppendLiveProbeChannelToList(channel,key)
+                        m.liveProbeShownTotal=m.liveProbeShownTotal+1
+                    else
+                        m.liveProbeLoadedKeys[key]=true
+                    end if
+                else
+                    if cached<>invalid then m.liveProbeResultCache.Delete(key)
+                    out.Push(channel)
+                end if
+            end if
         end if
     end for
     return out
@@ -6192,19 +6234,19 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     if m.liveFavoritesMode <> true then m.items = []
     m.gridIdx = 0
     m.rowOffset = 0
+    m.liveProbeShownTotal = 0
     m.liveProbeQueue = BuildLiveProbeCandidates()
     m.liveProbeNext = 0
-    m.liveProbeShownTotal = 0
     RenderHeader()
     LiveProbeStartBatch()
     if m.liveProbeBatchActive <> true
-        m.gridState = "empty"
+        if m.items.Count() > 0 then m.gridState = "ready" else m.gridState = "empty"
         if m.liveFavoritesMode = true
             LiveFavoritesFinalizePage()
             return
         end if
         if LiveFixedListActive()
-            HideLiveFixedNotice("sin candidatos")
+            HideLiveFixedNotice("sesión")
         else if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible = true
             HideLiveEntryOverlay("sin candidatos")
             if m.liveTvScreen <> invalid then m.liveTvScreen.visible = true
@@ -6276,7 +6318,7 @@ end sub
 
 ' Listas fijas: 40 canales (Anime/Animación, 53; Música, 10). El aviso se quita al llegar a 25 válidos (Música, al total).
 function LiveFixedListTotal() as Integer
-    if m.liveSearchProbeMode = true then return 0
+    if m.liveGuideMode <> "popular" or m.liveSearchProbeMode = true then return 0
     categoryId = LCase(SafeStr(m.liveActivePopularCategory))
     if categoryId = "musica" then return 10
     if categoryId = "anime_animacion" then return 53
@@ -6332,71 +6374,214 @@ sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
     task.seq = seq.ToStr()
     task.generation = m.liveProbeGen
     task.ObserveField("result", "OnLiveProbeTaskResult")
-    m.liveProbeInFlight[seq.ToStr()] = { channel: ch, task: task }
+    m.liveProbeInFlight[seq.ToStr()] = { channel: ch, task: task, fixedList: LiveFixedListActive() }
     task.control = "RUN"
 end sub
 
 sub OnLiveProbeTaskResult(event as Object)
-    res = event.GetData()
-    if res = invalid or m.liveProbeInFlight = invalid then return
-    if res.generation <> m.liveProbeGen then return
-    key = SafeStr(res.seq)
+    res=event.GetData()
+    if res=invalid or m.liveProbeInFlight=invalid then return
+    if res.generation<>m.liveProbeGen then return
+    key=SafeStr(res.seq)
     if not m.liveProbeInFlight.DoesExist(key) then return
-    entry = m.liveProbeInFlight[key]
+    entry=m.liveProbeInFlight[key]
     m.liveProbeInFlight.Delete(key)
-    LiveProbeLogLanguages(entry.channel, res)
-    if res.show = true
-        if res.orderedIndexes <> invalid and entry.channel.candidateUrls <> invalid
-            originalUrls = entry.channel.candidateUrls
-            originalHeaders = entry.channel.candidateHeaders
-            originalQualities = entry.channel.candidateQualities
-            originalSources = entry.channel.candidateSources
-            orderedUrls = []
-            orderedHeaders = []
-            orderedQualities = []
-            orderedSources = []
-            for each originalIndex in res.orderedIndexes
-                if originalIndex >= 0 and originalIndex < originalUrls.Count()
-                    orderedUrls.Push(originalUrls[originalIndex])
-                    if originalHeaders <> invalid and originalIndex < originalHeaders.Count()
-                        orderedHeaders.Push(originalHeaders[originalIndex])
-                    else
-                        orderedHeaders.Push({})
-                    end if
-                    if originalQualities <> invalid and originalIndex < originalQualities.Count()
-                        orderedQualities.Push(originalQualities[originalIndex])
-                    else
-                        orderedQualities.Push("other")
-                    end if
-                    if originalSources <> invalid and originalIndex < originalSources.Count()
-                        orderedSources.Push(originalSources[originalIndex])
-                    else
-                        orderedSources.Push("--")
-                    end if
-                end if
-            end for
-            if orderedUrls.Count() > 0
-                entry.channel.candidateUrls = orderedUrls
-                entry.channel.candidateHeaders = orderedHeaders
-                entry.channel.candidateQualities = orderedQualities
-                entry.channel.candidateSources = orderedSources
-                entry.channel.channelCode = "DIRECT_MULTI:" + SafeStr(orderedUrls[0])
-            end if
+    LiveProbeLogLanguages(entry.channel,res)
+    if entry.channel.candidateUrls<>invalid and entry.channel.candidateUrls.Count()>0
+        urls=entry.channel.candidateUrls
+        headers=[]
+        qualities=[]
+        sources=[]
+        allIndexes=[]
+        for i=0 to urls.Count()-1
+            allIndexes.Push(i)
+            if entry.channel.candidateHeaders<>invalid and i<entry.channel.candidateHeaders.Count() then headers.Push(entry.channel.candidateHeaders[i]) else headers.Push({})
+            if entry.channel.candidateQualities<>invalid and i<entry.channel.candidateQualities.Count() then qualities.Push(entry.channel.candidateQualities[i]) else qualities.Push("other")
+            if entry.channel.candidateSources<>invalid and i<entry.channel.candidateSources.Count() then sources.Push(entry.channel.candidateSources[i]) else sources.Push("--")
+        end for
+        order=allIndexes
+        successes=[]
+        spanish=[]
+        elapsed={}
+        if res.show=true
+            if res.orderedIndexes<>invalid then order=res.orderedIndexes
+            if res.successfulIndexes<>invalid then successes=res.successfulIndexes
+            if res.spanishIndexes<>invalid then spanish=res.spanishIndexes
+            if res.elapsedByIndex<>invalid then elapsed=res.elapsedByIndex
         end if
-        m.liveProbeOk[key] = entry.channel
-        m.liveProbeOkCount = m.liveProbeOkCount + 1
+        cache={show:(res.show=true),originalUrls:urls,originalHeaders:headers,originalQualities:qualities,originalSources:sources,allIndexes:allIndexes,successfulIndexes:successes,spanishIndexes:spanish,elapsedByIndex:elapsed,retryDone:false}
+        LiveProbeCacheSetOrder(cache,order)
+        LiveProbeApplySessionCache(entry.channel,cache)
+        if entry.fixedList=true then m.liveProbeResultCache[LiveProbeKeyOf(entry.channel)]=cache
+    end if
+    if res.show=true
+        m.liveProbeOk[key]=entry.channel
+        m.liveProbeOkCount=m.liveProbeOkCount+1
     else
-        if m.liveFavoritesMode = true and entry.channel <> invalid
-            entry.channel["_favoriteInactive"] = true
+        if m.liveFavoritesMode=true and entry.channel<>invalid
+            entry.channel["_favoriteInactive"]=true
             m.liveFavoritesCurrentPageInactive.Push(entry.channel)
         end if
         LiveProbeCountReason(SafeStr(res.reason))
     end if
+    if entry.fixedList=true and res.timedOutIndexes<>invalid and res.timedOutIndexes.Count()>0 then LiveProbeScheduleTimeoutRetry(entry.channel,res.timedOutIndexes)
     LiveProbePump()
 end sub
 
+
+function LiveProbeArrayHasIndex(items as Object,target as Integer) as Boolean
+    if items=invalid then return false
+    for each item in items
+        if item=target then return true
+    end for
+    return false
+end function
+function LiveProbeCacheMatches(channel as Object,cache as Object) as Boolean
+    if channel=invalid or cache=invalid or channel.candidateUrls=invalid or cache.originalUrls=invalid then return false
+    if channel.candidateUrls.Count()<>cache.originalUrls.Count() then return false
+    for each url in channel.candidateUrls
+        found=false
+        for each originalUrl in cache.originalUrls
+            if SafeStr(url)=SafeStr(originalUrl) then found=true
+        end for
+        if not found then return false
+    end for
+    return true
+end function
+sub LiveProbeCacheSetOrder(cache as Object,order as Object)
+    urls=[]:headers=[]:qualities=[]:sources=[]
+    for each index in order
+        if index>=0 and index<cache.originalUrls.Count()
+            urls.Push(cache.originalUrls[index]):headers.Push(cache.originalHeaders[index]):qualities.Push(cache.originalQualities[index]):sources.Push(cache.originalSources[index])
+        end if
+    end for
+    cache.urls=urls:cache.headers=headers:cache.qualities=qualities:cache.sources=sources
+end sub
+sub LiveProbeApplySessionCache(channel as Object,cache as Object)
+    if channel=invalid or cache=invalid or cache.urls=invalid or cache.urls.Count()=0 then return
+    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources
+    channel.channelCode="DIRECT_MULTI:"+SafeStr(cache.urls[0])
+end sub
+function LiveProbeCacheQualityRank(cache as Object,index as Integer) as Integer
+    if cache.originalQualities=invalid or index<0 or index>=cache.originalQualities.Count() then return 2
+    q=LCase(SafeStr(cache.originalQualities[index]))
+    if q="hd" then return 0
+    if q="sd" then return 1
+    return 2
+end function
+function LiveProbeMergeIndexes(a as Object,b as Object) as Object
+    out=[]
+    if a<>invalid then for each v in a
+        if not LiveProbeArrayHasIndex(out,v) then out.Push(v)
+    end for
+    if b<>invalid then for each v in b
+        if not LiveProbeArrayHasIndex(out,v) then out.Push(v)
+    end for
+    return out
+end function
+function LiveProbeSortElapsed(cache as Object,items as Object) as Object
+    out=[]
+    for each v in items:out.Push(v):end for
+    for i=0 to out.Count()-2
+        for j=i+1 to out.Count()-1
+            a=999999:b=999999
+            if cache.elapsedByIndex<>invalid
+                if cache.elapsedByIndex.DoesExist(out[i].ToStr()) then a=cache.elapsedByIndex[out[i].ToStr()]
+                if cache.elapsedByIndex.DoesExist(out[j].ToStr()) then b=cache.elapsedByIndex[out[j].ToStr()]
+            end if
+            if b<a then tmp=out[i]:out[i]=out[j]:out[j]=tmp
+        end for
+    end for
+    return out
+end function
+function LiveProbeRetryMergedOrder(cache as Object,res as Object) as Object
+    order=[]
+    successes=LiveProbeMergeIndexes(cache.successfulIndexes,res.successfulIndexes)
+    spanish=LiveProbeMergeIndexes(cache.spanishIndexes,res.spanishIndexes)
+    for q=0 to 2
+        group=[]
+        for each v in spanish
+            if LiveProbeCacheQualityRank(cache,v)=q then group.Push(v)
+        end for
+        sorted=LiveProbeSortElapsed(cache,group)
+        for each v in sorted
+            if not LiveProbeArrayHasIndex(order,v) then order.Push(v)
+        end for
+    end for
+    for q=0 to 2
+        group=[]
+        for each v in successes
+            if not LiveProbeArrayHasIndex(spanish,v) and LiveProbeCacheQualityRank(cache,v)=q then group.Push(v)
+        end for
+        sorted=LiveProbeSortElapsed(cache,group)
+        for each v in sorted
+            if not LiveProbeArrayHasIndex(order,v) then order.Push(v)
+        end for
+    end for
+    for each v in cache.allIndexes
+        if not LiveProbeArrayHasIndex(successes,v) then order.Push(v)
+    end for
+    return order
+end function
+sub LiveProbeScheduleTimeoutRetry(channel as Object,indexes as Object)
+    if channel=invalid or indexes=invalid or indexes.Count()=0 then return
+    key=LiveProbeKeyOf(channel):cache=m.liveProbeResultCache[key]
+    if cache=invalid or cache.retryDone=true then return
+    cache.retryDone=true:m.liveProbeResultCache[key]=cache
+    m.liveProbeRetryQueue.Push({channel:channel,key:key,indexes:indexes})
+    LiveProbeRetryPump()
+end sub
+sub LiveProbeRetryPump()
+    while m.liveProbeRetryInFlight.Count()<2 and m.liveProbeRetryQueueNext<m.liveProbeRetryQueue.Count()
+        item=m.liveProbeRetryQueue[m.liveProbeRetryQueueNext]:m.liveProbeRetryQueueNext=m.liveProbeRetryQueueNext+1
+        cache=m.liveProbeResultCache[item.key]
+        if cache<>invalid
+            task=CreateObject("roSGNode","LiveChannelProbeTask")
+            if task<>invalid
+                task.url=SafeStr(cache.originalUrls[0]):task.candidateUrls=cache.originalUrls:task.candidateQualities=cache.originalQualities:task.candidateSources=cache.originalSources
+                task.candidateRetryIndexes=item.indexes
+                m.liveProbeRetrySeq=m.liveProbeRetrySeq+1:seq="retry-"+m.liveProbeRetrySeq.ToStr()
+                task.seq=seq:task.generation=m.liveProbeRetryGeneration
+                task.ObserveField("result","OnLiveProbeRetryTaskResult")
+                m.liveProbeRetryInFlight[seq]={channel:item.channel,key:item.key,task:task}
+                task.control="RUN"
+            end if
+        end if
+    end while
+    if m.liveProbeRetryQueueNext>=m.liveProbeRetryQueue.Count() then m.liveProbeRetryQueue=[]:m.liveProbeRetryQueueNext=0
+end sub
+sub OnLiveProbeRetryTaskResult(event as Object)
+    res=event.GetData()
+    if res=invalid or m.liveProbeRetryInFlight=invalid then return
+    if res.generation<>m.liveProbeRetryGeneration then return
+    key=SafeStr(res.seq)
+    if not m.liveProbeRetryInFlight.DoesExist(key) then return
+    entry=m.liveProbeRetryInFlight[key]:m.liveProbeRetryInFlight.Delete(key)
+    LiveProbeLogLanguages(entry.channel,res,"SONDEO IDIOMAS REINTENTO:")
+    cache=m.liveProbeResultCache[entry.key]
+    if cache<>invalid and res.show=true
+        if cache.elapsedByIndex=invalid then cache.elapsedByIndex={}
+        if res.elapsedByIndex<>invalid then for each k in res.elapsedByIndex
+            cache.elapsedByIndex[k]=res.elapsedByIndex[k]
+        end for
+        order=LiveProbeRetryMergedOrder(cache,res)
+        cache.successfulIndexes=LiveProbeMergeIndexes(cache.successfulIndexes,res.successfulIndexes)
+        cache.spanishIndexes=LiveProbeMergeIndexes(cache.spanishIndexes,res.spanishIndexes)
+        cache.show=true:LiveProbeCacheSetOrder(cache,order):m.liveProbeResultCache[entry.key]=cache:LiveProbeApplySessionCache(entry.channel,cache)
+    end if
+    LiveProbeRetryPump()
+end sub
+sub StopLiveProbeRetries()
+    m.liveProbeRetryGeneration=m.liveProbeRetryGeneration+1
+    if m.liveProbeRetryInFlight<>invalid then for each k in m.liveProbeRetryInFlight
+        e=m.liveProbeRetryInFlight[k]
+        if e.task<>invalid then e.task.control="STOP"
+    end for
+    m.liveProbeRetryInFlight={}:m.liveProbeRetryQueue=[]:m.liveProbeRetryQueueNext=0:m.liveProbeResultCache={}
+end sub
+
 ' Diagnóstico de idiomas por opción sondeada: solo códigos de fuente e idioma, sin URLs ni nombres de pistas.
-sub LiveProbeLogLanguages(channel as Object, res as Object)
+sub LiveProbeLogLanguages(channel as Object, res as Object, label = "SONDEO IDIOMAS:" as String)
     if channel = invalid or res = invalid then return
     if res.diag = invalid or res.diag.Count() = 0 then return
     text = ""
@@ -6405,7 +6590,7 @@ sub LiveProbeLogLanguages(channel as Object, res as Object)
     end for
     title = SafeStr(channel.name)
     if title = "" then title = "--" else title = Left(title, 7)
-    line = "[--] [" + title + "] SONDEO IDIOMAS:" + text
+    line = "[--] [" + title + "] " + label + text
     print line
     PraxiAppendTvLogEntry(line)
 end sub

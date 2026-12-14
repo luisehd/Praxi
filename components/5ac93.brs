@@ -1,5 +1,9 @@
 sub init()
     m.video       = m.top.FindNode("video")
+    m.brightnessOverlay = m.top.FindNode("brightnessOverlay")
+    m.brightnessHint = m.top.FindNode("brightnessHint")
+    if m.brightnessOverlay <> invalid then m.brightnessOverlay.opacity = 0.0
+    if m.brightnessHint <> invalid then m.brightnessHint.ObserveField("level", "OnBrightnessLevelChanged")
     m.playerBg    = m.top.FindNode("playerBg")
     m.spinner     = m.top.FindNode("spinner")
     m.brandLoading = m.top.FindNode("brandLoading")
@@ -157,6 +161,7 @@ sub OnDisplayMode(event as Object)
         m.video.translation = [0, 216]
         m.video.width = 1152
         m.video.height = 648
+        if m.brightnessOverlay <> invalid then m.brightnessOverlay.visible = false
         m.osd.visible = false
         m.liveOsd.visible = false
         ' La barra de estado se centra dentro del cuadro pequeño (misma barra que en pantalla completa).
@@ -170,12 +175,21 @@ sub OnDisplayMode(event as Object)
         m.video.translation = [0, 0]
         m.video.width = 1920
         m.video.height = 1080
+        if m.brightnessOverlay <> invalid then m.brightnessOverlay.visible = true
         m.liveStatus.translation = [580, 820]
         m.liveStatusLabel.translation = [604, 820]
         m.spinner.translation = [920, 490]
     end if
     m.liveStatus.visible = (SafeStr(m.top.statusMessage) <> "")
 end sub
+sub OnBrightnessLevelChanged(event as Object)
+    level=event.GetData()
+    if level=invalid then level=100
+    if level<20 then level=20
+    if level>100 then level=100
+    if m.brightnessOverlay<>invalid then m.brightnessOverlay.opacity=(100-level)/100.0
+end sub
+
 sub OnTransport(event as Object)
     cmd = event.GetData()
     if cmd = "cyclesub"
@@ -301,37 +315,46 @@ end function
 
 ' Respaldo de idioma: latino primero, español después, entre las pistas que reporta el reproductor.
 function VodSpanishTrackRank(track as Object) as Integer
-    lang = LCase(SafeStr(track.Language)).Replace("_", "-")
-    name = LCase(SafeStr(track.Name))
-    if lang = "es-419" or Instr(1, name, "latino") > 0 then return 2
-    if lang = "es" or lang = "spa" or Left(lang, 3) = "es-" then return 1
-    if Instr(1, name, "español") > 0 or Instr(1, name, "espanol") > 0 or Instr(1, name, "castellano") > 0 then return 1
+    lang=LCase(SafeStr(track.Language)).Replace("_","-")
+    name=LCase(SafeStr(track.Name))
+    if lang="spanish" or lang="español" or lang="espanol" or lang="castellano" then lang="es"
+    if lang="english" or lang="inglés" or lang="ingles" then lang="en"
+    if lang<>"" and lang<>"und" and lang<>"unknown"
+        if lang="es-419" or ((lang="es" or lang="spa" or Left(lang,3)="es-") and (Instr(1,name,"latino")>0 or Instr(1,name,"latam")>0)) then return 2
+        if lang="es" or lang="spa" or Left(lang,3)="es-" then return 1
+        return 0
+    end if
+    if Instr(1,name,"latino")>0 or Instr(1,name,"latam")>0 then return 2
+    if Instr(1,name,"español")>0 or Instr(1,name,"espanol")>0 or Instr(1,name,"castellano")>0 or Instr(1,name,"spanish")>0 then return 1
     return 0
 end function
 
 sub PreferSpanishAudio()
-    tracks = m.video.availableAudioTracks
-    if tracks = invalid or tracks.Count() = 0 then return
-    m.audioAutoDone = true
-    bestIdx = -1
-    bestRank = 0
-    for i = 0 to tracks.Count() - 1
-        r = VodSpanishTrackRank(tracks[i])
-        if r > bestRank and SafeStr(tracks[i].Track) <> ""
-            bestRank = r
-            bestIdx = i
+    tracks=m.video.availableAudioTracks
+    if tracks=invalid or tracks.Count()=0 then return
+    bestIdx=-1
+    bestRank=0
+    for i=0 to tracks.Count()-1
+        rank=VodSpanishTrackRank(tracks[i])
+        if rank>bestRank and SafeStr(tracks[i].Track)<>""
+            bestRank=rank
+            bestIdx=i
         end if
     end for
-    if bestIdx < 0 then return
-    current = SafeStr(m.video.currentAudioTrack)
-    for i = 0 to tracks.Count() - 1
-        if SafeStr(tracks[i].Track) = current and VodSpanishTrackRank(tracks[i]) >= bestRank then return
+    if bestIdx<0 then return
+    current=SafeStr(m.video.currentAudioTrack)
+    for i=0 to tracks.Count()-1
+        if SafeStr(tracks[i].Track)=current and VodSpanishTrackRank(tracks[i])>=bestRank
+            m.audioAutoDone=true
+            return
+        end if
     end for
-    m.video.audioTrack = tracks[bestIdx].Track
-    m.audioTrackIdx = bestIdx
-    logScope = "VOD/Audio"
-    if m.osdMode = "live" then logScope = "TV/Audio"
-    PraxiAudioTrackLog("Pista en español elegida: " + SafeStr(tracks[bestIdx].Language) + " " + SafeStr(tracks[bestIdx].Name), logScope)
+    m.video.audioTrack=tracks[bestIdx].Track
+    m.audioTrackIdx=bestIdx
+    m.audioAutoDone=true
+    logScope="VOD/Audio"
+    if m.osdMode="live" then logScope="TV/Audio"
+    PraxiAudioTrackLog("Pista en español elegida: "+SafeStr(tracks[bestIdx].Language),logScope)
 end sub
 
 sub OnAvailableAudioTracks(event as Object)
@@ -423,10 +446,11 @@ end sub
 
 ' Diagnóstico de idioma en vivo: códigos de las pistas que reporta el reproductor, sin nombres de pistas.
 sub LogLiveAudioLanguages(reason as String)
-    m.liveAudioDiagPending = false
     tracks = m.video.availableAudioTracks
     count = 0
     if tracks <> invalid then count = tracks.Count()
+    if count = 0 then return
+    m.liveAudioDiagPending = false
     current = SafeStr(m.video.currentAudioTrack)
     langs = ""
     active = "--"

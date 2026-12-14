@@ -5,6 +5,7 @@
         <field id="candidateUrls" type="array" />
         <field id="candidateQualities" type="array" />
         <field id="candidateSources" type="array" />
+        <field id="candidateRetryIndexes" type="array" />
         <field id="seq" type="string" value="" />
         <field id="generation" type="integer" value="0" />
         <field id="result" type="assocarray" alwaysNotify="true" />
