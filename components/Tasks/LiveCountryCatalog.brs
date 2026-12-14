@@ -32,22 +32,26 @@ function LiveSourceList(sourceKey as String) as Object
     sources = []
     if sourceKey = "spa" or sourceKey = "all"
         sources.Push({
+            code: "S1",
             name: "IPTV-SV",
             url: "https://raw.githubusercontent.com/JMigue85/IPTV-SV/refs/heads/main/IPTVSV.m3u",
             filterCountry: false
         })
         sources.Push({
+            code: "S2",
             name: "iptv-org Hispanoamérica",
             url: "https://iptv-org.github.io/iptv/regions/hispam.m3u",
             filterCountry: false
         })
         sources.Push({
+            code: "S3",
             name: "Nexonic Español",
             url: "https://nexonic-technologies.github.io/nexonic-iptv/playlists/languages/es.m3u",
             filterCountry: false
         })
     else if LiveCountryIsKnown(sourceKey)
         sources.Push({
+            code: "C-" + UCase(sourceKey),
             name: "iptv-org " + LiveCountryName(sourceKey),
             url: LiveSourceUrl(sourceKey),
             filterCountry: false

@@ -528,11 +528,13 @@ sub OnChannelCodeSet(event as Object)
     m.localLiveActive = false
     m.localLiveUrls = []
     m.localLiveHeaders = []
+    m.localLiveSourceCodes = []
     m.localLiveIndex = -1
     LiveStallDisarm()
     if m.top.localLiveUrls <> invalid and m.top.localLiveUrls.Count() > 0
         m.localLiveUrls = m.top.localLiveUrls
         if m.top.localLiveHeaders <> invalid then m.localLiveHeaders = m.top.localLiveHeaders
+        if m.top.localLiveSourceCodes <> invalid then m.localLiveSourceCodes = m.top.localLiveSourceCodes
         m.localLiveActive = true
         m.localLiveIndex = 0
         m.top.localLiveAlternativeCount = m.localLiveUrls.Count()
@@ -685,6 +687,15 @@ function LocalLiveBrowserUserAgent() as String
     return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 end function
 
+' Código interno de la fuente de una opción (S1, S2, S3 o C-XX). Nunca se registran nombres ni URLs.
+function LocalLiveSourceCodeAt(codes as Dynamic, index as Integer) as String
+    if type(codes) <> "roArray" then return "--"
+    if index < 0 or index >= codes.Count() then return "--"
+    code = SafeStr(codes[index]).Trim()
+    if code = "" then return "--"
+    return code
+end function
+
 sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
     m.localLiveIndex = index
@@ -731,7 +742,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     content.playStart = 9999
     m.video.visible = true
     m.video.content = content
-    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | vigilancia=solo inicio hasta playing"
+    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index) + " | canal=" + SafeStr(m.top.channelName) + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | vigilancia=solo inicio hasta playing"
     StartPrebuffer(true)
 end sub
 
@@ -740,8 +751,8 @@ sub OnLocalLiveSelectAlternative(event as Object)
     requestedIndex = event.GetData()
     if requestedIndex = invalid or requestedIndex < 0 or requestedIndex >= m.localLiveUrls.Count() then return
     if requestedIndex = m.localLiveIndex then return
-    PraxiAppendTvLogEntry("CAMBIO MANUAL: alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · generación=" + m.liveGen.ToStr())
-    print "[Praxi][TV Local] Cambio manual a alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName)
+    PraxiAppendTvLogEntry("CAMBIO MANUAL: alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, requestedIndex) + " · generación=" + m.liveGen.ToStr())
+    print "[Praxi][TV Local] Cambio manual a alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, requestedIndex) + " | canal=" + SafeStr(m.top.channelName)
     PlayLocalLiveUrlAt(requestedIndex)
 end sub
 
@@ -1114,7 +1125,7 @@ sub OnVideoState(event as Object)
             if errorCode = invalid then errorCode = 0
             fase = "antes de playing"
             if m.localLiveEverPlayed then fase = "posterior a playing"
-            print "[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | fase=" + fase
+            print "[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, m.localLiveIndex) + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | fase=" + fase
             if TryNextLocalLiveUrl() then return
             FinishLocalLiveFailure(errorCode)
             return
@@ -1385,7 +1396,7 @@ sub CaptureLivePlaybackError(reason as String, previousState as String)
         if detail <> "" then detail = detail + " · "
         detail = detail + "fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · buffering=" + LocalLiveBufferingSummary(m.video.bufferingStatus)
         if m.localLiveUrls <> invalid
-            localSource = "alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr()
+            localSource = "alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, m.localLiveIndex)
             detail = detail + " · " + localSource
         end if
         tiempoPlaying = ""

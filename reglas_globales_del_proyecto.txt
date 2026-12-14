@@ -346,3 +346,14 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Películas, series, caricaturas, anime y el resto del contenido que no es TV (fuentes VOD y las que el usuario llama «Portal»): precarga máxima de 15 s.
 - Si la precarga no termina dentro de su límite, se inicia la reproducción de respaldo, como antes. Implementación: components/5ac93.brs, StartPrebuffer (límite = Tern(isLive, 6, 15)).
 - Aprobado por el usuario el 13/12/2026 (mensajes de las 13:14 y 13:15).
+
+20. LOGS DE ROKU — FUENTES Y REGLA GLOBAL (build 250)
+- Regla global para logs (aprobada por el usuario el 14/12/2026): nunca mostrar nombres, URLs ni ningún dato de fuentes o proveedores de ningún tipo en los logs. Aplica a print, PraxiProviderLog, PraxiAppendTvLogEntry, PraxiAppendLogEntry y a cualquier mensaje de diagnóstico.
+- En los logs las fuentes se identifican solo con códigos internos: S1 (IPTV-SV), S2 (iptv-org Hispanoamérica) y S3 (Nexonic Español) para las fuentes generales; C-XX para las listas de país, donde XX es el código del país (por ejemplo, C-MX). Los nombres y las URLs solo existen en el código y en los datos internos.
+- Cada opción de un canal guarda el código de su fuente en candidateSources, paralelo a candidateUrls. Ese arreglo se reordena junto con las URLs al terminar el sondeo.
+- Logs de TV en vivo que identifican la fuente de cada opción:
+  · «OPCIONES: orden de fuentes N:código …» al seleccionar un canal, con el orden ya reordenado por el sondeo.
+  · «Alternativa N/M | fuente=código» al reproducir una opción; «CAMBIO MANUAL … fuente=código» al cambiarla con Arriba/Abajo; «Falló alternativa … fuente=código» y el detalle de CORTE con «fuente=código».
+  · Los logs de lectura de listas M3U (PARSEO, AGREGACIÓN, DESCARGA, PROCESAMIENTO y FUENTE) usan el código de fuente.
+- Pendiente, fuera del alcance de build 250: los logs VOD de components/Tasks/HdCatalogTask.brs (líneas 263, 271 y 281) imprimen el identificador de proveedor. Deben revisarse y ajustarse en una tarea aprobada para cumplir esta regla.
+- La opción preferida de HBO (sección 13.3) no cambió en build 250.

@@ -2825,9 +2825,11 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.localLiveExhausted = false
     m.player.localLiveUrls = []
     m.player.localLiveHeaders = []
+    m.player.localLiveSourceCodes = []
     if it._isLocalLive = true and it.candidateUrls <> invalid and it.candidateUrls.Count() > 0
         m.player.localLiveUrls = it.candidateUrls
         if it.candidateHeaders <> invalid then m.player.localLiveHeaders = it.candidateHeaders
+        if it.candidateSources <> invalid then m.player.localLiveSourceCodes = it.candidateSources
     end if
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.player.requestGeneration = m.recoveryGeneration
@@ -2838,9 +2840,30 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.liveLoadClock = CreateObject("roTimespan")
     m.liveLoadClock.Mark()
     PraxiProviderLog("TV", "SELECCIÓN: " + SafeStr(it.name) + " · categoría " + catName)
+    PraxiProviderLog("TV", "OPCIONES: orden de fuentes" + LiveSourceCodesText(it.candidateSources))
     PraxiProviderLog("TV", "CARGA: iniciada")
     if fullscreen then m.player.poke = true
 end sub
+
+' Código interno de la fuente de una opción de TV en vivo (S1, S2, S3 o C-XX). Nunca se registran nombres ni URLs.
+function LiveSourceCodeAt(codes as Dynamic, index as Integer) as String
+    if type(codes) <> "roArray" then return "--"
+    if index < 0 or index >= codes.Count() then return "--"
+    code = SafeStr(codes[index]).Trim()
+    if code = "" then return "--"
+    return code
+end function
+
+' Orden de fuentes de las opciones de un canal, por ejemplo " 1:S2 2:S1 3:S3".
+function LiveSourceCodesText(codes as Dynamic) as String
+    if type(codes) <> "roArray" then return " --"
+    text = ""
+    for i = 0 to codes.Count() - 1
+        text = text + " " + (i + 1).ToStr() + ":" + LiveSourceCodeAt(codes, i)
+    end for
+    if text = "" then return " --"
+    return text
+end function
 
 sub ChangeLiveAlternative(direction as Integer)
     if m.player = invalid or not m.player.visible then return
@@ -2857,7 +2880,7 @@ sub ChangeLiveAlternative(direction as Integer)
     m.recoveryState = "LOADING"
     m.player.statusMessage = optionText
     if m.liveTvScreen <> invalid then m.liveTvScreen.statusText = optionText
-    PraxiProviderLog("TV", "CAMBIO MANUAL DE FUENTE: opción " + (targetIndex + 1).ToStr() + "/" + alternativeCount.ToStr() + " · canal=" + SafeStr(m.player.channelName))
+    PraxiProviderLog("TV", "CAMBIO MANUAL DE FUENTE: opción " + (targetIndex + 1).ToStr() + "/" + alternativeCount.ToStr() + " · fuente=" + LiveSourceCodeAt(m.player.localLiveSourceCodes, targetIndex) + " · canal=" + SafeStr(m.player.channelName))
     m.player.localLiveSelectAlternative = targetIndex
 end sub
 
@@ -6325,9 +6348,11 @@ sub OnLiveProbeTaskResult(event as Object)
             originalUrls = entry.channel.candidateUrls
             originalHeaders = entry.channel.candidateHeaders
             originalQualities = entry.channel.candidateQualities
+            originalSources = entry.channel.candidateSources
             orderedUrls = []
             orderedHeaders = []
             orderedQualities = []
+            orderedSources = []
             for each originalIndex in res.orderedIndexes
                 if originalIndex >= 0 and originalIndex < originalUrls.Count()
                     orderedUrls.Push(originalUrls[originalIndex])
@@ -6341,12 +6366,18 @@ sub OnLiveProbeTaskResult(event as Object)
                     else
                         orderedQualities.Push("other")
                     end if
+                    if originalSources <> invalid and originalIndex < originalSources.Count()
+                        orderedSources.Push(originalSources[originalIndex])
+                    else
+                        orderedSources.Push("--")
+                    end if
                 end if
             end for
             if orderedUrls.Count() > 0
                 entry.channel.candidateUrls = orderedUrls
                 entry.channel.candidateHeaders = orderedHeaders
                 entry.channel.candidateQualities = orderedQualities
+                entry.channel.candidateSources = orderedSources
                 entry.channel.channelCode = "DIRECT_MULTI:" + SafeStr(orderedUrls[0])
             end if
         end if

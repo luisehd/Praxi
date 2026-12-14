@@ -1,3 +1,19 @@
+Versión: 7.1 build 250
+Fecha: 14/12/2026
+Hora: 06:31:00 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · logs de fuente por opción
+Motivo / Contexto: El usuario necesita saber de qué fuente procede cada opción de un canal, por ejemplo la opción 4 de HBO, antes de fijar su prioridad. Los logs no pueden mostrar nombres, URLs ni datos de fuentes o proveedores, así que se usan códigos internos.
+Cambio realizado:
+- components/Tasks/LiveCountryCatalog.brs: códigos internos S1 (IPTV-SV), S2 (iptv-org Hispanoamérica), S3 (Nexonic Español) y C-XX para las listas de país.
+- components/Tasks/LiveLocalTask.brs: cada opción guarda su código de fuente (candidateSources) junto a su URL; los logs de descarga, procesamiento y fuente usan el código en lugar del nombre.
+- components/17c82.brs: el orden de fuentes se reordena con las opciones tras el sondeo; «OPCIONES» se registra al seleccionar un canal; el cambio manual de opción muestra la fuente.
+- components/5ac93.brs y components/VideoPlayer.xml: el reproductor recibe los códigos y los muestra al reproducir, cambiar o fallar una opción.
+- reglas_globales_del_proyecto.txt: sección 20 con la regla global de logs, los códigos y lo pendiente.
+- manifest: build_version 249 -> 250.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/Tasks/LiveCountryCatalog.brs, components/Tasks/LiveLocalTask.brs, components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No cambian la selección, el orden del sondeo, los filtros ni la prioridad de HBO; solo se agregan datos internos y texto de logs. Validación estática: bloques function/sub balanceados en los archivos modificados y sin nombres de función duplicados; no se compiló ni se ejecutó en Roku. Pendiente de comprobar en dispositivo: el log «OPCIONES» de HBO para identificar el código de la opción 4. Logs VOD de components/Tasks/HdCatalogTask.brs fuera de alcance (pendiente).
+
 Versión: 7.1 build 249
 Fecha: 14/12/2026
 Hora: 06:13:00 (UTC-6)
