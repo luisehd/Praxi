@@ -4,6 +4,7 @@ Hora: 03:44:34 (UTC-6)
 Área / Plataforma: Roku · TV en vivo · selector de categorías
 Motivo / Contexto: Se rediseña el selector principal de TV en vivo como carrusel editorial y se incorpora vista previa de canal en la categoría enfocada, conservando la reproducción al entrar a la pantalla dividida.
 Cambio realizado:
+- Mosaico editorial implementado - carrusel left/right infinito - preview único en foco reproduce primer canal.
 - components/17c82.brs: carrusel horizontal continuo de nueve categorías, tres botones independientes para Favoritos, Búsqueda y Todos los canales, foco entre carrusel y botones, reproducción de vista previa con el primer canal publicado no bloqueado y con URL candidata, y transferencia del mismo canal a la pantalla dividida. El cambio de foco usa un debounce de 350 ms.
 - components/5ac93.brs: nuevo modo de presentación «preview» para ubicar el único VideoPlayer dentro de la tarjeta central; el modo embedded/fullscreen conserva sus dimensiones.
 - components/HomeScreen.xml: paleta de la guía ajustada a los tokens Praxi.
