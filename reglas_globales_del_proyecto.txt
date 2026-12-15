@@ -428,4 +428,5 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Los eventos de transporte de roInput se entregan a Playlet únicamente mientras su biblioteca está activa; al salir se retira el manejador.
 - La integración no declara requisitos Widevine/DRM en el manifest de Praxi ni agrega DRM a los módulos propios. El manifest principal conserva rsg_version=1.2 durante esta etapa de pruebas; la biblioteca mantiene su manifest propio.
 - El registro de Playlet se silencia en esta integración para evitar que sus mensajes internos expongan fuentes o URLs, conforme a la sección 20.
+- YouTubeScreen habilita el foco para gestionar la carga y los errores; conserva la paleta previa de Praxi y la restaura al cerrar el módulo, ya que Playlet configura una paleta en la escena raíz.
 - La biblioteca no se incluye como archivo ZIP dentro del paquete de Praxi; se descarga al abrir YouTube. Requiere conexión de red en ese momento.

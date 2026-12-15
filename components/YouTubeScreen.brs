@@ -3,6 +3,8 @@
 
 function Init()
     m.scene = m.top.GetScene()
+    m.top.focusable = true
+    m.originalPalette = m.scene.palette
     m.container = m.top.FindNode("MainSceneContainer")
     m.loadingGroup = m.top.FindNode("loadingGroup")
     m.loadingSpinner = m.top.FindNode("loadingSpinner")
@@ -74,9 +76,8 @@ function OnLibraryLoadStatusChanged(event as Object) as Void
 end function
 
 function SetPlayletLogLevel() as Void
-    globalNode = m.scene.GetGlobalNode()
-    if globalNode <> invalid and globalNode.HasField("logger")
-        logger = globalNode.GetField("logger")
+    if m.global <> invalid and m.global.HasField("logger")
+        logger = m.global.GetField("logger")
         if logger <> invalid then logger.logLevel = -1
     end if
 end function
@@ -120,6 +121,7 @@ function ClosePlaylet() as Void
         m.scene.libSceneCreated = false
         m.scene.playletLibLoadedUrl = invalid
         m.scene.exitChannel = false
+        m.scene.palette = m.originalPalette
     end if
     if m.loadingSpinner <> invalid then m.loadingSpinner.control = "stop"
     if m.loadingGroup <> invalid then m.loadingGroup.visible = false

@@ -1,3 +1,15 @@
+Versión: 7.3 build 280
+Fecha: 15/12/2026
+Hora: 15:28:15 (UTC-6)
+Área / Plataforma: Roku · YouTube · ciclo de vida del módulo Playlet
+Motivo / Contexto: Revisión posterior a la integración detecta que el módulo debe gestionar explícitamente el foco durante la descarga y evitar que la paleta global configurada por Playlet permanezca activa al regresar a Praxi.
+Cambio realizado:
+- components/YouTubeScreen.brs: habilitado el foco del contenedor; sustituida la consulta de logger por el nodo global disponible en SceneGraph; guardada la paleta previa y restaurada al cerrar Playlet.
+- reglas_globales_del_proyecto.txt: documentados el foco y la restauración de la paleta.
+- manifest: build_version 279 -> 280.
+Módulos afectados: components/YouTubeScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección preventiva del ciclo de vida del módulo. No cambia la versión Playlet 0.48.11, la URL de descarga, el reproductor, los servicios, rsg_version ni los requisitos DRM. No compilado ni ejecutado en Roku; requiere las mismas pruebas de dispositivo de la build 279.
+
 Versión: 7.3 build 279
 Fecha: 15/12/2026
 Hora: 15:26:15 (UTC-6)
