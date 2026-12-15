@@ -1,3 +1,15 @@
+Versión: 7.3 build 287
+Fecha: 15/12/2026
+Hora: 17:47:10 (UTC-6)
+Área / Plataforma: Roku · YouTube · salida de Playlet y persistencia de Inicio
+Motivo / Contexto: «Salir» no cerraba de forma fiable el módulo cuando la señal exitChannel no completaba el flujo. Al regresar a Inicio desde la barra lateral, las siete secciones locales podían faltar si Playlet reconstruía rowList o creaba otra HomeScreen.
+Cambio realizado:
+- components/YouTubeScreen.brs: añade observación de buttonSelected al diálogo de salida como respaldo de exitChannel; coordina ambas señales mediante un único inicio de cierre diferido y retira el observador al cerrar.
+- components/YouTubeScreen.brs: elimina la bandera global homeSectionsApplied y reconcilia las siete secciones por ID contra rowList.feeds cada vez que HomeScreen recibe foco; durante la carga asíncrona conserva la última instancia enfocada.
+- reglas_globales_del_proyecto.txt: actualiza §22 con el comportamiento de salida y la reconciliación de secciones por instancia/estado.
+- manifest: build_version 286 -> 287.
+Módulos afectados: components/YouTubeScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva Playlet 0.48.11, el reproductor, los servicios, las preferencias, los perfiles, las siete consultas Invidious y la navegación de Playlet. No se agrega DRM ni se altera rsg_version=1.2. La revisión estática no sustituye la prueba del diálogo, el retorno al menú ni la navegación de Inicio en Roku.
 Versión: 7.3 build 286
 Fecha: 15/12/2026
 Hora: 17:31:03 (UTC-6)

@@ -26,7 +26,6 @@ function Init()
     if m.playletExitTimer <> invalid
         m.playletExitTimer.ObserveField("fire", "OnPlayletExitTimer")
     end if
-    m.homeSectionsApplied = false
     m.homeLayoutTask = m.top.FindNode("playletHomeLayoutTask")
     m.homeLayoutFeeds = invalid
     m.homeLayoutLoaded = false
@@ -62,7 +61,6 @@ function Open() as Boolean
     m.exitDialog = invalid
     m.exitConfirmed = false
     m.exitPending = false
-    m.homeSectionsApplied = false
     if m.playletExitTimer <> invalid then m.playletExitTimer.control = "stop"
     m.loadingLabel.text = "Conectando con YouTube..."
     m.loadingGroup.visible = true
@@ -211,16 +209,18 @@ function OnPlayletAppScreenFocused(event as Object) as Void
 end function
 
 function ApplyPraxiHomeSections(screen as Object) as Void
-    if m.homeSectionsApplied or screen = invalid then return
+    if screen = invalid then return
 
+    ' La instancia activa puede cambiar mientras la Task termina. Conservamos
+    ' siempre la última HomeScreen que recibió foco.
     if m.homeLayoutLoaded
         AppendPraxiHomeSections(screen, m.homeLayoutFeeds)
         return
     end if
 
+    m.pendingHomeScreen = screen
     if m.homeLayoutLoading or m.homeLayoutTask = invalid then return
 
-    m.pendingHomeScreen = screen
     m.homeLayoutLoading = true
     m.homeLayoutTask.control = "RUN"
 end function
@@ -241,7 +241,7 @@ function OnPlayletHomeLayoutLoaded(event as Object) as Void
 end function
 
 function AppendPraxiHomeSections(screen as Object, additionalFeeds as Object) as Void
-    if m.homeSectionsApplied or screen = invalid then return
+    if screen = invalid then return
     if Type(additionalFeeds) <> "roArray" or additionalFeeds.Count() = 0 then return
 
     rowList = screen.FindNode("rowList")
@@ -250,12 +250,35 @@ function AppendPraxiHomeSections(screen as Object, additionalFeeds as Object) as
     feeds = rowList.feeds
     if Type(feeds) <> "roArray" then feeds = []
 
+    ' Playlet puede reconstruir feeds al regresar desde otra pantalla o crear
+    ' otra HomeScreen. Se deduplican por ID contra el estado actual de rowList,
+    ' no mediante una bandera global del módulo.
+    existingFeedIds = {}
+    for each feed in feeds
+        if Type(feed) = "roAssociativeArray"
+            if feed.DoesExist("id")
+                feedId = feed.id
+                if feedId <> invalid and feedId <> ""
+                    existingFeedIds[feedId] = true
+                end if
+            end if
+        end if
+    end for
+
     for each feed in additionalFeeds
-        feeds.Push(feed)
+        if Type(feed) = "roAssociativeArray"
+            feedId = invalid
+            if feed.DoesExist("id") then feedId = feed.id
+            if feedId = invalid or feedId = "" or not existingFeedIds.DoesExist(feedId)
+                feeds.Push(feed)
+                if feedId <> invalid and feedId <> ""
+                    existingFeedIds[feedId] = true
+                end if
+            end if
+        end if
     end for
 
     rowList.feeds = feeds
-    m.homeSectionsApplied = true
 end function
 
 function OnPlayletSearchKeyboardLayoutChanged(event as Object) as Void
@@ -278,7 +301,20 @@ end function
 
 function OnPlayletDialogChanged(event as Object) as Void
     dialog = event.GetData()
-    if dialog = invalid then return
+    if dialog = invalid
+        if m.exitDialog <> invalid
+            m.exitDialog.UnobserveField("buttonSelected")
+            m.exitDialog = invalid
+        end if
+        return
+    end if
+
+    if m.exitDialog <> invalid
+        if not m.exitDialog.isSameNode(dialog)
+            m.exitDialog.UnobserveField("buttonSelected")
+            m.exitDialog = invalid
+        end if
+    end if
 
     messageText = ""
     message = dialog.message
@@ -300,9 +336,34 @@ function OnPlayletDialogChanged(event as Object) as Void
     dialog.title = "Praxi"
     dialog.message = ["¿Salir al menú principal de Praxi?"]
     dialog.buttons = ["Salir", "Cancelar"]
-    m.exitDialog = dialog
-    ' Playlet conserva su manejador buttonSelected y cierra el diálogo normalmente.
-    ' La salida se procesa después mediante exitChannel y un temporizador diferido.
+
+    if m.exitDialog = invalid
+        m.exitDialog = dialog
+        ' Se conserva el observador nativo de Playlet y se añade un respaldo
+        ' directo para que «Salir» no dependa exclusivamente de exitChannel.
+        dialog.ObserveField("buttonSelected", "OnPraxiExitDialogSelected")
+    end if
+end function
+
+function OnPraxiExitDialogSelected(event as Object) as Void
+    if event.GetData() <> 0 then return
+
+    dialog = event.GetRoSGNode()
+    if dialog = invalid or m.exitDialog = invalid then return
+    if not dialog.isSameNode(m.exitDialog) then return
+
+    BeginPlayletExit()
+end function
+
+function BeginPlayletExit() as Void
+    if m.exitConfirmed or m.exitPending then return
+
+    m.exitPending = true
+    if m.playletExitTimer <> invalid
+        m.playletExitTimer.control = "start"
+    else
+        OnPlayletExitTimer(invalid)
+    end if
 end function
 
 function OnPlayletSessionDataChanged(event as Object) as Void
@@ -406,10 +467,14 @@ function ClosePlaylet() as Void
     m.appScreensObserverRegistered = false
     m.appScreens = invalid
 
-    if m.scene <> invalid and m.exitDialog <> invalid and m.scene.dialog = m.exitDialog
+    exitDialog = m.exitDialog
+    m.exitDialog = invalid
+    if exitDialog <> invalid
+        exitDialog.UnobserveField("buttonSelected")
+    end if
+    if m.scene <> invalid and exitDialog <> invalid and m.scene.dialog = exitDialog
         m.scene.dialog = invalid
     end if
-    m.exitDialog = invalid
     if m.dialogObserverRegistered and m.scene <> invalid
         m.scene.UnobserveField("dialog")
         m.dialogObserverRegistered = false
@@ -457,16 +522,10 @@ end function
 function OnPlayletExit(event as Object) as Void
     if event.GetData() <> true then return
     if m.scene <> invalid then m.scene.exitChannel = false
-    if m.exitConfirmed or m.exitPending then return
 
-    ' Playlet dispara exitChannel al seleccionar Salir y también al cerrar
-    ' el diálogo. Esperamos a que termine la animación antes de desmontar su árbol.
-    m.exitPending = true
-    if m.playletExitTimer <> invalid
-        m.playletExitTimer.control = "start"
-    else
-        OnPlayletExitTimer(invalid)
-    end if
+    ' Ruta nativa de Playlet; BeginPlayletExit evita duplicar el Timer si
+    ' también se recibió buttonSelected del diálogo de Praxi.
+    BeginPlayletExit()
 end function
 
 function OnPlayletExitTimer(event as Dynamic) as Void
