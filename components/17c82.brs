@@ -465,14 +465,7 @@ sub LoadCategoriesForSection()
     m.savedGrid       = invalid
     nav = m.NAV[m.navIdx]
     if nav.id = "youtube"
-        m.categories = []
-        m.items = []
-        m.catIdx = 0
-        m.gridIdx = 0
-        m.rowOffset = 0
-        m.gridState = "maintenance"
-        RenderHeader() : RenderCategories() : RenderGrid()
-        MaybeEnterPending()
+        OpenYouTubeModule()
         return
     end if
     if nav.id = "history"
@@ -3690,7 +3683,10 @@ sub EnterContent()
     if m.region = "nav" and m.navCursor <> m.navIdx
         if m.navCursor < 0 or m.navCursor >= m.NAV.Count() then return
         target = m.NAV[m.navCursor]
-        if target.id = "search"
+        if target.id = "youtube"
+            OpenYouTubeModule()
+            return
+        else if target.id = "search"
             LeaveCurrentModuleForOverlay()
             StopLivePreview()
             m.navIdx = m.navCursor
@@ -3716,7 +3712,10 @@ sub EnterContent()
         return
     end if
     id = m.NAV[m.navIdx].id
-    if id = "search"
+    if id = "youtube"
+        OpenYouTubeModule()
+        return
+    else if id = "search"
         OpenSearchScreen()
         return
     else if id = "settings"
@@ -4706,6 +4705,10 @@ end sub
 sub OnMenuPick(event as Object)
     id = SafeStr(event.GetData())
     if id = "" then return
+    if id = "youtube"
+        OpenYouTubeModule()
+        return
+    end if
     if id = "switch"
         ' El menú se oculta y el cambio a perfiles se difiere al temporizador,
         ' fuera de este evento del menú, para no congelar la app.
@@ -4748,6 +4751,29 @@ sub OnMenuPick(event as Object)
     m.navCursor = idx
     m.pendingEnter = true
     SetSection(idx)
+end sub
+
+sub OpenYouTubeModule()
+    if m.youtubeModuleOpening = true then return
+    m.youtubeModuleOpening = true
+    LeaveCurrentModuleForOverlay()
+    StopLivePreview()
+    idx = NavIndexOf("youtube")
+    if idx >= 0
+        m.navIdx = idx
+        m.navCursor = idx
+    end if
+    m.section = "youtube"
+    m.region = "grid"
+    m.pendingEnter = false
+    m.categories = []
+    m.items = []
+    m.gridState = "ready"
+    m.menuVisible = false
+    if m.menu <> invalid then m.menu.visible = false
+    SyncMenuVisibility()
+    m.top.youtubeAction = "open"
+    m.youtubeModuleOpening = false
 end sub
 
 sub OnProfileChanged(event as Object)

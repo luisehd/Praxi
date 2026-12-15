@@ -15,6 +15,10 @@ sub init()
     m.settingsScreen = invalid
     m.profileChosen = false
     m.profileFade = m.top.FindNode("profileFadeIn")
+    m.youtubeScreen = m.top.FindNode("youtubeScreen")
+    if m.youtubeScreen <> invalid
+        m.youtubeScreen.ObserveField("action", "OnYouTubeScreenAction")
+    end if
 
     m.profileScreen.ObserveField("choice", "OnProfileChosen")
     m.profileScreen.ObserveField("action", "OnProfileAction")
@@ -115,11 +119,40 @@ function EnsureHomeScreen() as Boolean
     m.homeScreen = node
     m.homeScreen.visible = false
     m.homeScreen.ObserveField("showProfile", "OnShowProfile")
+    m.homeScreen.ObserveField("youtubeAction", "OnYouTubeAction")
     m.homeScreen.ObserveField("visible", "OnScreenVisibleChanged")
     m.homeScreen.ObserveField("screenFlip", "OnScreenFlip")
     m.top.AppendChild(m.homeScreen)
     return true
 end function
+
+sub OnYouTubeAction(event as Object)
+    if SafeStr(event.GetData()) <> "open" then return
+    if m.homeScreen <> invalid
+        m.homeScreen.youtubeAction = ""
+        m.homeScreen.halt = true
+        m.homeScreen.visible = false
+    end if
+    if m.youtubeScreen = invalid then return
+    m.youtubeScreen.visible = true
+    m.youtubeScreen.CallFunc("Open")
+    m.youtubeScreen.SetFocus(true)
+end sub
+
+sub OnYouTubeScreenAction(event as Object)
+    if SafeStr(event.GetData()) <> "close" then return
+    if m.youtubeScreen <> invalid
+        m.youtubeScreen.action = ""
+        m.youtubeScreen.visible = false
+    end if
+    if m.homeScreen <> invalid
+        m.homeScreen.halt = false
+        m.homeScreen.visible = true
+        m.homeScreen.SetFocus(true)
+        m.homeScreen.start = true
+        m.homeScreen.CallFunc("RefocusMenu")
+    end if
+end sub
 
 function EnsureSettingsScreen() as Boolean
     if m.settingsScreen <> invalid then return true
