@@ -21,6 +21,12 @@ function Init()
     m.dialogObserverRegistered = false
     m.exitDialog = invalid
     m.exitConfirmed = false
+    m.exitPending = false
+    m.playletExitTimer = m.top.FindNode("playletExitTimer")
+    if m.playletExitTimer <> invalid
+        m.playletExitTimer.ObserveField("fire", "OnPlayletExitTimer")
+    end if
+    m.homeSectionsApplied = false
     m.appScreens = invalid
     m.appScreensObserverRegistered = false
     m.searchKeyGrid = invalid
@@ -47,6 +53,9 @@ function Open() as Boolean
     m.sessionDataFirstLogged = false
     m.exitDialog = invalid
     m.exitConfirmed = false
+    m.exitPending = false
+    m.homeSectionsApplied = false
+    if m.playletExitTimer <> invalid then m.playletExitTimer.control = "stop"
     m.loadingLabel.text = "Conectando con YouTube..."
     m.loadingGroup.visible = true
     m.loadingSpinner.control = "start"
@@ -174,8 +183,14 @@ end function
 
 function OnPlayletAppScreenFocused(event as Object) as Void
     screen = event.GetData()
-    if screen = invalid or screen.id <> "SearchScreen" then return
-    if m.searchKeyGrid <> invalid then return
+    if screen = invalid then return
+
+    if screen.id = "HomeScreen"
+        ApplyPraxiHomeSections(screen)
+        return
+    end if
+
+    if screen.id <> "SearchScreen" or m.searchKeyGrid <> invalid then return
 
     keyboard = screen.FindNode("keyboard")
     if keyboard = invalid then return
@@ -185,6 +200,29 @@ function OnPlayletAppScreenFocused(event as Object) as Void
     m.searchKeyGrid.ObserveField("keyDefinitionUri", "OnPlayletSearchKeyboardLayoutChanged")
     m.searchKeyboardObserverRegistered = true
     ApplyPraxiSearchKeyboardLayout()
+end function
+
+function ApplyPraxiHomeSections(screen as Object) as Void
+    if m.homeSectionsApplied then return
+
+    rowList = screen.FindNode("rowList")
+    if rowList = invalid then return
+
+    layoutText = ReadAsciiFile("pkg:/playlet-home-layout.json5")
+    if layoutText = invalid or layoutText = "" then return
+
+    additionalFeeds = ParseJson(layoutText)
+    if not IsArray(additionalFeeds) or additionalFeeds.Count() = 0 then return
+
+    feeds = rowList.feeds
+    if not IsArray(feeds) then feeds = []
+
+    for each feed in additionalFeeds
+        feeds.Push(feed)
+    end for
+
+    rowList.feeds = feeds
+    m.homeSectionsApplied = true
 end function
 
 function OnPlayletSearchKeyboardLayoutChanged(event as Object) as Void
@@ -230,25 +268,8 @@ function OnPlayletDialogChanged(event as Object) as Void
     dialog.message = ["¿Salir al menú principal de Praxi?"]
     dialog.buttons = ["Salir", "Cancelar"]
     m.exitDialog = dialog
-    dialog.ObserveField("buttonSelected", "OnPraxiExitDialogSelected")
-end function
-
-function OnPraxiExitDialogSelected(event as Object) as Void
-    buttonIndex = event.GetData()
-    if buttonIndex <> 0
-        m.exitDialog = invalid
-        return
-    end if
-
-    ' El cierre se ejecuta desde Praxi y no depende de que Playlet cierre el canal.
-    if m.exitConfirmed then return
-    m.exitConfirmed = true
-    if m.scene <> invalid then m.scene.exitChannel = false
-    if m.scene <> invalid and m.exitDialog <> invalid and m.scene.dialog = m.exitDialog
-        m.scene.dialog = invalid
-    end if
-    ClosePlaylet()
-    m.top.action = "close"
+    ' Playlet conserva su manejador buttonSelected y cierra el diálogo normalmente.
+    ' La salida se procesa después mediante exitChannel y un temporizador diferido.
 end function
 
 function OnPlayletSessionDataChanged(event as Object) as Void
@@ -337,6 +358,9 @@ function Close() as Boolean
 end function
 
 function ClosePlaylet() as Void
+    if m.playletExitTimer <> invalid then m.playletExitTimer.control = "stop"
+    m.exitPending = false
+
     if m.searchKeyboardObserverRegistered and m.searchKeyGrid <> invalid
         m.searchKeyGrid.UnobserveField("keyDefinitionUri")
     end if
@@ -400,7 +424,27 @@ end function
 function OnPlayletExit(event as Object) as Void
     if event.GetData() <> true then return
     if m.scene <> invalid then m.scene.exitChannel = false
-    if m.exitConfirmed then return
+    if m.exitConfirmed or m.exitPending then return
+
+    ' Playlet dispara exitChannel al seleccionar Salir y también al cerrar
+    ' el diálogo. Esperamos a que termine la animación antes de desmontar su árbol.
+    m.exitPending = true
+    if m.playletExitTimer <> invalid
+        m.playletExitTimer.control = "start"
+    else
+        OnPlayletExitTimer(invalid)
+    end if
+end function
+
+function OnPlayletExitTimer(event as Dynamic) as Void
+    if not m.exitPending or m.exitConfirmed then return
+
+    if m.scene <> invalid and m.scene.dialog <> invalid
+        if m.playletExitTimer <> invalid then m.playletExitTimer.control = "start"
+        return
+    end if
+
+    m.exitPending = false
     m.exitConfirmed = true
     ClosePlaylet()
     m.top.action = "close"

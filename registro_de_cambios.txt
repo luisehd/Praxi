@@ -1,3 +1,18 @@
+Versión: 7.3 build 285
+Fecha: 15/12/2026
+Hora: 17:21:39 (UTC-6)
+Área / Plataforma: Roku · YouTube · estabilidad de salida, teclado y secciones de Inicio
+Motivo / Contexto: La confirmación de salida desmontaba Playlet durante el evento de selección del diálogo. Los seis KDF locales contenían separadores duplicados y la pantalla Inicio mostraba solo parte de las secciones disponibles.
+Cambio realizado:
+- components/YouTubeScreen.brs: retira el manejador de buttonSelected de Praxi; conserva el cierre nativo de Playlet y difiere el desmontaje hasta que exitChannel se haya procesado y el diálogo desaparezca.
+- components/YouTubeScreen.xml: incorpora un Timer para completar la salida sin desmontar el árbol SceneGraph durante la animación del diálogo.
+- playlet-search-kb-layout/*.json5: corrige comas duplicadas en los seis idiomas, sin cambiar dimensiones, proporciones ni distribución de teclas.
+- playlet-home-layout.json5: añade siete filas locales: Videos populares, Música popular, Listas de música, Noticias populares, Deportes populares, Comedia y Tecnología. Las listas musicales usan búsquedas Invidious de tipo playlist.
+- components/YouTubeScreen.brs: agrega las filas locales a HomeScreen sin reemplazar las filas existentes ni alterar las preferencias de Playlet.
+- reglas_globales_del_proyecto.txt: actualiza §22 para documentar el ciclo de salida diferido, los KDF válidos y las secciones adicionales.
+- manifest: build_version 284 -> 285.
+Módulos afectados: components/YouTubeScreen.brs, components/YouTubeScreen.xml, playlet-search-kb-layout/*.json5, playlet-home-layout.json5, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva Playlet 0.48.11, su escala 1.5, el teclado con sugerencias laterales, el reproductor, servicios, perfiles y preferencias. No se agrega DRM ni se altera rsg_version=1.2. La disponibilidad y el contenido real de las nuevas filas dependen de la instancia Invidious configurada y requieren validación en Roku.
 Versión: 7.3 build 284
 Fecha: 15/12/2026
 Hora: 16:58:00 (UTC-6)

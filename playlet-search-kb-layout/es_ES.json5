@@ -1,11 +1,11 @@
 {
-  keyboardWidthFHD: 456,, // 384 + 64 + 8
+  keyboardWidthFHD: 456, // 384 + 64 + 8
   keyboardWidthHD: 456, // 384 + 64 + 8
-  keyboardHeightFHD: 420,,
+  keyboardHeightFHD: 420,
   keyboardHeightHD: 420,
   sections: [
     {
-      sectionWidthFHD: 384,,
+      sectionWidthFHD: 384,
       sectionWidthHD: 384,
       grids: [
         {
@@ -98,7 +98,7 @@
       ],
     },
     {
-      sectionWidthFHD: 64,,
+      sectionWidthFHD: 64,
       sectionWidthHD: 64,
       grids: [
         {

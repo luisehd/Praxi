@@ -1,0 +1,122 @@
+[
+  {
+    "id": "praxi_popular_videos",
+    "title": "Videos populares",
+    "feedSources": [
+      {
+        "id": "praxi_popular_videos_source",
+        "title": "Videos populares",
+        "apiType": "Invidious",
+        "endpoint": "popular"
+      }
+    ]
+  },
+  {
+    "id": "praxi_music_videos",
+    "title": "Música popular",
+    "feedSources": [
+      {
+        "id": "praxi_music_videos_source",
+        "title": "Música popular",
+        "apiType": "Invidious",
+        "endpoint": "search",
+        "queryParams": {
+          "q": "musica",
+          "type": "video",
+          "sort": "views",
+          "date": "month"
+        }
+      }
+    ]
+  },
+  {
+    "id": "praxi_music_playlists",
+    "title": "Listas de música",
+    "feedSources": [
+      {
+        "id": "praxi_music_playlists_source",
+        "title": "Listas de música",
+        "apiType": "Invidious",
+        "endpoint": "search",
+        "queryParams": {
+          "q": "musica",
+          "type": "playlist",
+          "sort": "views",
+          "date": "year"
+        }
+      }
+    ]
+  },
+  {
+    "id": "praxi_news",
+    "title": "Noticias populares",
+    "feedSources": [
+      {
+        "id": "praxi_news_source",
+        "title": "Noticias populares",
+        "apiType": "Invidious",
+        "endpoint": "search",
+        "queryParams": {
+          "q": "noticias",
+          "type": "video",
+          "sort": "views",
+          "date": "week"
+        }
+      }
+    ]
+  },
+  {
+    "id": "praxi_sports",
+    "title": "Deportes populares",
+    "feedSources": [
+      {
+        "id": "praxi_sports_source",
+        "title": "Deportes populares",
+        "apiType": "Invidious",
+        "endpoint": "search",
+        "queryParams": {
+          "q": "deportes",
+          "type": "video",
+          "sort": "views",
+          "date": "month"
+        }
+      }
+    ]
+  },
+  {
+    "id": "praxi_comedy",
+    "title": "Comedia",
+    "feedSources": [
+      {
+        "id": "praxi_comedy_source",
+        "title": "Comedia",
+        "apiType": "Invidious",
+        "endpoint": "search",
+        "queryParams": {
+          "q": "comedia",
+          "type": "video",
+          "sort": "views",
+          "date": "month"
+        }
+      }
+    ]
+  },
+  {
+    "id": "praxi_technology",
+    "title": "Tecnología",
+    "feedSources": [
+      {
+        "id": "praxi_technology_source",
+        "title": "Tecnología",
+        "apiType": "Invidious",
+        "endpoint": "search",
+        "queryParams": {
+          "q": "tecnologia",
+          "type": "video",
+          "sort": "views",
+          "date": "month"
+        }
+      }
+    ]
+  }
+]
