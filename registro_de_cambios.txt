@@ -1,3 +1,17 @@
+Versión: 7.3 build 281
+Fecha: 15/12/2026
+Hora: 15:37:58 (UTC-6)
+Área / Plataforma: Roku · YouTube · inicialización del indicador de carga de Playlet
+Motivo / Contexto: El registro de Roku muestra que PlayletLib se carga, pero su MainScene se detiene en HideLoadingScreen porque m.global.loadingIndicator es inválido.
+Cambio realizado:
+- Creado components/PlayletLoadingIndicator.xml con un indicador de carga SceneGraph y el campo message compatible con la interfaz que consulta Playlet.
+- components/YouTubeScreen.xml: añadido el indicador por encima de MainSceneContainer.
+- components/YouTubeScreen.brs: registrado el nodo en m.global.loadingIndicator antes de crear PlayletLib:MainScene; restaurado el valor previo o retirado el campo al cerrar el módulo, y limpiado también si falla la creación de MainScene.
+- reglas_globales_del_proyecto.txt: documentado el registro y la liberación del indicador en §22.
+- manifest: build_version 280 -> 281.
+Módulos afectados: components/PlayletLoadingIndicator.xml, components/YouTubeScreen.xml, components/YouTubeScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: La corrección replica en Praxi el contrato de integración que usa el BootstrapScene original de Playlet, sin incorporar su aplicación de arranque ni modificar la biblioteca. No cambia Playlet 0.48.11, la URL, el reproductor, los servicios, rsg_version ni los requisitos DRM. No compilado ni ejecutado en Roku; la carga, el indicador, la navegación, el inicio de sesión, la reproducción y el retorno requieren validación en dispositivo.
+
 Versión: 7.3 build 280
 Fecha: 15/12/2026
 Hora: 15:28:15 (UTC-6)

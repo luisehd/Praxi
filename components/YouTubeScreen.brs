@@ -9,6 +9,10 @@ function Init()
     m.loadingGroup = m.top.FindNode("loadingGroup")
     m.loadingSpinner = m.top.FindNode("loadingSpinner")
     m.loadingLabel = m.top.FindNode("loadingLabel")
+    m.playletLoadingIndicator = m.top.FindNode("playletLoadingIndicator")
+    m.loadingIndicatorRegistered = false
+    m.hadPreviousLoadingIndicator = false
+    m.previousLoadingIndicator = invalid
     m.library = invalid
     m.playletMainScene = invalid
     if m.scene <> invalid
@@ -50,8 +54,16 @@ function OnLibraryLoadStatusChanged(event as Object) as Void
         m.scene.RemoveChild(m.library)
         m.library = invalid
 
+        ' PlayletLib espera que el host registre el indicador global antes de
+        ' crear MainScene: su primer cambio de contenedor lo oculta.
+        if not RegisterPlayletLoadingIndicator()
+            ShowLoadError()
+            return
+        end if
+
         m.playletMainScene = CreateObject("roSGNode", "PlayletLib:MainScene")
         if m.playletMainScene = invalid
+            UnregisterPlayletLoadingIndicator()
             ShowLoadError()
             return
         end if
@@ -80,6 +92,42 @@ function SetPlayletLogLevel() as Void
         logger = m.global.GetField("logger")
         if logger <> invalid then logger.logLevel = -1
     end if
+end function
+
+function RegisterPlayletLoadingIndicator() as Boolean
+    if m.loadingIndicatorRegistered then return true
+    if m.global = invalid or m.playletLoadingIndicator = invalid then return false
+
+    m.hadPreviousLoadingIndicator = m.global.HasField("loadingIndicator")
+    if m.hadPreviousLoadingIndicator
+        m.previousLoadingIndicator = m.global.GetField("loadingIndicator")
+        m.global.SetField("loadingIndicator", m.playletLoadingIndicator)
+    else
+        m.global.AddFields({
+            loadingIndicator: m.playletLoadingIndicator
+        })
+    end if
+
+    m.playletLoadingIndicator.visible = false
+    m.playletLoadingIndicator.message = ""
+    m.loadingIndicatorRegistered = true
+    return true
+end function
+
+function UnregisterPlayletLoadingIndicator() as Void
+    if not m.loadingIndicatorRegistered then return
+
+    if m.global <> invalid
+        if m.hadPreviousLoadingIndicator
+            m.global.SetField("loadingIndicator", m.previousLoadingIndicator)
+        else if m.global.HasField("loadingIndicator")
+            m.global.RemoveField("loadingIndicator")
+        end if
+    end if
+
+    m.loadingIndicatorRegistered = false
+    m.hadPreviousLoadingIndicator = false
+    m.previousLoadingIndicator = invalid
 end function
 
 function ShowLoadError() as Void
@@ -125,6 +173,7 @@ function ClosePlaylet() as Void
     end if
     if m.loadingSpinner <> invalid then m.loadingSpinner.control = "stop"
     if m.loadingGroup <> invalid then m.loadingGroup.visible = false
+    UnregisterPlayletLoadingIndicator()
 end function
 
 function OnPlayletExit(event as Object) as Void

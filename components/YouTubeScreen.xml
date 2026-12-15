@@ -15,5 +15,6 @@
       </Label>
     </Group>
     <Group id="MainSceneContainer" />
+    <PlayletLoadingIndicator id="playletLoadingIndicator" visible="false" />
   </children>
 </component>

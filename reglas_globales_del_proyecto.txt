@@ -430,3 +430,5 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - El registro de Playlet se silencia en esta integración para evitar que sus mensajes internos expongan fuentes o URLs, conforme a la sección 20.
 - YouTubeScreen habilita el foco para gestionar la carga y los errores; conserva la paleta previa de Praxi y la restaura al cerrar el módulo, ya que Playlet configura una paleta en la escena raíz.
 - La biblioteca no se incluye como archivo ZIP dentro del paquete de Praxi; se descarga al abrir YouTube. Requiere conexión de red en ese momento.
+- Antes de crear PlayletLib:MainScene, YouTubeScreen registra en m.global.loadingIndicator el nodo PlayletLoadingIndicator de Praxi, con el campo message que espera la biblioteca. El nodo se mantiene por encima de MainSceneContainer y ofrece la capa de carga de pantalla completa en el lienzo FHD.
+- Al cerrar el módulo, YouTubeScreen restaura el valor global anterior si existía o elimina el campo loadingIndicator si lo creó Praxi; no deja referencias de Playlet en el estado global al regresar al menú.
