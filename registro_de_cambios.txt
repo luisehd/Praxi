@@ -1,3 +1,20 @@
+Versión: 7.3 build 278
+Fecha: 15/12/2026
+Hora: 14:23:51 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · menú en óvalo
+Motivo / Contexto: El menú de build 277 (cuadrícula 2×4) no coincidía con la referencia aprobada. Se rehace como óvalo de seis posiciones visibles, con encabezado de logo y título «TV en vivo», botones arriba a la derecha, foco sin halo y placeholders con degradado de la paleta.
+Cambio realizado:
+- components/17c82.brs: óvalo de seis posiciones (categoría enfocada de 880 × 495 px en [120,230] con escala 1.06; cinco tarjetas de 400 × 225 px en posiciones fijas); Favoritos, Búsqueda y Todos los canales como botones de 260 × 56 px en y = 94; navegación Arriba desde la categoría al botón y Abajo de vuelta; título «TV en vivo»; leyenda con las nuevas teclas.
+- components/5ac93.brs: escala 1.06 del reproductor en modo de vista previa y escala 1.0 en los demás modos.
+- components/VideoPlayer.xml: sin cambios respecto a build 277 (cápsula EN VIVO con pulso).
+- components/HomeScreen.xml: logo de Praxi en [80,54], 209 × 137 px; título en [321,92]; subtítulo en [321,150].
+- images/ui/placeholder_gradient.png: imagen de degradado de THEME_SURFACE a THEME_BG para los placeholders.
+- reglas_globales_del_proyecto.txt: §13.6 reescrita para build 278.
+- manifest: build_version 277 -> 278.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, components/5ac93.brs, components/HomeScreen.xml, images/ui/placeholder_gradient.png, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No compilado ni ejecutado: no hay compilador BrightScript ni dispositivo Roku en este entorno. Comprobación estática pendiente de ejecutar antes de publicar. Giro instantáneo: la transición de 0.50 s queda pendiente. Coordenadas del óvalo aproximadas de la referencia. Imágenes de categoría con desenfoque pendientes. Validación en Roku pendiente: compilación y arranque; logo y título; giro izquierda/derecha; escala 1.06 y vista previa a 1.5 s; cápsula EN VIVO; OK hacia pantalla dividida; botones superiores; Todos los canales y listas de países.
+
 Versión: 7.3 build 277
 Fecha: 15/12/2026
 Hora: 14:07:09 (UTC-6)

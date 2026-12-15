@@ -121,10 +121,11 @@
     <Group id="liveGuideRoot" visible="false">
       <Rectangle id="liveGuideBackground" width="1920" height="1080" color="0x0D242AFF" />
       <Rectangle id="liveGuideAccent" width="1920" height="4" translation="[0,0]" color="0x3E9C93FF" />
-      <Label id="liveGuideTitle" text="" translation="[80,52]" width="1500" height="64" color="0xF8F5EEFF">
+      <Poster id="liveGuideLogo" uri="pkg:/images/praxi_logo.png" translation="[80,54]" width="209" height="137" loadDisplayMode="scaleToFit" />
+      <Label id="liveGuideTitle" text="" translation="[321,92]" width="1200" height="64" color="0xF8F5EEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="48" />
       </Label>
-      <Label id="liveGuideSubtitle" text="" translation="[80,126]" width="1320" height="42" color="0xB9D3CEFF">
+      <Label id="liveGuideSubtitle" text="" translation="[321,150]" width="1100" height="42" color="0xB9D3CEFF">
         <Font role="font" uri="font:SystemFontFile" size="26" />
       </Label>
       <Label id="liveGuideScrollIndicator" text="" visible="false" translation="[1420,128]" width="420" height="42" horizAlign="right" vertAlign="center" color="0x7FD1C7FF">

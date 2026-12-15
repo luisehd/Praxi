@@ -233,6 +233,8 @@ sub OnDisplayMode(event as Object)
     capsulePulse = m.top.FindNode("previewLivePulse")
     if capsule <> invalid then capsule.visible = (mode = "preview")
     if capsulePulse <> invalid then capsulePulse.control = Tern(mode = "preview", "start", "stop")
+    m.top.scaleRotateCenter = [0, 0]
+    m.top.scale = Tern(mode = "preview", [1.06, 1.06], [1.0, 1.0])
     if mode = "preview"
         ' Vista previa dentro de la tarjeta enfocada del menú de TV: 900x504 px en [80,250].
         m.top.translation = [80, 250]
