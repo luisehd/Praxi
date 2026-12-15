@@ -229,18 +229,23 @@ sub OnTvControlLegendTimer(event as Object)
 end sub
 sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
+    capsule = m.top.FindNode("previewLiveCapsule")
+    capsulePulse = m.top.FindNode("previewLivePulse")
+    if capsule <> invalid then capsule.visible = (mode = "preview")
+    if capsulePulse <> invalid then capsulePulse.control = Tern(mode = "preview", "start", "stop")
     if mode = "preview"
-        m.top.translation = [700, 270]
+        ' Vista previa dentro de la tarjeta enfocada del menú de TV: 900x504 px en [80,250].
+        m.top.translation = [80, 250]
         m.playerBg.translation = [0, 0]
-        m.playerBg.width = 520
-        m.playerBg.height = 292
+        m.playerBg.width = 900
+        m.playerBg.height = 504
         m.video.translation = [0, 0]
-        m.video.width = 520
-        m.video.height = 292
+        m.video.width = 900
+        m.video.height = 504
         m.osd.visible = false
         m.liveStatus.translation = [0, 250]
         m.liveStatusLabel.translation = [0, 250]
-        m.spinner.translation = [228, 118]
+        m.spinner.translation = [390, 220]
     else if mode = "embedded"
         m.top.translation = [0, 0]
         ' Vista pequeña: mismo cuadro que el marco de la guía de TV (1152x648 en 0,216).

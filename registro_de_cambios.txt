@@ -1,3 +1,19 @@
+Versión: 7.3 build 277
+Fecha: 15/12/2026
+Hora: 14:07:09 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · menú de categorías
+Motivo / Contexto: El menú publicado en build 275 no coincidía con el diseño aprobado (foco central, vista previa a 350 ms, EN VIVO sin pulso, sin leyenda) y dejó de dibujar Todos los canales, Por país y las listas de países. Esta versión corrige ambos puntos.
+Cambio realizado:
+- components/17c82.brs: categoría enfocada en tarjeta de 900 × 504 px en [80,250]; ocho categorías en mosaico de 2 × 4 (368 × 114 px) en orden cíclico; nombre de categoría sin iconos; borde de 6 px THEME_ACCENT_LT sin halo; Favoritos, Búsqueda y Todos los canales como botones de 300 × 64 px en y = 896; vista previa tras 1.5 s; leyenda con source/praxi_legend.brs; cuadrícula genérica de 3 columnas restaurada para Todos los canales y listas de países.
+- components/5ac93.brs: modo de vista previa de 900 × 504 px en [80,250]; control de la cápsula EN VIVO según el modo.
+- components/VideoPlayer.xml: cápsula EN VIVO de 150 × 40 px en THEME_LIVE con pulso de opacidad, solo en modo de vista previa.
+- components/HomeScreen.xml: temporizador de vista previa de 1.5 s; franja de leyenda de 80 px en [0,1000]; script source/praxi_legend.brs.
+- reglas_globales_del_proyecto.txt: §13.1 remite a §13.6; §13.6 reescrita para build 277.
+- manifest: minor_version 2 -> 3; build_version 276 -> 277.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, components/HomeScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No compilado ni ejecutado: no hay compilador BrightScript ni dispositivo Roku en este entorno. Comprobación estática: sin elseif, sin nombres de sub duplicados, XML bien formado y nodos buscados presentes. Pendientes de decisión: escala 1.06 y transición de 0.50 s del foco (el video no escala con la tarjeta) e imágenes con desenfoque. El valor de la primera opción válida por categoría se toma de la caché cargada al entrar a TV, sin sondeo adicional. Validación en Roku pendiente: compilación y arranque; mosaico y giro; vista previa a 1.5 s; cápsula EN VIVO; OK hacia pantalla dividida; Favoritos, Búsqueda y Todos los canales; Todos los canales con Por país y listas de países.
+
 Versión: 7.2 build 276
 Fecha: 15/12/2026
 Hora: 13:12:36 (UTC-6)

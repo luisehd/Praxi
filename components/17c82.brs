@@ -5076,134 +5076,208 @@ sub RenderLiveGuideCategories()
     for each entry in m.liveGuideCategories
         if entry.isPopularCategory = true then categoryCount = categoryCount + 1
     end for
-    if categoryCount = 0 then return
+    if categoryCount = 0
+        ' Todos los canales, Por país y las listas de países usan la cuadrícula genérica.
+        HideLiveGuideLegend()
+        RenderLiveGuideGenericTiles()
+        return
+    end if
     m.liveGuideGrid.translation = [0, 0]
     if m.liveGuideScrollIndicator <> invalid then m.liveGuideScrollIndicator.visible = false
-    selectedCategory = m.liveGuideLastCategoryIndex
-    if selectedCategory < 0 or selectedCategory >= categoryCount then selectedCategory = 0
-    previousIndex = selectedCategory - 1
-    nextIndex = selectedCategory + 1
-    if previousIndex < 0 then previousIndex = categoryCount - 1
-    if nextIndex >= categoryCount then nextIndex = 0
-    if categoryCount > 1
-        RenderLiveGuideCategoryCard(m.liveGuideCategories[previousIndex], 120, 356, 420, 300, false, false)
-        RenderLiveGuideCategoryCard(m.liveGuideCategories[nextIndex], 1380, 356, 420, 300, false, false)
-    end if
-    RenderLiveGuideCategoryCard(m.liveGuideCategories[selectedCategory], 700, 270, 520, 430, (m.liveGuideSelectedIndex < categoryCount), true)
-    if m.liveGuideCategories.Count() > categoryCount
-        buttonW = 420
-        buttonGap = 36
-        startX = Int((1920 - (buttonW * 3 + buttonGap * 2)) / 2)
+    focusedCategory = m.liveGuideLastCategoryIndex
+    if focusedCategory < 0 or focusedCategory >= categoryCount then focusedCategory = 0
+    inCarousel = (m.liveGuideSelectedIndex < categoryCount)
+    hasButtons = (m.liveGuideCategories.Count() > categoryCount)
+    ' Tarjeta enfocada arriba a la izquierda: 900x504 px en [80,250].
+    RenderLiveGuideFeatured(m.liveGuideCategories[focusedCategory], inCarousel)
+    ' Mosaico 2x4 de 368x114 px en [1084,250]; las demás categorías siguen el orden cíclico.
+    for slot = 1 to categoryCount - 1
+        col = (slot - 1) mod 2
+        row = Int((slot - 1) / 2)
+        RenderLiveGuideMosaicTile(m.liveGuideCategories[(focusedCategory + slot) mod categoryCount], 1084 + col * 388, 250 + row * 130)
+    end for
+    if hasButtons
         for buttonIndex = 0 to 2
             tileIndex = categoryCount + buttonIndex
             if tileIndex >= m.liveGuideCategories.Count() then exit for
-            button = m.liveGuideGrid.CreateChild("Group")
-            button.translation = [startX + buttonIndex * (buttonW + buttonGap), 820]
-            focused = (m.liveGuideSelectedIndex = tileIndex)
-            bg = button.CreateChild("Rectangle")
-            bg.width = buttonW
-            bg.height = 88
-            bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
-            ApplyLiveGuideRoundedEffect(bg, Tern(focused, 3, 1), Tern(focused, "0x7FD1C7FF", "0x3E9C93FF"))
-            if focused
-                for edgeIndex = 0 to 3
-                    edge = button.CreateChild("Rectangle")
-                    edge.color = "0x7FD1C7FF"
-                    if edgeIndex = 0
-                        edge.width = buttonW : edge.height = 5
-                    else if edgeIndex = 1
-                        edge.translation = [0, 83]
-                        edge.width = buttonW : edge.height = 5
-                    else if edgeIndex = 2
-                        edge.width = 5 : edge.height = 88
-                    else
-                        edge.translation = [buttonW - 5, 0]
-                        edge.width = 5 : edge.height = 88
-                    end if
-                end for
-            end if
-            label = button.CreateChild("Label")
-            label.text = SafeStr(m.liveGuideCategories[tileIndex].name)
-            label.font = ThemeFont(27, true)
-            label.color = "0xF8F5EEFF"
-            label.width = buttonW - 28
-            label.height = 88
-            label.translation = [14, 0]
-            label.horizAlign = "center"
-            label.vertAlign = "center"
+            RenderLiveGuideBottomButton(m.liveGuideCategories[tileIndex], 80 + buttonIndex * 332, 896, (m.liveGuideSelectedIndex = tileIndex))
         end for
     end if
+    RenderLiveGuideLegend(inCarousel, hasButtons)
 end sub
 
-sub RenderLiveGuideCategoryCard(category as Object, x as Integer, y as Integer, width as Integer, height as Integer, focused as Boolean, central as Boolean)
+sub RenderLiveGuideFeatured(category as Object, focused as Boolean)
     if category = invalid then return
     card = m.liveGuideGrid.CreateChild("Group")
-    card.translation = [x, y]
+    card.translation = [80, 250]
     bg = card.CreateChild("Rectangle")
-    bg.width = width
-    bg.height = height
+    bg.width = 900
+    bg.height = 504
     bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
-    ApplyLiveGuideRoundedEffect(bg, Tern(focused, 3, 1), Tern(focused, "0x7FD1C7FF", "0x3E9C93FF"))
-    if focused
-        for edgeIndex = 0 to 3
-            edge = card.CreateChild("Rectangle")
-            edge.color = "0x7FD1C7FF"
-            if edgeIndex = 0
-                edge.width = width : edge.height = 6
-            else if edgeIndex = 1
-                edge.translation = [0, height - 6]
-                edge.width = width : edge.height = 6
-            else if edgeIndex = 2
-                edge.width = 6 : edge.height = height
-            else
-                edge.translation = [width - 6, 0]
-                edge.width = 6 : edge.height = height
-            end if
-        end for
+    ' Placeholder hasta tener imágenes de categoría; la vista previa del reproductor cubre esta área.
+    name = card.CreateChild("Label")
+    name.text = SafeStr(category.name)
+    name.font = ThemeFont(36, true)
+    name.color = "0xF8F5EEFF"
+    name.translation = [32, 430]
+    name.width = 836
+    name.height = 52
+    name.horizAlign = "left"
+    name.vertAlign = "center"
+    if m.livePreviewActive <> true or SafeStr(m.livePreviewChannelKey) = ""
+        hint = card.CreateChild("Label")
+        hint.text = "Vista previa no disponible"
+        hint.font = ThemeFont(22, false)
+        hint.color = "0xB9D3CEFF"
+        hint.translation = [32, 388]
+        hint.width = 836
+        hint.height = 36
+        hint.horizAlign = "left"
+        hint.vertAlign = "center"
     end if
-    if central
-        previewBg = card.CreateChild("Rectangle")
-        previewBg.width = width
-        previewBg.height = 292
-        previewBg.color = "0x0D242AFF"
-        title = card.CreateChild("Label")
-        title.text = SafeStr(category.name)
-        title.font = ThemeFont(36, true)
-        title.color = "0xF8F5EEFF"
-        title.translation = [24, 310]
-        title.width = width - 48
-        title.height = 76
-        title.horizAlign = "center"
-        title.vertAlign = "center"
-        if m.livePreviewActive <> true or SafeStr(m.livePreviewChannelKey) = ""
-            hint = card.CreateChild("Label")
-            hint.text = "Vista previa no disponible"
-            hint.font = ThemeFont(22, false)
-            hint.color = "0xB9D3CEFF"
-            hint.translation = [20, 116]
-            hint.width = width - 40
-            hint.height = 60
-            hint.horizAlign = "center"
-            hint.vertAlign = "center"
-        end if
+    if focused then RenderLiveGuideFrame(card, -6, -6, 912, 516, 6)
+end sub
+
+sub RenderLiveGuideMosaicTile(category as Object, x as Integer, y as Integer)
+    if category = invalid then return
+    tile = m.liveGuideGrid.CreateChild("Group")
+    tile.translation = [x, y]
+    bg = tile.CreateChild("Rectangle")
+    bg.width = 368
+    bg.height = 114
+    bg.color = "0x173F42E6"
+    label = tile.CreateChild("Label")
+    label.text = SafeStr(category.name)
+    label.font = ThemeFont(26, true)
+    label.color = "0xF8F5EEFF"
+    label.translation = [16, 0]
+    label.width = 336
+    label.height = 114
+    label.horizAlign = "center"
+    label.vertAlign = "center"
+    label.wrap = true
+    label.maxLines = 2
+end sub
+
+sub RenderLiveGuideBottomButton(entry as Object, x as Integer, y as Integer, focused as Boolean)
+    if entry = invalid then return
+    button = m.liveGuideGrid.CreateChild("Group")
+    button.translation = [x, y]
+    bg = button.CreateChild("Rectangle")
+    bg.width = 300
+    bg.height = 64
+    bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
+    if focused then RenderLiveGuideFrame(button, 0, 0, 300, 64, 6)
+    label = button.CreateChild("Label")
+    label.text = SafeStr(entry.name)
+    label.font = ThemeFont(26, true)
+    label.color = "0xF8F5EEFF"
+    label.translation = [12, 0]
+    label.width = 276
+    label.height = 64
+    label.horizAlign = "center"
+    label.vertAlign = "center"
+end sub
+
+' Borde de foco de 6 px con tokens de la paleta (THEME_ACCENT_LT), sin halo.
+sub RenderLiveGuideFrame(parent as Object, x as Integer, y as Integer, w as Integer, h as Integer, t as Integer)
+    edgeTop = parent.CreateChild("Rectangle")
+    edgeTop.translation = [x, y]
+    edgeTop.width = w
+    edgeTop.height = t
+    edgeTop.color = "0x7FD1C7FF"
+    edgeBottom = parent.CreateChild("Rectangle")
+    edgeBottom.translation = [x, y + h - t]
+    edgeBottom.width = w
+    edgeBottom.height = t
+    edgeBottom.color = "0x7FD1C7FF"
+    edgeLeft = parent.CreateChild("Rectangle")
+    edgeLeft.translation = [x, y]
+    edgeLeft.width = t
+    edgeLeft.height = h
+    edgeLeft.color = "0x7FD1C7FF"
+    edgeRight = parent.CreateChild("Rectangle")
+    edgeRight.translation = [x + w - t, y]
+    edgeRight.width = t
+    edgeRight.height = h
+    edgeRight.color = "0x7FD1C7FF"
+end sub
+
+sub RenderLiveGuideLegend(inCarousel as Boolean, hasButtons as Boolean)
+    strip = m.top.FindNode("liveGuideLegendStrip")
+    row = m.top.FindNode("liveGuideLegendRow")
+    if strip = invalid or row = invalid then return
+    strip.visible = true
+    actions = []
+    if inCarousel
+        actions.Push("Izquierda/Derecha : Cambiar categoría")
+        actions.Push("OK : Abrir")
+        if hasButtons then actions.Push("Abajo : Botones")
     else
-        icon = card.CreateChild("Poster")
-        icon.uri = SafeStr(category.guideIcon)
-        icon.width = 104
-        icon.height = 104
-        icon.translation = [Int((width - 104) / 2), 58]
-        icon.loadDisplayMode = "scaleToFit"
-        title = card.CreateChild("Label")
+        actions.Push("Izquierda/Derecha : Mover")
+        actions.Push("OK : Abrir")
+        actions.Push("Arriba : Categorías")
+    end if
+    RenderProfileHint(row, actions, 1760, 80, 48, 30)
+end sub
+
+sub HideLiveGuideLegend()
+    strip = m.top.FindNode("liveGuideLegendStrip")
+    if strip <> invalid then strip.visible = false
+end sub
+
+' Cuadrícula de 3 columnas (520x200 px) para Todos los canales y las listas de países.
+sub RenderLiveGuideGenericTiles()
+    n = m.liveGuideCategories.Count()
+    if n = 0 then return
+    cols = LiveGuideCols()
+    if n < cols then cols = n
+    tileW = 520
+    tileH = 200
+    gapX = 40
+    gapY = 20
+    visibleRows = 3
+    scrollRows = 0
+    selectedRow = Int(m.liveGuideSelectedIndex / cols)
+    if selectedRow >= visibleRows then scrollRows = selectedRow - visibleRows + 1
+    firstIndex = scrollRows * cols
+    lastIndex = (scrollRows + visibleRows) * cols - 1
+    if lastIndex >= n then lastIndex = n - 1
+    m.liveGuideGrid.translation = [80, 250]
+    if m.liveGuideScrollIndicator <> invalid
+        indicatorText = ""
+        if firstIndex > 0 then indicatorText = "↑  "
+        if lastIndex < n - 1 then indicatorText = indicatorText + "↓  "
+        if indicatorText <> "" then indicatorText = indicatorText + "Más opciones"
+        m.liveGuideScrollIndicator.text = indicatorText
+        m.liveGuideScrollIndicator.visible = (indicatorText <> "")
+    end if
+    totalW = cols * tileW + (cols - 1) * gapX
+    startX = Int((1760 - totalW) / 2)
+    for i = firstIndex to lastIndex
+        category = m.liveGuideCategories[i]
+        col = i mod cols
+        row = Int(i / cols) - scrollRows
+        focused = (i = m.liveGuideSelectedIndex)
+        tile = m.liveGuideGrid.CreateChild("Group")
+        tile.translation = [startX + col * (tileW + gapX), row * (tileH + gapY)]
+        bg = tile.CreateChild("Rectangle")
+        bg.width = tileW
+        bg.height = tileH
+        bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
+        if focused then RenderLiveGuideFrame(tile, 0, 0, tileW, tileH, 6)
+        title = tile.CreateChild("Label")
         title.text = SafeStr(category.name)
-        title.font = ThemeFont(27, true)
+        title.font = ThemeFont(28, true)
         title.color = "0xF8F5EEFF"
-        title.translation = [20, 190]
-        title.width = width - 40
-        title.height = 82
+        title.translation = [18, 8]
+        title.width = tileW - 36
+        title.height = tileH - 16
         title.horizAlign = "center"
         title.vertAlign = "center"
         title.wrap = true
-    end if
+        title.maxLines = 3
+    end for
 end sub
 
 sub MoveLiveGuide(direction as String)
@@ -6152,7 +6226,7 @@ sub ScheduleLivePreview()
         return
     end if
     m.livePreviewTimer.control = "stop"
-    m.livePreviewTimer.duration = 0.35
+    m.livePreviewTimer.duration = 1.5
     m.livePreviewTimer.repeat = false
     m.livePreviewTimer.control = "start"
 end sub

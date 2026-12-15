@@ -16,6 +16,7 @@
   <script type="text/brightscript" uri="pkg:/source/19d6e.brs" />
   <script type="text/brightscript" uri="pkg:/source/f08ac.brs" />
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
+  <script type="text/brightscript" uri="pkg:/source/praxi_legend.brs" />
   <script type="text/brightscript" uri="pkg:/source/e4b72.brs" />
   <script type="text/brightscript" uri="pkg:/components/ProfileStore.brs" />
   <script type="text/brightscript" uri="pkg:/source/a7f19.brs" />
@@ -116,7 +117,7 @@
     </Group>
 
 
-    <Timer id="livePreviewTimer" duration="0.35" repeat="false" />
+    <Timer id="livePreviewTimer" duration="1.5" repeat="false" />
     <Group id="liveGuideRoot" visible="false">
       <Rectangle id="liveGuideBackground" width="1920" height="1080" color="0x0D242AFF" />
       <Rectangle id="liveGuideAccent" width="1920" height="4" translation="[0,0]" color="0x3E9C93FF" />
@@ -130,6 +131,7 @@
         <Font role="font" uri="font:BoldSystemFontFile" size="22" />
       </Label>
       <Group id="liveGuideGrid" translation="[80,250]" focusable="true" />
+      <Group id="liveGuideLegendStrip" translation="[0,1000]" visible="false"><Rectangle width="1920" height="80" color="0x0D242AFF" /><Group id="liveGuideLegendRow" translation="[80,0]" /></Group>
       <Label id="liveGuideStatus" text="" translation="[80,952]" width="1760" height="40" color="0xB9D3CEFF">
         <Font role="font" uri="font:SystemFontFile" size="22" />
       </Label>
