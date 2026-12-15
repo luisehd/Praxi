@@ -21,6 +21,10 @@ function Init()
     m.dialogObserverRegistered = false
     m.exitDialog = invalid
     m.exitConfirmed = false
+    m.appScreens = invalid
+    m.appScreensObserverRegistered = false
+    m.searchKeyGrid = invalid
+    m.searchKeyboardObserverRegistered = false
     if m.scene <> invalid
         m.scene.ObserveField("exitChannel", "OnPlayletExit")
     end if
@@ -120,6 +124,14 @@ end function
 
 function ApplyPraxiBranding() as Void
     if m.playletMainScene = invalid then return
+
+    ' Observa la pantalla enfocada para adaptar el KDF de búsqueda al host FHD.
+    m.appScreens = m.playletMainScene.FindNode("AppScreens")
+    if m.appScreens <> invalid
+        m.appScreens.ObserveField("focusedChild", "OnPlayletAppScreenFocused")
+        m.appScreensObserverRegistered = true
+    end if
+
     navBar = m.playletMainScene.FindNode("NavBar")
     if navBar = invalid then return
 
@@ -140,6 +152,57 @@ function ApplyPraxiBranding() as Void
         if expandedLogo.GetChildCount() > 0 then brandName = expandedLogo.GetChild(0)
         if brandName <> invalid then brandName.text = "Praxi"
     end if
+
+    ' Elimina las entradas de navegación; no se ocultan ni se dejan seleccionables.
+    RemovePlayletNavItems(navBar)
+end function
+
+function RemovePlayletNavItems(navBar as Object) as Void
+    content = navBar.content
+    if content = invalid then return
+
+    for index = content.GetChildCount() - 1 to 0 step -1
+        item = content.GetChild(index)
+        if item <> invalid
+            screenName = item.screen
+            if screenName = "RemoteScreen" or screenName = "AppInfoScreen"
+                content.RemoveChild(item)
+            end if
+        end if
+    end for
+end function
+
+function OnPlayletAppScreenFocused(event as Object) as Void
+    screen = event.GetData()
+    if screen = invalid or screen.id <> "SearchScreen" then return
+    if m.searchKeyGrid <> invalid then return
+
+    keyboard = screen.FindNode("keyboard")
+    if keyboard = invalid then return
+    m.searchKeyGrid = keyboard.keyGrid
+    if m.searchKeyGrid = invalid then return
+
+    m.searchKeyGrid.ObserveField("keyDefinitionUri", "OnPlayletSearchKeyboardLayoutChanged")
+    m.searchKeyboardObserverRegistered = true
+    ApplyPraxiSearchKeyboardLayout()
+end function
+
+function OnPlayletSearchKeyboardLayoutChanged(event as Object) as Void
+    ApplyPraxiSearchKeyboardLayout()
+end function
+
+function ApplyPraxiSearchKeyboardLayout() as Void
+    if m.searchKeyGrid = invalid then return
+
+    layoutUri = m.searchKeyGrid.keyDefinitionUri
+    if layoutUri = invalid then return
+
+    libraryPrefix = "libpkg:/config/search-kb-layout/"
+    prefixPosition = Instr(1, layoutUri, libraryPrefix)
+    if prefixPosition = 0 then return
+
+    layoutFile = Mid(layoutUri, prefixPosition + Len(libraryPrefix))
+    m.searchKeyGrid.keyDefinitionUri = "pkg:/playlet-search-kb-layout/" + layoutFile
 end function
 
 function OnPlayletDialogChanged(event as Object) as Void
@@ -274,6 +337,18 @@ function Close() as Boolean
 end function
 
 function ClosePlaylet() as Void
+    if m.searchKeyboardObserverRegistered and m.searchKeyGrid <> invalid
+        m.searchKeyGrid.UnobserveField("keyDefinitionUri")
+    end if
+    m.searchKeyboardObserverRegistered = false
+    m.searchKeyGrid = invalid
+
+    if m.appScreensObserverRegistered and m.appScreens <> invalid
+        m.appScreens.UnobserveField("focusedChild")
+    end if
+    m.appScreensObserverRegistered = false
+    m.appScreens = invalid
+
     if m.scene <> invalid and m.exitDialog <> invalid and m.scene.dialog = m.exitDialog
         m.scene.dialog = invalid
     end if

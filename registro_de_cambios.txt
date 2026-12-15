@@ -1,3 +1,17 @@
+Versión: 7.3 build 284
+Fecha: 15/12/2026
+Hora: 16:58:00 (UTC-6)
+Área / Plataforma: Roku · YouTube · teclado de búsqueda y navegación Playlet
+Motivo / Contexto: El teclado dinámico solapa sus teclas al ejecutarse Playlet dentro del lienzo FHD de Praxi. Las secciones Remote e Info no forman parte de las funciones solicitadas para YouTube.
+Cambio realizado:
+- components/YouTubeScreen.brs: elimina RemoteScreen y AppInfoScreen del contenido real de la barra lateral, sin ocultarlos ni dejarlos seleccionables.
+- components/YouTubeScreen.brs: detecta cuándo recibe foco SearchScreen y sustituye el KDF HD de Playlet por una copia local con dimensiones FHD definidas; observa cambios de idioma y retira los observadores al cerrar YouTube.
+- playlet-search-kb-layout/*.json5: incorpora dimensiones FHD y anchos FHD de sección a los seis diseños de teclado, conservando sus dimensiones lógicas HD para la escala 1.5 del contenedor.
+- reglas_globales_del_proyecto.txt: actualiza §22 con la corrección del teclado y la retirada de Remote e Info.
+- manifest: build_version 283 -> 284.
+Módulos afectados: components/YouTubeScreen.brs, playlet-search-kb-layout/*.json5, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva Playlet 0.48.11, sus servicios, reproducción, preferencias y datos. Remote e Info dejan de aparecer en la navegación; no se modifican sus componentes internos. No se agrega DRM ni se altera rsg_version=1.2. La corrección requiere prueba real del teclado, cambio de idioma y navegación en Roku.
+
 Versión: 7.3 build 283
 Fecha: 15/12/2026
 Hora: 16:54:05 (UTC-6)
