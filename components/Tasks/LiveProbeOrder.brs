@@ -86,6 +86,31 @@ function LiveRankSort(items as Object) as Object
     return items
 end function
 
+' Términos de país y de nombre que marcan español probable (prefiltro sin red). Solo palabras completas.
+' Se excluyen abreviaturas que son palabras comunes: PAR, PAN, DOM, CHI, DO y NI. «Latino» solo cuenta junto a MX.
+function LiveSpanishNameTerms() as Object
+    return ["MEXICO", "MEX", "MX", "ESP", "ES", "ARGENTINA", "ARG", "AR", "BOLIVIA", "BOL", "BO", "CHILE", "CL", "COLOMBIA", "COL", "CO", "COSTA RICA", "CRC", "CR", "CUBA", "CUB", "CU", "REPUBLICA DOMINICANA", "ECUADOR", "ECU", "EC", "EL SALVADOR", "SLV", "SV", "ESPANA", "GUATEMALA", "GUA", "GT", "GUINEA ECUATORIAL", "GQ", "HONDURAS", "HON", "HN", "NICARAGUA", "PANAMA", "PARAGUAY", "PY", "PERU", "PER", "PE", "PUERTO RICO", "PRI", "PR", "URUGUAY", "URU", "UY", "VENEZUELA", "VEN", "VE"]
+end function
+
+' Español probable de un canal: idioma declarado (spanishTag) o marca de país en el nombre.
+function LiveSpanishFirst(channel as Object) as Boolean
+    if channel.spanishTag = true then return true
+    return PraxiLiveNameHasWord(SafeStr(channel.name), LiveSpanishNameTerms())
+end function
+
+' Cola de comprobación de listas fijas: primero el español probable y después el resto. Cada grupo conserva su orden.
+function LiveSpanishFirstQueue(queue as Object) as Object
+    first = []
+    rest = []
+    for each ch in queue
+        if LiveSpanishFirst(ch) then first.Push(ch) else rest.Push(ch)
+    end for
+    for each ch in rest
+        first.Push(ch)
+    end for
+    return first
+end function
+
 ' Alternativas de un canal al reproducir: banda, español, rendimiento aprendido de la sesión, altura, calidad y orden de cola.
 ' El rendimiento aprendido solo cuenta si ambas alternativas lo tienen (learned >= 0).
 function LiveAltBetter(a as Object, b as Object) as Boolean

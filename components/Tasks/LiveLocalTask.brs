@@ -201,6 +201,11 @@ sub LiveLocalApplyExtHttp(headers as Object, jsonText as String)
     end for
 end sub
 
+' Idioma español declarado en tvg-language (prefiltro sin red de listas fijas). Se normaliza igual que los nombres.
+function LiveLocalSpanishTag(language as String) as Boolean
+    return PraxiLiveNameHasWord(language, ["ES", "SPA", "LATINO", "ESPANOL", "SPANISH"])
+end function
+
 function LiveLocalM3uAttribute(line as String, attribute as String) as String
     token = LCase(attribute) + "="
     startPos = Instr(1, LCase(line), token)
@@ -550,6 +555,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                         end for
                         if sourceName <> "" and not sourceKnown then sourceNames.Push(sourceName)
                         existingChannel.sourceNames = sourceNames
+                        if LiveLocalSpanishTag(LiveLocalText(item.tvgLanguage)) then existingChannel.spanishTag = true
                         if not popularFill then existingChannel.isPopularFill = false
                         urlExists = false
                         for urlIndex = 0 to existingChannel.candidateUrls.Count() - 1
@@ -594,6 +600,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                             countryCode: countryCode,
                             sourceName: sourceName,
                             sourceNames: [sourceName],
+                            spanishTag: LiveLocalSpanishTag(LiveLocalText(item.tvgLanguage)),
                             isPopularFill: popularFill,
                             _isLocalLive: true
                         }

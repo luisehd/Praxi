@@ -6195,6 +6195,8 @@ function BuildLiveProbeCandidates() as Object
         AppendLiveProbeChannelToList(item.channel,LiveProbeKeyOf(item.channel))
         m.liveProbeShownTotal=m.liveProbeShownTotal+1
     end for
+    ' Prefiltro sin red: en listas fijas, primero el español probable de la cola (sección 13.3).
+    if useCache then out = LiveSpanishFirstQueue(out)
     return out
 end function
 

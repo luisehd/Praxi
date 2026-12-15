@@ -1,3 +1,18 @@
+Versión: 7.1 build 273
+Fecha: 15/12/2026
+Hora: 01:17:20 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · listas populares (cola de sondeo)
+Motivo / Contexto: Fase 1.2 de la secuencia aprobada. En las listas fijas, los canales de español declarado o probable se sondean antes que el resto, para que lleguen antes al lote 1.
+Cambio realizado:
+- components/Tasks/LiveLocalTask.brs: cada canal guarda spanishTag (tvg-language ES, SPA, LATINO, ESPANOL o SPANISH, normalizado). Al fusionar fuentes basta con que una lo declare.
+- components/Tasks/LiveProbeOrder.brs: LiveSpanishNameTerms (países y abreviaturas en palabra completa), LiveSpanishFirst y LiveSpanishFirstQueue (cola estable: primero el español probable, después el resto).
+- components/17c82.brs: BuildLiveProbeCandidates aplica LiveSpanishFirstQueue solo en listas fijas.
+- reglas_globales_del_proyecto.txt: §13, §13.2 y nuevo bullet del prefiltro en §13.3.
+- manifest: build_version 272 -> 273.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/Tasks/LiveLocalTask.brs, components/Tasks/LiveProbeOrder.brs, components/17c82.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Sin compilador BrightScript ni dispositivo Roku: no compilado ni ejecutado. Comprobación estática: sin nombres duplicados ni elseif, y las funciones nuevas están conectadas. Cambia qué canales se sondean primero en listas fijas y, por tanto, qué entra al lote 1. El valor normalizado de tvg-language (por ejemplo es-MX pasa a ES MX) no está verificado con M3U reales. El prefiltro solo ordena: no confirma idioma. Requiere confirmar en Roku que el lote 1 incluya primero los canales marcados y que el resto siga el orden previo.
+
 Versión: 7.1 build 272
 Fecha: 15/12/2026
 Hora: 00:26:25 (UTC-6)
