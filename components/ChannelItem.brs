@@ -51,23 +51,23 @@ sub ApplyRowStyle()
         if m.isEmptyMessage then m.name.maxLines = 2 else m.name.maxLines = 1
         if m.isPlainText
             m.name.translation = [0, 10]
-            m.name.width = 720
+            m.name.width = 648
             m.name.horizAlign = "center"
-            m.name.color = "0x9DB7A2FF"
+            m.name.color = "0xB9D3CEFF"
             if m.isSectionHeader
                 m.name.translation = [20, 10]
-                m.name.width = 680
+                m.name.width = 608
                 m.name.horizAlign = "left"
                 m.name.color = "0xFFD58AFF"
             end if
         else
             m.name.translation = [124, 10]
-            m.name.width = 560
+            m.name.width = 500
             m.name.horizAlign = "left"
             if m.isInactive
                 m.name.color = "0x8FB0ABFF"
             else
-                m.name.color = "0xF4F1E8FF"
+                m.name.color = "0xF8F5EEFF"
             end if
         end if
     end if
@@ -80,23 +80,24 @@ end sub
 
 sub UpdateBackground(focused as Boolean)
     if m.background = invalid or m.isPlainText then return
+    ' Colores de la paleta Praxi: foco = THEME_SURFACE2; reposo = THEME_SURFACE (alfa definido en §3).
     if m.isLoadMore
         if focused
-            m.background.color = "0x1D5563FF"
+            m.background.color = "0x1D4E52EB"
         else
-            m.background.color = "0x123D47FF"
+            m.background.color = "0x173F42E6"
         end if
     else if m.isInactive
         if focused
-            m.background.color = "0x344447FF"
+            m.background.color = "0x1D4E52EB"
         else
-            m.background.color = "0x263638FF"
+            m.background.color = "0x173F42E6"
         end if
     else
         if focused
-            m.background.color = "0x1D5563FF"
+            m.background.color = "0x1D4E52EB"
         else
-            m.background.color = "0x0F3B45FF"
+            m.background.color = "0x173F42E6"
         end if
     end if
 end sub

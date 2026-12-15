@@ -7,7 +7,12 @@ sub init()
     m.focusRing = m.top.FindNode("focusRing")
     m.channelBar = m.top.FindNode("channelBar")
     m.channelNameLabel = m.top.FindNode("channelNameLabel")
-    m.channelHintLabel = m.top.FindNode("channelHintLabel")
+    m.altLabel = m.top.FindNode("altLabel")
+    m.liveBadge = m.top.FindNode("liveBadge")
+    m.legendStrip = m.top.FindNode("legendStrip")
+    m.legendRow = m.top.FindNode("legendRow")
+    m.editorLegendRow = m.top.FindNode("editorLegendRow")
+    m.legendKey = ""
     m.channelHelpLabel = m.top.FindNode("channelHelpLabel")
     m.channelPanel = m.top.FindNode("channelPanel")
     m.channelPanelTitle = m.top.FindNode("channelPanelTitle")
@@ -45,6 +50,8 @@ sub init()
     UpdateNoSignal()
     UpdateLoadingOverlay()
     if m.channelHelpLabel <> invalid then m.channelHelpLabel.text = SafeLiveTvString(m.top.helpText)
+    RenderEditorLegend()
+    UpdateLiveBadge()
     UpdateFocusVisuals()
 end sub
 
@@ -152,6 +159,7 @@ sub OnChannelNameChanged(event as Object)
         if name = "" then name = "TV EN VIVO"
         m.channelNameLabel.text = name
     end if
+    UpdateLiveBadge()
 end sub
 
 sub OnFullscreenChanged(event as Object)
@@ -160,6 +168,7 @@ sub OnFullscreenChanged(event as Object)
     if m.videoContainer <> invalid then m.videoContainer.visible = not fullscreen
     if m.channelBar <> invalid then m.channelBar.visible = not fullscreen
     if m.brandLogo <> invalid then m.brandLogo.visible = not fullscreen
+    if m.legendStrip <> invalid then m.legendStrip.visible = not fullscreen
     UpdateNoSignal()
     UpdateFocusVisuals()
 end sub
@@ -304,30 +313,62 @@ sub UpdateFocusVisuals()
     target = SafeLiveTvString(m.top.focusTarget)
     fullscreen = (m.top.isFullscreen = true)
     if m.focusRing <> invalid then m.focusRing.visible = ((target = "video") and (not fullscreen))
-    if m.channelHintLabel <> invalid
-        if target = "video"
-            alternativeCount = 0
-            alternativeIndex = -1
-            if m.player <> invalid
-                alternativeCount = m.player.localLiveAlternativeCount
-                alternativeIndex = m.player.localLiveAlternativeIndex
-            end if
-            if alternativeCount <> invalid and alternativeCount > 1 and alternativeIndex <> invalid and alternativeIndex >= 0
-                m.channelHintLabel.text = "Opción " + (alternativeIndex + 1).ToStr() + "/" + alternativeCount.ToStr() + "  ·  Arriba/Abajo: cambiar señal  ·  OK: pantalla completa  ·  Derecha: canales"
-            else
-                m.channelHintLabel.text = "OK: pantalla completa  ·  Derecha: lista de canales"
-            end if
-        else
-            m.channelHintLabel.text = "OK: reproducir  ·  Izquierda: video"
-        end if
-        if m.top.isFullscreen <> true
-            if m.top.favoritesMode = true
-                m.channelHintLabel.text = m.channelHintLabel.text + "  ·  *: editar favoritos"
-            else
-                m.channelHintLabel.text = m.channelHintLabel.text + "  ·  *: agregar/quitar canal en reproducción"
-            end if
+    alternativeCount = 0
+    alternativeIndex = -1
+    if m.player <> invalid
+        alternativeCount = m.player.localLiveAlternativeCount
+        alternativeIndex = m.player.localLiveAlternativeIndex
+    end if
+    hasAlternatives = (alternativeCount <> invalid and alternativeCount > 1 and alternativeIndex <> invalid and alternativeIndex >= 0)
+    ' La posición de la señal («Opción 2/3») va en la barra del canal, no en la leyenda.
+    if m.altLabel <> invalid
+        m.altLabel.text = ""
+        if target = "video" and hasAlternatives
+            m.altLabel.text = "Opción " + (alternativeIndex + 1).ToStr() + "/" + alternativeCount.ToStr()
         end if
     end if
+    actions = []
+    if not fullscreen
+        if target = "video"
+            if hasAlternatives then actions.Push("Arriba/Abajo: cambiar señal")
+            actions.Push("OK: pantalla completa")
+            actions.Push("Derecha: canales")
+        else
+            actions.Push("OK: reproducir")
+            actions.Push("Izquierda: video")
+        end if
+        if m.top.favoritesMode = true
+            actions.Push("asterisco : Editar favoritos")
+        else
+            actions.Push("asterisco : Agregar/quitar favorito")
+        end if
+    end if
+    SetLiveTvLegend(actions)
+end sub
+
+' Insignia EN VIVO: visible mientras hay un canal seleccionado.
+sub UpdateLiveBadge()
+    if m.liveBadge = invalid then return
+    m.liveBadge.visible = (SafeLiveTvString(m.top.channelName) <> "")
+end sub
+
+' Leyenda de la franja inferior (mismo renderizado que la leyenda de pantalla completa).
+' Solo se reconstruye cuando cambian las acciones.
+sub SetLiveTvLegend(actions as Object)
+    if m.legendRow = invalid then return
+    key = ""
+    for each action in actions
+        key = key + action + "|"
+    end for
+    if key = m.legendKey then return
+    m.legendKey = key
+    RenderProfileHint(m.legendRow, actions, 1760, 80, 48, 30)
+end sub
+
+' Leyenda fija del editor de favoritos.
+sub RenderEditorLegend()
+    if m.editorLegendRow = invalid then return
+    RenderProfileHint(m.editorLegendRow, ["Atrás : Cerrar"], 1760, 80, 48, 30)
 end sub
 
 function SafeLiveTvString(value as Dynamic) as String

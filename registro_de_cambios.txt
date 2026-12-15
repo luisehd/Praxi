@@ -1,3 +1,18 @@
+Versión: 7.2 build 274
+Fecha: 15/12/2026
+Hora: 01:48:19 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · pantalla dividida (visual)
+Motivo / Contexto: La vista dividida de TV usaba una paleta anterior al sistema Praxi (colores fuera de tokens, tamaños fuera de escala y una leyenda sin tecla en negrita) y velos translúcidos. Se aplica el diseño Praxi aprobado sin cambios de lógica.
+Cambio realizado:
+- components/LiveTvScreen.xml: colores a tokens de §3; columna de 648 px con margen de 80 px; barra del canal con nombre de 26 px, posición de señal de 24 px e insignia EN VIVO en THEME_LIVE; franja inferior de leyenda de 80 px en [0,1000]; velos, aviso de carga y editor de favoritos opacos en THEME_BG; el editor usa la misma leyenda.
+- components/LiveTvScreen.brs: la leyenda se arma con RenderProfileHint (source/praxi_legend.brs) y oculta en pantalla completa; «Opción n/m» pasa a la barra del canal; la insignia EN VIVO aparece con un canal seleccionado. Sin cambios en foco, Arriba, carga, autoplay ni reproducción.
+- components/ChannelItem.xml y ChannelItem.brs: fila de 648 × 100 px; foco con borde de 6 px THEME_ACCENT_LT y fondo THEME_SURFACE2; reposo en THEME_SURFACE; nombre de 26 px negrita; marca de reproducción en THEME_GREEN.
+- reglas_globales_del_proyecto.txt: nueva sección 13.5 con la distribución y los tokens de la vista dividida.
+- manifest: minor_version 1 -> 2; build_version 273 -> 274.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/LiveTvScreen.xml, components/LiveTvScreen.brs, components/ChannelItem.xml, components/ChannelItem.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Sin compilador BrightScript ni dispositivo Roku en el entorno: no compilado ni ejecutado. Comprobación estática: XML bien formado, todos los nodos buscados existen en el XML, sin restos de la paleta anterior, sin elseif y sin nombres de función duplicados. Los tamaños de texto y el ancho de la leyenda con tecla en negrita deben verificarse en el dispositivo (sin desbordamiento). El texto de la insignia es oscuro sobre coral (THEME_BG sobre THEME_LIVE). Las tarjetas conservan el alfa de THEME_SURFACE y THEME_SURFACE2, como exige §3.
+
 Versión: 7.1 build 273
 Fecha: 15/12/2026
 Hora: 01:17:20 (UTC-6)
