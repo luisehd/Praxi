@@ -1,3 +1,22 @@
+Versión: 7.1 build 272
+Fecha: 15/12/2026
+Hora: 00:26:25 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · listas populares (orden, caché, registro y arranque)
+Motivo / Contexto: Las listas fijas de TV cargaban sin orden de latencia, mostraban canales que no responden en cargas repetidas y tenían un primer canal que, con Arriba, saltaba al último. Se aplican las decisiones aprobadas: entrada con consulta de las tres fuentes generales y caché de 6 horas, orden por banda de latencia, registro de canales sin respuesta, lotes de 20, arranque automático y tope de Arriba durante la carga.
+Cambio realizado:
+- components/17c82.brs: al entrar a TV se consulta la caché de fuentes (6 horas) o se descargan las fuentes con pantalla de carga; orden de cada lote de listas fijas por banda de latencia, español declarado, altura declarada, HD y orden de cola; caché de sondeo con bandas y alturas; registro de canales sin respuesta (omisión de canales registrados, fallo por carga, vaciado al terminar cada lote); reproducción del primer canal al retirar el aviso en pantalla dividida; hito y primer lote de 20 canales válidos en listas fijas; orden de alternativas al reproducir por banda, español, rendimiento aprendido, altura y calidad; resumen de comprobación con «omitidos por registro».
+- components/Tasks/LiveChannelProbeTask.brs: tras el primer canal válido el tiempo límite baja a 1 s; cada alternativa registra banda de latencia y altura declarada (RESOLUTION); las alternativas canceladas por el primer válido se separan de las de tiempo.
+- components/Tasks/LiveProbeOrder.brs (nuevo): funciones de orden de lotes y alternativas.
+- components/Tasks/LiveProbeRegistry.brs (nuevo): registro local de canales sin respuesta en la sección PraxiTvSondeo; caduca a las 6 horas y conserva como máximo 200 entradas.
+- components/HomeScreen.xml: registra los dos módulos nuevos.
+- components/LiveGuideBatch.brs: fila «Cargando más canales…» no seleccionable durante la carga de listas fijas.
+- components/LiveTvScreen.xml y LiveTvScreen.brs: campo stopAtTop; Arriba sobre el primer canal se queda ahí mientras la carga de la lista fija no termine.
+- reglas_globales_del_proyecto.txt: secciones 13, 13.1, 13.2 y 13.3 actualizadas; se conserva la regla anterior con la marca de build 272.
+- manifest: build_version 271 -> 272.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveProbeOrder.brs (nuevo), components/Tasks/LiveProbeRegistry.brs (nuevo), components/HomeScreen.xml, components/LiveGuideBatch.brs, components/LiveTvScreen.xml, components/LiveTvScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Sin compilador BrightScript ni dispositivo Roku en el entorno: no compilado ni ejecutado. Comprobación estática: sin nombres de funciones duplicados y todas las funciones llamadas definidas. Requiere confirmar en Roku: entrada a TV con carga de fuentes, orden de los lotes, reproducción automática del primer canal, fila no seleccionable, tope de Arriba, omisión de canales registrados (roRegistrySection GetKeyList y Flush), RESOLUTION dentro de los primeros 4 KB de cada manifiesto, umbrales de latencia de 800 ms y 2000 ms y memoria de las tres listas generales. El registro se limita por número de entradas (200), no por espacio disponible.
+
 Versión: 7.1 build 271
 Fecha: 14/12/2026
 Hora: 18:04:00 (UTC-6)

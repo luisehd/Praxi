@@ -189,6 +189,14 @@ sub OnItemFocused(event as Object)
     if idx = invalid then return
     if idx < 0 then return
     if m.freezingFocus = true then return
+    ' Listas fijas de TV: Arriba en el primer canal no pasa al último; el foco se queda en el primero.
+    if m.top.stopAtTop = true and m.userIndex = 0 and m.channelList <> invalid and m.channelList.content <> invalid
+        count = m.channelList.content.GetChildCount()
+        if count > 2 and idx = count - 1
+            m.channelList.jumpToItem = 0
+            return
+        end if
+    end if
     if m.guardActive = true and m.userIndex > 0 and (idx = 0 or Abs(idx - m.userIndex) > 1)
         m.channelList.jumpToItem = m.userIndex
         return

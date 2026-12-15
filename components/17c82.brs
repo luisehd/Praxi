@@ -4149,6 +4149,7 @@ function HandleRemoteKey(key as String) as Boolean
                 return true
             else if key = "OK"
                 idx = m.liveTvScreen.selectedIndex
+                m.liveUserMoved = true
                 if m.liveFavoritesMode = true
                     headerIndex = m.liveFavoritesHeaderIndex
                     tailIndex = m.items.Count()
@@ -4174,6 +4175,7 @@ function HandleRemoteKey(key as String) as Boolean
                 return true
             else if key = "up" or key = "down"
                 idx = m.liveTvScreen.selectedIndex
+                m.liveUserMoved = true
                 direction = -1
                 if key = "down" then direction = 1
                 idx = idx + direction
@@ -4924,9 +4926,13 @@ function StartLiveGuide() as Boolean
     m.eyebrow.visible = false
     m.sectionTitle.visible = false
     m.sectionSub.visible = false
-    ' El menú de TV es la pantalla inicial; las listas M3U se consultan solo al elegir una categoría.
+    ' Entrar a TV descarga las listas generales, o usa la caché vigente de 6 h, antes de mostrar el menú.
     ShowLivePopularTiles()
-    HideLiveEntryOverlay("menú principal de TV")
+    if LiveSourceCacheFresh("popular")
+        HideLiveEntryOverlay("menú principal de TV")
+    else
+        RequestLiveSelection("popular", "popular", 0)
+    end if
     return true
 end function
 
@@ -5177,8 +5183,7 @@ sub SelectLiveGuideGenre(idx as Integer)
     tile = m.liveGuideCategories[idx]
     if m.liveGuideMode = "popular" and tile.isLiveFavoritesEntry = true
         records = LiveFavoritesLoad()
-        cache = invalid
-        if m.liveSourceCache <> invalid then cache = m.liveSourceCache["all"]
+        cache = LiveSourceCacheGet("all")
         if records.Count() = 0
             if cache = invalid then cache = { channels: [] }
             OpenLiveFavoritesList(idx, cache)
@@ -5414,8 +5419,7 @@ sub SelectLiveAllChannelCategory(tile as Object, idx as Integer)
     if tile = invalid then return
     groupKey = LCase(SafeStr(tile.allChannelCategoryKey).Trim())
     if groupKey = "" then return
-    cache = invalid
-    if m.liveSourceCache <> invalid then cache = m.liveSourceCache["all"]
+    cache = LiveSourceCacheGet("all")
     if cache = invalid then return
     m.liveSearchProbeMode = false
     m.liveActivePopularCategory = ""
@@ -5460,7 +5464,7 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
     end if
     ' Mostrarlo en cada entrada, también cuando la fuente ya está en caché.
     ShowLiveEntryOverlay()
-    if m.liveSourceCache.DoesExist(sourceKey)
+    if LiveSourceCacheFresh(sourceKey)
         OpenLivePendingSelection()
         return
     end if
@@ -5555,9 +5559,22 @@ sub LiveGuideStoreSource(sourceKey as String, result as Object)
     if channels = invalid then channels = []
     categories = result.categories
     if categories = invalid then categories = []
-    m.liveSourceCache[sourceKey] = { channels: channels, byCategory: byCategory, byId: byId, categories: categories }
+    m.liveSourceCache[sourceKey] = { channels: channels, byCategory: byCategory, byId: byId, categories: categories, fetchedAt: CreateObject("roDateTime").AsSeconds() }
     if sourceKey = "spa" or sourceKey = "all" then m.liveGuideCategoryData = categories
 end sub
+
+' Caché de fuentes en memoria: vale 6 horas mientras la app esté abierta.
+function LiveSourceCacheFresh(sourceKey as String) as Boolean
+    return LiveSourceCacheGet(sourceKey) <> invalid
+end function
+
+function LiveSourceCacheGet(sourceKey as String) as Object
+    if m.liveSourceCache = invalid or not m.liveSourceCache.DoesExist(sourceKey) then return invalid
+    entry = m.liveSourceCache[sourceKey]
+    if entry = invalid or entry.fetchedAt = invalid then return invalid
+    if CreateObject("roDateTime").AsSeconds() - entry.fetchedAt < 21600 then return entry
+    return invalid
+end function
 
 ' Fallo al cargar una tarjeta: el mosaico queda visible y OK reintenta la misma tarjeta.
 sub ShowLiveSourceFailed(reason as String)
@@ -5683,7 +5700,7 @@ sub ReturnToLiveGuide()
     end if
     if m.liveGuideMode = "popular"
         cache = invalid
-        if m.liveSourceCache <> invalid then cache = m.liveSourceCache["popular"]
+        cache = LiveSourceCacheGet("popular")
         if cache <> invalid
             m.allPortalLiveChannels = cache.channels
             m.liveChannelsByCategory = cache.byCategory
@@ -6145,29 +6162,64 @@ function BuildLiveProbeCandidates() as Object
     sourceChannels=LiveChannelsForCurrentCategory()
     if sourceChannels=invalid then return out
     useCache=LiveFixedListActive()
+    if m.liveProbeSkippedRegistry = invalid then m.liveProbeSkippedRegistry=0
+    cachedShown=[]
     for each channel in sourceChannels
         if channel<>invalid and not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name),"","")
             key=LiveProbeKeyOf(channel)
             if key<>"" and m.liveProbeLoadedKeys[key]<>true
-                cached=invalid
-                if useCache and m.liveProbeResultCache<>invalid then cached=m.liveProbeResultCache[key]
-                if cached<>invalid and LiveProbeCacheMatches(channel,cached)
-                    LiveProbeApplySessionCache(channel,cached)
-                    if cached.show=true
-                        AppendLiveProbeChannelToList(channel,key)
-                        m.liveProbeShownTotal=m.liveProbeShownTotal+1
-                    else
-                        m.liveProbeLoadedKeys[key]=true
-                    end if
+                if useCache and LiveNoResponseIsRegistered(channel)
+                    m.liveProbeSkippedRegistry=m.liveProbeSkippedRegistry+1
+                    m.liveProbeLoadedKeys[key]=true
                 else
-                    if cached<>invalid then m.liveProbeResultCache.Delete(key)
-                    out.Push(channel)
+                    cached=invalid
+                    if useCache and m.liveProbeResultCache<>invalid then cached=m.liveProbeResultCache[key]
+                    if cached<>invalid and LiveProbeCacheMatches(channel,cached)
+                        LiveProbeApplySessionCache(channel,cached)
+                        if cached.show=true
+                            cachedShown.Push(LiveBatchItem(channel,cachedShown.Count()))
+                        else
+                            m.liveProbeLoadedKeys[key]=true
+                        end if
+                    else
+                        if cached<>invalid then m.liveProbeResultCache.Delete(key)
+                        out.Push(channel)
+                    end if
                 end if
             end if
         end if
     end for
+    ' Los canales de caché se muestran con el mismo orden que un lote nuevo.
+    if useCache then LiveRankSort(cachedShown)
+    for each item in cachedShown
+        AppendLiveProbeChannelToList(item.channel,LiveProbeKeyOf(item.channel))
+        m.liveProbeShownTotal=m.liveProbeShownTotal+1
+    end for
     return out
 end function
+
+' Inicio de cada carga de lista: contadores, identificador de carga para el registro y reproducción automática.
+sub LiveProbeStartLoad()
+    if m.liveProbeLoadSeq = invalid then m.liveProbeLoadSeq = 0
+    m.liveProbeLoadSeq = m.liveProbeLoadSeq + 1
+    m.liveProbeLoadTag = LiveNoResponseNowText() + "-" + m.liveProbeLoadSeq.ToStr()
+    m.liveProbeSkippedRegistry = 0
+    m.liveUserMoved = false
+    fixedList = (LiveFixedListActive() and m.liveFavoritesMode <> true)
+    m.liveAutoplayPending = fixedList
+    if m.liveTvScreen <> invalid then m.liveTvScreen.stopAtTop = fixedList
+end sub
+
+' Primera reproducción de una lista fija: al retirar el aviso, en pantalla dividida y sin que el usuario haya movido el foco.
+sub LiveFixedAutoplayCheck()
+    if m.liveAutoplayPending <> true then return
+    if m.liveProbeShownTotal < LiveFixedFirstMilestone() and LiveProbeHasMore() then return
+    m.liveAutoplayPending = false
+    if m.liveUserMoved = true or m.liveFullscreen = true then return
+    if m.items = invalid or m.items.Count() = 0 then return
+    if m.liveTvScreen <> invalid and m.liveTvScreen.selectedIndex <> 0 then return
+    PlayLiveItem(0, false)
+end sub
 
 ' Fila final de la guía según el estado del lote y de la lista.
 sub UpdateLiveLoadMoreControl()
@@ -6229,6 +6281,7 @@ sub StartLiveChannelProbe(resetCache as Boolean)
     m.gridIdx = 0
     m.rowOffset = 0
     m.liveProbeShownTotal = 0
+    LiveProbeStartLoad()
     m.liveProbeQueue = BuildLiveProbeCandidates()
     m.liveProbeNext = 0
     RenderHeader()
@@ -6249,6 +6302,7 @@ sub StartLiveChannelProbe(resetCache as Boolean)
         MaybeEnterPending()
         FullCategoryLoaded()
         LiveGuideCompleteInitialFocus()
+        LiveFixedAutoplayCheck()
     end if
     if m.liveGuideActive <> true then RenderGrid()
 end sub
@@ -6280,6 +6334,8 @@ sub LiveProbeStartBatch()
     if m.liveProbeClock <> invalid then m.liveProbeClock.Mark()
     if m.liveGuideActive = true and (m.liveFavoritesMode = true or m.liveGuideMode = "allCategories" or m.liveGuideMode = "allCountries" or m.liveSearchProbeMode = true)
         LiveGuideSetTail("loading")
+    else if m.liveGuideActive = true and LiveFixedListActive() and m.liveProbeShownTotal > 0
+        LiveGuideSetTail("popularMore")
     else if m.liveGuideActive = true
         LiveGuideRemoveLoadMoreNode()
     else if m.items.Count() = 0
@@ -6310,7 +6366,7 @@ sub LiveProbePump()
     if m.liveProbeInFlight.Count() = 0 then LiveProbeFinishBatch()
 end sub
 
-' Listas fijas: 40 canales (Anime/Animación, 53; Música, 10). El aviso se quita al llegar a 25 válidos (Música, al total).
+' Listas fijas: 40 canales (Anime/Animación, 53; Música, 10). El aviso se quita al llegar a 20 válidos (Música, al total).
 function LiveFixedListTotal() as Integer
     if m.liveGuideMode <> "popular" or m.liveSearchProbeMode = true then return 0
     categoryId = LCase(SafeStr(m.liveActivePopularCategory))
@@ -6326,7 +6382,7 @@ end function
 
 function LiveFixedFirstMilestone() as Integer
     total = LiveFixedListTotal()
-    if total > 25 then return 25
+    if total > 20 then return 20
     return total
 end function
 
@@ -6335,7 +6391,7 @@ function LiveProbeCandidateCap() as Integer
     return 60
 end function
 
-' Canales válidos que busca el siguiente lote: en listas fijas, primero hasta el hito de 25 y después hasta el total.
+' Canales válidos que busca el siguiente lote: en listas fijas, primero hasta el hito de 20 y después hasta el total.
 function LiveProbeTargetBatchSize() as Integer
     if m.liveFavoritesMode = true
         if m.liveFavoritesCurrentPageMatches = invalid then return 0
@@ -6400,16 +6456,18 @@ sub OnLiveProbeTaskResult(event as Object)
         successes=[]
         spanish=[]
         elapsed={}
+        heights={}
         if res.show=true
             if res.orderedIndexes<>invalid then order=res.orderedIndexes
             if res.successfulIndexes<>invalid then successes=res.successfulIndexes
             if res.spanishIndexes<>invalid then spanish=res.spanishIndexes
             if res.elapsedByIndex<>invalid then elapsed=res.elapsedByIndex
+            if res.heightByIndex<>invalid then heights=res.heightByIndex
         end if
         for each spanishIndex in spanish
             if spanishIndex >= 0 and spanishIndex < originalSpanish.Count() then originalSpanish[spanishIndex] = true
         end for
-        cache={show:(res.show=true),channelKey:LiveProbeKeyOf(entry.channel),originalUrls:urls,originalHeaders:headers,originalQualities:qualities,originalSources:sources,originalSpanish:originalSpanish,allIndexes:allIndexes,successfulIndexes:successes,spanishIndexes:spanish,elapsedByIndex:elapsed,retryDone:false}
+        cache={show:(res.show=true),channelKey:LiveProbeKeyOf(entry.channel),originalUrls:urls,originalHeaders:headers,originalQualities:qualities,originalSources:sources,originalSpanish:originalSpanish,allIndexes:allIndexes,successfulIndexes:successes,spanishIndexes:spanish,elapsedByIndex:elapsed,heightByIndex:heights,retryDone:false}
         LiveProbeCacheSetOrder(cache,order)
         LiveProbeApplySessionCache(entry.channel,cache)
         if entry.fixedList=true then m.liveProbeResultCache[LiveProbeKeyOf(entry.channel)]=cache
@@ -6417,14 +6475,16 @@ sub OnLiveProbeTaskResult(event as Object)
     if res.show=true
         m.liveProbeOk[key]=entry.channel
         m.liveProbeOkCount=m.liveProbeOkCount+1
+        if entry.fixedList=true then LiveNoResponseClear(entry.channel)
     else
         if m.liveFavoritesMode=true and entry.channel<>invalid
             entry.channel["_favoriteInactive"]=true
             m.liveFavoritesCurrentPageInactive.Push(entry.channel)
         end if
         LiveProbeCountReason(SafeStr(res.reason))
+        if entry.fixedList=true and (SafeStr(res.reason)="tiempo" or SafeStr(res.reason)="red") then LiveNoResponseStrike(entry.channel,SafeStr(m.liveProbeLoadTag))
     end if
-    if entry.fixedList=true and res.timedOutIndexes<>invalid and res.timedOutIndexes.Count()>0 then LiveProbeScheduleTimeoutRetry(entry.channel,res.timedOutIndexes)
+    if entry.fixedList=true and res.show=true and res.timedOutIndexes<>invalid and res.timedOutIndexes.Count()>0 then LiveProbeScheduleTimeoutRetry(entry.channel,res.timedOutIndexes)
     LiveProbePump()
 end sub
 
@@ -6542,52 +6602,40 @@ function LivePlaybackMetricScore(metrics as Object) as Float
     return score
 end function
 
-function LivePlaybackAlternativeScore(channelKey as String, url as String, quality as String) as Float
-    key = channelKey + Chr(30) + url
-    learned = invalid
-    if m.livePlaybackScores <> invalid then learned = m.livePlaybackScores[key]
-    if learned <> invalid and learned.samples >= 2 then return learned.score
-    q = LCase(quality)
-    if q = "hd" then return 55
-    if q = "sd" then return 48
-    return 40
+' Rendimiento aprendido de una alternativa en esta sesión; -1 si no hay al menos 2 muestras.
+function LivePlaybackLearnedScore(channelKey as String, url as String) as Float
+    if m.livePlaybackScores = invalid then return -1.0
+    learned = m.livePlaybackScores[channelKey + Chr(30) + url]
+    if learned = invalid or learned.samples < 2 then return -1.0
+    return learned.score
 end function
 
+' Campos de orden de una alternativa: banda, español, rendimiento aprendido, altura, calidad y orden de cola.
+function LiveAltItem(channel as Object, channelKey as String, index as Integer) as Object
+    band = 3
+    if channel.candidateBands <> invalid and index < channel.candidateBands.Count() then band = channel.candidateBands[index]
+    spanish = false
+    if channel.candidateSpanish <> invalid and index < channel.candidateSpanish.Count() then spanish = (channel.candidateSpanish[index] = true)
+    height = 0
+    if channel.candidateHeights <> invalid and index < channel.candidateHeights.Count() then height = channel.candidateHeights[index]
+    quality = 2
+    if channel.candidateQualities <> invalid and index < channel.candidateQualities.Count() then quality = LiveQualityRankOf(SafeStr(channel.candidateQualities[index]))
+    learned = LivePlaybackLearnedScore(channelKey, SafeStr(channel.candidateUrls[index]))
+    return { index: index, seq: index, band: band, spanish: spanish, learned: learned, height: height, quality: quality }
+end function
+
+' Reordena las alternativas de un canal para reproducir: la primera es la que se abre.
 sub LiveApplyPlaybackScoreOrder(channel as Object)
     if channel = invalid or channel.candidateUrls = invalid or channel.candidateUrls.Count() < 2 then return
     channelKey = LiveProbeKeyOf(channel)
-    count = channel.candidateUrls.Count()
-    order = []
-    for i = 0 to count - 1
-        order.Push(i)
+    items = []
+    for i = 0 to channel.candidateUrls.Count() - 1
+        items.Push(LiveAltItem(channel, channelKey, i))
     end for
-    for i = 0 to order.Count() - 2
-        for j = i + 1 to order.Count() - 1
-            a = order[i]
-            b = order[j]
-            spanishA = false
-            spanishB = false
-            if channel.candidateSpanish <> invalid
-                if a < channel.candidateSpanish.Count() then spanishA = (channel.candidateSpanish[a] = true)
-                if b < channel.candidateSpanish.Count() then spanishB = (channel.candidateSpanish[b] = true)
-            end if
-            qualityA = "other"
-            qualityB = "other"
-            if channel.candidateQualities <> invalid
-                if a < channel.candidateQualities.Count() then qualityA = SafeStr(channel.candidateQualities[a])
-                if b < channel.candidateQualities.Count() then qualityB = SafeStr(channel.candidateQualities[b])
-            end if
-            scoreA = LivePlaybackAlternativeScore(channelKey, SafeStr(channel.candidateUrls[a]), qualityA)
-            scoreB = LivePlaybackAlternativeScore(channelKey, SafeStr(channel.candidateUrls[b]), qualityB)
-            if (spanishB and not spanishA) or (spanishA = spanishB and scoreB > scoreA)
-                temp = order[i]
-                order[i] = order[j]
-                order[j] = temp
-            end if
-        end for
-    end for
-    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]
-    for each index in order
+    LiveAltSort(items)
+    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]:bands=[]:heights=[]
+    for each item in items
+        index = item.index
         urls.Push(channel.candidateUrls[index])
         if channel.candidateHeaders <> invalid and index < channel.candidateHeaders.Count() then headers.Push(channel.candidateHeaders[index]) else headers.Push({})
         if channel.candidateQualities <> invalid and index < channel.candidateQualities.Count() then qualities.Push(channel.candidateQualities[index]) else qualities.Push("other")
@@ -6595,8 +6643,14 @@ sub LiveApplyPlaybackScoreOrder(channel as Object)
         isSpanish = false
         if channel.candidateSpanish <> invalid and index < channel.candidateSpanish.Count() then isSpanish = channel.candidateSpanish[index]
         spanish.Push(isSpanish)
+        band = 3
+        if channel.candidateBands <> invalid and index < channel.candidateBands.Count() then band = channel.candidateBands[index]
+        bands.Push(band)
+        height = 0
+        if channel.candidateHeights <> invalid and index < channel.candidateHeights.Count() then height = channel.candidateHeights[index]
+        heights.Push(height)
     end for
-    channel.candidateUrls=urls:channel.candidateHeaders=headers:channel.candidateQualities=qualities:channel.candidateSources=sources:channel.candidateSpanish=spanish
+    channel.candidateUrls=urls:channel.candidateHeaders=headers:channel.candidateQualities=qualities:channel.candidateSources=sources:channel.candidateSpanish=spanish:channel.candidateBands=bands:channel.candidateHeights=heights
     channel.channelCode="DIRECT_MULTI:"+SafeStr(urls[0])
 end sub
 
@@ -6620,21 +6674,24 @@ function LiveProbeCacheMatches(channel as Object,cache as Object) as Boolean
     return true
 end function
 sub LiveProbeCacheSetOrder(cache as Object,order as Object)
-    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]
+    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]:bands=[]:heights=[]
     for each index in order
         if index>=0 and index<cache.originalUrls.Count()
             urls.Push(cache.originalUrls[index]):headers.Push(cache.originalHeaders[index]):qualities.Push(cache.originalQualities[index]):sources.Push(cache.originalSources[index])
             isSpanish=false
             if cache.originalSpanish<>invalid and index<cache.originalSpanish.Count() then isSpanish=cache.originalSpanish[index]
             spanish.Push(isSpanish)
+            bands.Push(LiveBandOfIndex(cache,index))
+            heights.Push(LiveHeightOfIndex(cache,index))
         end if
     end for
-    cache.urls=urls:cache.headers=headers:cache.qualities=qualities:cache.sources=sources:cache.spanish=spanish:cache.orderedIndexes=order
+    cache.urls=urls:cache.headers=headers:cache.qualities=qualities:cache.sources=sources:cache.spanish=spanish:cache.bands=bands:cache.heights=heights:cache.orderedIndexes=order
 end sub
 sub LiveProbeApplySessionCache(channel as Object,cache as Object)
     if channel=invalid or cache=invalid or cache.urls=invalid or cache.urls.Count()=0 then return
-    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources:channel.candidateSpanish=cache.spanish
+    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources:channel.candidateSpanish=cache.spanish:channel.candidateBands=cache.bands:channel.candidateHeights=cache.heights
     channel.channelCode="DIRECT_MULTI:"+SafeStr(cache.urls[0])
+    LiveProbeSetChannelRank(channel,cache)
 end sub
 function LiveProbeCacheQualityRank(cache as Object,index as Integer) as Integer
     if cache.originalQualities=invalid or index<0 or index>=cache.originalQualities.Count() then return 2
@@ -6657,53 +6714,20 @@ function LiveProbeMergeIndexes(a as Object,b as Object) as Object
     end if
     return out
 end function
-function LiveProbeSortElapsed(cache as Object,items as Object) as Object
-    out=[]
-    if items<>invalid
-        for each v in items
-            out.Push(v)
-        end for
-    end if
-    for i=0 to out.Count()-2
-        for j=i+1 to out.Count()-1
-            elapsedA=999999
-            elapsedB=999999
-            if cache.elapsedByIndex<>invalid
-                if cache.elapsedByIndex.DoesExist(out[i].ToStr()) then elapsedA=cache.elapsedByIndex[out[i].ToStr()]
-                if cache.elapsedByIndex.DoesExist(out[j].ToStr()) then elapsedB=cache.elapsedByIndex[out[j].ToStr()]
-            end if
-            if elapsedB<elapsedA
-                temp=out[i]
-                out[i]=out[j]
-                out[j]=temp
-            end if
-        end for
-    end for
-    return out
-end function
+' Orden tras un reintento de alternativas: banda, español, altura, calidad y orden de cola; luego las que no respondieron.
 function LiveProbeRetryMergedOrder(cache as Object,res as Object) as Object
-    order=[]
     successes=LiveProbeMergeIndexes(cache.successfulIndexes,res.successfulIndexes)
     spanish=LiveProbeMergeIndexes(cache.spanishIndexes,res.spanishIndexes)
-    for q=0 to 2
-        group=[]
-        for each v in spanish
-            if LiveProbeCacheQualityRank(cache,v)=q then group.Push(v)
-        end for
-        sorted=LiveProbeSortElapsed(cache,group)
-        for each v in sorted
-            if not LiveProbeArrayHasIndex(order,v) then order.Push(v)
-        end for
+    items=[]
+    for each v in successes
+        item=LiveProbeItemFromCache(cache,v)
+        item.spanish=LiveProbeArrayHasIndex(spanish,v)
+        items.Push(item)
     end for
-    for q=0 to 2
-        group=[]
-        for each v in successes
-            if not LiveProbeArrayHasIndex(spanish,v) and LiveProbeCacheQualityRank(cache,v)=q then group.Push(v)
-        end for
-        sorted=LiveProbeSortElapsed(cache,group)
-        for each v in sorted
-            if not LiveProbeArrayHasIndex(order,v) then order.Push(v)
-        end for
+    LiveRankSort(items)
+    order=[]
+    for each item in items
+        order.Push(item.index)
     end for
     for each v in cache.allIndexes
         if not LiveProbeArrayHasIndex(successes,v) then order.Push(v)
@@ -6752,6 +6776,12 @@ sub OnLiveProbeRetryTaskResult(event as Object)
         if res.elapsedByIndex<>invalid
             for each elapsedKey in res.elapsedByIndex
                 cache.elapsedByIndex[elapsedKey]=res.elapsedByIndex[elapsedKey]
+            end for
+        end if
+        if cache.heightByIndex=invalid then cache.heightByIndex={}
+        if res.heightByIndex<>invalid
+            for each heightKey in res.heightByIndex
+                cache.heightByIndex[heightKey]=res.heightByIndex[heightKey]
             end for
         end if
         order=LiveProbeRetryMergedOrder(cache,res)
@@ -6855,12 +6885,18 @@ sub LiveProbeFinishBatch()
         return
     end if
     before = m.items.Count()
+    batchItems = []
     for i = 0 to m.liveProbeBatchStarted - 1
         key = i.ToStr()
         if m.liveProbeOk.DoesExist(key)
-            ch = m.liveProbeOk[key]
-            AppendLiveProbeChannelToList(ch, LiveProbeKeyOf(ch))
+            batchItems.Push(LiveBatchItem(m.liveProbeOk[key], i))
         end if
+    end for
+    ' Listas fijas: el lote entra ordenado por banda de latencia, español, altura y orden de cola.
+    if LiveFixedListActive() then LiveRankSort(batchItems)
+    for each item in batchItems
+        ch = item.channel
+        AppendLiveProbeChannelToList(ch, LiveProbeKeyOf(ch))
     end for
     shown = m.items.Count() - before
     LiveProbeLogBatch(shown)
@@ -6888,6 +6924,11 @@ sub LiveProbeFinishBatch()
     MaybeEnterPending()
     FullCategoryLoaded()
     if m.fullPanelMode = "channels" and m.liveFullscreen then RenderFullLivePanel()
+    LiveNoResponseFlush()
+    ' Listas fijas: el tope de Arriba en el primer canal solo se mantiene hasta terminar la carga.
+    if LiveFixedListActive() and (m.liveProbeShownTotal >= LiveFixedListTotal() or not LiveProbeHasMore()) and m.liveTvScreen <> invalid then m.liveTvScreen.stopAtTop = false
+    ' Listas fijas: primer canal al llegar al primer hito; no se activa si el lote se interrumpió por reproducción.
+    if LiveFixedListActive() and m.liveProbeSuppressContinue <> true then LiveFixedAutoplayCheck()
     ' Listas fijas: la carga continúa sola hasta el total o hasta agotar las fuentes (sin «Cargar más...»).
     if LiveFixedListActive() and m.liveProbeSuppressContinue <> true and m.liveProbeShownTotal < LiveFixedListTotal() and LiveProbeHasMore()
         LiveProbeStartBatch()
@@ -6904,6 +6945,7 @@ sub LiveProbeLogBatch(shown as Integer)
     end for
     if hidden > 0 then text = text + " · ocultos " + hidden.ToStr() + " (" + LiveProbeReasonText() + ")"
     if m.liveProbeUnchecked > 0 then text = text + " · sin comprobar " + m.liveProbeUnchecked.ToStr()
+    if m.liveProbeSkippedRegistry <> invalid and m.liveProbeSkippedRegistry > 0 then text = text + " · omitidos por registro " + m.liveProbeSkippedRegistry.ToStr()
     remaining = m.liveProbeQueue.Count() - m.liveProbeNext
     text = text + " · pendientes " + remaining.ToStr()
     PraxiProviderLog("TV", text)
@@ -6952,6 +6994,7 @@ sub StopLiveChannelProbe()
     m.liveProbeActive = false
     m.liveProbeShownTotal = 0
     m.liveProbeLoadedKeys = {}
+    m.liveAutoplayPending = false
     if m.liveGuideActive = true then LiveGuideRemoveLoadMoreNode() else RemoveLiveLoadingTile()
     m.liveGuidePending = []
     m.liveGuidePendingOwner = invalid
@@ -7155,7 +7198,7 @@ sub RunLiveChannelSearch(term as String)
     m.liveSearchProbeMode = true
     m.liveActivePopularCategory = ""
     cache = invalid
-    if m.liveSourceCache <> invalid then cache = m.liveSourceCache["all"]
+    cache = LiveSourceCacheGet("all")
     if cache = invalid
         RequestLiveSelection("all", "liveSearch", m.liveGuideSelectedIndex)
         return
@@ -8496,13 +8539,12 @@ sub TvRemoveLegacyFavorites()
 end sub
 
 sub ClearLiveSessionLists()
-    ' Al salir del módulo de TV se descartan las listas guardadas en memoria.
+    ' Al salir del módulo de TV se descartan las listas de sesión; las fuentes en caché conservan 6 horas mientras la app esté abierta.
     CancelLiveLocalRefresh()
     m.allPortalLiveChannels = invalid
     m.liveChannelsByCategory = {}
     m.liveChannelsById = {}
     m.liveGuideCategoryData = []
     m.liveLocalLoaded = false
-    m.liveSourceCache = {}
     m.livePendingSource = ""
 end sub

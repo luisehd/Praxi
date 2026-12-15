@@ -49,6 +49,10 @@ sub LiveGuideSetTail(kind as String)
     if kind = "more"
         node.title = "Cargar más..."
         node.shortDescriptionLine1 = "__PRAXI_LOAD_MORE__"
+    else if kind = "popularMore"
+        ' Listas fijas: texto informativo al final mientras cargan los lotes siguientes; no tiene acción.
+        node.title = "Cargando más canales…"
+        node.shortDescriptionLine1 = "__PRAXI_LOADING__"
     else if kind = "end"
         node.title = "Fin de la lista"
         node.shortDescriptionLine1 = "__PRAXI_END__"

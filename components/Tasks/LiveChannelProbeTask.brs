@@ -1,5 +1,6 @@
-' Compara las alternativas HLS de un canal y prioriza las que responden antes.
-' Los manifiestos exitosos se ordenan por latencia; las URLs no HLS y fallidas se conservan como respaldo.
+' Compara las alternativas HLS de un canal y las ordena por banda de latencia, español declarado, altura declarada y orden de cola.
+' Tras el primer veredicto válido espera 1 s por las demás alternativas; sin válidas, el límite es 5 s.
+' Las URLs no HLS y fallidas se conservan como respaldo.
 sub init()
     m.top.functionName = "runLiveChannelProbe"
 end sub
@@ -22,7 +23,7 @@ sub runLiveChannelProbe()
         urls = []
         if SafeProbeString(m.top.url) <> "" then urls.Push(SafeProbeString(m.top.url))
     end if
-    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], elapsedByIndex: {}, diag: [] }
+    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], cancelledIndexes: [], elapsedByIndex: {}, heightByIndex: {}, bestBand: 3, bestSpanish: false, bestHeight: 0, diag: [] }
     if urls.Count() = 0
         result.reason = "url"
         m.top.result = result
@@ -108,8 +109,12 @@ sub runLiveChannelProbe()
     timer = CreateObject("roTimespan")
     timer.Mark()
     remaining = pending.Count()
+    firstValidAt = -1
     while remaining > 0
-        remainingMs = 5000 - timer.TotalMilliseconds()
+        ' Tras el primer veredicto válido se esperan 1 s más por las demás alternativas; sin válidas, el límite es 5 s.
+        limitMs = 5000
+        if firstValidAt >= 0 and firstValidAt + 1000 < limitMs then limitMs = firstValidAt + 1000
+        remainingMs = limitMs - timer.TotalMilliseconds()
         if remainingMs <= 0 then exit while
         msg = wait(remainingMs, port)
         if type(msg) = "roUrlEvent"
@@ -127,7 +132,9 @@ sub runLiveChannelProbe()
                     readCut = LiveProbeReadWasTruncated(msg, body)
                     diagItems[index] = LiveProbeDiagText(index, sources, LiveProbeAudioLangSummary(body), outcome, readCut)
                     if verdict.show
-                        successful.Push({ index: index, elapsed: timer.TotalMilliseconds(), quality: LiveProbeQualityRank(qualities, index), spanish: LiveProbeAudioHasSpanish(body) })
+                        elapsedMs = timer.TotalMilliseconds()
+                        if firstValidAt < 0 then firstValidAt = elapsedMs
+                        successful.Push({ index: index, elapsed: elapsedMs, band: LiveProbeLatencyBand(elapsedMs), quality: LiveProbeQualityRank(qualities, index), spanish: LiveProbeAudioHasSpanish(body), height: LiveProbeMaxHeight(body) })
                     else
                         failedIndexes.Push(index)
                         if firstReason = "" then firstReason = verdict.reason
@@ -145,14 +152,21 @@ sub runLiveChannelProbe()
         if pending.DoesExist(identity) then transfer.AsyncCancel()
     end for
     for each identity in pending
-        diagItems[pending[identity]] = LiveProbeDiagText(pending[identity], sources, "--", "tiempo")
-        result.timedOutIndexes.Push(pending[identity])
-        failedIndexes.Push(pending[identity])
-        if firstReason = "" then firstReason = "tiempo"
+        pendingIndex = pending[identity]
+        failedIndexes.Push(pendingIndex)
+        if successful.Count() > 0
+            ' Cierre temprano: la alternativa no se verificó, pero el canal ya tiene una válida; no cuenta como sin respuesta.
+            diagItems[pendingIndex] = LiveProbeDiagText(pendingIndex, sources, "--", "cancelada")
+            result.cancelledIndexes.Push(pendingIndex)
+        else
+            diagItems[pendingIndex] = LiveProbeDiagText(pendingIndex, sources, "--", "tiempo")
+            result.timedOutIndexes.Push(pendingIndex)
+            if firstReason = "" then firstReason = "tiempo"
+        end if
     end for
     for i = 0 to successful.Count() - 1
         for j = i + 1 to successful.Count() - 1
-            if (successful[j].spanish and not successful[i].spanish) or (successful[j].spanish = successful[i].spanish and successful[j].quality < successful[i].quality) or (successful[j].spanish = successful[i].spanish and successful[j].quality = successful[i].quality and successful[j].elapsed < successful[i].elapsed)
+            if LiveProbeRankBetter(successful[j], successful[i])
                 swap = successful[i]
                 successful[i] = successful[j]
                 successful[j] = swap
@@ -164,7 +178,13 @@ sub runLiveChannelProbe()
         result.successfulIndexes.Push(item.index)
         if item.spanish then result.spanishIndexes.Push(item.index)
         result.elapsedByIndex[item.index.ToStr()] = item.elapsed
+        result.heightByIndex[item.index.ToStr()] = item.height
     end for
+    if successful.Count() > 0
+        result.bestBand = successful[0].band
+        result.bestSpanish = successful[0].spanish
+        result.bestHeight = successful[0].height
+    end if
     for i = 0 to failedIndexes.Count() - 1
         for j = i + 1 to failedIndexes.Count() - 1
             if LiveProbeQualityRank(qualities, failedIndexes[j]) < LiveProbeQualityRank(qualities, failedIndexes[i])
@@ -204,6 +224,36 @@ function LiveProbeQualityRank(qualities as Object, index as Integer) as Integer
     if quality = "hd" then return 0
     if quality = "sd" then return 1
     return 2
+end function
+
+' Orden de alternativas: banda de latencia, español declarado, altura declarada, calidad por nombre y orden de cola.
+function LiveProbeRankBetter(a as Object, b as Object) as Boolean
+    if a.band <> b.band then return a.band < b.band
+    if a.spanish <> b.spanish then return a.spanish = true
+    if a.height <> b.height then return a.height > b.height
+    if a.quality <> b.quality then return a.quality < b.quality
+    return a.index < b.index
+end function
+
+' Bandas de latencia del sondeo: rápida menos de 800 ms, media menos de 2000 ms, lenta el resto.
+function LiveProbeLatencyBand(elapsedMs as Float) as Integer
+    if elapsedMs < 800 then return 0
+    if elapsedMs < 2000 then return 1
+    return 2
+end function
+
+' Altura máxima declarada en RESOLUTION dentro de los bytes leídos; 0 si no declara.
+function LiveProbeMaxHeight(body as String) as Integer
+    resRegex = CreateObject("roRegex", "RESOLUTION=\d+x(\d+)", "i")
+    maxHeight = 0
+    for each rawLine in body.Split(chr(10))
+        matches = resRegex.Match(rawLine)
+        if matches <> invalid and matches.Count() > 1
+            height = matches[1].ToInt()
+            if height > maxHeight then maxHeight = height
+        end if
+    end for
+    return maxHeight
 end function
 
 function LiveProbeVerdict(body as String) as Object

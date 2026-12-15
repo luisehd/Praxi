@@ -21,6 +21,8 @@
   <script type="text/brightscript" uri="pkg:/source/a7f19.brs" />
   <script type="text/brightscript" uri="pkg:/components/17c82.brs" />
   <script type="text/brightscript" uri="pkg:/components/Tasks/LiveChannelLangFilter.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Tasks/LiveProbeOrder.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Tasks/LiveProbeRegistry.brs" />
   <script type="text/brightscript" uri="pkg:/components/Tasks/LiveCountryCatalog.brs" />
   <script type="text/brightscript" uri="pkg:/components/LiveGuideBatch.brs" />
   <children>
