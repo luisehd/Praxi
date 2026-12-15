@@ -911,7 +911,7 @@ sub RenderCategories()
         RenderLiveCategories()
         return
     end if
-    if nav.id = "home" or nav.id = "history" or nav.id = "settings" or nav.id = "search" or nav.id = "youtube" or nav.id = "framextv" or nav.id = "fxseries"
+    if nav.id = "home" or nav.id = "history" or nav.id = "settings" or nav.id = "search" or nav.id = "youtube" or nav.id = "framextv" or nav.id = "fxseries" or nav.id = "anime"
         m.catRow.visible = false
         return
     end if
@@ -3697,7 +3697,7 @@ sub EnterContent()
         scene = m.top.GetScene()
         if scene <> invalid then scene.showSettings = true
         return
-    else if id = "home" or id = "history" or id = "framextv" or id = "fxseries"
+    else if id = "home" or id = "history" or id = "framextv" or id = "fxseries" or id = "anime"
         if m.gridState <> "ready" then return
     if m.items = invalid then return
     if m.items.Count() = 0 then return
@@ -4402,7 +4402,7 @@ function MoveBack() as Boolean
         end if
         if IsLiveSection(m.NAV[m.navIdx].id)
             m.region = "nav"
-        else if m.NAV[m.navIdx].id = "home" or m.NAV[m.navIdx].id = "history" or m.NAV[m.navIdx].id = "search" or m.NAV[m.navIdx].id = "framextv" or m.NAV[m.navIdx].id = "fxseries"
+        else if m.NAV[m.navIdx].id = "home" or m.NAV[m.navIdx].id = "history" or m.NAV[m.navIdx].id = "search" or m.NAV[m.navIdx].id = "framextv" or m.NAV[m.navIdx].id = "fxseries" or m.NAV[m.navIdx].id = "anime"
             m.region = "nav"
         else
             m.region = "cats"

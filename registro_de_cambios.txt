@@ -1,3 +1,15 @@
+Versión: 7.1 build 271
+Fecha: 14/12/2026
+Hora: 18:04:00 (UTC-6)
+Área / Plataforma: Roku · navegación VOD · entrada directa y foco en Anime
+Motivo / Contexto: Al entrar a Anime desde el menú principal, la sección quedaba en la región de categorías con la píldora única «Catálogo de JKAnime» en lugar de enfocar directamente la cuadrícula de carátulas como Películas y Series.
+Cambio realizado:
+- components/17c82.brs: EnterContent() incluye «anime» en la entrada directa a m.region = "grid" con FocusContentGrid(); RenderCategories() oculta la fila de categoría única para «anime»; MoveBack() regresa directamente al menú principal desde la cuadrícula de «anime».
+- manifest: build_version 270 -> 271.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Al abrir Anime con catálogo cargado, la primera carátula recibe foco inmediato y permite desplazarse con las flechas; Atrás vuelve al menú principal. El workflow de GitHub empaqueta el ZIP sin compilar BrightScript; la navegación debe confirmarse en Roku.
+
 Versión: 7.1 build 270
 Fecha: 14/12/2026
 Hora: 17:50:53 (UTC-6)
