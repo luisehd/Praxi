@@ -120,6 +120,16 @@ sub init()
     m.liveEntrySpinner = invalid
     m.liveGuideLoadFailed = false
     m.liveGuideCategoryData = []
+    m.liveGuideLastCategoryIndex = 0
+    m.livePreviewActive = false
+    m.livePreviewStartPending = false
+    m.livePreviewHandoff = false
+    m.livePreviewPreserveOnProbe = false
+    m.livePreviewAwaitingList = false
+    m.livePreviewChannelKey = ""
+    m.livePreviewItem = invalid
+    m.livePreviewTimer = m.top.FindNode("livePreviewTimer")
+    if m.livePreviewTimer <> invalid then m.livePreviewTimer.ObserveField("fire", "OnLivePreviewTimer")
     m.liveLocalLoaded = false
     m.liveLocalError = ""
     m.liveSourceCache = {}
@@ -2783,6 +2793,8 @@ sub OnLiveTvSelectionChanged(event as Object)
 end sub
 
 sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
+    isPreview = (m.livePreviewStartPending = true or (m.livePreviewActive = true and m.region = "guide"))
+    m.livePreviewStartPending = false
     wasFullscreen = (m.liveFullscreen = true)
     isSplitEntry = (m.liveSplitEntry = true)
     m.liveSplitEntry = false
@@ -2804,24 +2816,28 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     LiveProbeInterrupt()
     m.tvStatusMessage = ""
     m.gridIdx = idx
-    m.player.displayMode = Tern(fullscreen, "fullscreen", "embedded")
+    m.player.displayMode = Tern(isPreview, "preview", Tern(fullscreen, "fullscreen", "embedded"))
     m.liveFullscreen = fullscreen
 
     m.content.visible = false
     if m.liveTvScreen <> invalid
-        m.liveTvScreen.visible = true
-        m.liveTvScreen.isFullscreen = fullscreen
-        selectedListIndex = idx
-        if m.liveFavoritesMode = true and m.liveFavoritesHeaderIndex >= 0 and idx >= m.liveFavoritesHeaderIndex
-            selectedListIndex = idx + 1
+        if isPreview
+            m.liveTvScreen.visible = false
+        else
+            m.liveTvScreen.visible = true
+            m.liveTvScreen.isFullscreen = fullscreen
+            selectedListIndex = idx
+            if m.liveFavoritesMode = true and m.liveFavoritesHeaderIndex >= 0 and idx >= m.liveFavoritesHeaderIndex
+                selectedListIndex = idx + 1
+            end if
+            m.liveTvScreen.selectedIndex = selectedListIndex
+            m.liveTvScreen.channelName = SafeStr(it.name)
+            m.liveTvScreen.playerState = "buffering"
+            m.liveTvScreen.statusText = "Cargando canal..."
+            m.liveTvScreen.loadingTitle = "Cargando " + SafeStr(it.name) + "..."
+            m.liveTvScreen.loadingSubtitle = "Preparando la transmisión."
+            m.liveTvScreen.loadingVisible = (isSplitEntry and not fullscreen)
         end if
-        m.liveTvScreen.selectedIndex = selectedListIndex
-        m.liveTvScreen.channelName = SafeStr(it.name)
-        m.liveTvScreen.playerState = "buffering"
-        m.liveTvScreen.statusText = "Cargando canal..."
-        m.liveTvScreen.loadingTitle = "Cargando " + SafeStr(it.name) + "..."
-        m.liveTvScreen.loadingSubtitle = "Preparando la transmisión."
-        m.liveTvScreen.loadingVisible = (isSplitEntry and not fullscreen)
     end if
     m.player.visible = true
     if fullscreen then m.top.SetFocus(true)
@@ -2863,6 +2879,11 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     PraxiProviderLog("TV", "OPCIONES: orden de fuentes" + LiveSourceCodesText(it.candidateSources))
     PraxiProviderLog("TV", "CARGA: iniciada")
     if fullscreen then m.player.poke = true
+    if isPreview
+        m.livePreviewActive = true
+        m.livePreviewChannelKey = LiveProbeKeyOf(it)
+        m.livePreviewItem = it
+    end if
 end sub
 
 ' Código interno de la fuente de una opción de TV en vivo (S1, S2, S3 o C-XX). Nunca se registran nombres ni URLs.
@@ -3129,6 +3150,11 @@ end sub
 sub OnPlayerState(event as Object)
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     state = SafeStr(event.GetData())
+    if m.livePreviewActive = true and (state = "closed" or state = "finished" or (state = "stopped" and m.player.visible <> true))
+        StopLivePreview()
+        RenderLiveGuideCategories()
+        return
+    end if
     liveActive = (IsLiveSection(m.NAV[m.navIdx].id) and m.player.visible)
     localLiveFailure = (state = "error" and m.player.localLiveExhausted = true)
     if liveActive and m.player.stateGeneration <> m.recoveryGeneration
@@ -5044,136 +5070,200 @@ sub ApplyLiveGuideRoundedEffect(target as Object, borderWidth as Integer, border
 end sub
 
 sub RenderLiveGuideCategories()
-    if m.liveGuideGrid = invalid then return
-    if m.liveGuideCategories = invalid then return
+    if m.liveGuideGrid = invalid or m.liveGuideCategories = invalid then return
     m.liveGuideGrid.RemoveChildren(m.liveGuideGrid.GetChildren(-1, 0))
-    n = m.liveGuideCategories.Count()
-    if n = 0 then return
-    cols = LiveGuideCols()
-    if n < cols then cols = n
-    tileW = 520
-    tileH = 200
-    gapX = 40
-    gapY = 20
-    scrollRows = 0
-    firstIndex = 0
-    lastIndex = n - 1
-    ' Mantiene visible el foco en todos los mosaicos; las tarjetas de países son más compactas.
-    visibleRows = 3
-    selectedRow = Int(m.liveGuideSelectedIndex / cols)
-    if selectedRow >= visibleRows then scrollRows = selectedRow - visibleRows + 1
-    firstIndex = scrollRows * cols
-    lastIndex = (scrollRows + visibleRows) * cols - 1
-    if lastIndex >= n then lastIndex = n - 1
-    m.liveGuideGrid.translation = [80, 250]
-    if m.liveGuideScrollIndicator <> invalid
-        indicatorText = ""
-        if firstIndex > 0 then indicatorText = "↑  "
-        if lastIndex < n - 1 then indicatorText = indicatorText + "↓  "
-        if indicatorText <> "" then indicatorText = indicatorText + "Más opciones"
-        m.liveGuideScrollIndicator.text = indicatorText
-        m.liveGuideScrollIndicator.visible = (indicatorText <> "")
-    end if
-    totalW = cols * tileW + (cols - 1) * gapX
-    startX = Int((1760 - totalW) / 2)
-    for i = firstIndex to lastIndex
-        category = m.liveGuideCategories[i]
-        col = i mod cols
-        row = Int(i / cols) - scrollRows
-        tile = m.liveGuideGrid.CreateChild("Group")
-        tile.translation = [startX + col * (tileW + gapX), row * (tileH + gapY)]
-        focused = (i = m.liveGuideSelectedIndex)
-        tile.scaleRotateCenter = [tileW / 2, tileH / 2]
-        tile.scale = Tern(focused, [1.03, 1.03], [1.0, 1.0])
-        glow = tile.CreateChild("Rectangle")
-        glow.translation = [-8, -8]
-        glow.width = tileW + 16
-        glow.height = tileH + 16
-        glow.color = "0xF5C45130"
-        glow.visible = focused
-        bg = tile.CreateChild("Rectangle")
-        bg.width = tileW
-        bg.height = tileH
-        bg.color = SafeStr(category.guideColor)
-        ApplyLiveGuideRoundedEffect(bg, Tern(focused, 3, 1), Tern(focused, "0xF5C451FF", "0x2A6470FF"))
-        if focused or m.liveGuideEffectsSupported <> true
-            edgeColor = Tern(focused, "0xF5C451FF", "0x2A6470FF")
-            edgeSize = Tern(focused, 4, 1)
-            for edgeIndex = 0 to 3
-                edge = tile.CreateChild("Rectangle")
-                edge.color = edgeColor
-                if edgeIndex = 0
-                    edge.width = tileW : edge.height = edgeSize
-                else if edgeIndex = 1
-                    edge.translation = [0, tileH - edgeSize]
-                    edge.width = tileW : edge.height = edgeSize
-                else if edgeIndex = 2
-                    edge.width = edgeSize : edge.height = tileH
-                else
-                    edge.translation = [tileW - edgeSize, 0]
-                    edge.width = edgeSize : edge.height = tileH
-                end if
-            end for
-        end if
-        accent = tile.CreateChild("Rectangle")
-        accent.width = tileW
-        accent.height = 6
-        accent.color = Tern(focused, "0xF5C451FF", "0x9DB7A2FF")
-        if category.isAllChannelCategory = true or category.isAllCountryEntry = true or category.isAllCountryTile = true
-            title = tile.CreateChild("Label")
-            title.text = SafeStr(category.name)
-            title.font = ThemeFont(Tern(category.isAllChannelCategory = true, 28, 28), true)
-            title.color = "0xF4F1E8FF"
-            title.translation = [18, 8]
-            title.width = tileW - 36
-            title.height = tileH - 16
-            title.horizAlign = "center"
-            title.vertAlign = "center"
-            title.wrap = true
-            title.maxLines = Tern(category.isAllChannelCategory = true, 3, 2)
-        else
-            icon = tile.CreateChild("Poster")
-            icon.uri = SafeStr(category.guideIcon)
-            icon.width = 96
-            icon.height = 96
-            icon.translation = [212, 14]
-            icon.loadDisplayMode = "scaleToFit"
-            title = tile.CreateChild("Label")
-            title.text = SafeStr(category.name)
-            title.font = ThemeFont(36, true)
-            title.color = "0xF4F1E8FF"
-            title.translation = [18, 118]
-            title.width = tileW - 36
-            title.height = 68
-            title.horizAlign = "center"
-            title.vertAlign = "center"
-        end if
+    categoryCount = 0
+    for each entry in m.liveGuideCategories
+        if entry.isPopularCategory = true then categoryCount = categoryCount + 1
     end for
+    if categoryCount = 0 then return
+    m.liveGuideGrid.translation = [0, 0]
+    if m.liveGuideScrollIndicator <> invalid then m.liveGuideScrollIndicator.visible = false
+    selectedCategory = m.liveGuideLastCategoryIndex
+    if selectedCategory < 0 or selectedCategory >= categoryCount then selectedCategory = 0
+    previousIndex = selectedCategory - 1
+    nextIndex = selectedCategory + 1
+    if previousIndex < 0 then previousIndex = categoryCount - 1
+    if nextIndex >= categoryCount then nextIndex = 0
+    if categoryCount > 1
+        RenderLiveGuideCategoryCard(m.liveGuideCategories[previousIndex], 120, 356, 420, 300, false, false)
+        RenderLiveGuideCategoryCard(m.liveGuideCategories[nextIndex], 1380, 356, 420, 300, false, false)
+    end if
+    RenderLiveGuideCategoryCard(m.liveGuideCategories[selectedCategory], 700, 270, 520, 430, (m.liveGuideSelectedIndex < categoryCount), true)
+    if m.liveGuideCategories.Count() > categoryCount
+        buttonW = 420
+        buttonGap = 36
+        startX = Int((1920 - (buttonW * 3 + buttonGap * 2)) / 2)
+        for buttonIndex = 0 to 2
+            tileIndex = categoryCount + buttonIndex
+            if tileIndex >= m.liveGuideCategories.Count() then exit for
+            button = m.liveGuideGrid.CreateChild("Group")
+            button.translation = [startX + buttonIndex * (buttonW + buttonGap), 820]
+            focused = (m.liveGuideSelectedIndex = tileIndex)
+            bg = button.CreateChild("Rectangle")
+            bg.width = buttonW
+            bg.height = 88
+            bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
+            ApplyLiveGuideRoundedEffect(bg, Tern(focused, 3, 1), Tern(focused, "0x7FD1C7FF", "0x3E9C93FF"))
+            if focused
+                for edgeIndex = 0 to 3
+                    edge = button.CreateChild("Rectangle")
+                    edge.color = "0x7FD1C7FF"
+                    if edgeIndex = 0
+                        edge.width = buttonW : edge.height = 5
+                    else if edgeIndex = 1
+                        edge.translation = [0, 83]
+                        edge.width = buttonW : edge.height = 5
+                    else if edgeIndex = 2
+                        edge.width = 5 : edge.height = 88
+                    else
+                        edge.translation = [buttonW - 5, 0]
+                        edge.width = 5 : edge.height = 88
+                    end if
+                end for
+            end if
+            label = button.CreateChild("Label")
+            label.text = SafeStr(m.liveGuideCategories[tileIndex].name)
+            label.font = ThemeFont(27, true)
+            label.color = "0xF8F5EEFF"
+            label.width = buttonW - 28
+            label.height = 88
+            label.translation = [14, 0]
+            label.horizAlign = "center"
+            label.vertAlign = "center"
+        end for
+    end if
 end sub
 
-sub MoveLiveGuide(direction as String)
+sub RenderLiveGuideCategoryCard(category as Object, x as Integer, y as Integer, width as Integer, height as Integer, focused as Boolean, central as Boolean)
+    if category = invalid then return
+    card = m.liveGuideGrid.CreateChild("Group")
+    card.translation = [x, y]
+    bg = card.CreateChild("Rectangle")
+    bg.width = width
+    bg.height = height
+    bg.color = Tern(focused, "0x1D4E52EB", "0x173F42E6")
+    ApplyLiveGuideRoundedEffect(bg, Tern(focused, 3, 1), Tern(focused, "0x7FD1C7FF", "0x3E9C93FF"))
+    if focused
+        for edgeIndex = 0 to 3
+            edge = card.CreateChild("Rectangle")
+            edge.color = "0x7FD1C7FF"
+            if edgeIndex = 0
+                edge.width = width : edge.height = 6
+            else if edgeIndex = 1
+                edge.translation = [0, height - 6]
+                edge.width = width : edge.height = 6
+            else if edgeIndex = 2
+                edge.width = 6 : edge.height = height
+            else
+                edge.translation = [width - 6, 0]
+                edge.width = 6 : edge.height = height
+            end if
+        end for
+    end if
+    if central
+        previewBg = card.CreateChild("Rectangle")
+        previewBg.width = width
+        previewBg.height = 292
+        previewBg.color = "0x0D242AFF"
+        title = card.CreateChild("Label")
+        title.text = SafeStr(category.name)
+        title.font = ThemeFont(36, true)
+        title.color = "0xF8F5EEFF"
+        title.translation = [24, 310]
+        title.width = width - 48
+        title.height = 76
+        title.horizAlign = "center"
+        title.vertAlign = "center"
+        if m.livePreviewActive <> true or SafeStr(m.livePreviewChannelKey) = ""
+            hint = card.CreateChild("Label")
+            hint.text = "Vista previa no disponible"
+            hint.font = ThemeFont(22, false)
+            hint.color = "0xB9D3CEFF"
+            hint.translation = [20, 116]
+            hint.width = width - 40
+            hint.height = 60
+            hint.horizAlign = "center"
+            hint.vertAlign = "center"
+        end if
+    else
+        icon = card.CreateChild("Poster")
+        icon.uri = SafeStr(category.guideIcon)
+        icon.width = 104
+        icon.height = 104
+        icon.translation = [Int((width - 104) / 2), 58]
+        icon.loadDisplayMode = "scaleToFit"
+        title = card.CreateChild("Label")
+        title.text = SafeStr(category.name)
+        title.font = ThemeFont(27, true)
+        title.color = "0xF8F5EEFF"
+        title.translation = [20, 190]
+        title.width = width - 40
+        title.height = 82
+        title.horizAlign = "center"
+        title.vertAlign = "center"
+        title.wrap = true
+    end if
+end subsub MoveLiveGuide(direction as String)
     if m.liveGuideCategories = invalid then return
     n = m.liveGuideCategories.Count()
     if n = 0 then return
     LiveGuideClearFailure()
-    cols = LiveGuideCols()
-    if n < cols then cols = n
+    categoryCount = 0
+    for each entry in m.liveGuideCategories
+        if entry.isPopularCategory = true then categoryCount = categoryCount + 1
+    end for
     idx = m.liveGuideSelectedIndex
     if idx < 0 or idx >= n then idx = 0
-    if direction = "left"
-        if idx mod cols > 0 then m.liveGuideSelectedIndex = idx - 1
-    else if direction = "right"
-        if idx mod cols < cols - 1 and idx + 1 < n then m.liveGuideSelectedIndex = idx + 1
-    else if direction = "up"
-        if idx - cols >= 0 then m.liveGuideSelectedIndex = idx - cols
-    else if direction = "down"
-        if idx + cols < n then m.liveGuideSelectedIndex = idx + cols
+    if m.liveGuideMode = "popular"
+        if idx < categoryCount
+            if direction = "left"
+                idx = idx - 1
+                if idx < 0 then idx = categoryCount - 1
+            else if direction = "right"
+                idx = idx + 1
+                if idx >= categoryCount then idx = 0
+            else if direction = "down" and n > categoryCount
+                idx = categoryCount
+                StopLivePreview()
+            end if
+            m.liveGuideSelectedIndex = idx
+            if idx < categoryCount then m.liveGuideLastCategoryIndex = idx
+        else
+            if direction = "left"
+                idx = idx - 1
+                if idx < categoryCount then idx = n - 1
+            else if direction = "right"
+                idx = idx + 1
+                if idx >= n then idx = categoryCount
+            else if direction = "up"
+                idx = m.liveGuideLastCategoryIndex
+            end if
+            m.liveGuideSelectedIndex = idx
+        end if
+    else
+        cols = LiveGuideCols()
+        if n < cols then cols = n
+        if direction = "left"
+            if idx mod cols > 0 then m.liveGuideSelectedIndex = idx - 1
+        else if direction = "right"
+            if idx mod cols < cols - 1 and idx + 1 < n then m.liveGuideSelectedIndex = idx + 1
+        else if direction = "up"
+            if idx - cols >= 0 then m.liveGuideSelectedIndex = idx - cols
+        else if direction = "down"
+            if idx + cols < n then m.liveGuideSelectedIndex = idx + cols
+        end if
     end if
     RenderLiveGuideCategories()
+    if m.liveGuideMode = "popular" and m.liveGuideSelectedIndex < categoryCount
+        StopLivePreview()
+        ScheduleLivePreview()
+    end if
 end sub
 
 ' Elegir una tarjeta del mosaico («Por país» o una categoría) o un país de su lista.
 sub SelectLiveGuideGenre(idx as Integer)
+    if m.livePreviewTimer <> invalid then m.livePreviewTimer.control = "stop"
     if m.liveGuideCategories = invalid then return
     if idx < 0 or idx >= m.liveGuideCategories.Count() then return
     if m.liveGuideMode = "allCountries"
@@ -5195,6 +5285,9 @@ sub SelectLiveGuideGenre(idx as Integer)
         return
     end if
     if m.liveGuideMode = "popular"
+        if tile.isPopularCategory = true and m.livePreviewActive = true and m.livePreviewItem <> invalid and LCase(SafeStr(tile.popularCategory)) = LCase(SafeStr(m.liveActivePopularCategory))
+            m.livePreviewHandoff = true
+        end if
         if tile.isLiveSearchEntry = true
             ShowLiveChannelSearchDialog()
         else if tile.isAllChannelsEntry = true
@@ -5310,6 +5403,7 @@ sub ShowLivePopularTiles()
     end if
     m.liveGuideCategories = tiles
     m.liveGuideSelectedIndex = 0
+    m.liveGuideLastCategoryIndex = 0
     m.categories = []
     m.catIdx = 0
     LiveGuideApplyTexts()
@@ -5317,6 +5411,7 @@ sub ShowLivePopularTiles()
     m.liveGuideGrid.visible = true
     RenderLiveGuideCategories()
     m.liveGuideGrid.SetFocus(true)
+    ScheduleLivePreview()
 end sub
 
 sub ShowLiveAllCategoryTiles()
@@ -5589,6 +5684,15 @@ end sub
 
 ' Abre la lista de canales de la tarjeta elegida (la fuente ya está cargada).
 sub OpenLiveChannelList(title as String, idx as Integer)
+    preservePreview = (m.livePreviewHandoff = true and m.player <> invalid and m.player.visible = true)
+    m.livePreviewHandoff = false
+    if preservePreview
+        m.livePreviewPreserveOnProbe = true
+        m.livePreviewAwaitingList = true
+        m.livePreviewActive = false
+        m.liveAutoplayPending = false
+        m.player.displayMode = "embedded"
+    end if
     m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
     m.liveGuideLoadMoreNode = invalid
     if m.liveGuideContentNode = invalid
@@ -5615,9 +5719,15 @@ sub OpenLiveChannelList(title as String, idx as Integer)
     if m.liveTvScreen <> invalid
         m.liveTvScreen.content = m.liveGuideContentNode
         m.liveTvScreen.selectedIndex = 0
-        m.liveTvScreen.channelName = ""
-        m.liveTvScreen.statusText = ""
-        m.liveTvScreen.isFullscreen = false
+        if not preservePreview
+            m.liveTvScreen.channelName = ""
+            m.liveTvScreen.statusText = ""
+            m.liveTvScreen.isFullscreen = false
+        else
+            m.liveTvScreen.channelName = SafeStr(m.player.channelName)
+            m.liveTvScreen.playerState = SafeStr(m.player.state)
+            m.liveTvScreen.statusText = ""
+        end if
         m.liveTvScreen.favoritesMode = (m.liveFavoritesMode = true)
         if m.liveFavoritesEditorOverlay = invalid then m.liveFavoritesEditorOverlay = m.liveTvScreen.FindNode("favoritesEditorOverlay")
         if m.liveFavoritesEditorList = invalid then m.liveFavoritesEditorList = m.liveTvScreen.FindNode("favoritesEditorList")
@@ -6011,6 +6121,83 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
 end sub
 
 sub StopLivePreview()
+    if m.livePreviewTimer <> invalid then m.livePreviewTimer.control = "stop"
+    if m.livePreviewPreserveOnProbe = true
+        m.livePreviewPreserveOnProbe = false
+        m.livePreviewActive = false
+        return
+    end if
+    if m.livePreviewActive <> true then return
+    if m.player <> invalid
+        m.player.control = "stop"
+        m.player.visible = false
+        m.player.displayMode = "embedded"
+    end if
+    m.livePreviewActive = false
+    m.livePreviewStartPending = false
+    m.livePreviewChannelKey = ""
+    m.livePreviewItem = invalid
+end sub
+
+sub OnLivePreviewTimer(event as Object)
+    if event.GetData() <> true then return
+    StartLivePreviewForFocusedCategory()
+end sub
+
+sub ScheduleLivePreview()
+    if m.livePreviewTimer = invalid
+        StartLivePreviewForFocusedCategory()
+        return
+    end if
+    m.livePreviewTimer.control = "stop"
+    m.livePreviewTimer.duration = 0.35
+    m.livePreviewTimer.repeat = false
+    m.livePreviewTimer.control = "start"
+end sub
+
+sub StartLivePreviewForFocusedCategory()
+    if m.liveGuideActive <> true or m.liveGuideMode <> "popular" then return
+    if m.liveGuideCategories = invalid then return
+    categoryIndex = m.liveGuideLastCategoryIndex
+    if categoryIndex < 0 or categoryIndex >= m.liveGuideCategories.Count() then return
+    category = m.liveGuideCategories[categoryIndex]
+    if category.isPopularCategory <> true then return
+    categoryId = LCase(SafeStr(category.popularCategory))
+    channels = invalid
+    if m.liveChannelsByCategory <> invalid then channels = m.liveChannelsByCategory[categoryId]
+    if channels = invalid or channels.Count() = 0
+        StopLivePreview()
+        RenderLiveGuideCategories()
+        return
+    end if
+    channel = invalid
+    for each candidate in channels
+        if candidate <> invalid and not IsLocked(candidate) and not PraxiLiveChannelExcluded(SafeStr(candidate.name), "", "") and candidate.candidateUrls <> invalid and candidate.candidateUrls.Count() > 0
+            channel = candidate
+            exit for
+        end if
+    end for
+    if channel = invalid
+        StopLivePreview()
+        RenderLiveGuideCategories()
+        return
+    end if
+    channelKey = LiveProbeKeyOf(channel)
+    if channelKey = ""
+        StopLivePreview()
+        RenderLiveGuideCategories()
+        return
+    end if
+    if m.livePreviewActive = true and m.livePreviewChannelKey = channelKey then return
+    if not EnsurePlayer() then return
+    StopLivePreview()
+    m.liveActivePopularCategory = categoryId
+    m.items = channels
+    m.categories = []
+    m.catIdx = 0
+    m.livePreviewStartPending = true
+    PlayLiveItem(0, false)
+    RenderLiveGuideCategories()
 end sub
 sub AppendLiveGuideChannelCard(list as Object, channel as Object, index as Integer, y as Integer)
     cardW = 564
@@ -6102,6 +6289,10 @@ sub AppendLiveProbeChannelToList(channel as Object, key as String)
         if m.liveGuideChannelKeys = invalid then m.liveGuideChannelKeys = {}
         m.liveGuideChannelKeys[key] = true
         AppendLiveGuideContentNode(channel)
+        if m.livePreviewAwaitingList = true and key = SafeStr(m.livePreviewChannelKey)
+            if m.liveTvScreen <> invalid then m.liveTvScreen.selectedIndex = newIndex
+            m.livePreviewAwaitingList = false
+        end if
         if m.items.Count() > 0 then m.gridState = "ready"
     else
         if oldCount = 0
@@ -6214,6 +6405,7 @@ end sub
 
 ' Primera reproducción de una lista fija: al retirar el aviso, en pantalla dividida y sin que el usuario haya movido el foco.
 sub LiveFixedAutoplayCheck()
+    if m.livePreviewActive = true or m.livePreviewAwaitingList = true then return
     if m.liveAutoplayPending <> true then return
     if m.liveProbeShownTotal < LiveFixedFirstMilestone() and LiveProbeHasMore() then return
     m.liveAutoplayPending = false

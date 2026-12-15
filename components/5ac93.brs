@@ -229,7 +229,20 @@ sub OnTvControlLegendTimer(event as Object)
 end sub
 sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
-    if mode = "embedded"
+    if mode = "preview"
+        m.top.translation = [700, 270]
+        m.playerBg.translation = [0, 0]
+        m.playerBg.width = 520
+        m.playerBg.height = 292
+        m.video.translation = [0, 0]
+        m.video.width = 520
+        m.video.height = 292
+        m.osd.visible = false
+        m.liveStatus.translation = [0, 250]
+        m.liveStatusLabel.translation = [0, 250]
+        m.spinner.translation = [228, 118]
+    else if mode = "embedded"
+        m.top.translation = [0, 0]
         ' Vista pequeña: mismo cuadro que el marco de la guía de TV (1152x648 en 0,216).
         m.playerBg.translation = [0, 216]
         m.playerBg.width = 1152
@@ -243,6 +256,7 @@ sub OnDisplayMode(event as Object)
         m.liveStatusLabel.translation = [220, 782]
         m.spinner.translation = [536, 490]
     else
+        m.top.translation = [0, 0]
         m.playerBg.translation = [0, 0]
         m.playerBg.width = 1920
         m.playerBg.height = 1080

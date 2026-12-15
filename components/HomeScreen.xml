@@ -54,7 +54,7 @@
         <Label id="menuHintLabel" text="ATRÁS: MENÚ" translation="[1200,-4]" width="200" height="44" horizAlign="center" vertAlign="center" color="0x7FD1C7FF">
           <Font role="font" uri="font:BoldSystemFontFile" size="20" />
         </Label>
-        <Label id="liveGuideBackHint" text="" visible="false" translation="[1200,-4]" width="220" height="44" horizAlign="center" vertAlign="center" color="0xF5C451FF">
+        <Label id="liveGuideBackHint" text="" visible="false" translation="[1200,-4]" width="220" height="44" horizAlign="center" vertAlign="center" color="0x7FD1C7FF">
           <Font role="font" uri="font:BoldSystemFontFile" size="20" />
         </Label>
 
@@ -116,26 +116,27 @@
     </Group>
 
 
+    <Timer id="livePreviewTimer" duration="0.35" repeat="false" />
     <Group id="liveGuideRoot" visible="false">
-      <Rectangle id="liveGuideBackground" width="1920" height="1080" color="0x071E26FF" />
-      <Rectangle id="liveGuideAccent" width="1920" height="4" translation="[0,0]" color="0xF5C451FF" />
-      <Label id="liveGuideTitle" text="" translation="[80,58]" width="1500" height="64" color="0xF4F1E8FF">
+      <Rectangle id="liveGuideBackground" width="1920" height="1080" color="0x0D242AFF" />
+      <Rectangle id="liveGuideAccent" width="1920" height="4" translation="[0,0]" color="0x3E9C93FF" />
+      <Label id="liveGuideTitle" text="" translation="[80,52]" width="1500" height="64" color="0xF8F5EEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="48" />
       </Label>
-      <Label id="liveGuideSubtitle" text="" translation="[80,128]" width="1320" height="42" color="0x9DB7A2FF">
+      <Label id="liveGuideSubtitle" text="" translation="[80,126]" width="1320" height="42" color="0xB9D3CEFF">
         <Font role="font" uri="font:SystemFontFile" size="26" />
       </Label>
-      <Label id="liveGuideScrollIndicator" text="" visible="false" translation="[1420,128]" width="420" height="42" horizAlign="right" vertAlign="center" color="0xFFD58AFF">
+      <Label id="liveGuideScrollIndicator" text="" visible="false" translation="[1420,128]" width="420" height="42" horizAlign="right" vertAlign="center" color="0x7FD1C7FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="22" />
       </Label>
       <Group id="liveGuideGrid" translation="[80,250]" focusable="true" />
-      <Label id="liveGuideStatus" text="" translation="[80,952]" width="1760" height="40" color="0x9DB7A2FF">
+      <Label id="liveGuideStatus" text="" translation="[80,952]" width="1760" height="40" color="0xB9D3CEFF">
         <Font role="font" uri="font:SystemFontFile" size="22" />
       </Label>
     </Group>
 
     <Group id="liveTuneOverlay" visible="false">
-      <Rectangle id="liveTuneScrim" width="1920" height="1080" color="0x071E26F2" />
+      <Rectangle id="liveTuneScrim" width="1920" height="1080" color="0x0D242AF2" />
       <BrandLoadingMark id="liveTuneSpinner" translation="[0,0]" control="stop" />
       <Label id="liveTuneTitle" text="" translation="[160,520]" width="1600" height="72" horizAlign="center" vertAlign="center" color="0xF4F1E8FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="44" />
@@ -156,7 +157,7 @@
 
     <MenuScreen id="menu" visible="false" focusable="true" />
     <Group id="liveEntryOverlay" visible="false" focusable="true" translation="[0,0]">
-      <Rectangle id="liveEntryScrim" width="1920" height="1080" color="0x071E26FF" />
+      <Rectangle id="liveEntryScrim" width="1920" height="1080" color="0x0D242AFF" />
       <BrandLoadingMark id="liveEntrySpinner" translation="[0,0]" control="stop" />
       <Label id="liveEntryTitle" text="Cargando canales..." translation="[160,510]" width="1600" height="64" horizAlign="center" vertAlign="center" color="0xF4F1E8FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="44" />
