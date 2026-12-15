@@ -1,3 +1,16 @@
+Versión: 7.2 build 276
+Fecha: 15/12/2026
+Hora: 13:12:36 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · corrección de compilación
+Motivo / Contexto: El registro de Roku reportó un error de sintaxis en components/17c82.brs que impedía compilar HomeScreen y arrancar la aplicación.
+Cambio realizado:
+- Separada la terminación de RenderLiveGuideCategoryCard() de la declaración de MoveLiveGuide(); se corrigió «end subsub» por «end sub», una línea en blanco y «sub MoveLiveGuide(direction as String)».
+- Revisadas las uniones entre delimitadores y declaraciones de funciones/subs en components/17c82.brs; no se detectaron otras uniones incorrectas.
+- manifest: build_version 275 -> 276.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección sintáctica acotada; no modifica la lógica de navegación, el carrusel, la vista previa ni el reproductor. La comprobación estática confirma que la secuencia reportada ya no existe y que no quedan declaraciones pegadas a los delimitadores. No hay compilador BrightScript ni dispositivo Roku disponible en este entorno; la compilación y el arranque deben verificarse en Roku.
+
 Versión: 7.2 build 275
 Fecha: 15/12/2026
 Hora: 03:44:34 (UTC-6)

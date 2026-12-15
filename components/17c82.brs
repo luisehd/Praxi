@@ -5204,7 +5204,9 @@ sub RenderLiveGuideCategoryCard(category as Object, x as Integer, y as Integer, 
         title.vertAlign = "center"
         title.wrap = true
     end if
-end subsub MoveLiveGuide(direction as String)
+end sub
+
+sub MoveLiveGuide(direction as String)
     if m.liveGuideCategories = invalid then return
     n = m.liveGuideCategories.Count()
     if n = 0 then return
