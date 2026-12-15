@@ -18,6 +18,9 @@ function Init()
     m.innertubeNode = invalid
     m.sessionTimer = invalid
     m.sessionDataFirstLogged = false
+    m.dialogObserverRegistered = false
+    m.exitDialog = invalid
+    m.exitConfirmed = false
     if m.scene <> invalid
         m.scene.ObserveField("exitChannel", "OnPlayletExit")
     end if
@@ -38,6 +41,8 @@ function Open() as Boolean
     m.sessionTimer = CreateObject("roTimespan")
     if m.sessionTimer <> invalid then m.sessionTimer.Mark()
     m.sessionDataFirstLogged = false
+    m.exitDialog = invalid
+    m.exitConfirmed = false
     m.loadingLabel.text = "Conectando con YouTube..."
     m.loadingGroup.visible = true
     m.loadingSpinner.control = "start"
@@ -94,6 +99,9 @@ function OnLibraryLoadStatusChanged(event as Object) as Void
             print "[Praxi][YouTube][Session] Innertube node unavailable"
         end if
 
+        ApplyPraxiBranding()
+        m.scene.ObserveField("dialog", "OnPlayletDialogChanged")
+        m.dialogObserverRegistered = true
         m.container.AppendChild(m.playletMainScene)
         m.scene.libSceneCreated = true
         SetPlayletLogLevel()
@@ -108,6 +116,76 @@ function OnLibraryLoadStatusChanged(event as Object) as Void
         m.library = invalid
         ShowLoadError()
     end if
+end function
+
+function ApplyPraxiBranding() as Void
+    if m.playletMainScene = invalid then return
+    navBar = m.playletMainScene.FindNode("NavBar")
+    if navBar = invalid then return
+
+    ' Sustituye las dos variantes del logotipo de Playlet por la marca local de Praxi.
+    compactLogo = navBar.FindNode("LogoFav")
+    if compactLogo <> invalid
+        compactLogo.uri = "pkg:/images/praxi_logo.png"
+        compactLogo.loadDisplayMode = "scaleToFit"
+    end if
+
+    expandedLogo = navBar.FindNode("Logo")
+    if expandedLogo <> invalid
+        expandedLogo.uri = "pkg:/images/praxi_logo.png"
+        expandedLogo.loadDisplayMode = "scaleToFit"
+        expandedLogo.width = 64
+        expandedLogo.height = 42
+        brandName = invalid
+        if expandedLogo.GetChildCount() > 0 then brandName = expandedLogo.GetChild(0)
+        if brandName <> invalid then brandName.text = "Praxi"
+    end if
+end function
+
+function OnPlayletDialogChanged(event as Object) as Void
+    dialog = event.GetData()
+    if dialog = invalid then return
+
+    messageText = ""
+    message = dialog.message
+    if Type(message) = "roArray"
+        for each line in message
+            if Type(line) = "String" or Type(line) = "roString"
+                messageText = messageText + " " + line
+            end if
+        end for
+    else if Type(message) = "String" or Type(message) = "roString"
+        messageText = message
+    end if
+
+    normalizedMessage = LCase(messageText)
+    if Instr(1, normalizedMessage, "playlet") = 0 then return
+    if Instr(1, normalizedMessage, "salir") = 0 and Instr(1, normalizedMessage, "exit") = 0 then return
+
+    ' Solo se reemplaza el diálogo específico de salida de Playlet.
+    dialog.title = "Praxi"
+    dialog.message = ["¿Salir al menú principal de Praxi?"]
+    dialog.buttons = ["Salir", "Cancelar"]
+    m.exitDialog = dialog
+    dialog.ObserveField("buttonSelected", "OnPraxiExitDialogSelected")
+end function
+
+function OnPraxiExitDialogSelected(event as Object) as Void
+    buttonIndex = event.GetData()
+    if buttonIndex <> 0
+        m.exitDialog = invalid
+        return
+    end if
+
+    ' El cierre se ejecuta desde Praxi y no depende de que Playlet cierre el canal.
+    if m.exitConfirmed then return
+    m.exitConfirmed = true
+    if m.scene <> invalid then m.scene.exitChannel = false
+    if m.scene <> invalid and m.exitDialog <> invalid and m.scene.dialog = m.exitDialog
+        m.scene.dialog = invalid
+    end if
+    ClosePlaylet()
+    m.top.action = "close"
 end function
 
 function OnPlayletSessionDataChanged(event as Object) as Void
@@ -196,6 +274,15 @@ function Close() as Boolean
 end function
 
 function ClosePlaylet() as Void
+    if m.scene <> invalid and m.exitDialog <> invalid and m.scene.dialog = m.exitDialog
+        m.scene.dialog = invalid
+    end if
+    m.exitDialog = invalid
+    if m.dialogObserverRegistered and m.scene <> invalid
+        m.scene.UnobserveField("dialog")
+        m.dialogObserverRegistered = false
+    end if
+
     if m.library <> invalid
         m.library.UnobserveField("loadStatus")
         m.scene.RemoveChild(m.library)
@@ -237,7 +324,9 @@ end function
 
 function OnPlayletExit(event as Object) as Void
     if event.GetData() <> true then return
-    m.scene.exitChannel = false
+    if m.scene <> invalid then m.scene.exitChannel = false
+    if m.exitConfirmed then return
+    m.exitConfirmed = true
     ClosePlaylet()
     m.top.action = "close"
 end function

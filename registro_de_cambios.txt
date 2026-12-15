@@ -1,3 +1,17 @@
+Versión: 7.3 build 283
+Fecha: 15/12/2026
+Hora: 16:54:05 (UTC-6)
+Área / Plataforma: Roku · YouTube · identidad visual Praxi y retorno al menú principal
+Motivo / Contexto: La barra lateral de Playlet muestra su propia marca y el diálogo de salida no devuelve de forma fiable el control a Praxi.
+Cambio realizado:
+- components/YouTubeScreen.brs: sustituye los logotipos compacto y expandido de Playlet por images/praxi_logo.png y cambia la etiqueta de versión por el nombre «Praxi».
+- components/YouTubeScreen.brs: reconoce el diálogo de salida de Playlet y lo reemplaza por «¿Salir al menú principal de Praxi?», con «Salir» y «Cancelar».
+- components/YouTubeScreen.brs: gestiona directamente la confirmación, limpia el diálogo, detiene reproductor y servicios, libera Playlet y emite action=close; mantiene exitChannel como respaldo y conserva YouTube si se cancela.
+- reglas_globales_del_proyecto.txt: documenta la identidad visual y el flujo de salida en §22.
+- manifest: build_version 282 -> 283.
+Módulos afectados: components/YouTubeScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva Playlet 0.48.11 y su biblioteca sin modificaciones. No se alteran perfiles, preferencias ni reproducción, no se agregan requisitos DRM y rsg_version permanece en 1.2. La validación de BrightScript y el retorno real requieren dispositivo Roku.
+
 Versión: 7.3 build 282
 Fecha: 15/12/2026
 Hora: 16:04:35 (UTC-6)
