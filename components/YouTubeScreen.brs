@@ -27,6 +27,14 @@ function Init()
         m.playletExitTimer.ObserveField("fire", "OnPlayletExitTimer")
     end if
     m.homeSectionsApplied = false
+    m.homeLayoutTask = m.top.FindNode("playletHomeLayoutTask")
+    m.homeLayoutFeeds = invalid
+    m.homeLayoutLoaded = false
+    m.homeLayoutLoading = false
+    m.pendingHomeScreen = invalid
+    if m.homeLayoutTask <> invalid
+        m.homeLayoutTask.ObserveField("result", "OnPlayletHomeLayoutLoaded")
+    end if
     m.appScreens = invalid
     m.appScreensObserverRegistered = false
     m.searchKeyGrid = invalid
@@ -203,19 +211,44 @@ function OnPlayletAppScreenFocused(event as Object) as Void
 end function
 
 function ApplyPraxiHomeSections(screen as Object) as Void
-    if m.homeSectionsApplied then return
+    if m.homeSectionsApplied or screen = invalid then return
+
+    if m.homeLayoutLoaded
+        AppendPraxiHomeSections(screen, m.homeLayoutFeeds)
+        return
+    end if
+
+    if m.homeLayoutLoading or m.homeLayoutTask = invalid then return
+
+    m.pendingHomeScreen = screen
+    m.homeLayoutLoading = true
+    m.homeLayoutTask.control = "RUN"
+end function
+
+function OnPlayletHomeLayoutLoaded(event as Object) as Void
+    additionalFeeds = event.GetData()
+    if Type(additionalFeeds) <> "roArray" then additionalFeeds = []
+
+    m.homeLayoutFeeds = additionalFeeds
+    m.homeLayoutLoaded = true
+    m.homeLayoutLoading = false
+
+    screen = m.pendingHomeScreen
+    m.pendingHomeScreen = invalid
+    if screen <> invalid
+        AppendPraxiHomeSections(screen, additionalFeeds)
+    end if
+end function
+
+function AppendPraxiHomeSections(screen as Object, additionalFeeds as Object) as Void
+    if m.homeSectionsApplied or screen = invalid then return
+    if Type(additionalFeeds) <> "roArray" or additionalFeeds.Count() = 0 then return
 
     rowList = screen.FindNode("rowList")
     if rowList = invalid then return
 
-    layoutText = ReadAsciiFile("pkg:/playlet-home-layout.json5")
-    if layoutText = invalid or layoutText = "" then return
-
-    additionalFeeds = ParseJson(layoutText)
-    if not IsArray(additionalFeeds) or additionalFeeds.Count() = 0 then return
-
     feeds = rowList.feeds
-    if not IsArray(feeds) then feeds = []
+    if Type(feeds) <> "roArray" then feeds = []
 
     for each feed in additionalFeeds
         feeds.Push(feed)

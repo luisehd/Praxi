@@ -1,3 +1,17 @@
+Versión: 7.3 build 286
+Fecha: 15/12/2026
+Hora: 17:31:03 (UTC-6)
+Área / Plataforma: Roku · YouTube · carga de secciones de Inicio
+Motivo / Contexto: El log de Roku de build 285 detuvo BrightScript al invocar IsArray() como función; además, la lectura y el análisis del archivo de configuración se ejecutaban desde el hilo de interfaz.
+Cambio realizado:
+- components/YouTubeScreen.brs: reemplaza la comprobación inválida IsArray() por Type() = "roArray" y recibe de forma asíncrona el catálogo de secciones antes de agregarlo a rowList.feeds. Conserva las filas existentes y evita duplicar la inserción.
+- components/YouTubeScreen.xml: incorpora PlayletHomeLayoutTask como tarea hija de YouTubeScreen.
+- components/Tasks/PlayletHomeLayoutTask.xml y .brs: leen playlet-home-layout.json5 y ejecutan ParseJson() dentro del hilo Task; publican un arreglo como resultado para que YouTubeScreen actualice la interfaz.
+- reglas_globales_del_proyecto.txt: actualiza §22 para documentar la carga asíncrona y la validación de arreglos con Type().
+- manifest: build_version 285 -> 286.
+Módulos afectados: components/YouTubeScreen.brs, components/YouTubeScreen.xml, components/Tasks/PlayletHomeLayoutTask.xml, components/Tasks/PlayletHomeLayoutTask.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conservan las siete secciones de Playlet, sus consultas Invidious y la integración existente. No se modifican reproductor, sesión, preferencias, perfiles ni navegación. No se agrega DRM y rsg_version permanece en 1.2. La ejecución real y la visualización de las filas requieren prueba en Roku.
+
 Versión: 7.3 build 285
 Fecha: 15/12/2026
 Hora: 17:21:39 (UTC-6)
