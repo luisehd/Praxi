@@ -1,3 +1,17 @@
+Versión: 7.3 build 282
+Fecha: 15/12/2026
+Hora: 16:04:35 (UTC-6)
+Área / Plataforma: Roku · YouTube · resolución FHD e inicialización de sesión Playlet
+Motivo / Contexto: Playlet se muestra reducido dentro de Praxi y la sesión de YouTube tarda en quedar disponible. La aplicación independiente usa HD y el módulo se integra dentro de una aplicación FHD.
+Cambio realizado:
+- components/YouTubeScreen.brs: escala PlayletLib:MainScene 1.5 desde el origen [0,0], para adaptar la interfaz HD 1280 × 720 al lienzo FHD 1920 × 1080.
+- components/YouTubeScreen.brs: asigna playletLibLoadedUrl antes de crear MainScene, en el mismo orden que BootstrapScene de Playlet 0.48.11.
+- components/YouTubeScreen.brs: añade diagnóstico de sessionData de Innertube; registra tiempo transcurrido y presencia/ausencia de visitorData y livingRoomPoTokenId sin exponer sus valores.
+- reglas_globales_del_proyecto.txt: actualiza §22 con resolución, orden de inicialización y diagnóstico.
+- manifest: build_version 281 -> 282.
+Módulos afectados: components/YouTubeScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva Playlet 0.48.11, la URL fijada, el reproductor, los servicios y el silenciado de sus logs internos. No se modifica la sesión ni el registro de Playlet, no se agregan DRM y se conserva rsg_version=1.2. La comprobación estática y el empaquetado deben confirmarse; la compilación BrightScript y el comportamiento real de escala, sesión y reproducción requieren Roku físico.
+
 Versión: 7.3 build 281
 Fecha: 15/12/2026
 Hora: 15:37:58 (UTC-6)

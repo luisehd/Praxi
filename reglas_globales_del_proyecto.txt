@@ -420,15 +420,17 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Implementación: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, components/HomeScreen.xml e images/ui/placeholder_gradient.png. Rige desde build 278 (versión 7.3).
 
 
-22. YOUTUBE — MÓDULO PLAYLET (build 279)
+22. YOUTUBE — MÓDULO PLAYLET (build 282)
 - La opción YouTube del menú principal abre Playlet dentro de Praxi como módulo SceneGraph; no se inicia una segunda aplicación ni se reemplaza la pantalla principal.
 - La biblioteca Playlet se carga únicamente al entrar en YouTube desde la versión 0.48.11, mediante ComponentLibrary y una URL HTTPS fijada a esa versión. El arranque de Praxi no depende de esta descarga.
 - El contenido de Playlet se aloja dentro de YouTubeScreen/MainSceneContainer. Al salir mediante el diálogo de Playlet se detienen el reproductor y los servicios del módulo, se libera la biblioteca y se regresa al menú principal de Praxi.
 - Los perfiles, preferencias y datos internos de Playlet permanecen en su sección de registro independiente. No se sustituyen ni se mezclan con los perfiles de Praxi.
 - Los eventos de transporte de roInput se entregan a Playlet únicamente mientras su biblioteca está activa; al salir se retira el manejador.
 - La integración no declara requisitos Widevine/DRM en el manifest de Praxi ni agrega DRM a los módulos propios. El manifest principal conserva rsg_version=1.2 durante esta etapa de pruebas; la biblioteca mantiene su manifest propio.
-- El registro de Playlet se silencia en esta integración para evitar que sus mensajes internos expongan fuentes o URLs, conforme a la sección 20.
+- El registro interno de Playlet se silencia para evitar que sus mensajes expongan fuentes o URLs, conforme a la sección 20. Praxi registra por separado únicamente el tiempo transcurrido y la presencia/ausencia de visitorData y livingRoomPoTokenId; nunca registra sus valores ni URLs de solicitudes.
 - YouTubeScreen habilita el foco para gestionar la carga y los errores; conserva la paleta previa de Praxi y la restaura al cerrar el módulo, ya que Playlet configura una paleta en la escena raíz.
+- Playlet 0.48.11 declara ui_resolutions=hd y diseña su interfaz en 1280 × 720. Como Praxi declara ui_resolutions=fhd, YouTubeScreen aplica escala 1.5 al nodo raíz PlayletLib:MainScene, con scaleRotateCenter y translation en [0,0], para ocupar el lienzo FHD 1920 × 1080 sin cambiar las coordenadas internas de la biblioteca.
+- Antes de crear PlayletLib:MainScene, YouTubeScreen registra en m.global.loadingIndicator el nodo PlayletLoadingIndicator de Praxi, con el campo message que espera la biblioteca. También asigna playletLibLoadedUrl antes de crear el nodo, igual que el BootstrapScene original, para que el contexto de carga esté disponible durante Init y MainSceneContainerChanged.
+- La sesión de Innertube se observa desde el nodo Innertube después de crear MainScene y antes de adjuntarlo al contenedor. El diagnóstico distingue la primera publicación de datos de sesión y las actualizaciones posteriores, mostrando solo presencia/ausencia y tiempo desde que se abrió YouTube.
+- Al cerrar el módulo, YouTubeScreen retira el observador de sessionData, restaura el valor global anterior si existía o elimina el campo loadingIndicator si lo creó Praxi; no deja referencias de Playlet en el estado global al regresar al menú.
 - La biblioteca no se incluye como archivo ZIP dentro del paquete de Praxi; se descarga al abrir YouTube. Requiere conexión de red en ese momento.
-- Antes de crear PlayletLib:MainScene, YouTubeScreen registra en m.global.loadingIndicator el nodo PlayletLoadingIndicator de Praxi, con el campo message que espera la biblioteca. El nodo se mantiene por encima de MainSceneContainer y ofrece la capa de carga de pantalla completa en el lienzo FHD.
-- Al cerrar el módulo, YouTubeScreen restaura el valor global anterior si existía o elimina el campo loadingIndicator si lo creó Praxi; no deja referencias de Playlet en el estado global al regresar al menú.

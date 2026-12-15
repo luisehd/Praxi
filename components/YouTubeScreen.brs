@@ -15,6 +15,9 @@ function Init()
     m.previousLoadingIndicator = invalid
     m.library = invalid
     m.playletMainScene = invalid
+    m.innertubeNode = invalid
+    m.sessionTimer = invalid
+    m.sessionDataFirstLogged = false
     if m.scene <> invalid
         m.scene.ObserveField("exitChannel", "OnPlayletExit")
     end if
@@ -32,6 +35,9 @@ function Open() as Boolean
     m.scene.launchArgs = {}
     m.scene.inputArgs = invalid
     m.scene.exitChannel = false
+    m.sessionTimer = CreateObject("roTimespan")
+    if m.sessionTimer <> invalid then m.sessionTimer.Mark()
+    m.sessionDataFirstLogged = false
     m.loadingLabel.text = "Conectando con YouTube..."
     m.loadingGroup.visible = true
     m.loadingSpinner.control = "start"
@@ -61,17 +67,34 @@ function OnLibraryLoadStatusChanged(event as Object) as Void
             return
         end if
 
-        m.playletMainScene = CreateObject("roSGNode", "PlayletLib:MainScene")
-        if m.playletMainScene = invalid
-            UnregisterPlayletLoadingIndicator()
-            ShowLoadError()
-            return
-        end if
-        m.container.AppendChild(m.playletMainScene)
+        ' Playlet lee playletLibLoadedUrl durante Init/MainSceneContainerChanged.
+        ' El BootstrapScene original asigna este contexto antes de crear MainScene.
         m.scene.playletLibLoadedUrl = {
             type: "github-zip"
             link: "https://github.com/iBicha/playlet/releases/download/v0.48.11/playlet-lib.zip"
         }
+        m.playletMainScene = CreateObject("roSGNode", "PlayletLib:MainScene")
+        if m.playletMainScene = invalid
+            m.scene.playletLibLoadedUrl = invalid
+            UnregisterPlayletLoadingIndicator()
+            ShowLoadError()
+            return
+        end if
+
+        ' Playlet 0.48.11 está diseñado para HD (1280 × 720), mientras que
+        ' Praxi usa FHD (1920 × 1080). Escalar desde el origen evita márgenes.
+        m.playletMainScene.scaleRotateCenter = [0, 0]
+        m.playletMainScene.scale = [1.5, 1.5]
+        m.playletMainScene.translation = [0, 0]
+
+        m.innertubeNode = m.playletMainScene.FindNode("Innertube")
+        if m.innertubeNode <> invalid
+            m.innertubeNode.ObserveField("sessionData", "OnPlayletSessionDataChanged")
+        else
+            print "[Praxi][YouTube][Session] Innertube node unavailable"
+        end if
+
+        m.container.AppendChild(m.playletMainScene)
         m.scene.libSceneCreated = true
         SetPlayletLogLevel()
         m.loadingSpinner.control = "stop"
@@ -85,6 +108,36 @@ function OnLibraryLoadStatusChanged(event as Object) as Void
         m.library = invalid
         ShowLoadError()
     end if
+end function
+
+function OnPlayletSessionDataChanged(event as Object) as Void
+    data = event.GetData()
+    visitorDataPresent = false
+    poTokenPresent = false
+
+    if data <> invalid
+        visitorData = data.visitorData
+        poToken = data.livingRoomPoTokenId
+        visitorDataPresent = visitorData <> invalid and visitorData <> ""
+        poTokenPresent = poToken <> invalid and poToken <> ""
+    end if
+
+    stage = "refresh"
+    if not m.sessionDataFirstLogged
+        stage = "first"
+        m.sessionDataFirstLogged = true
+    end if
+
+    elapsedMs = -1
+    if m.sessionTimer <> invalid then elapsedMs = m.sessionTimer.TotalMilliseconds()
+
+    visitorStatus = "missing"
+    if visitorDataPresent then visitorStatus = "present"
+    poTokenStatus = "missing"
+    if poTokenPresent then poTokenStatus = "present"
+
+    ' Nunca registrar valores de sesión, credenciales ni URLs de solicitudes.
+    print "[Praxi][YouTube][Session] stage=" + stage + " elapsedMs=" + StrI(elapsedMs) + " visitorData=" + visitorStatus + " livingRoomPoTokenId=" + poTokenStatus
 end function
 
 function SetPlayletLogLevel() as Void
@@ -150,6 +203,10 @@ function ClosePlaylet() as Void
     end if
 
     if m.playletMainScene <> invalid
+        if m.innertubeNode <> invalid
+            m.innertubeNode.UnobserveField("sessionData")
+            m.innertubeNode = invalid
+        end if
         videoQueue = m.playletMainScene.FindNode("VideoQueue")
         if videoQueue <> invalid
             videoQueue.closePlayer = true
@@ -174,6 +231,8 @@ function ClosePlaylet() as Void
     if m.loadingSpinner <> invalid then m.loadingSpinner.control = "stop"
     if m.loadingGroup <> invalid then m.loadingGroup.visible = false
     UnregisterPlayletLoadingIndicator()
+    m.sessionTimer = invalid
+    m.sessionDataFirstLogged = false
 end function
 
 function OnPlayletExit(event as Object) as Void
