@@ -193,6 +193,16 @@ function ApplyPraxiBranding() as Void
     navBar = m.playletMainScene.FindNode("NavBar")
     if navBar = invalid then return
 
+    ' Al cambiar de pestaña en la barra, Buscar se muestra sin recibir el foco. El KDF de Praxi
+    ' se prepara entonces, no solo al enfocar la pantalla (ver OnPlayletSearchKeyboardTimer).
+    m.playletSearchKeyboardTimer = m.top.FindNode("playletSearchKeyboardTimer")
+    if m.playletSearchKeyboardTimer <> invalid
+        m.playletSearchKeyboardTimer.ObserveField("fire", "OnPlayletSearchKeyboardTimer")
+    end if
+    if navBar.itemsList <> invalid
+        navBar.itemsList.ObserveField("itemFocused", "OnPlayletNavItemFocused")
+    end if
+
     ' Sustituye las dos variantes del logotipo de Playlet por la marca local de Praxi.
     compactLogo = navBar.FindNode("LogoFav")
     if compactLogo <> invalid
@@ -264,7 +274,12 @@ function OnPlayletAppScreenFocused(event as Object) as Void
         return
     end if
 
-    if screen.id <> "SearchScreen" or m.searchKeyGrid <> invalid then return
+    if screen.id <> "SearchScreen" then return
+    PreparePraxiSearchKeyboard(screen)
+end function
+
+function PreparePraxiSearchKeyboard(screen as Object) as Void
+    if screen = invalid or m.searchKeyGrid <> invalid then return
 
     keyboard = screen.FindNode("keyboard")
     if keyboard = invalid then return
@@ -274,6 +289,22 @@ function OnPlayletAppScreenFocused(event as Object) as Void
     m.searchKeyGrid.ObserveField("keyDefinitionUri", "OnPlayletSearchKeyboardLayoutChanged")
     m.searchKeyboardObserverRegistered = true
     ApplyPraxiSearchKeyboardLayout()
+end function
+
+function OnPlayletNavItemFocused(event as Object) as Void
+    timer = m.playletSearchKeyboardTimer
+    if timer <> invalid then timer.control = "start"
+end function
+
+function OnPlayletSearchKeyboardTimer(event as Object) as Void
+    if m.appScreens = invalid or m.searchKeyGrid <> invalid then return
+
+    for i = 0 to m.appScreens.getChildCount() - 1
+        child = m.appScreens.getChild(i)
+        if child <> invalid and child.id = "SearchScreen"
+            PreparePraxiSearchKeyboard(child)
+        end if
+    end for
 end function
 
 ' Inicio se muestra al entrar y su pestaña queda enfocada en la barra lateral desplegada.

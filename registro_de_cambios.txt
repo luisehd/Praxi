@@ -1,3 +1,16 @@
+Versión: 7.3 build 300
+Fecha: 16/12/2026
+Hora: 01:14:27 (UTC-6)
+Área / Plataforma: Roku · YouTube · teclado de búsqueda al entrar con el foco en la barra
+Motivo / Contexto: Al entrar a Buscar por primera vez con el foco en la barra lateral, el teclado se veía apilado. Al presionar Derecha, la barra se contraía y el teclado se dibujaba bien. El KDF de Praxi se aplicaba solo al enfocar la pantalla, y ese evento no se dispara mientras el foco sigue en la barra.
+Cambio realizado:
+- components/YouTubeScreen.brs: el KDF de Praxi también se prepara cuando la barra cambia de pestaña y muestra Buscar (OnPlayletNavItemFocused, con un Timer de 0.1 s). La preparación se comparte con el enfoque de la pantalla (PreparePraxiSearchKeyboard) y solo ocurre una vez.
+- components/YouTubeScreen.xml: Timer playletSearchKeyboardTimer.
+- reglas_globales_del_proyecto.txt §22: documenta el disparador del KDF.
+- manifest: build_version 299 -> 300.
+Módulos afectados: components/YouTubeScreen.brs, components/YouTubeScreen.xml, reglas_globales_del_proyecto.txt §22, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática: sub/function balanceados (5/5 y 28/28), sin elseif, XML bien formado, nombres nuevos sin duplicados. No comprobado en dispositivo: que la primera visualización de Buscar con el foco en la barra muestre el teclado completo. Si las teclas siguen apiladas hasta presionar Derecha, la causa está en el dibujo del teclado antes de recibir foco y se requiere otro enfoque.
+
 Versión: 7.3 build 299
 Fecha: 15/12/2026
 Hora: 21:22:24 (UTC-6)
