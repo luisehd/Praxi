@@ -14,6 +14,7 @@ function Init()
     m.hadPreviousLoadingIndicator = false
     m.previousLoadingIndicator = invalid
     m.library = invalid
+    m.youtubeActive = false
     m.playletMainScene = invalid
     m.innertubeNode = invalid
     m.sessionTimer = invalid
@@ -48,7 +49,18 @@ function Open() as Boolean
         ShowLoadError()
         return false
     end if
-    if m.playletMainScene <> invalid or m.library <> invalid
+    if m.playletMainScene <> invalid then return true
+
+    m.youtubeActive = true
+    ' Si la biblioteca ya está cargada, conserva su sistema libpkg: y crea
+    ' una nueva instancia de MainScene sin descargar ni registrar otra vez.
+    if m.library <> invalid
+        if m.library.loadStatus = "ready"
+            return CreatePlayletMainScene()
+        end if
+        m.loadingLabel.text = "Conectando con YouTube..."
+        m.loadingGroup.visible = true
+        m.loadingSpinner.control = "start"
         return true
     end if
 
@@ -81,51 +93,10 @@ function OnLibraryLoadStatusChanged(event as Object) as Void
     status = m.library.loadStatus
     if status = "ready"
         m.library.UnobserveField("loadStatus")
-        m.scene.RemoveChild(m.library)
-        m.library = invalid
 
-        ' PlayletLib espera que el host registre el indicador global antes de
-        ' crear MainScene: su primer cambio de contenedor lo oculta.
-        if not RegisterPlayletLoadingIndicator()
-            ShowLoadError()
-            return
-        end if
-
-        ' Playlet lee playletLibLoadedUrl durante Init/MainSceneContainerChanged.
-        ' El BootstrapScene original asigna este contexto antes de crear MainScene.
-        m.scene.playletLibLoadedUrl = {
-            type: "github-zip"
-            link: "https://github.com/iBicha/playlet/releases/download/v0.48.11/playlet-lib.zip"
-        }
-        m.playletMainScene = CreateObject("roSGNode", "PlayletLib:MainScene")
-        if m.playletMainScene = invalid
-            m.scene.playletLibLoadedUrl = invalid
-            UnregisterPlayletLoadingIndicator()
-            ShowLoadError()
-            return
-        end if
-
-        ' Playlet 0.48.11 está diseñado para HD (1280 × 720), mientras que
-        ' Praxi usa FHD (1920 × 1080). Escalar desde el origen evita márgenes.
-        m.playletMainScene.scaleRotateCenter = [0, 0]
-        m.playletMainScene.scale = [1.5, 1.5]
-        m.playletMainScene.translation = [0, 0]
-
-        m.innertubeNode = m.playletMainScene.FindNode("Innertube")
-        if m.innertubeNode <> invalid
-            m.innertubeNode.ObserveField("sessionData", "OnPlayletSessionDataChanged")
-        else
-            print "[Praxi][YouTube][Session] Innertube node unavailable"
-        end if
-
-        ApplyPraxiBranding()
-        m.scene.ObserveField("dialog", "OnPlayletDialogChanged")
-        m.dialogObserverRegistered = true
-        m.container.AppendChild(m.playletMainScene)
-        m.scene.libSceneCreated = true
-        SetPlayletLogLevel()
-        m.loadingSpinner.control = "stop"
-        m.loadingGroup.visible = false
+        ' No retirar ComponentLibrary: los servicios de Playlet leen archivos
+        ' mediante libpkg: durante toda la vida de MainScene y sus reaperturas.
+        if m.youtubeActive then CreatePlayletMainScene()
         return
     end if
 
@@ -135,6 +106,68 @@ function OnLibraryLoadStatusChanged(event as Object) as Void
         m.library = invalid
         ShowLoadError()
     end if
+end function
+
+function CreatePlayletMainScene() as Boolean
+    if not m.youtubeActive then return false
+    if m.library = invalid or m.library.loadStatus <> "ready" then return false
+    if m.playletMainScene <> invalid then return true
+
+    m.scene.launchArgs = {}
+    m.scene.inputArgs = invalid
+    m.scene.exitChannel = false
+    m.sessionTimer = CreateObject("roTimespan")
+    if m.sessionTimer <> invalid then m.sessionTimer.Mark()
+    m.sessionDataFirstLogged = false
+    m.exitDialog = invalid
+    m.exitConfirmed = false
+    m.exitPending = false
+    if m.playletExitTimer <> invalid then m.playletExitTimer.control = "stop"
+    m.loadingLabel.text = "Conectando con YouTube..."
+    m.loadingGroup.visible = true
+    m.loadingSpinner.control = "start"
+
+    ' PlayletLib espera que el host registre el indicador global antes de
+    ' crear MainScene: su primer cambio de contenedor lo oculta.
+    if not RegisterPlayletLoadingIndicator()
+        ShowLoadError()
+        return false
+    end if
+
+    ' Playlet lee playletLibLoadedUrl durante Init/MainSceneContainerChanged.
+    m.scene.playletLibLoadedUrl = {
+        type: "github-zip"
+        link: "https://github.com/iBicha/playlet/releases/download/v0.48.11/playlet-lib.zip"
+    }
+    m.playletMainScene = CreateObject("roSGNode", "PlayletLib:MainScene")
+    if m.playletMainScene = invalid
+        UnregisterPlayletLoadingIndicator()
+        ShowLoadError()
+        return false
+    end if
+
+    ' Playlet 0.48.11 está diseñado para HD (1280 × 720), mientras que
+    ' Praxi usa FHD (1920 × 1080). Escalar desde el origen evita márgenes.
+    m.playletMainScene.scaleRotateCenter = [0, 0]
+    m.playletMainScene.scale = [1.5, 1.5]
+    m.playletMainScene.translation = [0, 0]
+
+    m.innertubeNode = m.playletMainScene.FindNode("Innertube")
+    if m.innertubeNode <> invalid
+        m.innertubeNode.ObserveField("sessionData", "OnPlayletSessionDataChanged")
+    else
+        print "[Praxi][YouTube][Session] Innertube node unavailable"
+    end if
+
+    ApplyPraxiBranding()
+    m.scene.ObserveField("dialog", "OnPlayletDialogChanged")
+    m.dialogObserverRegistered = true
+    m.container.AppendChild(m.playletMainScene)
+    m.scene.libSceneCreated = true
+    SetPlayletLogLevel()
+    m.loadingSpinner.control = "stop"
+    m.loadingGroup.visible = false
+    return true
 end function
 
 function ApplyPraxiBranding() as Void
@@ -477,6 +510,7 @@ function Close() as Boolean
 end function
 
 function ClosePlaylet() as Void
+    m.youtubeActive = false
     if m.playletExitTimer <> invalid then m.playletExitTimer.control = "stop"
     m.exitPending = false
 
@@ -505,11 +539,8 @@ function ClosePlaylet() as Void
         m.dialogObserverRegistered = false
     end if
 
-    if m.library <> invalid
-        m.library.UnobserveField("loadStatus")
-        m.scene.RemoveChild(m.library)
-        m.library = invalid
-    end if
+    ' ComponentLibrary permanece montado para mantener disponible libpkg:
+    ' al regresar a YouTube. Se libera automáticamente al destruir YouTubeScreen.
 
     if m.playletMainScene <> invalid
         if m.innertubeNode <> invalid
@@ -533,7 +564,7 @@ function ClosePlaylet() as Void
 
     if m.scene <> invalid
         m.scene.libSceneCreated = false
-        m.scene.playletLibLoadedUrl = invalid
+        ' playletLibLoadedUrl permanece mientras ComponentLibrary siga activa.
         m.scene.exitChannel = false
         m.scene.palette = m.originalPalette
     end if

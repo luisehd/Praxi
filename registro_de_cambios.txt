@@ -1,3 +1,17 @@
+Versión: 7.3 build 289
+Fecha: 16/12/2026
+Hora: 00:10:36 (UTC-6)
+Área / Plataforma: Roku · YouTube · ciclo de vida de ComponentLibrary y reapertura de Playlet
+Motivo / Contexto: Al salir de YouTube y volver a entrar, Playlet se detenía durante la inicialización de SearchHistory. El log mostraba fallos de lectura de recursos libpkg: y preferencias inexistentes, seguidos de una condición Invalid.
+Cambio realizado:
+- components/YouTubeScreen.brs: conserva el nodo ComponentLibrary montado después de loadStatus=ready, manteniendo disponible el sistema de archivos libpkg: requerido por los servicios internos de Playlet.
+- components/YouTubeScreen.brs: extrae la creación de PlayletLib:MainScene a CreatePlayletMainScene(); al reabrir YouTube reutiliza la biblioteca lista y crea una instancia nueva de MainScene sin descargar ni registrar otra biblioteca.
+- components/YouTubeScreen.brs: marca el módulo inactivo al salir, detiene el reproductor y los servicios de MainScene, retira sus observadores y referencias, pero conserva ComponentLibrary y playletLibLoadedUrl mientras YouTubeScreen siga vivo. El indicador youtubeActive evita crear MainScene si la descarga termina después de salir; al reingresar se reactiva la carga o se crea la instancia cuando la biblioteca ya está lista.
+- reglas_globales_del_proyecto.txt: actualiza §22 para documentar la persistencia de ComponentLibrary y la reutilización en reaperturas.
+- manifest: build_version 288 -> 289.
+Módulos afectados: components/YouTubeScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva Playlet 0.48.11, su registro, preferencias, perfiles, navegación, escala FHD 1.5 y los servicios propios. No se modifica DRM ni rsg_version=1.2. El aviso AppLaunchComplete repetido puede aparecer al recrear MainScene, porque Playlet lo emite en cada inicialización; no es el error fatal de SearchHistory. La corrección requiere validar en Roku la entrada, salida y reapertura repetida, además de carga de Inicio, preferencias, búsqueda y reproducción.
+
 Versión: 7.3 build 288
 Fecha: 15/12/2026
 Hora: 18:04:35 (UTC-6)
