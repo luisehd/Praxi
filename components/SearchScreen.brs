@@ -181,7 +181,7 @@ sub StartSearch(term as String)
     m.sources = SearchNewSources()
     m.sourceClock = {}
     m.searchClock = SearchNewClock()
-    SearchLog("Busqueda " + m.searchGeneration.ToStr() + " iniciada: " + cleanTerm)
+    SearchLog("Busqueda " + m.searchGeneration.ToStr() + " iniciada")
     SearchStartHd("hdMovie", "movie")
     SearchStartHd("hdSeries", "series")
     SearchStartHd("anime", "series")

@@ -1,3 +1,17 @@
+Versión: 7.3 build 302
+Fecha: 16/12/2026
+Hora: 08:30:30 (UTC-6)
+Área / Plataforma: Roku · Películas · rediseño, campo de búsqueda y optimizaciones
+Motivo / Contexto: Rediseño de la sección Películas aprobado por el usuario: gráficos más modernos con la identidad Praxi, campo de búsqueda visible y optimizaciones de catálogo, foco y detalle. Buscar abierto desde Películas devolvía a la pantalla principal y el término buscado se registraba en logs.
+Cambio realizado:
+- components/17c82.brs: cabecera con la etiqueta PRAXI; cuadrícula en [60,230]; carátulas 282 × 404 con borde de acento y escala 1.06 (0.50 s, outCubic); el foco se mueve sin reconstruir la cuadrícula; campo de búsqueda (región fxsearch: Arriba desde la primera fila, OK abre Buscar); al cerrar Buscar se regresa a Películas con el catálogo conservado; caché de opciones de reproducción de 10 minutos; detalle de película con el póster como fondo y botón REPRODUCIR con píldora; las respuestas de una tarea de catálogo detenida se descartan.
+- components/HomeScreen.xml: grupo fxSearchField (600 × 72 en [1260,132]) y temporizador fxScaleTimer (0.03 s).
+- components/SearchScreen.brs: el log de inicio de búsqueda ya no incluye el término buscado.
+- reglas_globales_del_proyecto.txt: §7, §8, §10, §16 y §20 actualizadas; nueva §23 (Películas, build 302).
+- manifest: build_version 301 -> 302.
+Módulos afectados: Películas (framextv) en components/17c82.brs; Búsqueda global en components/SearchScreen.brs; components/HomeScreen.xml; reglas §7, §8, §10, §16, §20 y §23; manifest; registro_de_cambios.txt
+Impacto / Notas: Validación estática: bloques balanceados en components/17c82.brs (378 definiciones) y SearchScreen.brs (47), sin elseif, sin nombres duplicados, funciones nuevas definidas y usadas, HomeScreen.xml bien formado, git diff --check limpio. No comprobado en dispositivo: foco animado y escalas, posición y leyenda del campo, Arriba/Abajo entre campo y cuadrícula, retorno desde Buscar a Películas, detalle con el fondo del póster, caché de opciones y respuestas de los proveedores. Las dimensiones del campo (600 × 72 px) son propuesta del agente, pendiente de revisión visual. El botón REPRODUCIR cambia de escala sin transición.
+
 Versión: 7.3 build 301
 Fecha: 16/12/2026
 Hora: 04:14:58 (UTC-6)

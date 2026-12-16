@@ -30,6 +30,19 @@ sub init()
         if screenNode <> invalid then screenNode.ObserveField("visible", "OnChildScreenVisible")
     end for
     m.gridArea  = m.top.FindNode("gridArea")
+    m.fxSearchField = m.top.FindNode("fxSearchField")
+    if m.fxSearchField <> invalid then m.fxSearchField.scaleRotateCenter = [300, 36]
+    m.fxSearchPillIdle = m.top.FindNode("fxSearchPillIdle")
+    m.fxSearchPillFocus = m.top.FindNode("fxSearchPillFocus")
+    m.fxSearchLabel = m.top.FindNode("fxSearchLabel")
+    m.fxScaleTimer = m.top.FindNode("fxScaleTimer")
+    if m.fxScaleTimer <> invalid then m.fxScaleTimer.ObserveField("fire", "OnFxScaleTick")
+    m.fxTiles = {}
+    m.fxTweens = []
+    m.fxClock = invalid
+    m.fxSnap = invalid
+    m.fxReturnToMovies = false
+    m.hdOptionCache = {}
     m.player = invalid
     m.liveTvScreen = invalid
     m.searchScreen = invalid
@@ -303,6 +316,7 @@ end sub
 
 sub DestroySearchScreen()
     m.searchReturnToScreen = false
+    m.fxReturnToMovies = false
     if m.searchScreen = invalid then return
     m.searchScreen.CallFunc("Close")
     m.searchScreen.UnobserveField("selectedItem")
@@ -344,7 +358,7 @@ end sub
 
 sub StopSectionTasks()
     if m.detailTask <> invalid then m.detailTask.control = "STOP" : m.detailTask = invalid
-    if m.hdCatTask <> invalid then m.hdCatTask.control = "STOP" : m.hdCatTask = invalid
+    StopHdCatalogTask()
     if m.hdResolveTask <> invalid then m.hdResolveTask.control = "STOP" : m.hdResolveTask = invalid
     if m.lacResolveTask <> invalid then m.lacResolveTask.control = "STOP" : m.lacResolveTask = invalid
     if m.lacTask <> invalid then m.lacTask.control = "STOP" : m.lacTask = invalid
@@ -574,8 +588,13 @@ end sub
 sub OnSearchScreenBack(event as Object)
     if event.GetData() <> true or m.searchScreen = invalid then return
     m.searchScreen.backPressed = false
+    returnToMovies = (m.fxReturnToMovies = true)
     DestroySearchScreen()
     if m.player <> invalid and not m.player.visible then DestroyPlayer()
+    if returnToMovies
+        FxRestoreMoviesAfterSearch()
+        return
+    end if
     m.top.SetFocus(true)
     m.region = "grid"
     MoveBack()
@@ -769,14 +788,26 @@ sub RenderHeader()
         if liveBackground <> invalid then liveBackground.visible = false
     end if
     m.hardwareSummary.visible = IsLiveSection(nav.id)
+    if m.fxSearchField <> invalid
+        m.fxSearchField.visible = (nav.id = "framextv")
+        if nav.id = "framextv"
+            FxSetFieldFocus(m.region = "fxsearch")
+        end if
+    end if
     m.eyebrow.text = UCase(nav.label)
     m.eyebrow.color = THEME_ACCENT_LT()
+    if nav.id = "framextv"
+        m.eyebrow.text = "PRAXI"
+    end if
     m.sectionTitle.visible = true
     m.titleAccent.visible = true
     m.sectionSub.visible = true
     m.sectionSub.translation = [0, 98]
     m.catRow.translation = [60, 160]
     m.gridArea.translation = [60, 250]
+    if nav.id = "framextv"
+        m.gridArea.translation = [60, 230]
+    end if
     if nav.id = "home"
         m.eyebrow.text = "PRAXI"
         m.sectionTitle.text = "Recomendados"
@@ -1203,6 +1234,8 @@ sub RenderGrid()
     m.liveLoadingTileNode = invalid
     m.liveCardNodes = {}
     m.gridArea.RemoveChildren(m.gridArea.GetChildren(-1, 0))
+    m.fxTiles = {}
+    FxClearTweens()
     RenderHeader()
     if m.liveGuideActive = true and m.liveProbeActive and m.items.Count() = 0
         RenderLiveProbeLoadingCard()
@@ -1566,6 +1599,7 @@ sub MakeTileGrid(isPoster as Boolean)
     stepX   = TILE_W() + GRID_GAP()
     stepY   = tileH + labelH + GRID_GAP()
     cols    = GRID_COLS()
+    isMovies = FxIsMovies()
     firstIdx = m.rowOffset * cols
     lastIdx  = firstIdx + (VisRows() * cols) - 1
     if lastIdx > m.items.Count() - 1 then lastIdx = m.items.Count() - 1
@@ -1576,12 +1610,20 @@ sub MakeTileGrid(isPoster as Boolean)
         focused = (m.region = "grid") and (i = m.gridIdx)
         tile = m.gridArea.CreateChild("Group")
         tile.translation = [col * stepX, row * stepY]
-        if focused
+        tile.scaleRotateCenter = [TILE_W() / 2.0, (tileH + labelH) / 2.0]
+        if isMovies and focused
+            tile.scale = [FxFocusScale(), FxFocusScale()]
+        end if
+        if focused or isMovies
             ring = tile.CreateChild("Rectangle")
             ring.width  = TILE_W() + 12
             ring.height = tileH + labelH + 12
             ring.translation = [-6, -6]
             ring.color = THEME_ACCENT()
+            ring.visible = focused
+            if isMovies
+                m.fxTiles[i.ToStr()] = { group: tile, ring: ring }
+            end if
         end if
         wrap = tile.CreateChild("Poster")
         wrap.width = TILE_W()
@@ -2053,10 +2095,14 @@ sub RenderVodDetail()
     g.RemoveChildren(g.GetChildren(-1, 0))
     if m.vodDetailMode = "" and not m.vodErrorActive then g.visible = false : return
     g.visible = true
-    bg = g.CreateChild("Rectangle")
-    bg.width = 1920 : bg.height = 1080 : bg.color = "0x0D242AFF"
-    card = g.CreateChild("Rectangle")
-    card.translation = [64, 54] : card.width = 1792 : card.height = 972 : card.color = "0x0D242AFF"
+    if m.vodDetailMode = "movie" and m.vodDetailItem <> invalid
+        FxRenderMovieBackdrop(g)
+    else
+        bg = g.CreateChild("Rectangle")
+        bg.width = 1920 : bg.height = 1080 : bg.color = "0x0D242AFF"
+        card = g.CreateChild("Rectangle")
+        card.translation = [64, 54] : card.width = 1792 : card.height = 972 : card.color = "0x0D242AFF"
+    end if
     if m.vodDetailMode = "series"
         RenderVodSeriesDetail(g)
     else if m.vodDetailMode <> ""
@@ -2281,11 +2327,19 @@ sub RenderVodPlayableDetail(g as Object)
         info.translation = [550, 650] : info.width = 1210 : info.height = 46
         info.text = episodeLine : info.font = ThemeFont(27, true) : info.color = THEME_MUTED()
     end if
-    playBg = g.CreateChild("Rectangle")
-    playBg.translation = [570, 824] : playBg.width = 500 : playBg.height = 96
-    playBg.color = Tern(m.vodDetailRegion = "play", THEME_ACCENT(), "0x1D4E52FF")
-    play = g.CreateChild("Label")
-    play.translation = [570, 824] : play.width = 500 : play.height = 96
+    playFocused = (m.vodDetailRegion = "play")
+    playGroup = g.CreateChild("Group")
+    playGroup.translation = [570, 824]
+    playGroup.scaleRotateCenter = [250, 48]
+    if playFocused
+        playGroup.scale = [FxFocusScale(), FxFocusScale()]
+    end if
+    playBg = playGroup.CreateChild("Poster")
+    playBg.width = 500 : playBg.height = 96
+    playBg.loadDisplayMode = "scaleToFill"
+    playBg.uri = Tern(playFocused, "pkg:/images/ui/nexora_pill_focus.png", "pkg:/images/ui/nexora_pill_idle.png")
+    play = playGroup.CreateChild("Label")
+    play.translation = [0, 0] : play.width = 500 : play.height = 96
     play.text = ">  REPRODUCIR" : play.font = ThemeFont(35, true) : play.color = "0xFFFFFFFF"
     play.horizAlign = "center" : play.vertAlign = "center"
     if m.vodDetailMode = "movie"
@@ -3677,6 +3731,7 @@ sub SetSection(i as Integer)
     else if m.player <> invalid and m.player.visible
         ClosePlayer()
     end if
+    m.fxSnap = invalid
     m.navIdx     = i
     m.navCursor  = i
     m.section    = m.NAV[i].id
@@ -4313,6 +4368,10 @@ sub Select_()
         SelectLiveGuideGenre(m.liveGuideSelectedIndex)
         return
     end if
+    if m.region = "fxsearch"
+        OpenFxSearchFromMovies()
+        return
+    end if
     if m.region = "nav"
         if m.NAV[m.navIdx].id = "vivo" and m.navCursor = m.navIdx and m.categories.Count() > 0
             m.liveCatCursor = m.catIdx
@@ -4454,6 +4513,8 @@ function MoveBack() as Boolean
         else
             m.region = "nav"
         end if
+    else if m.region = "fxsearch"
+        m.region = "nav"
     else if m.region = "preview"
         m.region = "nav"
     else
@@ -4473,6 +4534,10 @@ sub Move(d as String)
     r = m.region
     if r = "guide"
         MoveLiveGuide(d)
+        return
+    end if
+    if r = "fxsearch"
+        FxMoveFromSearchField(d)
         return
     end if
     if r = "nav"
@@ -4587,6 +4652,10 @@ sub Move(d as String)
                 EnsureLiveChannelVisible()
                 RenderGrid()
             end if
+            return
+        end if
+        if FxIsMovies()
+            FxMoveGridMovie(d)
             return
         end if
         cols = GRID_COLS()
@@ -7841,6 +7910,269 @@ sub BridgeSerieEpisodesToH264(title as String, origTitle as String, tmdbId as St
     m.detailTask.control = "RUN"
 end sub
 
+' ---------- Películas (build 302): campo de búsqueda, foco animado y caché de opciones ----------
+function FxIsMovies()
+    if m.NAV = invalid then return false
+    if m.navIdx < 0 then return false
+    if m.navIdx >= m.NAV.Count() then return false
+    return (m.NAV[m.navIdx].id = "framextv")
+end function
+
+function FxFocusScale()
+    return 1.06
+end function
+
+function FxFocusMs()
+    return 500.0
+end function
+
+function FxNowMs()
+    if m.fxClock = invalid then m.fxClock = CreateObject("roTimespan")
+    return m.fxClock.TotalMilliseconds()
+end function
+
+function FxNowSeconds()
+    dt = CreateObject("roDateTime")
+    return dt.AsSeconds()
+end function
+
+function FxNodeScale(node as Object)
+    sc = node.scale
+    if sc = invalid then return 1.0
+    return sc[0]
+end function
+
+' Transición de escala outCubic de 0.50 s. Siempre parte de la escala actual del nodo,
+' así que una pulsación nueva redirige la transición sin saltos.
+sub FxTweenTo(node as Object, target)
+    if node = invalid then return
+    startScale = FxNodeScale(node)
+    kept = []
+    for each tw in m.fxTweens
+        if not tw.node.isSameNode(node) then kept.Push(tw)
+    end for
+    delta = startScale - target
+    if delta < 0 then delta = -delta
+    if delta < 0.001
+        node.scale = [target, target]
+        m.fxTweens = kept
+        if kept.Count() = 0 and m.fxScaleTimer <> invalid then m.fxScaleTimer.control = "stop"
+        return
+    end if
+    kept.Push({ node: node, startScale: startScale, endScale: target, t0: FxNowMs() })
+    m.fxTweens = kept
+    if m.fxScaleTimer <> invalid then m.fxScaleTimer.control = "start"
+end sub
+
+sub OnFxScaleTick(event as Object)
+    if m.fxClock = invalid then return
+    now = FxNowMs()
+    kept = []
+    for each tw in m.fxTweens
+        p = (now - tw.t0) / FxFocusMs()
+        s = tw.endScale
+        if p < 1.0
+            q = 1.0 - p
+            s = tw.startScale + (tw.endScale - tw.startScale) * (1.0 - q * q * q)
+            kept.Push(tw)
+        end if
+        tw.node.scale = [s, s]
+    end for
+    m.fxTweens = kept
+    if kept.Count() = 0 and m.fxScaleTimer <> invalid then m.fxScaleTimer.control = "stop"
+end sub
+
+sub FxClearTweens()
+    m.fxTweens = []
+    if m.fxScaleTimer <> invalid then m.fxScaleTimer.control = "stop"
+end sub
+
+sub FxSetFieldFocus(focused as Boolean)
+    if m.fxSearchField = invalid then return
+    if m.fxSearchPillIdle <> invalid then m.fxSearchPillIdle.visible = (focused = false)
+    if m.fxSearchPillFocus <> invalid then m.fxSearchPillFocus.visible = focused
+    if m.fxSearchLabel <> invalid
+        m.fxSearchLabel.color = Tern(focused, THEME_TEXT(), THEME_MUTED())
+    end if
+    FxTweenTo(m.fxSearchField, Tern(focused, FxFocusScale(), 1.0))
+end sub
+
+' Aplica el foco actual a las carátulas y al campo sin reconstruir la cuadrícula.
+sub FxApplyFocus()
+    if not FxIsMovies() then return
+    if m.fxTiles <> invalid
+        for each key in m.fxTiles
+            tile = m.fxTiles[key]
+            focused = (m.region = "grid") and (key = m.gridIdx.ToStr())
+            tile.ring.visible = focused
+            FxTweenTo(tile.group, Tern(focused, FxFocusScale(), 1.0))
+        end for
+    end if
+    FxSetFieldFocus(m.region = "fxsearch")
+end sub
+
+sub FxMoveGridMovie(d as String)
+    cols = GRID_COLS()
+    n = m.items.Count()
+    i = m.gridIdx
+    col = i mod cols
+    target = i
+    if d = "left"
+        if col > 0
+            target = i - 1
+        else
+            MoveBack()
+            return
+        end if
+    else if d = "right"
+        if col < cols - 1 and i + 1 < n then target = i + 1
+    else if d = "up"
+        if i - cols < 0
+            m.region = "fxsearch"
+            m.top.SetFocus(true)
+            FxApplyFocus()
+            return
+        end if
+        target = i - cols
+    else if d = "down"
+        if i + cols < n then target = i + cols
+    end if
+    if target = i then return
+    previousOffset = m.rowOffset
+    m.gridIdx = target
+    EnsureRowVisible()
+    if m.rowOffset <> previousOffset
+        RenderGrid()
+    else
+        FxApplyFocus()
+    end if
+end sub
+
+sub FxMoveFromSearchField(d as String)
+    if d = "down" and m.gridState = "ready"
+        m.region = "grid"
+        FxApplyFocus()
+        FocusContentGrid()
+    else if d = "left"
+        MoveBack()
+    end if
+end sub
+
+sub OpenFxSearchFromMovies()
+    if m.gridState = "ready" and m.items <> invalid and m.items.Count() > 0
+        m.fxSnap = { items: m.items, vodTotal: m.vodTotal, vodPage: m.vodPage, gridIdx: m.gridIdx, rowOffset: m.rowOffset }
+    else
+        m.fxSnap = invalid
+    end if
+    StopHdCatalogTask()
+    m.vodLoadingMore = false
+    m.fxReturnToMovies = true
+    OpenSearchScreen()
+    if m.section <> "search"
+        m.fxReturnToMovies = false
+        m.fxSnap = invalid
+        if m.gridState = "loading" then LoadItemsForCurrentCategory()
+    end if
+end sub
+
+' Al cerrar Buscar abierto desde Películas se vuelve a la misma cuadrícula, no a la pantalla principal.
+sub FxRestoreMoviesAfterSearch()
+    idx = NavIndexOf("framextv")
+    if idx < 0
+        m.top.SetFocus(true)
+        m.region = "grid"
+        MoveBack()
+        return
+    end if
+    snap = m.fxSnap
+    m.fxSnap = invalid
+    m.navIdx = idx
+    m.navCursor = idx
+    m.section = "framextv"
+    m.categories = m.FRAMEXTV_MOVIES
+    m.catIdx = 0
+    m.seriesMode = false
+    m.region = "fxsearch"
+    m.top.SetFocus(true)
+    SyncMenuVisibility()
+    RenderHeader()
+    RenderCategories()
+    if snap <> invalid
+        m.items = snap.items
+        m.vodTotal = snap.vodTotal
+        m.vodPage = snap.vodPage
+        m.vodLoadingMore = false
+        m.gridIdx = snap.gridIdx
+        m.rowOffset = snap.rowOffset
+        m.gridState = "ready"
+        RenderGrid()
+        FxApplyFocus()
+    else
+        LoadItemsForCurrentCategory()
+        FxApplyFocus()
+    end if
+end sub
+
+sub FxRenderMovieBackdrop(g as Object)
+    backdrop = g.CreateChild("Poster")
+    SetRemotePoster(backdrop, 1920, 1080, PosterImageUrl(m.vodDetailItem, 360))
+    backdrop.loadDisplayMode = "scaleToZoom"
+    backdrop.opacity = 0.35
+    shade = g.CreateChild("Rectangle")
+    shade.width = 1920 : shade.height = 1080
+    shade.color = "0x0D242AE0"
+end sub
+
+sub StopHdCatalogTask()
+    if m.hdCatTask <> invalid
+        m.hdCatTask.cancelRequested = true
+        m.hdCatTask.UnobserveField("result")
+        m.hdCatTask.control = "STOP"
+    end if
+    m.hdCatTask = invalid
+end sub
+
+' Caché de opciones de reproducción por título durante 10 minutos (solo búsquedas completas).
+function FxOptionCacheHit(key as String)
+    if m.hdOptionCache = invalid then return false
+    if not m.hdOptionCache.DoesExist(key) then return false
+    entry = m.hdOptionCache[key]
+    if entry.done <> true then return false
+    return (FxNowSeconds() - entry.at) < 600
+end function
+
+sub FxOptionCacheStart(key as String)
+    if m.hdOptionCache = invalid then m.hdOptionCache = {}
+    m.hdOptionCache[key] = { at: FxNowSeconds(), done: false, items: [] }
+end sub
+
+sub FxOptionCachePush(raw as Object)
+    key = SafeStr(m.hdOptionKey)
+    if key = "" or m.hdOptionCache = invalid then return
+    if not m.hdOptionCache.DoesExist(key) then return
+    m.hdOptionCache[key].items.Push(raw)
+end sub
+
+sub FxOptionCacheDone()
+    key = SafeStr(m.hdOptionKey)
+    if key = "" or m.hdOptionCache = invalid then return
+    if m.hdOptionCache.DoesExist(key) then m.hdOptionCache[key].done = true
+end sub
+
+sub FxOptionCacheApply(key as String)
+    entry = m.hdOptionCache[key]
+    if m.vodDetailSources = invalid then m.vodDetailSources = []
+    for each raw in entry.items
+        opt = ConvertHdOnlineItem(raw)
+        alreadyExists = false
+        for each current in m.vodDetailSources
+            if SafeStr(current.provider) = SafeStr(opt.provider) then alreadyExists = true : exit for
+        end for
+        if not alreadyExists then m.vodDetailSources.Push(opt)
+    end for
+    SortVodDetailSources()
+end sub
+
 sub LoadStaticHdCatalog(isSeriesSection as Boolean, query as String)
     raw = ReadAsciiFile("pkg:/data/hd-library.json")
     parsed = ParseJSON(raw)
@@ -7882,7 +8214,7 @@ sub LoadStaticHdCatalog(isSeriesSection as Boolean, query as String)
 end sub
 
 sub LoadTmdbDiscoverCatalog(mode as String, isSeriesSection as Boolean, page as Integer, genreId as String)
-    if m.hdCatTask <> invalid then m.hdCatTask.control = "STOP"
+    StopHdCatalogTask()
     m.hdCatTask = CreateObject("roSGNode", "HdCatalogTask")
     if m.hdCatTask = invalid
         LoadStaticHdCatalog(isSeriesSection, "")
@@ -7935,6 +8267,9 @@ function ConvertHdOnlineItem(raw as Object) as Object
 end function
 
 sub OnOnlineHdCatalogResp(event as Object)
+    taskNode = event.GetRoSGNode()
+    if taskNode = invalid or m.hdCatTask = invalid then return
+    if not taskNode.isSameNode(m.hdCatTask) then return
     res = event.GetData()
     m.vodLoadingMore = false
     if res = invalid or res.ok <> true or res.items = invalid or res.items.Count() = 0
@@ -8066,11 +8401,18 @@ sub StartHdMovieOptionSearch(item as Object)
     key = HdOnlineCatalogIdentity(item)
     if key = "" or item._hdRawItem = invalid then return
     if m.hdOptionKey = key and m.hdOptionTasks <> invalid and m.hdOptionTasks.Count() > 0 then return
+    if FxOptionCacheHit(key)
+        StopHdOptionTasks()
+        FxOptionCacheApply(key)
+        RenderVodDetail()
+        return
+    end if
     StopHdOptionTasks()
     seq = 1
     if m.hdOptionSeq <> invalid then seq = m.hdOptionSeq + 1
     m.hdOptionSeq = seq
     m.hdOptionKey = key
+    FxOptionCacheStart(key)
     m.hdOptionRequestId = seq.ToStr()
     m.hdOptionTasks = []
     m.hdOptionExpectedCount = 0
@@ -8158,6 +8500,9 @@ sub OnHdOptionResp(event as Object)
         if m.vodDetailMode = "movie" then RenderVodDetail()
         return
     end if
+    if res.ok = true and res.item <> invalid
+        FxOptionCachePush(res.item)
+    end if
     if res.ok = true and res.item <> invalid and m.vodDetailMode = "movie" and m.vodDetailSources <> invalid
         opt = ConvertHdOnlineItem(res.item)
         alreadyExists = false
@@ -8168,6 +8513,7 @@ sub OnHdOptionResp(event as Object)
         SortVodDetailSources()
     end if
     if m.hdOptionTasks.Count() = 0
+        if m.hdOptionSuccessCount > 0 then FxOptionCacheDone()
         PraxiProviderLog(taskProvider, "Búsqueda finalizada; " + m.hdOptionSuccessCount.ToStr() + " fuentes disponibles de " + m.hdOptionExpectedCount.ToStr())
     end if
     if m.vodDetailMode = "movie" then RenderVodDetail()

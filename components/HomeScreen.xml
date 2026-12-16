@@ -31,6 +31,7 @@
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
     <Timer id="hardwareDetectTimer" duration="0.05" repeat="false" />
     <Timer id="profileSwitchTimer" duration="0.05" repeat="false" />
+    <Timer id="fxScaleTimer" duration="0.03" repeat="true" />
     <Rectangle id="bgShade" width="1920" height="1080" color="0x0D242A59" />
     <Rectangle id="liveBackground" width="1920" height="1080" color="0x0D242AFF" visible="false" />
     <Group id="content" translation="[0,0]">
@@ -105,6 +106,17 @@
         </Group>
       </Group>
 
+      <Group id="fxSearchField" translation="[1260,132]" visible="false">
+        <Poster id="fxSearchPillIdle" uri="pkg:/images/ui/nexora_pill_idle.png" width="600" height="72" loadDisplayMode="scaleToFill" />
+        <Poster id="fxSearchPillFocus" uri="pkg:/images/ui/nexora_pill_focus.png" width="600" height="72" loadDisplayMode="scaleToFill" visible="false" />
+        <Poster id="fxSearchIcon" uri="pkg:/images/ui/search_icon.png" translation="[26,18]" width="36" height="36" loadDisplayMode="scaleToFit" />
+        <Label id="fxSearchLabel" text="Buscar películas" translation="[84,0]" width="420" height="72" vertAlign="center" color="0xB9D3CEFF">
+          <Font role="font" uri="font:BoldSystemFontFile" size="27" />
+        </Label>
+        <Label id="fxSearchHint" text="OK  ·  Buscar" translation="[430,0]" width="130" height="72" horizAlign="right" vertAlign="center" color="0x7FD1C7FF">
+          <Font role="font" uri="font:BoldSystemFontFile" size="19" />
+        </Label>
+      </Group>
       <Group id="catRow" translation="[60,160]" />
       <Group id="gridArea" translation="[60,128]" focusable="true" />
       <Group id="liveLoadingCard" visible="false" translation="[80,220]">

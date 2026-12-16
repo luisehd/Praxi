@@ -79,6 +79,7 @@ Detalle de película (RenderVodPlayableDetail en components/17c82.brs):
 - Texto auxiliar de opciones: 22 px, negrita; color THEME_MUTED.
 - Botón reproducir: 500 × 96 px; texto 35 px, negrita.
 - Leyenda inferior de navegación: 23 px, negrita; color THEME_MUTED.
+- Build 302 (Películas): el fondo del detalle de película es el póster a 1920 × 1080, opacidad 0.35, con una capa THEME_BG de alfa E0 encima; sustituye el fondo sólido. La tarjeta opaca de 1792 × 972 y el fondo sólido se mantienen para series y estados de error. El botón REPRODUCIR usa la píldora de foco y escala 1.06 al enfocarse (sección 23).
 
 Detalle de serie (RenderVodSeriesDetail en components/17c82.brs):
 - Póster: 300 × 450 px, posición [104,92].
@@ -107,6 +108,7 @@ Valores de interfaz en components/SearchScreen.brs:
 - Arriba/abajo cambia entre categorías; izquierda/derecha recorre resultados en grupos visibles de cinco; OK abre el título.
 - Mantener las categorías de resultados existentes y no reintroducir una fila de historial dentro de Búsqueda sin autorización.
 - Desde la build 150, los resultados de Búsqueda provienen solo de los proveedores: catálogos HD para Películas y Series, JKAnime de TMDb para Anime y LacartoonsTask para Caricaturas. No existe fuente de servidor propio.
+- Build 302: el campo de búsqueda de Películas (sección 23) abre esta pantalla; sus valores propios están en la sección 23. Los valores de Búsqueda descritos arriba no cambian.
 
 9. TEXTO SECUNDARIO, LEYENDAS E INDICACIONES
 - El texto secundario, metadatos y descripciones deben usar el color THEME_MUTED (#B9D3CE) salvo que el componente tenga un color semántico específico documentado.
@@ -122,6 +124,7 @@ Valores de interfaz en components/SearchScreen.brs:
 10. NAVEGACIÓN, FOCO Y ESTADOS
 - El foco debe distinguirse visualmente del estado normal usando el acento definido para el perfil activo.
 - Referencia global de animación de foco (build 198): cuando un elemento interactivo utilice aumento de escala al recibir foco, la transición de referencia es escala 1.06, duración 0.50 segundos y curva outCubic. La escala y los atributos visuales asociados deben interpolarse desde sus valores actuales, permitiendo redirigir la transición sin saltos. Aplicar esta referencia en los componentes incluidos en el alcance aprobado; no extenderla automáticamente a pantallas no autorizadas.
+- Build 302: la escala 1.06 y la transición de 0.50 s con curva outCubic se aplican en Películas (carátulas y campo de búsqueda), aprobadas por el usuario el 16/12/2026. El botón REPRODUCIR del detalle usa escala 1.06 sin transición, porque la ficha se vuelve a dibujar con cada tecla (sección 23).
 - Los textos seleccionados deben conservar contraste y legibilidad.
 - Las instrucciones de control remoto deben corresponder a las acciones realmente disponibles en esa pantalla.
 - Las leyendas de controles son contextuales y dinámicas: muestran únicamente las acciones disponibles para el elemento enfocado y se actualizan cada vez que cambia el foco. En el selector de perfiles, esta regla se aplica tanto a la fila de perfiles y «Crear perfil» como al selector de avatares. No extender su implementación a otras pantallas sin autorización.
@@ -357,6 +360,7 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - La tarjeta «Cambiar perfil» del menú principal abre la pantalla de perfiles de forma diferida (temporizador profileSwitchTimer en HomeScreen, 0.05 s). La causa del congelamiento en build 227 era un error de tipo en OnHalt: se evaluaba m.liveGuideActive sin comparar, y ese valor no estaba inicializado; desde build 229 la comparación es = true.
 - Desde build 230 los logotipos de la esquina superior izquierda (menú, selector de perfiles y TV en vivo) tienen el mismo tamaño y posición: 209 × 137 px en [80,54]. El arte del archivo images/praxi_logo.png no se recortó; su halo tenue (alfa entre 8 y 31) sigue dentro de la caja.
 - Desde build 230 el círculo de «Crear perfil» con perfiles existentes está en [80,900], alineado al margen izquierdo de 80 px.
+- Build 302: la cuadrícula de Películas usa [60,230] (antes [60,250]) para dejar espacio al campo de búsqueda; las 6 columnas y las carátulas 282 × 404 no cambian (sección 23).
 
 17. AVATARES (build 232)
 - Carpeta única (desde build 237): images/profiles/avatares/ contiene los avatares 01.png a 37.png. El catálogo images/profiles/avatares.json apunta a cada archivo con su nombre relativo a esa carpeta (por ejemplo, "01.png"). Se retiraron las carpetas adulto/ e infantil/ y el archivo avatar_round_mask.png (no se usaba). Los iconos de leyenda y el halo siguen en images/profiles/.
@@ -383,7 +387,7 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Aprobado por el usuario el 13/12/2026 (mensajes de las 13:14 y 13:15).
 
 20. LOGS DE ROKU — FUENTES Y REGLA GLOBAL (build 250)
-- Regla global para logs (aprobada por el usuario el 14/12/2026): nunca mostrar nombres, URLs ni ningún dato de fuentes o proveedores de ningún tipo en los logs. Aplica a print, PraxiProviderLog, PraxiAppendTvLogEntry, PraxiAppendLogEntry y a cualquier mensaje de diagnóstico.
+- Regla global para logs (aprobada por el usuario el 14/12/2026): nunca mostrar nombres, URLs ni ningún dato de fuentes o proveedores de ningún tipo en los logs. Aplica a print, PraxiProviderLog, PraxiAppendTvLogEntry, PraxiAppendLogEntry y a cualquier mensaje de diagnóstico. Build 302: la Búsqueda global ya no registra el término buscado; solo registra el número de búsqueda.
 - En los logs las fuentes se identifican solo con códigos internos: S1 (IPTV-SV), S2 (iptv-org Hispanoamérica) y S3 (Nexonic Español) para las fuentes generales; C-XX para las listas de país, donde XX es el código del país (por ejemplo, C-MX). Los nombres y las URLs solo existen en el código y en los datos internos.
 - Cada opción de un canal guarda el código de su fuente en candidateSources, paralelo a candidateUrls. Ese arreglo se reordena junto con las URLs al terminar el sondeo.
 - Logs de TV en vivo que identifican la fuente de cada opción:
@@ -452,3 +456,14 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Build 300: el KDF de Praxi para el teclado de Buscar se prepara también cuando la barra de pestañas cambia a Buscar (OnPlayletNavItemFocused, Timer playletSearchKeyboardTimer de 0.1 s), no solo al enfocar la pantalla. Con el foco en la barra, appScreens.focusedChild no cambia, por lo que el evento anterior no se disparaba. PreparePraxiSearchKeyboard se ejecuta una sola vez por sesión. Pendiente de validación en Roku: que el teclado se vea completo en la primera visualización con el foco en la barra.
 
 - Build 301 (16/12/2026): YouTube usa el perfil local activo de Praxi. Al abrir, YouTubeScreen copia a la sección de Playlet los favoritos, el historial de búsqueda y las preferencias guardados en «PraxiYouTube_<id>» del perfil activo (YouTubeProfiles.brs); al cerrar los guarda de nuevo en ese perfil y vacía la sección de Playlet. Los datos globales previos de Playlet se descartan una sola vez (clave youtube_legacy_cleanup_v1 en PraxiProfiles). Playlet no tiene inicio de sesión: se quita su tarjeta de perfiles y se borran user_profiles e invidious_token al abrir. Se detienen el servidor web (puerto 8888), DIAL y Lounge tras montar Playlet. La pestaña Perfil muestra «Perfil activo: <nombre>» y el botón «Volver a Praxi», que pide confirmar «¿Salir al menú principal de Praxi?». Optimizaciones: Inicio observa su lista de secciones una sola vez; los observadores de la barra y del temporizador del teclado se registran una vez y la barra se libera al cerrar; FocusPraxiHomeTab y el KDF de Buscar reintentan con tope (15 y 10 veces) en lugar de depender solo de un tiempo fijo. OnKeyEvent no cambia. Pendiente de validación en Roku.
+
+23. PELÍCULAS — REDISEÑO Y BUSCADOR (build 302)
+- Aprobado por el usuario el 16/12/2026: cabecera, carátulas, foco, detalle de película, campo de búsqueda visible y optimizaciones de la sección Películas (framextv).
+- Cabecera: la etiqueta superior muestra «PRAXI», igual que Inicio, y el título muestra «Películas». La fila de categorías permanece oculta en esta sección.
+- Carátulas: se mantienen en 282 × 350 + 54 = 282 × 404 px con separación de 22 px (sección 6). La cuadrícula está en [60,230]; 6 columnas y 2 filas visibles sin cambio.
+- Foco de carátulas: se conserva el borde de acento de 6 px y se añade escala 1.06 con transición de 0.50 s, curva outCubic (sección 10). La transición parte de la escala actual, así que una pulsación nueva redirige sin saltos. Se anima con el temporizador fxScaleTimer (0.03 s) sin reconstruir la cuadrícula: moverse dentro de la ventana solo actualiza el foco.
+- Campo de búsqueda: visible en la cabecera, en [1260,132] del lienzo, de 600 × 72 px. Fondo con las píldoras de la paleta (images/ui/nexora_pill_idle.png y nexora_pill_focus.png), icono images/ui/search_icon.png de 36 × 36 en [26,18] relativo al campo, texto «Buscar películas» de 27 px en negrita (THEME_MUTED; THEME_TEXT con foco) y leyenda «OK  ·  Buscar» de 19 px en negrita en THEME_ACCENT_LT. Arriba desde la primera fila de carátulas lleva al campo; Abajo regresa a la cuadrícula; OK abre la pestaña Buscar.
+- Retorno: al cerrar Buscar abierto desde Películas, Praxi vuelve a Películas con el foco en el campo y con el catálogo ya cargado. Si el catálogo todavía estaba cargando, se vuelve a solicitar. Al entrar desde la barra lateral, el catálogo sigue siendo aleatorio (página y proveedor al azar).
+- Optimizaciones: (a) el foco dentro de la ventana no reconstruye la cuadrícula; (b) una tarea de catálogo detenida no entrega resultados: StopHdCatalogTask marca cancelRequested, deja de observar el resultado y OnOnlineHdCatalogResp solo acepta la tarea activa; (c) las opciones de reproducción de un título se guardan en caché de sesión durante 10 minutos, solo cuando la búsqueda terminó con al menos una fuente; (d) el catálogo se conserva al volver desde Buscar.
+- Logs: la Búsqueda global registra «Busqueda N iniciada» sin el término buscado (sección 20).
+- Valores propuestos por el agente dentro de la paleta e identidad, no definidos por el usuario: campo de 600 × 72 px en [1260,132] y leyenda «OK  ·  Buscar». Pendiente de revisión visual en el TV.
