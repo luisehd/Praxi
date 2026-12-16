@@ -1,3 +1,18 @@
+Versión: 7.3 build 297
+Fecha: 15/12/2026
+Hora: 20:48:15 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · título de categoría y estado de carga de vista previa
+Motivo / Contexto: Se solicitó sustituir la cápsula EN VIVO por el nombre de la categoría enfocada, conservando su posición, y mantener el indicador de carga hasta que el vídeo esté reproduciéndose.
+Cambio realizado:
+- components/VideoPlayer.xml: se sustituye la cápsula EN VIVO por el título dinámico de categoría en la misma posición [16,16], con recuadro degradado de 460 × 64 px; se añade el campo previewCategory.
+- components/17c82.brs: la categoría enfocada se transmite al VideoPlayer antes de iniciar la vista previa.
+- components/5ac93.brs: el título se actualiza al activar preview; BusySpinner permanece visible en todos los estados distintos de playing y solo se oculta al confirmar playing. Al iniciar cada vista previa se reactiva el indicador. El comportamiento fuera de preview se conserva.
+- images/ui/preview_category_gradient.png: nuevo PNG RGBA con degradado diagonal negro, alfa 100 % abajo a la izquierda y 0 % arriba a la derecha.
+- reglas_globales_del_proyecto.txt §13.6: documenta el título, el degradado y el ciclo de carga.
+- manifest: build_version 296 -> 297.
+Módulos afectados: components/VideoPlayer.xml, components/17c82.brs, components/5ac93.brs, images/ui/preview_category_gradient.png, reglas_globales_del_proyecto.txt §13.6, manifest, registro_de_cambios.txt
+Impacto / Notas: No se alteran las dimensiones ni la posición del reproductor, el carrusel, las listas editoriales ni el comportamiento de reproducción normal. Validación estática y empaquetado se ejecutarán antes de informar publicación; no comprobado en dispositivo Roku.
+
 Versión: 7.3 build 296
 Fecha: 15/12/2026
 Hora: 20:23:00 (UTC-6)

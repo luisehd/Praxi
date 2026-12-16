@@ -6483,6 +6483,7 @@ sub StartLivePreviewForFocusedCategory()
     m.items = channels
     m.categories = []
     m.catIdx = 0
+    m.player.previewCategory = SafeStr(category.name)
     m.livePreviewStartPending = true
     PlayLiveItem(channelIndex, false)
 end sub

@@ -231,9 +231,10 @@ sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
     if m.video <> invalid then m.video.mute = (mode = "preview")
     capsule = m.top.FindNode("previewLiveCapsule")
-    capsulePulse = m.top.FindNode("previewLivePulse")
+    previewLabel = m.top.FindNode("previewCategoryLabel")
     if capsule <> invalid then capsule.visible = (mode = "preview")
-    if capsulePulse <> invalid then capsulePulse.control = Tern(mode = "preview", "start", "stop")
+    if previewLabel <> invalid then previewLabel.text = SafeStr(m.top.previewCategory)
+    if mode = "preview" then m.spinner.visible = (SafeStr(m.video.state) <> "playing")
     m.top.scaleRotateCenter = [0, 0]
     m.top.scale = Tern(mode = "preview", [1.06, 1.06], [1.0, 1.0])
     if mode = "preview"
@@ -1441,7 +1442,10 @@ sub OnVideoState(event as Object)
     end if
     m.top.stateGeneration = m.liveGen
     m.top.state = state
-    if state = "playing"
+    if SafeStr(m.top.displayMode) = "preview"
+        m.spinner.visible = (state <> "playing")
+        if state = "playing" then SetBrandLoading(false)
+    else if state = "playing"
         m.spinner.visible = false
         SetBrandLoading(false)
     else if state = "buffering"
