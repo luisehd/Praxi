@@ -42,7 +42,7 @@ jobs:
             -x "reglas_globales_del_proyecto.txt" \
             -x "LEEME.txt" \
             -x "*.md" \
-            -x "*.zip" \
+            -x "$ZIP_NAME" \
             -x "HTML catalogo peliculas.txt" \
             -x "HTML catalogo series" \
             -x "HTML de una serie" \

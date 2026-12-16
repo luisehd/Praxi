@@ -1,3 +1,17 @@
+Versión: 7.3 build 306
+Fecha: 16/12/2026
+Hora: 14:30:00 (UTC-6)
+Área / Plataforma: Roku · YouTube · biblioteca Playlet local
+Motivo / Contexto: La biblioteca Playlet 0.48.11 se descargaba de GitHub al abrir YouTube. Si GitHub no responde o el repositorio upstream desaparece, el módulo no puede abrir. Se incluye en el paquete para que siempre sea local.
+Cambio realizado:
+- libs/playlet-lib.zip: nuevo, copia exacta (936,101 bytes) de playlet-lib.zip v0.48.11 del release upstream iBicha/playlet.
+- components/YouTubeScreen.brs: ComponentLibrary.uri = pkg:/libs/playlet-lib.zip (antes URL HTTPS de GitHub); playletLibLoadedUrl con type "local" y link pkg:/libs/playlet-lib.zip. Sin respaldo a GitHub, por indicación del usuario.
+- .github/workflows/roku-package.yml: la exclusión "*.zip" pasa a "$ZIP_NAME", para que el paquete incluya la biblioteca y excluya solo el ZIP de salida.
+- manifest: build_version 305 -> 306.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: libs/playlet-lib.zip, components/YouTubeScreen.brs, .github/workflows/roku-package.yml, manifest, registro_de_cambios.txt
+Impacto / Notas: La reproducción y los datos por perfil no cambian. Si la carga local falla no hay respaldo a GitHub. La licencia de Playlet no se verificó: el paquete upstream no incluye archivo de licencia. No se han recortado carpetas (www/ 260 KB y locale/ 348 KB sin comprimir); queda pendiente probarlo. Validación estática: bloques sub/function balanceados (33/33), sin elseif, YAML válido, zip íntegro. No comprobado en dispositivo Roku: que ComponentLibrary cargue pkg:/libs/playlet-lib.zip, que YouTube abra sin descargar nada, y que la reproducción siga funcionando.
+
 Versión: 7.3 build 305
 Fecha: 16/12/2026
 Hora: 14:06:00 (UTC-6)

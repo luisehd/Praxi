@@ -105,8 +105,9 @@ function Open() as Boolean
         return false
     end if
     m.library.ObserveField("loadStatus", "OnLibraryLoadStatusChanged")
-    m.library.uri = "https://github.com/iBicha/playlet/releases/download/v0.48.11/playlet-lib.zip"
-    print "[Praxi][YouTube][Library] nodo creado; URI HTTPS configurada; esperando loadStatus"
+    ' La biblioteca Playlet 0.48.11 viene dentro del paquete (libs/); no se descarga.
+    m.library.uri = "pkg:/libs/playlet-lib.zip"
+    print "[Praxi][YouTube][Library] nodo creado; biblioteca local configurada; esperando loadStatus"
     return true
 end function
 
@@ -198,8 +199,8 @@ function CreatePlayletMainScene() as Boolean
 
     ' Playlet lee playletLibLoadedUrl durante Init/MainSceneContainerChanged.
     m.scene.playletLibLoadedUrl = {
-        type: "github-zip"
-        link: "https://github.com/iBicha/playlet/releases/download/v0.48.11/playlet-lib.zip"
+        type: "local"
+        link: "pkg:/libs/playlet-lib.zip"
     }
     print "[Praxi][YouTube][MainScene] creando nodo PlayletLib:MainScene"
     m.playletMainScene = CreateObject("roSGNode", "PlayletLib:MainScene")
