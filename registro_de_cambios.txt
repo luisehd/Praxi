@@ -1,3 +1,19 @@
+Versión: 7.3 build 317
+Fecha: 16/12/2026
+Hora: 17:47:32 (UTC-6)
+Área / Plataforma: Roku · YouTube / Playlet · navegación lateral y bibliotecas locales
+Motivo / Contexto: Se solicita reorganizar la barra lateral de YouTube con Principal, Favoritos, Historial, Playlist, Shorts, Subscripciones y cinco categorías de Explorar, sin convertir «Explorar» en una opción seleccionable.
+Cambio realizado:
+- components/YouTubeScreen.brs: la barra lateral conserva once pestañas seleccionables, en el orden solicitado. «Explorar» se añade como etiqueta estática dentro del área desplegable; no es un elemento de la lista ni recibe foco. Se reutilizan HomeScreen y BookmarksScreen de Playlet, con enrutamiento por pestaña y consultas Invidious de búsqueda para Shorts, Música, Películas y TV, En vivo, Videojuegos y Podcast.
+- components/YouTubeScreen.brs: Favoritos, Historial, Playlist y Subscripciones filtran las entradas locales de BookmarksService por endpoint. Los canales guardados localmente se muestran en Subscripciones; las listas guardadas se muestran en Playlist. El historial añade cada video reproducido a un grupo local «Historial», sin duplicar un ID ya registrado. Los datos continúan dentro de bookmarks y se sincronizan con el perfil activo de Praxi.
+- components/YouTubeScreen.xml: se añade un temporizador para aplicar la sección seleccionada después de que Playlet cambie la pantalla.
+- components/YouTubeProfiles.brs: la comprobación de disponibilidad de la barra espera las once pestañas antes de entregar el foco inicial.
+- Se conserva Principal con sus diez secciones, el selector regional, el reproductor, los favoritos y la navegación interna de Playlet. No se modifica libs/playlet-lib.zip ni se añade inicio de sesión.
+- reglas_globales_del_proyecto.txt §22: se documentan la estructura de navegación, el encabezado no interactivo, el uso de marcadores locales y el alcance de las consultas.
+- manifest: build_version 316 -> 317.
+Módulos afectados: components/YouTubeScreen.brs, components/YouTubeScreen.xml, components/YouTubeProfiles.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Shorts y En vivo utilizan consultas temáticas Invidious (q=shorts y q=en vivo); el backend integrado no aporta filtros que garanticen que los resultados de Shorts sean videos cortos, que En vivo sean transmisiones activas o que Películas y TV sean títulos completos. La navegación, las consultas reales, el historial y el foco requieren validación en Roku.
+
 Versión: 7.3 build 316
 Fecha: 16/12/2026
 Hora: 17:08:43 (UTC-6)

@@ -20,6 +20,7 @@
     <Timer id="playletExitTimer" duration="0.5" repeat="false" />
     <Timer id="playletHomeFocusTimer" duration="0.2" repeat="false" />
     <Timer id="playletSearchKeyboardTimer" duration="0.1" repeat="false" />
+    <Timer id="playletNavRefreshTimer" duration="0.1" repeat="false" />
     <PlayletHomeLayoutTask id="playletHomeLayoutTask" />
   </children>
 </component>

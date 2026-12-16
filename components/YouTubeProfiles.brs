@@ -174,12 +174,12 @@ sub PraxiYouTubeApplyLocalOnly()
     if loungeService <> invalid then loungeService.CallFunc("StopService", invalid)
 end sub
 
-' La barra de Playlet está lista cuando tiene sus tres pestañas en el contenido.
+' La barra de Praxi está lista cuando contiene las once pestañas configuradas.
 function PraxiNavReady(navBar as Object) as Boolean
     if navBar = invalid then return false
     if navBar.itemsList = invalid then return false
     if navBar.itemsList.content = invalid then return false
-    return navBar.itemsList.content.GetChildCount() >= 3
+    return navBar.itemsList.content.GetChildCount() >= 11
 end function
 
 ' Nombre de la pestaña de la barra que tiene el foco o la selección actual.

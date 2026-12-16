@@ -45,6 +45,17 @@ function Init()
     m.homeFocusAttempts = 0
     m.praxiYouTubeProfileId = ""
     m.praxiNavItemsList = invalid
+    m.praxiNavRefreshTimer = m.top.FindNode("playletNavRefreshTimer")
+    if m.praxiNavRefreshTimer <> invalid
+        m.praxiNavRefreshTimer.ObserveField("fire", "OnPlayletNavRefreshTimer")
+    end if
+    m.praxiNavIndex = 0
+    m.praxiLastConfiguredNavIndex = -1
+    m.praxiPrincipalBaseFeeds = invalid
+    m.praxiPrincipalFeeds = invalid
+    m.praxiPrincipalFeedsReady = false
+    m.praxiBookmarksService = invalid
+    m.praxiVideoQueue = invalid
     if m.scene <> invalid
         m.scene.ObserveField("exitChannel", "OnPlayletExit")
     end if
@@ -207,6 +218,18 @@ function CreatePlayletMainScene() as Boolean
     end if
     print "[Praxi][YouTube][MainScene] nodo creado correctamente"
     m.praxiYouTubeProfileId = profileId
+    m.praxiBookmarksService = m.playletMainScene.FindNode("BookmarksService")
+    if m.praxiBookmarksService <> invalid
+        m.praxiBookmarksService.ObserveField("contentChange", "OnPraxiBookmarksContentChanged")
+    else
+        print "[Praxi][YouTube][Nav] BookmarksService no disponible"
+    end if
+    m.praxiVideoQueue = m.playletMainScene.FindNode("VideoQueue")
+    if m.praxiVideoQueue <> invalid
+        m.praxiVideoQueue.ObserveField("nowPlaying", "OnPraxiNowPlayingChanged")
+    else
+        print "[Praxi][YouTube][History] VideoQueue no disponible"
+    end if
     PraxiYouTubeLogPlayletPrefs()
 
     ' Playlet 0.48.11 está diseñado para HD (1280 × 720), mientras que
@@ -290,7 +313,7 @@ function ApplyPraxiBranding() as Void
         if brandName <> invalid then brandName.text = "Praxi"
     end if
 
-    ' La navegación conserva solo Inicio, Favoritos y Buscar; los ajustes viven en Praxi.
+    ' La navegación lateral de YouTube se configura con las pestañas de Praxi.
     ConfigurePraxiNavItems(navBar)
 end function
 
@@ -306,40 +329,362 @@ function ConfigurePraxiNavItems(navBar as Object) as Void
         item = content.GetChild(index)
         if item <> invalid
             screenName = item.screen
-            if screenName = "HomeScreen" or screenName = "BookmarksScreen" or screenName = "SearchScreen"
+            if screenName = "HomeScreen" or screenName = "BookmarksScreen"
                 itemsByScreen[screenName] = item
             end if
         end if
     end for
+    if not itemsByScreen.DoesExist("HomeScreen") or not itemsByScreen.DoesExist("BookmarksScreen") then return
 
-    screenOrder = ["HomeScreen", "BookmarksScreen", "SearchScreen"]
-    labels = ["Inicio", "Favoritos", "Buscar"]
-    for index = 0 to screenOrder.Count() - 1
-        if not itemsByScreen.DoesExist(screenOrder[index]) then return
+    navItems = [
+        { text: "Principal", screen: "HomeScreen", template: "HomeScreen" }
+        { text: "Favoritos", screen: "BookmarksScreen", template: "BookmarksScreen" }
+        { text: "Historial", screen: "BookmarksScreen", template: "BookmarksScreen" }
+        { text: "Playlist", screen: "BookmarksScreen", template: "BookmarksScreen" }
+        { text: "Shorts", screen: "HomeScreen", template: "HomeScreen" }
+        { text: "Subscripciones", screen: "BookmarksScreen", template: "BookmarksScreen" }
+        { text: "Música", screen: "HomeScreen", template: "HomeScreen" }
+        { text: "Películas y TV", screen: "HomeScreen", template: "HomeScreen" }
+        { text: "En vivo", screen: "HomeScreen", template: "HomeScreen" }
+        { text: "Videojuegos", screen: "HomeScreen", template: "HomeScreen" }
+        { text: "Podcast", screen: "HomeScreen", template: "HomeScreen" }
+    ]
+
+    newItems = []
+    for index = 0 to navItems.Count() - 1
+        spec = navItems[index]
+        item = itemsByScreen[spec.template].Clone(false)
+        if item = invalid then return
+        item.id = ""
+        item.screen = spec.screen
+        item.text = spec.text
+        item.icon = ""
+        item.isProfile = false
+        newItems.Push(item)
     end for
 
     for index = content.GetChildCount() - 1 to 0 step -1
         content.RemoveChild(content.GetChild(index))
     end for
-
-    for index = 0 to screenOrder.Count() - 1
-        item = itemsByScreen[screenOrder[index]]
-        item.text = labels[index]
+    for each item in newItems
         content.AppendChild(item)
     end for
+
+    if navBar.itemsList <> invalid
+        minWidth = 190
+        measureComponent = CreateObject("roSGNode", "PlayletLib:NavBarComponent")
+        if measureComponent <> invalid
+            for each item in newItems
+                measureComponent.itemContent = item
+                itemBounds = measureComponent.BoundingRect()
+                itemWidth = itemBounds.width + 35
+                if itemWidth > minWidth then minWidth = itemWidth
+            end for
+        else
+            minWidth = 220
+        end if
+        navBar.itemsList.itemSize = [minWidth, 36]
+        navBar.itemsList.itemSpacing = [0, 16]
+        navBar.itemsList.numRows = navItems.Count()
+        offset = minWidth - 62 + 30
+        navBar.screenOffset = offset
+        sideBar = navBar.FindNode("SideBar")
+        if sideBar <> invalid then sideBar.width = offset
+    end if
+
+    sideBar = navBar.FindNode("SideBar")
+    if sideBar <> invalid and sideBar.FindNode("PraxiExploreHeading") = invalid
+        heading = sideBar.CreateChild("Label")
+        heading.id = "PraxiExploreHeading"
+        heading.translation = [6, 450]
+        heading.width = 140
+        heading.height = 20
+        heading.text = "Explorar"
+        heading.color = "0xB9D3CEFF"
+        heading.vertAlign = "center"
+        heading.focusable = false
+        headingFont = CreateObject("roSGNode", "Font")
+        headingFont.uri = "font:BoldSystemFontFile"
+        headingFont.size = 14
+        heading.font = headingFont
+    end if
 end function
 
 function OnPlayletAppScreenFocused(event as Object) as Void
     screen = event.GetData()
     if screen = invalid then return
 
+    navIndex = PraxiNavCurrentIndex()
     if screen.id = "HomeScreen"
-        ApplyPraxiHomeSections(screen)
+        if navIndex = 0
+            ApplyPraxiHomeSections(screen)
+        else
+            ApplyPraxiExploreFeed(screen, navIndex)
+        end if
+        m.praxiLastConfiguredNavIndex = navIndex
         return
     end if
 
-    if screen.id <> "SearchScreen" then return
-    PreparePraxiSearchKeyboard(screen)
+    if screen.id = "BookmarksScreen"
+        ApplyPraxiBookmarksForNav(screen, navIndex)
+        m.praxiLastConfiguredNavIndex = navIndex
+        return
+    end if
+
+    if screen.id = "SearchScreen"
+        PreparePraxiSearchKeyboard(screen)
+    end if
+end function
+
+function PraxiNavCurrentIndex() as Integer
+    if m.playletMainScene = invalid then return 0
+    navBar = m.playletMainScene.FindNode("NavBar")
+    if navBar = invalid or navBar.itemsList = invalid then return 0
+    index = navBar.itemsList.itemFocused
+    if index < 0 then return 0
+    return index
+end function
+
+function OnPlayletNavRefreshTimer(event as Object) as Void
+    if m.playletMainScene = invalid or m.appScreens = invalid then return
+    index = PraxiNavCurrentIndex()
+    m.praxiNavIndex = index
+    if index = m.praxiLastConfiguredNavIndex then return
+
+    if index = 0
+        screen = m.appScreens.FindNode("HomeScreen")
+        if screen <> invalid
+            if m.praxiPrincipalFeedsReady
+                rowList = screen.FindNode("rowList")
+                if rowList <> invalid then rowList.feeds = PraxiCopyFeedArray(m.praxiPrincipalFeeds)
+            else
+                ApplyPraxiHomeSections(screen)
+            end if
+        end if
+        m.praxiLastConfiguredNavIndex = index
+        return
+    end if
+
+    if index = 1 or index = 2 or index = 3 or index = 5
+        screen = m.appScreens.FindNode("BookmarksScreen")
+        if screen <> invalid then ApplyPraxiBookmarksForNav(screen, index)
+        m.praxiLastConfiguredNavIndex = index
+        return
+    end if
+
+    screen = m.appScreens.FindNode("HomeScreen")
+    if screen <> invalid then ApplyPraxiExploreFeed(screen, index)
+    m.praxiLastConfiguredNavIndex = index
+end function
+
+function PraxiCopyFeedArray(source as Dynamic) as Object
+    copied = []
+    if Type(source) <> "roArray" then return copied
+    for each item in source
+        copied.Push(item)
+    end for
+    return copied
+end function
+
+function PraxiCreateSearchFeed(feedId as String, title as String, query as String, dateFilter as String) as Object
+    return {
+        id: feedId
+        title: title
+        feedSources: [
+            {
+                id: feedId + "_source"
+                title: title
+                apiType: "Invidious"
+                endpoint: "search"
+                queryParams: {
+                    q: query
+                    type: "video"
+                    sort: "views"
+                    date: dateFilter
+                }
+            }
+        ]
+    }
+end function
+
+function ApplyPraxiExploreFeed(screen as Object, navIndex as Integer) as Void
+    if screen = invalid then return
+    rowList = screen.FindNode("rowList")
+    if rowList = invalid then return
+
+    feed = invalid
+    if navIndex = 4
+        feed = PraxiCreateSearchFeed("praxi_shorts", "Shorts", "shorts", "month")
+    else if navIndex = 6
+        feed = PraxiCreateSearchFeed("praxi_music", "Música", "musica conciertos", "month")
+    else if navIndex = 7
+        feed = PraxiCreateSearchFeed("praxi_movies_tv", "Películas y TV", "peliculas series", "month")
+    else if navIndex = 8
+        feed = PraxiCreateSearchFeed("praxi_live", "En vivo", "en vivo", "week")
+    else if navIndex = 9
+        feed = PraxiCreateSearchFeed("praxi_gaming", "Videojuegos", "videojuegos", "month")
+    else if navIndex = 10
+        feed = PraxiCreateSearchFeed("praxi_podcast", "Podcast", "podcast", "month")
+    end if
+
+    if feed = invalid then return
+    rowList.feeds = [feed]
+end function
+
+function ApplyPraxiBookmarksForNav(screen as Object, navIndex as Integer) as Void
+    if screen = invalid then return
+    mode = ""
+    if navIndex = 1 then mode = "favorites"
+    if navIndex = 2 then mode = "history"
+    if navIndex = 3 then mode = "playlist"
+    if navIndex = 5 then mode = "subscriptions"
+    if mode = "" then return
+    ApplyPraxiBookmarksFilter(screen, mode)
+end function
+
+function ApplyPraxiBookmarksFilter(screen as Object, mode as String) as Void
+    if screen = invalid then return
+    service = screen.bookmarksService
+    if service = invalid then service = m.praxiBookmarksService
+    if service = invalid or service.content = invalid then return
+
+    feeds = []
+    subscriptionSources = []
+    groups = service.content.GetChildren(-1, 0)
+    for each group in groups
+        groupSources = []
+        bookmarks = group.GetChildren(-1, 0)
+        for each bookmark in bookmarks
+            source = bookmark.feedSource
+            if source <> invalid
+                endpoint = ""
+                if source.DoesExist("endpoint") then endpoint = source.endpoint
+                include = false
+
+                if mode = "favorites"
+                    include = endpoint <> "playlist_info" and endpoint <> "playlist" and endpoint <> "channel_info" and endpoint <> "channel_videos" and group.title <> "Historial"
+                else if mode = "history"
+                    include = group.title = "Historial" and endpoint = "video_info"
+                else if mode = "playlist"
+                    include = endpoint = "playlist_info"
+                else if mode = "subscriptions"
+                    include = endpoint = "channel_info"
+                end if
+
+                if include
+                    if mode = "subscriptions"
+                        subscriptionSources.Push(source)
+                    else
+                        groupSources.Push(source)
+                    end if
+                end if
+            end if
+        end for
+
+        if groupSources.Count() > 0
+            groupTitle = group.title
+            if mode = "history" then groupTitle = "Historial"
+            feeds.Push({
+                title: groupTitle
+                feedSources: groupSources
+            })
+        end if
+    end for
+    if subscriptionSources.Count() > 0
+        feeds.Push({
+            title: "Subscripciones"
+            feedSources: subscriptionSources
+        })
+    end if
+
+    rowList = screen.FindNode("rowList")
+    if rowList = invalid then return
+    hasItems = feeds.Count() > 0
+    noBookmarks = screen.FindNode("noBookmarks")
+    yesBookmarks = screen.FindNode("yesBookmarks")
+    if noBookmarks <> invalid then noBookmarks.visible = not hasItems
+    if yesBookmarks <> invalid then yesBookmarks.visible = hasItems
+    screen.focusable = hasItems
+
+    if hasItems
+        rowList.feeds = feeds
+    else
+        layout = invalid
+        if noBookmarks <> invalid and noBookmarks.GetChildCount() > 0 then layout = noBookmarks.GetChild(0)
+        if layout <> invalid
+            if layout.GetChildCount() > 0 then layout.GetChild(0).text = "Todavía no hay contenido en esta sección."
+            if layout.GetChildCount() > 1 then layout.GetChild(1).text = "Mantén pulsado OK sobre un video, lista o canal para guardarlo."
+            if layout.GetChildCount() > 2 then layout.GetChild(2).text = "El contenido se guarda en el perfil local de Praxi."
+        end if
+        navBar = m.playletMainScene.FindNode("NavBar")
+        if navBar <> invalid then navBar.SetFocus(true)
+    end if
+end function
+
+function OnPraxiBookmarksContentChanged(event as Object) as Void
+    index = PraxiNavCurrentIndex()
+    if index = 1 or index = 2 or index = 3 or index = 5
+        m.praxiLastConfiguredNavIndex = -1
+        if m.praxiNavRefreshTimer <> invalid
+            m.praxiNavRefreshTimer.control = "stop"
+            m.praxiNavRefreshTimer.control = "start"
+        end if
+    end if
+end function
+
+function OnPraxiNowPlayingChanged(event as Object) as Void
+    videoNode = event.GetData()
+    if videoNode = invalid then return
+    AddPraxiHistoryEntry(videoNode)
+end function
+
+function PraxiFindBookmarkGroup(groupTitle as String) as Dynamic
+    service = m.praxiBookmarksService
+    if service = invalid or service.content = invalid then return invalid
+    for each group in service.content.GetChildren(-1, 0)
+        if group.title = groupTitle then return group
+    end for
+    return invalid
+end function
+
+function AddPraxiHistoryEntry(videoNode as Object) as Void
+    if videoNode = invalid or m.praxiBookmarksService = invalid then return
+    videoId = videoNode.videoId
+    if videoId = invalid or videoId = "" then return
+
+    historyGroup = PraxiFindBookmarkGroup("Historial")
+    existingHistoryId = ""
+    if historyGroup <> invalid
+        for each bookmark in historyGroup.GetChildren(-1, 0)
+            source = bookmark.feedSource
+            if source <> invalid and source.DoesExist("pathParams")
+                params = source.pathParams
+                if params <> invalid and params.DoesExist("id")
+                    if params.id = videoId
+                        existingHistoryId = bookmark.id
+                        exit for
+                    end if
+                end if
+            end if
+        end for
+    end if
+    if existingHistoryId <> ""
+        m.praxiBookmarksService.CallFunc("RemoveBookmark", existingHistoryId)
+    end if
+
+    historyId = "praxi_history_" + videoId
+    videoTitle = videoNode.title
+    if videoTitle = invalid or videoTitle = "" then videoTitle = videoId
+    feedSource = {
+        id: historyId
+        title: videoTitle
+        apiType: "Invidious"
+        endpoint: "video_info"
+        pathParams: {
+            id: videoId
+        }
+    }
+    m.praxiBookmarksService.CallFunc("AddFeedSourceBookmark", feedSource, historyId, "Historial")
 end function
 
 function PreparePraxiSearchKeyboard(screen as Object) as Void
@@ -357,8 +702,13 @@ end function
 
 function OnPlayletNavItemFocused(event as Object) as Void
     m.searchKeyboardAttempts = 0
+    m.praxiNavIndex = PraxiNavCurrentIndex()
     timer = m.playletSearchKeyboardTimer
-    if timer <> invalid then timer.control = "start"
+    if timer <> invalid and PraxiNavFocusedScreen() = "SearchScreen" then timer.control = "start"
+    if m.praxiNavRefreshTimer <> invalid
+        m.praxiNavRefreshTimer.control = "stop"
+        m.praxiNavRefreshTimer.control = "start"
+    end if
 end function
 
 function OnPlayletSearchKeyboardTimer(event as Object) as Void
@@ -395,6 +745,9 @@ sub FocusPraxiHomeTab()
     PraxiYouTubeApplyLocalOnly()
     if navBar = invalid or appController = invalid then return
     ' Playlet monta la barra de forma asíncrona: se reintenta un número limitado de veces en vez de esperar un tiempo fijo.
+    if not PraxiNavReady(navBar)
+        ConfigurePraxiNavItems(navBar)
+    end if
     if not PraxiNavReady(navBar)
         if m.homeFocusAttempts < 15
             m.homeFocusAttempts = m.homeFocusAttempts + 1
@@ -455,6 +808,16 @@ sub RegisterPlayletHomeRowList(screen as Object)
         rowList.ObserveField("feeds", "OnPlayletHomeFeedsChanged")
     end if
     RemovePlayletDefaultFeeds(rowList)
+    if m.praxiNavIndex = 0
+        feeds = rowList.feeds
+        if Type(feeds) = "roArray" and feeds.Count() > 0
+            if m.praxiPrincipalBaseFeeds = invalid
+                m.praxiPrincipalBaseFeeds = PraxiCopyFeedArray(feeds)
+            else if m.praxiPrincipalBaseFeeds.Count() = 0
+                m.praxiPrincipalBaseFeeds = PraxiCopyFeedArray(feeds)
+            end if
+        end if
+    end if
 end sub
 
 sub OnPlayletHomeFeedsChanged(event as Object)
@@ -489,7 +852,7 @@ function OnPlayletHomeLayoutLoaded(event as Object) as Void
 
     screen = m.pendingHomeScreen
     m.pendingHomeScreen = invalid
-    if screen <> invalid
+    if screen <> invalid and PraxiNavCurrentIndex() = 0
         AppendPraxiHomeSections(screen, additionalFeeds)
     end if
 end function
@@ -501,7 +864,12 @@ function AppendPraxiHomeSections(screen as Object, additionalFeeds as Object) as
     rowList = screen.FindNode("rowList")
     if rowList = invalid then return
 
-    feeds = rowList.feeds
+    if m.praxiPrincipalBaseFeeds = invalid
+        m.praxiPrincipalBaseFeeds = PraxiCopyFeedArray(rowList.feeds)
+    else if m.praxiPrincipalBaseFeeds.Count() = 0
+        m.praxiPrincipalBaseFeeds = PraxiCopyFeedArray(rowList.feeds)
+    end if
+    feeds = PraxiCopyFeedArray(m.praxiPrincipalBaseFeeds)
     if Type(feeds) <> "roArray" then feeds = []
 
     ' Playlet puede reconstruir feeds al regresar desde otra pantalla o crear
@@ -539,6 +907,8 @@ function AppendPraxiHomeSections(screen as Object, additionalFeeds as Object) as
     if added
         rowList.feeds = feeds
     end if
+    m.praxiPrincipalFeeds = PraxiCopyFeedArray(feeds)
+    m.praxiPrincipalFeedsReady = true
 end function
 
 function OnPlayletSearchKeyboardLayoutChanged(event as Object) as Void
@@ -733,6 +1103,20 @@ function ClosePlaylet() as Void
         m.praxiNavItemsList.UnobserveField("itemFocused")
         m.praxiNavItemsList = invalid
     end if
+    if m.praxiNavRefreshTimer <> invalid then m.praxiNavRefreshTimer.control = "stop"
+    if m.praxiBookmarksService <> invalid
+        m.praxiBookmarksService.UnobserveField("contentChange")
+        m.praxiBookmarksService = invalid
+    end if
+    if m.praxiVideoQueue <> invalid
+        m.praxiVideoQueue.UnobserveField("nowPlaying")
+        m.praxiVideoQueue = invalid
+    end if
+    m.praxiPrincipalBaseFeeds = invalid
+    m.praxiPrincipalFeeds = invalid
+    m.praxiPrincipalFeedsReady = false
+    m.praxiNavIndex = 0
+    m.praxiLastConfiguredNavIndex = -1
 
     if m.searchKeyboardObserverRegistered and m.searchKeyGrid <> invalid
         m.searchKeyGrid.UnobserveField("keyDefinitionUri")
