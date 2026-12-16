@@ -236,18 +236,18 @@ sub OnDisplayMode(event as Object)
     m.top.scaleRotateCenter = [0, 0]
     m.top.scale = Tern(mode = "preview", [1.06, 1.06], [1.0, 1.0])
     if mode = "preview"
-        ' Vista previa dentro de la tarjeta enfocada del menú de TV: 900x504 px en [80,250].
-        m.top.translation = [80, 250]
+        ' Vista previa dentro de la tarjeta enfocada del menú de TV: 880x495 px en [120,230], escala 1.06 igual que la tarjeta.
+        m.top.translation = [120, 230]
         m.playerBg.translation = [0, 0]
-        m.playerBg.width = 900
-        m.playerBg.height = 504
+        m.playerBg.width = 880
+        m.playerBg.height = 495
         m.video.translation = [0, 0]
-        m.video.width = 900
-        m.video.height = 504
+        m.video.width = 880
+        m.video.height = 495
         m.osd.visible = false
         m.liveStatus.translation = [0, 250]
         m.liveStatusLabel.translation = [0, 250]
-        m.spinner.translation = [390, 220]
+        m.spinner.translation = [380, 215]
     else if mode = "embedded"
         m.top.translation = [0, 0]
         ' Vista pequeña: mismo cuadro que el marco de la guía de TV (1152x648 en 0,216).
@@ -739,6 +739,17 @@ sub StartPrebuffer(isLive as Boolean)
     m.video.control = "prebuffer"
 end sub
 
+' En la vista previa del menú de TV no hay precarga: el canal se pide al reproductor en cuanto arranca.
+sub StartLiveOrPrebuffer(isLive as Boolean)
+    if isLive and SafeStr(m.top.displayMode) = "preview"
+        m.livePrebufferPending = false
+        if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+        m.video.control = "play"
+        return
+    end if
+    StartPrebuffer(isLive)
+end sub
+
 ' Generación de la reproducción que inició la precarga (TV: liveGen; VOD: vodGen).
 function PrebufferGeneration()
     if m.livePrebufferIsLive <> true then return m.vodGen
@@ -898,7 +909,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.video.visible = true
     m.video.content = content
     print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index) + " | canal=" + SafeStr(m.top.channelName) + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | vigilancia=solo inicio hasta playing"
-    StartPrebuffer(true)
+    StartLiveOrPrebuffer(true)
 end sub
 
 sub OnLocalLiveSelectAlternative(event as Object)
@@ -1200,7 +1211,7 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     m.video.visible = true
     m.video.content = content
     if not isLive then StartVodStartupWatchdog(30, "inicio de reproducción")
-    StartPrebuffer(isLive)
+    StartLiveOrPrebuffer(isLive)
     ShowOSD()
 end sub
 sub CycleSub()

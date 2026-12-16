@@ -4980,6 +4980,7 @@ function StartLiveGuide() as Boolean
     m.sectionSub.visible = false
     ' Entrar a TV descarga las listas generales, o usa la caché vigente de 6 h, antes de mostrar el menú.
     ShowLivePopularTiles()
+    LiveGuideLoadPopularCache()
     if LiveSourceCacheFresh("popular")
         HideLiveEntryOverlay("menú principal de TV")
     else
@@ -5104,6 +5105,7 @@ sub RenderLiveGuideCategories()
     end for
     if categoryCount = 0
         ' Todos los canales, Por país y las listas de países usan la cuadrícula genérica.
+        HideLiveRing()
         HideLiveGuideLegend()
         RenderLiveGuideGenericTiles()
         return
@@ -5114,18 +5116,8 @@ sub RenderLiveGuideCategories()
     if focusedCategory < 0 or focusedCategory >= categoryCount then focusedCategory = 0
     inCarousel = (m.liveGuideSelectedIndex < categoryCount)
     hasButtons = (m.liveGuideCategories.Count() > categoryCount)
-    ' Óvalo: la posición 0 es la enfocada; la posición j muestra la categoría (enfocada + j).
-    visibleSlots = categoryCount - 1
-    if visibleSlots > 5 then visibleSlots = 5
-    for j = 0 to visibleSlots
-        category = m.liveGuideCategories[(focusedCategory + j) mod categoryCount]
-        slot = LiveGuideRingSlot(j)
-        if j = 0
-            RenderLiveGuideFeatured(category, slot, inCarousel)
-        else
-            RenderLiveGuideMosaicTile(category, slot)
-        end if
-    end for
+    ' Óvalo: cada categoría ocupa la posición (categoría - enfocada) mod N; la posición 0 es la enfocada.
+    BuildLiveRing(focusedCategory, inCarousel, categoryCount)
     if hasButtons
         ' Botones en la franja superior derecha, alineados al margen de 80 px.
         for buttonIndex = 0 to 2
@@ -5137,70 +5129,167 @@ sub RenderLiveGuideCategories()
     RenderLiveGuideLegend(inCarousel, hasButtons)
 end sub
 
-' Posiciones del óvalo: [x, y, ancho, alto], en píxeles de 1920x1080.
-function LiveGuideRingSlot(j as Integer) as Object
-    if j = 0 then return [120, 230, 880, 495]
-    if j = 1 then return [1080, 230, 400, 225]
-    if j = 2 then return [1200, 480, 400, 225]
-    if j = 3 then return [1200, 766, 400, 225]
-    if j = 4 then return [740, 766, 400, 225]
-    return [280, 766, 400, 225]
+' Óvalo de 9 posiciones (j = 0 es la enfocada). Cada posición es [x, y, ancho, alto, escala] en px de 1920x1080.
+' Las posiciones 6 a 8 quedan fuera del borde izquierdo: por ahí entran y salen las tarjetas al girar.
+function LiveRingRect(j as Integer) as Object
+    if j = 0 then return [120, 230, 880, 495, 1.06]
+    if j = 1 then return [1080, 230, 480, 270, 1.0]
+    if j = 2 then return [1240, 530, 360, 203, 1.0]
+    if j = 3 then return [1380, 770, 280, 158, 1.0]
+    if j = 4 then return [1000, 800, 240, 135, 1.0]
+    if j = 5 then return [300, 790, 200, 113, 1.0]
+    if j = 6 then return [-220, 700, 170, 96, 1.0]
+    if j = 7 then return [-420, 560, 150, 84, 1.0]
+    return [-560, 400, 130, 73, 1.0]
 end function
 
-sub RenderLiveGuideFeatured(category as Object, slot as Object, focused as Boolean)
-    if category = invalid then return
-    card = m.liveGuideGrid.CreateChild("Group")
-    card.translation = [slot[0], slot[1]]
-    card.scaleRotateCenter = [0, 0]
-    card.scale = Tern(focused, [1.06, 1.06], [1.0, 1.0])
-    art = card.CreateChild("Poster")
-    art.uri = "pkg:/images/ui/placeholder_gradient.png"
-    art.width = slot[2]
-    art.height = slot[3]
-    art.loadDisplayMode = "scaleToZoom"
-    name = card.CreateChild("Label")
-    name.text = SafeStr(category.name)
-    name.font = ThemeFont(36, true)
-    name.color = "0xF8F5EEFF"
-    name.translation = [32, slot[3] - 70]
-    name.width = slot[2] - 64
-    name.height = 52
-    name.horizAlign = "left"
-    name.vertAlign = "center"
-    if m.livePreviewActive <> true or SafeStr(m.livePreviewChannelKey) = ""
-        hint = card.CreateChild("Label")
-        hint.text = "Vista previa no disponible"
-        hint.font = ThemeFont(22, false)
-        hint.color = "0xB9D3CEFF"
-        hint.translation = [32, slot[3] - 115]
-        hint.width = slot[2] - 64
-        hint.height = 36
-        hint.horizAlign = "left"
-        hint.vertAlign = "center"
-    end if
-    if focused then RenderLiveGuideFrame(card, -6, -6, slot[2] + 12, slot[3] + 12, 6)
+sub HideLiveRing()
+    ring = m.top.FindNode("liveRing")
+    if ring <> invalid then ring.visible = false
 end sub
 
-sub RenderLiveGuideMosaicTile(category as Object, slot as Object)
-    if category = invalid then return
-    tile = m.liveGuideGrid.CreateChild("Group")
-    tile.translation = [slot[0], slot[1]]
-    art = tile.CreateChild("Poster")
-    art.uri = "pkg:/images/ui/placeholder_gradient.png"
-    art.width = slot[2]
-    art.height = slot[3]
-    art.loadDisplayMode = "scaleToZoom"
-    label = tile.CreateChild("Label")
-    label.text = SafeStr(category.name)
-    label.font = ThemeFont(28, true)
-    label.color = "0xF8F5EEFF"
-    label.translation = [20, 0]
-    label.width = slot[2] - 40
-    label.height = slot[3]
-    label.horizAlign = "center"
-    label.vertAlign = "center"
-    label.wrap = true
-    label.maxLines = 2
+' Construye las tarjetas del óvalo (cuando cambia la lista, al entrar o al volver de un botón).
+sub BuildLiveRing(focused as Integer, inCarousel as Boolean, slotCount as Integer)
+    ring = m.top.FindNode("liveRing")
+    cards = m.top.FindNode("liveRingCards")
+    driver = m.top.FindNode("liveRingDriver")
+    anim = m.top.FindNode("liveRingAnim")
+    if ring = invalid or cards = invalid or driver = invalid or anim = invalid then return
+    if m.liveRingObserved <> true
+        driver.ObserveField("opacity", "OnLiveRingTick")
+        m.liveRingObserved = true
+    end if
+    anim.control = "stop"
+    m.liveRingFrom = invalid
+    m.liveRingTo = invalid
+    cards.RemoveChildren(cards.GetChildren(-1, 0))
+    m.liveRingCards = []
+    m.liveRingRects = []
+    for c = 0 to slotCount - 1
+        category = m.liveGuideCategories[c]
+        rect = LiveRingRect((c - focused + slotCount) mod slotCount)
+        card = cards.CreateChild("Group")
+        art = card.CreateChild("Poster")
+        art.uri = "pkg:/images/ui/placeholder_gradient.png"
+        art.loadDisplayMode = "scaleToZoom"
+        label = card.CreateChild("Label")
+        label.text = SafeStr(category.name)
+        label.font = ThemeFont(32, true)
+        label.color = "0xF8F5EEFF"
+        label.horizAlign = "left"
+        label.vertAlign = "bottom"
+        label.wrap = true
+        label.maxLines = 2
+        m.liveRingCards.Push(card)
+        m.liveRingRects.Push(rect)
+        SetLiveRingCardPose(card, rect)
+    end for
+    m.liveRingFocus = focused
+    RebuildLiveRingOverlay(focused, inCarousel)
+    ring.visible = true
+end sub
+
+sub SetLiveRingCardPose(card as Object, rect as Object)
+    card.scaleRotateCenter = [0, 0]
+    card.translation = [rect[0], rect[1]]
+    card.scale = [rect[4], rect[4]]
+    art = card.GetChild(0)
+    art.width = rect[2]
+    art.height = rect[3]
+    label = card.GetChild(1)
+    label.translation = [24, rect[3] - 110]
+    label.width = rect[2] - 48
+    label.height = 90
+end sub
+
+' Gira una posición: cada tarjeta parte de su posición visible actual, así una pulsación nueva no salta.
+sub AnimateLiveRing(newFocused as Integer)
+    driver = m.top.FindNode("liveRingDriver")
+    anim = m.top.FindNode("liveRingAnim")
+    if driver = invalid or anim = invalid or m.liveRingCards = invalid then return
+    slotCount = m.liveRingCards.Count()
+    if slotCount = 0 then return
+    fromRects = []
+    toRects = []
+    for c = 0 to slotCount - 1
+        fromRects.Push(m.liveRingRects[c])
+        toRects.Push(LiveRingRect((c - newFocused + slotCount) mod slotCount))
+    end for
+    m.liveRingFrom = fromRects
+    m.liveRingTo = toRects
+    m.liveRingFocus = newFocused
+    m.liveGuidePreviewFailedId = ""
+    RebuildLiveRingOverlay(newFocused, false)
+    anim.control = "stop"
+    driver.opacity = 0
+    anim.control = "start"
+end sub
+
+' Observador de liveRingDriver.opacity: t va de 0 a 1 con la curva de liveRingAnim.
+sub OnLiveRingTick(event as Object)
+    if m.liveRingFrom = invalid or m.liveRingTo = invalid or m.liveRingCards = invalid then return
+    t = event.GetData()
+    if t < 0 then t = 0
+    if t > 1 then t = 1
+    fromRects = m.liveRingFrom
+    toRects = m.liveRingTo
+    for c = 0 to m.liveRingCards.Count() - 1
+        a = fromRects[c]
+        b = toRects[c]
+        pose = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t]
+        m.liveRingRects[c] = pose
+        SetLiveRingCardPose(m.liveRingCards[c], pose)
+    end for
+    if t >= 1
+        m.liveRingFrom = invalid
+        m.liveRingTo = invalid
+        RebuildLiveRingOverlay(m.liveRingFocus, true)
+    end if
+end sub
+
+' Borde de foco y aviso de vista previa: solo se dibujan con el óvalo en reposo.
+sub RebuildLiveRingOverlay(focused as Integer, inCarousel as Boolean)
+    overlay = m.top.FindNode("liveRingOverlay")
+    if overlay = invalid then return
+    overlay.RemoveChildren(overlay.GetChildren(-1, 0))
+    if not inCarousel or m.liveGuideCategories = invalid then return
+    if focused < 0 or focused >= m.liveGuideCategories.Count() then return
+    rect = LiveRingRect(0)
+    x = rect[0]
+    y = rect[1]
+    w = Int(rect[2] * rect[4])
+    h = Int(rect[3] * rect[4])
+    RenderLiveGuideFrame(overlay, x - 6, y - 6, w + 12, h + 12, 6)
+    category = m.liveGuideCategories[focused]
+    failedId = SafeStr(m.liveGuidePreviewFailedId)
+    if failedId <> "" and LCase(SafeStr(category.popularCategory)) = failedId
+        hint = overlay.CreateChild("Label")
+        hint.text = "Vista previa no disponible"
+        hint.font = ThemeFont(24, false)
+        hint.color = "0xB9D3CEFF"
+        hint.translation = [x + 24, y + 20]
+        hint.width = w - 48
+        hint.height = 36
+    end if
+end sub
+
+' Carga la caché popular antes de mostrar el menú: la vista previa lee las listas de aquí.
+sub LiveGuideLoadPopularCache()
+    m.liveGuidePreviewFailedId = ""
+    popularCache = LiveSourceCacheGet("popular")
+    if popularCache = invalid
+        m.liveChannelsByCategory = {}
+        return
+    end if
+    m.allPortalLiveChannels = popularCache.channels
+    m.liveChannelsByCategory = popularCache.byCategory
+    m.liveChannelsById = popularCache.byId
+end sub
+
+sub LiveRingPreviewFailed(categoryId as String)
+    StopLivePreview()
+    m.liveGuidePreviewFailedId = categoryId
+    RenderLiveGuideCategories()
 end sub
 
 sub RenderLiveGuideTopButton(entry as Object, x as Integer, focused as Boolean)
@@ -5329,6 +5418,7 @@ sub MoveLiveGuide(direction as String)
     n = m.liveGuideCategories.Count()
     if n = 0 then return
     LiveGuideClearFailure()
+    animateRing = false
     categoryCount = 0
     for each entry in m.liveGuideCategories
         if entry.isPopularCategory = true then categoryCount = categoryCount + 1
@@ -5349,6 +5439,7 @@ sub MoveLiveGuide(direction as String)
             end if
             m.liveGuideSelectedIndex = idx
             if idx < categoryCount then m.liveGuideLastCategoryIndex = idx
+            if direction = "left" or direction = "right" then animateRing = true
         else
             if direction = "left"
                 idx = idx - 1
@@ -5374,10 +5465,20 @@ sub MoveLiveGuide(direction as String)
             if idx + cols < n then m.liveGuideSelectedIndex = idx + cols
         end if
     end if
-    RenderLiveGuideCategories()
-    if m.liveGuideMode = "popular" and m.liveGuideSelectedIndex < categoryCount
+    ringReady = false
+    if m.liveRingCards <> invalid
+        if m.liveRingCards.Count() = categoryCount then ringReady = true
+    end if
+    if animateRing and ringReady and m.liveGuideMode = "popular" and m.liveGuideSelectedIndex < categoryCount
         StopLivePreview()
+        AnimateLiveRing(m.liveGuideLastCategoryIndex)
         ScheduleLivePreview()
+    else
+        RenderLiveGuideCategories()
+        if m.liveGuideMode = "popular" and m.liveGuideSelectedIndex < categoryCount
+            StopLivePreview()
+            ScheduleLivePreview()
+        end if
     end if
 end sub
 
@@ -6286,39 +6387,40 @@ sub StartLivePreviewForFocusedCategory()
     channels = invalid
     if m.liveChannelsByCategory <> invalid then channels = m.liveChannelsByCategory[categoryId]
     if channels = invalid or channels.Count() = 0
-        StopLivePreview()
-        RenderLiveGuideCategories()
+        LiveRingPreviewFailed(categoryId)
         return
     end if
-    channel = invalid
-    for each candidate in channels
+    ' Primer canal válido de la lista (no bloqueado, no excluido, con URL); se reproduce ese mismo índice.
+    channelIndex = -1
+    for i = 0 to channels.Count() - 1
+        candidate = channels[i]
         if candidate <> invalid and not IsLocked(candidate) and not PraxiLiveChannelExcluded(SafeStr(candidate.name), "", "") and candidate.candidateUrls <> invalid and candidate.candidateUrls.Count() > 0
-            channel = candidate
+            channelIndex = i
             exit for
         end if
     end for
-    if channel = invalid
-        StopLivePreview()
-        RenderLiveGuideCategories()
+    if channelIndex < 0
+        LiveRingPreviewFailed(categoryId)
         return
     end if
+    channel = channels[channelIndex]
     channelKey = LiveProbeKeyOf(channel)
     if channelKey = ""
-        StopLivePreview()
-        RenderLiveGuideCategories()
+        LiveRingPreviewFailed(categoryId)
         return
     end if
     if m.livePreviewActive = true and m.livePreviewChannelKey = channelKey then return
     if not EnsurePlayer() then return
     StopLivePreview()
+    m.liveGuidePreviewFailedId = ""
     m.liveActivePopularCategory = categoryId
     m.items = channels
     m.categories = []
     m.catIdx = 0
     m.livePreviewStartPending = true
-    PlayLiveItem(0, false)
-    RenderLiveGuideCategories()
+    PlayLiveItem(channelIndex, false)
 end sub
+
 sub AppendLiveGuideChannelCard(list as Object, channel as Object, index as Integer, y as Integer)
     cardW = 564
     cardH = 230

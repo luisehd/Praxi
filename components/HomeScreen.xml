@@ -133,7 +133,7 @@
         <Font role="font" uri="font:BoldSystemFontFile" size="22" />
       </Label>
       <Group id="liveGuideGrid" translation="[80,250]" focusable="true" />
-      <Group id="liveGuideLegendStrip" translation="[0,1000]" visible="false"><Rectangle width="1920" height="80" color="0x0D242AFF" /><Group id="liveGuideLegendRow" translation="[80,0]" /></Group>
+      <Group id="liveRing"><Group id="liveRingCards" /><Group id="liveRingOverlay" /></Group><Group id="liveRingDriver" opacity="0" /><Animation id="liveRingAnim" duration="0.5" easeFunction="outCubic" control="stop"><FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="liveRingDriver.opacity" /></Animation><Group id="liveGuideLegendStrip" translation="[0,1000]" visible="false"><Rectangle width="1920" height="80" color="0x0D242AFF" /><Group id="liveGuideLegendRow" translation="[80,0]" /></Group>
       <Label id="liveGuideStatus" text="" translation="[80,952]" width="1760" height="40" color="0xB9D3CEFF">
         <Font role="font" uri="font:SystemFontFile" size="22" />
       </Label>

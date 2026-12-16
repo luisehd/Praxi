@@ -1,3 +1,12 @@
+Versión: 7.3 build 290
+Fecha: 15/12/2026
+Hora: 18:22:23 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · menú en óvalo
+Motivo / Contexto: La vista previa del menú no arrancaba al entrar con la caché vigente: la guía no cargaba la lista popular y la vista previa reproducía el índice 0 en lugar del canal elegido. Las tarjetas saltaban de posición y los tamaños no seguían la distancia al foco.
+Cambio realizado: (1) Al entrar a TV se carga la caché popular en la guía (LiveGuideLoadPopularCache). (2) La vista previa reproduce el primer canal válido de la lista, por su índice. (3) Sin precarga en la vista previa (StartLiveOrPrebuffer). (4) El óvalo tiene nueve posiciones; Izquierda/Derecha deslizan las tarjetas 0.50 s (outCubic) y los tamaños bajan según la distancia al foco, con posiciones fuera del borde izquierdo. (5) «Vista previa no disponible» solo aparece tras un fallo. (6) La vista previa pasa a 880 × 495 px en [120,230], escala 1.06. (7) Nombres de categoría en 32 px negrita.
+Módulos afectados: components/17c82.brs (menú, vista previa, giro); components/5ac93.brs (modo preview, StartLiveOrPrebuffer); components/HomeScreen.xml (liveRing, liveRingAnim); reglas_globales_del_proyecto.txt §13.6; manifest (build 290).
+Impacto / Notas: Validación solo estática: sin elseif, bloques sub/function balanceados, XML válido, nombres nuevos sin duplicados. No comprobado en dispositivo: giro, tamaños, vista previa en cada lista y ausencia de precarga. Pendiente: imágenes de categoría con desenfoque.
+
 Versión: 7.3 build 289
 Fecha: 16/12/2026
 Hora: 00:10:36 (UTC-6)
