@@ -229,6 +229,7 @@ sub OnTvControlLegendTimer(event as Object)
 end sub
 sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
+    if m.video <> invalid then m.video.mute = (mode = "preview")
     capsule = m.top.FindNode("previewLiveCapsule")
     capsulePulse = m.top.FindNode("previewLivePulse")
     if capsule <> invalid then capsule.visible = (mode = "preview")

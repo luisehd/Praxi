@@ -1,3 +1,17 @@
+Versión: 7.3 build 296
+Fecha: 15/12/2026
+Hora: 20:23:00 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · lista independiente «Vista previa»
+Motivo / Contexto: Se requiere una vista previa inmediata y silenciosa para la categoría enfocada, basada en el primer canal editorial de cada una de las nueve categorías, sin alterar el carrusel ni sus listas protegidas.
+Cambio realizado:
+- components/17c82.brs: nueva lista fija e independiente LivePreviewCatalog con los nueve primeros canales editoriales. La vista previa busca exclusivamente el canal correspondiente por nombre canónico/alias; no sustituye por el siguiente si falta. Se inicia directamente al cambiar el foco y se detiene la vista anterior, también si la reproducción aún estaba pendiente. Se elimina el temporizador de 1.5 s.
+- components/5ac93.brs: Video.mute se activa únicamente en displayMode=preview y se restaura al salir de ese modo. Se conserva el inicio directo sin prebuffer ya existente.
+- components/HomeScreen.xml: se retira el Timer livePreviewTimer que deja de utilizarse.
+- reglas_globales_del_proyecto.txt §13.6: documenta la lista independiente, los nueve canales, el silencio, el inicio inmediato, el ciclo de vida, el perfil infantil y la protección del diseño.
+- manifest: build_version 295 -> 296.
+Módulos afectados: components/17c82.brs, components/5ac93.brs, components/HomeScreen.xml, reglas_globales_del_proyecto.txt §13.6, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifican LivePopularCatalog ni las listas editoriales protegidas. Validación estática y empaquetado se ejecutarán antes de informar publicación; no comprobado en dispositivo Roku.
+
 Versión: 7.3 build 295
 Fecha: 15/12/2026
 Hora: 20:14:06 (UTC-6)

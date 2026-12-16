@@ -128,8 +128,6 @@ sub init()
     m.livePreviewAwaitingList = false
     m.livePreviewChannelKey = ""
     m.livePreviewItem = invalid
-    m.livePreviewTimer = m.top.FindNode("livePreviewTimer")
-    if m.livePreviewTimer <> invalid then m.livePreviewTimer.ObserveField("fire", "OnLivePreviewTimer")
     m.liveLocalLoaded = false
     m.liveLocalError = ""
     m.liveSourceCache = {}
@@ -5289,7 +5287,10 @@ end sub
 sub LiveRingPreviewFailed(categoryId as String)
     StopLivePreview()
     m.liveGuidePreviewFailedId = categoryId
-    RenderLiveGuideCategories()
+    ' Si el carrusel está girando, el overlay se reconstruye al terminar la animación.
+    if m.liveRingFrom = invalid or m.liveRingTo = invalid
+        RebuildLiveRingOverlay(m.liveRingFocus, true)
+    end if
 end sub
 
 sub RenderLiveGuideTopButton(entry as Object, x as Integer, focused as Boolean)
@@ -5472,19 +5473,18 @@ sub MoveLiveGuide(direction as String)
     if animateRing and ringReady and m.liveGuideMode = "popular" and m.liveGuideSelectedIndex < categoryCount
         StopLivePreview()
         AnimateLiveRing(m.liveGuideLastCategoryIndex)
-        ScheduleLivePreview()
+        StartLivePreviewForFocusedCategory()
     else
         RenderLiveGuideCategories()
         if m.liveGuideMode = "popular" and m.liveGuideSelectedIndex < categoryCount
             StopLivePreview()
-            ScheduleLivePreview()
+            StartLivePreviewForFocusedCategory()
         end if
     end if
 end sub
 
 ' Elegir una tarjeta del mosaico («Por país» o una categoría) o un país de su lista.
 sub SelectLiveGuideGenre(idx as Integer)
-    if m.livePreviewTimer <> invalid then m.livePreviewTimer.control = "stop"
     if m.liveGuideCategories = invalid then return
     if idx < 0 or idx >= m.liveGuideCategories.Count() then return
     if m.liveGuideMode = "allCountries"
@@ -5632,7 +5632,7 @@ sub ShowLivePopularTiles()
     m.liveGuideGrid.visible = true
     RenderLiveGuideCategories()
     m.liveGuideGrid.SetFocus(true)
-    ScheduleLivePreview()
+    StartLivePreviewForFocusedCategory()
 end sub
 
 sub ShowLiveAllCategoryTiles()
@@ -6342,14 +6342,15 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
 end sub
 
 sub StopLivePreview()
-    if m.livePreviewTimer <> invalid then m.livePreviewTimer.control = "stop"
     if m.livePreviewPreserveOnProbe = true
         m.livePreviewPreserveOnProbe = false
         m.livePreviewActive = false
+        m.livePreviewStartPending = false
         return
     end if
-    if m.livePreviewActive <> true then return
-    if m.player <> invalid
+    isPreview = (m.livePreviewActive = true or m.livePreviewStartPending = true)
+    if m.player <> invalid and SafeStr(m.player.displayMode) = "preview" then isPreview = true
+    if isPreview and m.player <> invalid
         m.player.control = "stop"
         m.player.visible = false
         m.player.displayMode = "embedded"
@@ -6360,43 +6361,108 @@ sub StopLivePreview()
     m.livePreviewItem = invalid
 end sub
 
-sub OnLivePreviewTimer(event as Object)
-    if event.GetData() <> true then return
-    StartLivePreviewForFocusedCategory()
-end sub
+function LivePreviewCatalog() as Object
+    ' Lista fija independiente: un primer canal editorial por cada categoría.
+    ' No modifica ni deriva la selección de LivePopularCatalog().
+    return [
+        { category: "peliculas", name: "HBO", aliases: ["hbo latino"] }
+        { category: "series", name: "TNT Series", aliases: ["tnt series latino"] }
+        { category: "anime_animacion", name: "Primired Anime", aliases: ["primired anime tv"] }
+        { category: "deportes", name: "Fox Sports Premium", aliases: [] }
+        { category: "infantil", name: "Disney Channel", aliases: ["disney"] }
+        { category: "documentales", name: "Discovery Channel", aliases: [] }
+        { category: "comedia", name: "Comedy Central", aliases: [] }
+        { category: "noticias", name: "CNN en Español", aliases: ["cnn espanol", "cnn spanish", "cnn en espanol"] }
+        { category: "musica", name: "MTV", aliases: ["mtv latino"] }
+    ]
+end function
 
-sub ScheduleLivePreview()
-    if m.livePreviewTimer = invalid
-        StartLivePreviewForFocusedCategory()
-        return
+function LivePreviewNormalizeName(value as String) as String
+    low = LCase(value.Trim())
+    low = low.Replace("á", "a")
+    low = low.Replace("é", "e")
+    low = low.Replace("í", "i")
+    low = low.Replace("ó", "o")
+    low = low.Replace("ú", "u")
+    low = low.Replace("ü", "u")
+    low = low.Replace("ñ", "n")
+    separators = ["-", "_", ".", "(", ")", "[", "]", ":", "/", "|", ",", "&"]
+    for each separator in separators
+        low = low.Replace(separator, " ")
+    end for
+    low = " " + low + " "
+    quality = [" hd ", " fhd ", " uhd ", " sd ", " 4k ", " 1080p ", " 2160p ", " 720p ", " hevc ", " h265 "]
+    for each suffix in quality
+        low = low.Replace(suffix, " ")
+    end for
+    low = low.Trim()
+    regions = ["latin america", "central america", "latino", "latam", "mexico", "argentina", "colombia", "chile", "peru", "venezuela", "ecuador", "south", "north", "east", "west", "usa", "us", "mx", "ar", "co", "cl", "pe", "ve", "ec"]
+    for pass = 0 to 2
+        for each region in regions
+            suffix = " " + region
+            if Right(low, Len(suffix)) = suffix
+                low = Left(low, Len(low) - Len(suffix)).Trim()
+            end if
+        end for
+    end for
+    return low
+end function
+
+function LivePreviewMatchesChannel(channel as Object, previewEntry as Object) as Boolean
+    if channel = invalid or previewEntry = invalid then return false
+    targets = [SafeStr(previewEntry.name)]
+    if previewEntry.aliases <> invalid
+        for each alias in previewEntry.aliases
+            targets.Push(SafeStr(alias))
+        end for
     end if
-    m.livePreviewTimer.control = "stop"
-    m.livePreviewTimer.duration = 1.5
-    m.livePreviewTimer.repeat = false
-    m.livePreviewTimer.control = "start"
-end sub
+    sourceNames = [SafeStr(channel.tvgName), SafeStr(channel.name), SafeStr(channel.id)]
+    for each sourceName in sourceNames
+        normalizedSource = LivePreviewNormalizeName(sourceName)
+        if normalizedSource <> ""
+            for each target in targets
+                if normalizedSource = LivePreviewNormalizeName(target) then return true
+            end for
+        end if
+    end for
+    return false
+end function
 
 sub StartLivePreviewForFocusedCategory()
     if m.liveGuideActive <> true or m.liveGuideMode <> "popular" then return
     if m.liveGuideCategories = invalid then return
+    if m.liveGuideSelectedIndex < 0 then return
     categoryIndex = m.liveGuideLastCategoryIndex
     if categoryIndex < 0 or categoryIndex >= m.liveGuideCategories.Count() then return
     category = m.liveGuideCategories[categoryIndex]
     if category.isPopularCategory <> true then return
     categoryId = LCase(SafeStr(category.popularCategory))
+    previewEntry = invalid
+    for each entry in LivePreviewCatalog()
+        if LCase(SafeStr(entry.category)) = categoryId
+            previewEntry = entry
+            exit for
+        end if
+    end for
+    if previewEntry = invalid
+        LiveRingPreviewFailed(categoryId)
+        return
+    end if
     channels = invalid
     if m.liveChannelsByCategory <> invalid then channels = m.liveChannelsByCategory[categoryId]
     if channels = invalid or channels.Count() = 0
         LiveRingPreviewFailed(categoryId)
         return
     end if
-    ' Primer canal válido de la lista (no bloqueado, no excluido, con URL); se reproduce ese mismo índice.
+    ' Solo se reproduce el primer canal editorial definido para esta categoría; nunca se sustituye por el siguiente.
     channelIndex = -1
     for i = 0 to channels.Count() - 1
         candidate = channels[i]
-        if candidate <> invalid and not IsLocked(candidate) and not PraxiLiveChannelExcluded(SafeStr(candidate.name), "", "") and candidate.candidateUrls <> invalid and candidate.candidateUrls.Count() > 0
-            channelIndex = i
-            exit for
+        if candidate <> invalid and candidate.isPopularFill <> true and LivePreviewMatchesChannel(candidate, previewEntry)
+            if not IsLocked(candidate) and not PraxiLiveChannelExcluded(SafeStr(candidate.name), "", "") and candidate.candidateUrls <> invalid and candidate.candidateUrls.Count() > 0
+                channelIndex = i
+                exit for
+            end if
         end if
     end for
     if channelIndex < 0
