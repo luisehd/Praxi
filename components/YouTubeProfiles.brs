@@ -174,107 +174,12 @@ sub PraxiYouTubeApplyLocalOnly()
     if loungeService <> invalid then loungeService.CallFunc("StopService", invalid)
 end sub
 
-' Pestaña Perfil: muestra el perfil de Praxi activo y un botón para volver al menú de Praxi.
-' Reemplaza la lista de perfiles de Playlet, que ya no tiene perfiles ni inicio de sesión.
-sub PreparePraxiProfileScreen(screen as Object)
-    if screen = invalid then return
-    if m.praxiPerfilScreen <> invalid
-        if m.praxiPerfilScreen.isSameNode(screen) then return
-    end if
-
-    rowList = screen.FindNode("ProfileRowList")
-    if rowList <> invalid then rowList.visible = false
-
-    name = ""
-    g = GetGlobalAA()
-    if g <> invalid
-        if g.praxiProfileName <> invalid then name = g.praxiProfileName
-    end if
-
-    m.praxiPerfilLabel = screen.CreateChild("Label")
-    m.praxiPerfilLabel.translation = [120, 200]
-    m.praxiPerfilLabel.color = "0xF8F5EEFF"
-    m.praxiPerfilLabel.font = "font:LargeBoldSystemFont"
-    m.praxiPerfilLabel.text = "Perfil activo: " + name
-
-    m.praxiPerfilButton = screen.CreateChild("Button")
-    m.praxiPerfilButton.translation = [120, 280]
-    m.praxiPerfilButton.minWidth = 360
-    m.praxiPerfilButton.text = "Volver a Praxi"
-    m.praxiPerfilButton.ObserveField("buttonSelected", "OnPraxiPerfilBackSelected")
-
-    m.praxiPerfilScreen = screen
-
-    if not m.playletPerfilFocusObserved
-        m.playletPerfilFocusTimer = m.top.FindNode("playletPerfilFocusTimer")
-        if m.playletPerfilFocusTimer <> invalid
-            m.playletPerfilFocusTimer.ObserveField("fire", "OnPraxiPerfilFocusTimer")
-        end if
-        m.playletPerfilFocusObserved = true
-    end if
-    ' Playlet devuelve el foco a su lista al enfocar la pantalla; el botón lo recibe después.
-    if m.playletPerfilFocusTimer <> invalid
-        m.playletPerfilFocusTimer.control = "stop"
-        m.playletPerfilFocusTimer.control = "start"
-    end if
-end sub
-
-sub OnPraxiPerfilFocusTimer(event as Object)
-    if m.praxiPerfilButton <> invalid then m.praxiPerfilButton.SetFocus(true)
-end sub
-
-sub OnPraxiPerfilBackSelected(event as Object)
-    if m.scene = invalid then return
-    dialog = CreateObject("roSGNode", "Dialog")
-    dialog.title = "Praxi"
-    dialog.message = ["¿Salir al menú principal de Praxi?"]
-    dialog.buttons = ["Salir", "Cancelar"]
-    dialog.ObserveField("buttonSelected", "OnPraxiBackDialogSelected")
-    ' Atrás cierra el diálogo sin elegir botón: se libera la pantalla y no se sale de YouTube.
-    dialog.ObserveField("wasClosed", "OnPraxiBackDialogSelected")
-    m.praxiBackDialog = dialog
-    m.scene.dialog = dialog
-end sub
-
-sub OnPraxiBackDialogSelected(event as Object)
-    dialog = event.GetRoSGNode()
-    if dialog = invalid then return
-    dialog.UnobserveField("buttonSelected")
-    dialog.UnobserveField("wasClosed")
-    if m.scene <> invalid
-        if m.scene.dialog <> invalid
-            if m.scene.dialog.isSameNode(dialog) then m.scene.dialog = invalid
-        end if
-    end if
-    m.praxiBackDialog = invalid
-    if event.GetData() = 0 then BeginPlayletExit()
-end sub
-
-' Libera los observadores de Perfil y el diálogo de Praxi al cerrar YouTube.
-sub PraxiPerfilRelease()
-    if m.playletPerfilFocusTimer <> invalid then m.playletPerfilFocusTimer.control = "stop"
-    if m.praxiPerfilButton <> invalid then m.praxiPerfilButton.UnobserveField("buttonSelected")
-    if m.praxiBackDialog <> invalid
-        m.praxiBackDialog.UnobserveField("buttonSelected")
-        m.praxiBackDialog.UnobserveField("wasClosed")
-        if m.scene <> invalid
-            if m.scene.dialog <> invalid
-                if m.scene.dialog.isSameNode(m.praxiBackDialog) then m.scene.dialog = invalid
-            end if
-        end if
-    end if
-    m.praxiBackDialog = invalid
-    m.praxiPerfilButton = invalid
-    m.praxiPerfilLabel = invalid
-    m.praxiPerfilScreen = invalid
-end sub
-
-' La barra de Playlet está lista cuando tiene sus cinco pestañas en el contenido.
+' La barra de Playlet está lista cuando tiene sus tres pestañas en el contenido.
 function PraxiNavReady(navBar as Object) as Boolean
     if navBar = invalid then return false
     if navBar.itemsList = invalid then return false
     if navBar.itemsList.content = invalid then return false
-    return navBar.itemsList.content.GetChildCount() >= 5
+    return navBar.itemsList.content.GetChildCount() >= 3
 end function
 
 ' Nombre de la pestaña de la barra que tiene el foco o la selección actual.

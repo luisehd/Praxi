@@ -19,8 +19,6 @@ sub init()
     m.logScrollStart = 0
     m.logFollowLatest = true
     m.showingLogs = false
-    m.labels = [m.top.FindNode("opt0"), m.top.FindNode("optProfilePin"), m.top.FindNode("opt3"), m.top.FindNode("opt4")]
-    m.bgs = [m.top.FindNode("optBg0"), m.top.FindNode("optBgProfilePin"), m.top.FindNode("optBg3"), m.top.FindNode("optBg4")]
     m.idx = 0
     m.confirmAction = ""
     m.pinDlg = invalid
@@ -37,6 +35,7 @@ sub init()
     m.profilePinTimer.duration = 0.15 : m.profilePinTimer.repeat = false
     m.profilePinTimer.ObserveField("fire", "OnSettingsProfilePinTimer")
     m.top.ObserveField("visible", "OnSettingsShown")
+    InitYouTubeSettingsUI()
 end sub
 ' Dirección IPv4 de la red activa para mostrarla en Ajustes; no se registra en logs.
 function PraxiDeviceIpText() as String
@@ -77,12 +76,6 @@ sub OnSettingsShown(event as Object)
         m.codec.color = "0xF2A38CFF"
         m.codec.text = "No se detectó compatibilidad con H.264 ni H.265. Algunos formatos aún podrían funcionar."
     end if
-    m.labels[2].text = Tern(v4a10(), "Cambiar PIN parental", "Crear PIN parental (+18)")
-    m.labels[3].text = "Ver Logs de proveedores"
-    for i = 0 to 3
-        m.labels[i].visible = true
-        m.bgs[i].visible = true
-    end for
     m.showingLogs = false
     m.logCategory = "TV"
     m.logEntries = []
@@ -90,9 +83,13 @@ sub OnSettingsShown(event as Object)
     m.logScrollStart = 0
     m.logFollowLatest = true
     m.logsOverlay.visible = false
-    if m.idx > 3 then m.idx = 3
+    m.categoryIndex = 0
+    m.focusArea = "categories"
+    m.idx = 0
+    m.pageStart = 0
     m.status.text = ""
-    HighlightSettings()
+    LoadYouTubeSettings()
+    RenderSettingsPage()
 end sub
 function CodecMarkColor(value as Dynamic) as String
     if value = invalid then return "0xB9D3CEFF"
@@ -100,12 +97,9 @@ function CodecMarkColor(value as Dynamic) as String
     return "0xF2A38CFF"
 end function
 sub HighlightSettings()
-    for i = 0 to 3
-        active = (i = m.idx and m.labels[i].visible)
-        m.bgs[i].color = Tern(active, "0x3E9C93FF", THEME_SURFACE())
-        m.labels[i].color = Tern(active, "0xFFFFFFFF", "0xF8F5EEFF")
-    end for
+    RenderSettingsPage()
 end sub
+
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
     if m.showingLogs
@@ -136,17 +130,15 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         end if
         return true
     end if
-    if key = "back" then m.top.action = "close" : return true
-    if key = "up" and m.idx > 0 then m.idx = m.idx - 1 : HighlightSettings() : return true
-    if key = "down"
-        if m.idx < 3 then m.idx = m.idx + 1
-        HighlightSettings() : return true
-    end if
-    if key = "OK" then ActivateSetting() : return true
-    return false
+    return HandleYouTubeSettingsKey(key)
 end function
 sub ActivateSetting()
-    if m.idx = 0
+    if m.focusArea <> "settings" then return
+    if m.idx < 0 or m.idx >= m.currentRows.Count() then return
+    row = m.currentRows[m.idx]
+    if m.categoryIndex = 3
+        ActivateYouTubeSetting(row)
+    else if row.action = "history"
         m.confirmAction = "history"
         dlg = CreateObject("roSGNode", "StandardMessageDialog")
         dlg.title = "Borrar historial y búsquedas"
@@ -156,15 +148,15 @@ sub ActivateSetting()
         dlg.ObserveField("buttonSelected", "OnConfirmChoice")
         dlg.ObserveField("wasClosed", "OnConfirmClosed")
         m.top.GetScene().dialog = dlg
-    else if m.idx = 1
+    else if row.action = "profilePins"
         OpenSettingsProfilePinList()
-    else if m.idx = 2
+    else if row.action = "parentalPin"
         if v4a10()
             OpenPin("current", "Cambiar PIN parental", "Escribe tu PIN actual.")
         else
             OpenPin("create1", "Crear PIN parental (+18)", "Elige un PIN de 4 dígitos.")
         end if
-    else if m.idx = 3
+    else if row.action = "logs"
         m.showingLogs = true
         m.logCategory = "TV"
         m.logActionFocus = false
@@ -435,13 +427,9 @@ sub OnSettingsPinButton(event as Object)
     end if
 end sub
 sub RefreshParentalOptions()
-    configured = v4a10()
-    m.labels[2].text = Tern(configured, "Cambiar PIN parental", "Crear PIN parental (+18)")
-    m.labels[3].text = "Ver Logs de proveedores"
-    m.labels[3].visible = true
-    m.bgs[3].visible = true
-    HighlightSettings()
+    RenderSettingsPage()
 end sub
+
 sub OnSettingsPinClosed(event as Object)
     dlg = event.GetRoSGNode()
     if dlg = invalid or m.pinDlg = invalid or not dlg.isSameNode(m.pinDlg) then return

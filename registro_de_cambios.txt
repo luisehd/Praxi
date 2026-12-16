@@ -1,3 +1,20 @@
+Versión: 7.3 build 310
+Fecha: 16/12/2026
+Hora: 15:55:28 (UTC-6)
+Área / Plataforma: Roku · Ajustes centrales · YouTube / Playlet
+Motivo / Contexto: Se solicitó unificar todos los ajustes de Praxi en la pantalla principal de cada perfil, trasladar allí las preferencias de YouTube y eliminar las pestañas Perfil y Ajustes de Playlet.
+Cambio realizado:
+- components/SettingsScreen.xml y components/41e70.brs: rediseño de Ajustes con navegación lateral por categorías. Se conservan información del dispositivo, historial, administración de PIN de perfiles adultos, PIN parental y registros.
+- components/YouTubeSettings.brs: controles para región, Shorts, reproducción, calidad, backend, instancia/proxy Invidious, SponsorBlock, historial de búsqueda, diseño de Inicio, notificaciones y caché. Los cambios se guardan en user_prefs del perfil activo, conservando el resto de las claves.
+- components/YouTubeCacheClearTask.xml y components/YouTubeCacheClearTask.brs: limpieza de tmp:/ y cachefs:/ en un Task separado para no bloquear la interfaz; se excluye cachefs:/logs.
+- youtube-countries.json: catálogo de 250 opciones extraído de preferences.json5 de build 309 (Automático + 249 países/territorios).
+- components/YouTubeScreen.brs y components/YouTubeProfiles.brs: la barra de YouTube conserva solo Inicio, Favoritos y Buscar; se elimina la pantalla personalizada Perfil. Se mantiene la sincronización de datos por perfil.
+- components/YouTubeScreen.xml: se retira el temporizador exclusivo de la pantalla Perfil.
+- reglas_globales_del_proyecto.txt §22: documenta el área única de Ajustes, las preferencias trasladadas y las tres pestañas de YouTube.
+- manifest: build_version 309 -> 310. libs/playlet-lib.zip no se modifica.
+Módulos afectados: components/SettingsScreen.xml, components/41e70.brs, components/YouTubeSettings.brs, components/YouTubeScreen.brs, components/YouTubeScreen.xml, components/YouTubeProfiles.brs, components/YouTubeCacheClearTask.xml, components/YouTubeCacheClearTask.brs, youtube-countries.json, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Las preferencias permanecen aisladas por perfil y Playlet las carga antes de crear MainScene. dev.diagnostics.enabled sigue forzado a false. Validación automática y compilación pendientes de GitHub Actions; no probado en dispositivo Roku.
+
 Versión: 7.3 build 309
 Fecha: 16/12/2026
 Hora: 15:40:00 (UTC-6)

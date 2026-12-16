@@ -45,12 +45,6 @@ function Init()
     m.homeFocusAttempts = 0
     m.praxiYouTubeProfileId = ""
     m.praxiNavItemsList = invalid
-    m.praxiPerfilScreen = invalid
-    m.praxiPerfilLabel = invalid
-    m.praxiPerfilButton = invalid
-    m.praxiBackDialog = invalid
-    m.playletPerfilFocusTimer = invalid
-    m.playletPerfilFocusObserved = false
     if m.scene <> invalid
         m.scene.ObserveField("exitChannel", "OnPlayletExit")
     end if
@@ -296,39 +290,34 @@ function ApplyPraxiBranding() as Void
         if brandName <> invalid then brandName.text = "Praxi"
     end if
 
-    ' La navegación usa solo las cinco pestañas acordadas y abre Inicio al entrar.
+    ' La navegación conserva solo Inicio, Favoritos y Buscar; los ajustes viven en Praxi.
     ConfigurePraxiNavItems(navBar)
 end function
 
 function ConfigurePraxiNavItems(navBar as Object) as Void
     if navBar = invalid then return
 
-    ' NavBar aplica initialFocus cuando su lista recibe foco por primera vez.
     navBar.initialFocus = 0
     content = navBar.content
     if content = invalid then return
 
-    ' Reutiliza los nodos originales para conservar iconos y comportamiento.
     itemsByScreen = {}
     for index = 0 to content.GetChildCount() - 1
         item = content.GetChild(index)
         if item <> invalid
             screenName = item.screen
-            if screenName = "HomeScreen" or screenName = "BookmarksScreen" or screenName = "SearchScreen" or screenName = "ProfileScreen" or screenName = "SettingsScreen"
+            if screenName = "HomeScreen" or screenName = "BookmarksScreen" or screenName = "SearchScreen"
                 itemsByScreen[screenName] = item
             end if
         end if
     end for
 
-    screenOrder = ["HomeScreen", "BookmarksScreen", "SearchScreen", "ProfileScreen", "SettingsScreen"]
-    labels = ["Inicio", "Favoritos", "Buscar", "Perfil", "Ajustes"]
-
-    ' No reconstruir parcialmente la barra si una versión futura cambia sus nodos.
+    screenOrder = ["HomeScreen", "BookmarksScreen", "SearchScreen"]
+    labels = ["Inicio", "Favoritos", "Buscar"]
     for index = 0 to screenOrder.Count() - 1
         if not itemsByScreen.DoesExist(screenOrder[index]) then return
     end for
 
-    ' Se conservan las cinco instancias existentes y se descartan Remote e Info.
     for index = content.GetChildCount() - 1 to 0 step -1
         content.RemoveChild(content.GetChild(index))
     end for
@@ -346,11 +335,6 @@ function OnPlayletAppScreenFocused(event as Object) as Void
 
     if screen.id = "HomeScreen"
         ApplyPraxiHomeSections(screen)
-        return
-    end if
-
-    if screen.id = "ProfileScreen"
-        PreparePraxiProfileScreen(screen)
         return
     end if
 
@@ -745,7 +729,6 @@ function ClosePlaylet() as Void
     m.youtubeActive = false
     if m.playletExitTimer <> invalid then m.playletExitTimer.control = "stop"
     m.exitPending = false
-    PraxiPerfilRelease()
     if m.praxiNavItemsList <> invalid
         m.praxiNavItemsList.UnobserveField("itemFocused")
         m.praxiNavItemsList = invalid
