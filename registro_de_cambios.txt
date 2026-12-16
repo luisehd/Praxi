@@ -1,3 +1,17 @@
+Versión: 7.3 build 303
+Fecha: 16/12/2026
+Hora: 09:05:27 (UTC-6)
+Área / Plataforma: Roku · YouTube · instrumentación de diagnóstico de apertura y carga
+Motivo / Contexto: YouTube muestra «No se pudo cargar» y no se observaban mensajes propios en los logs de Roku. Se añade trazabilidad para separar la solicitud de apertura, la recepción del evento, la carga de ComponentLibrary y la creación de MainScene.
+Cambio realizado:
+- components/17c82.brs: registra la solicitud de entrada a YouTube, los intentos duplicados y la emisión del evento youtubeAction.
+- components/29bd4.brs: registra la recepción del evento, la disponibilidad de YouTubeScreen, el resultado de Open() y la solicitud de foco.
+- components/YouTubeScreen.brs: registra la inicialización de Open(), la creación de ComponentLibrary, sus estados loadStatus, la disponibilidad del perfil local, el registro del indicador de carga, la creación y el montaje de PlayletLib:MainScene y el estado al mostrar el error.
+- Los mensajes no incluyen URLs, nombres de proveedores, identificadores de perfil, credenciales ni valores de sesión. No se modifica el flujo funcional de Playlet.
+- manifest: build_version 302 -> 303.
+Módulos afectados: components/17c82.brs, components/29bd4.brs, components/YouTubeScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Cambio exclusivamente diagnóstico. La siguiente ejecución en Roku permitirá identificar si la apertura no emite/recibe el evento, si ComponentLibrary no se crea o no llega a ready, si falta el perfil local o si falla la creación/montaje de MainScene. No se ha probado en dispositivo Roku.
+
 Versión: 7.3 build 302
 Fecha: 16/12/2026
 Hora: 08:30:30 (UTC-6)

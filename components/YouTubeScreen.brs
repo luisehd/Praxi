@@ -57,17 +57,24 @@ function Init()
 end function
 
 function Open() as Boolean
+    print "[Praxi][YouTube][Open] YouTubeScreen.Open iniciado"
     if m.scene = invalid or m.container = invalid
+        print "[Praxi][YouTube][Open] error: scene o contenedor no disponible"
         ShowLoadError()
         return false
     end if
-    if m.playletMainScene <> invalid then return true
+    if m.playletMainScene <> invalid
+        print "[Praxi][YouTube][Open] MainScene ya existe"
+        return true
+    end if
 
     m.youtubeActive = true
     ' Si la biblioteca ya está cargada, conserva su sistema libpkg: y crea
     ' una nueva instancia de MainScene sin descargar ni registrar otra vez.
     if m.library <> invalid
-        if m.library.loadStatus = "ready"
+        libraryStatus = m.library.loadStatus
+        print "[Praxi][YouTube][Library] reutilizando biblioteca; estado=" + libraryStatus
+        if libraryStatus = "ready"
             return CreatePlayletMainScene()
         end if
         m.loadingLabel.text = "Conectando con YouTube..."
@@ -90,29 +97,42 @@ function Open() as Boolean
     m.loadingGroup.visible = true
     m.loadingSpinner.control = "start"
 
+    print "[Praxi][YouTube][Library] creando ComponentLibrary"
     m.library = m.scene.CreateChild("ComponentLibrary")
     if m.library = invalid
+        print "[Praxi][YouTube][Library] error: no se pudo crear ComponentLibrary"
         ShowLoadError()
         return false
     end if
     m.library.ObserveField("loadStatus", "OnLibraryLoadStatusChanged")
     m.library.uri = "https://github.com/iBicha/playlet/releases/download/v0.48.11/playlet-lib.zip"
+    print "[Praxi][YouTube][Library] nodo creado; URI HTTPS configurada; esperando loadStatus"
     return true
 end function
 
 function OnLibraryLoadStatusChanged(event as Object) as Void
-    if m.library = invalid then return
+    if m.library = invalid
+        print "[Praxi][YouTube][Library] cambio de estado ignorado; nodo no disponible"
+        return
+    end if
     status = m.library.loadStatus
+    print "[Praxi][YouTube][Library] loadStatus=" + status
     if status = "ready"
         m.library.UnobserveField("loadStatus")
 
         ' No retirar ComponentLibrary: los servicios de Playlet leen archivos
         ' mediante libpkg: durante toda la vida de MainScene y sus reaperturas.
-        if m.youtubeActive then CreatePlayletMainScene()
+        if m.youtubeActive
+            print "[Praxi][YouTube][Library] lista; iniciando creación de MainScene"
+            CreatePlayletMainScene()
+        else
+            print "[Praxi][YouTube][Library] lista, pero YouTube ya no está activo"
+        end if
         return
     end if
 
     if status = "failed"
+        print "[Praxi][YouTube][Library] descarga/carga fallida"
         m.library.UnobserveField("loadStatus")
         m.scene.RemoveChild(m.library)
         m.library = invalid
@@ -121,9 +141,23 @@ function OnLibraryLoadStatusChanged(event as Object) as Void
 end function
 
 function CreatePlayletMainScene() as Boolean
-    if not m.youtubeActive then return false
-    if m.library = invalid or m.library.loadStatus <> "ready" then return false
-    if m.playletMainScene <> invalid then return true
+    print "[Praxi][YouTube][MainScene] creación solicitada"
+    if not m.youtubeActive
+        print "[Praxi][YouTube][MainScene] creación cancelada; módulo inactivo"
+        return false
+    end if
+    if m.library = invalid
+        print "[Praxi][YouTube][MainScene] creación cancelada; biblioteca no disponible"
+        return false
+    end if
+    if m.library.loadStatus <> "ready"
+        print "[Praxi][YouTube][MainScene] creación cancelada; biblioteca aún no está lista"
+        return false
+    end if
+    if m.playletMainScene <> invalid
+        print "[Praxi][YouTube][MainScene] instancia ya creada"
+        return true
+    end if
 
     m.scene.launchArgs = {}
     m.scene.inputArgs = invalid
@@ -142,6 +176,7 @@ function CreatePlayletMainScene() as Boolean
     ' PlayletLib espera que el host registre el indicador global antes de
     ' crear MainScene: su primer cambio de contenedor lo oculta.
     if not RegisterPlayletLoadingIndicator()
+        print "[Praxi][YouTube][MainScene] error: no se pudo registrar loadingIndicator"
         ShowLoadError()
         return false
     end if
@@ -149,10 +184,12 @@ function CreatePlayletMainScene() as Boolean
     ' Sin perfil activo no hay datos de YouTube que cargar.
     profileId = PraxiYouTubeActiveProfileId()
     if profileId = ""
+        print "[Praxi][YouTube][MainScene] error: no hay perfil local activo"
         UnregisterPlayletLoadingIndicator()
         ShowLoadError()
         return false
     end if
+    print "[Praxi][YouTube][MainScene] perfil local activo disponible"
     ' Los favoritos, el historial y las preferencias son del perfil activo: se cargan antes de crear Playlet.
     PraxiYouTubeDiscardLegacyData()
     PraxiYouTubeRemoveLoginData()
@@ -164,12 +201,15 @@ function CreatePlayletMainScene() as Boolean
         type: "github-zip"
         link: "https://github.com/iBicha/playlet/releases/download/v0.48.11/playlet-lib.zip"
     }
+    print "[Praxi][YouTube][MainScene] creando nodo PlayletLib:MainScene"
     m.playletMainScene = CreateObject("roSGNode", "PlayletLib:MainScene")
     if m.playletMainScene = invalid
+        print "[Praxi][YouTube][MainScene] error: CreateObject devolvió invalid"
         UnregisterPlayletLoadingIndicator()
         ShowLoadError()
         return false
     end if
+    print "[Praxi][YouTube][MainScene] nodo creado correctamente"
     m.praxiYouTubeProfileId = profileId
 
     ' Playlet 0.48.11 está diseñado para HD (1280 × 720), mientras que
@@ -189,6 +229,7 @@ function CreatePlayletMainScene() as Boolean
     m.scene.ObserveField("dialog", "OnPlayletDialogChanged")
     m.dialogObserverRegistered = true
     m.container.AppendChild(m.playletMainScene)
+    print "[Praxi][YouTube][MainScene] agregado a MainSceneContainer"
     m.scene.libSceneCreated = true
     ' Tras montar Playlet, Inicio recibe el foco en la barra lateral (ver FocusPraxiHomeTab).
     homeFocusTimer = m.top.FindNode("playletHomeFocusTimer")
@@ -676,6 +717,13 @@ function UnregisterPlayletLoadingIndicator() as Void
 end function
 
 function ShowLoadError() as Void
+    libraryStatus = "missing"
+    if m.library <> invalid then libraryStatus = m.library.loadStatus
+    mainSceneStatus = "not-created"
+    if m.playletMainScene <> invalid then mainSceneStatus = "created"
+    activeStatus = "false"
+    if m.youtubeActive then activeStatus = "true"
+    print "[Praxi][YouTube][Error] libraryStatus=" + libraryStatus + " mainScene=" + mainSceneStatus + " active=" + activeStatus
     m.loadingSpinner.control = "stop"
     m.loadingGroup.visible = true
     m.loadingLabel.text = "No se pudo cargar YouTube. Pulsa OK para reintentar o Atrás para volver."

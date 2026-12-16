@@ -127,16 +127,27 @@ function EnsureHomeScreen() as Boolean
 end function
 
 sub OnYouTubeAction(event as Object)
-    if SafeStr(event.GetData()) <> "open" then return
+    action = SafeStr(event.GetData())
+    print "[Praxi][YouTube][MainScene] evento recibido action=" + action
+    if action <> "open" then return
     if m.homeScreen <> invalid
         m.homeScreen.youtubeAction = ""
         m.homeScreen.halt = true
         m.homeScreen.visible = false
+    else
+        print "[Praxi][YouTube][MainScene] HomeScreen no disponible"
     end if
-    if m.youtubeScreen = invalid then return
+    if m.youtubeScreen = invalid
+        print "[Praxi][YouTube][MainScene] YouTubeScreen no disponible"
+        return
+    end if
     m.youtubeScreen.visible = true
-    m.youtubeScreen.CallFunc("Open")
+    openResult = m.youtubeScreen.CallFunc("Open")
+    openStatus = "false"
+    if openResult = true then openStatus = "true"
+    print "[Praxi][YouTube][MainScene] Open() resultado=" + openStatus
     m.youtubeScreen.SetFocus(true)
+    print "[Praxi][YouTube][MainScene] foco solicitado"
 end sub
 
 sub OnYouTubeScreenAction(event as Object)

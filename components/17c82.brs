@@ -4836,7 +4836,11 @@ sub OnMenuPick(event as Object)
 end sub
 
 sub OpenYouTubeModule()
-    if m.youtubeModuleOpening = true then return
+    print "[Praxi][YouTube][Open] solicitud recibida"
+    if m.youtubeModuleOpening = true
+        print "[Praxi][YouTube][Open] solicitud ignorada; apertura en curso"
+        return
+    end if
     m.youtubeModuleOpening = true
     LeaveCurrentModuleForOverlay()
     StopLivePreview()
@@ -4855,6 +4859,7 @@ sub OpenYouTubeModule()
     if m.menu <> invalid then m.menu.visible = false
     SyncMenuVisibility()
     m.top.youtubeAction = "open"
+    print "[Praxi][YouTube][Open] evento open emitido"
     m.youtubeModuleOpening = false
 end sub
 
