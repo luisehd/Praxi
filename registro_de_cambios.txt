@@ -1,3 +1,12 @@
+Versión: 7.3 build 291
+Fecha: 15/12/2026
+Hora: 18:39:33 (UTC-6)
+Área / Plataforma: Roku · YouTube · foco de entrada
+Motivo / Contexto: Al entrar a YouTube, la pestaña Inicio no tenía el foco, la barra lateral no se mostraba desplegada y aparecían las secciones Suscripciones y Recommended, que no cargan contenido en Praxi.
+Cambio realizado: - components/YouTubeScreen.brs: al montar Playlet, Inicio se muestra y su pestaña recibe el foco con la barra lateral desplegada (FocusPraxiHomeTab). - components/YouTubeScreen.brs: se retiran Suscripciones y Recommended de Inicio (RemovePlayletDefaultFeeds), también cuando Playlet reemplaza la lista. - components/YouTubeScreen.xml: temporizador playletHomeFocusTimer de 0.2 s. - reglas_globales_del_proyecto.txt: §22 documenta el foco de entrada y las secciones retiradas. - manifest: build_version 290 -> 291.
+Módulos afectados: components/YouTubeScreen.brs, components/YouTubeScreen.xml, reglas_globales_del_proyecto.txt §22, manifest.
+Impacto / Notas: Validación estática: bloques sub/function balanceados, XML bien formado, nombres nuevos sin duplicados. No comprobado en dispositivo: foco en Inicio al entrar, barra desplegada, ausencia de Suscripciones y Recommended y llegada de las teclas a la barra. La hipótesis de filas vacías en la barra no se modificó.
+
 Versión: 7.3 build 290
 Fecha: 15/12/2026
 Hora: 18:22:23 (UTC-6)

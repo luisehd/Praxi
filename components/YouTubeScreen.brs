@@ -164,6 +164,16 @@ function CreatePlayletMainScene() as Boolean
     m.dialogObserverRegistered = true
     m.container.AppendChild(m.playletMainScene)
     m.scene.libSceneCreated = true
+    ' Tras montar Playlet, Inicio recibe el foco en la barra lateral (ver FocusPraxiHomeTab).
+    homeFocusTimer = m.top.FindNode("playletHomeFocusTimer")
+    if homeFocusTimer <> invalid
+        if m.homeFocusObserved <> true
+            homeFocusTimer.ObserveField("fire", "OnPlayletHomeFocusTimer")
+            m.homeFocusObserved = true
+        end if
+        homeFocusTimer.control = "stop"
+        homeFocusTimer.control = "start"
+    end if
     SetPlayletLogLevel()
     m.loadingSpinner.control = "stop"
     m.loadingGroup.visible = false
@@ -266,8 +276,68 @@ function OnPlayletAppScreenFocused(event as Object) as Void
     ApplyPraxiSearchKeyboardLayout()
 end function
 
+' Inicio se muestra al entrar y su pestaña queda enfocada en la barra lateral desplegada.
+' El temporizador de CreatePlayletMainScene deja que Playlet termine de montar la barra antes de enfocarla.
+sub OnPlayletHomeFocusTimer(event as Object)
+    FocusPraxiHomeTab()
+end sub
+
+sub FocusPraxiHomeTab()
+    if m.playletMainScene = invalid or m.appScreens = invalid then return
+    navBar = m.playletMainScene.FindNode("NavBar")
+    appController = m.playletMainScene.FindNode("AppController")
+    if navBar = invalid or appController = invalid then return
+    ' La primera pantalla que se muestra recibe el foco; por eso el foco vuelve a la barra después.
+    appController.CallFunc("ShowRootScreen", "HomeScreen")
+    homeScreen = m.appScreens.FindNode("HomeScreen")
+    if homeScreen <> invalid then ApplyPraxiHomeSections(homeScreen)
+    if navBar.itemsList <> invalid then navBar.itemsList.SetFocus(true)
+    ' Playlet muestra la barra solo cuando cambia la cadena de foco; aquí se fija el estado desplegado de entrada.
+    sideBar = navBar.FindNode("SideBar")
+    if sideBar <> invalid then sideBar.visible = true
+    if navBar.screensContainer <> invalid then navBar.screensContainer.animateToPosition = navBar.screenOffset
+    expandedLogo = navBar.FindNode("Logo")
+    if expandedLogo <> invalid then expandedLogo.opacity = 1.0
+    compactLogo = navBar.FindNode("LogoFav")
+    if compactLogo <> invalid then compactLogo.opacity = 0.0
+end sub
+
+' Quita de Inicio las secciones de Playlet que no cargan nada en Praxi: Suscripciones y Recommended.
+sub RemovePlayletDefaultFeeds(rowList as Object)
+    feeds = rowList.feeds
+    if Type(feeds) <> "roArray" then return
+    kept = []
+    removed = false
+    for each feed in feeds
+        isDefault = false
+        if Type(feed) = "roAssociativeArray" and feed.DoesExist("id")
+            if feed.id = "subscriptions" or feed.id = "recommended" then isDefault = true
+        end if
+        if isDefault
+            removed = true
+        else
+            kept.Push(feed)
+        end if
+    end for
+    if removed then rowList.feeds = kept
+end sub
+
+' Registra la lista de Inicio para quitar las secciones por defecto cada vez que Playlet la reemplace.
+sub RegisterPlayletHomeRowList(screen as Object)
+    rowList = screen.FindNode("rowList")
+    if rowList = invalid then return
+    m.homeRowList = rowList
+    rowList.ObserveField("feeds", "OnPlayletHomeFeedsChanged")
+    RemovePlayletDefaultFeeds(rowList)
+end sub
+
+sub OnPlayletHomeFeedsChanged(event as Object)
+    if m.homeRowList <> invalid then RemovePlayletDefaultFeeds(m.homeRowList)
+end sub
+
 function ApplyPraxiHomeSections(screen as Object) as Void
     if screen = invalid then return
+    RegisterPlayletHomeRowList(screen)
 
     ' La instancia activa puede cambiar mientras la Task termina. Conservamos
     ' siempre la última HomeScreen que recibió foco.

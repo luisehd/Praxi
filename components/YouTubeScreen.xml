@@ -17,6 +17,7 @@
     <Group id="MainSceneContainer" />
     <PlayletLoadingIndicator id="playletLoadingIndicator" visible="false" />
     <Timer id="playletExitTimer" duration="0.5" repeat="false" />
+    <Timer id="playletHomeFocusTimer" duration="0.2" repeat="false" />
     <PlayletHomeLayoutTask id="playletHomeLayoutTask" />
   </children>
 </component>
