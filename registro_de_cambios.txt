@@ -1,3 +1,15 @@
+Versión: 7.3 build 315
+Fecha: 16/12/2026
+Hora: 17:00:21 (UTC-6)
+Área / Plataforma: Roku · YouTube / Playlet · inicialización del Logger
+Motivo / Contexto: La ejecución de build 314 se detenía al invocar FileExists desde Logger.brs; Roku informó que no es una función disponible en ese contexto.
+Cambio realizado:
+- libs/playlet-lib.zip / components/Logger/Logger.brs: sustituida la comprobación FileExists por MatchFiles("cachefs:/", "playlet_startup_logs.txt") y Count() > 0 antes de leer el archivo opcional.
+- reglas_globales_del_proyecto.txt §22: corregida la regla de comprobación de archivos opcionales cachefs: para utilizar MatchFiles y no recomendar FileExists.
+- manifest: build_version 314 -> 315.
+Módulos afectados: libs/playlet-lib.zip (components/Logger/Logger.brs), reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifica el contenido de los registros cuando el archivo existe ni la inicialización de otros servicios. La validación del archivo ZIP y del código es estática; la ejecución real requiere Roku físico.
+
 Versión: 7.3 build 314
 Fecha: 16/12/2026
 Hora: 16:54:36 (UTC-6)
