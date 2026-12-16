@@ -168,22 +168,47 @@ function ApplyPraxiBranding() as Void
         if brandName <> invalid then brandName.text = "Praxi"
     end if
 
-    ' Elimina las entradas de navegación; no se ocultan ni se dejan seleccionables.
-    RemovePlayletNavItems(navBar)
+    ' La navegación usa solo las cinco pestañas acordadas y abre Inicio al entrar.
+    ConfigurePraxiNavItems(navBar)
 end function
 
-function RemovePlayletNavItems(navBar as Object) as Void
+function ConfigurePraxiNavItems(navBar as Object) as Void
+    if navBar = invalid then return
+
+    ' NavBar aplica initialFocus cuando su lista recibe foco por primera vez.
+    navBar.initialFocus = 0
     content = navBar.content
     if content = invalid then return
 
-    for index = content.GetChildCount() - 1 to 0 step -1
+    ' Reutiliza los nodos originales para conservar iconos y comportamiento.
+    itemsByScreen = {}
+    for index = 0 to content.GetChildCount() - 1
         item = content.GetChild(index)
         if item <> invalid
             screenName = item.screen
-            if screenName = "RemoteScreen" or screenName = "AppInfoScreen"
-                content.RemoveChild(item)
+            if screenName = "HomeScreen" or screenName = "BookmarksScreen" or screenName = "SearchScreen" or screenName = "ProfileScreen" or screenName = "SettingsScreen"
+                itemsByScreen[screenName] = item
             end if
         end if
+    end for
+
+    screenOrder = ["HomeScreen", "BookmarksScreen", "SearchScreen", "ProfileScreen", "SettingsScreen"]
+    labels = ["Inicio", "Favoritos", "Buscar", "Perfil", "Ajustes"]
+
+    ' No reconstruir parcialmente la barra si una versión futura cambia sus nodos.
+    for index = 0 to screenOrder.Count() - 1
+        if not itemsByScreen.DoesExist(screenOrder[index]) then return
+    end for
+
+    ' Se conservan las cinco instancias existentes y se descartan Remote e Info.
+    for index = content.GetChildCount() - 1 to 0 step -1
+        content.RemoveChild(content.GetChild(index))
+    end for
+
+    for index = 0 to screenOrder.Count() - 1
+        item = itemsByScreen[screenOrder[index]]
+        item.text = labels[index]
+        content.AppendChild(item)
     end for
 end function
 

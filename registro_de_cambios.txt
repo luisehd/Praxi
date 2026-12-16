@@ -1,3 +1,15 @@
+Versión: 7.3 build 288
+Fecha: 15/12/2026
+Hora: 18:04:35 (UTC-6)
+Área / Plataforma: Roku · YouTube · navegación inicial y barra lateral de Playlet
+Motivo / Contexto: Al abrir YouTube, la barra lateral enfocaba Buscar en lugar de Inicio y las pestañas conservaban el orden e idioma originales de Playlet.
+Cambio realizado:
+- components/YouTubeScreen.brs: reorganiza las cinco pestañas existentes como Inicio, Favoritos, Buscar, Perfil y Ajustes; cambia sus etiquetas al español, elimina Remote e Info y establece initialFocus=0 para mostrar HomeScreen al entrar.
+- reglas_globales_del_proyecto.txt: actualiza §22; aclara que HomeScreen es la pestaña Inicio y que no existe una pestaña oculta adicional.
+- manifest: build_version 287 -> 288.
+Módulos afectados: components/YouTubeScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se reutilizan los nodos y pantallas originales de Playlet; no se duplican pantallas ni se modifica su navegación interna, contenido, perfiles, preferencias, reproductor o servicios. Se conserva Playlet 0.48.11 y rsg_version=1.2; no se agrega DRM. La validación estática y el empaquetado no sustituyen la prueba de foco y navegación en Roku.
+
 Versión: 7.3 build 287
 Fecha: 15/12/2026
 Hora: 17:47:10 (UTC-6)
