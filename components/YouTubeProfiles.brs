@@ -64,33 +64,46 @@ end sub
 sub PraxiYouTubeLoadProfile(profileId as String)
     source = PraxiYouTubeProfileSection(profileId)
     playlet = PraxiYouTubePlayletSection()
+    copiadas = 0
+    limpiadas = 0
     for each key in PraxiYouTubeDataKeys()
         hasValue = false
         if source <> invalid then hasValue = source.Exists(key)
         if hasValue
             playlet.Write(key, source.Read(key))
+            copiadas = copiadas + 1
         else if playlet.Exists(key)
             playlet.Delete(key)
+            limpiadas = limpiadas + 1
         end if
     end for
     playlet.Flush()
+    origen = "no"
+    if source <> invalid then origen = "si"
+    print "[Praxi][YouTube][Profile] carga perfil=" + profileId + " seccion_disponible=" + origen + " copiadas=" + StrI(copiadas) + " limpiadas=" + StrI(limpiadas)
 end sub
 
 ' Guarda en el perfil los datos de Playlet de esta sesión y limpia la sección compartida.
 sub PraxiYouTubeSaveProfile(profileId as String)
-    if profileId = "" then return
+    if profileId = "" then
+        print "[Praxi][YouTube][Profile] guardado omitido; no hay perfil activo en la sesión"
+        return
+    end if
     target = PraxiYouTubeProfileSection(profileId)
     playlet = PraxiYouTubePlayletSection()
+    guardadas = 0
     if target <> invalid
         for each key in PraxiYouTubeDataKeys()
             if playlet.Exists(key)
                 target.Write(key, playlet.Read(key))
+                guardadas = guardadas + 1
             else if target.Exists(key)
                 target.Delete(key)
             end if
         end for
         target.Flush()
     end if
+    print "[Praxi][YouTube][Profile] guarda perfil=" + profileId + " guardadas=" + StrI(guardadas)
     for each key in PraxiYouTubeDataKeys()
         if playlet.Exists(key) then playlet.Delete(key)
     end for
@@ -98,6 +111,21 @@ sub PraxiYouTubeSaveProfile(profileId as String)
         if playlet.Exists(key) then playlet.Delete(key)
     end for
     playlet.Flush()
+end sub
+
+' Registra solo el backend y SponsorBlock que Playlet usará en esta sesión. No imprime el resto de las preferencias.
+sub PraxiYouTubeLogPlayletPrefs()
+    raw = PraxiYouTubePlayletSection().Read("user_prefs")
+    if raw = ""
+        print "[Praxi][YouTube][Prefs] user_prefs ausente; Playlet usa valores por omisión"
+        return
+    end if
+    prefs = ParseJson(raw)
+    if prefs = invalid
+        print "[Praxi][YouTube][Prefs] user_prefs no es JSON válido; longitud=" + StrI(Len(raw))
+        return
+    end if
+    print "[Praxi][YouTube][Prefs] backend=" + FormatJson(prefs["backend.selected"]) + " sponsorblock=" + FormatJson(prefs["sponsorblock.enabled"])
 end sub
 
 ' Quita la tarjeta de inicio de sesión de Playlet y detiene su servidor web, DIAL y Lounge.

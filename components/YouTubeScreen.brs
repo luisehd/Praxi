@@ -212,6 +212,7 @@ function CreatePlayletMainScene() as Boolean
     end if
     print "[Praxi][YouTube][MainScene] nodo creado correctamente"
     m.praxiYouTubeProfileId = profileId
+    PraxiYouTubeLogPlayletPrefs()
 
     ' Playlet 0.48.11 está diseñado para HD (1280 × 720), mientras que
     ' Praxi usa FHD (1920 × 1080). Escalar desde el origen evita márgenes.
@@ -587,6 +588,9 @@ function OnPlayletDialogChanged(event as Object) as Void
         return
     end if
 
+    ' Diálogos de error de Playlet (por ejemplo, fallo al reproducir) llegan por aquí.
+    print "[Praxi][YouTube][Dialog] mostrado; titulo=" + FormatJson(dialog.title) + " mensaje=" + FormatJson(dialog.message)
+
     if m.exitDialog <> invalid
         if not m.exitDialog.isSameNode(dialog)
             m.exitDialog.UnobserveField("buttonSelected")
@@ -774,6 +778,8 @@ function ClosePlaylet() as Void
     ' ComponentLibrary permanece montado para mantener disponible libpkg:
     ' al regresar a YouTube. Se libera automáticamente al destruir YouTubeScreen.
 
+    print "[Praxi][YouTube][Exit] salida; perfil=" + FormatJson(m.praxiYouTubeProfileId) + " playletActivo=" + FormatJson(m.playletMainScene <> invalid)
+
     if m.playletMainScene <> invalid
         if m.innertubeNode <> invalid
             m.innertubeNode.UnobserveField("sessionData")
@@ -785,11 +791,26 @@ function ClosePlaylet() as Void
             videoQueue.clearQueue = true
         end if
         webServer = m.playletMainScene.FindNode("WebServer")
-        if webServer <> invalid then webServer.CallFunc("StopServer", invalid)
+        if webServer <> invalid
+            webServer.CallFunc("StopServer", invalid)
+            print "[Praxi][YouTube][Exit] WebServer: solicitud de detención enviada"
+        else
+            print "[Praxi][YouTube][Exit] WebServer: nodo no encontrado"
+        end if
         dialServer = m.playletMainScene.FindNode("DialServer")
-        if dialServer <> invalid then dialServer.CallFunc("StopServer", invalid)
+        if dialServer <> invalid
+            dialServer.CallFunc("StopServer", invalid)
+            print "[Praxi][YouTube][Exit] DialServer: solicitud de detención enviada"
+        else
+            print "[Praxi][YouTube][Exit] DialServer: nodo no encontrado"
+        end if
         loungeService = m.playletMainScene.FindNode("LoungeService")
-        if loungeService <> invalid then loungeService.CallFunc("StopService", invalid)
+        if loungeService <> invalid
+            loungeService.CallFunc("StopService", invalid)
+            print "[Praxi][YouTube][Exit] LoungeService: solicitud de detención enviada"
+        else
+            print "[Praxi][YouTube][Exit] LoungeService: nodo no encontrado"
+        end if
         ' Antes de desmontar, los datos de esta sesión pasan a su perfil y la sección compartida queda vacía.
         PraxiYouTubeSaveProfile(m.praxiYouTubeProfileId)
         m.praxiYouTubeProfileId = ""

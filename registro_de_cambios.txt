@@ -1,3 +1,16 @@
+Versión: 7.3 build 307
+Fecha: 16/12/2026
+Hora: 14:45:00 (UTC-6)
+Área / Plataforma: Roku · YouTube · diagnóstico (logs)
+Motivo / Contexto: Quedan fallas en el módulo de YouTube y el log no permitía ver qué perfil, backend o SponsorBlock se usaron, ni qué pasaba al salir o al fallar la reproducción.
+Cambio realizado:
+- components/YouTubeScreen.brs: al abrir, se registra el backend (backend.selected) y SponsorBlock (sponsorblock.enabled) leídos de user_prefs; cada diálogo de Playlet registra título y mensaje; al salir se registra el perfil y, por cada WebServer, DialServer y LoungeService, si se envió la detención o si el nodo no existe.
+- components/YouTubeProfiles.brs: al cargar y guardar el perfil se registra el id, cuántos datos se copiaron o guardaron y si la sección del perfil existe; se agregó PraxiYouTubeLogPlayletPrefs.
+- Los logs no imprimen el resto de las preferencias ni datos de cuenta.
+- manifest: build_version 306 -> 307.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/YouTubeScreen.brs, components/YouTubeProfiles.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Sin cambios de comportamiento; solo se agregan líneas print. Validación estática: sub/function balanceados (33/33 y 18/18), sin elseif. No probado en dispositivo.
 Versión: 7.3 build 306 (cambio documental; sin nueva compilación)
 Fecha: 16/12/2026
 Hora: 14:38:03 (UTC-6)
