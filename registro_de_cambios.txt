@@ -1,3 +1,16 @@
+Versión: 7.3 build 305
+Fecha: 16/12/2026
+Hora: 14:06:00 (UTC-6)
+Área / Plataforma: Roku · YouTube · servidor web local (puerto 8888) para reproducción
+Motivo / Contexto: Desde build 301 Praxi detenía el servidor web de Playlet al montar YouTube. Playlet usa ese servidor en 127.0.0.1:8888 para la API local y para los manifiestos DASH/HLS con cualquier backend, por lo que la reproducción fallaba con HTTP 400 al leer el stream.
+Cambio realizado:
+- components/YouTubeProfiles.brs: PraxiYouTubeApplyLocalOnly ya no detiene WebServer al montar; sigue deteniendo DialServer y LoungeService.
+- components/YouTubeScreen.brs: sin cambios; WebServer sigue detenido al salir de YouTube.
+- manifest: build_version 304 -> 305.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/YouTubeProfiles.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Mientras YouTube está abierto, el puerto 8888 queda accesible en la red local; se cierra al salir de YouTube. Aceptado por el usuario el 16/12/2026. Validación estática: bloques sub/function balanceados (17/17), sin elseif, diff limpio. No comprobado en dispositivo Roku: reproducción con backend Playlet e Invidious, cierre del puerto 8888 al salir, y ausencia del error de bind al reabrir YouTube.
+
 Versión: 7.3 build 304
 Fecha: 16/12/2026
 Hora: 13:45:00 (UTC-6)

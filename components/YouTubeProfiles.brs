@@ -119,7 +119,8 @@ sub PraxiYouTubeApplyLocalOnly()
         end if
     end if
 
-    for each nodeId in ["WebServer", "DialServer"]
+    ' El servidor web (8888) se mantiene activo: Playlet lo usa para los manifiestos DASH/HLS y la API local.
+    for each nodeId in ["DialServer"]
         server = m.playletMainScene.FindNode(nodeId)
         if server <> invalid then server.CallFunc("StopServer", invalid)
     end for
