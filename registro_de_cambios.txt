@@ -1,3 +1,15 @@
+Versión: 7.3 build 292
+Fecha: 15/12/2026
+Hora: 19:06:00 (UTC-6)
+Área / Plataforma: Roku · YouTube · recarga de filas de Inicio al enfocar
+Motivo / Contexto: Al pasar el foco del menú lateral a Inicio, las filas se recargaban y los videos ya cargados desaparecían. AppendPraxiHomeSections reasignaba rowList.feeds en cada entrada a Inicio, y VideoRowList reconstruye su contenido en cada asignación de feeds.
+Cambio realizado:
+- components/YouTubeScreen.brs: AppendPraxiHomeSections asigna rowList.feeds solo cuando agrega al menos una sección nueva; si Inicio ya tiene las secciones de Praxi, no se reasigna.
+- reglas_globales_del_proyecto.txt: documenta en §22 la regla de no reasignar feeds al enfocar Inicio.
+- manifest: build_version 291 -> 292.
+Módulos afectados: components/YouTubeScreen.brs, reglas_globales_del_proyecto.txt §22, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación estática: bloques if/end if y sub/function balanceados, sin elseif, nombres sin cambios. No comprobado en dispositivo: que Derecha desde el menú lleve al primer video de la primera fila y que las filas no se recarguen ni desaparezcan. El teclado de Buscar no cambia en esta build: la captura de build 291 muestra el área del teclado casi vacía; pendiente el log del Roku al abrir Buscar.
+
 Versión: 7.3 build 291
 Fecha: 15/12/2026
 Hora: 18:39:33 (UTC-6)

@@ -393,12 +393,14 @@ function AppendPraxiHomeSections(screen as Object, additionalFeeds as Object) as
         end if
     end for
 
+    added = false
     for each feed in additionalFeeds
         if Type(feed) = "roAssociativeArray"
             feedId = invalid
             if feed.DoesExist("id") then feedId = feed.id
             if feedId = invalid or feedId = "" or not existingFeedIds.DoesExist(feedId)
                 feeds.Push(feed)
+                added = true
                 if feedId <> invalid and feedId <> ""
                     existingFeedIds[feedId] = true
                 end if
@@ -406,7 +408,11 @@ function AppendPraxiHomeSections(screen as Object, additionalFeeds as Object) as
         end if
     end for
 
-    rowList.feeds = feeds
+    ' Asignar feeds reconstruye el contenido de VideoRowList (InitContent) y descarta
+    ' las filas ya cargadas. Solo se reasigna cuando se agregó alguna sección nueva.
+    if added
+        rowList.feeds = feeds
+    end if
 end function
 
 function OnPlayletSearchKeyboardLayoutChanged(event as Object) as Void
