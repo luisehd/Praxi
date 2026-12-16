@@ -1,3 +1,17 @@
+Versión: 7.3 build 299
+Fecha: 15/12/2026
+Hora: 21:22:24 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · cápsula EN VIVO y título de categoría en vista previa
+Motivo / Contexto: Se solicitó conservar el indicador EN VIVO en la parte superior y mostrar el nombre de la categoría en la parte inferior del video de vista previa.
+Cambio realizado:
+- components/VideoPlayer.xml: se separan la cápsula EN VIVO superior y la franja inferior del título; se incorpora una animación continua de pulso y un PNG con degradado horizontal THEME_BG de opacidad 100 % a 0 %.
+- components/5ac93.brs: OnDisplayMode mantiene visibles ambos elementos durante todo displayMode=preview, actualiza el título y activa/detiene la animación al entrar/salir del modo.
+- images/ui/preview_category_horizontal_gradient.png: nuevo recurso RGBA horizontal de 2 × 1 px, escalado por SceneGraph a 880 × 115 px.
+- reglas_globales_del_proyecto.txt §13.6: documenta posición, dimensiones, tipografía, colores, degradado y pulso.
+- manifest: build_version 298 -> 299.
+Módulos afectados: components/VideoPlayer.xml, components/5ac93.brs, images/ui/preview_category_horizontal_gradient.png, reglas_globales_del_proyecto.txt §13.6, manifest, registro_de_cambios.txt
+Impacto / Notas: No modifica el catálogo editorial, el carrusel, la reproducción normal, la vista dividida ni DRM. La validación en dispositivo Roku queda pendiente.
+
 Versión: 7.3 build 298
 Fecha: 15/12/2026
 Hora: 21:04:06 (UTC-6)

@@ -12,6 +12,7 @@ sub init()
     m.brandMessageAnimation = m.top.FindNode("brandMessageAnimation")
     m.osd         = m.top.FindNode("osd")
     m.liveStatus = m.top.FindNode("liveStatus")
+    m.previewLivePulse = m.top.FindNode("previewLivePulse")
     m.liveStatusLabel = m.top.FindNode("liveStatusLabel")
     m.tvControlLegend = m.top.FindNode("tvControlLegend")
     m.tvControlLegendRow = m.top.FindNode("tvControlLegendRow")
@@ -231,9 +232,19 @@ sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
     if m.video <> invalid then m.video.mute = (mode = "preview")
     capsule = m.top.FindNode("previewLiveCapsule")
+    previewTitleGroup = m.top.FindNode("previewCategoryGroup")
     previewLabel = m.top.FindNode("previewCategoryLabel")
     if capsule <> invalid then capsule.visible = (mode = "preview")
+    if previewTitleGroup <> invalid then previewTitleGroup.visible = (mode = "preview")
     if previewLabel <> invalid then previewLabel.text = SafeStr(m.top.previewCategory)
+    if m.previewLivePulse <> invalid
+        if mode = "preview"
+            m.previewLivePulse.control = "start"
+        else
+            m.previewLivePulse.control = "stop"
+            if capsule <> invalid then capsule.opacity = 1.0
+        end if
+    end if
     if mode = "preview" then m.spinner.visible = (SafeStr(m.video.state) <> "playing")
     m.top.scaleRotateCenter = [0, 0]
     m.top.scale = Tern(mode = "preview", [1.06, 1.06], [1.0, 1.0])
