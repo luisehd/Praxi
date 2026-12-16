@@ -1,3 +1,16 @@
+Versión: 7.3 build 314
+Fecha: 16/12/2026
+Hora: 16:54:36 (UTC-6)
+Área / Plataforma: Roku · YouTube / Playlet · inicialización de servicios y registros
+Motivo / Contexto: La ejecución de build 313 se detenía al resolver RegistryUtils_Read desde ApplicationInfo. También se reportó una lectura fallida del archivo opcional de logs de inicio de Playlet.
+Cambio realizado:
+- libs/playlet-lib.zip / components/Services/ApplicationInfo/ApplicationInfo.xml: se declara RegistryUtils.brs en el espacio de nombres del componente ApplicationInfo; MainScene.xml no comparte sus scripts con los componentes hijos.
+- libs/playlet-lib.zip / components/Logger/Logger.brs: la lectura de cachefs:/playlet_startup_logs.txt se realiza únicamente cuando FileExists confirma que el archivo existe.
+- reglas_globales_del_proyecto.txt §22: se documenta la declaración de dependencias BrightScript por componente y la comprobación de archivos opcionales antes de leerlos.
+- manifest: build_version 313 -> 314.
+Módulos afectados: libs/playlet-lib.zip (components/Services/ApplicationInfo/ApplicationInfo.xml, components/Logger/Logger.brs), reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva RegistryUtils_Read("user_prefs"), el valor manual de content.region, el respaldo automático a roDeviceInfo.GetUserCountryCode() y el aislamiento de preferencias por perfil. Playlet permanece en versión 0.48.11. La validación de ejecución requiere Roku físico.
+
 Versión: 7.3 build 313
 Fecha: 16/12/2026
 Hora: 16:41:38 (UTC-6)
