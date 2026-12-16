@@ -1,3 +1,15 @@
+Versión: 7.3 build 298
+Fecha: 15/12/2026
+Hora: 21:04:06 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · orden editorial y selección secuencial de vista previa
+Motivo / Contexto: Se detectó que las listas de categorías se reordenaban por métricas de sondeo y que la vista previa solo intentaba un canal fijo por categoría.
+Cambio realizado:
+- components/17c82.brs: las listas fijas presentan canales en el orden de LivePopularCatalog y el relleno en orden de fuente. La cola mezcla candidatos con caché válida y nuevos sondeos en sus posiciones originales; la latencia y el idioma ya no reordenan canales distintos. La vista previa recorre la misma lista editorial y prueba candidatos secuencialmente hasta confirmar playing; solo muestra «Vista previa no disponible» al agotarlos.
+- reglas_globales_del_proyecto.txt: §13, §13.1, §13.2, §13.3 y §13.6 actualizadas para documentar el orden editorial y el fallback secuencial. Se conserva intacto el catálogo editorial.
+- manifest: build_version 297 -> 298.
+Módulos afectados: components/17c82.brs, reglas_globales_del_proyecto.txt §§13–13.3 y 13.6, manifest, registro_de_cambios.txt
+Impacto / Notas: No se modifica el catálogo, el diseño del carrusel, el reproductor de pantalla dividida ni DRM. La prioridad de idioma, calidad y rendimiento continúa aplicándose a las alternativas del mismo canal. Validación estática y empaquetado pendientes; no comprobado en dispositivo Roku.
+
 Versión: 7.3 build 297
 Fecha: 15/12/2026
 Hora: 20:48:15 (UTC-6)

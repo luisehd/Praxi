@@ -128,6 +128,10 @@ sub init()
     m.livePreviewAwaitingList = false
     m.livePreviewChannelKey = ""
     m.livePreviewItem = invalid
+    m.livePreviewCandidateIndexes = []
+    m.livePreviewNextCandidate = 0
+    m.livePreviewCategoryId = ""
+    m.livePreviewKeepCandidates = false
     m.liveLocalLoaded = false
     m.liveLocalError = ""
     m.liveSourceCache = {}
@@ -3117,6 +3121,11 @@ sub OnLocalLiveFailure(event as Object)
         PraxiProviderLog("TV", "RECUPERACIÓN: notificación local obsoleta descartada · generación=" + generation.ToStr() + " · solicitud=" + m.recoveryGeneration.ToStr())
         return
     end if
+    if m.livePreviewActive = true and SafeStr(m.player.displayMode) = "preview"
+        PraxiProviderLog("TV", "VISTA PREVIA: agotadas las alternativas del canal; se prueba el siguiente candidato")
+        LivePreviewPlayNextCandidate()
+        return
+    end if
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     if not IsLiveSection(m.NAV[m.navIdx].id) or not m.player.visible then return
     if m.player.localLiveExhausted <> true then return
@@ -3139,13 +3148,19 @@ sub HandleLivePlaybackError(reason as String)
 end sub
 
 sub OnPlayerState(event as Object)
-    if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     state = SafeStr(event.GetData())
-    if m.livePreviewActive = true and (state = "closed" or state = "finished" or (state = "stopped" and m.player.visible <> true))
-        StopLivePreview()
-        RenderLiveGuideCategories()
+    if m.livePreviewActive = true and m.player <> invalid and SafeStr(m.player.displayMode) = "preview"
+        if state <> SafeStr(m.player.state) then return
+        if state = "error" or state = "finished" or state = "closed" or state = "stalled" or state = "nocodec"
+            PraxiProviderLog("TV", "VISTA PREVIA: canal no reproducible; se prueba el siguiente candidato · estado=" + state)
+            LivePreviewPlayNextCandidate()
+        else if state = "stopped" and m.player.visible <> true
+            StopLivePreview()
+            RenderLiveGuideCategories()
+        end if
         return
     end if
+    if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     liveActive = (IsLiveSection(m.NAV[m.navIdx].id) and m.player.visible)
     localLiveFailure = (state = "error" and m.player.localLiveExhausted = true)
     if liveActive and m.player.stateGeneration <> m.recoveryGeneration
@@ -6357,76 +6372,13 @@ sub StopLivePreview()
     end if
     m.livePreviewActive = false
     m.livePreviewStartPending = false
+    if m.livePreviewKeepCandidates = true then return
     m.livePreviewChannelKey = ""
     m.livePreviewItem = invalid
+    m.livePreviewCandidateIndexes = []
+    m.livePreviewNextCandidate = 0
+    m.livePreviewCategoryId = ""
 end sub
-
-function LivePreviewCatalog() as Object
-    ' Lista fija independiente: un primer canal editorial por cada categoría.
-    ' No modifica ni deriva la selección de LivePopularCatalog().
-    return [
-        { category: "peliculas", name: "HBO", aliases: ["hbo latino"] }
-        { category: "series", name: "TNT Series", aliases: ["tnt series latino"] }
-        { category: "anime_animacion", name: "Primired Anime", aliases: ["primired anime tv"] }
-        { category: "deportes", name: "Fox Sports Premium", aliases: [] }
-        { category: "infantil", name: "Disney Channel", aliases: ["disney"] }
-        { category: "documentales", name: "Discovery Channel", aliases: [] }
-        { category: "comedia", name: "Comedy Central", aliases: [] }
-        { category: "noticias", name: "CNN en Español", aliases: ["cnn espanol", "cnn spanish", "cnn en espanol"] }
-        { category: "musica", name: "MTV", aliases: ["mtv latino"] }
-    ]
-end function
-
-function LivePreviewNormalizeName(value as String) as String
-    low = LCase(value.Trim())
-    low = low.Replace("á", "a")
-    low = low.Replace("é", "e")
-    low = low.Replace("í", "i")
-    low = low.Replace("ó", "o")
-    low = low.Replace("ú", "u")
-    low = low.Replace("ü", "u")
-    low = low.Replace("ñ", "n")
-    separators = ["-", "_", ".", "(", ")", "[", "]", ":", "/", "|", ",", "&"]
-    for each separator in separators
-        low = low.Replace(separator, " ")
-    end for
-    low = " " + low + " "
-    quality = [" hd ", " fhd ", " uhd ", " sd ", " 4k ", " 1080p ", " 2160p ", " 720p ", " hevc ", " h265 "]
-    for each suffix in quality
-        low = low.Replace(suffix, " ")
-    end for
-    low = low.Trim()
-    regions = ["latin america", "central america", "latino", "latam", "mexico", "argentina", "colombia", "chile", "peru", "venezuela", "ecuador", "south", "north", "east", "west", "usa", "us", "mx", "ar", "co", "cl", "pe", "ve", "ec"]
-    for pass = 0 to 2
-        for each region in regions
-            suffix = " " + region
-            if Right(low, Len(suffix)) = suffix
-                low = Left(low, Len(low) - Len(suffix)).Trim()
-            end if
-        end for
-    end for
-    return low
-end function
-
-function LivePreviewMatchesChannel(channel as Object, previewEntry as Object) as Boolean
-    if channel = invalid or previewEntry = invalid then return false
-    targets = [SafeStr(previewEntry.name)]
-    if previewEntry.aliases <> invalid
-        for each alias in previewEntry.aliases
-            targets.Push(SafeStr(alias))
-        end for
-    end if
-    sourceNames = [SafeStr(channel.tvgName), SafeStr(channel.name), SafeStr(channel.id)]
-    for each sourceName in sourceNames
-        normalizedSource = LivePreviewNormalizeName(sourceName)
-        if normalizedSource <> ""
-            for each target in targets
-                if normalizedSource = LivePreviewNormalizeName(target) then return true
-            end for
-        end if
-    end for
-    return false
-end function
 
 sub StartLivePreviewForFocusedCategory()
     if m.liveGuideActive <> true or m.liveGuideMode <> "popular" then return
@@ -6437,45 +6389,13 @@ sub StartLivePreviewForFocusedCategory()
     category = m.liveGuideCategories[categoryIndex]
     if category.isPopularCategory <> true then return
     categoryId = LCase(SafeStr(category.popularCategory))
-    previewEntry = invalid
-    for each entry in LivePreviewCatalog()
-        if LCase(SafeStr(entry.category)) = categoryId
-            previewEntry = entry
-            exit for
-        end if
-    end for
-    if previewEntry = invalid
-        LiveRingPreviewFailed(categoryId)
-        return
-    end if
+    if m.livePreviewActive = true and m.livePreviewCategoryId = categoryId then return
     channels = invalid
     if m.liveChannelsByCategory <> invalid then channels = m.liveChannelsByCategory[categoryId]
     if channels = invalid or channels.Count() = 0
         LiveRingPreviewFailed(categoryId)
         return
     end if
-    ' Solo se reproduce el primer canal editorial definido para esta categoría; nunca se sustituye por el siguiente.
-    channelIndex = -1
-    for i = 0 to channels.Count() - 1
-        candidate = channels[i]
-        if candidate <> invalid and candidate.isPopularFill <> true and LivePreviewMatchesChannel(candidate, previewEntry)
-            if not IsLocked(candidate) and not PraxiLiveChannelExcluded(SafeStr(candidate.name), "", "") and candidate.candidateUrls <> invalid and candidate.candidateUrls.Count() > 0
-                channelIndex = i
-                exit for
-            end if
-        end if
-    end for
-    if channelIndex < 0
-        LiveRingPreviewFailed(categoryId)
-        return
-    end if
-    channel = channels[channelIndex]
-    channelKey = LiveProbeKeyOf(channel)
-    if channelKey = ""
-        LiveRingPreviewFailed(categoryId)
-        return
-    end if
-    if m.livePreviewActive = true and m.livePreviewChannelKey = channelKey then return
     if not EnsurePlayer() then return
     StopLivePreview()
     m.liveGuidePreviewFailedId = ""
@@ -6484,8 +6404,53 @@ sub StartLivePreviewForFocusedCategory()
     m.categories = []
     m.catIdx = 0
     m.player.previewCategory = SafeStr(category.name)
-    m.livePreviewStartPending = true
-    PlayLiveItem(channelIndex, false)
+    m.livePreviewCategoryId = categoryId
+    m.livePreviewCandidateIndexes = []
+    m.livePreviewNextCandidate = 0
+    ' channels ya llega ordenado por el catálogo editorial; se conserva ese orden y se incluyen los canales de relleno al final.
+    for i = 0 to channels.Count() - 1
+        candidate = channels[i]
+        if candidate <> invalid and not IsLocked(candidate) and not PraxiLiveChannelExcluded(SafeStr(candidate.name), "", "")
+            key = LiveProbeKeyOf(candidate)
+            url = LiveProbeUrlOf(candidate)
+            if key <> "" and url <> "" and not LiveNoResponseIsRegistered(candidate)
+                cached = invalid
+                if m.liveProbeResultCache <> invalid then cached = m.liveProbeResultCache[key]
+                knownUnavailable = false
+                if cached <> invalid and LiveProbeCacheMatches(candidate, cached)
+                    knownUnavailable = (cached.show <> true)
+                end if
+                if not knownUnavailable then m.livePreviewCandidateIndexes.Push(i)
+            end if
+        end if
+    end for
+    LivePreviewPlayNextCandidate()
+end sub
+
+sub LivePreviewPlayNextCandidate()
+    if m.livePreviewCategoryId = "" or m.livePreviewCandidateIndexes = invalid then return
+    while m.livePreviewNextCandidate < m.livePreviewCandidateIndexes.Count()
+        idx = m.livePreviewCandidateIndexes[m.livePreviewNextCandidate]
+        m.livePreviewNextCandidate = m.livePreviewNextCandidate + 1
+        if idx >= 0 and idx < m.items.Count()
+            candidate = m.items[idx]
+            if candidate <> invalid
+                key = LiveProbeKeyOf(candidate)
+                if key <> "" and LiveProbeUrlOf(candidate) <> ""
+                    m.livePreviewKeepCandidates = true
+                    m.livePreviewStartPending = true
+                    PlayLiveItem(idx, false)
+                    m.livePreviewKeepCandidates = false
+                    if m.livePreviewActive = true
+                        PraxiProviderLog("TV", "VISTA PREVIA: intento " + m.livePreviewNextCandidate.ToStr() + "/" + m.livePreviewCandidateIndexes.Count().ToStr() + " · esperando playing")
+                        return
+                    end if
+                end if
+            end if
+        end if
+    end while
+    categoryId = m.livePreviewCategoryId
+    LiveRingPreviewFailed(categoryId)
 end sub
 
 sub AppendLiveGuideChannelCard(list as Object, channel as Object, index as Integer, y as Integer)
@@ -6635,6 +6600,7 @@ end function
 
 function BuildLiveProbeCandidates() as Object
     out=[]
+    m.liveProbePrevalidated = {}
     if m.liveFavoritesMode=true
         if m.liveFavoritesCurrentPageMatches<>invalid then return m.liveFavoritesCurrentPageMatches
         return out
@@ -6643,7 +6609,6 @@ function BuildLiveProbeCandidates() as Object
     if sourceChannels=invalid then return out
     useCache=LiveFixedListActive()
     if m.liveProbeSkippedRegistry = invalid then m.liveProbeSkippedRegistry=0
-    cachedShown=[]
     for each channel in sourceChannels
         if channel<>invalid and not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name),"","")
             key=LiveProbeKeyOf(channel)
@@ -6657,7 +6622,8 @@ function BuildLiveProbeCandidates() as Object
                     if cached<>invalid and LiveProbeCacheMatches(channel,cached)
                         LiveProbeApplySessionCache(channel,cached)
                         if cached.show=true
-                            cachedShown.Push(LiveBatchItem(channel,cachedShown.Count()))
+                            m.liveProbePrevalidated[key] = true
+                            out.Push(channel)
                         else
                             m.liveProbeLoadedKeys[key]=true
                         end if
@@ -6669,18 +6635,10 @@ function BuildLiveProbeCandidates() as Object
             end if
         end if
     end for
-    ' Los canales de caché se muestran con el mismo orden que un lote nuevo.
-    if useCache then LiveRankSort(cachedShown)
-    for each item in cachedShown
-        AppendLiveProbeChannelToList(item.channel,LiveProbeKeyOf(item.channel))
-        m.liveProbeShownTotal=m.liveProbeShownTotal+1
-    end for
-    ' Prefiltro sin red: en listas fijas, primero el español probable de la cola (sección 13.3).
-    if useCache then out = LiveSpanishFirstQueue(out)
+    ' Los candidatos con caché válida permanecen en la misma cola que los nuevos; el resultado se presenta por orden editorial.
     return out
 end function
 
-' Inicio de cada carga de lista: contadores, identificador de carga para el registro y reproducción automática.
 sub LiveProbeStartLoad()
     if m.liveProbeLoadSeq = invalid then m.liveProbeLoadSeq = 0
     m.liveProbeLoadSeq = m.liveProbeLoadSeq + 1
@@ -6835,7 +6793,11 @@ sub LiveProbePump()
         seq = m.liveProbeBatchStarted
         m.liveProbeBatchStarted = seq + 1
         url = LiveProbeUrlOf(ch)
-        if LiveProbeNeedsCheck(url)
+        key = LiveProbeKeyOf(ch)
+        if m.liveProbePrevalidated <> invalid and m.liveProbePrevalidated[key] = true
+            m.liveProbeOk[seq.ToStr()] = ch
+            m.liveProbeOkCount = m.liveProbeOkCount + 1
+        else if LiveProbeNeedsCheck(url)
             LiveProbeLaunch(seq, ch, url)
         else if m.liveFavoritesMode = true and url.Trim() = ""
             ch["_favoriteInactive"] = true
@@ -7375,8 +7337,7 @@ sub LiveProbeFinishBatch()
             batchItems.Push(LiveBatchItem(m.liveProbeOk[key], i))
         end if
     end for
-    ' Listas fijas: el lote entra ordenado por banda de latencia, español, altura y orden de cola.
-    if LiveFixedListActive() then LiveRankSort(batchItems)
+    ' Los resultados de las listas fijas se presentan en el mismo orden editorial de la cola, sin ordenarlos por tiempo de respuesta.
     for each item in batchItems
         ch = item.channel
         AppendLiveProbeChannelToList(ch, LiveProbeKeyOf(ch))
