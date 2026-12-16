@@ -6,6 +6,7 @@
     <function name="Close" />
   </interface>
   <script type="text/brightscript" uri="pkg:/components/YouTubeScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/YouTubeProfiles.brs" />
   <children>
     <Rectangle id="youtubeBackground" width="1920" height="1080" color="0x0D242AFF" />
     <Group id="loadingGroup">
@@ -19,6 +20,7 @@
     <Timer id="playletExitTimer" duration="0.5" repeat="false" />
     <Timer id="playletHomeFocusTimer" duration="0.2" repeat="false" />
     <Timer id="playletSearchKeyboardTimer" duration="0.1" repeat="false" />
+    <Timer id="playletPerfilFocusTimer" duration="0.05" repeat="false" />
     <PlayletHomeLayoutTask id="playletHomeLayoutTask" />
   </children>
 </component>

@@ -39,6 +39,18 @@ function Init()
     m.appScreensObserverRegistered = false
     m.searchKeyGrid = invalid
     m.searchKeyboardObserverRegistered = false
+    m.searchKeyboardTimerObserved = false
+    m.searchKeyboardAttempts = 0
+    m.homeRowList = invalid
+    m.homeFocusAttempts = 0
+    m.praxiYouTubeProfileId = ""
+    m.praxiNavItemsList = invalid
+    m.praxiPerfilScreen = invalid
+    m.praxiPerfilLabel = invalid
+    m.praxiPerfilButton = invalid
+    m.praxiBackDialog = invalid
+    m.playletPerfilFocusTimer = invalid
+    m.playletPerfilFocusObserved = false
     if m.scene <> invalid
         m.scene.ObserveField("exitChannel", "OnPlayletExit")
     end if
@@ -134,6 +146,19 @@ function CreatePlayletMainScene() as Boolean
         return false
     end if
 
+    ' Sin perfil activo no hay datos de YouTube que cargar.
+    profileId = PraxiYouTubeActiveProfileId()
+    if profileId = ""
+        UnregisterPlayletLoadingIndicator()
+        ShowLoadError()
+        return false
+    end if
+    ' Los favoritos, el historial y las preferencias son del perfil activo: se cargan antes de crear Playlet.
+    PraxiYouTubeDiscardLegacyData()
+    PraxiYouTubeRemoveLoginData()
+    PraxiYouTubeLoadProfile(profileId)
+    m.homeFocusAttempts = 0
+
     ' Playlet lee playletLibLoadedUrl durante Init/MainSceneContainerChanged.
     m.scene.playletLibLoadedUrl = {
         type: "github-zip"
@@ -145,6 +170,7 @@ function CreatePlayletMainScene() as Boolean
         ShowLoadError()
         return false
     end if
+    m.praxiYouTubeProfileId = profileId
 
     ' Playlet 0.48.11 está diseñado para HD (1280 × 720), mientras que
     ' Praxi usa FHD (1920 × 1080). Escalar desde el origen evita márgenes.
@@ -195,12 +221,17 @@ function ApplyPraxiBranding() as Void
 
     ' Al cambiar de pestaña en la barra, Buscar se muestra sin recibir el foco. El KDF de Praxi
     ' se prepara entonces, no solo al enfocar la pantalla (ver OnPlayletSearchKeyboardTimer).
+    ' Los temporizadores son del módulo y se observan una sola vez; la barra de Playlet cambia en cada apertura.
     m.playletSearchKeyboardTimer = m.top.FindNode("playletSearchKeyboardTimer")
     if m.playletSearchKeyboardTimer <> invalid
-        m.playletSearchKeyboardTimer.ObserveField("fire", "OnPlayletSearchKeyboardTimer")
+        if not m.searchKeyboardTimerObserved
+            m.playletSearchKeyboardTimer.ObserveField("fire", "OnPlayletSearchKeyboardTimer")
+            m.searchKeyboardTimerObserved = true
+        end if
     end if
     if navBar.itemsList <> invalid
-        navBar.itemsList.ObserveField("itemFocused", "OnPlayletNavItemFocused")
+        m.praxiNavItemsList = navBar.itemsList
+        m.praxiNavItemsList.ObserveField("itemFocused", "OnPlayletNavItemFocused")
     end if
 
     ' Sustituye las dos variantes del logotipo de Playlet por la marca local de Praxi.
@@ -274,6 +305,11 @@ function OnPlayletAppScreenFocused(event as Object) as Void
         return
     end if
 
+    if screen.id = "ProfileScreen"
+        PreparePraxiProfileScreen(screen)
+        return
+    end if
+
     if screen.id <> "SearchScreen" then return
     PreparePraxiSearchKeyboard(screen)
 end function
@@ -292,6 +328,7 @@ function PreparePraxiSearchKeyboard(screen as Object) as Void
 end function
 
 function OnPlayletNavItemFocused(event as Object) as Void
+    m.searchKeyboardAttempts = 0
     timer = m.playletSearchKeyboardTimer
     if timer <> invalid then timer.control = "start"
 end function
@@ -299,12 +336,21 @@ end function
 function OnPlayletSearchKeyboardTimer(event as Object) as Void
     if m.appScreens = invalid or m.searchKeyGrid <> invalid then return
 
+    found = false
     for i = 0 to m.appScreens.getChildCount() - 1
         child = m.appScreens.getChild(i)
         if child <> invalid and child.id = "SearchScreen"
+            found = true
             PreparePraxiSearchKeyboard(child)
         end if
     end for
+
+    ' Si Buscar todavía no está montada, se reintenta un número limitado de veces.
+    if not found and m.searchKeyboardAttempts < 10 and PraxiNavFocusedScreen() = "SearchScreen"
+        m.searchKeyboardAttempts = m.searchKeyboardAttempts + 1
+        m.playletSearchKeyboardTimer.control = "stop"
+        m.playletSearchKeyboardTimer.control = "start"
+    end if
 end function
 
 ' Inicio se muestra al entrar y su pestaña queda enfocada en la barra lateral desplegada.
@@ -317,7 +363,21 @@ sub FocusPraxiHomeTab()
     if m.playletMainScene = invalid or m.appScreens = invalid then return
     navBar = m.playletMainScene.FindNode("NavBar")
     appController = m.playletMainScene.FindNode("AppController")
+    ' Sin inicio de sesión y con el servidor web detenido, también en cada reintento.
+    PraxiYouTubeApplyLocalOnly()
     if navBar = invalid or appController = invalid then return
+    ' Playlet monta la barra de forma asíncrona: se reintenta un número limitado de veces en vez de esperar un tiempo fijo.
+    if not PraxiNavReady(navBar)
+        if m.homeFocusAttempts < 15
+            m.homeFocusAttempts = m.homeFocusAttempts + 1
+            homeFocusTimer = m.top.FindNode("playletHomeFocusTimer")
+            if homeFocusTimer <> invalid
+                homeFocusTimer.control = "stop"
+                homeFocusTimer.control = "start"
+            end if
+        end if
+        return
+    end if
     ' La primera pantalla que se muestra recibe el foco; por eso el foco vuelve a la barra después.
     appController.CallFunc("ShowRootScreen", "HomeScreen")
     homeScreen = m.appScreens.FindNode("HomeScreen")
@@ -357,8 +417,15 @@ end sub
 sub RegisterPlayletHomeRowList(screen as Object)
     rowList = screen.FindNode("rowList")
     if rowList = invalid then return
-    m.homeRowList = rowList
-    rowList.ObserveField("feeds", "OnPlayletHomeFeedsChanged")
+    ' Solo se observa una vez por cada lista de Inicio; cada foco no añade otro observador.
+    isNewList = true
+    if m.homeRowList <> invalid
+        if m.homeRowList.isSameNode(rowList) then isNewList = false
+    end if
+    if isNewList
+        m.homeRowList = rowList
+        rowList.ObserveField("feeds", "OnPlayletHomeFeedsChanged")
+    end if
     RemovePlayletDefaultFeeds(rowList)
 end sub
 
@@ -624,6 +691,11 @@ function ClosePlaylet() as Void
     m.youtubeActive = false
     if m.playletExitTimer <> invalid then m.playletExitTimer.control = "stop"
     m.exitPending = false
+    PraxiPerfilRelease()
+    if m.praxiNavItemsList <> invalid
+        m.praxiNavItemsList.UnobserveField("itemFocused")
+        m.praxiNavItemsList = invalid
+    end if
 
     if m.searchKeyboardObserverRegistered and m.searchKeyGrid <> invalid
         m.searchKeyGrid.UnobserveField("keyDefinitionUri")
@@ -669,6 +741,12 @@ function ClosePlaylet() as Void
         if dialServer <> invalid then dialServer.CallFunc("StopServer", invalid)
         loungeService = m.playletMainScene.FindNode("LoungeService")
         if loungeService <> invalid then loungeService.CallFunc("StopService", invalid)
+        ' Antes de desmontar, los datos de esta sesión pasan a su perfil y la sección compartida queda vacía.
+        PraxiYouTubeSaveProfile(m.praxiYouTubeProfileId)
+        m.praxiYouTubeProfileId = ""
+        m.homeRowList = invalid
+        m.homeFocusAttempts = 0
+        m.searchKeyboardAttempts = 0
         if m.container <> invalid then m.container.RemoveChild(m.playletMainScene)
         m.playletMainScene = invalid
     end if

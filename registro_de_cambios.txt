@@ -1,3 +1,17 @@
+Versión: 7.3 build 301
+Fecha: 16/12/2026
+Hora: 04:14:58 (UTC-6)
+Área / Plataforma: Roku · YouTube · perfil local de Praxi, sin inicio de sesión, y optimizaciones del módulo
+Motivo / Contexto: Se pidió que el usuario de YouTube sea el perfil local activo de Praxi, sin opción de iniciar sesión. Playlet guardaba favoritos, historial y preferencias en una sección global, compartida por todos los perfiles, y ofrecía inicio de sesión desde Perfil. Además se detectó que el servidor web de Playlet (puerto 8888) quedaba accesible en la red local mientras YouTube estaba abierto.
+Cambio realizado:
+- components/YouTubeProfiles.brs (nuevo): copia favoritos, historial de búsqueda y preferencias (bookmarks, search_history, user_prefs) entre la sección "Playlet" y PraxiYouTube_<id> del perfil activo; descarta una sola vez los datos globales previos (clave youtube_legacy_cleanup_v1 en PraxiProfiles); borra user_profiles e invidious_token; quita la tarjeta de inicio de sesión de la fila de perfiles de Playlet; detiene WebServer, DialServer y LoungeService; y construye la pestaña Perfil con el nombre del perfil activo y el botón "Volver a Praxi", que pide confirmación.
+- components/YouTubeScreen.brs: carga y guarda el perfil al crear y cerrar MainScene; observa una sola vez la lista de Inicio y los temporizadores; libera el observador de la barra al cerrar; reintenta con tope FocusPraxiHomeTab (15) y OnPlayletSearchKeyboardTimer (10) en lugar de depender solo de un tiempo fijo; aplica las restricciones locales en cada reintento.
+- components/YouTubeScreen.xml: script YouTubeProfiles.brs y Timer playletPerfilFocusTimer (0.05 s).
+- reglas_globales_del_proyecto.txt §14 y §22: sustituida la regla de no mezclar datos de Playlet con perfiles Praxi; añadidos los datos de YouTube por perfil y la entrada de build 301.
+- manifest: build_version 300 -> 301.
+Módulos afectados: components/YouTubeScreen.brs, components/YouTubeProfiles.brs, components/YouTubeScreen.xml, reglas_globales_del_proyecto.txt §14 y §22, manifest, registro_de_cambios.txt
+Impacto / Notas: Se pierden DIAL (enviar desde la app de YouTube del teléfono) y Lounge (control desde el teléfono). Los favoritos, el historial y las preferencias de YouTube previos a esta build se descartan. Hay una ventana breve al arrancar Playlet en la que el servidor web todavía escucha; eliminarla exigiría modificar la biblioteca. Validación estática: bloques sub/function y if/end if balanceados (YouTubeScreen.brs 33/33 y 73/73; YouTubeProfiles.brs 17/17 y 18/18), sin elseif, sin nombres de función duplicados, XML bien formado. No comprobado en dispositivo Roku: arranque sin login, Perfil con el nombre y el botón de volver, favoritos e historial separados entre dos perfiles, que el servidor del puerto 8888 esté cerrado, foco en el botón de Perfil, teclado de Buscar y filas de Inicio sin recargas. Pendiente de confirmar: límite de almacenamiento del registro de Roku, no verificado.
+
 Versión: 7.3 build 300
 Fecha: 16/12/2026
 Hora: 01:14:27 (UTC-6)
