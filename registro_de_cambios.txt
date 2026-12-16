@@ -1,3 +1,17 @@
+Versión: 7.3 build 294
+Fecha: 15/12/2026
+Hora: 19:33:00 (UTC-6)
+Área / Plataforma: Roku · YouTube · teclado de búsqueda (KDF)
+Motivo / Contexto: El log del dispositivo sigue mostrando "JSON SYNTAX ERROR IN KDF FILE pkg:/playlet-search-kb-layout/en_US.json5" en la línea 2, aunque el archivo del repositorio y los ZIP de 292 y 293 no tienen comas dobles. Se reemplazan los KDF por copias en JSON estricto, según el formato documentado por Roku.
+Cambio realizado:
+- playlet-search-kb-layout/*.json: seis KDF en JSON estricto (claves entre comillas, sin comentarios ni comas finales). Los valores de tamaño, secciones y distribución son los mismos que en build 292.
+- playlet-search-kb-layout/*.json5: se retiran.
+- components/YouTubeScreen.brs: ApplyPraxiSearchKeyboardLayout usa la extensión .json.
+- reglas_globales_del_proyecto.txt: §22 documenta el formato JSON estricto y el nombre nuevo.
+- manifest: build_version 293 -> 294.
+Módulos afectados: components/YouTubeScreen.brs, playlet-search-kb-layout/*.json (nuevos), playlet-search-kb-layout/*.json5 (eliminados), reglas_globales_del_proyecto.txt §22, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación: los seis archivos pasan json.load estricto y su contenido coincide con el JSON5 anterior. No comprobado en dispositivo: que Buscar muestre el teclado completo. Si el log vuelve a mencionar en_US.json5, el dispositivo no está cargando este build.
+
 Versión: 7.3 build 293
 Fecha: 15/12/2026
 Hora: 19:20:00 (UTC-6)

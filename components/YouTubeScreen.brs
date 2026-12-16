@@ -430,6 +430,10 @@ function ApplyPraxiSearchKeyboardLayout() as Void
     if prefixPosition = 0 then return
 
     layoutFile = Mid(layoutUri, prefixPosition + Len(libraryPrefix))
+    ' Praxi usa copias en JSON estricto (.json), según el formato documentado por Roku.
+    if Right(layoutFile, 6) = ".json5"
+        layoutFile = Left(layoutFile, Len(layoutFile) - 1)
+    end if
     m.searchKeyGrid.keyDefinitionUri = "pkg:/playlet-search-kb-layout/" + layoutFile
 end function
 
