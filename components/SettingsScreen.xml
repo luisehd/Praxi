@@ -13,7 +13,7 @@
   <script type="text/brightscript" uri="pkg:/components/YouTubeSettings.brs" />
   <children>
     <Rectangle width="1920" height="1080" color="0x0D242AFF" />
-    <Image uri="pkg:/images/praxi_logo.png" width="170" height="70" translation="[76,30]" loadDisplayMode="scaleToFit" />
+    <Poster uri="pkg:/images/praxi_logo.png" width="170" height="70" translation="[76,30]" loadDisplayMode="scaleToFit" />
     <Rectangle width="6" height="44" translation="[270,43]" color="0x7FD1C7FF" />
     <Label text="Ajustes de Praxi" translation="[290,39]" color="0xF8F5EEFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="38" />

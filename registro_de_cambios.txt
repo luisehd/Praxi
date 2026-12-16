@@ -1,3 +1,15 @@
+Versión: 7.3 build 312
+Fecha: 16/12/2026
+Hora: 16:24:59 (UTC-6)
+Área / Plataforma: Roku · Ajustes globales · compatibilidad SceneGraph
+Motivo / Contexto: La ejecución en Roku de build 311 informó que SettingsScreen no podía crearse porque «Image» no es un tipo de nodo SceneGraph conocido.
+Cambio realizado:
+- components/SettingsScreen.xml: sustituido el nodo no compatible Image por Poster para mostrar pkg:/images/praxi_logo.png. Se conservan posición [76,30], dimensiones 170 × 70 y loadDisplayMode="scaleToFit"; no se modifica el fondo sólido ni la distribución.
+- reglas_globales_del_proyecto.txt §24: se precisa que el logotipo de Ajustes debe utilizar Poster y no Image.
+- manifest: build_version 311 -> 312.
+Módulos afectados: components/SettingsScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Corrección acotada al tipo de nodo que impedía crear SettingsScreen. La compatibilidad se basa en el uso existente de Poster para el mismo recurso en BrandLoadingMark.xml. No se ha probado todavía en un Roku físico.
+
 Versión: 7.3 build 311
 Fecha: 16/12/2026
 Hora: 16:08:28 (UTC-6)
