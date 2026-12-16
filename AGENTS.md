@@ -22,6 +22,7 @@ Identifica tu entorno y opera según tus permisos reales:
   - **Validación:** pruebas, linters, compilación o comprobaciones específicas de la plataforma que debe ejecutar y reportar la IA Ejecutora antes de publicar.
 
 ## 1. Comunicación y rigor
+- **Idioma obligatorio:** Toda comunicación con el usuario debe realizarse siempre en español, incluyendo diagnósticos, preguntas, propuestas, explicaciones, reportes y documentación. Esta regla se aplica a todas las plataformas y tareas.
 - Sé breve, directo y veraz. Distingue explícitamente entre hechos comprobados (archivos leídos, salidas de comandos) e inferencias o elementos no verificados.
 - **Auditoría de las propias instrucciones:** Si detectas alguna incoherencia, contradicción o ambigüedad dentro de estas instrucciones, en `reglas_globales_del_proyecto.txt` o entre ellas y la estructura real del proyecto, házselo saber de inmediato al usuario antes de proceder.
 - No supongas requisitos, autorización ni resultados. Si una duda afecta alcance, comportamiento, método o riesgo, formula todas las preguntas indispensables en una sola tanda numerada al final y espera respuesta.
@@ -88,6 +89,7 @@ Antes de editar, identifica punto de entrada, arquitectura y dependencias entre 
 Verifica nodos, campos, referencias, navegación y foco. Antes de modificar reproducción, identifica dependencias y valida fuentes, estados, errores, audio, subtítulos y liberación de recursos. En cargas progresivas, conserva resultados y selección sin solicitudes ni reconstrucciones innecesarias.
 
 #### 4. Validación
+- **Consola principal de BrightScript:** Se cuenta con la Consola principal de BrightScript como herramienta de diagnóstico. Cuando sea necesario investigar errores, cierres inesperados, problemas de reproducción, navegación o comportamiento de SceneGraph, utilizarla para consultar y analizar los logs de ejecución de Roku. Correlacionar los mensajes con el código y el flujo afectado. No asumir causas sin evidencia en los registros.
 Comprueba `manifest`, paquete, rutas, recursos, sintaxis y referencias. Ejecuta análisis, compilación y pruebas disponibles. Valida arranque, navegación y funciones afectadas cuando exista Roku disponible. Revisa logs y regresiones. Distingue revisión, validación automática, compilación y ejecución real; no declares pruebas no realizadas ni publiques con fallos conocidos.
 
 #### 5. Distribución

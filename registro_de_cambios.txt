@@ -1,3 +1,15 @@
+Versión: 7.3 build 306 (cambio documental; sin nueva compilación)
+Fecha: 16/12/2026
+Hora: 14:38:03 (UTC-6)
+Área / Plataforma: Documentación del proyecto · todas las plataformas / Roku
+Motivo / Contexto: Se solicita hacer explícita la comunicación obligatoria en español y documentar la herramienta de diagnóstico disponible para Roku.
+Cambio realizado:
+- AGENTS.md: añadida la regla de comunicación siempre en español para todas las tareas y plataformas.
+- AGENTS.md: documentado el uso de la Consola principal de BrightScript para consultar y analizar logs de Roku cuando sea necesario, sin asumir causas no respaldadas por los registros.
+- No se modifican código, manifest, versión ni número de compilación.
+Módulos afectados: AGENTS.md, registro_de_cambios.txt
+Impacto / Notas: Cambio exclusivamente documental. La Consola principal de BrightScript se utilizará como herramienta de diagnóstico cuando la tarea requiera revisar ejecución en Roku. No se realizó compilación ni prueba en dispositivo porque no hubo cambios de código.
+
 Versión: 7.3 build 306
 Fecha: 16/12/2026
 Hora: 14:30:00 (UTC-6)
