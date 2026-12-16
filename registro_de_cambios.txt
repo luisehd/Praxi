@@ -1,3 +1,13 @@
+Versión: 7.3 build 293
+Fecha: 15/12/2026
+Hora: 19:20:00 (UTC-6)
+Área / Plataforma: Roku · YouTube · publicación de reinstalación
+Motivo / Contexto: El instalador de Roku respondió "Identical to previous version -- not replacing" al instalar el ZIP de build 292, por lo que la versión instalada no se reemplazó.
+Cambio realizado:
+- manifest: build_version 292 -> 293. Sin cambios de código ni de recursos.
+Módulos afectados: manifest, registro_de_cambios.txt
+Impacto / Notas: Sin cambios funcionales. El teclado de Buscar depende de que el dispositivo ejecute el KDF en_US.json5 corregido (línea 2 sin coma doble), presente desde build 285. No comprobado en dispositivo tras la reinstalación.
+
 Versión: 7.3 build 292
 Fecha: 15/12/2026
 Hora: 19:06:00 (UTC-6)
