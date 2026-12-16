@@ -1,3 +1,18 @@
+Versión: 7.3 build 309
+Fecha: 16/12/2026
+Hora: 15:40:00 (UTC-6)
+Área / Plataforma: Roku · YouTube · selector de país del contenido
+Motivo / Contexto: Se solicitó elegir el país del contenido de YouTube o utilizar automáticamente el país asociado a la cuenta Roku. La selección debe afectar las consultas de contenido y conservarse de forma independiente por perfil Praxi.
+Cambio realizado:
+- libs/playlet-lib.zip / config/preferences.json5: añadido «Región del contenido» > «País del contenido», con modo «Automático (cuenta Roku)» predeterminado y 249 países/territorios ISO 3166-1 alpha-2.
+- libs/playlet-lib.zip / source/services/ApplicationInfo.brs: GetUserCountryCode lee content.region desde user_prefs; si el valor es auto, utiliza roDeviceInfo.GetUserCountryCode(). GetDeviceInfo actualiza user_country_code con la región efectiva.
+- libs/playlet-lib.zip / components/Services/Invidious/InvidiousService.brs: GetUserCountryCode deja de conservar una región en caché y resuelve el valor actual para sugerencias y solicitudes Invidious que incluyen region.
+- components/Services/Innertube/Context.brs no requiere cambios: los contextos WEB, iOS y TV ya obtienen gl mediante ApplicationInfo.GetUserCountryCode(), que ahora devuelve el valor manual o automático.
+- reglas_globales_del_proyecto.txt §22: corregida la descripción de la biblioteca local y documentado el selector, su persistencia y alcance.
+- manifest: build_version 308 -> 309.
+Módulos afectados: libs/playlet-lib.zip (config/preferences.json5, source/services/ApplicationInfo.brs, components/Services/Invidious/InvidiousService.brs), reglas_globales_del_proyecto.txt §22, manifest, registro_de_cambios.txt
+Impacto / Notas: La preferencia se conserva mediante el mecanismo user_prefs ya sincronizado por perfil Praxi. Los cambios afectan las próximas consultas; no recargan contenido ya presentado, no cambian el idioma de interfaz ni alteran restricciones geográficas de reproducción. La biblioteca permanece integrada localmente en pkg:/libs/playlet-lib.zip.
+
 Versión: 7.3 build 308
 Fecha: 16/12/2026
 Hora: 15:00:00 (UTC-6)
