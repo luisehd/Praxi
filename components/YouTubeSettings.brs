@@ -258,25 +258,25 @@ sub RenderSettingsPage()
     rowNumber = 0
     for i = m.pageStart to last
         row = m.currentRows[i]
-        y = rowNumber * 72
+        y = rowNumber * 66
         bg = m.settingsRows.CreateChild("Rectangle")
         bg.translation = [0, y]
-        bg.width = 1190
-        bg.height = 64
+        bg.width = 1228
+        bg.height = 60
         selected = (m.focusArea = "settings" and i = m.idx)
         bg.color = Tern(selected, "0x3E9C93FF", "0x173F42E6")
         label = m.settingsRows.CreateChild("Label")
         label.translation = [22, y]
-        label.width = 800
-        label.height = 64
+        label.width = 810
+        label.height = 60
         label.vertAlign = "center"
         label.text = row.title
         label.color = "0xF8F5EEFF"
         label.font = "font:BoldSystemFontFile"
         valueLabel = m.settingsRows.CreateChild("Label")
-        valueLabel.translation = [830, y]
-        valueLabel.width = 340
-        valueLabel.height = 64
+        valueLabel.translation = [850, y]
+        valueLabel.width = 350
+        valueLabel.height = 60
         valueLabel.vertAlign = "center"
         valueLabel.horizAlign = "right"
         valueLabel.text = Tern(m.categoryIndex = 3, YouTubeSettingDisplayValue(row), "Seleccionar")
@@ -299,7 +299,7 @@ sub RenderSettingsPage()
         end if
     end if
     generalVisible = (m.categoryIndex = 0)
-    m.settingsRows.translation = [600, Tern(generalVisible, 520, 330)]
+    m.settingsRows.translation = [580, Tern(generalVisible, 490, 300)]
     for each id in ["deviceInfo", "avcMark", "hevcMark", "codecStatus", "codecStatus2"]
         node = m.top.FindNode(id)
         if node <> invalid then node.visible = generalVisible
@@ -318,7 +318,7 @@ sub RenderSettingsCategories()
         selected = (i = m.categoryIndex)
         bg = m.categoryRows.CreateChild("Rectangle")
         bg.translation = [0, y]
-        bg.width = 390
+        bg.width = 420
         bg.height = 76
         if selected
             bg.color = Tern(m.focusArea = "categories", "0x3E9C93FF", "0x245C5AFF")
@@ -327,7 +327,7 @@ sub RenderSettingsCategories()
         end if
         label = m.categoryRows.CreateChild("Label")
         label.translation = [22, y]
-        label.width = 350
+        label.width = 380
         label.height = 76
         label.vertAlign = "center"
         label.text = m.categoryNames[i]

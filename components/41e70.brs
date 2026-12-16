@@ -571,14 +571,14 @@ sub RefreshProviderLogs()
     if m.logsScrollThumb <> invalid
         m.logsScrollThumb.visible = showBar
         if showBar
-            trackHeight = 550
+            trackHeight = 560
             thumbHeight = Int(trackHeight * visibleCount / count)
             if thumbHeight < 48 then thumbHeight = 48
             if thumbHeight > trackHeight then thumbHeight = trackHeight
             scrollRange = trackHeight - thumbHeight
             offset = 0
             if maxStart > 0 then offset = Int(scrollRange * m.logScrollStart / maxStart)
-            m.logsScrollThumb.translation = [1670, 285 + offset]
+            m.logsScrollThumb.translation = [1740, 270 + offset]
             m.logsScrollThumb.height = thumbHeight
         end if
     end if
@@ -602,7 +602,7 @@ end function
 sub AddProviderLogRow(line as String, code as String, row as Integer)
     label = m.logsContent.CreateChild("Label")
     label.translation = [0, row * 39]
-    label.width = 1400
+    label.width = 1580
     label.height = 36
     label.text = line
     label.font = "font:MediumSystemFont"

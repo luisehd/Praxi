@@ -1,3 +1,17 @@
+Versión: 7.3 build 311
+Fecha: 16/12/2026
+Hora: 16:08:28 (UTC-6)
+Área / Plataforma: Roku · Ajustes globales · interfaz FHD
+Motivo / Contexto: Se solicita retirar definitivamente la imagen cinematográfica de fondo de Ajustes, aprovechar la pantalla completa con márgenes y mantener visible el logotipo de Praxi.
+Cambio realizado:
+- components/SettingsScreen.xml: se elimina el Poster que cargaba images/ui/app-background.png; se establece fondo sólido THEME_BG y se incorpora images/praxi_logo.png en el encabezado. Se amplían y reubican los paneles, encabezado, estado, leyenda y overlays de selección y registros. Se utiliza Image para el logotipo con dimensiones explícitas.
+- components/YouTubeSettings.brs: se amplía el ancho de filas y categorías y se ajusta el espaciado/posición de las filas al nuevo panel.
+- components/41e70.brs: se actualizan dimensiones y coordenadas del área de registros y el ancho de información del dispositivo.
+- reglas_globales_del_proyecto.txt §24: se documenta el estándar visual aprobado para Ajustes.
+- manifest: build_version 310 -> 311.
+Módulos afectados: components/SettingsScreen.xml, components/YouTubeSettings.brs, components/41e70.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva la funcionalidad de Ajustes, YouTube, perfiles, control parental y diagnóstico. La imagen app-background.png no se elimina del repositorio porque puede estar referenciada por otras pantallas; Ajustes deja de cargarla. Validación estática y empaquetado pendientes; no probado en dispositivo Roku.
+
 Versión: 7.3 build 310
 Fecha: 16/12/2026
 Hora: 15:55:28 (UTC-6)

@@ -474,3 +474,10 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Optimizaciones: (a) el foco dentro de la ventana no reconstruye la cuadrícula; (b) una tarea de catálogo detenida no entrega resultados: StopHdCatalogTask marca cancelRequested, deja de observar el resultado y OnOnlineHdCatalogResp solo acepta la tarea activa; (c) las opciones de reproducción de un título se guardan en caché de sesión durante 10 minutos, solo cuando la búsqueda terminó con al menos una fuente; (d) el catálogo se conserva al volver desde Buscar.
 - Logs: la Búsqueda global registra «Busqueda N iniciada» sin el término buscado (sección 20).
 - Valores propuestos por el agente dentro de la paleta e identidad, no definidos por el usuario: campo de 600 × 72 px en [1260,132] y leyenda «OK  ·  Buscar». Pendiente de revisión visual en el TV.
+
+
+24. AJUSTES — DISEÑO DE PANTALLA (build 311)
+- La pantalla global de Ajustes utiliza el fondo sólido THEME_BG (#0D242A). No debe cargar ni mostrar imágenes de fondo, pósteres cinematográficos, fondos fotográficos ni texturas decorativas detrás de sus paneles.
+- La distribución aprovecha el lienzo FHD 1920 × 1080, con márgenes exteriores uniformes y paneles de categorías y contenido que ocupan el área útil. Los overlays de selección y registros también respetan márgenes dentro del mismo lienzo.
+- El logotipo local `images/praxi_logo.png` se muestra en la esquina superior izquierda del encabezado cuando el recurso está disponible y sus proporciones permiten una presentación legible. El título se coloca a su derecha.
+- Se conserva la paleta estándar de las secciones 2 y 3, la tipografía y la jerarquía visual de Praxi, el foco turquesa y todas las funciones existentes de Ajustes. Esta regla aplica a Ajustes; no modifica los fondos de otras pantallas.
