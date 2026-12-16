@@ -195,6 +195,7 @@ function CreatePlayletMainScene() as Boolean
     PraxiYouTubeDiscardLegacyData()
     PraxiYouTubeRemoveLoginData()
     PraxiYouTubeLoadProfile(profileId)
+    PraxiYouTubeForceDiagnosticsOff()
     m.homeFocusAttempts = 0
 
     ' Playlet lee playletLibLoadedUrl durante Init/MainSceneContainerChanged.

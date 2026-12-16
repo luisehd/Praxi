@@ -1,3 +1,17 @@
+Versión: 7.3 build 308
+Fecha: 16/12/2026
+Hora: 15:00:00 (UTC-6)
+Área / Plataforma: Roku · YouTube · telemetría de Playlet
+Motivo / Contexto: Playlet envía diagnóstico (errores a Sentry y al servidor del desarrollador) con dev.diagnostics.enabled activo por omisión. Borrar la clave no lo desactiva, porque Playlet la trata como true cuando falta; por eso se fuerza.
+Cambio realizado:
+- components/YouTubeProfiles.brs: PraxiYouTubeForceDiagnosticsOff escribe dev.diagnostics.enabled = false en user_prefs de la sección Playlet, sin borrar el resto de las preferencias.
+- components/YouTubeScreen.brs: se llama después de PraxiYouTubeLoadProfile y antes de crear MainScene.
+- Los logs de la build 307 se mantienen.
+- manifest: build_version 307 -> 308.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/YouTubeProfiles.brs, components/YouTubeScreen.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: No desactiva /v1/sts ni /v2/decipher del servidor del desarrollador (playlet-v8556.ondigitalocean.app), que son parte de la reproducción y no de telemetría. Si el usuario cambia la opción dentro de Playlet durante la sesión, se vuelve a forzar en la siguiente apertura. Validación estática: sub/function balanceados (33/33 y 19/19), sin elseif. No probado en dispositivo.
+
 Versión: 7.3 build 307
 Fecha: 16/12/2026
 Hora: 14:45:00 (UTC-6)

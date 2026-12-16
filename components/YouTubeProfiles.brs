@@ -128,6 +128,24 @@ sub PraxiYouTubeLogPlayletPrefs()
     print "[Praxi][YouTube][Prefs] backend=" + FormatJson(prefs["backend.selected"]) + " sponsorblock=" + FormatJson(prefs["sponsorblock.enabled"])
 end sub
 
+' Desactiva el diagnóstico de Playlet (telemetría a Sentry y al servidor del desarrollador).
+' Borrar la clave no sirve: al faltar, Playlet la trata como true por omisión, así que se fuerza false.
+sub PraxiYouTubeForceDiagnosticsOff()
+    section = PraxiYouTubePlayletSection()
+    raw = section.Read("user_prefs")
+    prefs = {}
+    if raw <> ""
+        parsed = ParseJson(raw)
+        if parsed <> invalid then prefs = parsed
+    end if
+    if prefs["dev.diagnostics.enabled"] <> false
+        prefs["dev.diagnostics.enabled"] = false
+        section.Write("user_prefs", FormatJson(prefs))
+        section.Flush()
+        print "[Praxi][YouTube][Prefs] diagnóstico de Playlet forzado a false"
+    end if
+end sub
+
 ' Quita la tarjeta de inicio de sesión de Playlet y detiene su servidor web, DIAL y Lounge.
 sub PraxiYouTubeApplyLocalOnly()
     if m.playletMainScene = invalid then return
