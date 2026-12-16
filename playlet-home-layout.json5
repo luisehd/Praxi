@@ -1,27 +1,15 @@
 [
   {
-    "id": "praxi_popular_videos",
-    "title": "Videos populares",
+    "id": "praxi_music",
+    "title": "Música y conciertos",
     "feedSources": [
       {
-        "id": "praxi_popular_videos_source",
-        "title": "Videos populares",
-        "apiType": "Invidious",
-        "endpoint": "popular"
-      }
-    ]
-  },
-  {
-    "id": "praxi_music_videos",
-    "title": "Música popular",
-    "feedSources": [
-      {
-        "id": "praxi_music_videos_source",
-        "title": "Música popular",
+        "id": "praxi_music_source",
+        "title": "Música y conciertos",
         "apiType": "Invidious",
         "endpoint": "search",
         "queryParams": {
-          "q": "musica",
+          "q": "musica conciertos",
           "type": "video",
           "sort": "views",
           "date": "month"
@@ -30,30 +18,12 @@
     ]
   },
   {
-    "id": "praxi_music_playlists",
-    "title": "Listas de música",
-    "feedSources": [
-      {
-        "id": "praxi_music_playlists_source",
-        "title": "Listas de música",
-        "apiType": "Invidious",
-        "endpoint": "search",
-        "queryParams": {
-          "q": "musica",
-          "type": "playlist",
-          "sort": "views",
-          "date": "year"
-        }
-      }
-    ]
-  },
-  {
     "id": "praxi_news",
-    "title": "Noticias populares",
+    "title": "Noticias y actualidad",
     "feedSources": [
       {
         "id": "praxi_news_source",
-        "title": "Noticias populares",
+        "title": "Noticias y actualidad",
         "apiType": "Invidious",
         "endpoint": "search",
         "queryParams": {
@@ -67,11 +37,11 @@
   },
   {
     "id": "praxi_sports",
-    "title": "Deportes populares",
+    "title": "Deportes",
     "feedSources": [
       {
         "id": "praxi_sports_source",
-        "title": "Deportes populares",
+        "title": "Deportes",
         "apiType": "Invidious",
         "endpoint": "search",
         "queryParams": {
@@ -85,11 +55,11 @@
   },
   {
     "id": "praxi_comedy",
-    "title": "Comedia",
+    "title": "Comedia y variedades",
     "feedSources": [
       {
         "id": "praxi_comedy_source",
-        "title": "Comedia",
+        "title": "Comedia y variedades",
         "apiType": "Invidious",
         "endpoint": "search",
         "queryParams": {
@@ -112,6 +82,96 @@
         "endpoint": "search",
         "queryParams": {
           "q": "tecnologia",
+          "type": "video",
+          "sort": "views",
+          "date": "month"
+        }
+      }
+    ]
+  },
+  {
+    "id": "praxi_science",
+    "title": "Ciencia y divulgación",
+    "feedSources": [
+      {
+        "id": "praxi_science_source",
+        "title": "Ciencia y divulgación",
+        "apiType": "Invidious",
+        "endpoint": "search",
+        "queryParams": {
+          "q": "ciencia divulgacion",
+          "type": "video",
+          "sort": "views",
+          "date": "month"
+        }
+      }
+    ]
+  },
+  {
+    "id": "praxi_gaming",
+    "title": "Videojuegos",
+    "feedSources": [
+      {
+        "id": "praxi_gaming_source",
+        "title": "Videojuegos",
+        "apiType": "Invidious",
+        "endpoint": "search",
+        "queryParams": {
+          "q": "videojuegos",
+          "type": "video",
+          "sort": "views",
+          "date": "month"
+        }
+      }
+    ]
+  },
+  {
+    "id": "praxi_anime",
+    "title": "Anime y animación",
+    "feedSources": [
+      {
+        "id": "praxi_anime_source",
+        "title": "Anime y animación",
+        "apiType": "Invidious",
+        "endpoint": "search",
+        "queryParams": {
+          "q": "anime animacion",
+          "type": "video",
+          "sort": "views",
+          "date": "month"
+        }
+      }
+    ]
+  },
+  {
+    "id": "praxi_documentaries",
+    "title": "Documentales",
+    "feedSources": [
+      {
+        "id": "praxi_documentaries_source",
+        "title": "Documentales",
+        "apiType": "Invidious",
+        "endpoint": "search",
+        "queryParams": {
+          "q": "documentales",
+          "type": "video",
+          "sort": "views",
+          "date": "year"
+        }
+      }
+    ]
+  },
+  {
+    "id": "praxi_cooking",
+    "title": "Cocina y gastronomía",
+    "feedSources": [
+      {
+        "id": "praxi_cooking_source",
+        "title": "Cocina y gastronomía",
+        "apiType": "Invidious",
+        "endpoint": "search",
+        "queryParams": {
+          "q": "cocina gastronomia",
           "type": "video",
           "sort": "views",
           "date": "month"

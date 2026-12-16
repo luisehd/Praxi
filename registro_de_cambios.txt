@@ -1,3 +1,15 @@
+Versión: 7.3 build 316
+Fecha: 16/12/2026
+Hora: 17:08:43 (UTC-6)
+Área / Plataforma: Roku · YouTube / Playlet · categorías de Inicio
+Motivo / Contexto: Playlet mostró HTTP 400 al solicitar el feed popular; el backend Invidious integrado no admite el endpoint popular.
+Cambio realizado:
+- playlet-home-layout.json5: sustituidas todas las filas personalizadas anteriores por diez categorías temáticas. Todas usan Invidious search, type=video y sort=views; Noticias filtra una semana, Documentales un año y las demás un mes. Se elimina la solicitud popular y no se solicitan listas de reproducción.
+- reglas_globales_del_proyecto.txt §22: documentadas las diez categorías, sus criterios de búsqueda y la incompatibilidad del endpoint popular con el backend Invidious integrado.
+- manifest: build_version 315 -> 316.
+Módulos afectados: playlet-home-layout.json5, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conserva la carga asíncrona y la reconciliación de secciones de HomeScreen. No se modifican los feeds nativos de Playlet, Ajustes, perfiles, preferencias regionales, navegación ni reproducción. La disponibilidad de resultados de cada consulta y la carga real requieren validación en Roku.
+
 Versión: 7.3 build 315
 Fecha: 16/12/2026
 Hora: 17:00:21 (UTC-6)
