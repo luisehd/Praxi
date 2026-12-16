@@ -81,7 +81,7 @@
       <Label text="SERIES" translation="[560,205]" width="180" height="46" horizAlign="center" vertAlign="center" color="0xF8F5EEFF"><Font role="font" uri="font:BoldSystemFontFile" size="23" /></Label>
       <Rectangle id="logsClearBg" translation="[1550,130]" width="240" height="56" color="0x5A3434FF" />
       <Label id="logsClearLabel" text="BORRAR LOGS" translation="[1550,130]" width="240" height="56" horizAlign="center" vertAlign="center" color="0xFFFFFFFF"><Font role="font" uri="font:BoldSystemFontFile" size="23" /></Label>
-      <Group id="logsContent" translation="[140,270]" width="1580" height="560" />
+      <Group id="logsContent" translation="[140,270]" />
       <Rectangle id="logsScrollTrack" translation="[1740,270]" width="8" height="560" color="0x0B2529FF" visible="false" />
       <Rectangle id="logsScrollThumb" translation="[1740,270]" width="8" height="80" color="0x7FD1C7FF" visible="false" />
       <Label text="↑ / ↓ 10 registros · ← / → Categoría · * Seleccionar borrar · OK Confirmar · Atrás Cerrar" translation="[140,900]" width="1400" height="42" color="0xB9D3CEFF">

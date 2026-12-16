@@ -272,7 +272,7 @@ sub RenderSettingsPage()
         label.vertAlign = "center"
         label.text = row.title
         label.color = "0xF8F5EEFF"
-        label.font = "font:BoldSystemFontFile"
+        label.font = YouTubeSettingsFont(24, true)
         valueLabel = m.settingsRows.CreateChild("Label")
         valueLabel.translation = [850, y]
         valueLabel.width = 350
@@ -281,7 +281,7 @@ sub RenderSettingsPage()
         valueLabel.horizAlign = "right"
         valueLabel.text = Tern(m.categoryIndex = 3, YouTubeSettingDisplayValue(row), "Seleccionar")
         valueLabel.color = Tern(selected, "0xFFFFFFFF", "0x7FD1C7FF")
-        valueLabel.font = "font:SystemFontFile"
+        valueLabel.font = YouTubeSettingsFont(22, false)
         rowNumber = rowNumber + 1
     end for
     if m.pageTitle <> invalid then m.pageTitle.text = m.categoryNames[m.categoryIndex]
@@ -332,7 +332,7 @@ sub RenderSettingsCategories()
         label.vertAlign = "center"
         label.text = m.categoryNames[i]
         label.color = "0xF8F5EEFF"
-        label.font = "font:BoldSystemFontFile"
+        label.font = YouTubeSettingsFont(24, true)
     end for
 end sub
 
@@ -475,7 +475,7 @@ sub RenderYouTubeChoice()
         label.height = 64
         label.vertAlign = "center"
         label.color = "0xFFFFFFFF"
-        label.font = "font:BoldSystemFontFile"
+        label.font = YouTubeSettingsFont(22, true)
         if m.choiceMode = "homeLayout"
             label.text = Tern(option.enabled, "✓  ", "○  ") + YouTubeHomeLayoutName(option.id)
         else if m.choiceMode = "quality"
@@ -799,3 +799,13 @@ sub OnYouTubeCacheClearResult(event as Object)
         m.status.color = "0xF2A38CFF" : m.status.text = "La limpieza de caché terminó con errores."
     end if
 end sub
+
+
+' Crea una fuente SceneGraph real para las etiquetas dinámicas de Ajustes.
+function YouTubeSettingsFont(size as Integer, bold as Boolean) as Object
+    font = CreateObject("roSGNode", "Font")
+    font.uri = "font:SystemFontFile"
+    if bold then font.uri = "font:BoldSystemFontFile"
+    font.size = size
+    return font
+end function

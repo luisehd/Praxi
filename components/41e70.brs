@@ -605,7 +605,7 @@ sub AddProviderLogRow(line as String, code as String, row as Integer)
     label.width = 1580
     label.height = 36
     label.text = line
-    label.font = "font:MediumSystemFont"
+    label.font = PraxiSettingsLogFont(18)
     label.color = PraxiColorForCode(code)
     label.vertAlign = "center"
     label.ellipsisText = "..."
@@ -743,3 +743,12 @@ sub ClearProviderLogs()
         AddProviderLogRow("No se pudieron borrar los registros.", "!!", 0)
     end if
 end sub
+
+
+' Fuente SceneGraph explícita para las filas dinámicas de registros.
+function PraxiSettingsLogFont(size as Integer) as Object
+    font = CreateObject("roSGNode", "Font")
+    font.uri = "font:SystemFontFile"
+    font.size = size
+    return font
+end function

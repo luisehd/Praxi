@@ -1,3 +1,17 @@
+Versión: 7.3 build 313
+Fecha: 16/12/2026
+Hora: 16:41:38 (UTC-6)
+Área / Plataforma: Roku · Ajustes globales · tipografía dinámica y SceneGraph
+Motivo / Contexto: La ejecución de build 312 mostró los fondos y controles de Ajustes, pero las categorías y opciones dinámicas no mostraban texto. También se reportaron advertencias por asignar width y height al Group logsContent.
+Cambio realizado:
+- components/YouTubeSettings.brs: las etiquetas dinámicas de opciones, valores, categorías y selector ahora reciben nodos Font reales creados mediante CreateObject("roSGNode", "Font"), con familia y tamaño explícitos; se reutiliza el patrón que funciona en SearchScreen.brs.
+- components/41e70.brs: las filas dinámicas de registros utilizan un nodo Font explícito con SystemFontFile y tamaño 18.
+- components/SettingsScreen.xml: se eliminan width y height de logsContent (Group); las dimensiones de las filas continúan definidas en sus nodos hijos.
+- reglas_globales_del_proyecto.txt §24: se documenta el patrón obligatorio para fuentes dinámicas y las restricciones de dimensiones del Group.
+- manifest: build_version 312 -> 313.
+Módulos afectados: components/YouTubeSettings.brs, components/41e70.brs, components/SettingsScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Se conservan colores, distribución, navegación, foco, preferencias y datos de perfiles. Validación estática y empaquetado mediante GitHub Actions; la visualización y navegación requieren prueba en Roku físico.
+
 Versión: 7.3 build 312
 Fecha: 16/12/2026
 Hora: 16:24:59 (UTC-6)
