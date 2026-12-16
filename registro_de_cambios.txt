@@ -1,3 +1,15 @@
+Versión: 7.3 build 295
+Fecha: 15/12/2026
+Hora: 20:14:06 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · catálogo editorial de categorías fijas
+Motivo / Contexto: Se confirmó que el catálogo de Películas debía quedar limitado a las 40 entradas editoriales indicadas, sin las 41 reservas adicionales. También se solicitó proteger las listas para que no se modifiquen sin autorización previa.
+Cambio realizado:
+- components/Tasks/LivePopularChannels.brs: LivePopularCatalog conserva las 40 entradas aprobadas de Películas y elimina las 41 entradas de reserva. Se mantienen las otras categorías, sus alias y pertenencias múltiples; no cambia el algoritmo de coincidencia, sondeo ni relleno dinámico.
+- reglas_globales_del_proyecto.txt §13: Películas queda documentada con 40 entradas y se establece que ninguna lista editorial, su orden, nombres, alias, asignaciones o límites puede cambiarse sin confirmación y autorización expresa del usuario.
+- manifest: build_version 294 -> 295.
+Módulos afectados: components/Tasks/LivePopularChannels.brs, reglas_globales_del_proyecto.txt §13, manifest, registro_de_cambios.txt
+Impacto / Notas: Comprobación estática del catálogo: 40 entradas de Películas y las demás categorías sin cambios; se conservan las entradas editoriales independientes y el relleno M3U. No comprobado en dispositivo Roku: resultados visibles, orden de canales disponibles y reproducción.
+
 Versión: 7.3 build 294
 Fecha: 15/12/2026
 Hora: 19:33:00 (UTC-6)
