@@ -1,6 +1,14 @@
-Versión: 7.3 build 303
+Versión: 7.3 build 304
 Fecha: 16/12/2026
-Hora: 09:05:27 (UTC-6)
+Hora: 13:45:00 (UTC-6)
+Área / Plataforma: Roku · YouTube · perfil activo para abrir YouTube
+Motivo / Contexto: En el log de build 303 la apertura de YouTube fallaba con «no hay perfil local activo» aunque el menú principal mostraba el nombre del perfil. YouTube leía solo la variable global praxiProfileId, que no coincidía con el perfil activo guardado.
+Cambio realizado:
+- components/YouTubeProfiles.brs: PraxiYouTubeActiveProfileId lee active_id de la sección PraxiProfiles, la misma fuente que usa el menú principal, en lugar de la variable global.
+- manifest: build_version 303 -> 304.
+- registro_de_cambios.txt: esta entrada.
+Módulos afectados: components/YouTubeProfiles.brs, manifest, registro_de_cambios.txt
+Impacto / Notas: Sin cambios en la biblioteca Playlet, la creación de MainScene, los datos por perfil ni el diagnóstico de build 303. Validación estática: función sin dependencias nuevas; no se usa ProfileStore.brs, que no está incluido en YouTubeScreen.xml. No comprobado en dispositivo Roku: que YouTube abra con el perfil activo, que la línea «perfil local activo disponible» aparezca en el log y que favoritos e historial queden en el perfil correcto. Pendiente de confirmar: si la variable global praxiProfileId falla también en otros puntos (pestaña Perfil de YouTube usa praxiProfileName).
 Área / Plataforma: Roku · YouTube · instrumentación de diagnóstico de apertura y carga
 Motivo / Contexto: YouTube muestra «No se pudo cargar» y no se observaban mensajes propios en los logs de Roku. Se añade trazabilidad para separar la solicitud de apertura, la recepción del evento, la carga de ComponentLibrary y la creación de MainScene.
 Cambio realizado:

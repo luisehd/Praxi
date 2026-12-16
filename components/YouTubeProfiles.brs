@@ -20,11 +20,13 @@ function PraxiYouTubeProfileSection(profileId as String) as Object
     return CreateObject("roRegistrySection", "PraxiYouTube_" + profileId)
 end function
 
+' Lee el perfil activo del almacenamiento, la misma fuente que usa el menú principal.
 function PraxiYouTubeActiveProfileId() as String
-    g = GetGlobalAA()
-    if g = invalid then return ""
-    if g.praxiProfileId = invalid then return ""
-    return g.praxiProfileId
+    reg = CreateObject("roRegistrySection", "PraxiProfiles")
+    if reg = invalid then return ""
+    id = reg.Read("active_id")
+    if id = invalid then return ""
+    return id
 end function
 
 ' Descarta una sola vez los datos globales de Playlet guardados antes de existir perfiles locales.
