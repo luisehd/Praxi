@@ -2953,6 +2953,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         m.livePreviewActive = true
         m.livePreviewChannelKey = LiveProbeKeyOf(it)
         m.livePreviewItem = it
+        UpdateLivePreviewInfo()
     end if
 end sub
 
@@ -5241,18 +5242,12 @@ sub RenderLiveGuideCategories()
     RenderLiveGuideLegend(inCarousel, hasButtons)
 end sub
 
-' Óvalo de 9 posiciones (j = 0 es la enfocada). Cada posición es [x, y, ancho, alto, escala] en px de 1920x1080.
-' Las posiciones 6 a 8 quedan fuera del borde izquierdo: por ahí entran y salen las tarjetas al girar.
+' Menú de TV en vivo (build 320): panel de vista previa a la izquierda y seis tarjetas verticales a la derecha.
+' Panel: [33,190] 1015x703. Tarjetas: x = 1066 + (j-1)*138, y = 223, 125x641. j = 0 es la categoría enfocada.
 function LiveRingRect(j as Integer) as Object
-    if j = 0 then return [120, 230, 880, 495, 1.06]
-    if j = 1 then return [1080, 230, 480, 270, 1.0]
-    if j = 2 then return [1240, 530, 360, 203, 1.0]
-    if j = 3 then return [1380, 770, 280, 158, 1.0]
-    if j = 4 then return [1000, 800, 240, 135, 1.0]
-    if j = 5 then return [300, 790, 200, 113, 1.0]
-    if j = 6 then return [-220, 700, 170, 96, 1.0]
-    if j = 7 then return [-420, 560, 150, 84, 1.0]
-    return [-560, 400, 130, 73, 1.0]
+    if j = 0 then return [33, 190, 1015, 703, 1.0]
+    if j >= 1 and j <= 6 then return [1066 + (j - 1) * 138, 223, 125, 641, 1.0]
+    return [-400, 223, 125, 641, 1.0]
 end function
 
 sub HideLiveRing()
@@ -5260,26 +5255,20 @@ sub HideLiveRing()
     if ring <> invalid then ring.visible = false
 end sub
 
-' Construye las tarjetas del óvalo (cuando cambia la lista, al entrar o al volver de un botón).
+' Construye el panel y las tarjetas cuando cambia la lista o la categoría enfocada.
 sub BuildLiveRing(focused as Integer, inCarousel as Boolean, slotCount as Integer)
     ring = m.top.FindNode("liveRing")
     cards = m.top.FindNode("liveRingCards")
-    driver = m.top.FindNode("liveRingDriver")
     anim = m.top.FindNode("liveRingAnim")
-    if ring = invalid or cards = invalid or driver = invalid or anim = invalid then return
-    if m.liveRingObserved <> true
-        driver.ObserveField("opacity", "OnLiveRingTick")
-        m.liveRingObserved = true
-    end if
+    if ring = invalid or cards = invalid or anim = invalid then return
     anim.control = "stop"
-    m.liveRingFrom = invalid
-    m.liveRingTo = invalid
     cards.RemoveChildren(cards.GetChildren(-1, 0))
     m.liveRingCards = []
     m.liveRingRects = []
     for c = 0 to slotCount - 1
         category = m.liveGuideCategories[c]
-        rect = LiveRingRect((c - focused + slotCount) mod slotCount)
+        j = (c - focused + slotCount) mod slotCount
+        rect = LiveRingRect(j)
         card = cards.CreateChild("Group")
         art = card.CreateChild("Poster")
         art.uri = "pkg:/images/ui/placeholder_gradient.png"
@@ -5288,102 +5277,159 @@ sub BuildLiveRing(focused as Integer, inCarousel as Boolean, slotCount as Intege
         label.text = SafeStr(category.name)
         label.font = ThemeFont(32, true)
         label.color = "0xF8F5EEFF"
+        label.wrap = false
         label.horizAlign = "left"
-        label.vertAlign = "bottom"
-        label.wrap = true
-        label.maxLines = 2
+        label.vertAlign = "top"
         m.liveRingCards.Push(card)
         m.liveRingRects.Push(rect)
-        SetLiveRingCardPose(card, rect)
+        SetLiveRingCardPose(card, rect, j)
     end for
     m.liveRingFocus = focused
     RebuildLiveRingOverlay(focused, inCarousel)
     ring.visible = true
+    StartLiveEpgIfNeeded()
 end sub
 
-sub SetLiveRingCardPose(card as Object, rect as Object)
-    card.scaleRotateCenter = [0, 0]
+' Posiciona una tarjeta. El panel no muestra nombre (lo dibuja el reproductor); las tarjetas leen de abajo hacia arriba.
+sub SetLiveRingCardPose(card as Object, rect as Object, j as Integer)
     card.translation = [rect[0], rect[1]]
-    card.scale = [rect[4], rect[4]]
     art = card.GetChild(0)
     art.width = rect[2]
     art.height = rect[3]
     label = card.GetChild(1)
-    label.translation = [24, rect[3] - 110]
-    label.width = rect[2] - 48
-    label.height = 90
-end sub
-
-' Gira una posición: cada tarjeta parte de su posición visible actual, así una pulsación nueva no salta.
-sub AnimateLiveRing(newFocused as Integer)
-    driver = m.top.FindNode("liveRingDriver")
-    anim = m.top.FindNode("liveRingAnim")
-    if driver = invalid or anim = invalid or m.liveRingCards = invalid then return
-    slotCount = m.liveRingCards.Count()
-    if slotCount = 0 then return
-    fromRects = []
-    toRects = []
-    for c = 0 to slotCount - 1
-        fromRects.Push(m.liveRingRects[c])
-        toRects.Push(LiveRingRect((c - newFocused + slotCount) mod slotCount))
-    end for
-    m.liveRingFrom = fromRects
-    m.liveRingTo = toRects
-    m.liveRingFocus = newFocused
-    m.liveGuidePreviewFailedId = ""
-    RebuildLiveRingOverlay(newFocused, false)
-    anim.control = "stop"
-    driver.opacity = 0
-    anim.control = "start"
-end sub
-
-' Observador de liveRingDriver.opacity: t va de 0 a 1 con la curva de liveRingAnim.
-sub OnLiveRingTick(event as Object)
-    if m.liveRingFrom = invalid or m.liveRingTo = invalid or m.liveRingCards = invalid then return
-    t = event.GetData()
-    if t < 0 then t = 0
-    if t > 1 then t = 1
-    fromRects = m.liveRingFrom
-    toRects = m.liveRingTo
-    for c = 0 to m.liveRingCards.Count() - 1
-        a = fromRects[c]
-        b = toRects[c]
-        pose = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t, a[4] + (b[4] - a[4]) * t]
-        m.liveRingRects[c] = pose
-        SetLiveRingCardPose(m.liveRingCards[c], pose)
-    end for
-    if t >= 1
-        m.liveRingFrom = invalid
-        m.liveRingTo = invalid
-        RebuildLiveRingOverlay(m.liveRingFocus, true)
+    if j = 0
+        label.visible = false
+        return
     end if
+    label.visible = (j <= 6)
+    label.width = rect[3] - 48
+    label.height = rect[2] - 40
+    label.rotation = -1.5707963
+    label.translation = [20, rect[3] - 24]
 end sub
 
-' Borde de foco y aviso de vista previa: solo se dibujan con el óvalo en reposo.
+' Al girar, el menú se reconstruye en la nueva posición (sin animación de óvalo).
+sub AnimateLiveRing(newFocused as Integer)
+    if m.liveRingCards = invalid then return
+    m.liveGuidePreviewFailedId = ""
+    BuildLiveRing(newFocused, true, m.liveRingCards.Count())
+end sub
+
+' Panel con aviso de falla y botón «Ver lista de canales» (OK sobre la categoría enfocada).
 sub RebuildLiveRingOverlay(focused as Integer, inCarousel as Boolean)
     overlay = m.top.FindNode("liveRingOverlay")
     if overlay = invalid then return
     overlay.RemoveChildren(overlay.GetChildren(-1, 0))
     if not inCarousel or m.liveGuideCategories = invalid then return
     if focused < 0 or focused >= m.liveGuideCategories.Count() then return
-    rect = LiveRingRect(0)
-    x = rect[0]
-    y = rect[1]
-    w = Int(rect[2] * rect[4])
-    h = Int(rect[3] * rect[4])
-    RenderLiveGuideFrame(overlay, x - 6, y - 6, w + 12, h + 12, 6)
+    panel = LiveRingRect(0)
+    RenderLiveGuideFrame(overlay, panel[0] - 6, panel[1] - 6, panel[2] + 12, panel[3] + 12, 6)
     category = m.liveGuideCategories[focused]
     failedId = SafeStr(m.liveGuidePreviewFailedId)
     if failedId <> "" and LCase(SafeStr(category.popularCategory)) = failedId
+        name = overlay.CreateChild("Label")
+        name.text = SafeStr(category.name)
+        name.font = ThemeFont(56, true)
+        name.color = "0xF8F5EEFF"
+        name.translation = [panel[0] + 32, panel[1] + panel[3] - 170]
+        name.width = panel[2] - 64
+        name.height = 72
         hint = overlay.CreateChild("Label")
         hint.text = "Vista previa no disponible"
         hint.font = ThemeFont(24, false)
         hint.color = "0xB9D3CEFF"
-        hint.translation = [x + 24, y + 20]
-        hint.width = w - 48
+        hint.translation = [panel[0] + 32, panel[1] + panel[3] - 96]
+        hint.width = panel[2] - 64
         hint.height = 36
     end if
+    btn = overlay.CreateChild("Group")
+    btn.translation = [panel[0], panel[1] + panel[3] + 22]
+    bg = btn.CreateChild("Rectangle")
+    bg.width = 420
+    bg.height = 56
+    bg.color = "0x3E9C93FF"
+    lbl = btn.CreateChild("Label")
+    lbl.text = "OK  Ver lista de canales"
+    lbl.font = ThemeFont(24, true)
+    lbl.color = "0x0D242AFF"
+    lbl.translation = [0, 0]
+    lbl.width = 420
+    lbl.height = 56
+    lbl.horizAlign = "center"
+    lbl.vertAlign = "center"
 end sub
+
+' Programación actual (XMLTV). Se pide una vez cada 6 horas y se guarda en memoria mientras la app esté abierta.
+sub StartLiveEpgIfNeeded()
+    nowSec = CreateObject("roDateTime").AsSeconds()
+    if m.liveEpg <> invalid
+        if nowSec - m.liveEpg.fetchedAt < 21600 then return
+    end if
+    if m.liveEpgTask <> invalid then return
+    ids = []
+    seen = {}
+    if m.allPortalLiveChannels <> invalid
+        for each ch in m.allPortalLiveChannels
+            key = LCase(SafeStr(ch.tvgId).Trim())
+            if key <> "" and seen[key] = invalid
+                seen[key] = true
+                ids.Push(key)
+            end if
+        end for
+    end if
+    if ids.Count() = 0 then return
+    m.liveEpgTask = CreateObject("roSGNode", "LiveEpgTask")
+    m.liveEpgTask.ObserveField("result", "OnLiveEpgResult")
+    m.liveEpgTask.urls = LiveEpgUrls()
+    m.liveEpgTask.channelIds = ids
+    m.liveEpgTask.control = "RUN"
+end sub
+
+' Guías XMLTV declaradas en la cabecera de la lista IPTV-SV (x-tvg-url).
+function LiveEpgUrls() as Object
+    return [
+        "https://iptv-epg.org/files/epg-pertbrfdhx.xml",
+        "https://iptv-epg.org/files/epg-hn.xml",
+        "https://iptv-epg.org/files/epg-ni.xml",
+        "https://iptv-epg.org/files/epg-pa.xml",
+        "http://epg.locomotiontv.com/guia.xml"
+    ]
+end function
+
+sub OnLiveEpgResult()
+    task = m.liveEpgTask
+    m.liveEpgTask = invalid
+    if task = invalid then return
+    res = task.result
+    if res = invalid then return
+    m.liveEpg = { programs: res.programs, fetchedAt: res.fetchedAt }
+    UpdateLivePreviewInfo()
+end sub
+
+' Texto del panel: programa en curso del canal de la vista previa, o el nombre del canal si no hay programación.
+sub UpdateLivePreviewInfo()
+    if m.player = invalid then return
+    info = ""
+    item = m.livePreviewItem
+    if item <> invalid
+        info = SafeStr(item.name)
+        key = LCase(SafeStr(item.tvgId).Trim())
+        if key <> "" and m.liveEpg <> invalid and m.liveEpg.programs <> invalid
+            prog = m.liveEpg.programs[key]
+            if prog <> invalid
+                info = "Ahora: " + SafeStr(prog.title) + "  ·  " + EpgClock(prog.start) + " - " + EpgClock(prog.stop)
+            end if
+        end if
+    end if
+    m.player.previewInfo = info
+end sub
+
+function EpgClock(sec as Integer) as String
+    dt = CreateObject("roDateTime")
+    dt.FromSeconds(sec)
+    dt.ToLocalTime()
+    return Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2)
+end function
 
 ' Carga la caché popular antes de mostrar el menú: la vista previa lee las listas de aquí.
 sub LiveGuideLoadPopularCache()
@@ -5401,10 +5447,7 @@ end sub
 sub LiveRingPreviewFailed(categoryId as String)
     StopLivePreview()
     m.liveGuidePreviewFailedId = categoryId
-    ' Si el carrusel está girando, el overlay se reconstruye al terminar la animación.
-    if m.liveRingFrom = invalid or m.liveRingTo = invalid
-        RebuildLiveRingOverlay(m.liveRingFocus, true)
-    end if
+    RebuildLiveRingOverlay(m.liveRingFocus, true)
 end sub
 
 sub RenderLiveGuideTopButton(entry as Object, x as Integer, focused as Boolean)

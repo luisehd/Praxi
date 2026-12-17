@@ -1,3 +1,19 @@
+Versión: 7.3 build 320
+Fecha: 17/12/2026
+Hora: 13:24 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · menú con panel, tarjetas verticales y programación (EPG)
+Motivo / Contexto: Se sustituye el óvalo del menú de TV por el diseño aprobado: un panel grande con vista previa a la izquierda y seis tarjetas verticales a la derecha. Se añade la programación actual (XMLTV) en el panel.
+Cambio realizado:
+- components/17c82.brs: LiveRingRect, BuildLiveRing, SetLiveRingCardPose, AnimateLiveRing y RebuildLiveRingOverlay reemplazan el óvalo por el panel (33,190 1015x703), seis tarjetas verticales (125x641, separación 13 px) y el botón «OK Ver lista de canales» (420x56 bajo el panel). Se eliminan animación y observador del óvalo.
+- components/17c82.brs: nuevas funciones LiveEpgUrls, StartLiveEpgIfNeeded, OnLiveEpgResult, UpdateLivePreviewInfo y EpgClock. El programa en curso se muestra al iniciar la vista previa y cuando llega la guía.
+- components/Tasks/LiveEpgTask.xml y .brs (nuevos): descargan los primeros 4 MB de las cinco guías XMLTV de IPTV-SV (cabecera Range), extraen los programas en curso por tvg-id y los devuelven en una caché de 6 horas.
+- components/VideoPlayer.xml: campo previewInfo; cápsula EN VIVO en rojo #E5484D con parpadeo de 0.9 s; franja de texto con nombre de categoría y línea de programa.
+- components/5ac93.brs: la vista previa usa el panel 1015x703 en [33,190] sin escala; observador de previewInfo.
+- reglas_globales_del_proyecto.txt §13.6: reescrita para el nuevo menú y la guía.
+- manifest: build_version 319 -> 320.
+Módulos afectados: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, components/Tasks/LiveEpgTask.xml (nuevo), components/Tasks/LiveEpgTask.brs (nuevo), reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación solamente estática: funciones y subs balanceadas (17c82.brs 382/382, 5ac93.brs 86/86, LiveEpgTask.brs 8/8), sin «elseif», nombres nuevos sin duplicados, XML de VideoPlayer válido. No se ejecutó en Roku. No comprobado: acceso a las guías XMLTV desde el dispositivo, tamaño y tiempo de descarga, coincidencia de tvg-id con las guías, parpadeo de la cápsula, navegación entre tarjetas, y el botón «Ver lista de canales». Limitación conocida: solo se leen los primeros 4 MB de cada guía, así que los programas de canales que aparecen más adelante en el archivo pueden no estar disponibles. Las guías de iptv-epg.org y epg.locomotiontv.com no se pudieron verificar desde el entorno de desarrollo (HTTP 403).
+
 Versión: 7.3 build 319
 Fecha: 17/12/2026
 Hora: 01:20 (UTC-6)

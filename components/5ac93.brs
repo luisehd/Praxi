@@ -90,6 +90,7 @@ sub init()
     m.top.ObserveField("poke",         "OnPoke")
     m.top.ObserveField("transport",    "OnTransport")
     m.top.ObserveField("displayMode",  "OnDisplayMode")
+    m.top.ObserveField("previewInfo", "OnPreviewInfo")
     m.top.ObserveField("statusMessage", "OnStatusMessage")
     m.top.ObserveField("localLiveSelectAlternative", "OnLocalLiveSelectAlternative")
     m.vodDuration = 0
@@ -228,6 +229,12 @@ sub OnTvControlLegendTimer(event as Object)
         CancelTvControlLegend()
     end if
 end sub
+' Texto del programa o canal del panel de vista previa.
+sub OnPreviewInfo(event as Object)
+    infoLabel = m.top.FindNode("previewInfoLabel")
+    if infoLabel <> invalid then infoLabel.text = SafeStr(event.GetData())
+end sub
+
 sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
     if m.video <> invalid then m.video.mute = (mode = "preview")
@@ -247,16 +254,16 @@ sub OnDisplayMode(event as Object)
     end if
     if mode = "preview" then m.spinner.visible = (SafeStr(m.video.state) <> "playing")
     m.top.scaleRotateCenter = [0, 0]
-    m.top.scale = Tern(mode = "preview", [1.06, 1.06], [1.0, 1.0])
+    m.top.scale = [1.0, 1.0]
     if mode = "preview"
-        ' Vista previa dentro de la tarjeta enfocada del menú de TV: 880x495 px en [120,230], escala 1.06 igual que la tarjeta.
-        m.top.translation = [120, 230]
+        ' Panel del menú de TV en vivo: 1015x703 px en [33,190], sin escala.
+        m.top.translation = [33, 190]
         m.playerBg.translation = [0, 0]
-        m.playerBg.width = 880
-        m.playerBg.height = 495
+        m.playerBg.width = 1015
+        m.playerBg.height = 703
         m.video.translation = [0, 0]
-        m.video.width = 880
-        m.video.height = 495
+        m.video.width = 1015
+        m.video.height = 703
         m.osd.visible = false
         m.liveStatus.translation = [0, 250]
         m.liveStatusLabel.translation = [0, 250]

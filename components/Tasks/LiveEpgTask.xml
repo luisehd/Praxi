@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LiveEpgTask" extends="Task">
+    <interface>
+        <field id="urls" type="array" />
+        <field id="channelIds" type="array" />
+        <field id="result" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Tasks/LiveEpgTask.brs" />
+</component>
