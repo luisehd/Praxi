@@ -109,6 +109,10 @@ sub FxRowsEnsure()
     if cont.Count() > 0
         rows.Push({ title: "Continuar viendo", items: FxRowsHead(cont, 20) })
     end if
+    rows.Push({ title: "Géneros", items: FxGenreTiles() })
+    if SafeStr(m.fxGenreQid) <> ""
+        rows.Push(FxGenreRow())
+    end if
     if recent.Count() > 0
         rows.Push({ title: "Nuevos lanzamientos", items: FxRowsHead(recent, 30) })
     end if
@@ -198,10 +202,23 @@ sub FxRenderRowTiles(rowIdx as Integer, page as Integer, y as Integer)
         base.width = w
         base.height = h
         base.color = THEME_SURFACE()
-        img = tile.CreateChild("Poster")
-        posterUri = SafeStr(it._historyPoster)
-        if posterUri = "" then posterUri = PosterImageUrl(it, w)
-        SetRemotePoster(img, w, h, posterUri)
+        if it.isGenre = true or it.isStatus = true
+            lbl = tile.CreateChild("Label")
+            lbl.translation = [20, 20]
+            lbl.width = w - 40
+            lbl.height = h - 40
+            lbl.font = ThemeFont(40, true)
+            lbl.color = THEME_TEXT()
+            lbl.wrap = true
+            lbl.horizAlign = "center"
+            lbl.vertAlign = "center"
+            lbl.text = SafeStr(it.name)
+        else
+            img = tile.CreateChild("Poster")
+            posterUri = SafeStr(it._historyPoster)
+            if posterUri = "" then posterUri = PosterImageUrl(it, w)
+            SetRemotePoster(img, w, h, posterUri)
+        end if
         m.fxTiles[rowIdx.ToStr() + "_" + c.ToStr()] = { group: tile, ring: ring }
     end for
 end sub
@@ -212,6 +229,7 @@ sub FxRenderRows()
     if m.gridArea = invalid then return
     FxRowsEnsure()
     rows = m.fxRows
+    m.gridArea.RemoveChildren(m.gridArea.GetChildren(-1, 0))
     m.fxTiles = {}
     FxClearTweens()
     if m.fxRowFocus = invalid then m.fxRowFocus = { r: 0, c: 0 }
@@ -323,6 +341,11 @@ end sub
 sub FxOpenRowItem()
     it = FxRowFocusedItem()
     if it = invalid then return
+    if it.isGenre = true
+        FxToggleGenre(SafeStr(it.qid), SafeStr(it.name))
+        return
+    end if
+    if it.isStatus = true then return
     savedItems = m.items
     savedIdx = m.gridIdx
     m.fxSwapping = true
@@ -332,4 +355,144 @@ sub FxOpenRowItem()
     m.items = savedItems
     m.gridIdx = savedIdx
     m.fxSwapping = false
+end sub
+
+' Géneros de Wikidata (P136). IDs no verificados desde este entorno: si alguno no existe, su fila muestra «Sin coincidencias».
+function FxGenreOptions() as Object
+    return [
+        { name: "Acción", qid: "Q188473" },
+        { name: "Aventura", qid: "Q319221" },
+        { name: "Comedia", qid: "Q48758" },
+        { name: "Drama", qid: "Q130232" },
+        { name: "Terror", qid: "Q200092" },
+        { name: "Suspenso", qid: "Q1140752" },
+        { name: "Animación", qid: "Q202866" },
+        { name: "Ciencia ficción", qid: "Q24925" }
+    ]
+end function
+
+' Elemento sin póster para las filas de género y estados. Tiene los mismos campos que un título para hero y foco.
+function FxSpecialTile(label as String, kind as String, qid as String, synopsis as String) as Object
+    return {
+        name: label,
+        cleanTitle: label,
+        id: kind + "_" + qid,
+        releaseYear: "",
+        synopsis: synopsis,
+        posterUrl: "",
+        showPosterUrl: "",
+        backdropUrl: "",
+        qid: qid,
+        isGenre: (kind = "genre"),
+        isStatus: (kind = "status")
+    }
+end function
+
+function FxGenreTiles() as Object
+    out = []
+    for each g in FxGenreOptions()
+        out.Push(FxSpecialTile(g.name, "genre", g.qid, "Toca OK para filtrar por este género"))
+    end for
+    return out
+end function
+
+' Normaliza un título para comparar con Wikidata: minúsculas, sin acentos ni signos.
+function FxRowsNorm(s as String) as String
+    t = LCase(s)
+    t = CreateObject("roRegex", "\([^)]*\)|\[[^\]]*\]", "").ReplaceAll(t, "")
+    t = CreateObject("roRegex", "[áàâä]", "").ReplaceAll(t, "a")
+    t = CreateObject("roRegex", "[éèêë]", "").ReplaceAll(t, "e")
+    t = CreateObject("roRegex", "[íìîï]", "").ReplaceAll(t, "i")
+    t = CreateObject("roRegex", "[óòôö]", "").ReplaceAll(t, "o")
+    t = CreateObject("roRegex", "[úùûü]", "").ReplaceAll(t, "u")
+    t = CreateObject("roRegex", "ñ", "").ReplaceAll(t, "n")
+    t = CreateObject("roRegex", "ç", "").ReplaceAll(t, "c")
+    return CreateObject("roRegex", "[^a-z0-9]", "").ReplaceAll(t, "")
+end function
+
+' Títulos del catálogo que coinciden con las claves de Wikidata. Los que no coinciden se ocultan en la fila de género.
+function FxGenreMatches(keys as Object) as Object
+    exact = {}
+    byTitle = {}
+    for each k in keys
+        exact[k] = true
+        parts = k.Split("|")
+        if parts.Count() > 0 then byTitle[parts[0]] = true
+    end for
+    out = []
+    items = m.items
+    if items = invalid then items = []
+    for each it in items
+        if FxRowsAllowed(it)
+            t = FxRowsNorm(SafeStr(it.cleanTitle))
+            if t = "" then t = FxRowsNorm(SafeStr(it.name))
+            y = FxRowsYear(it)
+            ys = ""
+            if y > 0 then ys = y.ToStr()
+            hit = false
+            if ys <> ""
+                hit = (exact[t + "|" + ys] = true) or (exact[t + "|"] = true)
+            else
+                hit = (byTitle[t] = true)
+            end if
+            if hit then out.Push(it)
+        end if
+    end for
+    return FxRowsSortByYear(out)
+end function
+
+' Fila de género activa: títulos coincidentes, o un estado mientras carga o si no hay datos.
+function FxGenreRow() as Object
+    qid = SafeStr(m.fxGenreQid)
+    title = "Género: " + SafeStr(m.fxGenreName)
+    if m.fxGenreCache = invalid then m.fxGenreCache = {}
+    entry = m.fxGenreCache[qid]
+    if entry = invalid
+        return { title: title, items: [FxSpecialTile("Cargando género…", "status", "", "")] }
+    end if
+    if entry.ok <> true
+        return { title: title, items: [FxSpecialTile("Sin datos de género disponibles", "status", "", "")] }
+    end if
+    matches = FxGenreMatches(entry.keys)
+    if matches.Count() = 0
+        return { title: title, items: [FxSpecialTile("Sin coincidencias en el catálogo", "status", "", "")] }
+    end if
+    return { title: title, items: FxRowsHead(matches, 30) }
+end function
+
+sub FxToggleGenre(qid as String, name as String)
+    if SafeStr(m.fxGenreQid) = qid
+        m.fxGenreQid = ""
+        m.fxGenreName = ""
+    else
+        m.fxGenreQid = qid
+        m.fxGenreName = name
+        if m.fxGenreCache = invalid then m.fxGenreCache = {}
+        if m.fxGenreCache[qid] = invalid then FxStartGenreTask(qid)
+    end if
+    m.fxRowsKey = ""
+    FxRenderRows()
+end sub
+
+sub FxStartGenreTask(qid as String)
+    if m.fxGenreTask <> invalid
+        m.fxGenreTask.unobserveField("result")
+        m.fxGenreTask.control = "stop"
+    end if
+    m.fxGenreTask = CreateObject("roSGNode", "WikidataGenreTask")
+    m.fxGenreTask.ObserveField("result", "FxOnGenreResult")
+    m.fxGenreTask.qid = qid
+    m.fxGenreTask.control = "RUN"
+end sub
+
+sub FxOnGenreResult()
+    if m.fxGenreTask = invalid then return
+    res = m.fxGenreTask.result
+    if res = invalid then return
+    if m.fxGenreCache = invalid then m.fxGenreCache = {}
+    m.fxGenreCache[SafeStr(res.qid)] = { ok: res.ok, keys: res.keys }
+    if SafeStr(m.fxGenreQid) = SafeStr(res.qid) and FxIsMovies()
+        m.fxRowsKey = ""
+        FxRenderRows()
+    end if
 end sub

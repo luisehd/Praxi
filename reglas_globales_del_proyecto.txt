@@ -490,8 +490,9 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
   e. Posición vertical: la primera fila visible empieza en Y=466 (título) y sus carátulas en Y=512. Cada fila ocupa 571 px. La vista empieza siempre en la fila enfocada, así que al bajar la fila enfocada pasa a la parte superior.
   f. Foco: borde de 6 px THEME_ACCENT y escala 1.06 con transición de 0.50 s, curva outCubic (§10). Al llegar a la última carátula de una página, la siguiente se muestra al mover el foco a la derecha.
   g. Navegación: izquierda y derecha recorren la fila; arriba y abajo cambian de fila; arriba desde la primera fila lleva al campo de búsqueda; OK abre el título con el flujo habitual de detalle.
-  h. No se muestran Top 10, Tendencias ni filtro por género en esta versión: requieren datos de ranking o de género que las fuentes actuales no proporcionan y una clave de TMDb que el proyecto no tiene. Pendientes de decisión futura.
+  h. No se muestran Top 10 ni Tendencias: requieren datos de ranking que las fuentes actuales no proporcionan y una clave de TMDb que el proyecto no tiene. Pendientes de decisión futura.
   i. Pendiente de validación en Roku: foco y escalas, desplazamiento entre páginas, legibilidad del hero y tiempos de carga de las filas.
+  j. Desde build 319 (17/12/2026), la fila «Géneros» aparece después de «Continuar viendo» con ocho géneros: Acción, Aventura, Comedia, Drama, Terror, Suspenso, Animación y Ciencia ficción. OK en un género activa la fila «Género: <nombre>» y OK de nuevo la desactiva. Los títulos se obtienen de Wikidata (consulta SPARQL pública, sin clave) mediante la tarea WikidataGenreTask, con caché por sesión. Solo aparecen los títulos del catálogo que coinciden por título normalizado y año; los que no coinciden quedan ocultos en esa fila. Si la consulta falla o no responde, la fila muestra «Sin datos de género disponibles». Los identificadores Q de cada género no están verificados en el entorno de desarrollo y deben confirmarse en el dispositivo.
 
 
 24. AJUSTES — DISEÑO DE PANTALLA (build 311)

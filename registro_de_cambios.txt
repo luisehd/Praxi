@@ -1,3 +1,17 @@
+Versión: 7.3 build 319
+Fecha: 17/12/2026
+Hora: 01:20 (UTC-6)
+Área / Plataforma: Roku · Películas · filtro por género con Wikidata
+Motivo / Contexto: Se añade una fila de géneros en Películas. Sin clave de TMDb, los títulos por género se consultan en Wikidata (SPARQL público, sin clave). Top 10 y Tendencias siguen fuera por falta de datos de ranking.
+Cambio realizado:
+- components/Tasks/WikidataGenreTask.xml y .brs (nuevos): consulta Wikidata por género (P136) y películas (P31 Q11424), con etiquetas en español y año (P577). Devuelve claves «título normalizado|año». Si falla, devuelve ok = false.
+- components/FxMovieRows.brs: fila «Géneros» con ocho géneros después de «Continuar viendo». OK activa la fila «Género: <nombre>» con los títulos que coinciden; OK de nuevo la quita. Los títulos sin coincidencia quedan ocultos en esa fila. Estados: «Cargando género…», «Sin datos de género disponibles», «Sin coincidencias en el catálogo». Caché por sesión.
+- components/FxMovieRows.brs: las filas de género muestran el nombre sobre la tarjeta en lugar de un póster.
+- reglas_globales_del_proyecto.txt §23 (j): documenta el filtro por género.
+- manifest: build_version 318 -> 319.
+Módulos afectados: components/Tasks/WikidataGenreTask.xml (nuevo), components/Tasks/WikidataGenreTask.brs (nuevo), components/FxMovieRows.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación solamente estática (equilibrio de funciones, sin «elseif», nombres únicos). No se pudo probar la consulta a Wikidata desde el entorno de desarrollo: el dominio query.wikidata.org estaba bloqueado. Los identificadores Q de los géneros no están verificados y deben confirmarse en el dispositivo. El emparejamiento usa solo etiquetas en español, por lo que muchos títulos del catálogo podrían no coincidir. Pendiente en Roku: que la consulta responda, que la fila de género muestre resultados y el comportamiento al activar y desactivar un género.
+
 Versión: 7.3 build 318
 Fecha: 16/12/2026
 Hora: 23:58 (UTC-6)
