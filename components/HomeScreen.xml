@@ -22,6 +22,7 @@
   <script type="text/brightscript" uri="pkg:/components/ProfileStore.brs" />
   <script type="text/brightscript" uri="pkg:/source/a7f19.brs" />
   <script type="text/brightscript" uri="pkg:/components/17c82.brs" />
+  <script type="text/brightscript" uri="pkg:/components/FxMovieRows.brs" />
   <script type="text/brightscript" uri="pkg:/components/Tasks/LiveChannelLangFilter.brs" />
   <script type="text/brightscript" uri="pkg:/components/Tasks/LiveProbeOrder.brs" />
   <script type="text/brightscript" uri="pkg:/components/Tasks/LiveProbeRegistry.brs" />
@@ -119,6 +120,10 @@
       </Group>
       <Group id="catRow" translation="[60,160]" />
       <Group id="gridArea" translation="[60,128]" focusable="true" />
+      <Poster id="fxLogo" uri="pkg:/images/praxi_logo.png" translation="[80,54]" width="209" height="137" loadDisplayMode="scaleToFit" visible="false" />
+      <Label id="fxTitle" text="Películas" translation="[320,96]" width="900" height="72" color="0xF8F5EEFF" visible="false">
+        <Font role="font" uri="font:BoldSystemFontFile" size="56" />
+      </Label>
       <Group id="liveLoadingCard" visible="false" translation="[80,220]">
         <Rectangle id="liveLoadingBackground" width="564" height="230" color="0x0F3B45FF" />
         <BrandLoadingMark id="liveLoadingSpinner" compact="true" translation="[202,40]" control="stop" />

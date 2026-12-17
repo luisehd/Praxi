@@ -63,6 +63,7 @@ La referencia obligatoria es el tamaño utilizado actualmente en el apartado Pel
 - Título de carátula: 26 px, negrita; color de texto principal.
 - Borde de foco: 6 px adicionales por cada lado; rectángulo de TILE_W()+12 y alto total +12, desplazado -6 px.
 - Este es el tamaño global que deben utilizar las carátulas de contenido en cuadrículas y listas de los módulos de Praxi. No crear excepciones por módulo ni conservar tamaños distintos como una decisión de diseño.
+- Excepción aprobada por el usuario (build 318, 16/12/2026): las carátulas de Películas en filas horizontales miden 330 × 495 px (póster), cinco por página, con separación horizontal de 22 px y sin título bajo la imagen. El título se muestra en el hero al enfocar la carátula y el título de cada fila va encima de ella en 26 px negrita. Las demás secciones conservan el estándar de 282 × 404 px. Ver §23.
 - Las dimensiones de distribución propias de cada pantalla (columnas, filas, separación y posición) pueden variar cuando su composición lo requiera, pero no se debe alterar el tamaño estándar de la carátula ni la jerarquía tipográfica aquí definida sin autorización expresa.
 - Los pósteres de las pantallas de detalle VOD son imágenes de detalle y conservan las dimensiones específicas documentadas en la sección 7; no son carátulas de mosaico.
 
@@ -480,6 +481,17 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Optimizaciones: (a) el foco dentro de la ventana no reconstruye la cuadrícula; (b) una tarea de catálogo detenida no entrega resultados: StopHdCatalogTask marca cancelRequested, deja de observar el resultado y OnOnlineHdCatalogResp solo acepta la tarea activa; (c) las opciones de reproducción de un título se guardan en caché de sesión durante 10 minutos, solo cuando la búsqueda terminó con al menos una fuente; (d) el catálogo se conserva al volver desde Buscar.
 - Logs: la Búsqueda global registra «Busqueda N iniciada» sin el término buscado (sección 20).
 - Valores propuestos por el agente dentro de la paleta e identidad, no definidos por el usuario: campo de 600 × 72 px en [1260,132] y leyenda «OK  ·  Buscar». Pendiente de revisión visual en el TV.
+
+- Desde build 318 (16/12/2026), Películas usa un diseño por filas tipo streaming, aprobado por el usuario. Sustituye la cuadrícula de carátulas de build 302 para esta sección; el campo de búsqueda y su foco se mantienen.
+  a. Cabecera: logotipo images/praxi_logo.png en [80,54], 209 × 137 px; título «Películas» en 56 px negrita en [320,96]. La etiqueta «PRAXI» de texto no se muestra en esta sección.
+  b. Hero superior: área de 1760 × 214 px en [80,216]. Muestra el fondo del título enfocado (campo background del proveedor; si no existe, su póster) con opacidad 0.6 y una capa THEME_BG de alfa B8 encima. Título en 44 px negrita, THEME_TEXT, y sinopsis en 22 px regular, THEME_MUTED, hasta 3 líneas. El hero cambia con el foco. No es enfocable en esta versión.
+  c. Filas, en este orden: Continuar viendo (historial de películas del perfil activo; se oculta si no hay registros), Nuevos lanzamientos (títulos ordenados por año de estreno, de más reciente a más antiguo) y Destacados (orden original del catálogo de proveedores). Cada fila muestra su título en 26 px negrita, THEME_TEXT, en x 80 y 46 px por encima de sus carátulas.
+  d. Carátulas: 330 × 495 px, cinco por página, separación de 22 px, en x inicial 80. Sin esquinas redondeadas. Fondo base THEME_SURFACE mientras carga el póster.
+  e. Posición vertical: la primera fila visible empieza en Y=466 (título) y sus carátulas en Y=512. Cada fila ocupa 571 px. La vista empieza siempre en la fila enfocada, así que al bajar la fila enfocada pasa a la parte superior.
+  f. Foco: borde de 6 px THEME_ACCENT y escala 1.06 con transición de 0.50 s, curva outCubic (§10). Al llegar a la última carátula de una página, la siguiente se muestra al mover el foco a la derecha.
+  g. Navegación: izquierda y derecha recorren la fila; arriba y abajo cambian de fila; arriba desde la primera fila lleva al campo de búsqueda; OK abre el título con el flujo habitual de detalle.
+  h. No se muestran Top 10, Tendencias ni filtro por género en esta versión: requieren datos de ranking o de género que las fuentes actuales no proporcionan y una clave de TMDb que el proyecto no tiene. Pendientes de decisión futura.
+  i. Pendiente de validación en Roku: foco y escalas, desplazamiento entre páginas, legibilidad del hero y tiempos de carga de las filas.
 
 
 24. AJUSTES — DISEÑO DE PANTALLA (build 311)

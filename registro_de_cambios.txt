@@ -1,3 +1,18 @@
+Versión: 7.3 build 318
+Fecha: 16/12/2026
+Hora: 23:58 (UTC-6)
+Área / Plataforma: Roku · Películas · diseño por filas tipo streaming
+Motivo / Contexto: Rediseño del módulo de Películas con logo y título en la parte superior izquierda, carátulas más grandes y sin puntas redondeadas, y filas horizontales de categorías. Se eliminan los archivos de fondos y logos de versiones anteriores que ya no se utilizan. Sin TMDb: no hay clave de API, por lo que Tendencias, Top 10 y filtros por género quedan pendientes.
+Cambio realizado:
+- components/FxMovieRows.brs (nuevo): constantes de diseño (carátulas 330 × 495 px, separación 22 px, cinco por página, hero en Y 216 con alto 214), filtros de contenido bloqueado, construcción de las filas Continuar viendo (oculta si está vacía), Nuevos lanzamientos (año descendente) y Destacados (orden del proveedor), render del hero y de las carátulas, foco con anillo de 6 px THEME_ACCENT y escala 1.06 en 0.5 s, navegación izquierda/derecha dentro de la fila, arriba/abajo entre filas y OK para abrir el detalle.
+- components/17c82.brs: Películas usa FxRenderRows en lugar de la cuadrícula; se añade la vinculación de logo y título; en Películas se ocultan etiquetas de sección y se muestran logo y título; el backdrop del proveedor se conserva como backdropUrl en ConvertHdOnlineItem; el movimiento y la apertura en Películas usan las funciones de filas. Se elimina el código muerto de la cuadrícula anterior en FxApplyFocus.
+- components/HomeScreen.xml: se registra FxMovieRows.brs y se añaden los nodos fxLogo (209 × 137 en [80,54]) y fxTitle («Películas», 56 px en [320,96]).
+- reglas_globales_del_proyecto.txt: §6 documenta la excepción de carátulas de Películas (330 × 495); §23 documenta el diseño por filas de build 318.
+- Eliminados 13 archivos de imagen sin referencias en el código: images/ui/app-background.png, images/jglcustoms_logo.png, images/ruco_logo.png, images/brand_mini.png, images/brand_rail.png, images/praxi_mark.png, images/ui_rail_identity_fhd.png, images/ui_rail_identity_hd.png, images/ui/glass_row.png, images/ui/glass_row_selected.png, images/ui/glass_osd_bar.png, images/ui/glass_preview_frame.png, images/cats/cat_framextv.png. Se conservan glass_tile_poster.png y glass_tile_land.png porque usan Series, Anime y Búsqueda.
+- manifest: build_version 317 -> 318.
+Módulos afectados: components/FxMovieRows.brs (nuevo), components/17c82.brs, components/HomeScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt, eliminación de 13 imágenes.
+Impacto / Notas: Validación solamente estática (equilibrio de funciones y subs, sin «elseif», registro del script en HomeScreen.xml). No se compiló ni se ejecutó en Roku: comprobación en dispositivo pendiente (foco y escala, transiciones entre páginas, legibilidad del hero, tiempos de carga, Continuar viendo con historial, filtrado de contenido para adultos). Top 10, Tendencias y género requieren clave de TMDb, que no se tiene.
+
 Versión: 7.3 build 317
 Fecha: 16/12/2026
 Hora: 17:47:32 (UTC-6)

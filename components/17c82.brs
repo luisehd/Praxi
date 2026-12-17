@@ -35,6 +35,8 @@ sub init()
     m.fxSearchPillIdle = m.top.FindNode("fxSearchPillIdle")
     m.fxSearchPillFocus = m.top.FindNode("fxSearchPillFocus")
     m.fxSearchLabel = m.top.FindNode("fxSearchLabel")
+    m.fxLogo = m.top.FindNode("fxLogo")
+    m.fxTitle = m.top.FindNode("fxTitle")
     m.fxScaleTimer = m.top.FindNode("fxScaleTimer")
     if m.fxScaleTimer <> invalid then m.fxScaleTimer.ObserveField("fire", "OnFxScaleTick")
     m.fxTiles = {}
@@ -770,6 +772,8 @@ sub RenderHeader()
     if m.navIdx < 0 then return
     if m.navIdx >= m.NAV.Count() then return
     nav = m.NAV[m.navIdx]
+    if m.fxLogo <> invalid then m.fxLogo.visible = (nav.id = "framextv")
+    if m.fxTitle <> invalid then m.fxTitle.visible = (nav.id = "framextv")
     m.eyebrow.font = ThemeFont(30, true)
     m.sectionTitle.font = ThemeFont(42, true)
     m.sectionSub.font = ThemeFont(25, false)
@@ -806,7 +810,19 @@ sub RenderHeader()
     m.catRow.translation = [60, 160]
     m.gridArea.translation = [60, 250]
     if nav.id = "framextv"
-        m.gridArea.translation = [60, 230]
+        ' Películas: hero y filas en coordenadas absolutas; logo y título en la cabecera.
+        m.gridArea.translation = [0, 0]
+        m.eyebrow.visible = false
+        m.sectionTitle.visible = false
+        m.titleAccent.visible = false
+        m.sectionSub.visible = false
+        if m.fxLogo <> invalid then m.fxLogo.visible = true
+        if m.fxTitle <> invalid then m.fxTitle.visible = true
+    else
+        m.gridArea.translation = [60, 250]
+        m.eyebrow.visible = true
+        if m.fxLogo <> invalid then m.fxLogo.visible = false
+        if m.fxTitle <> invalid then m.fxTitle.visible = false
     end if
     if nav.id = "home"
         m.eyebrow.text = "PRAXI"
@@ -1275,6 +1291,11 @@ sub RenderGrid()
     nav = m.NAV[m.navIdx]
     if IsLiveSection(nav.id)
         MakeLiveBrowser()
+        RenderLiveProbeOverlay()
+        return
+    end if
+    if FxIsMovies()
+        FxRenderRows()
         RenderLiveProbeOverlay()
         return
     end if
@@ -4463,7 +4484,11 @@ sub Select_()
         else if m.gridState = "error"
             LoadItemsForCurrentCategory()
         else if m.gridState = "ready"
-            OpenItem(m.gridIdx)
+            if FxIsMovies()
+                FxOpenRowItem()
+            else
+                OpenItem(m.gridIdx)
+            end if
         end if
     end if
 end sub
@@ -4655,7 +4680,7 @@ sub Move(d as String)
             return
         end if
         if FxIsMovies()
-            FxMoveGridMovie(d)
+            FxMoveRows(d)
             return
         end if
         cols = GRID_COLS()
@@ -8005,15 +8030,7 @@ end sub
 ' Aplica el foco actual a las carátulas y al campo sin reconstruir la cuadrícula.
 sub FxApplyFocus()
     if not FxIsMovies() then return
-    if m.fxTiles <> invalid
-        for each key in m.fxTiles
-            tile = m.fxTiles[key]
-            focused = (m.region = "grid") and (key = m.gridIdx.ToStr())
-            tile.ring.visible = focused
-            FxTweenTo(tile.group, Tern(focused, FxFocusScale(), 1.0))
-        end for
-    end if
-    FxSetFieldFocus(m.region = "fxsearch")
+    FxApplyRowsFocus()
 end sub
 
 sub FxMoveGridMovie(d as String)
@@ -8258,6 +8275,7 @@ function ConvertHdOnlineItem(raw as Object) as Object
         originalTitle: SafeStr(raw.originalTitle),
         posterUrl: SafeStr(raw.poster),
         showPosterUrl: SafeStr(raw.poster),
+        backdropUrl: SafeStr(raw.background),
         synopsis: SafeStr(raw.description),
         releaseYear: SafeStr(raw.year),
         kind: knd,
