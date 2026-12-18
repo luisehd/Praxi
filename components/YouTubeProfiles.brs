@@ -29,23 +29,6 @@ function PraxiYouTubeActiveProfileId() as String
     return id
 end function
 
-' Descarta una sola vez los datos globales de Playlet guardados antes de existir perfiles locales.
-sub PraxiYouTubeDiscardLegacyData()
-    praxi = CreateObject("roRegistrySection", "PraxiProfiles")
-    if praxi = invalid then return
-    if praxi.Read("youtube_legacy_cleanup_v1") = "1" then return
-    playlet = PraxiYouTubePlayletSection()
-    for each key in PraxiYouTubeDataKeys()
-        if playlet.Exists(key) then playlet.Delete(key)
-    end for
-    for each key in PraxiYouTubeLoginKeys()
-        if playlet.Exists(key) then playlet.Delete(key)
-    end for
-    playlet.Flush()
-    praxi.Write("youtube_legacy_cleanup_v1", "1")
-    praxi.Flush()
-end sub
-
 ' Quita de Playlet los datos de inicio de sesión que pudieran existir.
 sub PraxiYouTubeRemoveLoginData()
     playlet = PraxiYouTubePlayletSection()

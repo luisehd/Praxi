@@ -197,7 +197,6 @@ function CreatePlayletMainScene() as Boolean
     end if
     print "[Praxi][YouTube][MainScene] perfil local activo disponible"
     ' Los favoritos, el historial y las preferencias son del perfil activo: se cargan antes de crear Playlet.
-    PraxiYouTubeDiscardLegacyData()
     PraxiYouTubeRemoveLoginData()
     PraxiYouTubeLoadProfile(profileId)
     PraxiYouTubeForceDiagnosticsOff()

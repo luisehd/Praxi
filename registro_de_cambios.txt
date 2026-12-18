@@ -1,3 +1,16 @@
+Versión: 7.3 build 323
+Fecha: 18/12/2026
+Hora: 04:45 (UTC-6)
+Área / Plataforma: Roku · YouTube (Playlet) · retiro de la limpieza heredada de datos globales
+Motivo / Contexto: Continuación de la limpieza de build 322. Se retira la limpieza única youtube_legacy_cleanup_v1, aprobada por el usuario. La carga por perfil ya cubría el mismo efecto sobre los datos de Playlet, así que el comportamiento no cambia.
+Cambio realizado:
+- components/YouTubeProfiles.brs: se elimina PraxiYouTubeDiscardLegacyData (escribía la bandera youtube_legacy_cleanup_v1 y borraba una vez las claves globales de datos y de inicio de sesión de Playlet).
+- components/YouTubeScreen.brs: se quita la llamada a PraxiYouTubeDiscardLegacyData antes de PraxiYouTubeRemoveLoginData y PraxiYouTubeLoadProfile. Ambas se conservan.
+- reglas_globales_del_proyecto.txt: §22 (build 301) indica la retirada y §26 añade la nota de build 323.
+- manifest: build_version 322 -> 323.
+Módulos afectados: components/YouTubeProfiles.brs, components/YouTubeScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación solamente estática: balance de function/sub igual que antes (YouTubeProfiles.brs y YouTubeScreen.brs) y ninguna referencia restante a PraxiYouTubeDiscardLegacyData. No se ejecutó en Roku. No comprobado: que al abrir YouTube con perfil activo se carguen favoritos, historial y preferencias, y que no reaparezcan datos de otros perfiles tras la retirada. El flag youtube_legacy_cleanup_v1 queda guardado en PraxiProfiles sin uso; es inocuo.
+
 Versión: 7.3 build 322
 Fecha: 18/12/2026
 Hora: 04:25 (UTC-6)
