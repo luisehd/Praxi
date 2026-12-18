@@ -700,7 +700,7 @@ sub OpenYouTubeHomeLayout()
 end sub
 
 sub OpenYouTubeInstanceKeyboard()
-    dlg = CreateObject("roSGNode", "KeyboardDialog")
+    dlg = CreateObject("roSGNode", "PraxiKeyboard")
     if dlg = invalid then return
     dlg.title = "Instancia de Invidious"
     current = YouTubePreferenceValue("invidious.instance")
@@ -710,6 +710,7 @@ sub OpenYouTubeInstanceKeyboard()
     m.ytKeyboardDlg = dlg
     dlg.ObserveField("buttonSelected", "OnYouTubeInstanceKeyboardButton")
     dlg.ObserveField("wasClosed", "OnYouTubeInstanceKeyboardClosed")
+    dlg.callFunc("Open", m.top.GetScene().focusedChild)
     m.top.GetScene().dialog = dlg
 end sub
 

@@ -647,10 +647,10 @@ end sub
 
 sub OpenProfileNameDialog(purpose as String, profileId as String)
     if m.nameDlg <> invalid then return
-    dlg = CreateObject("roSGNode", "KeyboardDialog")
+    dlg = CreateObject("roSGNode", "PraxiKeyboard")
     if dlg = invalid
         SetProfileStatus("No se pudo crear el teclado del perfil.")
-        print "[ProfileScreen] ERROR: CreateObject KeyboardDialog devolvió invalid."
+        print "[ProfileScreen] ERROR: CreateObject PraxiKeyboard devolvió invalid."
         return
     end if
 
@@ -674,18 +674,19 @@ sub OpenProfileNameDialog(purpose as String, profileId as String)
         m.nameDlg = invalid
         m.namePurpose = "" : m.pendingName = ""
         SetProfileStatus("No se pudo abrir el teclado del perfil.")
-        print "[ProfileScreen] ERROR: GetScene devolvió invalid al abrir KeyboardDialog."
+        print "[ProfileScreen] ERROR: GetScene devolvió invalid al abrir PraxiKeyboard."
         return
     end if
+    dlg.callFunc("Open", scene.focusedChild)
     scene.dialog = dlg
-    print "[ProfileScreen] KeyboardDialog mostrado; propósito=" + purpose + "; texto inicial=" + dlg.text
+    print "[ProfileScreen] PraxiKeyboard mostrado; propósito=" + purpose + "; texto inicial=" + dlg.text
 end sub
 sub OnProfileNameText(event as Object)
     dlg = event.GetRoSGNode()
     if dlg = invalid or m.nameDlg = invalid then return
     if not dlg.isSameNode(m.nameDlg) then return
     m.nameText = SafeProfileText(event.GetData())
-    print "[ProfileScreen] KeyboardDialog text actualizado; longitud=" + m.nameText.Len().ToStr()
+    print "[ProfileScreen] PraxiKeyboard text actualizado; longitud=" + m.nameText.Len().ToStr()
 end sub
 sub OnProfileNameButton(event as Object)
     dlg = event.GetRoSGNode()
@@ -694,7 +695,7 @@ sub OnProfileNameButton(event as Object)
     if m.nameButtonChoice <> -1 then return
     m.nameButtonChoice = event.GetData()
     m.nameSubmitted = (m.nameButtonChoice = 0)
-    print "[ProfileScreen] KeyboardDialog buttonSelected=" + m.nameButtonChoice.ToStr()
+    print "[ProfileScreen] PraxiKeyboard buttonSelected=" + m.nameButtonChoice.ToStr()
     dlg.close = true
 end sub
 sub OnProfileNameClosed(event as Object)
@@ -704,7 +705,7 @@ sub OnProfileNameClosed(event as Object)
     if m.nameDialogClosed then return
     m.nameDialogClosed = true
     dlg.UnobserveField("text") : dlg.UnobserveField("buttonSelected") : dlg.UnobserveField("wasClosed")
-    print "[ProfileScreen] KeyboardDialog wasClosed; enviado=" + m.nameSubmitted.ToStr() + "; longitud=" + m.nameText.Len().ToStr()
+    print "[ProfileScreen] PraxiKeyboard wasClosed; enviado=" + m.nameSubmitted.ToStr() + "; longitud=" + m.nameText.Len().ToStr()
     m.nameDlg = invalid
     m.nameDialogClosed = false
     m.nameButtonChoice = -1

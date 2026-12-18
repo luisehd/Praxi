@@ -63,7 +63,7 @@ end sub
 
 sub ShowSearchKeyboard()
     if m.searchDialog <> invalid then return
-    dlg = CreateObject("roSGNode", "KeyboardDialog")
+    dlg = CreateObject("roSGNode", "PraxiKeyboard")
     if dlg = invalid then return
     dlg.title = "Buscar en Praxi"
     dlg.buttons = ["Buscar", "Cancelar"]
@@ -76,6 +76,7 @@ sub ShowSearchKeyboard()
     dlg.ObserveField("buttonSelected", "OnSearchDialogButton")
     dlg.ObserveField("wasClosed", "OnSearchDialogClosed")
     scene = m.top.GetScene()
+    if scene <> invalid then dlg.callFunc("Open", scene.focusedChild)
     if scene <> invalid then scene.dialog = dlg
 end sub
 

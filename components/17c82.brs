@@ -7741,7 +7741,7 @@ sub OnLiveLocalTaskResult(event as Object)
 end sub
 
 sub ShowLiveChannelSearchDialog()
-    dlg = CreateObject("roSGNode", "KeyboardDialog")
+    dlg = CreateObject("roSGNode", "PraxiKeyboard")
     dlg.title = "Buscar canales de TV"
     dlg.buttons = ["Buscar", "Cancelar"]
     m.liveSearchText = ""
@@ -7754,6 +7754,7 @@ sub ShowLiveChannelSearchDialog()
     dlg.ObserveField("text", "OnLiveSearchText")
     dlg.ObserveField("buttonSelected", "OnLiveSearchButton")
     dlg.ObserveField("wasClosed", "OnLiveSearchClosed")
+    dlg.callFunc("Open", m.top.GetScene().focusedChild)
     m.top.GetScene().dialog = dlg
 end sub
 

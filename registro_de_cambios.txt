@@ -1,3 +1,16 @@
+Versión: 7.3 build 321
+Fecha: 17/12/2026
+Hora: 22:29 (UTC-6)
+Área / Plataforma: Roku · teclado propio de Praxi (Búsqueda, Búsqueda de canales de TV, nombre de perfil e instancia de Invidious)
+Motivo / Contexto: Se reemplaza el teclado del sistema Roku (KeyboardDialog) por un teclado propio de Praxi, sin acentos, con página de símbolos (123 / ABC) y soporte de teclado físico. El teclado de búsqueda de YouTube (Playlet) no se modifica.
+Cambio realizado:
+- components/PraxiKeyboard.xml y components/PraxiKeyboard.brs (nuevos): componente overlay con el mismo contrato de KeyboardDialog (title, text, buttons; buttonSelected, wasClosed y close) y la función Open. Letras sin acentos (ñ incluida), dígitos, MAY, DEL, ESPACIO, 123 / ABC con símbolos, botones de acción y teclado físico (Lit_, Backspace, Enter, Atrás).
+- components/SearchScreen.brs, components/17c82.brs, components/ProfileScreen.brs y components/YouTubeSettings.brs: el CreateObject pasa de KeyboardDialog a PraxiKeyboard y se llama a Open antes de asignar scene.dialog. La lógica de cada diálogo (cancelar, guardar, validación de la URL de Invidious) no cambia.
+- reglas_globales_del_proyecto.txt §25: documenta el contrato, el idioma, los colores (tokens de §3) y las medidas propuestas.
+- manifest: build_version 320 -> 321.
+Módulos afectados: components/PraxiKeyboard.xml (nuevo), components/PraxiKeyboard.brs (nuevo), components/SearchScreen.brs, components/17c82.brs, components/ProfileScreen.brs, components/YouTubeSettings.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: Validación solamente estática: funciones y subs balanceadas (PraxiKeyboard.brs 25/25; 17c82.brs 382/382; SearchScreen.brs 47/47; ProfileScreen.brs 66/66; YouTubeSettings.brs 35/35), sin «elseif», sin nombres duplicados ni colisiones con source/b540f.brs, XML de PraxiKeyboard válido. No se ejecutó en Roku. No comprobado: que scene.dialog acepte el nodo personalizado y le dé el foco, la navegación con flechas, el teclado físico, la escritura y el borrado de la ñ, la página de símbolos y la disposición de teclas y botones en TV. Las medidas son propuestas de implementación (§25) pendientes de revisión visual. Decisión de implementación: MAY es un interruptor que permanece activo hasta volver a pulsarlo, no un cambio de una sola letra.
+
 Versión: 7.3 build 320
 Fecha: 17/12/2026
 Hora: 13:24 (UTC-6)
