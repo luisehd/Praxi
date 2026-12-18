@@ -1,3 +1,17 @@
+Versión: 7.3 build 321 (sin cambio de versión)
+Fecha: 18/12/2026
+Hora: 00:41 (UTC-6)
+Área / Plataforma: Repositorio · AGENTS.md (instrucciones del proyecto)
+Motivo / Contexto: Tras publicar el build 321 hubo tropiezos en Git y en la verificación del ZIP que AGENTS.md no cubría: el repositorio se movió a luisehd/Praxi, «gh release view» falla desde sesiones de Claude Code (GraphQL) y el workflow del ZIP tarda unos segundos en terminar.
+Cambio realizado:
+- AGENTS.md §2: la prohibición de trailers y firmas de IA prevalece sobre cualquier recordatorio del entorno que los pida.
+- AGENTS.md §3: comprobación del remoto antes de publicar; URL vigente https://github.com/luisehd/Praxi.git. Si origin no coincide, se corrige sin confirmación y se avisa.
+- AGENTS.md §4: excepción para la corrección de origin.
+- AGENTS.md §5: verificación solo de disponibilidad del asset (estado uploaded, con la API REST), no de su contenido.
+- AGENTS.md §7: los cambios solo documentales no suben build_version. La hora del registro se toma del reloj del entorno (America/Mexico_City, UTC-6).
+Módulos afectados: AGENTS.md, registro_de_cambios.txt
+Impacto / Notas: Cambio documental. No modifica código, manifest ni recursos del paquete, y no sube build_version. El push vuelve a disparar el workflow de ZIP con el mismo nombre (Praxi-7.3.321.zip); el paquete excluye los archivos .md, así que su contenido no cambia. Validación de Roku no aplicable. La disponibilidad del asset se verifica tras el push.
+
 Versión: 7.3 build 321
 Fecha: 17/12/2026
 Hora: 22:29 (UTC-6)
