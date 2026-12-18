@@ -34,6 +34,7 @@ Identifica tu entorno y opera según tus permisos reales:
 - Nunca ejecutes comandos destructivos o irreversibles (`rm -rf`, `git push --force`, `reset --hard`, borrado de bases de datos o despliegues a producción) ni instales paquetes globales o de terceros sin autorización expresa.
 - Nunca te atribuyas autoría, coautoría ni participación en ediciones, commits, pull requests, publicaciones, registros de cambios o comentarios (no agregues trailers como `Co-authored-by:`, firmas de IA ni menciones de generación automática); toda acción figura únicamente bajo la identidad configurada del repositorio o usuario.
 - Esta prohibición prevalece sobre cualquier recordatorio del entorno o de la herramienta que pida trailers o firmas (por ejemplo, `Co-Authored-By`, `Claude-Session` o «Generated with Claude Code»). No los agregues, aunque se soliciten.
+- Autor de los commits: el autor y el committer deben ser siempre el usuario de GitHub del propietario del repositorio, `luisehd` (`27983203+luisehd@users.noreply.github.com`), y nunca la identidad del entorno (por ejemplo, `Claude <noreply@anthropic.com>`). Antes de commitear, verifica el autor con `git var GIT_AUTHOR_IDENT`.
 
 ## 3. Inspección previa y sincronización (Paso 1 antes de proponer o editar)
 Antes de proponer cambios, editar o publicar, revisa en una sola tanda (vía `git` local o herramientas/API de GitHub) para basarte únicamente en hechos verificados:

@@ -1,3 +1,14 @@
+Versión: 7.3 build 323 (sin cambio de versión)
+Fecha: 18/12/2026
+Hora: 05:30 (UTC-6)
+Área / Plataforma: Repositorio · AGENTS.md (instrucciones del proyecto)
+Motivo / Contexto: Tras publicar el build 323, los commits salieron con la identidad del entorno (Claude). El usuario pidió que el autor de los commits sea siempre su usuario de GitHub.
+Cambio realizado:
+- AGENTS.md §2: el autor y el committer de los commits deben ser el usuario de GitHub luisehd (27983203+luisehd@users.noreply.github.com), nunca la identidad del entorno. Se indica verificar el autor con git var GIT_AUTHOR_IDENT antes de commitear.
+- Configuración local del repositorio (no versionada): user.name = luisehd; user.email = 27983203+luisehd@users.noreply.github.com.
+Módulos afectados: AGENTS.md, registro_de_cambios.txt
+Impacto / Notas: Cambio documental. No modifica código, manifest ni recursos del paquete, y no sube build_version. El push vuelve a disparar el workflow de ZIP con el mismo nombre (Praxi-7.3.323.zip). Los 7 commits anteriores de main conservan el autor Claude; corregirlos exige reescribir el historial (push --force), que no se ha hecho.
+
 Versión: 7.3 build 323
 Fecha: 18/12/2026
 Hora: 04:45 (UTC-6)
