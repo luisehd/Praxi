@@ -333,15 +333,6 @@ function SearchRowItems(kind as String) as Object
     return []
 end function
 
-function SearchRows() as Object
-    rows = []
-    for each def in SearchRowDefs()
-        items = SearchRowItems(def.kind)
-        if items.Count() > 0 then rows.Push({ kind: def.kind, title: def.title, items: items })
-    end for
-    return rows
-end function
-
 ' ---------- Interfaz persistente: los nodos se crean una vez y las tarjetas se reciclan ----------
 sub SearchBuildStage()
     base = m.view.CreateChild("Rectangle")
@@ -638,10 +629,6 @@ sub UpdateSearchFocus()
         end for
     end for
 end sub
-
-function SearchItemsForKind(kind as String) as Object
-    return SearchRowItems(kind)
-end function
 
 sub SearchKeepFocusVisible()
     start = m.rowStarts[m.focusKind]

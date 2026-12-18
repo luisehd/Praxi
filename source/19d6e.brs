@@ -97,14 +97,6 @@ function Hardware_Detect() as Object
         hdr10: hdr10, hdr10Plus: hdr10Plus, hlg: hlg, dolbyVision: dolbyVision
     }
 end function
-function Hardware_Summary(info as Object) as String
-    if info = invalid then return "Hardware no determinado"
-    name = SafeStr(info.modelName)
-    if name = "" then name = "Roku " + SafeStr(info.model)
-    mode = SafeStr(info.videoMode)
-    if mode = "" then mode = "No determinado"
-    return name + "  ·  H.264 " + Hardware_Mark(info.avc) + "  ·  HEVC " + Hardware_Mark(info.hevc) + "  ·  " + mode
-end function
 function Hardware_DetailText(info as Object, currentFormat as String) as String
     if info = invalid then return "Información de hardware no determinada."
     t = "Modelo:             " + SafeStr(info.modelName) + " [" + SafeStr(info.model) + "]" + Chr(10)

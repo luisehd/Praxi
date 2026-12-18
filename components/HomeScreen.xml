@@ -48,13 +48,13 @@
           <Font role="font" uri="font:SystemFontFile" size="22" />
         </Label>
 
-        <Poster id="wifiPill" uri="pkg:/images/ui/nexora_wifi_pill.png" width="210" height="44" translation="[1428,-4]" loadDisplayMode="scaleToFit" />
+        <Poster id="wifiPill" uri="pkg:/images/ui/praxi_wifi_pill.png" width="210" height="44" translation="[1428,-4]" loadDisplayMode="scaleToFit" />
 
         <Label id="demoModeLabel" text="MODO DEMO · ACCESO DE PRUEBA" translation="[830,4]" width="350" height="32" horizAlign="right" vertAlign="center" color="0xFFD58AFF">
           <Font role="font" uri="font:BoldSystemFontFile" size="20" />
         </Label>
 
-        <Poster id="menuHintPill" uri="pkg:/images/ui/nexora_pill_idle.png" width="200" height="44" translation="[1200,-4]" loadDisplayMode="scaleToFill" />
+        <Poster id="menuHintPill" uri="pkg:/images/ui/praxi_pill_idle.png" width="200" height="44" translation="[1200,-4]" loadDisplayMode="scaleToFill" />
         <Label id="menuHintLabel" text="ATRÁS: MENÚ" translation="[1200,-4]" width="200" height="44" horizAlign="center" vertAlign="center" color="0x7FD1C7FF">
           <Font role="font" uri="font:BoldSystemFontFile" size="20" />
         </Label>
@@ -108,8 +108,8 @@
       </Group>
 
       <Group id="fxSearchField" translation="[1260,132]" visible="false">
-        <Poster id="fxSearchPillIdle" uri="pkg:/images/ui/nexora_pill_idle.png" width="600" height="72" loadDisplayMode="scaleToFill" />
-        <Poster id="fxSearchPillFocus" uri="pkg:/images/ui/nexora_pill_focus.png" width="600" height="72" loadDisplayMode="scaleToFill" visible="false" />
+        <Poster id="fxSearchPillIdle" uri="pkg:/images/ui/praxi_pill_idle.png" width="600" height="72" loadDisplayMode="scaleToFill" />
+        <Poster id="fxSearchPillFocus" uri="pkg:/images/ui/praxi_pill_focus.png" width="600" height="72" loadDisplayMode="scaleToFill" visible="false" />
         <Poster id="fxSearchIcon" uri="pkg:/images/ui/search_icon.png" translation="[26,18]" width="36" height="36" loadDisplayMode="scaleToFit" />
         <Label id="fxSearchLabel" text="Buscar películas" translation="[84,0]" width="420" height="72" vertAlign="center" color="0xB9D3CEFF">
           <Font role="font" uri="font:BoldSystemFontFile" size="27" />

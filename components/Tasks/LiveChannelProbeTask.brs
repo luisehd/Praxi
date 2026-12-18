@@ -10,13 +10,6 @@ function SafeProbeString(value as Dynamic) as String
     return value.ToStr()
 end function
 
-function LiveProbeIsHls(url as String) as Boolean
-    low = LCase(url.Trim())
-    q = Instr(1, low, "?")
-    if q > 0 then low = Left(low, q - 1)
-    return Right(low, 5) = ".m3u8"
-end function
-
 sub runLiveChannelProbe()
     urls = m.top.candidateUrls
     if urls = invalid or urls.Count() = 0
@@ -438,13 +431,6 @@ function LiveProbeDiagText(index as Integer, sources as Object, langs as String,
     line="c"+(index+1).ToStr()+":"+source+":"+langs+":"+outcome
     if readCut then line=line+":corte4096"
     return line
-end function
-
-function LiveProbeIsEnglishTag(value as String) as Boolean
-    tag = LCase(value.Trim())
-    if tag = "en" or tag = "eng" or tag = "english" then return true
-    if Left(tag, 3) = "en-" or Left(tag, 3) = "en_" or Left(tag, 4) = "eng-" then return true
-    return false
 end function
 
 ' Lee un atributo de una línea #EXT-X-MEDIA, con valor entre comillas o sin ellas.

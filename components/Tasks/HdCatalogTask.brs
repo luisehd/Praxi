@@ -225,10 +225,6 @@ function rpHdTaskSelectStableVariant(master as object, decoderAccept as dynamic)
     return rpHdOnlineSelectVariant(master,decoderAccept)
 end function
 
-function rpHdTaskTsSegment(url as string) as boolean
-    return rpHdOnlineCdn(url) <> "" and CreateObject("roRegex","\.ts(\?[^#]*)?$","i").isMatch(url)
-end function
-
 ' skip encodes source-page rounds in steps of twenty, not displayed-card count.
 ' JSON providers request twenty records; SSR pages may contain more cards.
 ' Round-robin output preserves duplicate titles belonging to different sources.
@@ -429,15 +425,6 @@ function rpHdTaskCombinedCatalog(request as object, answer as object, fetcher as
     return answer
 end function
 
-function rpHdTaskSpanishCatalogItems(items as dynamic) as object
-    result = []
-    if type(items) <> "roArray" then return result
-    for each item in items
-        if rpHdOnlineHasSpanishAudio(item) then result.push(item)
-    end for
-    return result
-end function
-
 function rpHdTaskCatalogPage(provider as string, kind as string, page as integer, query as string, fetcher as dynamic) as object
     currentPage = page
     catalog = {items:[],hasMore:false,nextPage:page+1,total:0}
@@ -626,21 +613,6 @@ function rpHdTaskFailure(answer as object, response as object) as object
     return answer
 end function
 
-' The sampled Vimeos variants mux Spanish AAC; when external audio is declared,
-' require a Spanish default for the selected group as an additional guard.
-function rpHdTaskSpanishAudio(master as object, variant as object) as boolean
-    if variant.audioGroup = "" then return false
-    for each track in master.audioTracks
-        if track.group = variant.audioGroup
-            language = lcase(orbitText(track.language,20)).replace("_","-")
-            name = lcase(orbitText(track.name,120))
-            if language = "es" or language = "spa" or left(language,3) = "es-" then return true
-            if instr(1,name,"español") > 0 or instr(1,name,"espanol") > 0 or instr(1,name,"spanish") > 0 or instr(1,name,"latino") > 0 or instr(1,name,"castellano") > 0 then return true
-        end if
-    end for
-    return false
-end function
-
 function rpHdTaskMediaManifest(body as dynamic, baseUrl as string) as boolean
     text = orbitText(body,2097153)
     if len(text) > 2097152 or left(text,7) <> "#EXTM3U" then return false
@@ -664,21 +636,6 @@ function rpHdTaskMediaManifest(body as dynamic, baseUrl as string) as boolean
     return segments > 0
 end function
 
-function rpHdTaskExternalAudio(master as object, variant as object) as boolean
-    for each track in master.audioTracks
-        if track.group = variant.audioGroup and track.url <> "" then return true
-    end for
-    return false
-end function
-
-function rpHdTaskFirstSegment(body as string, baseUrl as string) as string
-    for each raw in body.split(chr(10))
-        line = raw.trim()
-        if line <> "" and left(line,1) <> "#" then return rpHdOnlineJoin(baseUrl,line)
-    end for
-    return ""
-end function
-
 function rpHdTaskCanDecode(variant as object) as boolean
     if type(variant) = "roAssociativeArray"
         c = lcase(orbitText(variant.codecs, 200))
@@ -687,30 +644,6 @@ function rpHdTaskCanDecode(variant as object) as boolean
         if h <= 1080 then return true
     end if
     return true
-end function
-
-' CanDecodeVideo reports supported capability ceilings, not every source level.
-' The JVC reports AVC high 4.1=true but 3.2/4.0=false with updated level=[4.1,4.2].
-' Require the confirmed 4.1 ceiling only after validating an AVC <=4.1 source.
-function rpHdTaskDecodeFormat(variant as dynamic) as dynamic
-    if type(variant) <> "roAssociativeArray" then return invalid
-    codecs = lcase(orbitText(variant.codecs,200))
-    match = CreateObject("roRegex","(^|,)\s*avc1\.([0-9a-f]{6})(\s*,|$)","").match(codecs)
-    aac = CreateObject("roRegex","(^|,)\s*mp4a\.40\.2(\s*,|$)","").isMatch(codecs)
-    if match.count() < 3 or not aac or codecs.split(",").count() <> 2 then return invalid
-    profileNumber = rpHdOnlineHex(left(match[2],2))
-    levelNumber = rpHdOnlineHex(right(match[2],2))
-    profile = ""
-    if profileNumber = 66 then profile = "baseline"
-    if profileNumber = 77 then profile = "main"
-    if profileNumber = 100 then profile = "high"
-    if profile = "" or levelNumber < 10 or levelNumber > 41 then return invalid
-    validLevel = false
-    for each level in [10,11,12,13,20,21,22,30,31,32,40,41]
-        if levelNumber = level then validLevel = true
-    end for
-    if not validLevel then return invalid
-    return {profile:profile,capabilityLevel:"4.1",sourceLevel:levelNumber}
 end function
 
 function rpHdTaskUserAgent() as string

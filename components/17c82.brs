@@ -990,7 +990,7 @@ sub RenderCategories()
             bg = chip.CreateChild("Poster")
             bg.width = w : bg.height = CHIP_H
             bg.loadDisplayMode = "scaleToFill"
-            bg.uri = Tern(focused or i = m.catIdx, "pkg:/images/ui/nexora_pill_focus.png", "pkg:/images/ui/nexora_pill_idle.png")
+            bg.uri = Tern(focused or i = m.catIdx, "pkg:/images/ui/praxi_pill_focus.png", "pkg:/images/ui/praxi_pill_idle.png")
             txt = chip.CreateChild("Label")
             txt.text = label : txt.font = ThemeFont(FS, true)
             txt.color = Tern(focused or i = m.catIdx, "0xFFFFFFFF", "0xE9E4D6FF")
@@ -1752,32 +1752,6 @@ function IsSpanishAudioLabel(value as Dynamic) as Boolean
     end for
     return false
 end function
-function HasSpanishAudioMetadata(item as Dynamic) as Boolean
-    if item = invalid then return false
-    for each key in ["audioLanguage", "audioLanguages", "audio_language", "audio_languages", "audioTrackLanguages", "audio_track_languages", "dubbedLanguage", "dubbed_language", "audioTracks", "audio_tracks", "dubbing"]
-        value = item[key]
-        if value <> invalid
-            if GetInterface(value, "ifArray") <> invalid
-                for each row in value
-                    if type(row) = "roAssociativeArray"
-                        for each field in ["language", "Language", "name", "Name", "label", "Label", "code", "Code"]
-                            if IsSpanishAudioLabel(row[field]) then return true
-                        end for
-                    else if IsSpanishAudioLabel(row)
-                        return true
-                    end if
-                end for
-            else if type(value) = "roAssociativeArray"
-                for each field in value
-                    if IsSpanishAudioLabel(value[field]) then return true
-                end for
-            else if IsSpanishAudioLabel(value)
-                return true
-            end if
-        end if
-    end for
-    return false
-end function
 function PosterImageUrl(item as Dynamic, targetWidth as Integer) as String
     url = FirstImageUrl(item)
     prefix = "https://image.tmdb.org/t/p/w500/"
@@ -1942,27 +1916,6 @@ end function
 function EpisodeNumberText(ep as Object) as String
     return VodTextValue(ep, invalid, ["episodeNumber", "episode", "episodeNum", "episodeNo", "seriesEpisode"])
 end function
-sub BuildVodSeasons(episodes as Object)
-    groups = []
-    positions = {}
-    for each ep in episodes
-        key = EpisodeSeasonKey(ep)
-        mapKey = key
-        if mapKey = "" then mapKey = "__episodes"
-        idxValue = positions[mapKey]
-        if idxValue = invalid
-            label = "Episodios"
-            if key <> "" then label = "Temporada " + key
-            groups.Push({ key: key, name: label, episodes: [] })
-            idxValue = groups.Count() - 1
-            positions[mapKey] = idxValue
-        end if
-        groups[idxValue].episodes.Push(ep)
-    end for
-    m.vodDetailSeasons = groups
-    if m.vodDetailSeasonIdx >= groups.Count() then m.vodDetailSeasonIdx = 0
-    m.vodDetailEpisodeIdx = 0
-end sub
 sub OpenVodDetail(item as Object)
     m.vodDetailSources = []
     m.vodDetailSourceIdx = 0
@@ -2358,7 +2311,7 @@ sub RenderVodPlayableDetail(g as Object)
     playBg = playGroup.CreateChild("Poster")
     playBg.width = 500 : playBg.height = 96
     playBg.loadDisplayMode = "scaleToFill"
-    playBg.uri = Tern(playFocused, "pkg:/images/ui/nexora_pill_focus.png", "pkg:/images/ui/nexora_pill_idle.png")
+    playBg.uri = Tern(playFocused, "pkg:/images/ui/praxi_pill_focus.png", "pkg:/images/ui/praxi_pill_idle.png")
     play = playGroup.CreateChild("Label")
     play.translation = [0, 0] : play.width = 500 : play.height = 96
     play.text = ">  REPRODUCIR" : play.font = ThemeFont(35, true) : play.color = "0xFFFFFFFF"
@@ -2492,11 +2445,6 @@ sub StartVodDetailPlayback()
 end sub
 sub PlayVodDetail()
     StartVodDetailPlayback()
-end sub
-sub OnVodDetailWarning(event as Object)
-    if event.GetData() = 0 then StartVodDetailPlayback()
-    if m.vodDetailWarning <> invalid then m.vodDetailWarning.UnobserveField("buttonSelected")
-    m.vodDetailWarning = invalid
 end sub
 function HandleVodDetailKey(key as String) as Boolean
     if m.vodErrorActive then return HandleVodErrorKey(key)
@@ -2764,49 +2712,6 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     m.content.visible = true
     m.top.SetFocus(true)
     ShowUiNotice("Este título no está disponible.")
-end sub
-sub ShowExitConfirmDialog()
-    if m.exitConfirmDlg <> invalid then return
-    dlg = CreateObject("roSGNode", "StandardMessageDialog")
-    if dlg = invalid then return
-    dlg.title = "Salir de Praxi"
-    dlg.message = ["¿Deseas salir de la aplicación?"]
-    dlg.buttons = ["Salir", "Cancelar"]
-    m.exitConfirmDlg = dlg
-    print "[Praxi][Salir] diálogo mostrado"
-    dlg.ObserveField("buttonSelected", "OnExitConfirmButton")
-    dlg.ObserveField("wasClosed", "OnExitConfirmClosed")
-    scene = m.top.GetScene()
-    if scene <> invalid then scene.dialog = dlg
-end sub
-
-sub OnExitConfirmButton(event as Object)
-    dlg = event.GetRoSGNode()
-    if dlg = invalid or m.exitConfirmDlg = invalid then return
-    if not dlg.isSameNode(m.exitConfirmDlg) then return
-    shouldExit = (event.GetData() = 0)
-    print "[Praxi][Salir] boton="; event.GetData(); " salir="; shouldExit
-    dlg.UnobserveField("buttonSelected")
-    dlg.UnobserveField("wasClosed")
-    dlg.close = true
-    m.exitConfirmDlg = invalid
-    if shouldExit
-        scene = m.top.GetScene()
-        if scene <> invalid then scene.exitApp = true
-    else
-        m.top.SetFocus(true)
-    end if
-end sub
-
-sub OnExitConfirmClosed(event as Object)
-    print "[Praxi][Salir] diálogo cerrado sin botón"
-    dlg = event.GetRoSGNode()
-    if dlg = invalid or m.exitConfirmDlg = invalid then return
-    if not dlg.isSameNode(m.exitConfirmDlg) then return
-    dlg.UnobserveField("buttonSelected")
-    dlg.UnobserveField("wasClosed")
-    m.exitConfirmDlg = invalid
-    m.top.SetFocus(true)
 end sub
 
 sub ShowCodecWarning(idx as Integer, codec as String, codecKey as String)
@@ -3411,9 +3316,6 @@ function PinLoad() as String
     if v4a10() then return "configured"
     return ""
 end function
-sub PinSave(pin as String)
-    if v4a11(pin) then m.adultPin = "configured"
-end sub
 sub PinShowCreate()
     dlg = CreateObject("roSGNode", "PinDialog")
     dlg.title     = "Crear PIN para contenido +18"
@@ -3424,8 +3326,6 @@ sub PinShowCreate()
     dlg.ObserveField("buttonSelected", "OnPinCreateButton")
     dlg.ObserveField("wasClosed", "OnPinCreateClosed")
     m.top.GetScene().dialog = dlg
-end sub
-sub OnPinCreateChange(event as Object)
 end sub
 sub OnPinCreateButton(event as Object)
     dlg = event.GetRoSGNode()
@@ -3507,8 +3407,6 @@ sub PinShowVerify()
     dlg.ObserveField("buttonSelected", "OnPinVerifyButton")
     dlg.ObserveField("wasClosed", "OnPinVerifyClosed")
     m.top.GetScene().dialog = dlg
-end sub
-sub OnPinVerifyChange(event as Object)
 end sub
 sub OnPinVerifyButton(event as Object)
     dlg = event.GetRoSGNode()
@@ -3953,32 +3851,6 @@ sub OnVodSeekBurstTimeout(event as Object)
     m.seekBurstCount = 0
 end sub
 
-function StartVodSeekHold(key as String) as Boolean
-    if m.seekHoldKey <> ""
-        if m.seekHoldKey <> key then return false
-        return true
-    end if
-    m.seekHoldKey = key
-    m.seekHoldTier = 0
-
-    m.seekHoldTimer5 = CreateObject("roSGNode", "Timer")
-    if m.seekHoldTimer5 <> invalid
-        m.seekHoldTimer5.duration = 5.0
-        m.seekHoldTimer5.repeat = false
-        m.seekHoldTimer5.ObserveField("fire", "OnVodSeekHold5Elapsed")
-        m.seekHoldTimer5.control = "start"
-    end if
-
-    m.seekHoldTimer10 = CreateObject("roSGNode", "Timer")
-    if m.seekHoldTimer10 <> invalid
-        m.seekHoldTimer10.duration = 10.0
-        m.seekHoldTimer10.repeat = false
-        m.seekHoldTimer10.ObserveField("fire", "OnVodSeekHold10Elapsed")
-        m.seekHoldTimer10.control = "start"
-    end if
-    return true
-end function
-
 sub StopVodSeekHold()
     if m.seekHoldTimer5 <> invalid
         m.seekHoldTimer5.control = "stop"
@@ -3994,27 +3866,6 @@ sub StopVodSeekHold()
     m.seekHoldTier = 0
 end sub
 
-sub OnVodSeekHold5Elapsed(event as Object)
-    timer = event.GetRoSGNode()
-    if timer = invalid or m.seekHoldTimer5 = invalid then return
-    if not timer.isSameNode(m.seekHoldTimer5) then return
-    timer.UnobserveField("fire")
-    m.seekHoldTimer5 = invalid
-    if m.seekHoldKey <> "" and m.player <> invalid and m.player.visible
-        m.seekHoldTier = 1
-    end if
-end sub
-
-sub OnVodSeekHold10Elapsed(event as Object)
-    timer = event.GetRoSGNode()
-    if timer = invalid or m.seekHoldTimer10 = invalid then return
-    if not timer.isSameNode(m.seekHoldTimer10) then return
-    timer.UnobserveField("fire")
-    m.seekHoldTimer10 = invalid
-    if m.seekHoldKey <> "" and m.player <> invalid and m.player.visible
-        m.seekHoldTier = 2
-    end if
-end sub
 sub RequestFullLiveChannel(idx as Integer)
     RecoveryCancel()
     if m.items.Count() = 0 then return
@@ -4998,18 +4849,6 @@ end function
 
 
 
-function FilterPortalChannelsBySearch(allChannels as Object, query as String) as Object
-    out = []
-    q = LCase(query.Trim())
-    if allChannels = invalid or q = "" then return out
-    for each ch in allChannels
-        if ch <> invalid and not IsLocked(ch)
-            nm = LCase(SafeStr(ch.name))
-            if Instr(1, nm, q) > 0 then out.Push(ch)
-        end if
-    end for
-    return out
-end function
 function HasCurrentCategory() as Boolean
     if m.categories = invalid then return false
     if m.categories.Count() = 0 then return false
@@ -5146,18 +4985,6 @@ sub HideLiveFixedNotice(reason as String)
     if m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true then return
     HideLiveEntryOverlay(reason)
     if m.liveTvScreen <> invalid then m.liveTvScreen.visible = true
-end sub
-
-sub ShowLiveGuideEmpty(reason as String)
-    HideLiveEntryOverlay(reason)
-    m.liveGuideLoadFailed = true
-    m.liveGuideGrid.visible = false
-    if m.liveGuideStatus <> invalid
-        m.liveGuideStatus.text = "No se pudieron cargar las categorías. OK: Reintentar"
-        m.liveGuideStatus.visible = true
-    end if
-    m.top.SetFocus(true)
-    PraxiProviderLog("TV", "TV EMPTY: mostrado, motivo=" + reason)
 end sub
 
 sub RetryLiveGuideLoad()
@@ -7280,13 +7107,6 @@ sub LiveProbeApplySessionCache(channel as Object,cache as Object)
     channel.channelCode="DIRECT_MULTI:"+SafeStr(cache.urls[0])
     LiveProbeSetChannelRank(channel,cache)
 end sub
-function LiveProbeCacheQualityRank(cache as Object,index as Integer) as Integer
-    if cache.originalQualities=invalid or index<0 or index>=cache.originalQualities.Count() then return 2
-    q=LCase(SafeStr(cache.originalQualities[index]))
-    if q="hd" then return 0
-    if q="sd" then return 1
-    return 2
-end function
 function LiveProbeMergeIndexes(a as Object,b as Object) as Object
     out=[]
     if a<>invalid
@@ -8077,43 +7897,6 @@ sub FxApplyFocus()
     FxApplyRowsFocus()
 end sub
 
-sub FxMoveGridMovie(d as String)
-    cols = GRID_COLS()
-    n = m.items.Count()
-    i = m.gridIdx
-    col = i mod cols
-    target = i
-    if d = "left"
-        if col > 0
-            target = i - 1
-        else
-            MoveBack()
-            return
-        end if
-    else if d = "right"
-        if col < cols - 1 and i + 1 < n then target = i + 1
-    else if d = "up"
-        if i - cols < 0
-            m.region = "fxsearch"
-            m.top.SetFocus(true)
-            FxApplyFocus()
-            return
-        end if
-        target = i - cols
-    else if d = "down"
-        if i + cols < n then target = i + cols
-    end if
-    if target = i then return
-    previousOffset = m.rowOffset
-    m.gridIdx = target
-    EnsureRowVisible()
-    if m.rowOffset <> previousOffset
-        RenderGrid()
-    else
-        FxApplyFocus()
-    end if
-end sub
-
 sub FxMoveFromSearchField(d as String)
     if d = "down" and m.gridState = "ready"
         m.region = "grid"
@@ -8300,9 +8083,7 @@ end sub
 function ConvertHdOnlineItem(raw as Object) as Object
     knd = SafeStr(raw.kind)
     badge = "1080p"
-    if raw.isFramex = true
-        badge = "FrameXTV · Sin Ads"
-    else if SafeStr(raw.provider) = "jkanime"
+    if SafeStr(raw.provider) = "jkanime"
         badge = "JKAnime 1080p"
     end if
     tId = SafeStr(raw.tmdbId)
@@ -8515,14 +8296,6 @@ sub StartHdMovieOptionSearch(item as Object)
         optionTask.control = "RUN"
     end for
 end sub
-
-function HasSourceOption(item as Object, prov as String) as Boolean
-    if item.sourceOptions = invalid then return false
-    for each opt in item.sourceOptions
-        if SafeStr(opt.provider) = prov then return true
-    end for
-    return false
-end function
 
 sub StopHdOptionTasks()
     if m.hdOptionTasks <> invalid
@@ -9385,14 +9158,6 @@ sub OnLiveFavoriteNoticeButton(event as Object)
     if m.liveTvScreen <> invalid
         if m.region = "liveVideo" then TvFocusVideo() else TvFocusList()
     end if
-end sub
-
-sub TvRemoveLegacyFavorites()
-    ' Favoritos de TV retirados en 7.0 build 78: se borra la clave guardada y el último canal guardado.
-    reg = CreateObject("roRegistrySection", "jglcustoms")
-    if reg.Exists("favorites") then reg.Delete("favorites")
-    if reg.Exists("lastLive") then reg.Delete("lastLive")
-    reg.Flush()
 end sub
 
 sub ClearLiveSessionLists()

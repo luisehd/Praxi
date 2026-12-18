@@ -2,27 +2,6 @@
 function PraxiProfilesInitialize() as Boolean
     reg = CreateObject("roRegistrySection", "PraxiProfiles")
     if reg = invalid then return false
-    if reg.Read("legacy_cleanup_v1") <> "1"
-        oldHistory = CreateObject("roRegistrySection", "jglcustoms")
-        if oldHistory <> invalid
-            for each key in ["history", "searchHistory", "lastSearch", "continueWatching", "playbackPositions", "watchProgress"]
-                if oldHistory.Exists(key) then oldHistory.Delete(key)
-            end for
-            oldHistory.Flush()
-        end if
-        oldFavorites = CreateObject("roRegistrySection", "PraxiTvFavorites")
-        if oldFavorites <> invalid
-            oldKeys = oldFavorites.GetKeyList()
-            if oldKeys <> invalid
-                for each oldKey in oldKeys
-                    oldFavorites.Delete(oldKey)
-                end for
-            end if
-            oldFavorites.Flush()
-        end if
-        reg.Write("legacy_cleanup_v1", "1")
-        if not reg.Flush() then return false
-    end if
     ids = PraxiProfilesReadIds()
     validIds = []
     for each id in ids

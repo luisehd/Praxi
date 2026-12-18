@@ -145,18 +145,6 @@ function rpHdOnlineAudioLanguage(raw as dynamic) as string
     end for
     return left(output,320)
 end function
-function rpHdOnlineIsSpanishAudio(value as dynamic) as boolean
-    label = lcase(orbitText(value,320)).replace("_","-").trim()
-    if label = "es" or label = "spa" or label = "es-419" or label = "es-mx" or label = "es-es" then return true
-    for each token in ["español","espanol","spanish","latino","castellano"]
-        if instr(1,label,token) > 0 then return true
-    end for
-    return false
-end function
-function rpHdOnlineHasSpanishAudio(item as dynamic) as boolean
-    if type(item) <> "roAssociativeArray" then return false
-    return rpHdOnlineIsSpanishAudio(item.audioLanguage)
-end function
 
 function rpHdOnlineItem(raw as dynamic, provider as string, kind as string) as dynamic
     provider = rpHdOnlineProvider(provider)
@@ -356,17 +344,6 @@ function rpHdOnlineJsString(text as string) as string
         end if
         result += char
         i += advanceBy
-    end while
-    return result
-end function
-
-function rpHdOnlineToken(number as integer, radix as integer) as string
-    alphabet = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
-    result = ""
-    if number = 0 then return "0"
-    while number > 0
-        result = mid(alphabet,(number mod radix)+1,1)+result
-        number = number \ radix
     end while
     return result
 end function
@@ -581,146 +558,4 @@ function rpHdOnlineSelectVariant(master as dynamic, decoderAccept = invalid as d
         end if
     end for
     return selected
-end function
-
-' Parse at most a small initial TS sample. Metadata alone must not make a
-' video-only HLS child appear to carry usable audio. Only clear AVC + ADTS
-' AAC-LC in the PAT-selected program is accepted; no key/decryption logic.
-function rpHdOnlineTsPacket(data as dynamic, offset as integer) as dynamic
-    if offset < 0 or offset+188 > data.count() then return invalid
-    if data[offset] <> 71 then return invalid
-    b1 = orbitInteger(data[offset+1],255,-1)
-    b2 = orbitInteger(data[offset+2],255,-1)
-    b3 = orbitInteger(data[offset+3],255,-1)
-    if b1 < 0 or b2 < 0 or b3 < 0 or b1 >= 128 then return invalid
-    control = (b3 \ 16) mod 4
-    if control = 0 or control = 2 then return invalid
-    payloadAt = offset+4
-    if control = 3
-        adaptationLength = orbitInteger(data[payloadAt],183,-1)
-        if adaptationLength < 0 then return invalid
-        payloadAt += 1+adaptationLength
-    end if
-    if payloadAt >= offset+188 then return invalid
-    return {pid:(b1 mod 32)*256+b2,pusi:((b1 \ 64) mod 2)=1,payloadAt:payloadAt,endAt:offset+188,counter:b3 mod 16,scrambled:(b3 \ 64)>0}
-end function
-
-function rpHdOnlineTsSection(data as dynamic, pid as integer, tableId as integer) as dynamic
-    buffer = []
-    collecting = false
-    expected = 0
-    previous = -1
-    for offset = 0 to data.count()-188 step 188
-        packet = rpHdOnlineTsPacket(data,offset)
-        if packet <> invalid
-            if packet.pid = pid and not packet.scrambled
-                cursor = packet.payloadAt
-                append = false
-                if packet.pusi
-                    pointer = orbitInteger(data[cursor],183,-1)
-                    cursor += 1+pointer
-                    buffer = []
-                    expected = 0
-                    collecting = pointer >= 0 and cursor < packet.endAt
-                    if collecting
-                        collecting = data[cursor] = tableId
-                        append = collecting
-                    end if
-                else if collecting
-                    append = packet.counter = ((previous+1) mod 16)
-                    if not append then collecting = false
-                end if
-                if append
-                    previous = packet.counter
-                    while cursor < packet.endAt
-                        value = orbitInteger(data[cursor],255,-1)
-                        if value < 0 then return invalid
-                        buffer.push(value)
-                        cursor++
-                        if buffer.count() = 3
-                            if buffer[1] < 128 then return invalid
-                            expected = 3+(buffer[1] mod 16)*256+buffer[2]
-                            if expected < 12 or expected > 1024 then return invalid
-                        end if
-                        if expected > 0 and buffer.count() >= expected then return buffer
-                    end while
-                end if
-            end if
-        end if
-    end for
-    return invalid
-end function
-
-function rpHdOnlineMuxedAvcAac(data as dynamic) as boolean
-    if type(data) <> "roByteArray" and type(data) <> "roArray" then return false
-    if data.count() < 188*4 or data.count() > 131072 then return false
-    if data[0] <> 71 or data[188] <> 71 or data[376] <> 71 then return false
-    pat = rpHdOnlineTsSection(data,0,0)
-    if pat = invalid then return false
-    if pat.count() < 16 or (pat[5] mod 2) <> 1 then return false
-    program = 0
-    pmtPid = -1
-    cursor = 8
-    while cursor+4 <= pat.count()-4
-        number = pat[cursor]*256+pat[cursor+1]
-        if number > 0 and pmtPid < 0
-            program = number
-            pmtPid = (pat[cursor+2] mod 32)*256+pat[cursor+3]
-        end if
-        cursor += 4
-    end while
-    if pmtPid < 1 then return false
-    pmt = rpHdOnlineTsSection(data,pmtPid,2)
-    if pmt = invalid then return false
-    if pmt.count() < 16 or (pmt[5] mod 2) <> 1 then return false
-    if pmt[3]*256+pmt[4] <> program then return false
-    cursor = 12+(pmt[10] mod 16)*256+pmt[11]
-    videoPid = -1
-    audioPid = -1
-    while cursor+5 <= pmt.count()-4
-        streamType = pmt[cursor]
-        streamPid = (pmt[cursor+1] mod 32)*256+pmt[cursor+2]
-        esLength = (pmt[cursor+3] mod 16)*256+pmt[cursor+4]
-        if cursor+5+esLength > pmt.count()-4 then return false
-        if streamType = 27 and videoPid < 0 then videoPid = streamPid
-        if streamType = 15 and audioPid < 0 then audioPid = streamPid
-        if streamType = 36 or streamType = 3 or streamType = 4 or streamType = 17 or streamType = 129 or streamType = 135 then return false
-        cursor += 5+esLength
-    end while
-    if videoPid < 1 or audioPid < 1 or videoPid = audioPid then return false
-    videoPes = false
-    audioLc = false
-    for offset = 0 to data.count()-188 step 188
-        packet = rpHdOnlineTsPacket(data,offset)
-        if packet <> invalid
-            if packet.pid = videoPid or packet.pid = audioPid
-                if packet.scrambled then return false
-                start = packet.payloadAt
-                if packet.pusi and start+9 <= packet.endAt
-                    prefix = data[start] = 0 and data[start+1] = 0 and data[start+2] = 1
-                    if prefix
-                        streamId = data[start+3]
-                        if packet.pid = videoPid and streamId >= 224 and streamId <= 239 then videoPes = true
-                        if packet.pid = audioPid and streamId >= 192 and streamId <= 223
-                            headerLength = orbitInteger(data[start+8],175,-1)
-                            adts = start+9+headerLength
-                            if headerLength >= 0 and adts+7 <= packet.endAt
-                                a0 = orbitInteger(data[adts],255,-1)
-                                a1 = orbitInteger(data[adts+1],255,-1)
-                                a2 = orbitInteger(data[adts+2],255,-1)
-                                a3 = orbitInteger(data[adts+3],255,-1)
-                                if a0 = 255 and a1 >= 240 and ((a1 \ 2) mod 4) = 0 and a2 >= 0 and a3 >= 0
-                                    objectType = (a2 \ 64)+1
-                                    sampleRateIndex = (a2 \ 4) mod 16
-                                    channels = (a2 mod 2)*4+(a3 \ 64)
-                                    if objectType = 2 and sampleRateIndex <= 12 and channels >= 1 and channels <= 2 then audioLc = true
-                                end if
-                            end if
-                        end if
-                    end if
-                end if
-            end if
-        end if
-    end for
-    return videoPes and audioLc
 end function

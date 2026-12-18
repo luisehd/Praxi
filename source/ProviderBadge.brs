@@ -30,10 +30,6 @@ function PraxiProviderLogCode(providerId as String) as String
     return "--"
 end function
 
-function PraxiProviderTag(providerId as String) as String
-    return "[" + PraxiProviderCode(providerId) + "]"
-end function
-
 function PraxiColorForCode(code as String) as String
     c = UCase(code.Trim())
     if c = "LM" then return "0x3B82F6FF"

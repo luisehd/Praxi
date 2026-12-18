@@ -96,9 +96,6 @@ function CodecMarkColor(value as Dynamic) as String
     if value = true then return "0xA3CFA6FF"
     return "0xF2A38CFF"
 end function
-sub HighlightSettings()
-    RenderSettingsPage()
-end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
