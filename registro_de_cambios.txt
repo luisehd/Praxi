@@ -1,3 +1,19 @@
+Versión: 7.3 build 325
+Fecha: 18/12/2026
+Hora: 23:52 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · menú de categorías y panel de vista previa
+Motivo / Contexto: Adaptación a Praxi de la referencia visual enviada por el usuario el 18/12/2026: tarjetas con ilustración, panel con la señal de TV e información y botones encima, cápsula EN VIVO roja con pulso y fuente de la guía EPG. El usuario pidió ilustraciones con licencia libre; se dibujaron para el proyecto.
+Cambio realizado:
+- images/cats/: nueve ilustraciones por categoría (<id>.png para tarjetas y <id>_panel.jpg para el panel) y nueve iconos en images/cats/icons/. Dibujadas con ImageMagick; no contienen fotografías ni fuentes externas.
+- images/ui/: preview_category_gradient.png se sustituye. El archivo anterior no era un PNG válido (ImageMagick reportó IHDR inválido), por eso la franja no mostraba su degradado. Nuevos: live_pill_red.png, live_halo_red.png y live_btn_accent.png.
+- components/VideoPlayer.xml: cápsula roja con halo pulsante (opacidad 0.55 a 1.0); franja sobre el video con categoría, programa, horario, barra de progreso, fuente EPG, contador de canales y botón «Ver lista de canales»; campos previewTime, previewProgress, previewSource y previewCount.
+- components/5ac93.brs: observadores de los campos nuevos y arranque y parada del halo.
+- components/17c82.brs: tarjetas con ilustración, icono y línea de acento; el nombre queda a 74 px del borde inferior; UpdateLivePreviewInfo rellena los campos nuevos; RebuildLiveRingOverlay dibuja la misma franja cuando no hay vista previa.
+- reglas_globales_del_proyecto.txt: §13.6 (actualización build 325) y §26.
+- manifest: build_version 324 -> 325.
+Módulos afectados: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, images/cats/, images/ui/, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación solamente estática: balance de function/sub de 17c82.brs (365/365) y 5ac93.brs (90/90), igual que en HEAD; sin «elseif»; VideoPlayer.xml bien formado (parseado). Las ilustraciones se revisaron visualmente en una hoja de contacto fuera del repositorio. No se ejecutó en Roku. No se muestran espectadores, «Mi lista» ni botón «Guía» porque la app no tiene esos datos. No comprobado: giro y centrado de los nombres (builds 324 y 325), legibilidad de la franja sobre el video, pulso de la cápsula y del halo, tiempos de carga de las imágenes y la línea de la guía EPG en el TV.
+
 Versión: 7.3 build 324
 Fecha: 18/12/2026
 Hora: 23:33 (UTC-6)

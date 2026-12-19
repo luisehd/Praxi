@@ -13,6 +13,7 @@ sub init()
     m.osd         = m.top.FindNode("osd")
     m.liveStatus = m.top.FindNode("liveStatus")
     m.previewLivePulse = m.top.FindNode("previewLivePulse")
+    m.previewLiveHaloAnim = m.top.FindNode("previewLiveHaloAnim")
     m.liveStatusLabel = m.top.FindNode("liveStatusLabel")
     m.tvControlLegend = m.top.FindNode("tvControlLegend")
     m.tvControlLegendRow = m.top.FindNode("tvControlLegendRow")
@@ -91,6 +92,10 @@ sub init()
     m.top.ObserveField("transport",    "OnTransport")
     m.top.ObserveField("displayMode",  "OnDisplayMode")
     m.top.ObserveField("previewInfo", "OnPreviewInfo")
+    m.top.ObserveField("previewTime", "OnPreviewTime")
+    m.top.ObserveField("previewProgress", "OnPreviewProgress")
+    m.top.ObserveField("previewSource", "OnPreviewSource")
+    m.top.ObserveField("previewCount", "OnPreviewCount")
     m.top.ObserveField("statusMessage", "OnStatusMessage")
     m.top.ObserveField("localLiveSelectAlternative", "OnLocalLiveSelectAlternative")
     m.vodDuration = 0
@@ -235,6 +240,31 @@ sub OnPreviewInfo(event as Object)
     if infoLabel <> invalid then infoLabel.text = SafeStr(event.GetData())
 end sub
 
+sub OnPreviewTime(event as Object)
+    label = m.top.FindNode("previewTimeLabel")
+    if label <> invalid then label.text = SafeStr(event.GetData())
+end sub
+
+' Barra de progreso del programa en curso: 0 a 1, ancho máximo de 260 px.
+sub OnPreviewProgress(event as Object)
+    fill = m.top.FindNode("previewProgressFill")
+    if fill = invalid then return
+    p = event.GetData()
+    if p < 0 then p = 0
+    if p > 1 then p = 1
+    fill.width = Int(p * 260)
+end sub
+
+sub OnPreviewSource(event as Object)
+    label = m.top.FindNode("previewSourceLabel")
+    if label <> invalid then label.text = SafeStr(event.GetData())
+end sub
+
+sub OnPreviewCount(event as Object)
+    label = m.top.FindNode("previewCountLabel")
+    if label <> invalid then label.text = SafeStr(event.GetData())
+end sub
+
 sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
     if m.video <> invalid then m.video.mute = (mode = "preview")
@@ -250,6 +280,13 @@ sub OnDisplayMode(event as Object)
         else
             m.previewLivePulse.control = "stop"
             if capsule <> invalid then capsule.opacity = 1.0
+        end if
+    end if
+    if m.previewLiveHaloAnim <> invalid
+        if mode = "preview"
+            m.previewLiveHaloAnim.control = "start"
+        else
+            m.previewLiveHaloAnim.control = "stop"
         end if
     end if
     if mode = "preview" then m.spinner.visible = (SafeStr(m.video.state) <> "playing")

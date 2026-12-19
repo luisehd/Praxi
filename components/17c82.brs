@@ -5096,10 +5096,19 @@ sub BuildLiveRing(focused as Integer, inCarousel as Boolean, slotCount as Intege
         category = m.liveGuideCategories[c]
         j = (c - focused + slotCount) mod slotCount
         rect = LiveRingRect(j)
+        artId = LiveRingArtId(category)
         card = cards.CreateChild("Group")
         art = card.CreateChild("Poster")
-        art.uri = "pkg:/images/ui/placeholder_gradient.png"
         art.loadDisplayMode = "scaleToZoom"
+        if artId = ""
+            art.uri = "pkg:/images/ui/placeholder_gradient.png"
+        else
+            if j = 0
+                art.uri = "pkg:/images/cats/" + artId + "_panel.jpg"
+            else
+                art.uri = "pkg:/images/cats/" + artId + ".png"
+            end if
+        end if
         label = card.CreateChild("Label")
         label.text = SafeStr(category.name)
         label.font = ThemeFont(32, true)
@@ -5107,6 +5116,14 @@ sub BuildLiveRing(focused as Integer, inCarousel as Boolean, slotCount as Intege
         label.wrap = false
         label.horizAlign = "left"
         label.vertAlign = "top"
+        icon = card.CreateChild("Poster")
+        icon.width = 36
+        icon.height = 36
+        if artId <> "" then icon.uri = "pkg:/images/cats/icons/" + artId + ".png"
+        accent = card.CreateChild("Rectangle")
+        accent.width = 3
+        accent.height = 90
+        accent.color = "0x7FD1C7FF"
         m.liveRingCards.Push(card)
         m.liveRingRects.Push(rect)
         SetLiveRingCardPose(card, rect, j)
@@ -5117,22 +5134,37 @@ sub BuildLiveRing(focused as Integer, inCarousel as Boolean, slotCount as Intege
     StartLiveEpgIfNeeded()
 end sub
 
-' Posiciona una tarjeta. El panel no muestra nombre (lo dibuja el reproductor); las tarjetas leen de abajo hacia arriba.
+' Identificador de la ilustración de una categoría (images/cats/<id>.png), tomado del id del catálogo.
+function LiveRingArtId(category as Object) as String
+    return LCase(SafeStr(category.popularCategory)).Trim()
+end function
+
+' Posiciona una tarjeta. El panel (j = 0) no muestra nombre ni icono: lo cubre el reproductor.
+' Las tarjetas leen de abajo hacia arriba. El nombre empieza 74 px encima del borde inferior: 24 px de margen, icono de 36 px y 14 px de separación.
 sub SetLiveRingCardPose(card as Object, rect as Object, j as Integer)
     card.translation = [rect[0], rect[1]]
     art = card.GetChild(0)
     art.width = rect[2]
     art.height = rect[3]
     label = card.GetChild(1)
+    icon = card.GetChild(2)
+    accent = card.GetChild(3)
     if j = 0
         label.visible = false
+        icon.visible = false
+        accent.visible = false
         return
     end if
-    label.visible = (j <= 6)
+    shown = (j <= 6)
+    label.visible = shown
+    icon.visible = shown
+    accent.visible = shown
     label.width = rect[3] - 48
     label.height = rect[2] - 40
     label.rotation = 1.5707963
-    label.translation = [42, rect[3] - 24]
+    label.translation = [42, rect[3] - 74]
+    icon.translation = [44, rect[3] - 60]
+    accent.translation = [18, rect[3] - 164]
 end sub
 
 ' Al girar, el menú se reconstruye en la nueva posición (sin animación de óvalo).
@@ -5142,7 +5174,7 @@ sub AnimateLiveRing(newFocused as Integer)
     BuildLiveRing(newFocused, true, m.liveRingCards.Count())
 end sub
 
-' Panel con aviso de falla y botón «Ver lista de canales» (OK sobre la categoría enfocada).
+' Panel con la franja de información del menú. Con la vista previa, la franja la dibuja VideoPlayer encima; aquí cubre el caso sin vista previa (aviso de falla y botón «Ver lista de canales»).
 sub RebuildLiveRingOverlay(focused as Integer, inCarousel as Boolean)
     overlay = m.top.FindNode("liveRingOverlay")
     if overlay = invalid then return
@@ -5153,35 +5185,49 @@ sub RebuildLiveRingOverlay(focused as Integer, inCarousel as Boolean)
     RenderLiveGuideFrame(overlay, panel[0] - 6, panel[1] - 6, panel[2] + 12, panel[3] + 12, 6)
     category = m.liveGuideCategories[focused]
     failedId = SafeStr(m.liveGuidePreviewFailedId)
-    if failedId <> "" and LCase(SafeStr(category.popularCategory)) = failedId
-        name = overlay.CreateChild("Label")
-        name.text = SafeStr(category.name)
-        name.font = ThemeFont(56, true)
-        name.color = "0xF8F5EEFF"
-        name.translation = [panel[0] + 32, panel[1] + panel[3] - 170]
-        name.width = panel[2] - 64
-        name.height = 72
+    failed = (failedId <> "" and LCase(SafeStr(category.popularCategory)) = failedId)
+    scrim = overlay.CreateChild("Poster")
+    scrim.uri = "pkg:/images/ui/preview_category_gradient.png"
+    scrim.translation = [panel[0], panel[1] + 373]
+    scrim.width = panel[2]
+    scrim.height = 330
+    x = panel[0] + 32
+    eyebrow = overlay.CreateChild("Label")
+    eyebrow.text = "CATEGORÍA · TV EN VIVO"
+    eyebrow.font = ThemeFont(22, true)
+    eyebrow.color = "0x7FD1C7FF"
+    eyebrow.translation = [x, panel[1] + 436]
+    eyebrow.width = 951
+    eyebrow.height = 28
+    titleLbl = overlay.CreateChild("Label")
+    titleLbl.text = SafeStr(category.name)
+    titleLbl.font = ThemeFont(56, true)
+    titleLbl.color = "0xF8F5EEFF"
+    titleLbl.translation = [x, panel[1] + 462]
+    titleLbl.width = 951
+    titleLbl.height = 68
+    if failed
         hint = overlay.CreateChild("Label")
         hint.text = "Vista previa no disponible"
-        hint.font = ThemeFont(24, false)
+        hint.font = ThemeFont(28, false)
         hint.color = "0xB9D3CEFF"
-        hint.translation = [panel[0] + 32, panel[1] + panel[3] - 96]
-        hint.width = panel[2] - 64
-        hint.height = 36
+        hint.translation = [x, panel[1] + 536]
+        hint.width = 951
+        hint.height = 40
     end if
     btn = overlay.CreateChild("Group")
-    btn.translation = [panel[0], panel[1] + panel[3] + 22]
-    bg = btn.CreateChild("Rectangle")
-    bg.width = 420
-    bg.height = 56
-    bg.color = "0x3E9C93FF"
+    btn.translation = [x, panel[1] + 646]
+    bg = btn.CreateChild("Poster")
+    bg.uri = "pkg:/images/ui/live_btn_accent.png"
+    bg.width = 300
+    bg.height = 48
     lbl = btn.CreateChild("Label")
     lbl.text = "OK  Ver lista de canales"
-    lbl.font = ThemeFont(24, true)
+    lbl.font = ThemeFont(22, true)
     lbl.color = "0x0D242AFF"
     lbl.translation = [0, 0]
-    lbl.width = 420
-    lbl.height = 56
+    lbl.width = 300
+    lbl.height = 48
     lbl.horizAlign = "center"
     lbl.vertAlign = "center"
 end sub
@@ -5233,22 +5279,48 @@ sub OnLiveEpgResult()
     UpdateLivePreviewInfo()
 end sub
 
-' Texto del panel: programa en curso del canal de la vista previa, o el nombre del canal si no hay programación.
+' Textos del panel de vista previa: programa en curso del EPG, barra de progreso, fuente de la guía y número de canales de la categoría.
 sub UpdateLivePreviewInfo()
     if m.player = invalid then return
-    info = ""
     item = m.livePreviewItem
-    if item <> invalid
-        info = SafeStr(item.name)
-        key = LCase(SafeStr(item.tvgId).Trim())
-        if key <> "" and m.liveEpg <> invalid and m.liveEpg.programs <> invalid
-            prog = m.liveEpg.programs[key]
-            if prog <> invalid
-                info = "Ahora: " + SafeStr(prog.title) + "  ·  " + EpgClock(prog.start) + " - " + EpgClock(prog.stop)
+    info = ""
+    timeText = ""
+    progress = 0.0
+    sourceText = ""
+    if item <> invalid then info = SafeStr(item.name)
+    if m.liveEpg <> invalid
+        sourceText = "Sin programación EPG para este canal"
+        if item <> invalid
+            key = LCase(SafeStr(item.tvgId).Trim())
+            if key <> "" and m.liveEpg.programs <> invalid
+                prog = m.liveEpg.programs[key]
+                if prog <> invalid
+                    info = SafeStr(prog.title)
+                    timeText = EpgClock(prog.start) + " - " + EpgClock(prog.stop)
+                    span = prog.stop - prog.start
+                    if span > 0
+                        progress = CDbl(CreateObject("roDateTime").AsSeconds() - prog.start) / CDbl(span)
+                    end if
+                    sourceText = "Guía EPG · XMLTV · actualizada " + EpgClock(m.liveEpg.fetchedAt)
+                end if
             end if
         end if
+    else if m.liveEpgTask <> invalid
+        sourceText = "Cargando guía EPG…"
+    else
+        sourceText = "Guía EPG no disponible"
+    end if
+    countText = ""
+    categoryId = SafeStr(m.livePreviewCategoryId)
+    if categoryId <> "" and m.liveChannelsByCategory <> invalid
+        channels = m.liveChannelsByCategory[categoryId]
+        if channels <> invalid then countText = channels.Count().ToStr() + " canales"
     end if
     m.player.previewInfo = info
+    m.player.previewTime = timeText
+    m.player.previewProgress = progress
+    m.player.previewSource = sourceText
+    m.player.previewCount = countText
 end sub
 
 function EpgClock(sec as Integer) as String
