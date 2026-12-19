@@ -1,3 +1,12 @@
+Versión: 7.3 build 327
+Fecha: 19/12/2026
+Hora: 00:11 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · EPG (LiveEpgTask)
+Motivo / Contexto: La build 326 no compila en el dispositivo: el compilador de Roku marca errores en components/Tasks/LiveEpgTask.brs, líneas 112 a 132 (EpgScanText), en todos los usos de la variable «pos». Por eso la aplicación se cierra con EXIT_APP_ERROR.
+Cambio realizado:
+- components/Tasks/LiveEpgTask.brs: en EpgScanText, la variable «pos» se renombra a «scanFrom» (declaración, condición del bucle, Instr y asignación). No cambia la lógica del recorrido de la guía.
+Módulos afectados: components/Tasks/LiveEpgTask.brs.
+Impacto / Notas: Corrige la compilación reportada por el usuario en la build 326. El comportamiento del EPG no cambia respecto a la build 326 y sigue sin verificarse en el dispositivo. La compilación se comprueba únicamente con el log del compilador que aportó el usuario; no hay compilador Roku en el entorno. Balance de function/sub en LiveEpgTask.brs: 12/12.
 Versión: 7.3 build 326
 Fecha: 19/12/2026
 Hora: 00:05 (UTC-6)

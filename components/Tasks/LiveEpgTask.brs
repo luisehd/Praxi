@@ -109,13 +109,13 @@ end function
 ' Recorre la guía con búsqueda de texto lineal (sin expresiones regulares sobre el bloque completo)
 ' y guarda el programa en curso de cada canal pedido.
 sub EpgScanText(text as String, wanted as Object, nowSec as Integer, programs as Object)
-    pos = 1
-    while pos > 0
-        p = Instr(pos, text, "<programme ")
+    scanFrom = 1
+    while scanFrom > 0
+        p = Instr(scanFrom, text, "<programme ")
         if p = 0 then exit while
         e = Instr(p, text, "</programme>")
         if e = 0 then exit while
-        pos = e + 12
+        scanFrom = e + 12
         block = Mid(text, p, e - p)
         tagEnd = Instr(1, block, ">")
         if tagEnd > 0
