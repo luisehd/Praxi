@@ -274,6 +274,7 @@ end sub
 
 sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
+    if mode = "preview" then PraxiMemLog("vista previa: entrada en modo preview")
     if m.video <> invalid then m.video.mute = (mode = "preview")
     capsule = m.top.FindNode("previewLiveCapsule")
     previewTitleGroup = m.top.FindNode("previewCategoryGroup")
@@ -620,6 +621,16 @@ sub LogLiveAudioLanguages(reason as String)
     end for
     if langs = "" then langs = "--"
     PraxiAudioTrackLog("IDIOMAS REPRODUCCION (" + reason + ") | pistas=" + count.ToStr() + " | idiomas=" + langs + " | activa=" + active, "TV/Audio")
+end sub
+
+' Diagnóstico de memoria (build 328): nivel de memoria del sistema en la vista previa del reproductor.
+sub PraxiMemLog(stage as String)
+    level = "desconocido"
+    info = CreateObject("roDeviceInfo")
+    if info <> invalid then level = SafeStr(info.GetGeneralMemoryLevel())
+    line = "[MEM] " + stage + " · nivel=" + level
+    print line
+    PraxiAppendTvLogEntry(line)
 end sub
 
 sub PraxiAudioTrackLog(message as String, scope = "VOD/Audio" as String)
@@ -1404,6 +1415,7 @@ sub HideOSD(event as Object)
 end sub
 sub OnVideoState(event as Object)
     state = event.GetData()
+    if SafeStr(state) = "playing" and SafeStr(m.top.displayMode) = "preview" then PraxiMemLog("vista previa: reproduciendo")
     if m.osdMode = "live" and not m.acceptLiveVideoEvents then return
     elapsed = 0
     if m.playStartedAt > 0 then elapsed = CreateObject("roDateTime").AsSeconds() - m.playStartedAt

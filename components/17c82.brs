@@ -5273,6 +5273,9 @@ sub OnLiveEpgResult()
     if task = invalid then return
     res = task.result
     if res = invalid then return
+    epgOkText = "no"
+    if res.ok = true then epgOkText = "sí"
+    PraxiMemLog("EPG recibida · ok=" + epgOkText)
     m.liveEpg = { programs: res.programs, fetchedAt: res.fetchedAt, ok: (res.ok = true) }
     UpdateLivePreviewInfo()
 end sub
@@ -6479,6 +6482,7 @@ sub LivePreviewPlayNextCandidate()
                 if key <> "" and LiveProbeUrlOf(candidate) <> ""
                     m.livePreviewKeepCandidates = true
                     m.livePreviewStartPending = true
+                    PraxiMemLog("vista previa: intento " + m.livePreviewNextCandidate.ToStr() + "/" + m.livePreviewCandidateIndexes.Count().ToStr() + " · canal " + idx.ToStr())
                     PlayLiveItem(idx, false)
                     m.livePreviewKeepCandidates = false
                     if m.livePreviewActive = true
@@ -8540,6 +8544,16 @@ sub OnHdResolveResp(event as Object)
     m.player.vodUrl = SafeStr(res.url)
 end sub
 
+
+' Diagnóstico de memoria (build 328): registra el nivel de memoria del sistema en puntos clave del menú de TV en vivo.
+sub PraxiMemLog(stage as String)
+    level = "desconocido"
+    info = CreateObject("roDeviceInfo")
+    if info <> invalid then level = SafeStr(info.GetGeneralMemoryLevel())
+    line = "[MEM] " + stage + " · nivel=" + level
+    print line
+    PraxiAppendTvLogEntry(line)
+end sub
 
 sub PraxiProviderLog(providerId as String, message as String, category = "" as String)
     if category = ""

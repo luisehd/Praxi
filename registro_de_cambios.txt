@@ -1,3 +1,13 @@
+Versión: 7.3 build 328
+Fecha: 19/12/2026
+Hora: 00:17 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · diagnóstico de memoria
+Motivo / Contexto: Tras la build 327 la compilación es correcta (log del usuario: la tarea EPG devuelve ok=true con 1062 canales y 9 categorías), pero la app se cierra con EXIT_OUT_OF_MEMORY unos 9 s después de iniciar la vista previa de HBO. No se conoce aún la causa.
+Cambio realizado:
+- components/17c82.brs: nueva función PraxiMemLog, que registra el nivel de memoria del sistema (roDeviceInfo.GetGeneralMemoryLevel). Se llama al recibir el EPG (OnLiveEpgResult) y en cada intento de vista previa (LivePreviewPlayNextCandidate).
+- components/5ac93.brs: función PraxiMemLog equivalente. Se llama al entrar en modo preview (OnDisplayMode) y cuando el video de la vista previa pasa a «playing» (OnVideoState).
+Módulos afectados: components/17c82.brs, components/5ac93.brs.
+Impacto / Notas: Solo añade registros; no cambia la lógica, el diseño ni la reproducción. Balance de function/sub: 17c82.brs 366/366 y 5ac93.brs 91/91. El método roDeviceInfo.GetGeneralMemoryLevel se toma de la documentación de Roku y no se ha comprobado en un dispositivo. Si no existiera, sería un error de ejecución en el primer registro, no un valor «desconocido». Pendiente de verificar en el dispositivo: los valores de memoria del log y el momento del cierre.
 Versión: 7.3 build 327
 Fecha: 19/12/2026
 Hora: 00:11 (UTC-6)
