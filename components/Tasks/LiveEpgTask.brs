@@ -79,8 +79,62 @@ function SafeText(val as Dynamic) as String
     return ""
 end function
 
+' Plazo total de la descarga de guías. Al cumplirse, la tarea devuelve lo que tenga; así la vista previa nunca se queda en «Cargando».
+function EpgTotalSeconds() as Integer
+    return 45
+end function
+
+' Valor de un atributo de una etiqueta de apertura (p. ej. start="…"). Devuelve "" si no existe.
+function EpgAttr(head as String, name as String) as String
+    key = " " + name + "=" + chr(34)
+    p = Instr(1, head, key)
+    if p = 0 then return ""
+    valueStart = p + Len(key)
+    valueEnd = Instr(valueStart, head, chr(34))
+    if valueEnd = 0 then return ""
+    return Mid(head, valueStart, valueEnd - valueStart)
+end function
+
+' Texto de la primera etiqueta <title> de un programa.
+function EpgTitle(block as String) as String
+    t = Instr(1, block, "<title")
+    if t = 0 then return ""
+    gt = Instr(t, block, ">")
+    if gt = 0 then return ""
+    closeTag = Instr(gt, block, "</title>")
+    if closeTag = 0 then return ""
+    return EpgUnescape(Mid(block, gt + 1, closeTag - gt - 1))
+end function
+
+' Recorre la guía con búsqueda de texto lineal (sin expresiones regulares sobre el bloque completo)
+' y guarda el programa en curso de cada canal pedido.
+sub EpgScanText(text as String, wanted as Object, nowSec as Integer, programs as Object)
+    pos = 1
+    while pos > 0
+        p = Instr(pos, text, "<programme ")
+        if p = 0 then exit while
+        e = Instr(p, text, "</programme>")
+        if e = 0 then exit while
+        pos = e + 12
+        block = Mid(text, p, e - p)
+        tagEnd = Instr(1, block, ">")
+        if tagEnd > 0
+            head = Left(block, tagEnd)
+            chanKey = LCase(EpgAttr(head, "channel").Trim())
+            if chanKey <> "" and wanted[chanKey] = true and programs[chanKey] = invalid
+                startSec = EpgToSeconds(EpgAttr(head, "start"))
+                stopSec = EpgToSeconds(EpgAttr(head, "stop"))
+                if nowSec >= startSec and nowSec < stopSec
+                    programs[chanKey] = { title: EpgTitle(block), start: startSec, stop: stopSec }
+                end if
+            end if
+        end if
+    end while
+end sub
+
 sub runLiveEpg()
-    nowSec = CreateObject("roDateTime").AsSeconds()
+    started = CreateObject("roDateTime").AsSeconds()
+    nowSec = started
     wanted = {}
     ids = m.top.channelIds
     if ids <> invalid
@@ -93,27 +147,12 @@ sub runLiveEpg()
     ok = false
     urls = m.top.urls
     if urls <> invalid and wanted.Count() > 0
-        patternText = "<programme\s+start=""(\d{14}[^""]*)""\s+stop=""(\d{14}[^""]*)""\s+channel=""([^""]*)""[^>]*>\s*<title[^>]*>([^<]*)</title>"
-        regex = CreateObject("roRegex", patternText, "is")
         for each url in urls
+            if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit for
             text = EpgDownload(SafeText(url))
             if text <> ""
                 ok = true
-                matches = regex.MatchAll(text)
-                for each m1 in matches
-                    if m1.Count() >= 5
-                        chanKey = LCase(m1[3].Trim())
-                        if wanted[chanKey] = true
-                            startSec = EpgToSeconds(m1[1])
-                            stopSec = EpgToSeconds(m1[2])
-                            if nowSec >= startSec and nowSec < stopSec
-                                if programs[chanKey] = invalid
-                                    programs[chanKey] = { title: EpgUnescape(m1[4]), start: startSec, stop: stopSec }
-                                end if
-                            end if
-                        end if
-                    end if
-                end for
+                EpgScanText(text, wanted, nowSec, programs)
             end if
         end for
     end if

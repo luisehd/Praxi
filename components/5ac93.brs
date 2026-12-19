@@ -241,8 +241,15 @@ sub OnPreviewInfo(event as Object)
 end sub
 
 sub OnPreviewTime(event as Object)
+    text = SafeStr(event.GetData())
     label = m.top.FindNode("previewTimeLabel")
-    if label <> invalid then label.text = SafeStr(event.GetData())
+    if label <> invalid then label.text = text
+    ' La barra de progreso solo aparece cuando hay un programa en curso.
+    hasProgram = (text <> "")
+    bar = m.top.FindNode("previewProgressBg")
+    if bar <> invalid then bar.visible = hasProgram
+    fill = m.top.FindNode("previewProgressFill")
+    if fill <> invalid then fill.visible = hasProgram
 end sub
 
 ' Barra de progreso del programa en curso: 0 a 1, ancho máximo de 260 px.
@@ -293,8 +300,8 @@ sub OnDisplayMode(event as Object)
     m.top.scaleRotateCenter = [0, 0]
     m.top.scale = [1.0, 1.0]
     if mode = "preview"
-        ' Panel del menú de TV en vivo: 1015x703 px en [33,190], sin escala.
-        m.top.translation = [33, 190]
+        ' Panel del menú de TV en vivo: 1015x703 px en [33,236], sin escala.
+        m.top.translation = [33, 236]
         m.playerBg.translation = [0, 0]
         m.playerBg.width = 1015
         m.playerBg.height = 703

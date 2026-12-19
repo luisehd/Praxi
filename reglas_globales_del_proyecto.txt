@@ -438,6 +438,16 @@ Actualización build 325 (aprobada por el usuario el 18/12/2026). Sustituye los 
 - Retirados: el botón de 420 × 56 px en [33,915] y la franja de 1015 × 150 px en y = 553. El botón del panel no recibe foco propio.
 - Implementación de build 325: components/17c82.brs (BuildLiveRing, SetLiveRingCardPose, LiveRingArtId, RebuildLiveRingOverlay, UpdateLivePreviewInfo), components/5ac93.brs (observadores de previewTime, previewProgress, previewSource y previewCount; halo), components/VideoPlayer.xml (campos y capas), images/cats/ e images/ui/.
 - Pendiente de validación en Roku: giro y centrado de los nombres, legibilidad de la franja sobre el video, pulso de la cápsula y del halo, y la línea de la guía EPG.
+Actualización build 326 (pedida por el usuario el 19/12/2026). Sustituye los puntos anteriores donde difieran:
+- Márgenes: el panel empieza en y = 236 px (antes 190), para separarlo del logotipo y de la fila de botones superiores. Las tarjetas comparten ese borde superior y tienen la misma altura que el panel: 125 × 703 px en y = 236, con x = 1066 + (j − 1) × 138 px.
+- Esquinas redondeadas: el recuadro principal tiene esquinas de 24 px. La máscara images/ui/panel_corner_mask.png pinta de THEME_BG las cuatro esquinas sobre el video. Las tarjetas llevan sus esquinas de 24 px dentro de la ilustración (images/cats/<id>.png, 250 × 703 px; radio de 48 px en la imagen de 2×).
+- Sin bordes decorativos: se retiran el marco de 6 px del recuadro principal, el borde de 2 px de las tarjetas y la línea de acento vertical de cada tarjeta (sección 27).
+- Franja de texto sobre el video: degradado images/ui/preview_category_gradient.png (1015 × 423 px) en y = 280, de transparente a THEME_BG con alfa 0.95. Todo el texto y el botón van dentro de ese degradado: categoría (y = 436 a 462), programa (536), horario y barra de progreso (578 a 595; la barra solo aparece con programa en curso), fuente de la guía (612) y botón «OK  Ver lista de canales» (646 a 694).
+- Contador de canales: pastilla de 170 × 40 px en [811,24].
+- Indicador EN VIVO: cápsula de 132 × 36 px en [24,24], fondo #E5484D, texto blanco «EN VIVO» en 20 px negrita. Un punto blanco de 10 px parpadea entre opacidad 1.0 y 0.35 en 1.2 s. Un anillo blanco de 24 px crece de 0.5 a 2.0 mientras se desvanece en 1.2 s. Sustituye la cápsula de la versión 325, que tenía un halo rectangular.
+- Guía EPG: el recorrido de las guías busca las etiquetas <programme> con búsqueda de texto lineal, en lugar de una expresión regular sobre cada bloque de hasta 4 MB. La descarga completa tiene un plazo de 45 s; al cumplirse, la tarea devuelve lo recibido. Si ninguna guía responde, la fuente muestra «Guía EPG no disponible» y se reintenta a los 5 minutos. La caché de 6 horas solo aplica a guías con respuesta. Pendiente de validación en Roku.
+- Implementación de build 326: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, components/Tasks/LiveEpgTask.brs, images/cats/ e images/ui/. Retirado: images/ui/live_halo_red.png.
+- Pendiente de validación en Roku: alineación del panel con el logotipo, legibilidad de la franja sobre el video, animación del punto y del anillo, y carga de la guía EPG.
 
 
 22. YOUTUBE — MÓDULO PLAYLET (build 310)
@@ -534,3 +544,9 @@ Actualización build 325 (aprobada por el usuario el 18/12/2026). Sustituye los 
 - Build 323: se retira la limpieza única de datos globales de YouTube (youtube_legacy_cleanup_v1). Sin cambio funcional: al abrir YouTube, la carga por perfil borra en Playlet las claves de datos que el perfil no tiene, y PraxiYouTubeRemoveLoginData quita user_profiles e invidious_token en cada apertura.
 - Build 324: en TV en vivo, el nombre de cada tarjeta gira en el sentido que muestra el dispositivo (lectura de abajo hacia arriba, como exige la sección 13.6) y se centra en la tarjeta (anclaje x = 42 px). Antes se leía de arriba hacia abajo y salía de la tarjeta, según la captura del 18/12/2026. Las medidas de la sección 13.6 no cambian.
 - Build 325: el menú de TV en vivo adopta el diseño de referencia adaptado a Praxi (sección 13.6, actualización build 325). Las tarjetas usan ilustraciones propias por categoría con icono y línea de acento; el panel muestra la señal de TV con la información, el progreso, la fuente EPG, el contador de canales y el botón encima; la cápsula EN VIVO es roja y pulsa con un halo. Las ilustraciones se dibujaron con ImageMagick para el proyecto.
+- Build 326: el menú de TV en vivo corrige márgenes (panel en y = 236), esquinas redondeadas, cápsula EN VIVO nueva, franja de texto dentro de degradado, EPG con búsqueda lineal y plazo de 45 s, y retira los bordes de acento (sección 27). Detalle en la sección 13.6.
+
+27. BORDES Y ACENTOS (build 326)
+- Por instrucción del usuario (19/12/2026), en el menú de TV en vivo (sección 13.6) no se usan bordes, marcos, filetes ni líneas de acento como decoración ni como indicador de énfasis.
+- El énfasis se expresa con color de relleno, degradado, tamaño, escala u opacidad.
+- Otras pantallas conservan sus bordes de foco hasta que el usuario decida extender esta regla.

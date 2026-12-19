@@ -1,3 +1,20 @@
+Versión: 7.3 build 326
+Fecha: 19/12/2026
+Hora: 00:05 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · menú de categorías, panel de vista previa y EPG
+Motivo / Contexto: Revisión de la captura del usuario del 19/12/2026: el panel quedaba pegado al logotipo; la cápsula EN VIVO no se veía moderna; las esquinas no eran redondeadas; el texto y el botón del panel no se leían bien sobre el video; el EPG se quedaba en «Cargando guía EPG…». El usuario pidió no usar bordes como acentos.
+Cambio realizado:
+- components/17c82.brs: panel y tarjetas en y = 236 (las tarjetas miden 703 px, igual que el panel). Se retiran el marco del panel y la línea de acento de las tarjetas. Se añade la máscara de esquinas. La franja de texto usa un degradado de 423 px. UpdateLivePreviewInfo distingue «Guía EPG no disponible». Una guía sin respuesta se reintenta a los 5 minutos.
+- components/5ac93.brs: el panel se posiciona en [33,236]. La barra de progreso solo aparece con programa en curso.
+- components/VideoPlayer.xml: cápsula EN VIVO nueva (pastilla roja con punto parpadeante y anillo que se expande). Franja de texto y botón dentro del degradado. Contador en [811,24]. Máscara de esquinas.
+- components/Tasks/LiveEpgTask.brs: el recorrido de la guía usa búsqueda lineal de <programme>; antes usaba una expresión regular sobre hasta 4 MB por guía. Plazo total de 45 s para devolver resultado.
+- images/cats/: ilustraciones regeneradas a 250 × 703 px, con esquinas de 24 px y sin borde.
+- images/ui/: preview_category_gradient.png (1015 × 423), panel_corner_mask.png (nuevo), live_pill_red.png, live_dot_white.png y live_ring_white.png. Se retira live_halo_red.png.
+- reglas_globales_del_proyecto.txt: §13.6 (actualización build 326), §26 y §27 nueva (bordes y acentos).
+- manifest: build_version 325 -> 326.
+Módulos afectados: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, components/Tasks/LiveEpgTask.brs, images/cats/, images/ui/, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación solamente estática: balance de function/sub igual que en HEAD (17c82.brs 365/365; 5ac93.brs 90/90; LiveEpgTask.brs 12/12 por las cuatro funciones nuevas); sin «elseif»; VideoPlayer.xml bien formado (parseado); máscaras de esquinas comprobadas por el canal alfa (esquinas opacas, centro transparente). No se ejecutó en Roku. No comprobado: que el EPG cargue en el TV (desde el entorno no se puede probar la red), la alineación del panel con el logotipo, la legibilidad de la franja sobre el video y la animación de la cápsula. Otras pantallas (Favoritos, Todos los canales, cuadrícula de categorías) conservan sus bordes de foco.
+
 Versión: 7.3 build 325
 Fecha: 18/12/2026
 Hora: 23:52 (UTC-6)

@@ -5070,11 +5070,11 @@ sub RenderLiveGuideCategories()
 end sub
 
 ' Menú de TV en vivo (build 320): panel de vista previa a la izquierda y seis tarjetas verticales a la derecha.
-' Panel: [33,190] 1015x703. Tarjetas: x = 1066 + (j-1)*138, y = 223, 125x641. j = 0 es la categoría enfocada.
+' Panel: [33,236] 1015x703. Tarjetas: x = 1066 + (j-1)*138, y = 236, 125x703 (misma altura que el panel). j = 0 es la categoría enfocada.
 function LiveRingRect(j as Integer) as Object
-    if j = 0 then return [33, 190, 1015, 703, 1.0]
-    if j >= 1 and j <= 6 then return [1066 + (j - 1) * 138, 223, 125, 641, 1.0]
-    return [-400, 223, 125, 641, 1.0]
+    if j = 0 then return [33, 236, 1015, 703, 1.0]
+    if j >= 1 and j <= 6 then return [1066 + (j - 1) * 138, 236, 125, 703, 1.0]
+    return [-400, 236, 125, 703, 1.0]
 end function
 
 sub HideLiveRing()
@@ -5120,10 +5120,6 @@ sub BuildLiveRing(focused as Integer, inCarousel as Boolean, slotCount as Intege
         icon.width = 36
         icon.height = 36
         if artId <> "" then icon.uri = "pkg:/images/cats/icons/" + artId + ".png"
-        accent = card.CreateChild("Rectangle")
-        accent.width = 3
-        accent.height = 90
-        accent.color = "0x7FD1C7FF"
         m.liveRingCards.Push(card)
         m.liveRingRects.Push(rect)
         SetLiveRingCardPose(card, rect, j)
@@ -5148,23 +5144,19 @@ sub SetLiveRingCardPose(card as Object, rect as Object, j as Integer)
     art.height = rect[3]
     label = card.GetChild(1)
     icon = card.GetChild(2)
-    accent = card.GetChild(3)
     if j = 0
         label.visible = false
         icon.visible = false
-        accent.visible = false
         return
     end if
     shown = (j <= 6)
     label.visible = shown
     icon.visible = shown
-    accent.visible = shown
     label.width = rect[3] - 48
     label.height = rect[2] - 40
     label.rotation = 1.5707963
     label.translation = [42, rect[3] - 74]
     icon.translation = [44, rect[3] - 60]
-    accent.translation = [18, rect[3] - 164]
 end sub
 
 ' Al girar, el menú se reconstruye en la nueva posición (sin animación de óvalo).
@@ -5182,15 +5174,19 @@ sub RebuildLiveRingOverlay(focused as Integer, inCarousel as Boolean)
     if not inCarousel or m.liveGuideCategories = invalid then return
     if focused < 0 or focused >= m.liveGuideCategories.Count() then return
     panel = LiveRingRect(0)
-    RenderLiveGuideFrame(overlay, panel[0] - 6, panel[1] - 6, panel[2] + 12, panel[3] + 12, 6)
     category = m.liveGuideCategories[focused]
     failedId = SafeStr(m.liveGuidePreviewFailedId)
     failed = (failedId <> "" and LCase(SafeStr(category.popularCategory)) = failedId)
+    corners = overlay.CreateChild("Poster")
+    corners.uri = "pkg:/images/ui/panel_corner_mask.png"
+    corners.translation = [panel[0], panel[1]]
+    corners.width = panel[2]
+    corners.height = panel[3]
     scrim = overlay.CreateChild("Poster")
     scrim.uri = "pkg:/images/ui/preview_category_gradient.png"
-    scrim.translation = [panel[0], panel[1] + 373]
+    scrim.translation = [panel[0], panel[1] + 280]
     scrim.width = panel[2]
-    scrim.height = 330
+    scrim.height = 423
     x = panel[0] + 32
     eyebrow = overlay.CreateChild("Label")
     eyebrow.text = "CATEGORÍA · TV EN VIVO"
@@ -5236,7 +5232,9 @@ end sub
 sub StartLiveEpgIfNeeded()
     nowSec = CreateObject("roDateTime").AsSeconds()
     if m.liveEpg <> invalid
-        if nowSec - m.liveEpg.fetchedAt < 21600 then return
+        ttl = 21600
+        if m.liveEpg.ok <> true then ttl = 300
+        if nowSec - m.liveEpg.fetchedAt < ttl then return
     end if
     if m.liveEpgTask <> invalid then return
     ids = []
@@ -5275,7 +5273,7 @@ sub OnLiveEpgResult()
     if task = invalid then return
     res = task.result
     if res = invalid then return
-    m.liveEpg = { programs: res.programs, fetchedAt: res.fetchedAt }
+    m.liveEpg = { programs: res.programs, fetchedAt: res.fetchedAt, ok: (res.ok = true) }
     UpdateLivePreviewInfo()
 end sub
 
@@ -5290,6 +5288,7 @@ sub UpdateLivePreviewInfo()
     if item <> invalid then info = SafeStr(item.name)
     if m.liveEpg <> invalid
         sourceText = "Sin programación EPG para este canal"
+        if m.liveEpg.ok <> true then sourceText = "Guía EPG no disponible"
         if item <> invalid
             key = LCase(SafeStr(item.tvgId).Trim())
             if key <> "" and m.liveEpg.programs <> invalid
