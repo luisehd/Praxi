@@ -520,3 +520,4 @@ Diseño aprobado para el menú que muestra «¿Qué quieres ver?» en resolució
 - Migración de datos heredados retirada: ver sección 14.
 - Recursos conservados por uso verificado: data/hd-library.json (LoadStaticHdCatalog en components/17c82.brs), data/channel-logos.json, playlet-search-kb-layout/*.json e images/ui/star_gold.png.
 - Build 323: se retira la limpieza única de datos globales de YouTube (youtube_legacy_cleanup_v1). Sin cambio funcional: al abrir YouTube, la carga por perfil borra en Playlet las claves de datos que el perfil no tiene, y PraxiYouTubeRemoveLoginData quita user_profiles e invidious_token en cada apertura.
+- Build 324: en TV en vivo, el nombre de cada tarjeta gira en el sentido que muestra el dispositivo (lectura de abajo hacia arriba, como exige la sección 13.6) y se centra en la tarjeta (anclaje x = 42 px). Antes se leía de arriba hacia abajo y salía de la tarjeta, según la captura del 18/12/2026. Las medidas de la sección 13.6 no cambian.

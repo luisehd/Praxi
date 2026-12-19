@@ -1,3 +1,15 @@
+Versión: 7.3 build 324
+Fecha: 18/12/2026
+Hora: 23:33 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · menú de categorías (tarjetas verticales)
+Motivo / Contexto: En la captura del menú de TV en vivo, los nombres de las seis tarjetas se leían de arriba hacia abajo, salían de la tarjeta e invadían la fila de la leyenda. La sección 13.6 exige lectura de abajo hacia arriba dentro de la tarjeta.
+Cambio realizado:
+- components/17c82.brs (SetLiveRingCardPose): label.rotation pasa de -1.5707963 a 1.5707963 y label.translation de [20, rect[3] - 24] a [42, rect[3] - 24]. El nombre queda centrado en la tarjeta de 125 px, con 24 px de margen inferior.
+- reglas_globales_del_proyecto.txt: §26 añade la nota de build 324.
+- manifest: build_version 323 -> 324.
+Módulos afectados: components/17c82.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt
+Impacto / Notas: Validación solamente estática: diff de dos valores numéricos en una línea de asignación; no se añaden funciones ni referencias. La dirección del giro se dedujo de la captura del dispositivo, no de documentación de Roku. No se ejecutó en Roku. No comprobado: que los nombres se lean de abajo hacia arriba y queden dentro de cada tarjeta en el TV. Las imágenes por categoría y el rediseño del panel de la referencia no están incluidos en este build.
+
 Versión: 7.3 build 323 (sin cambio de versión)
 Fecha: 18/12/2026
 Hora: 05:30 (UTC-6)

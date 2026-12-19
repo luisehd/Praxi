@@ -5131,8 +5131,8 @@ sub SetLiveRingCardPose(card as Object, rect as Object, j as Integer)
     label.visible = (j <= 6)
     label.width = rect[3] - 48
     label.height = rect[2] - 40
-    label.rotation = -1.5707963
-    label.translation = [20, rect[3] - 24]
+    label.rotation = 1.5707963
+    label.translation = [42, rect[3] - 24]
 end sub
 
 ' Al girar, el menú se reconstruye en la nueva posición (sin animación de óvalo).
