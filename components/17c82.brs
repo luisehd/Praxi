@@ -7563,6 +7563,7 @@ sub StartLiveLocalTask(sourceKey as String)
         end if
     end if
     PraxiProviderLog("TV", "TV TASK: iniciada, fuente=" + sourceKey)
+    PraxiMemLog("TV tarea: inicio · fuente=" + sourceKey)
     m.liveLocalTask.control = "RUN"
 end sub
 
@@ -7599,6 +7600,7 @@ sub OnLiveLocalTaskResult(event as Object)
     resultFlag = "false"
     if resultOk then resultFlag = "true"
     PraxiProviderLog("TV", "TV TASK: resultado ok=" + resultFlag + " canales=" + channelCount.ToStr() + " categorias=" + categoryCount.ToStr() + " source=" + sourceName)
+    PraxiMemLog("TV tarea: fin · canales=" + channelCount.ToStr())
     if result = invalid or result.ok <> true
         m.liveLocalLoaded = false
         m.liveLocalError = "No se pudo cargar la parrilla local."
@@ -8546,15 +8548,33 @@ sub OnHdResolveResp(event as Object)
 end sub
 
 
-' Diagnóstico de memoria (build 328): registra el nivel de memoria del sistema en puntos clave del menú de TV en vivo.
+' Diagnóstico de memoria (build 338): memoria disponible de la app con roAppMemoryMonitor (KB, % de uso y límite de primer plano).
+' El límite requiere Roku OS 13.0 o superior; en versiones anteriores el registro indica "no disponible".
 sub PraxiMemLog(stage as String)
-    level = "desconocido"
-    info = CreateObject("roDeviceInfo")
-    if info <> invalid then level = SafeStr(info.GetGeneralMemoryLevel())
-    line = "[MEM] " + stage + " · nivel=" + level
+    detail = "no disponible"
+    osMajor = 0
+    di = CreateObject("roDeviceInfo")
+    if di <> invalid
+        osVersion = di.GetOSVersion()
+        if osVersion <> invalid then osMajor = Val(SafeStr(osVersion.major))
+    end if
+    if osMajor >= 13
+        mon = CreateObject("roAppMemoryMonitor")
+        if mon <> invalid
+            detail = "disponible=" + PraxiMemNumText(mon.GetChannelAvailableMemory()) + " KB · uso=" + PraxiMemNumText(mon.GetMemoryLimitPercent()) + "%"
+            lim = mon.GetChannelMemoryLimit()
+            if lim <> invalid then detail = detail + " · límiteFG=" + PraxiMemNumText(lim.maxForegroundMemory)
+        end if
+    end if
+    line = "[MEM] " + stage + " · " + detail
     print line
     PraxiAppendTvLogEntry(line)
 end sub
+
+function PraxiMemNumText(value as Dynamic) as String
+    if value = invalid then return "?"
+    return value.ToStr()
+end function
 
 sub PraxiProviderLog(providerId as String, message as String, category = "" as String)
     if category = ""

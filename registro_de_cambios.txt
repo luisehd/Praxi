@@ -1,6 +1,16 @@
-Versión: 7.3 build 337
+Versión: 7.3 build 338
 Fecha: 20/12/2026
-Hora: 06:12 (UTC-6)
+Hora: 16:49 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · diagnóstico de memoria y texturas del OSD
+Motivo / Contexto: El log del dispositivo del build 337 corresponde a una ejecución solo de TV en vivo (sin YouTube) y termina con EXIT_CHANNEL_MEM_LIMIT_FG unos 13 s después de empezar la vista previa de HBO. Los registros [MEM] de los builds 328 y 337 leen roDeviceInfo.GetGeneralMemoryLevel, que seguía en «normal» antes del cierre, así que no miden el límite de memoria de la app. El log también avisa de que topfade.png (1920x220) y scrim.png (1920x600) superan la resolución de UI (1280x720) que indica el log.
+Cambio realizado:
+- components/17c82.brs y components/5ac93.brs: PraxiMemLog registra la memoria disponible de la app (roAppMemoryMonitor.GetChannelAvailableMemory, KB), el porcentaje de uso (GetMemoryLimitPercent) y el límite de primer plano (GetChannelMemoryLimit, maxForegroundMemory), con guardia de Roku OS 13.0. Auxiliar nuevo PraxiMemNumText.
+- components/17c82.brs: registros [MEM] antes y después de la tarea de TV en vivo (StartLiveLocalTask y OnLiveLocalTaskResult).
+- components/5ac93.brs y components/VideoPlayer.xml: temporizador praxiMemSampleTimer de 2 s. Inicia cuando el estado es «playing» y se detiene en cualquier otro estado. Auxiliares nuevos PraxiMemSampleControl y OnPraxiMemSampleTimer.
+- components/VideoPlayer.xml: topfade.png y scrim.png se cargan con loadWidth/loadHeight de 1280x147 y 1280x400. Su tamaño en pantalla no cambia (1920x220 y 1920x600).
+- manifest: build_version 338.
+Módulos afectados: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Ahorro estimado de texturas del OSD ≈ 3,4 MB (ancho × alto × 4 bytes por píxel; antes ≈ 6,3 MB, después ≈ 2,8 MB). No cambia la vista previa, la carga de canales ni el tamaño visible de los degradados (Fase D no implementada). Cada [MEM] se guarda en el registro PraxiTvLogs (200 entradas en anillo, con Flush); el muestreo añade una escritura cada 2 s mientras hay reproducción. Balance de function/sub: 17c82.brs 367/367 y 5ac93.brs 94/94 (antes 366/366 y 91/91); elseif: 0. No comprobado en dispositivo: que la API devuelva los valores esperados (la documentación consultada no indica unidades para el límite de primer plano); si el cierre por memoria desaparece; si el OSD se ve igual.
 Área / Plataforma: Roku · YouTube y TV en vivo · salida del módulo y memoria
 Motivo / Contexto: Tras salir de YouTube, la app se cierra a los pocos segundos al entrar a TV en vivo. Hipótesis principal: memoria retenida por YouTube (biblioteca de Playlet montada y temporizadores activos). No confirmado: falta el log de consola del cierre.
 Cambio realizado:

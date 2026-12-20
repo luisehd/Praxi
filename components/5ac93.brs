@@ -134,6 +134,8 @@ sub init()
     m.vodStartupGeneration = -1
     m.vodStartupStage = ""
     m.lastLoggedVodErrorKey = ""
+    m.praxiMemSampleTimer = m.top.FindNode("praxiMemSampleTimer")
+    if m.praxiMemSampleTimer <> invalid then m.praxiMemSampleTimer.ObserveField("fire", "OnPraxiMemSampleTimer")
 end sub
 sub OnStatusMessage(event as Object)
     msg = SafeStr(event.GetData())
@@ -623,14 +625,46 @@ sub LogLiveAudioLanguages(reason as String)
     PraxiAudioTrackLog("IDIOMAS REPRODUCCION (" + reason + ") | pistas=" + count.ToStr() + " | idiomas=" + langs + " | activa=" + active, "TV/Audio")
 end sub
 
-' Diagnóstico de memoria (build 328): nivel de memoria del sistema en la vista previa del reproductor.
+' Diagnóstico de memoria (build 338): memoria disponible de la app con roAppMemoryMonitor (KB, % de uso y límite de primer plano).
+' El límite requiere Roku OS 13.0 o superior; en versiones anteriores el registro indica "no disponible".
 sub PraxiMemLog(stage as String)
-    level = "desconocido"
-    info = CreateObject("roDeviceInfo")
-    if info <> invalid then level = SafeStr(info.GetGeneralMemoryLevel())
-    line = "[MEM] " + stage + " · nivel=" + level
+    detail = "no disponible"
+    osMajor = 0
+    di = CreateObject("roDeviceInfo")
+    if di <> invalid
+        osVersion = di.GetOSVersion()
+        if osVersion <> invalid then osMajor = Val(SafeStr(osVersion.major))
+    end if
+    if osMajor >= 13
+        mon = CreateObject("roAppMemoryMonitor")
+        if mon <> invalid
+            detail = "disponible=" + PraxiMemNumText(mon.GetChannelAvailableMemory()) + " KB · uso=" + PraxiMemNumText(mon.GetMemoryLimitPercent()) + "%"
+            lim = mon.GetChannelMemoryLimit()
+            if lim <> invalid then detail = detail + " · límiteFG=" + PraxiMemNumText(lim.maxForegroundMemory)
+        end if
+    end if
+    line = "[MEM] " + stage + " · " + detail
     print line
     PraxiAppendTvLogEntry(line)
+end sub
+
+function PraxiMemNumText(value as Dynamic) as String
+    if value = invalid then return "?"
+    return value.ToStr()
+end function
+
+' Muestra la memoria cada 2 s solo mientras hay reproducción; se detiene en cualquier otro estado.
+sub PraxiMemSampleControl(running as Boolean)
+    if m.praxiMemSampleTimer = invalid then return
+    if running = true
+        m.praxiMemSampleTimer.control = "start"
+    else
+        m.praxiMemSampleTimer.control = "stop"
+    end if
+end sub
+
+sub OnPraxiMemSampleTimer(event as Object)
+    PraxiMemLog("reproduciendo · " + SafeStr(m.top.displayMode))
 end sub
 
 sub PraxiAudioTrackLog(message as String, scope = "VOD/Audio" as String)
@@ -1416,6 +1450,7 @@ end sub
 sub OnVideoState(event as Object)
     state = event.GetData()
     if SafeStr(state) = "playing" and SafeStr(m.top.displayMode) = "preview" then PraxiMemLog("vista previa: reproduciendo")
+    PraxiMemSampleControl(SafeStr(state) = "playing")
     if m.osdMode = "live" and not m.acceptLiveVideoEvents then return
     elapsed = 0
     if m.playStartedAt > 0 then elapsed = CreateObject("roDateTime").AsSeconds() - m.playStartedAt
