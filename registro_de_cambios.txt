@@ -1,3 +1,13 @@
+Versión: 7.3 build 334
+Fecha: 19/12/2026
+Hora: 20:32 (UTC-6)
+Área / Plataforma: Roku · YouTube · diagnóstico de Inicio y categorías
+Motivo / Contexto: Los logs del build 333 muestran que, al asignar Música, rowList.feeds no contenía los feeds de Principal (antes=ninguno), aunque al abrir la comprobación leyó los de Praxi (sin cambios). La fila de Música cargó (LoadedPage, 20 videos) con la lista enfocada. Falta saber quién vacía los feeds y si las filas cargan sin foco.
+Cambio realizado:
+- components/YouTubeScreen.brs: el observador de feeds de Inicio registra cada cambio (cantidad, IDs o vacío, índice de navegación). ApplyPraxiHomeSections registra los feeds de entrada y el foco, e inicia la lectura de filas de Principal. ApplyPraxiExploreFeed registra si la lista tiene foco al asignar una categoría. Auxiliares nuevos: PraxiStartRowDiag, PraxiFocusText y PraxiFeedsStateText.
+- manifest: build_version 334.
+Módulos afectados: components/YouTubeScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Solo registros; no cambia la asignación de feeds ni la carga de filas. Balance de function/sub: 53/53. No comprobado en dispositivo: qué operación vacía los feeds de Principal y si las filas de una categoría cargan sin foco.
 Versión: 7.3 build 333
 Fecha: 19/12/2026
 Hora: 20:18 (UTC-6)

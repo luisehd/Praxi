@@ -51,7 +51,8 @@ function Init()
     end if
     m.praxiNavIndex = 0
     m.praxiLastConfiguredNavIndex = -1
-    m.praxiRowDiagCount = 0
+    m.praxiRowDiagCount = 3
+    m.praxiRowDiagLabel = ""
     m.praxiRowDiagTimer = m.top.FindNode("praxiRowDiagTimer")
     if m.praxiRowDiagTimer <> invalid
         m.praxiRowDiagTimer.ObserveField("fire", "OnPraxiRowDiagTimer")
@@ -535,24 +536,42 @@ function ApplyPraxiExploreFeed(screen as Object, navIndex as Integer) as Void
         print "[Praxi][YouTube][Diag] categoria navIndex=" + navIndex.ToStr() + " · sin cambios; feed=" + feed.id
         return
     end if
-    print "[Praxi][YouTube][Diag] categoria navIndex=" + navIndex.ToStr() + " · antes=" + PraxiFeedIdsText(rowList.feeds) + " · asigna=" + feed.id
+    print "[Praxi][YouTube][Diag] categoria navIndex=" + navIndex.ToStr() + " · antes=" + PraxiFeedsStateText(rowList.feeds) + " · listaConFoco=" + PraxiFocusText(rowList) + " · asigna=" + feed.id
     rowList.feeds = [feed]
+    PraxiStartRowDiag("categoria navIndex=" + navIndex.ToStr())
+end function
+
+' Diagnóstico (solo registros): estado de las filas 1, 2 y 3 segundos después de asignar Principal o una categoría.
+function OnPraxiRowDiagTimer(event as Object) as Void
+    m.praxiRowDiagCount = m.praxiRowDiagCount + 1
+    if m.homeRowList <> invalid
+        PraxiDumpRowState(m.homeRowList, m.praxiRowDiagLabel + " · t=" + m.praxiRowDiagCount.ToStr() + "s")
+    end if
+    if m.praxiRowDiagCount >= 3 and m.praxiRowDiagTimer <> invalid
+        m.praxiRowDiagTimer.control = "stop"
+    end if
+end function
+
+' Diagnóstico (solo registros): inicia la lectura de filas con una etiqueta de origen.
+sub PraxiStartRowDiag(label as String)
+    m.praxiRowDiagLabel = label
     m.praxiRowDiagCount = 0
     if m.praxiRowDiagTimer <> invalid
         m.praxiRowDiagTimer.control = "stop"
         m.praxiRowDiagTimer.control = "start"
     end if
+end sub
+
+function PraxiFocusText(node as Object) as String
+    if node.hasFocus() then return "sí"
+    return "no"
 end function
 
-' Diagnóstico (solo registros): estado de las filas 1, 2 y 3 segundos después de asignar una categoría.
-function OnPraxiRowDiagTimer(event as Object) as Void
-    m.praxiRowDiagCount = m.praxiRowDiagCount + 1
-    if m.homeRowList <> invalid
-        PraxiDumpRowState(m.homeRowList, "t=" + m.praxiRowDiagCount.ToStr() + "s")
-    end if
-    if m.praxiRowDiagCount >= 3 and m.praxiRowDiagTimer <> invalid
-        m.praxiRowDiagTimer.control = "stop"
-    end if
+function PraxiFeedsStateText(feeds as Dynamic) as String
+    if feeds = invalid then return "invalid"
+    if Type(feeds) <> "roArray" then return "tipo=" + Type(feeds)
+    if feeds.Count() = 0 then return "vacío"
+    return PraxiFeedIdsText(feeds) + " (" + feeds.Count().ToStr() + ")"
 end function
 
 sub PraxiDumpRowState(rowList as Object, label as String)
@@ -878,7 +897,11 @@ sub RegisterPlayletHomeRowList(screen as Object)
 end sub
 
 sub OnPlayletHomeFeedsChanged(event as Object)
-    if m.homeRowList <> invalid then RemovePlayletDefaultFeeds(m.homeRowList)
+    if m.homeRowList <> invalid
+        navIdx = PraxiNavCurrentIndex()
+        print "[Praxi][YouTube][Diag] observador feeds · " + PraxiFeedsStateText(m.homeRowList.feeds) + " · navIndex=" + navIdx.ToStr()
+        RemovePlayletDefaultFeeds(m.homeRowList)
+    end if
     ' Playlet puede reemplazar los feeds de HomeScreen con su configuración por defecto.
     ' Se vuelve a aplicar el contenido de la pestaña activa (sin reasignar si ya coincide).
     if m.appScreens = invalid then return
@@ -908,6 +931,8 @@ function ApplyPraxiHomeSections(screen as Object) as Void
     RegisterPlayletHomeRowList(screen)
     rowList = screen.FindNode("rowList")
     if rowList = invalid then return
+    print "[Praxi][YouTube][Diag] ApplyPraxiHomeSections · entrada feeds=" + PraxiFeedsStateText(rowList.feeds) + " · listaConFoco=" + PraxiFocusText(rowList)
+    if m.praxiRowDiagCount >= 3 then PraxiStartRowDiag("Principal")
 
     ' Principal solo muestra los videos, sin títulos de fila.
     rowList.showRowLabel = [false]
