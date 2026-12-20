@@ -454,15 +454,7 @@ function OnPlayletNavRefreshTimer(event as Object) as Void
 
     if index = 0
         screen = m.appScreens.FindNode("HomeScreen")
-        if screen <> invalid
-            if m.praxiPrincipalFeedsReady
-                rowList = screen.FindNode("rowList")
-                print "[Praxi][YouTube][Home] OnPlayletNavRefreshTimer · vuelve a Inicio, reasigna feeds (InitContent)"
-                if rowList <> invalid then rowList.feeds = PraxiCopyFeedArray(m.praxiPrincipalFeeds)
-            else
-                ApplyPraxiHomeSections(screen)
-            end if
-        end if
+        if screen <> invalid then ApplyPraxiHomeSections(screen)
         m.praxiLastConfiguredNavIndex = index
         return
     end if
@@ -531,6 +523,8 @@ function ApplyPraxiExploreFeed(screen as Object, navIndex as Integer) as Void
     end if
 
     if feed = invalid then return
+    ' Las categorías muestran el título de cada fila (Principal los oculta).
+    rowList.showRowLabel = [true]
     ' Al enfocar una categoría no se reconstruyen las filas si la sección ya está cargada.
     if PraxiSameFeedIds(rowList.feeds, [feed]) then return
     rowList.feeds = [feed]
@@ -827,27 +821,67 @@ end sub
 
 sub OnPlayletHomeFeedsChanged(event as Object)
     if m.homeRowList <> invalid then RemovePlayletDefaultFeeds(m.homeRowList)
+    ' Playlet puede reemplazar los feeds de HomeScreen con su configuración por defecto.
+    ' Se vuelve a aplicar el contenido de la pestaña activa (sin reasignar si ya coincide).
+    if m.appScreens = invalid then return
+    screen = m.appScreens.FindNode("HomeScreen")
+    if screen = invalid then return
+    navIndex = PraxiNavCurrentIndex()
+    if navIndex = 0
+        ApplyPraxiHomeSections(screen)
+    else
+        ApplyPraxiExploreFeed(screen, navIndex)
+    end if
 end sub
+
+' Principal muestra videos generales: populares y tendencias de Invidious (sin búsqueda).
+function PraxiPrincipalFeeds() as Object
+    return [
+        {
+            id: "praxi_popular"
+            title: "Populares"
+            feedSources: [
+                {
+                    id: "praxi_popular_source"
+                    title: "Populares"
+                    apiType: "Invidious"
+                    endpoint: "popular"
+                }
+            ]
+        },
+        {
+            id: "praxi_trending"
+            title: "Tendencias"
+            feedSources: [
+                {
+                    id: "praxi_trending_source"
+                    title: "Tendencias"
+                    apiType: "Invidious"
+                    endpoint: "trending"
+                }
+            ]
+        }
+    ]
+end function
 
 function ApplyPraxiHomeSections(screen as Object) as Void
     if screen = invalid then return
-    layoutText = "no"
-    if m.homeLayoutLoaded = true then layoutText = "sí"
-    print "[Praxi][YouTube][Home] ApplyPraxiHomeSections · layoutCargado=" + layoutText
     RegisterPlayletHomeRowList(screen)
+    rowList = screen.FindNode("rowList")
+    if rowList = invalid then return
 
-    ' La instancia activa puede cambiar mientras la Task termina. Conservamos
-    ' siempre la última HomeScreen que recibió foco.
-    if m.homeLayoutLoaded
-        AppendPraxiHomeSections(screen, m.homeLayoutFeeds)
-        return
+    ' Principal solo muestra los videos, sin títulos de fila.
+    rowList.showRowLabel = [false]
+    feeds = PraxiPrincipalFeeds()
+    ' Asignar feeds reconstruye las filas (InitContent); solo se hace si la lista cambió.
+    if PraxiSameFeedIds(rowList.feeds, feeds)
+        print "[Praxi][YouTube][Home] ApplyPraxiHomeSections · sin cambios; no se reasigna"
+    else
+        print "[Praxi][YouTube][Home] ApplyPraxiHomeSections · asigna feeds de Principal (populares y tendencias)"
+        rowList.feeds = feeds
     end if
-
-    m.pendingHomeScreen = screen
-    if m.homeLayoutLoading or m.homeLayoutTask = invalid then return
-
-    m.homeLayoutLoading = true
-    m.homeLayoutTask.control = "RUN"
+    m.praxiPrincipalFeeds = PraxiCopyFeedArray(feeds)
+    m.praxiPrincipalFeedsReady = true
 end function
 
 function OnPlayletHomeLayoutLoaded(event as Object) as Void

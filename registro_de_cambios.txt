@@ -1,3 +1,15 @@
+Versión: 7.3 build 332
+Fecha: 19/12/2026
+Hora: 20:00 (UTC-6)
+Área / Plataforma: Roku · YouTube · Principal y contenido por pestaña
+Motivo / Contexto: Principal mostraba secciones del layout (música, noticias, deportes...) con títulos, y la pestaña Música mostraba contenido de Principal. Causa probable, no confirmada en dispositivo: Playlet reemplaza los feeds de HomeScreen con su configuración por defecto. Respuestas del usuario: Principal con videos generales en varias filas, sin títulos; cada pestaña muestra su propio contenido.
+Cambio realizado:
+- components/YouTubeScreen.brs: nueva función PraxiPrincipalFeeds con dos feeds Invidious (endpoints popular y trending). ApplyPraxiHomeSections asigna esos feeds solo si cambian, oculta los títulos de fila (showRowLabel = [false]) y ya no inicia la carga del layout.
+- ApplyPraxiExploreFeed muestra los títulos de fila (showRowLabel = [true]).
+- OnPlayletHomeFeedsChanged vuelve a aplicar el contenido de la pestaña activa cuando Playlet reemplaza los feeds.
+- OnPlayletNavRefreshTimer, al volver a Principal, llama a ApplyPraxiHomeSections y ya no reasigna los feeds a ciegas.
+Módulos afectados: components/YouTubeScreen.brs.
+Impacto / Notas: Principal deja de usar las secciones del layout de Ajustes (misc.home_screen_layout). Las funciones AppendPraxiHomeSections, OnPlayletHomeLayoutLoaded y PlayletHomeLayoutTask quedan sin uso y no se eliminaron. Balance de function/sub: 47/47. No comprobado en dispositivo: que Principal muestre populares y tendencias en varias filas, que no aparezcan títulos en Principal, que las categorías sí los muestren y que Música y demás pestañas no muestren contenido de Principal.
 Versión: 7.3 build 331
 Fecha: 19/12/2026
 Hora: 19:48 (UTC-6)
