@@ -546,11 +546,30 @@ function OnPraxiRowDiagTimer(event as Object) as Void
     m.praxiRowDiagCount = m.praxiRowDiagCount + 1
     if m.homeRowList <> invalid
         PraxiDumpRowState(m.homeRowList, m.praxiRowDiagLabel + " · t=" + m.praxiRowDiagCount.ToStr() + "s")
+        if m.praxiRowDiagCount = 1 and m.praxiRowDiagLabel = "Principal"
+            PraxiRefreshPrincipalIfStale(m.homeRowList)
+        end if
     end if
     if m.praxiRowDiagCount >= 3 and m.praxiRowDiagTimer <> invalid
         m.praxiRowDiagTimer.control = "stop"
     end if
 end function
+
+' Build 336: si Principal ya tiene sus búsquedas de Praxi pero la lista muestra filas de Playlet (distinto de «Tendencias»), reinicia el contenido con Refresh de Playlet. Solo se llama en el primer segundo.
+sub PraxiRefreshPrincipalIfStale(rowList as Object)
+    if not PraxiSameFeedIds(rowList.feeds, PraxiPrincipalFeeds()) then return
+    firstTitle = ""
+    content = rowList.content
+    if content <> invalid
+        if content.getChildCount() > 0
+            firstRow = content.getChild(0)
+            if firstRow <> invalid then firstTitle = firstRow.title
+        end if
+    end if
+    if firstTitle = "" or firstTitle = "Tendencias" then return
+    print "[Praxi][YouTube][Diag] Principal · primera fila=" + firstTitle + " · reinicia contenido (Refresh)"
+    rowList.callFunc("Refresh", invalid)
+end sub
 
 ' Diagnóstico (solo registros): inicia la lectura de filas con una etiqueta de origen.
 sub PraxiStartRowDiag(label as String)

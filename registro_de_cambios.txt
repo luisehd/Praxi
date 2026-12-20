@@ -1,3 +1,13 @@
+Versión: 7.3 build 336
+Fecha: 19/12/2026
+Hora: 20:50 (UTC-6)
+Área / Plataforma: Roku · YouTube · Principal al abrir la sección
+Motivo / Contexto: El log del build 335 muestra que, al abrir YouTube, Principal recibe sus cuatro búsquedas de Praxi, pero durante unos 3 s siguen visibles las dos filas por defecto de Playlet («Tendencias - En vivo» y «Tendencias - Videojuegos»). Hipótesis no verificada: la carga de contenido por defecto de Playlet compite con la de Praxi.
+Cambio realizado:
+- components/YouTubeScreen.brs: OnPraxiRowDiagTimer, en el primer segundo tras asignar Principal, llama al nuevo auxiliar PraxiRefreshPrincipalIfStale después de registrar el estado. Si rowList.feeds son los de Principal y la primera fila tiene un título distinto de «Tendencias» y no está vacío, reinicia el contenido con rowList.callFunc("Refresh", invalid), la función de Playlet que reconstruye las filas desde feeds. Se mantiene el diagnóstico de build 334.
+- manifest: build_version 336.
+Módulos afectados: components/YouTubeScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Solo actúa en Principal al abrir la sección, y solo si el contenido visible no es el de Praxi. Las categorías no se ven afectadas, porque la comprobación exige la etiqueta «Principal». Balance de function/sub: 54/54. No comprobado en dispositivo: que Principal muestre las cuatro búsquedas al abrir, y que se mantenga después del tercer segundo (si la carga por defecto de Playlet vuelve a escribir el contenido, el log de t=2 y t=3 lo mostrará).
 Versión: 7.3 build 335
 Fecha: 19/12/2026
 Hora: 20:39 (UTC-6)
