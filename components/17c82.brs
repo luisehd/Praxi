@@ -5230,7 +5230,13 @@ sub RebuildLiveRingOverlay(focused as Integer, inCarousel as Boolean)
 end sub
 
 ' Programación actual (XMLTV). Se pide una vez cada 6 horas y se guarda en memoria mientras la app esté abierta.
+' Interruptor del EPG (build 339): false desactiva la descarga de la guía XMLTV. Volver a true la reactiva sin más cambios.
+function LiveEpgEnabled() as Boolean
+    return false
+end function
+
 sub StartLiveEpgIfNeeded()
+    if LiveEpgEnabled() <> true then return
     nowSec = CreateObject("roDateTime").AsSeconds()
     if m.liveEpg <> invalid
         ttl = 21600
@@ -5290,7 +5296,9 @@ sub UpdateLivePreviewInfo()
     progress = 0.0
     sourceText = ""
     if item <> invalid then info = SafeStr(item.name)
-    if m.liveEpg <> invalid
+    if LiveEpgEnabled() <> true
+        sourceText = ""
+    else if m.liveEpg <> invalid
         sourceText = "Sin programación EPG para este canal"
         if m.liveEpg.ok <> true then sourceText = "Guía EPG no disponible"
         if item <> invalid

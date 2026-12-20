@@ -1,6 +1,13 @@
-Versión: 7.3 build 338
+Versión: 7.3 build 339
 Fecha: 20/12/2026
-Hora: 16:49 (UTC-6)
+Hora: 17:12 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · guía EPG
+Motivo / Contexto: El EPG nunca termina de cargar en el dispositivo: la vista previa muestra «Cargando guía EPG…» de forma permanente. Una tarea que no termina podría retener memoria durante la reproducción de la vista previa. Hipótesis no verificada: el EPG contribuye al crecimiento de memoria de la vista previa.
+Cambio realizado:
+- components/17c82.brs: nueva función LiveEpgEnabled(), que devuelve false. StartLiveEpgIfNeeded no inicia LiveEpgTask mientras esté desactivada. UpdateLivePreviewInfo deja vacío el texto de fuente en lugar de «Cargando guía EPG…» o «Guía EPG no disponible».
+- manifest: build_version 339.
+Módulos afectados: components/17c82.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: El código de la guía XMLTV (components/Tasks/LiveEpgTask.brs y .xml) se conserva sin uso; para reactivarlo, LiveEpgEnabled() vuelve a devolver true. La vista previa muestra solo el nombre del canal, sin hora ni barra de progreso. Balance de function/sub: 17c82.brs 368/368; elseif: 0. No comprobado en dispositivo: que el crecimiento de memoria en la reproducción de la vista previa desaparezca o disminuya con el EPG desactivado.
 Área / Plataforma: Roku · TV en vivo · diagnóstico de memoria y texturas del OSD
 Motivo / Contexto: El log del dispositivo del build 337 corresponde a una ejecución solo de TV en vivo (sin YouTube) y termina con EXIT_CHANNEL_MEM_LIMIT_FG unos 13 s después de empezar la vista previa de HBO. Los registros [MEM] de los builds 328 y 337 leen roDeviceInfo.GetGeneralMemoryLevel, que seguía en «normal» antes del cierre, así que no miden el límite de memoria de la app. El log también avisa de que topfade.png (1920x220) y scrim.png (1920x600) superan la resolución de UI (1280x720) que indica el log.
 Cambio realizado:
