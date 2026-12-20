@@ -907,16 +907,38 @@ function AppendPraxiHomeSections(screen as Object, additionalFeeds as Object) as
     end for
 
     ' Asignar feeds reconstruye el contenido de VideoRowList (InitContent) y descarta
-    ' las filas ya cargadas. Solo se reasigna cuando se agregó alguna sección nueva.
-    addedText = "no"
-    if added then addedText = "sí"
-    print "[Praxi][YouTube][Home] AppendPraxiHomeSections · feedsActuales=" + feeds.Count().ToStr() + " adicionales=" + additionalFeeds.Count().ToStr() + " agregadas=" + addedText
-    if added
+    ' las filas ya cargadas. Se compara contra los IDs actuales de rowList (no contra la base,
+    ' que nunca incluye las secciones del layout) y solo se reasigna si la lista cambió.
+    needsAssign = not PraxiSameFeedIds(rowList.feeds, feeds)
+    assignText = "no"
+    if needsAssign then assignText = "sí"
+    print "[Praxi][YouTube][Home] AppendPraxiHomeSections · feedsFinales=" + feeds.Count().ToStr() + " adicionales=" + additionalFeeds.Count().ToStr() + " reasignar=" + assignText
+    if needsAssign
         print "[Praxi][YouTube][Home] rowList.feeds reasignado (InitContent)"
         rowList.feeds = feeds
+    else
+        print "[Praxi][YouTube][Home] rowList.feeds sin cambios; no se reasigna"
     end if
     m.praxiPrincipalFeeds = PraxiCopyFeedArray(feeds)
     m.praxiPrincipalFeedsReady = true
+end function
+
+' Compara los IDs de dos listas de secciones en el mismo orden.
+function PraxiSameFeedIds(current as Dynamic, expected as Object) as Boolean
+    if Type(current) <> "roArray" or Type(expected) <> "roArray" then return false
+    if current.Count() <> expected.Count() then return false
+    for i = 0 to expected.Count() - 1
+        if PraxiFeedIdOf(current[i]) <> PraxiFeedIdOf(expected[i]) then return false
+    end for
+    return true
+end function
+
+function PraxiFeedIdOf(feed as Dynamic) as String
+    if Type(feed) <> "roAssociativeArray" then return ""
+    if not feed.DoesExist("id") then return ""
+    feedId = feed.id
+    if Type(feedId) <> "String" then return ""
+    return feedId
 end function
 
 function OnPlayletSearchKeyboardLayoutChanged(event as Object) as Void

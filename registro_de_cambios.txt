@@ -1,3 +1,12 @@
+Versión: 7.3 build 330
+Fecha: 19/12/2026
+Hora: 19:36 (UTC-6)
+Área / Plataforma: Roku · YouTube · filas de Inicio (corrección)
+Motivo / Contexto: El log del usuario (build 329) muestra que AppendPraxiHomeSections reasignaba rowList.feeds en cada foco sobre Inicio (unas 110 veces en una sesión), porque deduplicaba contra una base que nunca incluye las secciones del layout. Cada reasignación reconstruye las filas y descarta lo cargado.
+Cambio realizado:
+- components/YouTubeScreen.brs: AppendPraxiHomeSections compara los IDs de rowList.feeds actuales contra la lista final (nueva función PraxiSameFeedIds, con PraxiFeedIdOf) y solo reasigna cuando cambia. Los registros de build 329 se mantienen, y el mensaje sin cambios se agrega.
+Módulos afectados: components/YouTubeScreen.brs.
+Impacto / Notas: Cambia la lógica de reasignación de feeds de Inicio. No cambia la búsqueda, el teclado de YouTube ni el orden de las secciones. Balance de function/sub: 46/46. No comprobado en dispositivo: que las filas dejen de recargarse al mover el foco a la derecha, y que las secciones del layout sigan apareciendo al entrar.
 Versión: 7.3 build 329
 Fecha: 19/12/2026
 Hora: 19:26 (UTC-6)
