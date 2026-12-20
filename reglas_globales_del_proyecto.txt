@@ -547,6 +547,7 @@ Actualización build 326 (pedida por el usuario el 19/12/2026). Sustituye los pu
 - Build 326: el menú de TV en vivo corrige márgenes (panel en y = 236), esquinas redondeadas, cápsula EN VIVO nueva, franja de texto dentro de degradado, EPG con búsqueda lineal y plazo de 45 s, y retira los bordes de acento (sección 27). Detalle en la sección 13.6.
 - Build 327: corrige la compilación de components/Tasks/LiveEpgTask.brs. El compilador de Roku rechazaba la variable «pos» en EpgScanText (líneas 112 a 132); se renombra a «scanFrom». No cambia el diseño ni el comportamiento del menú.
 - Build 328: diagnóstico de memoria en TV en vivo. Registra el nivel de memoria del sistema (roDeviceInfo.GetGeneralMemoryLevel) al recibir el EPG, en cada intento de vista previa, al entrar en modo preview y al reproducir. Solo añade registros; no cambia la lógica ni el diseño.
+- Build 329: diagnóstico de las filas de Inicio de YouTube (components/YouTubeScreen.brs). Registra con prefijo [Praxi][YouTube][Home] el foco de AppScreens, la aplicación del layout y cada reasignación de rowList.feeds (InitContent). Solo añade registros; no cambia la lógica de feeds, la búsqueda ni el teclado de YouTube.
 
 27. BORDES Y ACENTOS (build 326)
 - Por instrucción del usuario (19/12/2026), en el menú de TV en vivo (sección 13.6) no se usan bordes, marcos, filetes ni líneas de acento como decoración ni como indicador de énfasis.

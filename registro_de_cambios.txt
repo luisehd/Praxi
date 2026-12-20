@@ -1,3 +1,12 @@
+Versión: 7.3 build 329
+Fecha: 19/12/2026
+Hora: 19:26 (UTC-6)
+Área / Plataforma: Roku · YouTube · filas de Inicio (diagnóstico)
+Motivo / Contexto: En Inicio, las filas cargan al entrar, pero al navegar a la derecha la página se recarga y no se ve contenido. Se revisó el código: AppendPraxiHomeSections compara contra una base que no incluye las secciones añadidas, por lo que puede reasignar rowList.feeds (InitContent) en cada llamada. No confirmado en dispositivo.
+Cambio realizado:
+- components/YouTubeScreen.brs: solo registros con print de prefijo [Praxi][YouTube][Home] en OnPlayletAppScreenFocused (foco de AppScreens), ApplyPraxiHomeSections (si el layout está cargado), AppendPraxiHomeSections (feeds actuales, adicionales y si se agregó algo; antes de reasignar rowList.feeds) y OnPlayletNavRefreshTimer (reasignación al volver a Inicio).
+Módulos afectados: components/YouTubeScreen.brs.
+Impacto / Notas: No cambia la lógica de feeds, la búsqueda ni el teclado de YouTube. Balance de function/sub: 44/44. Pendiente en dispositivo: capturar las líneas [Praxi][YouTube][Home] desde que entra a Inicio hasta que se pierden las filas, para confirmar si el reinicio ocurre al mover el foco.
 Versión: 7.3 build 328
 Fecha: 19/12/2026
 Hora: 00:17 (UTC-6)

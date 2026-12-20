@@ -414,6 +414,7 @@ function OnPlayletAppScreenFocused(event as Object) as Void
     if screen = invalid then return
 
     navIndex = PraxiNavCurrentIndex()
+    print "[Praxi][YouTube][Home] AppScreens.focusedChild=" + screen.id + " navIndex=" + navIndex.ToStr()
     if screen.id = "HomeScreen"
         if navIndex = 0
             ApplyPraxiHomeSections(screen)
@@ -455,6 +456,7 @@ function OnPlayletNavRefreshTimer(event as Object) as Void
         if screen <> invalid
             if m.praxiPrincipalFeedsReady
                 rowList = screen.FindNode("rowList")
+                print "[Praxi][YouTube][Home] OnPlayletNavRefreshTimer · vuelve a Inicio, reasigna feeds (InitContent)"
                 if rowList <> invalid then rowList.feeds = PraxiCopyFeedArray(m.praxiPrincipalFeeds)
             else
                 ApplyPraxiHomeSections(screen)
@@ -825,6 +827,9 @@ end sub
 
 function ApplyPraxiHomeSections(screen as Object) as Void
     if screen = invalid then return
+    layoutText = "no"
+    if m.homeLayoutLoaded = true then layoutText = "sí"
+    print "[Praxi][YouTube][Home] ApplyPraxiHomeSections · layoutCargado=" + layoutText
     RegisterPlayletHomeRowList(screen)
 
     ' La instancia activa puede cambiar mientras la Task termina. Conservamos
@@ -903,7 +908,11 @@ function AppendPraxiHomeSections(screen as Object, additionalFeeds as Object) as
 
     ' Asignar feeds reconstruye el contenido de VideoRowList (InitContent) y descarta
     ' las filas ya cargadas. Solo se reasigna cuando se agregó alguna sección nueva.
+    addedText = "no"
+    if added then addedText = "sí"
+    print "[Praxi][YouTube][Home] AppendPraxiHomeSections · feedsActuales=" + feeds.Count().ToStr() + " adicionales=" + additionalFeeds.Count().ToStr() + " agregadas=" + addedText
     if added
+        print "[Praxi][YouTube][Home] rowList.feeds reasignado (InitContent)"
         rowList.feeds = feeds
     end if
     m.praxiPrincipalFeeds = PraxiCopyFeedArray(feeds)
