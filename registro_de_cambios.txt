@@ -1,3 +1,14 @@
+Versión: 7.3 build 341
+Fecha: 20/12/2026
+Hora: 17:50 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · guía EPG
+Motivo / Contexto: El build 340 no compila en el dispositivo: el compilador de Roku rechaza la variable «pos» en EpgConsume (líneas 209 a 219 del build 340), y la app termina con EXIT_APP_ERROR al arrancar. Es el mismo problema que corrigió el build 327 en EpgScanText.
+Cambio realizado:
+- components/Tasks/LiveEpgTask.brs: la variable «pos» de EpgConsume se renombra a «scanFrom» (6 líneas). Sin cambio de lógica.
+- manifest: build_version 341.
+Módulos afectados: components/Tasks/LiveEpgTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación: balance de function/sub 18/18; elseif: 0; sin «pos» restante en el archivo. Compilación de Roku no comprobada en este entorno. No comprobado en dispositivo: compilación, arranque, descarga por fragmentos (206), memoria y coincidencia de canales.
+
 Versión: 7.3 build 340
 Fecha: 20/12/2026
 Hora: 17:40 (UTC-6)

@@ -206,23 +206,23 @@ end sub
 ' Procesa los bloques completos de un fragmento: primero <channel>, luego <programme>.
 ' Devuelve la parte final incompleta, para unirla con el siguiente fragmento.
 function EpgConsume(text as String, st as Object) as String
-    pos = 1
-    while pos <= Len(text)
+    scanFrom = 1
+    while scanFrom <= Len(text)
         c = 0
-        if st.channelsDone <> true then c = Instr(pos, text, "<channel ")
+        if st.channelsDone <> true then c = Instr(scanFrom, text, "<channel ")
         if c > 0
             e = Instr(c, text, "</channel>")
             if e = 0 then return Mid(text, c)
             EpgRememberChannel(Mid(text, c, e + 10 - c), st)
-            pos = e + 10
+            scanFrom = e + 10
         else
-            p = Instr(pos, text, "<programme ")
+            p = Instr(scanFrom, text, "<programme ")
             if p = 0 then exit while
             st.channelsDone = true
             e = Instr(p, text, "</programme>")
             if e = 0 then return Mid(text, p)
             EpgMatchProgramme(Mid(text, p, e + 12 - p), st)
-            pos = e + 12
+            scanFrom = e + 12
         end if
     end while
     return Right(text, 64)
