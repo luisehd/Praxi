@@ -1,3 +1,16 @@
+Versión: 7.3 build 333
+Fecha: 19/12/2026
+Hora: 20:18 (UTC-6)
+Área / Plataforma: Roku · YouTube · Principal y diagnóstico de categorías
+Motivo / Contexto: El log del build 332 confirmó que Principal recibió sus feeds, pero Populares devuelve error 400 sin sesión en el backend integrado y Tendencias solo admite default y gaming. Al enfocar Música el feed se asigna, pero la fila no se muestra hasta pulsar la flecha derecha. El usuario eligió la opción B (Principal con búsquedas generales) y autorizó el cambio con las consultas propuestas.
+Cambio realizado:
+- components/YouTubeScreen.brs: PraxiPrincipalFeeds usa cuatro búsquedas con PraxiCreateSearchFeed (tendencias, noticias, documentales y humor). Principal deja de usar populares y tendencias de Invidious. Las filas siguen sin título.
+- ApplyPraxiExploreFeed registra en el log el feed anterior, el nuevo y si reasigna; inicia el temporizador de diagnóstico.
+- OnPraxiRowDiagTimer, PraxiDumpRowState y PraxiFeedIdsText: 1, 2 y 3 s después de asignar una categoría, registran título, loadState y número de videos de cada fila. No cambian el comportamiento.
+- components/YouTubeScreen.xml: nodo Timer praxiRowDiagTimer (1 s, repetición).
+- manifest: build_version 333.
+Módulos afectados: components/YouTubeScreen.brs, components/YouTubeScreen.xml, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Principal ya no usa populares ni tendencias de Invidious. Balance de function/sub: 50/50. No corrige la carga de las categorías: la causa sigue sin confirmar y el log [Praxi][YouTube][Diag] debe indicar si las filas se cargan. No comprobado en dispositivo: que Principal muestre cuatro filas con videos sin títulos, y el contenido del log [Diag] al enfocar una categoría.
 Versión: 7.3 build 332
 Fecha: 19/12/2026
 Hora: 20:00 (UTC-6)

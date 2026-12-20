@@ -51,6 +51,11 @@ function Init()
     end if
     m.praxiNavIndex = 0
     m.praxiLastConfiguredNavIndex = -1
+    m.praxiRowDiagCount = 0
+    m.praxiRowDiagTimer = m.top.FindNode("praxiRowDiagTimer")
+    if m.praxiRowDiagTimer <> invalid
+        m.praxiRowDiagTimer.ObserveField("fire", "OnPraxiRowDiagTimer")
+    end if
     m.praxiPrincipalBaseFeeds = invalid
     m.praxiPrincipalFeeds = invalid
     m.praxiPrincipalFeedsReady = false
@@ -526,8 +531,61 @@ function ApplyPraxiExploreFeed(screen as Object, navIndex as Integer) as Void
     ' Las categorías muestran el título de cada fila (Principal los oculta).
     rowList.showRowLabel = [true]
     ' Al enfocar una categoría no se reconstruyen las filas si la sección ya está cargada.
-    if PraxiSameFeedIds(rowList.feeds, [feed]) then return
+    if PraxiSameFeedIds(rowList.feeds, [feed])
+        print "[Praxi][YouTube][Diag] categoria navIndex=" + navIndex.ToStr() + " · sin cambios; feed=" + feed.id
+        return
+    end if
+    print "[Praxi][YouTube][Diag] categoria navIndex=" + navIndex.ToStr() + " · antes=" + PraxiFeedIdsText(rowList.feeds) + " · asigna=" + feed.id
     rowList.feeds = [feed]
+    m.praxiRowDiagCount = 0
+    if m.praxiRowDiagTimer <> invalid
+        m.praxiRowDiagTimer.control = "stop"
+        m.praxiRowDiagTimer.control = "start"
+    end if
+end function
+
+' Diagnóstico (solo registros): estado de las filas 1, 2 y 3 segundos después de asignar una categoría.
+function OnPraxiRowDiagTimer(event as Object) as Void
+    m.praxiRowDiagCount = m.praxiRowDiagCount + 1
+    if m.homeRowList <> invalid
+        PraxiDumpRowState(m.homeRowList, "t=" + m.praxiRowDiagCount.ToStr() + "s")
+    end if
+    if m.praxiRowDiagCount >= 3 and m.praxiRowDiagTimer <> invalid
+        m.praxiRowDiagTimer.control = "stop"
+    end if
+end function
+
+sub PraxiDumpRowState(rowList as Object, label as String)
+    content = rowList.content
+    if content = invalid
+        print "[Praxi][YouTube][Diag] " + label + " · content=invalid"
+        return
+    end if
+    total = content.getChildCount()
+    focusText = "no"
+    if rowList.hasFocus() then focusText = "sí"
+    print "[Praxi][YouTube][Diag] " + label + " · filas=" + total.ToStr() + " itemFocused=" + rowList.itemFocused.ToStr() + " listaConFoco=" + focusText
+    for i = 0 to total - 1
+        row = content.getChild(i)
+        if row <> invalid
+            rowTitle = row.title
+            if rowTitle = invalid then rowTitle = ""
+            rowState = row.loadState
+            if rowState = invalid then rowState = "sin estado"
+            print "[Praxi][YouTube][Diag]   fila " + i.ToStr() + " · titulo=" + rowTitle + " · loadState=" + rowState + " · videos=" + row.getChildCount().ToStr()
+        end if
+    end for
+end sub
+
+function PraxiFeedIdsText(feeds as Dynamic) as String
+    if Type(feeds) <> "roArray" then return "ninguno"
+    text = ""
+    for each feed in feeds
+        if text <> "" then text = text + ","
+        text = text + PraxiFeedIdOf(feed)
+    end for
+    if text = "" then return "ninguno"
+    return text
 end function
 
 function ApplyPraxiBookmarksForNav(screen as Object, navIndex as Integer) as Void
@@ -834,33 +892,14 @@ sub OnPlayletHomeFeedsChanged(event as Object)
     end if
 end sub
 
-' Principal muestra videos generales: populares y tendencias de Invidious (sin búsqueda).
+' Principal muestra videos generales con cuatro búsquedas (sin título de fila).
+' Populares no funciona sin sesión en el backend integrado, y tendencias solo admite default y gaming.
 function PraxiPrincipalFeeds() as Object
     return [
-        {
-            id: "praxi_popular"
-            title: "Populares"
-            feedSources: [
-                {
-                    id: "praxi_popular_source"
-                    title: "Populares"
-                    apiType: "Invidious"
-                    endpoint: "popular"
-                }
-            ]
-        },
-        {
-            id: "praxi_trending"
-            title: "Tendencias"
-            feedSources: [
-                {
-                    id: "praxi_trending_source"
-                    title: "Tendencias"
-                    apiType: "Invidious"
-                    endpoint: "trending"
-                }
-            ]
-        }
+        PraxiCreateSearchFeed("praxi_home_tendencias", "Tendencias", "tendencias", "week"),
+        PraxiCreateSearchFeed("praxi_home_noticias", "Noticias", "noticias", "week"),
+        PraxiCreateSearchFeed("praxi_home_documentales", "Documentales", "documentales", "month"),
+        PraxiCreateSearchFeed("praxi_home_humor", "Humor", "humor", "month")
     ]
 end function
 
@@ -877,7 +916,7 @@ function ApplyPraxiHomeSections(screen as Object) as Void
     if PraxiSameFeedIds(rowList.feeds, feeds)
         print "[Praxi][YouTube][Home] ApplyPraxiHomeSections · sin cambios; no se reasigna"
     else
-        print "[Praxi][YouTube][Home] ApplyPraxiHomeSections · asigna feeds de Principal (populares y tendencias)"
+        print "[Praxi][YouTube][Home] ApplyPraxiHomeSections · asigna feeds de Principal (búsquedas generales)"
         rowList.feeds = feeds
     end if
     m.praxiPrincipalFeeds = PraxiCopyFeedArray(feeds)
