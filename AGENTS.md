@@ -101,6 +101,9 @@ El ZIP instalable debe contener `manifest` en la raíz, sin carpeta contenedora.
 `https://github.com/<propietario>/<repositorio>/releases/download/latest/<repositorio>-<versión>.zip`
 Nunca inventes enlaces ni afirmes disponibilidad sin verificarla.
 
+#### 6. Ciclo de vida de módulos
+Al salir de un módulo, este debe detener sus temporizadores, tareas y observadores, liberar los nodos y bibliotecas que montó y volver a su estado inicial. Al entrar de nuevo, debe crearlos otra vez. Un módulo que no está en pantalla no debe seguir ejecutando funciones ni retener memoria. Si un cambio puede afectar a la memoria, registra el nivel con `[MEM]` al salir del módulo y al entrar al módulo que más memoria consume, y compara los registros antes de publicar.
+
 ---
 
 ### B. Instrucciones para desarrollo de Extensiones de Chrome

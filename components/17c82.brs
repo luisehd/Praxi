@@ -3620,6 +3620,7 @@ sub SetSection(i as Integer)
     if i < 0 or i >= m.NAV.Count() then return
     targetId = m.NAV[i].id
     if targetId = "vivo"
+        PraxiMemLog("entrada a TV en vivo")
         if not EnsureLiveTvScreen() then return
     else if IsVodSection(targetId) or targetId = "history"
         if not EnsurePlayer() then return

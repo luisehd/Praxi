@@ -1,3 +1,15 @@
+Versión: 7.3 build 337
+Fecha: 20/12/2026
+Hora: 06:12 (UTC-6)
+Área / Plataforma: Roku · YouTube y TV en vivo · salida del módulo y memoria
+Motivo / Contexto: Tras salir de YouTube, la app se cierra a los pocos segundos al entrar a TV en vivo. Hipótesis principal: memoria retenida por YouTube (biblioteca de Playlet montada y temporizadores activos). No confirmado: falta el log de consola del cierre.
+Cambio realizado:
+- components/YouTubeScreen.brs: ClosePlaylet detiene praxiRowDiagTimer, playletHomeFocusTimer y playletSearchKeyboardTimer, deja de observar feeds de la lista de Inicio y retira el ComponentLibrary de Playlet (ReleasePlayletLibrary). Open() lo vuelve a crear al reabrir. Nuevo PraxiYouTubeMemLog: registra [MEM] al inicio y al final de la salida.
+- components/17c82.brs: PraxiMemLog al entrar a TV en vivo.
+- AGENTS.md: sección A.6, «Ciclo de vida de módulos».
+- manifest: build_version 337.
+Módulos afectados: components/YouTubeScreen.brs, components/17c82.brs, AGENTS.md, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Reabrir YouTube vuelve a cargar la biblioteca de Playlet, así que la apertura será más lenta. Riesgo: servicios de Playlet que sigan leyendo libpkg mientras se retira la biblioteca. Balance de function/sub: YouTubeScreen.brs 56/56; 17c82.brs 366/366. No comprobado en dispositivo: que la app ya no se cierre al entrar a TV en vivo tras salir de YouTube; que YouTube reabre y carga bien; cuánta memoria libera (comparar las líneas [MEM] de salida y de entrada a TV).
 Versión: 7.3 build 336
 Fecha: 19/12/2026
 Hora: 20:50 (UTC-6)

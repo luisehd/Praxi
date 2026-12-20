@@ -132,8 +132,8 @@ function OnLibraryLoadStatusChanged(event as Object) as Void
     if status = "ready"
         m.library.UnobserveField("loadStatus")
 
-        ' No retirar ComponentLibrary: los servicios de Playlet leen archivos
-        ' mediante libpkg: durante toda la vida de MainScene y sus reaperturas.
+        ' No retirar ComponentLibrary mientras exista MainScene: los servicios de Playlet leen archivos
+        ' mediante libpkg. Se retira al salir del módulo (ReleasePlayletLibrary).
         if m.youtubeActive
             print "[Praxi][YouTube][Library] lista; iniciando creación de MainScene"
             CreatePlayletMainScene()
@@ -1247,7 +1247,17 @@ function Close() as Boolean
 end function
 
 function ClosePlaylet() as Void
+    PraxiYouTubeMemLog("salida · inicio")
     m.youtubeActive = false
+    ' Build 337: los temporizadores del módulo se detienen al salir y no disparan después de cerrar.
+    if m.praxiRowDiagTimer <> invalid
+        m.praxiRowDiagTimer.control = "stop"
+        m.praxiRowDiagCount = 3
+    end if
+    homeFocusTimer = m.top.FindNode("playletHomeFocusTimer")
+    if homeFocusTimer <> invalid then homeFocusTimer.control = "stop"
+    searchKeyboardTimer = m.top.FindNode("playletSearchKeyboardTimer")
+    if searchKeyboardTimer <> invalid then searchKeyboardTimer.control = "stop"
     if m.playletExitTimer <> invalid then m.playletExitTimer.control = "stop"
     m.exitPending = false
     if m.praxiNavItemsList <> invalid
@@ -1294,8 +1304,7 @@ function ClosePlaylet() as Void
         m.dialogObserverRegistered = false
     end if
 
-    ' ComponentLibrary permanece montado para mantener disponible libpkg:
-    ' al regresar a YouTube. Se libera automáticamente al destruir YouTubeScreen.
+    ' ComponentLibrary se retira en ReleasePlayletLibrary al salir del módulo.
 
     print "[Praxi][YouTube][Exit] salida; perfil=" + FormatJson(m.praxiYouTubeProfileId) + " playletActivo=" + FormatJson(m.playletMainScene <> invalid)
 
@@ -1333,6 +1342,7 @@ function ClosePlaylet() as Void
         ' Antes de desmontar, los datos de esta sesión pasan a su perfil y la sección compartida queda vacía.
         PraxiYouTubeSaveProfile(m.praxiYouTubeProfileId)
         m.praxiYouTubeProfileId = ""
+        if m.homeRowList <> invalid then m.homeRowList.UnobserveField("feeds")
         m.homeRowList = invalid
         m.homeFocusAttempts = 0
         m.searchKeyboardAttempts = 0
@@ -1342,16 +1352,37 @@ function ClosePlaylet() as Void
 
     if m.scene <> invalid
         m.scene.libSceneCreated = false
-        ' playletLibLoadedUrl permanece mientras ComponentLibrary siga activa.
+        ' playletLibLoadedUrl se asigna de nuevo en cada apertura, antes de crear MainScene.
         m.scene.exitChannel = false
         m.scene.palette = m.originalPalette
     end if
+    ReleasePlayletLibrary()
     if m.loadingSpinner <> invalid then m.loadingSpinner.control = "stop"
     if m.loadingGroup <> invalid then m.loadingGroup.visible = false
     UnregisterPlayletLoadingIndicator()
     m.sessionTimer = invalid
     m.sessionDataFirstLogged = false
+    PraxiYouTubeMemLog("salida · fin")
 end function
+
+' Build 337: registro de memoria del módulo YouTube (solo registros, prefijo [MEM]).
+sub PraxiYouTubeMemLog(stage as String)
+    level = "desconocido"
+    info = CreateObject("roDeviceInfo")
+    if info <> invalid
+        memLevel = info.GetGeneralMemoryLevel()
+        if Type(memLevel) = "String" or Type(memLevel) = "roString" then level = memLevel
+    end if
+    print "[MEM] YouTube · " + stage + " · nivel=" + level
+end sub
+
+' Build 337: al salir se retira el ComponentLibrary de Playlet. Open() lo crea de nuevo al reabrir y espera su estado ready.
+sub ReleasePlayletLibrary()
+    if m.library = invalid then return
+    m.library.UnobserveField("loadStatus")
+    if m.scene <> invalid then m.scene.RemoveChild(m.library)
+    m.library = invalid
+end sub
 
 function OnPlayletExit(event as Object) as Void
     if event.GetData() <> true then return
