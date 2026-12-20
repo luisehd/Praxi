@@ -1,3 +1,13 @@
+Versión: 7.3 build 335
+Fecha: 19/12/2026
+Hora: 20:39 (UTC-6)
+Área / Plataforma: Roku · YouTube · comparación de feeds de Inicio y categorías
+Motivo / Contexto: Desde el build 330, PraxiFeedIdOf solo aceptaba Type = "String". En Roku, Type() devuelve "roString" para las cadenas, así que todos los IDs se leían como vacíos y PraxiSameFeedIds daba «sin cambios» siempre que las listas tenían el mismo número de elementos. Efecto en el log del build 334: Inicio conservaba los feeds por defecto de Playlet («Tendencias - En vivo» y «Tendencias - Videojuegos») y las categorías no cambiaban entre sí.
+Cambio realizado:
+- components/YouTubeScreen.brs: PraxiFeedIdOf acepta "roString" además de "String", con el mismo criterio que ya usa la función de búsqueda de tipos del proyecto.
+- manifest: build_version 335.
+Módulos afectados: components/YouTubeScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Cambia la comparación de feeds en Inicio (AppendPraxiHomeSections, ApplyPraxiHomeSections) y en categorías (ApplyPraxiExploreFeed). Principal debe reemplazar los feeds por defecto al abrir, y cada categoría debe reemplazar a la anterior. Se mantiene el diagnóstico de build 334. Balance de function/sub: 53/53. No comprobado en dispositivo: que Principal muestre las cuatro búsquedas al abrir, y que cambien las categorías entre sí.
 Versión: 7.3 build 334
 Fecha: 19/12/2026
 Hora: 20:32 (UTC-6)

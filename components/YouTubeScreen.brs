@@ -1039,7 +1039,7 @@ function PraxiFeedIdOf(feed as Dynamic) as String
     if Type(feed) <> "roAssociativeArray" then return ""
     if not feed.DoesExist("id") then return ""
     feedId = feed.id
-    if Type(feedId) <> "String" then return ""
+    if Type(feedId) <> "String" and Type(feedId) <> "roString" then return ""
     return feedId
 end function
 
