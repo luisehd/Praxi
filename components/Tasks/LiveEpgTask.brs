@@ -97,8 +97,12 @@ function EpgTitle(block as String) as String
     return EpgUnescape(Mid(block, gt + 1, closeTag - gt - 1))
 end function
 
-' Pide un fragmento de la guía (cabecera Range). Devuelve { code, text }; el texto solo se lee si el servidor responde 206.
+' Pide un fragmento Range y escribe la respuesta en tmp:/ para no retener cuerpos grandes en una cadena.
+' Con 206 devuelve solo el fragmento (máximo 256 KB); con 200 conserva la ruta para lectura incremental.
 function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer) as Object
+    path = "tmp:/praxi_epg_range.xml"
+    fs = CreateObject("roFileSystem")
+    fs.Delete(path)
     transfer = CreateObject("roUrlTransfer")
     port = CreateObject("roMessagePort")
     transfer.setMessagePort(port)
@@ -107,15 +111,39 @@ function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer)
     transfer.addHeader("User-Agent", "PraxiRoku/1.0 (app de Roku; github.com/luisehd/Praxi)")
     transfer.addHeader("Range", "bytes=" + fromByte.ToStr() + "-" + toByte.ToStr())
     transfer.SetUrl(url)
-    transfer.AsyncGetToString()
+    if transfer.AsyncGetToFile(path) <> true then return { code: -2, text: "", size: 0, path: "" }
     msg = wait(20000, port)
-    if type(msg) = "roUrlEvent"
-        code = msg.GetResponseCode()
-        if code = 206 then return { code: code, text: SafeText(msg.GetString()) }
-        return { code: code, text: "" }
+    if type(msg) <> "roUrlEvent"
+        transfer.AsyncCancel()
+        fs.Delete(path)
+        return { code: -1, text: "", size: 0, path: "" }
     end if
-    transfer.AsyncCancel()
-    return { code: -1, text: "" }
+    code = msg.GetResponseCode()
+    stat = fs.Stat(path)
+    size = 0
+    if stat <> invalid and stat.type = "file" then size = stat.size
+    if code = 206
+        if size <= 0 or size > EpgChunkBytes()
+            fs.Delete(path)
+            return { code: code, text: "", size: size, path: "" }
+        end if
+        file = CreateObject("roReadFile", path)
+        if file = invalid
+            fs.Delete(path)
+            return { code: code, text: "", size: size, path: "" }
+        end if
+        partText = ""
+        while not file.AtEof()
+            block = file.ReadBlock(65536)
+            if block = "" then exit while
+            partText = partText + block
+        end while
+        fs.Delete(path)
+        return { code: code, text: partText, size: size, path: "" }
+    end if
+    if code = 200 and size > 0 then return { code: code, text: "", size: size, path: path }
+    fs.Delete(path)
+    return { code: code, text: "", size: size, path: "" }
 end function
 
 ' Indica si una palabra está en una lista.
@@ -228,6 +256,21 @@ function EpgConsume(text as String, st as Object) as String
     return Right(text, 64)
 end function
 
+' Procesa una respuesta HTTP 200 desde archivo temporal, en bloques de hasta 64 KB.
+' El límite de 16 MB se comprueba antes de abrir el archivo; nunca se crea una cadena con el XML completo.
+function EpgConsumeFile(path as String, st as Object) as Boolean
+    file = CreateObject("roReadFile", path)
+    if file = invalid then return false
+    carry = ""
+    while not file.AtEof()
+        if m.top.cancelRequested = true then return false
+        block = file.ReadBlock(65536)
+        if block = "" then exit while
+        carry = EpgConsume(carry + block, st)
+    end while
+    return true
+end function
+
 sub runLiveEpg()
     started = CreateObject("roDateTime").AsSeconds()
     nowSec = started
@@ -254,13 +297,28 @@ sub runLiveEpg()
                 if m.top.cancelRequested = true then exit while
                 if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit while
                 part = EpgDownloadRange(SafeText(url), fromByte, fromByte + EpgChunkBytes() - 1)
-                print "[Praxi][EPG] fragmento | desde=" + fromByte.ToStr() + " | código=" + part.code.ToStr() + " | caracteres=" + Len(part.text).ToStr()
-                if part.code <> 206 then exit while
-                if part.text = "" then exit while
-                ok = true
-                fragments = fragments + 1
-                carry = EpgConsume(carry + part.text, st)
-                fromByte = fromByte + EpgChunkBytes()
+                print "[Praxi][EPG] respuesta | desde=" + fromByte.ToStr() + " | código=" + part.code.ToStr() + " | bytes=" + part.size.ToStr()
+                if part.code = 206
+                    if part.text = "" then exit while
+                    ok = true
+                    fragments = fragments + 1
+                    carry = EpgConsume(carry + part.text, st)
+                    fromByte = fromByte + part.size
+                    if part.size < EpgChunkBytes() then exit while
+                else if part.code = 200
+                    print "[Praxi][EPG] servidor ignora Range | lectura completa limitada a " + EpgMaxBytes().ToStr() + " bytes"
+                    if part.size <= EpgMaxBytes() and part.path <> ""
+                        ok = EpgConsumeFile(part.path, st)
+                        if ok then fragments = fragments + 1
+                    else
+                        print "[Praxi][EPG] respuesta completa descartada | excede límite o está vacía"
+                    end if
+                    if part.path <> "" then CreateObject("roFileSystem").Delete(part.path)
+                    exit while
+                else
+                    print "[Praxi][EPG] descarga detenida | respuesta no utilizable"
+                    exit while
+                end if
             end while
         end for
     end if

@@ -1,3 +1,15 @@
+Versión: 7.3 build 342
+Fecha: 20/12/2026
+Hora: 17:54 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · guía EPG y texturas del OSD
+Motivo / Contexto: El servidor EPG responde HTTP 200 e ignora Range, por lo que el build 341 descartaba la respuesta y no analizaba canales. El registro también confirma que loadWidth/loadHeight no se aplicaban porque uri se declaraba antes y faltaba loadDisplayMode.
+Cambio realizado:
+- components/Tasks/LiveEpgTask.brs: la descarga se escribe con AsyncGetToFile en tmp:/; las respuestas 206 se leen como fragmentos de hasta 256 KB. Si el servidor responde 200, se comprueba el tamaño del archivo y solo se procesa si no supera 16 MB, mediante bloques de 64 KB. Las respuestas vacías, fallidas o mayores al límite se descartan; el archivo temporal se elimina al terminar.
+- components/VideoPlayer.xml: topfade.png y scrim.png configuran loadWidth, loadHeight y loadDisplayMode="limitSize" antes de uri, manteniendo sus dimensiones visibles de 1920 × 220 y 1920 × 600.
+- manifest: build_version 342.
+Módulos afectados: components/Tasks/LiveEpgTask.brs, components/VideoPlayer.xml, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: La lectura EPG evita construir una cadena con el XML completo y limita el procesamiento de respuestas HTTP 200 a 16 MB. Las respuestas Range 206 siguen procesándose por fragmentos. Las texturas del OSD deben decodificarse con un máximo de 1280 × 147 y 1280 × 400, sin cambiar su tamaño en pantalla. Validación estática pendiente de completar en esta publicación. No comprobado en dispositivo: respuesta real del servidor, títulos EPG, consumo de memoria, desaparición de advertencias y apariencia del OSD.
+
 Versión: 7.3 build 341
 Fecha: 20/12/2026
 Hora: 17:50 (UTC-6)
