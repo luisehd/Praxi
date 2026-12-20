@@ -337,6 +337,7 @@ function ConfigurePraxiNavItems(navBar as Object) as Void
 
     navItems = [
         { text: "Principal", screen: "HomeScreen", template: "HomeScreen" }
+        { text: "Buscar", screen: "SearchScreen", template: "BookmarksScreen" }
         { text: "Favoritos", screen: "BookmarksScreen", template: "BookmarksScreen" }
         { text: "Historial", screen: "BookmarksScreen", template: "BookmarksScreen" }
         { text: "Playlist", screen: "BookmarksScreen", template: "BookmarksScreen" }
@@ -382,8 +383,8 @@ function ConfigurePraxiNavItems(navBar as Object) as Void
         else
             minWidth = 220
         end if
-        navBar.itemsList.itemSize = [minWidth, 36]
-        navBar.itemsList.itemSpacing = [0, 16]
+        navBar.itemsList.itemSize = [minWidth, 34]
+        navBar.itemsList.itemSpacing = [0, 12]
         navBar.itemsList.numRows = navItems.Count()
         offset = minWidth - 62 + 30
         navBar.screenOffset = offset
@@ -395,7 +396,7 @@ function ConfigurePraxiNavItems(navBar as Object) as Void
     if sideBar <> invalid and sideBar.FindNode("PraxiExploreHeading") = invalid
         heading = sideBar.CreateChild("Label")
         heading.id = "PraxiExploreHeading"
-        heading.translation = [6, 450]
+        heading.translation = [6, 462]
         heading.width = 140
         heading.height = 20
         heading.text = "Explorar"
@@ -466,7 +467,7 @@ function OnPlayletNavRefreshTimer(event as Object) as Void
         return
     end if
 
-    if index = 1 or index = 2 or index = 3 or index = 5
+    if index = 2 or index = 3 or index = 4 or index = 6
         screen = m.appScreens.FindNode("BookmarksScreen")
         if screen <> invalid then ApplyPraxiBookmarksForNav(screen, index)
         m.praxiLastConfiguredNavIndex = index
@@ -487,7 +488,7 @@ function PraxiCopyFeedArray(source as Dynamic) as Object
     return copied
 end function
 
-function PraxiCreateSearchFeed(feedId as String, title as String, query as String, dateFilter as String) as Object
+function PraxiCreateSearchFeed(feedId as String, title as String, query as String, dateFilter as String, searchType = "video" as String) as Object
     return {
         id: feedId
         title: title
@@ -499,7 +500,7 @@ function PraxiCreateSearchFeed(feedId as String, title as String, query as Strin
                 endpoint: "search"
                 queryParams: {
                     q: query
-                    type: "video"
+                    type: searchType
                     sort: "views"
                     date: dateFilter
                 }
@@ -514,31 +515,34 @@ function ApplyPraxiExploreFeed(screen as Object, navIndex as Integer) as Void
     if rowList = invalid then return
 
     feed = invalid
-    if navIndex = 4
-        feed = PraxiCreateSearchFeed("praxi_shorts", "Shorts", "shorts", "month")
-    else if navIndex = 6
-        feed = PraxiCreateSearchFeed("praxi_music", "Música", "musica conciertos", "month")
+    ' Shorts se busca sin filtro de tipo: con type=video la búsqueda no devuelve Shorts.
+    if navIndex = 5
+        feed = PraxiCreateSearchFeed("praxi_shorts", "Shorts", "shorts", "month", "")
     else if navIndex = 7
-        feed = PraxiCreateSearchFeed("praxi_movies_tv", "Películas y TV", "peliculas series", "month")
+        feed = PraxiCreateSearchFeed("praxi_music", "Música", "musica conciertos", "month")
     else if navIndex = 8
-        feed = PraxiCreateSearchFeed("praxi_live", "En vivo", "en vivo", "week")
+        feed = PraxiCreateSearchFeed("praxi_movies_tv", "Películas y TV", "peliculas series", "month")
     else if navIndex = 9
-        feed = PraxiCreateSearchFeed("praxi_gaming", "Videojuegos", "videojuegos", "month")
+        feed = PraxiCreateSearchFeed("praxi_live", "En vivo", "en vivo", "week")
     else if navIndex = 10
+        feed = PraxiCreateSearchFeed("praxi_gaming", "Videojuegos", "videojuegos", "month")
+    else if navIndex = 11
         feed = PraxiCreateSearchFeed("praxi_podcast", "Podcast", "podcast", "month")
     end if
 
     if feed = invalid then return
+    ' Al enfocar una categoría no se reconstruyen las filas si la sección ya está cargada.
+    if PraxiSameFeedIds(rowList.feeds, [feed]) then return
     rowList.feeds = [feed]
 end function
 
 function ApplyPraxiBookmarksForNav(screen as Object, navIndex as Integer) as Void
     if screen = invalid then return
     mode = ""
-    if navIndex = 1 then mode = "favorites"
-    if navIndex = 2 then mode = "history"
-    if navIndex = 3 then mode = "playlist"
-    if navIndex = 5 then mode = "subscriptions"
+    if navIndex = 2 then mode = "favorites"
+    if navIndex = 3 then mode = "history"
+    if navIndex = 4 then mode = "playlist"
+    if navIndex = 6 then mode = "subscriptions"
     if mode = "" then return
     ApplyPraxiBookmarksFilter(screen, mode)
 end function
@@ -624,7 +628,7 @@ end function
 
 function OnPraxiBookmarksContentChanged(event as Object) as Void
     index = PraxiNavCurrentIndex()
-    if index = 1 or index = 2 or index = 3 or index = 5
+    if index = 2 or index = 3 or index = 4 or index = 6
         m.praxiLastConfiguredNavIndex = -1
         if m.praxiNavRefreshTimer <> invalid
             m.praxiNavRefreshTimer.control = "stop"

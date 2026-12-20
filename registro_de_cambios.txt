@@ -1,3 +1,14 @@
+Versión: 7.3 build 331
+Fecha: 19/12/2026
+Hora: 19:48 (UTC-6)
+Área / Plataforma: Roku · YouTube · barra lateral y categorías de Explorar
+Motivo / Contexto: La pestaña Buscar había desaparecido de la barra (build 317 dejó once pestañas). Las categorías (Shorts, Música, Películas y TV, En vivo, Videojuegos, Podcast) no mostraban videos: al enfocarlas se reasignaba rowList.feeds en cada foco, y Shorts usaba type=video, que no devuelve Shorts. Respuestas del usuario: Buscar después de Principal, filas más bajas, categorías con videos afines, Shorts visibles cuando la preferencia no los oculta.
+Cambio realizado:
+- components/YouTubeScreen.brs: nueva pestaña Buscar (SearchScreen) después de Principal; doce pestañas. Altura de fila 34 px y separación 12 px (antes 36 y 16). Encabezado Explorar en y = 462 (antes 450). Índices de Favoritos, Historial, Playlist, Subscripciones y categorías desplazados en uno o dos según la nueva posición.
+- ApplyPraxiExploreFeed no reasigna rowList.feeds si la sección ya está cargada (PraxiSameFeedIds).
+- PraxiCreateSearchFeed acepta un tipo de búsqueda; Shorts se busca sin filtro de tipo.
+Módulos afectados: components/YouTubeScreen.brs.
+Impacto / Notas: Las consultas de cada categoría no cambian. Shorts sigue ocultándose cuando content_feed.disable_shorts está activo (el backend lo filtra). Balance de function/sub: 46/46. No comprobado en dispositivo: que la barra con doce filas quede dentro del lienzo, que Buscar abra el teclado de YouTube, que las categorías carguen videos al enfocarlas y que aparezcan Shorts. Puede que la búsqueda sin filtro de tipo mezcle videos con Shorts.
 Versión: 7.3 build 330
 Fecha: 19/12/2026
 Hora: 19:36 (UTC-6)
