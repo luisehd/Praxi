@@ -2,7 +2,8 @@
 <component name="LiveEpgTask" extends="Task">
     <interface>
         <field id="urls" type="array" />
-        <field id="channelIds" type="array" />
+        <field id="channelNames" type="array" />
+        <field id="cancelRequested" type="boolean" value="false" />
         <field id="result" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Tasks/LiveEpgTask.brs" />

@@ -1,7 +1,8 @@
-' LiveEpgTask.brs
-' Lee la programación actual (XMLTV) de las guías declaradas por las listas M3U.
-' Descarga solo los primeros 4 MB de cada guía (cabecera Range) para no agotar la memoria del Roku.
-' Devuelve programas en curso por tvg-id: { ok, programs: { "<id>": { title, start, stop } } }.
+' LiveEpgTask.brs (build 340)
+' Lee la programación actual (XMLTV) de la guía declarada, por fragmentos de 256 KB (cabecera Range),
+' para no cargar el archivo completo en memoria. Une los canales de la guía con los nombres de la app
+' por nombre normalizado (coincidencia exacta de palabras). Devuelve el programa en curso por nombre de canal de la app:
+' { ok, programs: { "<nombre de la app>": { title, start, stop } }, matched, guideChannels, fragments, fetchedAt }.
 
 sub init()
     m.top.functionName = "runLiveEpg"
@@ -53,35 +54,25 @@ function EpgUnescape(s as String) as String
     return t.Trim()
 end function
 
-' Descarga la primera parte de una guía. Devuelve el texto o "" si falla.
-function EpgDownload(url as String) as String
-    transfer = CreateObject("roUrlTransfer")
-    port = CreateObject("roMessagePort")
-    transfer.setMessagePort(port)
-    transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
-    transfer.initClientCertificates()
-    transfer.addHeader("User-Agent", "PraxiRoku/1.0 (app de Roku; github.com/luisehd/Praxi)")
-    transfer.addHeader("Range", "bytes=0-4194303")
-    transfer.SetUrl(url)
-    transfer.AsyncGetToString()
-    msg = wait(20000, port)
-    if type(msg) = "roUrlEvent"
-        code = msg.GetResponseCode()
-        if code = 200 or code = 206 then return SafeText(msg.GetString())
-    end if
-    transfer.AsyncCancel()
-    return ""
-end function
-
 function SafeText(val as Dynamic) as String
     if val = invalid then return ""
     if GetInterface(val, "ifString") <> invalid then return val
     return ""
 end function
 
-' Plazo total de la descarga de guías. Al cumplirse, la tarea devuelve lo que tenga; así la vista previa nunca se queda en «Cargando».
+' Tamaño de cada fragmento pedido a la guía, en bytes.
+function EpgChunkBytes() as Integer
+    return 262144
+end function
+
+' Tope de lectura por guía (16 MB), para no seguir descargando si el archivo es muy grande.
+function EpgMaxBytes() as Integer
+    return 16777216
+end function
+
+' Plazo total de la descarga de la guía. Al cumplirse, la tarea devuelve lo que tenga.
 function EpgTotalSeconds() as Integer
-    return 45
+    return 150
 end function
 
 ' Valor de un atributo de una etiqueta de apertura (p. ej. start="…"). Devuelve "" si no existe.
@@ -106,55 +97,175 @@ function EpgTitle(block as String) as String
     return EpgUnescape(Mid(block, gt + 1, closeTag - gt - 1))
 end function
 
-' Recorre la guía con búsqueda de texto lineal (sin expresiones regulares sobre el bloque completo)
-' y guarda el programa en curso de cada canal pedido.
-sub EpgScanText(text as String, wanted as Object, nowSec as Integer, programs as Object)
-    scanFrom = 1
-    while scanFrom > 0
-        p = Instr(scanFrom, text, "<programme ")
-        if p = 0 then exit while
-        e = Instr(p, text, "</programme>")
-        if e = 0 then exit while
-        scanFrom = e + 12
-        block = Mid(text, p, e - p)
-        tagEnd = Instr(1, block, ">")
-        if tagEnd > 0
-            head = Left(block, tagEnd)
-            chanKey = LCase(EpgAttr(head, "channel").Trim())
-            if chanKey <> "" and wanted[chanKey] = true and programs[chanKey] = invalid
-                startSec = EpgToSeconds(EpgAttr(head, "start"))
-                stopSec = EpgToSeconds(EpgAttr(head, "stop"))
-                if nowSec >= startSec and nowSec < stopSec
-                    programs[chanKey] = { title: EpgTitle(block), start: startSec, stop: stopSec }
-                end if
-            end if
+' Pide un fragmento de la guía (cabecera Range). Devuelve { code, text }; el texto solo se lee si el servidor responde 206.
+function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer) as Object
+    transfer = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    transfer.setMessagePort(port)
+    transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.initClientCertificates()
+    transfer.addHeader("User-Agent", "PraxiRoku/1.0 (app de Roku; github.com/luisehd/Praxi)")
+    transfer.addHeader("Range", "bytes=" + fromByte.ToStr() + "-" + toByte.ToStr())
+    transfer.SetUrl(url)
+    transfer.AsyncGetToString()
+    msg = wait(20000, port)
+    if type(msg) = "roUrlEvent"
+        code = msg.GetResponseCode()
+        if code = 206 then return { code: code, text: SafeText(msg.GetString()) }
+        return { code: code, text: "" }
+    end if
+    transfer.AsyncCancel()
+    return { code: -1, text: "" }
+end function
+
+' Indica si una palabra está en una lista.
+function EpgListHas(list as Object, word as String) as Boolean
+    for each item in list
+        if item = word then return true
+    end for
+    return false
+end function
+
+' Nombre normalizado para comparar canales: minúsculas, sin acentos ni separadores, sin calidad (HD, FHD…)
+' y sin prefijo o sufijo de región (MX, México, Latino). «MX - HBO Plus México» = «HBO Plus» = «hbo plus».
+function EpgNormalizeName(value as String) as String
+    low = LCase(value)
+    low = low.Replace("á", "a")
+    low = low.Replace("é", "e")
+    low = low.Replace("í", "i")
+    low = low.Replace("ó", "o")
+    low = low.Replace("ú", "u")
+    low = low.Replace("ü", "u")
+    low = low.Replace("ñ", "n")
+    for each sep in ["-", "_", ".", "(", ")", "[", "]", ":", "/", "|", ",", "&"]
+        low = low.Replace(sep, " ")
+    end for
+    words = CreateObject("roRegex", "\s+", "").Split(low.Trim())
+    qualities = ["hd", "fhd", "uhd", "sd", "4k", "1080p", "720p", "2160p", "hevc", "h265"]
+    regions = ["mx", "mexico", "latino", "latam", "latin"]
+    clean = []
+    for each w in words
+        if w <> "" and not EpgListHas(qualities, w) then clean.Push(w)
+    end for
+    first = 0
+    if clean.Count() > 0
+        if EpgListHas(regions, clean[0]) then first = 1
+    end if
+    last = clean.Count() - 1
+    while last >= first
+        if not EpgListHas(regions, clean[last]) then exit while
+        last = last - 1
+    end while
+    out = ""
+    for i = first to last
+        if out <> "" then out = out + " "
+        out = out + clean[i]
+    end for
+    return out
+end function
+
+' Guarda el nombre normalizado de un canal de la guía, por su id.
+sub EpgRememberChannel(block as String, st as Object)
+    headEnd = Instr(1, block, ">")
+    if headEnd = 0 then return
+    id = LCase(EpgAttr(Left(block, headEnd), "id").Trim())
+    if id = "" then return
+    dn = Instr(1, block, "<display-name")
+    if dn = 0 then return
+    gt = Instr(dn, block, ">")
+    if gt = 0 then return
+    closeTag = Instr(gt, block, "</display-name>")
+    if closeTag = 0 then return
+    key = EpgNormalizeName(EpgUnescape(Mid(block, gt + 1, closeTag - gt - 1)))
+    if key <> "" then st.idNames[id] = key
+end sub
+
+' Si el programa está en curso y el canal de la guía coincide con un canal de la app, lo guarda por nombre de la app.
+sub EpgMatchProgramme(block as String, st as Object)
+    headEnd = Instr(1, block, ">")
+    if headEnd = 0 then return
+    head = Left(block, headEnd)
+    chanId = LCase(EpgAttr(head, "channel").Trim())
+    if chanId = "" then return
+    guideKey = st.idNames[chanId]
+    if guideKey = invalid then return
+    appNames = st.wanted[guideKey]
+    if appNames = invalid then return
+    startSec = EpgToSeconds(EpgAttr(head, "start"))
+    stopSec = EpgToSeconds(EpgAttr(head, "stop"))
+    if st.nowSec < startSec or st.nowSec >= stopSec then return
+    title = EpgTitle(block)
+    if title = "" then return
+    for each appName in appNames
+        if st.programs[appName] = invalid
+            st.programs[appName] = { title: title, start: startSec, stop: stopSec }
+        end if
+    end for
+end sub
+
+' Procesa los bloques completos de un fragmento: primero <channel>, luego <programme>.
+' Devuelve la parte final incompleta, para unirla con el siguiente fragmento.
+function EpgConsume(text as String, st as Object) as String
+    pos = 1
+    while pos <= Len(text)
+        c = 0
+        if st.channelsDone <> true then c = Instr(pos, text, "<channel ")
+        if c > 0
+            e = Instr(c, text, "</channel>")
+            if e = 0 then return Mid(text, c)
+            EpgRememberChannel(Mid(text, c, e + 10 - c), st)
+            pos = e + 10
+        else
+            p = Instr(pos, text, "<programme ")
+            if p = 0 then exit while
+            st.channelsDone = true
+            e = Instr(p, text, "</programme>")
+            if e = 0 then return Mid(text, p)
+            EpgMatchProgramme(Mid(text, p, e + 12 - p), st)
+            pos = e + 12
         end if
     end while
-end sub
+    return Right(text, 64)
+end function
 
 sub runLiveEpg()
     started = CreateObject("roDateTime").AsSeconds()
     nowSec = started
-    wanted = {}
-    ids = m.top.channelIds
-    if ids <> invalid
-        for each id in ids
-            key = LCase(SafeText(id).Trim())
-            if key <> "" then wanted[key] = true
-        end for
-    end if
-    programs = {}
-    ok = false
-    urls = m.top.urls
-    if urls <> invalid and wanted.Count() > 0
-        for each url in urls
-            if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit for
-            text = EpgDownload(SafeText(url))
-            if text <> ""
-                ok = true
-                EpgScanText(text, wanted, nowSec, programs)
+    st = { nowSec: nowSec, channelsDone: false, idNames: {}, wanted: {}, programs: {} }
+    names = m.top.channelNames
+    if names <> invalid
+        for each name in names
+            appName = SafeText(name).Trim()
+            key = EpgNormalizeName(appName)
+            if key <> "" and appName <> ""
+                if st.wanted[key] = invalid then st.wanted[key] = []
+                st.wanted[key].Push(appName)
             end if
         end for
     end if
-    m.top.result = { ok: ok, programs: programs, fetchedAt: nowSec }
+    ok = false
+    fragments = 0
+    urls = m.top.urls
+    if urls <> invalid and st.wanted.Count() > 0
+        for each url in urls
+            carry = ""
+            fromByte = 0
+            while fromByte < EpgMaxBytes()
+                if m.top.cancelRequested = true then exit while
+                if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit while
+                part = EpgDownloadRange(SafeText(url), fromByte, fromByte + EpgChunkBytes() - 1)
+                print "[Praxi][EPG] fragmento | desde=" + fromByte.ToStr() + " | código=" + part.code.ToStr() + " | caracteres=" + Len(part.text).ToStr()
+                if part.code <> 206 then exit while
+                if part.text = "" then exit while
+                ok = true
+                fragments = fragments + 1
+                carry = EpgConsume(carry + part.text, st)
+                fromByte = fromByte + EpgChunkBytes()
+            end while
+        end for
+    end if
+    matched = st.programs.Count()
+    guideChannels = st.idNames.Count()
+    print "[Praxi][EPG] fin | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | programasEnCurso=" + matched.ToStr()
+    m.top.result = { ok: ok, programs: st.programs, matched: matched, guideChannels: guideChannels, fragments: fragments, fetchedAt: nowSec }
 end sub

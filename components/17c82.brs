@@ -426,6 +426,7 @@ sub OnHalt(event as Object)
     StopLiveLocalWatchdog()
     CancelLiveLocalRefresh()
     CancelLiveGuideLocalTask()
+    StopLiveEpgTask()
     if m.liveEntryOverlay <> invalid then m.liveEntryOverlay.visible = false
     if m.liveEntrySpinner <> invalid then m.liveEntrySpinner.control = "stop"
     if m.liveLocalTask <> invalid
@@ -5232,7 +5233,7 @@ end sub
 ' Programación actual (XMLTV). Se pide una vez cada 6 horas y se guarda en memoria mientras la app esté abierta.
 ' Interruptor del EPG (build 339): false desactiva la descarga de la guía XMLTV. Volver a true la reactiva sin más cambios.
 function LiveEpgEnabled() as Boolean
-    return false
+    return true
 end function
 
 sub StartLiveEpgIfNeeded()
@@ -5244,33 +5245,38 @@ sub StartLiveEpgIfNeeded()
         if nowSec - m.liveEpg.fetchedAt < ttl then return
     end if
     if m.liveEpgTask <> invalid then return
-    ids = []
+    names = []
     seen = {}
     if m.allPortalLiveChannels <> invalid
         for each ch in m.allPortalLiveChannels
-            key = LCase(SafeStr(ch.tvgId).Trim())
-            if key <> "" and seen[key] = invalid
-                seen[key] = true
-                ids.Push(key)
+            appName = SafeStr(ch.name).Trim()
+            if appName <> "" and seen[appName] = invalid
+                seen[appName] = true
+                names.Push(appName)
             end if
         end for
     end if
-    if ids.Count() = 0 then return
+    if names.Count() = 0 then return
     m.liveEpgTask = CreateObject("roSGNode", "LiveEpgTask")
     m.liveEpgTask.ObserveField("result", "OnLiveEpgResult")
     m.liveEpgTask.urls = LiveEpgUrls()
-    m.liveEpgTask.channelIds = ids
+    m.liveEpgTask.channelNames = names
     m.liveEpgTask.control = "RUN"
 end sub
 
-' Guías XMLTV declaradas en la cabecera de la lista IPTV-SV (x-tvg-url).
+' Detiene la descarga del EPG al salir de TV en vivo (build 340), para no retener memoria fuera de la pantalla.
+sub StopLiveEpgTask()
+    task = m.liveEpgTask
+    m.liveEpgTask = invalid
+    if task = invalid then return
+    task.cancelRequested = true
+    task.control = "STOP"
+end sub
+
+' Guía XMLTV en uso (build 340): epg-mx.xml, leída por fragmentos (Range) desde LiveEpgTask.
 function LiveEpgUrls() as Object
     return [
-        "https://iptv-epg.org/files/epg-pertbrfdhx.xml",
-        "https://iptv-epg.org/files/epg-hn.xml",
-        "https://iptv-epg.org/files/epg-ni.xml",
-        "https://iptv-epg.org/files/epg-pa.xml",
-        "http://epg.locomotiontv.com/guia.xml"
+        "https://iptv-epg.org/files/epg-mx.xml"
     ]
 end function
 
@@ -5283,11 +5289,16 @@ sub OnLiveEpgResult()
     epgOkText = "no"
     if res.ok = true then epgOkText = "sí"
     PraxiMemLog("EPG recibida · ok=" + epgOkText)
+    matchedText = SafeStr(res.matched).Trim()
+    guideText = SafeStr(res.guideChannels).Trim()
+    fragmentsText = SafeStr(res.fragments).Trim()
+    PraxiProviderLog("TV", "EPG: ok=" + epgOkText + " · fragmentos=" + fragmentsText + " · canales guía=" + guideText + " · programas en curso=" + matchedText)
     m.liveEpg = { programs: res.programs, fetchedAt: res.fetchedAt, ok: (res.ok = true) }
     UpdateLivePreviewInfo()
 end sub
 
-' Textos del panel de vista previa: programa en curso del EPG, barra de progreso, fuente de la guía y número de canales de la categoría.
+' Textos del panel de vista previa (build 340): solo el título del programa en curso, si la guía lo tiene para este canal.
+' Sin coincidencia en la guía, el texto queda vacío. Sin hora, sin barra de progreso y sin texto de fuente.
 sub UpdateLivePreviewInfo()
     if m.player = invalid then return
     item = m.livePreviewItem
@@ -5295,31 +5306,13 @@ sub UpdateLivePreviewInfo()
     timeText = ""
     progress = 0.0
     sourceText = ""
-    if item <> invalid then info = SafeStr(item.name)
-    if LiveEpgEnabled() <> true
-        sourceText = ""
-    else if m.liveEpg <> invalid
-        sourceText = "Sin programación EPG para este canal"
-        if m.liveEpg.ok <> true then sourceText = "Guía EPG no disponible"
-        if item <> invalid
-            key = LCase(SafeStr(item.tvgId).Trim())
-            if key <> "" and m.liveEpg.programs <> invalid
-                prog = m.liveEpg.programs[key]
-                if prog <> invalid
-                    info = SafeStr(prog.title)
-                    timeText = EpgClock(prog.start) + " - " + EpgClock(prog.stop)
-                    span = prog.stop - prog.start
-                    if span > 0
-                        progress = CDbl(CreateObject("roDateTime").AsSeconds() - prog.start) / CDbl(span)
-                    end if
-                    sourceText = "Guía EPG · XMLTV · actualizada " + EpgClock(m.liveEpg.fetchedAt)
-                end if
-            end if
+    if item <> invalid
+        info = SafeStr(item.name)
+        if LiveEpgEnabled() = true and m.liveEpg <> invalid and m.liveEpg.programs <> invalid
+            key = SafeStr(item.name).Trim()
+            prog = m.liveEpg.programs[key]
+            if prog <> invalid then info = SafeStr(prog.title)
         end if
-    else if m.liveEpgTask <> invalid
-        sourceText = "Cargando guía EPG…"
-    else
-        sourceText = "Guía EPG no disponible"
     end if
     countText = ""
     categoryId = SafeStr(m.livePreviewCategoryId)

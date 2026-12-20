@@ -1,3 +1,16 @@
+Versión: 7.3 build 340
+Fecha: 20/12/2026
+Hora: 17:40 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · guía EPG
+Motivo / Contexto: Con el EPG desactivado (build 339) la app ya no se cierra en la prueba del usuario. El usuario pide que el EPG funcione y que, en la vista previa, aparezca solo el nombre del programa o película en curso. Cuando la guía no tiene dato para un canal, no se muestra nada. Se usa la guía epg-mx.xml, y la descarga se hace por fragmentos para no cargar el archivo completo en memoria.
+Cambio realizado:
+- components/Tasks/LiveEpgTask.brs: reescrito. Descarga epg-mx.xml en fragmentos de 256 KB con cabecera Range (solo se aceptan respuestas 206; con 200 o 416 se detiene). Tope de 16 MB y plazo de 150 s. Lee los bloques <channel> y <programme> de cada fragmento y conserva el fragmento incompleto para unirlo con el siguiente. Une canales por nombre normalizado y coincidencia exacta de palabras (sin contención: «HBO» no coincide con «HBO Family»). Normaliza quitando el prefijo «MX -», sufijos de región (mx, mexico, latino, latam, latin) y calidades (HD, FHD, UHD, 4K, etc.). Guarda solo el programa en curso. Imprime [Praxi][EPG] por fragmento y un resumen final. Cancela al recibir cancelRequested.
+- components/Tasks/LiveEpgTask.xml: campo channelNames (sustituye a channelIds); campo cancelRequested.
+- components/17c82.brs: LiveEpgEnabled() devuelve true. LiveEpgUrls() usa solo epg-mx.xml. StartLiveEpgIfNeeded envía los nombres de los canales de la app (channelNames). UpdateLivePreviewInfo muestra el título del programa en curso, si lo hay; sin hora, sin barra de progreso y sin texto de fuente. OnLiveEpgResult registra un resumen con PraxiProviderLog. Nueva StopLiveEpgTask(), llamada desde OnHalt, para cancelar la descarga al salir de TV en vivo.
+- manifest: build_version 340.
+Módulos afectados: components/Tasks/LiveEpgTask.brs, components/Tasks/LiveEpgTask.xml, components/17c82.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: balance de function/sub 18/18 en LiveEpgTask.brs y 369/369 en 17c82.brs; elseif: 0; XML bien formado; sin nombres duplicados entre funciones del mismo ámbito. No comprobado en dispositivo: (1) que el servidor responda 206 a las peticiones Range de epg-mx.xml (en el código anterior se asumía; no verificado en esta sesión porque el proxy del entorno bloquea iptv-epg.org); (2) que la memoria se mantenga estable durante la descarga y la vista previa; (3) que los nombres de canal de la app coincidan con la guía (en la guía hay 174 canales y en la app pueden variar); (4) que el plazo de 150 s sea suficiente. Pendiente de verificar en dispositivo: que la app no se cierre y que aparezcan títulos.
+
 Versión: 7.3 build 339
 Fecha: 20/12/2026
 Hora: 17:12 (UTC-6)
