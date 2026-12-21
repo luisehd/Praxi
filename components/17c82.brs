@@ -2925,6 +2925,11 @@ sub LogLivePlaybackFailure(reason as String)
         fase = "antes de playing"
     end if
     line = "CORTE: " + reason + " · estado=" + state + " · código=" + errorCode.ToStr() + " · fase=" + fase
+    alternativeIndex = m.player.localLiveAlternativeIndex
+    alternativeCount = m.player.localLiveAlternativeCount
+    if alternativeIndex <> invalid and alternativeCount <> invalid and alternativeIndex >= 0 and alternativeIndex < alternativeCount
+        line = line + " · alternativa=" + (alternativeIndex + 1).ToStr() + "/" + alternativeCount.ToStr() + " · fuente=" + LiveSourceCodeAt(m.player.localLiveSourceCodes, alternativeIndex)
+    end if
     if message <> "" then line = line + " · mensaje=" + message
     if detail <> "" then line = line + " · detalle=" + detail
     PraxiProviderLog("TV", line)

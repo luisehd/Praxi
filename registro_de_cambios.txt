@@ -1,3 +1,15 @@
+Versión: 7.3 build 348
+Fecha: 20/12/2026
+Hora: 22:29:24 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · aislamiento de intentos y diagnóstico de fuentes
+Motivo / Contexto: Los cambios de alternativa reutilizaban temporizadores y conservaban el estado previo del reproductor. Un disparo de temporizador ya encolado o una transición de estado atrasada podía confundirse con el intento activo.
+Cambio realizado:
+- components/5ac93.brs: cada alternativa recibe un contador de intento; se reinicia previousVideoState y se crean temporizadores nuevos de precarga y vigilancia. Los callbacks comprueban que procedan del nodo Timer vigente. OnVideoState descarta transiciones cuyo valor ya no coincide con el estado actual del Video node. Los registros de carga, precarga, reproducción, estados, atasco y agotamiento incluyen el número de intento.
+- components/17c82.brs: el registro de corte incluye número de alternativa y código de fuente cuando están disponibles.
+- manifest: build_version 348.
+Módulos afectados: components/5ac93.brs, components/17c82.brs, manifest, registro_de_cambios.txt.
+Impacto / Notas: Se reduce el riesgo de que temporizadores antiguos afecten a una alternativa posterior y se mejora la correlación de errores. Roku no entrega en cada evento de estado un identificador de contenido/alternativa; por ello, un evento atrasado cuyo valor siga coincidiendo con el estado actual no puede atribuirse de forma concluyente solo desde BrightScript. Validación estática y empaquetado pendientes; compilación BrightScript independiente y prueba física Roku no disponibles en este entorno.
+
 Versión: 7.3 build 347
 Fecha: 20/12/2026
 Hora: 18:58:00 (UTC-6)
