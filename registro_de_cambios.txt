@@ -1,3 +1,14 @@
+Versión: 7.3 build 343
+Fecha: 20/12/2026
+Hora: 17:59 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · guía EPG
+Motivo / Contexto: El registro del build 342 confirmó que el servidor entrega el XMLTV completo (HTTP 200, 10,827,559 bytes), pero la tarea falla al instanciar «roReadFile», clase no disponible en Roku. La descarga llega correctamente; el error impide leer y analizar el archivo.
+Cambio realizado:
+- components/Tasks/LiveEpgTask.brs: se sustituye «roReadFile» por la función global ReadAsciiFile, disponible en tareas SceneGraph. Las respuestas HTTP 206 (hasta 256 KB) se leen con ReadAsciiFile y se procesan en bloques lógicos de 64 KB, conservando carry entre bloques y fragmentos. Las respuestas HTTP 200 se leen desde el archivo temporal y se procesan con el mismo mecanismo. Se comprueba cancelRequested durante el procesamiento y se conserva el límite de 16 MB.
+- manifest: build_version 343.
+Módulos afectados: components/Tasks/LiveEpgTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: ReadAsciiFile devuelve el archivo completo como una cadena; dividir el análisis en bloques lógicos no equivale a lectura física incremental y la cadena completa permanece temporalmente en memoria. El límite de 16 MB acota ese consumo. La lectura y el análisis EPG quedan pendientes de validación en Roku; no se afirma que la guía ya funcione.
+ 
 Versión: 7.3 build 342
 Fecha: 20/12/2026
 Hora: 17:54 (UTC-6)

@@ -127,18 +127,9 @@ function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer)
             fs.Delete(path)
             return { code: code, text: "", size: size, path: "" }
         end if
-        file = CreateObject("roReadFile", path)
-        if file = invalid
-            fs.Delete(path)
-            return { code: code, text: "", size: size, path: "" }
-        end if
-        partText = ""
-        while not file.AtEof()
-            block = file.ReadBlock(65536)
-            if block = "" then exit while
-            partText = partText + block
-        end while
+        partText = ReadAsciiFile(path)
         fs.Delete(path)
+        if partText = "" then return { code: code, text: "", size: size, path: "" }
         return { code: code, text: partText, size: size, path: "" }
     end if
     if code = 200 and size > 0 then return { code: code, text: "", size: size, path: path }
@@ -256,19 +247,27 @@ function EpgConsume(text as String, st as Object) as String
     return Right(text, 64)
 end function
 
-' Procesa una respuesta HTTP 200 desde archivo temporal, en bloques de hasta 64 KB.
-' El límite de 16 MB se comprueba antes de abrir el archivo; nunca se crea una cadena con el XML completo.
-function EpgConsumeFile(path as String, st as Object) as Boolean
-    file = CreateObject("roReadFile", path)
-    if file = invalid then return false
-    carry = ""
-    while not file.AtEof()
-        if m.top.cancelRequested = true then return false
-        block = file.ReadBlock(65536)
-        if block = "" then exit while
+' Procesa una cadena en bloques lógicos de 64 KB y conserva etiquetas incompletas.
+' ReadAsciiFile materializa el archivo completo; EpgMaxBytes limita esa cadena.
+function EpgConsumeText(data as String, st as Object, carry as String) as Object
+    offset = 1
+    while offset <= Len(data)
+        if m.top.cancelRequested = true then return { carry: carry, ok: false }
+        block = Mid(data, offset, 65536)
         carry = EpgConsume(carry + block, st)
+        offset = offset + 65536
     end while
-    return true
+    return { carry: carry, ok: true }
+end function
+
+' Lee la respuesta HTTP 200 desde el temporal y procesa la cadena en bloques lógicos.
+' El archivo completo queda temporalmente en memoria; EpgMaxBytes limita su tamaño.
+function EpgConsumeFile(path as String, st as Object) as Boolean
+    data = ReadAsciiFile(path)
+    if data = "" then return false
+    parsed = EpgConsumeText(data, st, "")
+    data = invalid
+    return parsed.ok
 end function
 
 sub runLiveEpg()
@@ -302,7 +301,9 @@ sub runLiveEpg()
                     if part.text = "" then exit while
                     ok = true
                     fragments = fragments + 1
-                    carry = EpgConsume(carry + part.text, st)
+                    parsed = EpgConsumeText(part.text, st, carry)
+                    carry = parsed.carry
+                    if parsed.ok <> true then exit while
                     fromByte = fromByte + part.size
                     if part.size < EpgChunkBytes() then exit while
                 else if part.code = 200
