@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="InvidiousTestScene" extends="Scene">
+    <interface>
+        <field id="exitApp" type="boolean" value="false" />
+    </interface>
+    <children>
+        <Label id="statusLabel" translation="[60, 60]" width="1800" wrap="true">
+            <Font role="font" uri="font:SystemFontFile" size="28" />
+        </Label>
+        <Video id="testVideo" translation="[60, 420]" width="1200" height="675" visible="false" />
+    </children>
+    <script type="text/brightscript" uri="pkg:/components/InvidiousTestScene.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Tasks/InvidiousTestTask.brs" />
+</component>

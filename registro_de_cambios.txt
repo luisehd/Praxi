@@ -1,3 +1,17 @@
+Versión: 7.3 build 350
+Fecha: 21/12/2026
+Hora: 07:50 (UTC-6)
+Área / Plataforma: Roku · YouTube · prueba de fase 0 de Invidious
+Motivo / Contexto: Antes de rediseñar el módulo de YouTube con Invidious hay que confirmar en el TV dos cosas que no se pueden probar desde el entorno: que el Roku reproduce el manifiesto HLS de la instancia yt.chocolatemoo53.com y que esa instancia acepta el User-Agent de Praxi. La instancia fue la única candidata en la lista pública filtrada (https, api y cors). Desde el Mac: /stats 200, /trending 15 elementos, manifiesto HLS 200 (#EXTM3U), formatStreams vacío, dashUrl y hlsUrl presentes. Sin User-Agent propio responde 403.
+Cambio realizado:
+- source/main.brs: Main(args) detecta contentId = "invtest". En ese caso ejecuta InvTestRun y regresa; el flujo normal (MainScene) no cambia.
+- source/invtest.brs (nuevo): InvTestIsLaunch e InvTestRun. Muestra InvidiousTestScene hasta que se pulse Atrás.
+- components/InvidiousTestScene.xml y .brs (nuevos): texto de estado y nodo Video. Reproduce el HLS con streamFormat "hls".
+- components/Tasks/InvidiousTestTask.xml y .brs (nuevos): GET de /api/v1/videos/dQw4w9WgXcQ con el User-Agent de Praxi; toma hlsUrl, resuelve la ruta relativa, pide el manifiesto y valida #EXTM3U. Solo lectura.
+- manifest: build_version 350.
+Módulos afectados: source/main.brs, source/invtest.brs (nuevo), components/InvidiousTestScene.* (nuevos), components/Tasks/InvidiousTestTask.* (nuevos), manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: La instancia está fija solo en la prueba; no cambia invidious.instance ni ninguna preferencia. Sin contentId no se ejecuta nada nuevo. Lanzamiento de prueba: curl -d "" "http://IP-DEL-ROKU:8060/launch/dev?contentId=invtest" (requiere control por ECP activo en el Roku; no verificado). Validación estática: balance function/sub en los archivos nuevos y en main.brs; sin elseif. No comprobado en dispositivo: que Main(args) reciba contentId, que el Roku reproduzca el HLS, que la instancia acepte el User-Agent del Roku, y el flujo de login (no incluido en esta prueba).
+
 Versión: 7.3 build 349
 Fecha: 20/12/2026
 Hora: 22:41:08 (UTC-6)

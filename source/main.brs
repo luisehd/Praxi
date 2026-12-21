@@ -1,7 +1,13 @@
-sub Main()
+sub Main(args as Dynamic)
     screen = CreateObject("roSGScreen")
     if screen = invalid
         print "[Praxi] No se pudo crear roSGScreen"
+        return
+    end if
+
+    ' Build 350: prueba de fase 0 de Invidious, solo con contentId = "invtest" (ver source/invtest.brs).
+    if InvTestIsLaunch(args)
+        InvTestRun(screen)
         return
     end if
 
