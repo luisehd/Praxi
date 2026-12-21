@@ -23,12 +23,12 @@ sub OnInvTestResult()
     if res.ok <> true then return
     content = CreateObject("roSGNode", "ContentNode")
     content.url = res.url
-    content.streamFormat = "hls"
+    content.streamFormat = "dash"
     content.title = "Prueba Invidious"
     m.video.content = content
     m.video.visible = true
     m.video.control = "play"
-    AddInvTestLine("Reproduciendo el manifiesto...")
+    AddInvTestLine("Reproduciendo el DASH...")
 end sub
 
 sub OnInvTestVideoState()

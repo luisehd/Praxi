@@ -1,3 +1,15 @@
+Versión: 7.3 build 352
+Fecha: 21/12/2026
+Hora: 17:25 (UTC-6)
+Área / Plataforma: Roku · YouTube · prueba de fase 0 de Invidious
+Motivo / Contexto: En el TV, el manifiesto HLS de yt.chocolatemoo53.com falló con error -5 «no valid bitrates». Su única variante es VP9 a 3840x2160. El manifiesto DASH de la misma instancia trae representaciones H.264 (avc1) de 360 a 1080p. Esta versión prueba el DASH.
+Cambio realizado:
+- components/Tasks/InvidiousTestTask.brs: el HLS queda sólo como diagnóstico; la prueba toma dashUrl de /api/v1/videos/dQw4w9WgXcQ, la resuelve si es relativa y la devuelve.
+- components/InvidiousTestScene.brs: el nodo Video usa streamFormat "dash".
+- manifest: build_version 352.
+Módulos afectados: components/Tasks/InvidiousTestTask.brs, components/InvidiousTestScene.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: balance function/sub correcto, sin elseif. No comprobado en dispositivo: que el nodo Video siga la redirección 302 del dashUrl, que los segmentos carguen y que el DASH reproduzca.
+
 Versión: 7.3 build 351
 Fecha: 21/12/2026
 Hora: 07:50 (UTC-6)

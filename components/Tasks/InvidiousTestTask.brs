@@ -48,20 +48,20 @@ sub runInvidiousTest()
 
     hls = ""
     if parsed.hlsUrl <> invalid then hls = SafeTextValue(parsed.hlsUrl)
-    if hls = ""
-        report = report + chr(10) + "videos: hlsUrl ausente"
+    if hls <> ""
+        if Left(hls, 1) = "/" then hls = inst + hls
+        manifest = InvTestGet(hls, ua)
+        report = report + chr(10) + "manifiesto HLS (diagnostico): HTTP " + manifest.code.ToStr()
+    end if
+
+    dash = ""
+    if parsed.dashUrl <> invalid then dash = SafeTextValue(parsed.dashUrl)
+    if dash = ""
+        report = report + chr(10) + "videos: dashUrl ausente"
         m.top.result = { ok: false, url: "", report: report }
         return
     end if
-    if Left(hls, 1) = "/" then hls = inst + hls
-
-    manifest = InvTestGet(hls, ua)
-    report = report + chr(10) + "manifiesto HLS: HTTP " + manifest.code.ToStr()
-    isValid = ((manifest.code = 200) and (Instr(1, manifest.text, "#EXTM3U") > 0))
-    if isValid
-        report = report + chr(10) + "manifiesto valido (#EXTM3U)"
-    else
-        report = report + chr(10) + "manifiesto no valido"
-    end if
-    m.top.result = { ok: isValid, url: hls, report: report }
+    if Left(dash, 1) = "/" then dash = inst + dash
+    report = report + chr(10) + "dashUrl recibida; se reproduce con streamFormat dash"
+    m.top.result = { ok: true, url: dash, report: report }
 end sub
