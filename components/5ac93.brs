@@ -472,10 +472,20 @@ function LangName(code as String) as String
     return UCase(code)
 end function
 
+' Detecta etiquetas compuestas que declaran audio español/inglés en una misma pista.
+function VodSpanishEnglishComposite(value as String) as Boolean
+    normalized = LCase(value).Replace(" ", "").Replace("_", "/").Replace("-", "/")
+    return Instr(1, normalized, "esp/ingles") > 0 or Instr(1, normalized, "esp/eng") > 0 or Instr(1, normalized, "es/ingles") > 0 or Instr(1, normalized, "es/eng") > 0 or Instr(1, normalized, "spanish/english") > 0 or Instr(1, normalized, "espanol/ingles") > 0 or Instr(1, normalized, "español/ingles") > 0 or Instr(1, normalized, "spa/eng") > 0
+end function
+
 ' Respaldo de idioma: latino primero, español después, entre las pistas que reporta el reproductor.
 function VodSpanishTrackRank(track as Object) as Integer
     lang=LCase(SafeStr(track.Language)).Replace("_","-")
     name=LCase(SafeStr(track.Name))
+    if VodSpanishEnglishComposite(lang) or VodSpanishEnglishComposite(name)
+        if lang="es-419" or Instr(1,name,"latino")>0 or Instr(1,name,"latam")>0 then return 2
+        return 1
+    end if
     if lang="spanish" or lang="español" or lang="espanol" or lang="castellano" then lang="es"
     if lang="latino" or lang="latam" then lang="es-419"
     if lang="english" or lang="inglés" or lang="ingles" then lang="en"

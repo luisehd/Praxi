@@ -203,7 +203,7 @@ end sub
 
 ' Idioma español declarado en tvg-language (prefiltro sin red de listas fijas). Se normaliza igual que los nombres.
 function LiveLocalSpanishTag(language as String) as Boolean
-    return PraxiLiveNameHasWord(language, ["ES", "SPA", "LATINO", "ESPANOL", "SPANISH"])
+    return PraxiLiveNameHasWord(language, ["ES", "ESP", "SPA", "LATINO", "ESPANOL", "SPANISH"])
 end function
 
 function LiveLocalM3uAttribute(line as String, attribute as String) as String

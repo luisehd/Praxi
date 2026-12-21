@@ -1,3 +1,18 @@
+Versión: 7.3 build 345
+Fecha: 20/12/2026
+Hora: 18:51:30 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · prioridad de alternativas y audio español
+Motivo / Contexto: Se solicita que el español confirmado prevalezca sobre latencia y resolución, con una jerarquía explícita para ordenar las URLs alternativas de cada canal. También se requiere reconocer la declaración compuesta ESP/INGLES y seleccionar audio español.
+Cambio realizado:
+- components/Tasks/LiveChannelProbeTask.brs y .xml: el sondeo considera la declaración tvg-language del canal junto con LANGUAGE/NAME de las pistas HLS; ESP/INGLES se reconoce como español confirmado. Una declaración española del M3U evita descartar el manifiesto por una clasificación exclusivamente inglesa.
+- components/Tasks/LiveProbeOrder.brs: el orden de sondeo, reintentos y reproducción pasa a español confirmado, latencia, altura RESOLUTION y calidad HD/SD; el rendimiento aprendido solo desempata después de esos criterios.
+- components/Tasks/LiveLocalTask.brs y LiveChannelLangFilter.brs: ESP se reconoce como etiqueta española y ESP/INGLES no se excluye como señal exclusivamente inglesa.
+- components/17c82.brs: se propaga la declaración española del canal al sondeo inicial y a los reintentos, y se conserva en la caché de alternativas.
+- components/5ac93.brs: las pistas declaradas ESP/INGLES se clasifican como españolas para la selección automática de audio.
+- Actualizadas las reglas globales para documentar la nueva jerarquía y su alcance.
+- Incrementada build_version a 345.
+Módulos afectados: components/Tasks/LiveChannelProbeTask.brs, components/Tasks/LiveChannelProbeTask.xml, components/Tasks/LiveProbeOrder.brs, components/Tasks/LiveLocalTask.brs, components/Tasks/LiveChannelLangFilter.brs, components/17c82.brs, components/5ac93.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: La prioridad se aplica a las alternativas de un mismo canal; no cambia el orden editorial de canales ni la prioridad de incorporación de fuentes. Praxi selecciona una pista española cuando el reproductor la expone; si el proveedor no ofrece ninguna pista española, no es posible garantizar ese idioma. Validación estática y workflow de empaquetado; compilación BrightScript independiente y prueba física Roku no disponibles en este entorno.
 Versión: 7.3 build 344
 Fecha: 20/12/2026
 Hora: 18:10 (UTC-6)

@@ -6929,6 +6929,7 @@ sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
     if ch.candidateHeaders <> invalid then task.candidateHeaders = ch.candidateHeaders
     if ch.candidateQualities <> invalid then task.candidateQualities = ch.candidateQualities
     if ch.candidateSources <> invalid then task.candidateSources = ch.candidateSources
+    task.spanishTag = (ch.spanishTag = true)
     task.seq = seq.ToStr()
     task.generation = m.liveProbeGen
     task.ObserveField("result", "OnLiveProbeTaskResult")
@@ -6954,7 +6955,8 @@ sub OnLiveProbeTaskResult(event as Object)
         originalSpanish=[]
         for i=0 to urls.Count()-1
             allIndexes.Push(i)
-            originalSpanish.Push(false)
+            declaredSpanish = (entry.channel.spanishTag = true)
+            originalSpanish.Push(declaredSpanish)
             if entry.channel.candidateHeaders<>invalid and i<entry.channel.candidateHeaders.Count() then headers.Push(entry.channel.candidateHeaders[i]) else headers.Push({})
             if entry.channel.candidateQualities<>invalid and i<entry.channel.candidateQualities.Count() then qualities.Push(entry.channel.candidateQualities[i]) else qualities.Push("other")
             if entry.channel.candidateSources<>invalid and i<entry.channel.candidateSources.Count() then sources.Push(entry.channel.candidateSources[i]) else sources.Push("--")
@@ -7222,6 +7224,7 @@ function LiveProbeRetryMergedOrder(cache as Object,res as Object) as Object
     for each v in successes
         item=LiveProbeItemFromCache(cache,v)
         item.spanish=LiveProbeArrayHasIndex(spanish,v)
+        if cache.originalSpanish<>invalid and v>=0 and v<cache.originalSpanish.Count() and cache.originalSpanish[v]=true then item.spanish=true
         items.Push(item)
     end for
     LiveRankSort(items)
@@ -7250,6 +7253,7 @@ sub LiveProbeRetryPump()
             task=CreateObject("roSGNode","LiveChannelProbeTask")
             if task<>invalid
                 task.url=SafeStr(cache.originalUrls[0]):task.candidateUrls=cache.originalUrls:task.candidateHeaders=cache.originalHeaders:task.candidateQualities=cache.originalQualities:task.candidateSources=cache.originalSources
+                task.spanishTag = (item.channel.spanishTag = true)
                 task.candidateRetryIndexes=item.indexes
                 m.liveProbeRetrySeq=m.liveProbeRetrySeq+1:seq="retry-"+m.liveProbeRetrySeq.ToStr()
                 task.seq=seq:task.generation=m.liveProbeRetryGeneration

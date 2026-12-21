@@ -1,4 +1,4 @@
-' Orden de las listas fijas de TV en vivo: banda de latencia, español declarado, altura declarada y orden de cola.
+' Orden de alternativas de TV: español declarado, banda de latencia, altura, calidad por nombre y desempates.
 ' Lo usan 17c82.brs para ordenar cada lote, la caché de sesión y las alternativas de reproducción.
 ' Las bandas de latencia usan los mismos umbrales que LiveChannelProbeTask.brs: 800 y 2000 ms.
 
@@ -64,10 +64,10 @@ function LiveBatchItem(channel as Object, seq as Integer) as Object
     return { channel: channel, seq: seq, band: band, spanish: (channel.probeSpanish = true), height: height, quality: quality }
 end function
 
-' Orden de un lote: banda de latencia, español declarado, altura, calidad y orden de cola.
+' Orden de alternativas tras un reintento: español, latencia, altura, HD/SD y orden de cola.
 function LiveRankBetter(a as Object, b as Object) as Boolean
-    if a.band <> b.band then return a.band < b.band
     if a.spanish <> b.spanish then return a.spanish = true
+    if a.band <> b.band then return a.band < b.band
     if a.height <> b.height then return a.height > b.height
     if a.quality <> b.quality then return a.quality < b.quality
     return a.seq < b.seq
@@ -86,14 +86,14 @@ function LiveRankSort(items as Object) as Object
     return items
 end function
 
-' Alternativas de un canal al reproducir: banda, español, rendimiento aprendido de la sesión, altura, calidad y orden de cola.
+' Reproducción: español, latencia, altura declarada, HD/SD; el rendimiento aprendido solo desempata.
 ' El rendimiento aprendido solo cuenta si ambas alternativas lo tienen (learned >= 0).
 function LiveAltBetter(a as Object, b as Object) as Boolean
-    if a.band <> b.band then return a.band < b.band
     if a.spanish <> b.spanish then return a.spanish = true
-    if a.learned >= 0 and b.learned >= 0 and a.learned <> b.learned then return a.learned > b.learned
+    if a.band <> b.band then return a.band < b.band
     if a.height <> b.height then return a.height > b.height
     if a.quality <> b.quality then return a.quality < b.quality
+    if a.learned >= 0 and b.learned >= 0 and a.learned <> b.learned then return a.learned > b.learned
     return a.seq < b.seq
 end function
 

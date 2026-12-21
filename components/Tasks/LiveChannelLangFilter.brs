@@ -21,8 +21,15 @@ function PraxiLiveChannelExclusionReason(name as String, tvgCountry as String, t
     if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ENG", "ENGLISH", "INGLES", "ESPANA", "TWITCH", "TWICH", "TTV", "YOUTUBE"]) then return "other"
     if PraxiLiveNameHasFinalWord(name, ["EN"]) then return "other"
     if PraxiLiveNameHasWord(tvgCountry, ["US", "USA", "UK", "GB", "AU", "NZ", "IE", "IN"]) then return "other"
-    if PraxiLiveNameHasWord(tvgLanguage, ["EN", "ENG", "ENGLISH", "INGLES"]) then return "other"
+    if not PraxiLiveHasSpanishEnglishTag(tvgLanguage) and PraxiLiveNameHasWord(tvgLanguage, ["EN", "ENG", "ENGLISH", "INGLES"]) then return "other"
     return ""
+end function
+
+function PraxiLiveHasSpanishEnglishTag(tvgLanguage as String) as Boolean
+    normalized = PraxiLiveNormalizeName(tvgLanguage)
+    hasSpanish = PraxiLiveNameHasWord(normalized, ["ESP", "SPA", "ES", "ESPANOL", "SPANISH", "LATINO"])
+    hasEnglish = PraxiLiveNameHasWord(normalized, ["INGLES", "ENGLISH", "ENG"])
+    return hasSpanish and hasEnglish
 end function
 
 function PraxiLiveHasBracketedPortugueseTag(name as String) as Boolean
