@@ -16,6 +16,7 @@
     <field id="loadingSubtitle" type="string" value="" alwaysNotify="true" />
     <field id="favoritesMode" type="boolean" value="false" alwaysNotify="true" />
     <field id="helpText" type="string" value="" alwaysNotify="true" />
+    <field id="epgRows" type="array" alwaysNotify="true" />
   </interface>
   <script type="text/brightscript" uri="pkg:/components/LiveTvScreen.brs" />
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
@@ -23,19 +24,48 @@
   <children>
     <Timer id="guardTimer" duration="0.4" repeat="false" />
     <Group id="videoContainer" translation="[0,216]" focusable="true">
-      <Rectangle id="noSignalScrim" width="1152" height="648" color="0x0D242AFF" />
-      <Poster id="noSignalPoster" uri="pkg:/images/praxi_logo.png" width="250" height="164" translation="[451,120]" loadDisplayMode="scaleToFit" />
-      <Label id="noSignalLabel" text="Selecciona un canal para comenzar" translation="[96,250]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
+      <Rectangle id="noSignalScrim" width="1152" height="480" color="0x0D242AFF" />
+      <Poster id="noSignalPoster" uri="pkg:/images/praxi_logo.png" width="250" height="164" translation="[451,158]" loadDisplayMode="scaleToFit" />
+      <Label id="noSignalLabel" text="Selecciona un canal para comenzar" translation="[96,140]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="26" />
       </Label>
       <Group id="focusRing" visible="false">
         <Rectangle width="1152" height="6" color="0x7FD1C7FF" />
-        <Rectangle translation="[0,642]" width="1152" height="6" color="0x7FD1C7FF" />
-        <Rectangle width="6" height="648" color="0x7FD1C7FF" />
-        <Rectangle translation="[1146,0]" width="6" height="648" color="0x7FD1C7FF" />
+        <Rectangle translation="[0,474]" width="1152" height="6" color="0x7FD1C7FF" />
+        <Rectangle width="6" height="480" color="0x7FD1C7FF" />
+        <Rectangle translation="[1146,0]" width="6" height="480" color="0x7FD1C7FF" />
       </Group>
     </Group>
     <Poster id="praxiBrandLogo" uri="pkg:/images/praxi_logo.png" translation="[80,54]" width="209" height="137" loadDisplayMode="scaleToFit" />
+    <Group id="liveEpgPanel" translation="[0,704]" visible="false">
+      <Label text="PROGRAMACIÓN" translation="[80,0]" width="992" height="26" color="0x7FD1C7FF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="20" />
+      </Label>
+      <Group translation="[80,30]">
+        <Label id="epgTime1" text="" width="150" height="38" color="0xB9D3CEFF">
+          <Font role="font" uri="font:BoldSystemFontFile" size="20" />
+        </Label>
+        <Label id="epgTitle1" text="" translation="[160,0]" width="832" height="38" color="0xF8F5EEFF" ellipsisText="...">
+          <Font role="font" uri="font:SystemFontFile" size="21" />
+        </Label>
+      </Group>
+      <Group translation="[80,70]">
+        <Label id="epgTime2" text="" width="150" height="38" color="0xB9D3CEFF">
+          <Font role="font" uri="font:BoldSystemFontFile" size="20" />
+        </Label>
+        <Label id="epgTitle2" text="" translation="[160,0]" width="832" height="38" color="0xF8F5EEFF" ellipsisText="...">
+          <Font role="font" uri="font:SystemFontFile" size="21" />
+        </Label>
+      </Group>
+      <Group translation="[80,110]">
+        <Label id="epgTime3" text="" width="150" height="38" color="0xB9D3CEFF">
+          <Font role="font" uri="font:BoldSystemFontFile" size="20" />
+        </Label>
+        <Label id="epgTitle3" text="" translation="[160,0]" width="832" height="38" color="0xF8F5EEFF" ellipsisText="...">
+          <Font role="font" uri="font:SystemFontFile" size="21" />
+        </Label>
+      </Group>
+    </Group>
     <Group id="channelBar" translation="[0,880]">
       <Rectangle id="channelBarBg" width="1152" height="120" color="0x173F42E6" />
       <Rectangle id="channelBarAccent" width="6" height="120" color="0x3E9C93FF" />
@@ -71,8 +101,8 @@
       <Group id="legendRow" translation="[80,0]" />
     </Group>
     <Group id="statusLayer" visible="false">
-      <Rectangle id="statusScrim" translation="[0,216]" width="1152" height="648" color="0x0D242AFF" />
-      <Label id="statusLabel" text="" translation="[96,300]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
+      <Rectangle id="statusScrim" translation="[0,216]" width="1152" height="480" color="0x0D242AFF" />
+      <Label id="statusLabel" text="" translation="[96,356]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="26" />
       </Label>
     </Group>

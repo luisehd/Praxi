@@ -6,6 +6,9 @@ sub init()
     m.noSignalLabel = m.top.FindNode("noSignalLabel")
     m.focusRing = m.top.FindNode("focusRing")
     m.channelBar = m.top.FindNode("channelBar")
+    m.liveEpgPanel = m.top.FindNode("liveEpgPanel")
+    m.epgTimeLabels = [m.top.FindNode("epgTime1"), m.top.FindNode("epgTime2"), m.top.FindNode("epgTime3")]
+    m.epgTitleLabels = [m.top.FindNode("epgTitle1"), m.top.FindNode("epgTitle2"), m.top.FindNode("epgTitle3")]
     m.channelNameLabel = m.top.FindNode("channelNameLabel")
     m.altLabel = m.top.FindNode("altLabel")
     m.liveBadge = m.top.FindNode("liveBadge")
@@ -25,6 +28,7 @@ sub init()
     m.top.ObserveField("selectedIndex", "OnSelectedIndexChanged")
     m.top.ObserveField("channelName", "OnChannelNameChanged")
     m.top.ObserveField("isFullscreen", "OnFullscreenChanged")
+    m.top.ObserveField("epgRows", "OnEpgRowsChanged")
     m.top.ObserveField("statusText", "OnStatusTextChanged")
     m.top.ObserveField("focusTarget", "OnFocusTargetChanged")
     m.top.ObserveField("contentRevision", "OnContentRevisionChanged")
@@ -49,6 +53,7 @@ sub init()
     end if
     UpdateNoSignal()
     UpdateLoadingOverlay()
+    UpdateEpgRows()
     if m.channelHelpLabel <> invalid then m.channelHelpLabel.text = SafeLiveTvString(m.top.helpText)
     RenderEditorLegend()
     UpdateLiveBadge()
@@ -81,6 +86,7 @@ sub OnVisibilityChanged(event as Object)
         ResetLiveTvState()
         return
     end if
+    UpdateEpgRows()
     SyncVisiblePlayerState()
 end sub
 
@@ -102,6 +108,7 @@ sub ResetLiveTvState()
         m.top.playerState = "stopped"
         m.top.focusTarget = "list"
         m.top.content = invalid
+        m.top.epgRows = []
     end if
 end sub
 
@@ -169,12 +176,38 @@ sub OnFullscreenChanged(event as Object)
     if m.channelBar <> invalid then m.channelBar.visible = not fullscreen
     if m.brandLogo <> invalid then m.brandLogo.visible = not fullscreen
     if m.legendStrip <> invalid then m.legendStrip.visible = not fullscreen
+    UpdateEpgRows()
     UpdateNoSignal()
     UpdateFocusVisuals()
 end sub
 
 sub OnFocusTargetChanged(event as Object)
     UpdateFocusVisuals()
+end sub
+
+sub OnEpgRowsChanged(event as Object)
+    UpdateEpgRows()
+end sub
+
+sub UpdateEpgRows()
+    rows = m.top.epgRows
+    count = 0
+    if type(rows) = "roArray" then count = rows.Count()
+    show = (m.top.visible = true and m.top.isFullscreen <> true and count > 0)
+    if m.liveEpgPanel <> invalid then m.liveEpgPanel.visible = show
+    for i = 0 to 2
+        timeText = ""
+        titleText = ""
+        if i < count
+            row = rows[i]
+            if row <> invalid
+                timeText = SafeLiveTvString(row.time)
+                titleText = SafeLiveTvString(row.title)
+            end if
+        end if
+        if m.epgTimeLabels <> invalid and m.epgTimeLabels[i] <> invalid then m.epgTimeLabels[i].text = timeText
+        if m.epgTitleLabels <> invalid and m.epgTitleLabels[i] <> invalid then m.epgTitleLabels[i].text = titleText
+    end for
 end sub
 
 sub OnHelpTextChanged(event as Object)
@@ -268,7 +301,7 @@ sub UpdateStatusLayer(playerVisible as Boolean, playing as Boolean, text as Stri
         else
             m.statusScrim.translation = [0, 216]
             m.statusScrim.width = 1152
-            m.statusScrim.height = 648
+            m.statusScrim.height = 480
         end if
     end if
     if m.statusLabel <> invalid
@@ -276,7 +309,7 @@ sub UpdateStatusLayer(playerVisible as Boolean, playing as Boolean, text as Stri
             m.statusLabel.translation = [160, 440]
             m.statusLabel.width = 1600
         else
-            m.statusLabel.translation = [96, 300]
+            m.statusLabel.translation = [96, 356]
             m.statusLabel.width = 960
         end if
     end if

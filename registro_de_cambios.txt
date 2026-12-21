@@ -1,3 +1,17 @@
+Versión: 7.3 build 349
+Fecha: 20/12/2026
+Hora: 22:41:08 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · programación EPG en listas preestablecidas
+Motivo / Contexto: Se solicita mostrar la programación del canal debajo del reproductor embebido en las listas de categorías preestablecidas, sin modificar la vista de pantalla completa.
+Cambio realizado:
+- LiveEpgTask conserva hasta tres programas por canal: el actual y los siguientes dentro de dos horas; descarta programas terminados y evita duplicados.
+- La pantalla dividida reduce el reproductor a 1152 × 480 px y muestra debajo hasta tres filas EPG con horario local y título. La vista previa conserva su presentación del programa actual.
+- El EPG solo se muestra en categorías populares preestablecidas; queda oculto en Favoritos, Búsqueda, Todos los canales, listas por país y pantalla completa. Los cambios de canal consultan la caché, sin nuevas descargas.
+- Actualizada la regla global 13.5 y la descripción del procesamiento EPG en 13.6.
+- Incrementada build_version de 348 a 349.
+Módulos afectados: components/Tasks/LiveEpgTask.brs, components/LiveTvScreen.xml, components/LiveTvScreen.brs, components/5ac93.brs, components/17c82.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt
+Impacto / Notas: La pantalla completa conserva 1920 × 1080 px. No se modifica el orden de canales ni la reproducción.
+
 Versión: 7.3 build 348
 Fecha: 20/12/2026
 Hora: 22:29:24 (UTC-6)

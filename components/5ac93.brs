@@ -318,18 +318,18 @@ sub OnDisplayMode(event as Object)
         m.spinner.translation = [380, 215]
     else if mode = "embedded"
         m.top.translation = [0, 0]
-        ' Vista pequeña: mismo cuadro que el marco de la guía de TV (1152x648 en 0,216).
+        ' Vista embebida: cuadro de 1152x480 en [0,216], con programación debajo.
         m.playerBg.translation = [0, 216]
         m.playerBg.width = 1152
-        m.playerBg.height = 648
+        m.playerBg.height = 480
         m.video.translation = [0, 216]
         m.video.width = 1152
-        m.video.height = 648
+        m.video.height = 480
         m.osd.visible = false
-        ' La barra de estado se centra dentro del cuadro pequeño (misma barra que en pantalla completa).
-        m.liveStatus.translation = [196, 782]
-        m.liveStatusLabel.translation = [220, 782]
-        m.spinner.translation = [536, 490]
+        ' Los indicadores permanecen dentro del cuadro de reproducción reducido.
+        m.liveStatus.translation = [196, 614]
+        m.liveStatusLabel.translation = [220, 614]
+        m.spinner.translation = [536, 406]
     else
         m.top.translation = [0, 0]
         m.playerBg.translation = [0, 0]

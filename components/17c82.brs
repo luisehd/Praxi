@@ -2809,6 +2809,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
             end if
             m.liveTvScreen.selectedIndex = selectedListIndex
             m.liveTvScreen.channelName = SafeStr(it.name)
+            UpdateLiveTvEpgForItem(it, fullscreen, isPreview)
             m.liveTvScreen.playerState = "buffering"
             m.liveTvScreen.statusText = "Cargando canal..."
             m.liveTvScreen.loadingTitle = "Cargando " + SafeStr(it.name) + "..."
@@ -3942,12 +3943,15 @@ sub ExitLiveFullscreen()
         if videoNode <> invalid
             videoNode.translation = [0, 216]
             videoNode.width = 1152
-            videoNode.height = 648
+            videoNode.height = 480
         end if
         if bgNode <> invalid
             bgNode.translation = [0, 216]
             bgNode.width = 1152
-            bgNode.height = 648
+            bgNode.height = 480
+        end if
+        if m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
+            UpdateLiveTvEpgForItem(m.items[m.liveReconnectIdx], false, false)
         end if
         TvFocusList()
     end if
@@ -5246,7 +5250,7 @@ sub StartLiveEpgIfNeeded()
     if LiveEpgEnabled() <> true then return
     nowSec = CreateObject("roDateTime").AsSeconds()
     if m.liveEpg <> invalid
-        ttl = 21600
+        ttl = 7200
         if m.liveEpg.ok <> true then ttl = 300
         if nowSec - m.liveEpg.fetchedAt < ttl then return
     end if
@@ -5302,9 +5306,38 @@ sub OnLiveEpgResult()
     ambiguousIdsText = SafeStr(res.ambiguousGuideIds).Trim()
     ambiguousApps = 0
     if res.ambiguousChannels <> invalid then ambiguousApps = res.ambiguousChannels.Count()
-    PraxiProviderLog("TV", "EPG: ok=" + epgOkText + " · fragmentos=" + fragmentsText + " · canales guía=" + guideText + " · coincidencias únicas=" + uniqueText + " · canales ambiguos=" + ambiguousApps.ToStr() + " · IDs ambiguos=" + ambiguousIdsText + " · programas en curso=" + matchedText)
+    PraxiProviderLog("TV", "EPG: ok=" + epgOkText + " · fragmentos=" + fragmentsText + " · canales guía=" + guideText + " · coincidencias únicas=" + uniqueText + " · canales ambiguos=" + ambiguousApps.ToStr() + " · IDs ambiguos=" + ambiguousIdsText + " · canales con programación=" + matchedText)
     m.liveEpg = { programs: res.programs, ambiguousChannels: res.ambiguousChannels, fetchedAt: res.fetchedAt, ok: (res.ok = true) }
     UpdateLivePreviewInfo()
+    if m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
+        UpdateLiveTvEpgForItem(m.items[m.liveReconnectIdx], m.liveFullscreen, false)
+    else if m.liveTvScreen <> invalid
+        m.liveTvScreen.epgRows = []
+    end if
+end sub
+
+' Muestra el programa actual y los siguientes de la categoría preestablecida activa.
+' La tarea ya descargó la guía; cambiar de canal solo consulta la caché en memoria.
+sub UpdateLiveTvEpgForItem(item as Object, fullscreen as Boolean, isPreview as Boolean)
+    rows = []
+    allowed = (item <> invalid and fullscreen <> true and isPreview <> true and m.liveGuideMode = "popular" and m.liveActivePopularCategory <> "" and m.liveFavoritesMode <> true and m.liveSearchProbeMode <> true and m.player <> invalid and m.player.displayMode = "embedded" and m.liveTvScreen <> invalid and m.liveTvScreen.visible = true)
+    if allowed and m.liveEpg <> invalid and m.liveEpg.ok = true and m.liveEpg.programs <> invalid
+        key = SafeStr(item.name).Trim()
+        programmes = m.liveEpg.programs[key]
+        nowSec = CreateObject("roDateTime").AsSeconds()
+        if type(programmes) = "roArray"
+            for each programme in programmes
+                if programme <> invalid and programme.stop > nowSec and programme.start <= nowSec + 7200 and rows.Count() < 3
+                    rows.Push({ time: EpgClock(programme.start) + " - " + EpgClock(programme.stop), title: SafeStr(programme.title) })
+                end if
+            end for
+        else if type(programmes) = "roAssociativeArray"
+            if programmes.stop > nowSec
+                rows.Push({ time: EpgClock(programmes.start) + " - " + EpgClock(programmes.stop), title: SafeStr(programmes.title) })
+            end if
+        end if
+    end if
+    if m.liveTvScreen <> invalid then m.liveTvScreen.epgRows = rows
 end sub
 
 ' Textos del panel de vista previa (build 340): solo el título del programa en curso, si la guía lo tiene para este canal.
@@ -5320,7 +5353,19 @@ sub UpdateLivePreviewInfo()
         info = SafeStr(item.name)
         if LiveEpgEnabled() = true and m.liveEpg <> invalid and m.liveEpg.programs <> invalid and m.liveEpg.ok = true
             key = SafeStr(item.name).Trim()
-            prog = m.liveEpg.programs[key]
+            programmeData = m.liveEpg.programs[key]
+            prog = invalid
+            if type(programmeData) = "roArray"
+                nowSec = CreateObject("roDateTime").AsSeconds()
+                for each candidate in programmeData
+                    if candidate <> invalid and nowSec >= candidate.start and nowSec < candidate.stop
+                        prog = candidate
+                        exit for
+                    end if
+                end for
+            else if type(programmeData) = "roAssociativeArray"
+                prog = programmeData
+            end if
             matchState = "sin coincidencia"
             if prog <> invalid
                 info = SafeStr(prog.title)

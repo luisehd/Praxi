@@ -1,8 +1,7 @@
-' LiveEpgTask.brs (build 340)
-' Lee la programación actual (XMLTV) de la guía declarada, por fragmentos de 256 KB (cabecera Range),
-' para no cargar el archivo completo en memoria. Une los canales de la guía con los nombres de la app
-' por nombre normalizado (coincidencia exacta de palabras). Devuelve el programa en curso por nombre de canal de la app:
-' { ok, programs: { "<nombre de la app>": { title, start, stop } }, matched, guideChannels, fragments, fetchedAt }.
+' LiveEpgTask.brs (build 349)
+' Lee XMLTV por fragmentos Range y asocia canales mediante nombre normalizado.
+' Conserva hasta tres programas por canal: el actual y los siguientes dentro de dos horas.
+' { ok, programs: { "<nombre de la app>": [{ title, start, stop }, ...] }, matched, guideChannels, fragments, fetchedAt }.
 
 sub init()
     m.top.functionName = "runLiveEpg"
@@ -262,12 +261,36 @@ sub EpgMatchProgramme(block as String, st as Object)
     if st.ambiguousApps[appName] = true then return
     startSec = EpgToSeconds(EpgAttr(head, "start"))
     stopSec = EpgToSeconds(EpgAttr(head, "stop"))
-    if st.nowSec < startSec or st.nowSec >= stopSec then return
+    ' Conserva el programa actual y los siguientes dentro de una ventana de dos horas.
+    if stopSec <= st.nowSec or startSec > st.nowSec + 7200 then return
+    if stopSec <= startSec then return
     title = EpgTitle(block)
     if title = "" then return
-    if st.programs[appName] = invalid
-        st.programs[appName] = { title: title, start: startSec, stop: stopSec }
+    if st.programs[appName] = invalid then st.programs[appName] = []
+    channelPrograms = st.programs[appName]
+    for each existing in channelPrograms
+        if existing.start = startSec and existing.title = title then return
+    end for
+    programme = { title: title, start: startSec, stop: stopSec }
+    if channelPrograms.Count() < 3
+        channelPrograms.Push(programme)
+    else
+        latestIndex = 0
+        for i = 1 to channelPrograms.Count() - 1
+            if channelPrograms[i].start > channelPrograms[latestIndex].start then latestIndex = i
+        end for
+        if startSec >= channelPrograms[latestIndex].start then return
+        channelPrograms[latestIndex] = programme
     end if
+    for i = 0 to channelPrograms.Count() - 2
+        for j = i + 1 to channelPrograms.Count() - 1
+            if channelPrograms[j].start < channelPrograms[i].start
+                swap = channelPrograms[i]
+                channelPrograms[i] = channelPrograms[j]
+                channelPrograms[j] = swap
+            end if
+        end for
+    end for
 end sub
 
 ' Procesa los bloques completos de un fragmento: primero <channel>, luego <programme>.
@@ -378,6 +401,6 @@ sub runLiveEpg()
     matched = st.programs.Count()
     guideChannels = st.guideChannelCount
     ambiguousApps = st.ambiguousApps.Count()
-    print "[Praxi][EPG] fin | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | coincidenciasUnicas=" + st.uniqueMatches.ToStr() + " | canalesAmbiguos=" + ambiguousApps.ToStr() + " | idsAmbiguos=" + st.ambiguousGuideIds.ToStr() + " | programasEnCurso=" + matched.ToStr()
+    print "[Praxi][EPG] fin | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | coincidenciasUnicas=" + st.uniqueMatches.ToStr() + " | canalesAmbiguos=" + ambiguousApps.ToStr() + " | idsAmbiguos=" + st.ambiguousGuideIds.ToStr() + " | canalesConProgramacion=" + matched.ToStr()
     m.top.result = { ok: ok, programs: st.programs, ambiguousChannels: st.ambiguousApps, uniqueMatches: st.uniqueMatches, ambiguousGuideIds: st.ambiguousGuideIds, matched: matched, guideChannels: guideChannels, fragments: fragments, fetchedAt: nowSec }
 end sub
