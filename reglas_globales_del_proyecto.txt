@@ -449,6 +449,12 @@ Actualización build 326 (pedida por el usuario el 19/12/2026). Sustituye los pu
 - Implementación de build 326: components/17c82.brs, components/5ac93.brs, components/VideoPlayer.xml, components/Tasks/LiveEpgTask.brs, images/cats/ e images/ui/. Retirado: images/ui/live_halo_red.png.
 - Pendiente de validación en Roku: alineación del panel con el logotipo, legibilidad de la franja sobre el video, animación del punto y del anillo, y carga de la guía EPG.
 
+Actualización build 344 (20/12/2026). La asociación de programación debe ser inequívoca:
+- LiveEpgTask lee todos los elementos <display-name> de cada canal XMLTV, no solo el primero.
+- Se asigna un programa únicamente si el nombre normalizado identifica exactamente un canal de Praxi y ese canal corresponde exactamente a un único ID de la guía XMLTV.
+- Si varios canales de Praxi comparten una clave normalizada, varios alias de un ID apuntan a canales diferentes o varios IDs de guía apuntan al mismo canal de Praxi, la asociación se marca ambigua y no se muestra programación para ese canal. No se comparte el primer programa encontrado entre canales distintos.
+- Los logs EPG informan cantidades de canales XMLTV, coincidencias únicas, canales ambiguos, IDs ambiguos y programas en curso. La vista previa registra el estado de la asociación del canal seleccionado (coincidencia única, asociación ambigua o sin coincidencia), sin registrar URLs ni nombres de fuentes/proveedores.
+- La descarga, la caché, el límite de 16 MB, el plazo de 150 s, la cancelación, la lectura ReadAsciiFile y el análisis lógico de 64 KB se conservan.
 
 22. YOUTUBE — MÓDULO PLAYLET (build 310)
 - La opción YouTube del menú principal abre Playlet dentro de Praxi como módulo SceneGraph; no se inicia una segunda aplicación ni se reemplaza la pantalla principal.
@@ -567,3 +573,4 @@ Actualización build 326 (pedida por el usuario el 19/12/2026). Sustituye los pu
 - Por instrucción del usuario (19/12/2026), en el menú de TV en vivo (sección 13.6) no se usan bordes, marcos, filetes ni líneas de acento como decoración ni como indicador de énfasis.
 - El énfasis se expresa con color de relleno, degradado, tamaño, escala u opacidad.
 - Otras pantallas conservan sus bordes de foco hasta que el usuario decida extender esta regla.
+- Build 344: la asociación EPG deja de usar solo el primer <display-name> y de propagar un programa a todos los canales con la misma clave normalizada. Se leen todos los alias XMLTV y solo se acepta una relación uno a uno entre canal Praxi e ID XMLTV; las colisiones se marcan ambiguas y no reciben programación. Los logs muestran conteos de coincidencias únicas y ambigüedades, y el estado de asociación de la vista previa seleccionada. Se conserva la descarga y el parser de build 343. Pendiente de validación en Roku: que la programación mostrada corresponda al canal real y que los canales ambiguos queden sin título EPG.

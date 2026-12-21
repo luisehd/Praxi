@@ -1,3 +1,16 @@
+Versión: 7.3 build 344
+Fecha: 20/12/2026
+Hora: 18:10 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · asociación de guía EPG
+Motivo / Contexto: El registro del build 343 confirma que la guía se descarga y encuentra programas en curso, pero la programación mostrada no corresponde siempre al canal seleccionado. La asociación actual usa solo el primer display-name y comparte resultados cuando una clave normalizada apunta a varios canales.
+Cambio realizado:
+- components/Tasks/LiveEpgTask.brs: se procesan todos los display-name de cada canal XMLTV. La asociación se acepta únicamente cuando la clave normalizada identifica un solo canal Praxi y el canal Praxi corresponde a un solo ID XMLTV. Si hay nombres normalizados duplicados, varios alias que apuntan a canales distintos o IDs XMLTV duplicados, la asociación se marca ambigua y no se asigna programación. Los programas en curso solo se guardan para asociaciones únicas.
+- components/Tasks/LiveEpgTask.brs: el resumen registra canales XMLTV leídos, coincidencias únicas, canales ambiguos, IDs ambiguos y programas en curso.
+- components/17c82.brs: el resultado conserva los canales ambiguos; la vista previa registra una sola vez por cambio de canal/estado si la asociación es única, ambigua o no existe.
+- manifest: build_version 344.
+Módulos afectados: components/Tasks/LiveEpgTask.brs, components/17c82.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Se prioriza evitar información incorrecta: los canales con identidad ambigua quedan sin programación EPG en lugar de heredar el programa de otra señal. Se conserva la descarga XMLTV, el análisis lógico de 64 KB, el límite de 16 MB, la cancelación y la caché. Validación en Roku pendiente; no se afirma que la correspondencia sea correcta hasta revisar los nuevos registros y la pantalla.
+
 Versión: 7.3 build 343
 Fecha: 20/12/2026
 Hora: 17:59 (UTC-6)

@@ -183,43 +183,91 @@ function EpgNormalizeName(value as String) as String
     return out
 end function
 
-' Guarda el nombre normalizado de un canal de la guía, por su id.
+' Registra todos los nombres XMLTV, pero solo conserva candidatos de asociación no ambiguos.
 sub EpgRememberChannel(block as String, st as Object)
     headEnd = Instr(1, block, ">")
     if headEnd = 0 then return
     id = LCase(EpgAttr(Left(block, headEnd), "id").Trim())
     if id = "" then return
-    dn = Instr(1, block, "<display-name")
-    if dn = 0 then return
-    gt = Instr(dn, block, ">")
-    if gt = 0 then return
-    closeTag = Instr(gt, block, "</display-name>")
-    if closeTag = 0 then return
-    key = EpgNormalizeName(EpgUnescape(Mid(block, gt + 1, closeTag - gt - 1)))
-    if key <> "" then st.idNames[id] = key
+    if st.guideIdsSeen[id] = invalid
+        st.guideIdsSeen[id] = true
+        st.guideChannelCount = st.guideChannelCount + 1
+    end if
+    scanFrom = 1
+    while scanFrom <= Len(block)
+        dn = Instr(scanFrom, block, "<display-name")
+        if dn = 0 then exit while
+        gt = Instr(dn, block, ">")
+        if gt = 0 then exit while
+        closeTag = Instr(gt + 1, block, "</display-name>")
+        if closeTag = 0 then exit while
+        key = EpgNormalizeName(EpgUnescape(Mid(block, gt + 1, closeTag - gt - 1)))
+        if key <> ""
+            appNames = st.wanted[key]
+            if appNames <> invalid
+                if appNames.Count() = 1
+                    appName = appNames[0]
+                    if st.guideCandidatesById[id] = invalid then st.guideCandidatesById[id] = {}
+                    st.guideCandidatesById[id][appName] = true
+                    if st.guideIdsByApp[appName] = invalid then st.guideIdsByApp[appName] = {}
+                    st.guideIdsByApp[appName][id] = true
+                else
+                    for each appName in appNames
+                        st.ambiguousApps[appName] = true
+                    end for
+                end if
+            end if
+        end if
+        scanFrom = closeTag + Len("</display-name>")
+    end while
 end sub
 
-' Si el programa está en curso y el canal de la guía coincide con un canal de la app, lo guarda por nombre de la app.
+' Confirma asociaciones uno a uno: un ID XMLTV por canal de Praxi y un canal de Praxi por ID.
+sub EpgFinalizeChannelMatches(st as Object)
+    if st.matchesFinalized = true then return
+    st.matchesFinalized = true
+    for each guideId in st.guideCandidatesById
+        candidates = st.guideCandidatesById[guideId]
+        if candidates.Count() = 1
+            appName = ""
+            for each candidateName in candidates
+                appName = candidateName
+            end for
+            guideIds = st.guideIdsByApp[appName]
+            if guideIds <> invalid and guideIds.Count() = 1 and st.ambiguousApps[appName] <> true
+                st.idNames[guideId] = appName
+                st.uniqueMatches = st.uniqueMatches + 1
+            else
+                st.ambiguousGuideIds = st.ambiguousGuideIds + 1
+                st.ambiguousApps[appName] = true
+            end if
+        else
+            st.ambiguousGuideIds = st.ambiguousGuideIds + 1
+            for each candidateName in candidates
+                st.ambiguousApps[candidateName] = true
+            end for
+        end if
+    end for
+end sub
+
+' Solo asigna el programa cuando el ID XMLTV ya fue validado como una asociación única.
 sub EpgMatchProgramme(block as String, st as Object)
     headEnd = Instr(1, block, ">")
     if headEnd = 0 then return
     head = Left(block, headEnd)
     chanId = LCase(EpgAttr(head, "channel").Trim())
     if chanId = "" then return
-    guideKey = st.idNames[chanId]
-    if guideKey = invalid then return
-    appNames = st.wanted[guideKey]
-    if appNames = invalid then return
+    appName = st.idNames[chanId]
+    if appName = invalid then return
+    if st.ambiguousApps[appName] = true then return
     startSec = EpgToSeconds(EpgAttr(head, "start"))
     stopSec = EpgToSeconds(EpgAttr(head, "stop"))
     if st.nowSec < startSec or st.nowSec >= stopSec then return
     title = EpgTitle(block)
     if title = "" then return
-    for each appName in appNames
-        if st.programs[appName] = invalid
-            st.programs[appName] = { title: title, start: startSec, stop: stopSec }
-        end if
-    end for
+    if st.programs[appName] = invalid
+        st.programs[appName] = { title: title, start: startSec, stop: stopSec }
+    end if
 end sub
 
 ' Procesa los bloques completos de un fragmento: primero <channel>, luego <programme>.
@@ -237,7 +285,10 @@ function EpgConsume(text as String, st as Object) as String
         else
             p = Instr(scanFrom, text, "<programme ")
             if p = 0 then exit while
-            st.channelsDone = true
+            if st.channelsDone <> true
+                EpgFinalizeChannelMatches(st)
+                st.channelsDone = true
+            end if
             e = Instr(p, text, "</programme>")
             if e = 0 then return Mid(text, p)
             EpgMatchProgramme(Mid(text, p, e + 12 - p), st)
@@ -273,7 +324,7 @@ end function
 sub runLiveEpg()
     started = CreateObject("roDateTime").AsSeconds()
     nowSec = started
-    st = { nowSec: nowSec, channelsDone: false, idNames: {}, wanted: {}, programs: {} }
+    st = { nowSec: nowSec, channelsDone: false, matchesFinalized: false, idNames: {}, wanted: {}, programs: {}, guideIdsSeen: {}, guideChannelCount: 0, guideCandidatesById: {}, guideIdsByApp: {}, ambiguousApps: {}, uniqueMatches: 0, ambiguousGuideIds: 0 }
     names = m.top.channelNames
     if names <> invalid
         for each name in names
@@ -323,8 +374,10 @@ sub runLiveEpg()
             end while
         end for
     end if
+    if st.channelsDone <> true then EpgFinalizeChannelMatches(st)
     matched = st.programs.Count()
-    guideChannels = st.idNames.Count()
-    print "[Praxi][EPG] fin | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | programasEnCurso=" + matched.ToStr()
-    m.top.result = { ok: ok, programs: st.programs, matched: matched, guideChannels: guideChannels, fragments: fragments, fetchedAt: nowSec }
+    guideChannels = st.guideChannelCount
+    ambiguousApps = st.ambiguousApps.Count()
+    print "[Praxi][EPG] fin | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | coincidenciasUnicas=" + st.uniqueMatches.ToStr() + " | canalesAmbiguos=" + ambiguousApps.ToStr() + " | idsAmbiguos=" + st.ambiguousGuideIds.ToStr() + " | programasEnCurso=" + matched.ToStr()
+    m.top.result = { ok: ok, programs: st.programs, ambiguousChannels: st.ambiguousApps, uniqueMatches: st.uniqueMatches, ambiguousGuideIds: st.ambiguousGuideIds, matched: matched, guideChannels: guideChannels, fragments: fragments, fetchedAt: nowSec }
 end sub

@@ -143,6 +143,7 @@ sub init()
     m.livePreviewAwaitingList = false
     m.livePreviewChannelKey = ""
     m.livePreviewItem = invalid
+    m.liveEpgPreviewDiagKey = ""
     m.livePreviewCandidateIndexes = []
     m.livePreviewNextCandidate = 0
     m.livePreviewCategoryId = ""
@@ -5292,8 +5293,12 @@ sub OnLiveEpgResult()
     matchedText = SafeStr(res.matched).Trim()
     guideText = SafeStr(res.guideChannels).Trim()
     fragmentsText = SafeStr(res.fragments).Trim()
-    PraxiProviderLog("TV", "EPG: ok=" + epgOkText + " · fragmentos=" + fragmentsText + " · canales guía=" + guideText + " · programas en curso=" + matchedText)
-    m.liveEpg = { programs: res.programs, fetchedAt: res.fetchedAt, ok: (res.ok = true) }
+    uniqueText = SafeStr(res.uniqueMatches).Trim()
+    ambiguousIdsText = SafeStr(res.ambiguousGuideIds).Trim()
+    ambiguousApps = 0
+    if res.ambiguousChannels <> invalid then ambiguousApps = res.ambiguousChannels.Count()
+    PraxiProviderLog("TV", "EPG: ok=" + epgOkText + " · fragmentos=" + fragmentsText + " · canales guía=" + guideText + " · coincidencias únicas=" + uniqueText + " · canales ambiguos=" + ambiguousApps.ToStr() + " · IDs ambiguos=" + ambiguousIdsText + " · programas en curso=" + matchedText)
+    m.liveEpg = { programs: res.programs, ambiguousChannels: res.ambiguousChannels, fetchedAt: res.fetchedAt, ok: (res.ok = true) }
     UpdateLivePreviewInfo()
 end sub
 
@@ -5308,10 +5313,21 @@ sub UpdateLivePreviewInfo()
     sourceText = ""
     if item <> invalid
         info = SafeStr(item.name)
-        if LiveEpgEnabled() = true and m.liveEpg <> invalid and m.liveEpg.programs <> invalid
+        if LiveEpgEnabled() = true and m.liveEpg <> invalid and m.liveEpg.programs <> invalid and m.liveEpg.ok = true
             key = SafeStr(item.name).Trim()
             prog = m.liveEpg.programs[key]
-            if prog <> invalid then info = SafeStr(prog.title)
+            matchState = "sin coincidencia"
+            if prog <> invalid
+                info = SafeStr(prog.title)
+                matchState = "coincidencia única"
+            else if m.liveEpg.ambiguousChannels <> invalid and m.liveEpg.ambiguousChannels[key] = true
+                matchState = "asociación ambigua"
+            end if
+            diagKey = key + "|" + matchState
+            if diagKey <> m.liveEpgPreviewDiagKey
+                PraxiProviderLog("TV", "EPG vista previa | canal=" + key + " | estado=" + matchState)
+                m.liveEpgPreviewDiagKey = diagKey
+            end if
         end if
     end if
     countText = ""
