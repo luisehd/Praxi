@@ -103,6 +103,7 @@ end function
 ' Reproducción: español, latencia, altura declarada, HD/SD; el rendimiento aprendido solo desempata.
 ' El rendimiento aprendido solo cuenta si ambas alternativas lo tienen (learned >= 0).
 function LiveAltBetter(a as Object, b as Object) as Boolean
+    if a.available <> b.available then return a.available = true
     if a.spanish <> b.spanish then return a.spanish = true
     if a.band <> b.band then return a.band < b.band
     if a.elapsed >= 0 and b.elapsed < 0 then return true

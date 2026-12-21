@@ -1,3 +1,15 @@
+Versión: 7.3 build 347
+Fecha: 20/12/2026
+Hora: 18:58:00 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · elegibilidad de alternativas
+Motivo / Contexto: Al dar prioridad absoluta al idioma español, una URL que no respondió al sondeo podía adelantarse a otra disponible solo por declarar español. La disponibilidad comprobada debe ser un requisito previo a la jerarquía de idioma y calidad.
+Cambio realizado:
+- components/17c82.brs: LiveAltItem marca como disponibles las alternativas con banda de latencia medida; el estado se pasa al comparador de reproducción.
+- components/Tasks/LiveProbeOrder.brs: LiveAltBetter coloca primero las alternativas verificadas y aplica después español, latencia, resolución, calidad y desempates.
+- reglas_globales_del_proyecto.txt: se documenta que las URLs no verificadas quedan detrás de las alternativas disponibles.
+- manifest: build_version 347.
+Módulos afectados: components/17c82.brs, components/Tasks/LiveProbeOrder.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: La regla evita que una URL sin respuesta sea la primera opción. No modifica el orden editorial de canales ni la prioridad de fuentes. Validación estática y empaquetado; compilación BrightScript independiente y prueba física Roku no disponibles en este entorno.
 Versión: 7.3 build 346
 Fecha: 20/12/2026
 Hora: 18:56:00 (UTC-6)

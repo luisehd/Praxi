@@ -7123,6 +7123,7 @@ end function
 function LiveAltItem(channel as Object, channelKey as String, index as Integer) as Object
     band = 3
     if channel.candidateBands <> invalid and index < channel.candidateBands.Count() then band = channel.candidateBands[index]
+    available = (band < 3)
     spanish = false
     if channel.candidateSpanish <> invalid and index < channel.candidateSpanish.Count() then spanish = (channel.candidateSpanish[index] = true)
     height = 0
@@ -7132,7 +7133,7 @@ function LiveAltItem(channel as Object, channelKey as String, index as Integer) 
     quality = 2
     if channel.candidateQualities <> invalid and index < channel.candidateQualities.Count() then quality = LiveQualityRankOf(SafeStr(channel.candidateQualities[index]))
     learned = LivePlaybackLearnedScore(channelKey, SafeStr(channel.candidateUrls[index]))
-    return { index: index, seq: index, band: band, elapsed: elapsed, spanish: spanish, learned: learned, height: height, quality: quality }
+    return { index: index, seq: index, band: band, elapsed: elapsed, available: available, spanish: spanish, learned: learned, height: height, quality: quality }
 end function
 
 ' Reordena las alternativas de un canal para reproducir: la primera es la que se abre.
