@@ -1,3 +1,14 @@
+Versión: 7.3 build 351
+Fecha: 21/12/2026
+Hora: 07:50 (UTC-6)
+Área / Plataforma: Roku · YouTube · prueba de fase 0 de Invidious
+Motivo / Contexto: El build 350 no compila en el dispositivo: InvidiousTestScene.xml incluía también el script de InvidiousTestTask.brs, y ese archivo define init, que ya existe en el componente. La app terminaba con EXIT_APP_ERROR al arrancar.
+Cambio realizado:
+- components/InvidiousTestScene.xml: se quita la línea <script> que apuntaba a components/Tasks/InvidiousTestTask.brs. La tarea conserva su propio XML.
+- manifest: build_version 351.
+Módulos afectados: components/InvidiousTestScene.xml, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: sin funciones repetidas por componente (escena y tarea), balance function/sub correcto, sin elseif, XML bien formado. Compilación de Roku no comprobada en este entorno. No comprobado en dispositivo: compilación, arranque, Main(args) con contentId invtest, reproducción HLS y aceptación del User-Agent.
+
 Versión: 7.3 build 350
 Fecha: 21/12/2026
 Hora: 07:50 (UTC-6)

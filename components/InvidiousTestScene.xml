@@ -10,5 +10,4 @@
         <Video id="testVideo" translation="[60, 420]" width="1200" height="675" visible="false" />
     </children>
     <script type="text/brightscript" uri="pkg:/components/InvidiousTestScene.brs" />
-    <script type="text/brightscript" uri="pkg:/components/Tasks/InvidiousTestTask.brs" />
 </component>
