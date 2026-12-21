@@ -1,3 +1,15 @@
+Versión: 7.3 build 346
+Fecha: 20/12/2026
+Hora: 18:56:00 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · conservación de latencia entre sondeo y reproducción
+Motivo / Contexto: La revisión del build 345 detecta que el sondeo ordena por tiempo exacto dentro de cada banda, pero la caché de sesión y el selector final conservaban solo la banda. Así, la resolución podía adelantar una alternativa más lenta dentro de la misma banda.
+Cambio realizado:
+- components/Tasks/LiveProbeOrder.brs: cada elemento de alternativa conserva el tiempo exacto medido; los reintentos comparan banda y tiempo antes de altura y calidad.
+- components/17c82.brs: candidateElapsed se conserva al crear la caché, aplicarla a un canal y reordenar las URLs antes de reproducir. La selección final compara español, banda, tiempo exacto, resolución y calidad; el rendimiento aprendido solo desempata después.
+- reglas_globales_del_proyecto.txt: se documenta el desempate por tiempo exacto dentro de cada banda.
+- manifest: build_version 346.
+Módulos afectados: components/Tasks/LiveProbeOrder.brs, components/17c82.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: No cambia la prioridad de idioma, el orden editorial de canales ni la prioridad de fuentes. Validación estática y empaquetado; compilación BrightScript independiente y prueba física Roku no disponibles en este entorno.
 Versión: 7.3 build 345
 Fecha: 20/12/2026
 Hora: 18:51:30 (UTC-6)

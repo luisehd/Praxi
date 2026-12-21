@@ -7127,10 +7127,12 @@ function LiveAltItem(channel as Object, channelKey as String, index as Integer) 
     if channel.candidateSpanish <> invalid and index < channel.candidateSpanish.Count() then spanish = (channel.candidateSpanish[index] = true)
     height = 0
     if channel.candidateHeights <> invalid and index < channel.candidateHeights.Count() then height = channel.candidateHeights[index]
+    elapsed = -1.0
+    if channel.candidateElapsed <> invalid and index < channel.candidateElapsed.Count() then elapsed = channel.candidateElapsed[index]
     quality = 2
     if channel.candidateQualities <> invalid and index < channel.candidateQualities.Count() then quality = LiveQualityRankOf(SafeStr(channel.candidateQualities[index]))
     learned = LivePlaybackLearnedScore(channelKey, SafeStr(channel.candidateUrls[index]))
-    return { index: index, seq: index, band: band, spanish: spanish, learned: learned, height: height, quality: quality }
+    return { index: index, seq: index, band: band, elapsed: elapsed, spanish: spanish, learned: learned, height: height, quality: quality }
 end function
 
 ' Reordena las alternativas de un canal para reproducir: la primera es la que se abre.
@@ -7142,7 +7144,7 @@ sub LiveApplyPlaybackScoreOrder(channel as Object)
         items.Push(LiveAltItem(channel, channelKey, i))
     end for
     LiveAltSort(items)
-    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]:bands=[]:heights=[]
+    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]:bands=[]:heights=[]:elapsed=[]
     for each item in items
         index = item.index
         urls.Push(channel.candidateUrls[index])
@@ -7158,8 +7160,11 @@ sub LiveApplyPlaybackScoreOrder(channel as Object)
         height = 0
         if channel.candidateHeights <> invalid and index < channel.candidateHeights.Count() then height = channel.candidateHeights[index]
         heights.Push(height)
+        elapsedMs = -1.0
+        if channel.candidateElapsed <> invalid and index < channel.candidateElapsed.Count() then elapsedMs = channel.candidateElapsed[index]
+        elapsed.Push(elapsedMs)
     end for
-    channel.candidateUrls=urls:channel.candidateHeaders=headers:channel.candidateQualities=qualities:channel.candidateSources=sources:channel.candidateSpanish=spanish:channel.candidateBands=bands:channel.candidateHeights=heights
+    channel.candidateUrls=urls:channel.candidateHeaders=headers:channel.candidateQualities=qualities:channel.candidateSources=sources:channel.candidateSpanish=spanish:channel.candidateBands=bands:channel.candidateHeights=heights:channel.candidateElapsed=elapsed
     channel.channelCode="DIRECT_MULTI:"+SafeStr(urls[0])
 end sub
 
@@ -7183,7 +7188,7 @@ function LiveProbeCacheMatches(channel as Object,cache as Object) as Boolean
     return true
 end function
 sub LiveProbeCacheSetOrder(cache as Object,order as Object)
-    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]:bands=[]:heights=[]
+    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]:bands=[]:heights=[]:elapsed=[]
     for each index in order
         if index>=0 and index<cache.originalUrls.Count()
             urls.Push(cache.originalUrls[index]):headers.Push(cache.originalHeaders[index]):qualities.Push(cache.originalQualities[index]):sources.Push(cache.originalSources[index])
@@ -7192,13 +7197,14 @@ sub LiveProbeCacheSetOrder(cache as Object,order as Object)
             spanish.Push(isSpanish)
             bands.Push(LiveBandOfIndex(cache,index))
             heights.Push(LiveHeightOfIndex(cache,index))
+            elapsed.Push(LiveElapsedOfIndex(cache,index))
         end if
     end for
-    cache.urls=urls:cache.headers=headers:cache.qualities=qualities:cache.sources=sources:cache.spanish=spanish:cache.bands=bands:cache.heights=heights:cache.orderedIndexes=order
+    cache.urls=urls:cache.headers=headers:cache.qualities=qualities:cache.sources=sources:cache.spanish=spanish:cache.bands=bands:cache.heights=heights:cache.elapsed=elapsed:cache.orderedIndexes=order
 end sub
 sub LiveProbeApplySessionCache(channel as Object,cache as Object)
     if channel=invalid or cache=invalid or cache.urls=invalid or cache.urls.Count()=0 then return
-    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources:channel.candidateSpanish=cache.spanish:channel.candidateBands=cache.bands:channel.candidateHeights=cache.heights
+    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources:channel.candidateSpanish=cache.spanish:channel.candidateBands=cache.bands:channel.candidateHeights=cache.heights:channel.candidateElapsed=cache.elapsed
     channel.channelCode="DIRECT_MULTI:"+SafeStr(cache.urls[0])
     LiveProbeSetChannelRank(channel,cache)
 end sub

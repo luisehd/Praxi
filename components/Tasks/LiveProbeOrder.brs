@@ -22,6 +22,13 @@ function LiveBandOfIndex(cache as Object, index as Integer) as Integer
     return LiveBandFromMs(cache.elapsedByIndex[key])
 end function
 
+' Tiempo exacto medido del sondeo; -1 si la alternativa no respondió o no se midió.
+function LiveElapsedOfIndex(cache as Object, index as Integer) as Float
+    key = index.ToStr()
+    if cache.elapsedByIndex = invalid or not cache.elapsedByIndex.DoesExist(key) then return -1.0
+    return cache.elapsedByIndex[key]
+end function
+
 ' Altura declarada de una alternativa de la caché; 0 si no la declara.
 function LiveHeightOfIndex(cache as Object, index as Integer) as Integer
     key = index.ToStr()
@@ -35,12 +42,13 @@ function LiveProbeItemFromCache(cache as Object, index as Integer) as Object
     if cache.originalSpanish <> invalid and index >= 0 and index < cache.originalSpanish.Count() then spanish = (cache.originalSpanish[index] = true)
     quality = 2
     if cache.originalQualities <> invalid and index >= 0 and index < cache.originalQualities.Count() then quality = LiveQualityRankOf(SafeStr(cache.originalQualities[index]))
-    return { index: index, seq: index, band: LiveBandOfIndex(cache, index), spanish: spanish, height: LiveHeightOfIndex(cache, index), quality: quality }
+    return { index: index, seq: index, band: LiveBandOfIndex(cache, index), elapsed: LiveElapsedOfIndex(cache, index), spanish: spanish, height: LiveHeightOfIndex(cache, index), quality: quality }
 end function
 
 ' Fija banda, español, altura y calidad de un canal según su mejor alternativa válida.
 sub LiveProbeSetChannelRank(channel as Object, cache as Object)
     channel.probeBand = 3
+    channel.probeElapsed = -1.0
     channel.probeSpanish = false
     channel.probeHeight = 0
     channel.probeQuality = 2
@@ -48,6 +56,7 @@ sub LiveProbeSetChannelRank(channel as Object, cache as Object)
     if cache.orderedIndexes = invalid or cache.orderedIndexes.Count() = 0 then return
     best = LiveProbeItemFromCache(cache, cache.orderedIndexes[0])
     channel.probeBand = best.band
+    channel.probeElapsed = best.elapsed
     channel.probeSpanish = best.spanish
     channel.probeHeight = best.height
     channel.probeQuality = best.quality
@@ -61,13 +70,18 @@ function LiveBatchItem(channel as Object, seq as Integer) as Object
     if channel.probeHeight <> invalid then height = channel.probeHeight
     quality = 2
     if channel.probeQuality <> invalid then quality = channel.probeQuality
-    return { channel: channel, seq: seq, band: band, spanish: (channel.probeSpanish = true), height: height, quality: quality }
+    elapsed = -1.0
+    if channel.probeElapsed <> invalid then elapsed = channel.probeElapsed
+    return { channel: channel, seq: seq, band: band, elapsed: elapsed, spanish: (channel.probeSpanish = true), height: height, quality: quality }
 end function
 
 ' Orden de alternativas tras un reintento: español, latencia, altura, HD/SD y orden de cola.
 function LiveRankBetter(a as Object, b as Object) as Boolean
     if a.spanish <> b.spanish then return a.spanish = true
     if a.band <> b.band then return a.band < b.band
+    if a.elapsed >= 0 and b.elapsed < 0 then return true
+    if a.elapsed < 0 and b.elapsed >= 0 then return false
+    if a.elapsed >= 0 and b.elapsed >= 0 and a.elapsed <> b.elapsed then return a.elapsed < b.elapsed
     if a.height <> b.height then return a.height > b.height
     if a.quality <> b.quality then return a.quality < b.quality
     return a.seq < b.seq
@@ -91,6 +105,9 @@ end function
 function LiveAltBetter(a as Object, b as Object) as Boolean
     if a.spanish <> b.spanish then return a.spanish = true
     if a.band <> b.band then return a.band < b.band
+    if a.elapsed >= 0 and b.elapsed < 0 then return true
+    if a.elapsed < 0 and b.elapsed >= 0 then return false
+    if a.elapsed >= 0 and b.elapsed >= 0 and a.elapsed <> b.elapsed then return a.elapsed < b.elapsed
     if a.height <> b.height then return a.height > b.height
     if a.quality <> b.quality then return a.quality < b.quality
     if a.learned >= 0 and b.learned >= 0 and a.learned <> b.learned then return a.learned > b.learned
