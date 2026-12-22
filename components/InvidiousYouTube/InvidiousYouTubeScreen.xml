@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="InvidiousYouTubeScreen" extends="Group">
+    <interface>
+        <field id="action" type="string" alwaysNotify="true" />
+        <function name="Open" />
+        <function name="Close" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/InvidiousYouTube/InvidiousYouTubeScreen.brs" />
+    <script type="text/brightscript" uri="pkg:/components/YouTubeProfiles.brs" />
+    <children>
+        <Rectangle id="invBackground" width="1920" height="1080" color="0x0D242AFF" />
+        <Label id="invTitle" translation="[120,60]" width="1680" text="YouTube" color="0xF8F5EEFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="44" />
+        </Label>
+        <Label id="invStatus" translation="[120,130]" width="1680" wrap="true" color="0xB8C4C2FF">
+            <Font role="font" uri="font:SystemFontFile" size="28" />
+        </Label>
+        <LabelList id="invList" translation="[120,250]" itemSize="[1680,70]" numRows="10" />
+        <Video id="invPlayer" translation="[0,0]" width="1920" height="1080" visible="false" />
+        <InvidiousKeyboard id="invKeyboard" visible="false" />
+        <InvidiousApiTask id="invApiTask" />
+    </children>
+</component>

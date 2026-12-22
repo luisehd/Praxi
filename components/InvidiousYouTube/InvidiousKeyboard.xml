@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="InvidiousKeyboard" extends="Group">
+    <interface>
+        <field id="result" type="assocarray" alwaysNotify="true" />
+        <function name="Open" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/InvidiousYouTube/InvidiousKeyboard.brs" />
+    <children>
+        <Rectangle id="kbBackground" width="1920" height="1080" color="0x0D242AF2" />
+        <Label id="kbTitle" translation="[120,70]" width="1680" text="Escribe el handle (@canal) o el ID del canal (UC...)" color="0xF8F5EEFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="34" />
+        </Label>
+        <Rectangle id="kbTextBox" translation="[120,140]" width="1680" height="90" color="0x1E3A42FF" />
+        <Label id="kbText" translation="[150,160]" width="1620" height="60" color="0xF8F5EEFF">
+            <Font role="font" uri="font:SystemFontFile" size="36" />
+        </Label>
+        <Group id="kbGrid" translation="[120,270]" />
+        <Label id="kbHint" translation="[120,980]" width="1680" color="0xB8C4C2FF">
+            <Font role="font" uri="font:SystemFontFile" size="26" />
+        </Label>
+    </children>
+</component>

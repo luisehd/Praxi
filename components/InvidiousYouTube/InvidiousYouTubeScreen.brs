@@ -1,0 +1,259 @@
+' Pantalla de YouTube con Invidious (build 353): canal fijado por perfil, videos y listas públicas.
+' Sin sesión. Lo que se guarda es sólo el canal fijado (id y handle) en la sección del perfil activo.
+
+sub init()
+    m.title = m.top.FindNode("invTitle")
+    m.status = m.top.FindNode("invStatus")
+    m.list = m.top.FindNode("invList")
+    m.player = m.top.FindNode("invPlayer")
+    m.keyboard = m.top.FindNode("invKeyboard")
+    m.apiTask = m.top.FindNode("invApiTask")
+    m.stack = []
+    m.menuItems = []
+    m.mode = ""
+    m.channel = invalid
+    m.profileId = ""
+    m.pendingAction = ""
+    m.pendingHandle = ""
+    m.nowTitle = ""
+    m.list.ObserveField("itemSelected", "OnInvListSelected")
+    m.keyboard.ObserveField("result", "OnInvKeyboardResult")
+    m.apiTask.ObserveField("result", "OnInvApiResult")
+    m.player.ObserveField("state", "OnInvPlayerState")
+end sub
+
+function InvScrStr(val as Dynamic) as String
+    if val = invalid then return ""
+    if GetInterface(val, "ifString") <> invalid then return val
+    return ""
+end function
+
+function Open() as Boolean
+    m.profileId = PraxiYouTubeActiveProfileId()
+    m.channel = PraxiInvChannelRead(m.profileId)
+    InvScrShowMainMenu()
+    return true
+end function
+
+function Close() as Boolean
+    InvScrStopAll()
+    m.top.action = "close"
+    return true
+end function
+
+sub InvScrStopAll()
+    m.apiTask.control = "STOP"
+    m.player.control = "stop"
+    m.player.visible = false
+    m.keyboard.visible = false
+    m.pendingAction = ""
+end sub
+
+sub InvScrSetItems(items as Object)
+    m.menuItems = items
+    content = CreateObject("roSGNode", "ContentNode")
+    for each it in items
+        row = content.CreateChild("ContentNode")
+        row.title = it.label
+    end for
+    m.list.content = content
+    m.list.SetFocus(true)
+end sub
+
+sub InvScrShowMainMenu()
+    m.stack = []
+    m.mode = "menu"
+    m.title.text = "YouTube"
+    items = []
+    if m.profileId = ""
+        m.status.text = "No hay perfil activo. Crea o selecciona un perfil en Praxi."
+        items.Push({ kind: "back", label: "Volver", id: "" })
+    else if m.channel = invalid
+        m.status.text = "Fija tu canal de YouTube para ver sus videos y listas públicas. No necesitas iniciar sesión."
+        items.Push({ kind: "pin", label: "Fijar canal de YouTube", id: "" })
+        items.Push({ kind: "back", label: "Volver", id: "" })
+    else
+        m.status.text = "Canal fijado: " + InvScrStr(m.channel.handle)
+        items.Push({ kind: "videos", label: "Videos del canal", id: "" })
+        items.Push({ kind: "lists", label: "Listas públicas", id: "" })
+        items.Push({ kind: "pin", label: "Cambiar canal", id: "" })
+        items.Push({ kind: "unpin", label: "Quitar canal", id: "" })
+        items.Push({ kind: "back", label: "Volver", id: "" })
+    end if
+    InvScrSetItems(items)
+end sub
+
+sub InvScrPushCurrent()
+    m.stack.Push({ title: InvScrStr(m.title.text), items: m.menuItems, mode: m.mode })
+end sub
+
+sub InvScrPop()
+    prev = m.stack.Pop()
+    m.mode = prev.mode
+    m.title.text = prev.title
+    InvScrSetItems(prev.items)
+end sub
+
+sub InvScrShowList(title as String, results as Object, mode as String)
+    InvScrPushCurrent()
+    m.mode = mode
+    m.title.text = title
+    items = []
+    for each r in results
+        label = InvScrStr(r.title)
+        if InvScrStr(r.sub) <> "" then label = label + "  ·  " + InvScrStr(r.sub)
+        items.Push({ kind: InvScrStr(r.kind), label: label, id: InvScrStr(r.id) })
+    end for
+    if items.Count() = 0
+        m.status.text = "No hay resultados públicos en esta lista."
+    else
+        m.status.text = ""
+    end if
+    InvScrSetItems(items)
+end sub
+
+sub InvScrRun(action as String, data as Object)
+    if m.apiTask.state = "run" then return
+    m.pendingAction = action
+    req = { action: action, channelId: "", id: "", input: "" }
+    if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)
+    if data.id <> invalid then req.id = InvScrStr(data.id)
+    if data.input <> invalid then req.input = InvScrStr(data.input)
+    m.status.text = "Consultando la instancia..."
+    m.apiTask.request = req
+    m.apiTask.control = "RUN"
+end sub
+
+sub OnInvListSelected(event as Object)
+    idx = event.GetData()
+    if idx = invalid or idx < 0 or idx >= m.menuItems.Count() then return
+    it = m.menuItems[idx]
+    kind = InvScrStr(it.kind)
+    if kind = "back"
+        Close()
+    else if kind = "pin"
+        m.keyboard.CallFunc("Open", "")
+        m.keyboard.SetFocus(true)
+    else if kind = "unpin"
+        PraxiInvChannelClear(m.profileId)
+        m.channel = invalid
+        InvScrShowMainMenu()
+        m.status.text = "Canal quitado."
+    else if kind = "videos"
+        m.nowTitle = "Videos del canal"
+        InvScrRun("videos", { channelId: m.channel.id })
+    else if kind = "lists"
+        m.nowTitle = "Listas públicas"
+        InvScrRun("playlists", { channelId: m.channel.id })
+    else if kind = "playlist"
+        m.nowTitle = InvScrStr(it.label)
+        InvScrRun("playlist", { id: it.id })
+    else if kind = "video"
+        m.nowTitle = InvScrStr(it.label)
+        InvScrRun("dash", { id: it.id })
+    end if
+end sub
+
+sub OnInvKeyboardResult()
+    res = m.keyboard.result
+    if res = invalid then return
+    m.list.SetFocus(true)
+    if res.accepted <> true
+        m.status.text = "Cambio de canal cancelado."
+        return
+    end if
+    text = InvScrStr(res.text).Trim()
+    if text = ""
+        m.status.text = "Escribe un handle o un ID de canal."
+        return
+    end if
+    m.pendingHandle = text
+    InvScrRun("resolve", { input: text })
+end sub
+
+sub OnInvApiResult()
+    res = m.apiTask.result
+    if res = invalid then return
+    if res.ok <> true
+        m.status.text = InvScrStr(res.error)
+        return
+    end if
+    if res.action = "resolve"
+        InvScrSaveChannel(InvScrStr(res.channelId))
+    else if res.action = "dash"
+        InvScrPlay(InvScrStr(res.url))
+    else if res.action = "videos"
+        InvScrShowList(m.nowTitle, res.items, "videos")
+    else if res.action = "playlists"
+        InvScrShowList(m.nowTitle, res.items, "playlists")
+    else if res.action = "playlist"
+        InvScrShowList(m.nowTitle, res.items, "playlist")
+    end if
+end sub
+
+sub InvScrSaveChannel(channelId as String)
+    if channelId = ""
+        m.status.text = "No se pudo resolver el canal."
+        return
+    end if
+    ch = { id: channelId, handle: m.pendingHandle, name: m.pendingHandle }
+    if PraxiInvChannelWrite(m.profileId, ch) <> true
+        m.status.text = "No se pudo guardar el canal."
+        return
+    end if
+    m.channel = ch
+    InvScrShowMainMenu()
+    m.status.text = "Canal fijado: " + ch.handle
+end sub
+
+sub InvScrPlay(url as String)
+    if url = ""
+        m.status.text = "No hay URL de reproducción."
+        return
+    end if
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = url
+    content.streamFormat = "dash"
+    content.title = m.nowTitle
+    m.player.content = content
+    m.player.visible = true
+    m.player.control = "play"
+    m.player.SetFocus(true)
+end sub
+
+sub InvScrStopPlayer()
+    m.player.control = "stop"
+    m.player.visible = false
+    m.list.SetFocus(true)
+end sub
+
+sub OnInvPlayerState()
+    st = InvScrStr(m.player.state)
+    if st = "finished"
+        InvScrStopPlayer()
+    else if st = "error"
+        m.status.text = "No se pudo reproducir el video (código " + m.player.errorCode.ToStr() + ")."
+        InvScrStopPlayer()
+    end if
+end sub
+
+function OnKeyEvent(key as String, press as Boolean) as Boolean
+    if press <> true then return false
+    if m.player.visible = true
+        if key = "back"
+            InvScrStopPlayer()
+            return true
+        end if
+        return false
+    end if
+    if key = "back"
+        if m.keyboard.visible = true then return false
+        if m.stack.Count() > 0
+            InvScrPop()
+            return true
+        end if
+        Close()
+        return true
+    end if
+    return false
+end function

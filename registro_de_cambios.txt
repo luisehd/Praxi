@@ -1,3 +1,19 @@
+Versión: 7.3 build 353
+Fecha: 21/12/2026
+Hora: 18:25 (UTC-6)
+Área / Plataforma: Roku · YouTube · módulo nuevo con Invidious (corte 1)
+Motivo / Contexto: Primer corte del módulo nuevo sin sesión: el usuario fija su canal público de YouTube por perfil y ve sus videos y listas públicas. Decisiones del usuario: corte en fases, retirar Playlet al final, mensaje si la instancia falla (sin respaldo) y teclado propio en español con Ñ sin acentos. Instancia: yt.chocolatemoo53.com (única candidata de la lista pública filtrada). Verificado desde el Mac: channels/{id}/playlists devuelve 30 listas; channels/{id}/videos devuelve videos y continuation. En el TV (build 352): manifiesto DASH reproduce; HLS falló con error -5.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml y .brs (nuevos): pantalla con canal fijado, videos del canal, listas públicas y reproducción DASH (streamFormat dash). Atrás regresa un nivel o cierra la pantalla. Detiene la tarea y el reproductor al cerrar.
+- components/InvidiousYouTube/InvidiousKeyboard.xml y .brs (nuevos): teclado propio: A-Z con Ñ, 0-9, @ _ - ., espacio, borrar, aceptar y cancelar. No modifica el teclado de búsqueda de Playlet.
+- components/Tasks/InvidiousApiTask.xml y .brs (nuevos): consultas de solo lectura a channels/{id}/videos, channels/{id}/playlists, playlists/{id}, videos/{id} (dashUrl) y resolveurl (handle a ID). Solo primera página. Con el User-Agent de Praxi.
+- components/YouTubeProfiles.brs: PraxiInvChannelRead, PraxiInvChannelWrite y PraxiInvChannelClear guardan el canal fijado (id y handle) en la sección del perfil activo (clave inv_channel).
+- components/MainScene.xml: nodo invYouTubeScreen.
+- components/29bd4.brs: InvYouTubeEnabled() devuelve true; OpenInvYouTubeScreen() abre la pantalla nueva en lugar de YouTubeScreen. YouTubeScreen (Playlet) no se modifica y sigue en el paquete como respaldo.
+- manifest: build_version 353.
+Módulos afectados: components/InvidiousYouTube/* (nuevos), components/Tasks/InvidiousApiTask.* (nuevos), components/YouTubeProfiles.brs, components/MainScene.xml, components/29bd4.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Desviación de la lista autorizada: la bifurcación está en components/29bd4.brs (OnYouTubeAction, donde MainScene abre YouTube), no en components/17c82.brs, que sólo emite la acción. Validación estática: balance function/sub en todos los .brs tocados; sin elseif; sin nombres repetidos dentro de cada ámbito; XML bien formado. No comprobado en dispositivo: compilación; apertura desde el menú; resolveurl con handle (endpoint no verificado); /videos y /playlists dentro del TV; reproducción DASH desde la pantalla nueva; manejo de Ñ y Borrar en el teclado (Len y Left sobre texto UTF-8, no verificados); memoria (no se registró [MEM]). Limitaciones: sin paginación (sin «Cargar más»), sin miniaturas, sin Inicio ni Buscar.
+
 Versión: 7.3 build 352
 Fecha: 21/12/2026
 Hora: 17:25 (UTC-6)

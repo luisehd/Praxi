@@ -180,3 +180,30 @@ function PraxiNavFocusedScreen() as String
     if item.screen = invalid then return ""
     return item.screen
 end function
+
+' Canal fijado por perfil (build 353). Sin sesión: sólo id y handle públicos del canal.
+function PraxiInvChannelRead(profileId as String) as Object
+    section = PraxiYouTubeProfileSection(profileId)
+    if section = invalid then return invalid
+    raw = section.Read("inv_channel")
+    if raw = invalid or raw = "" then return invalid
+    parsed = ParseJson(raw)
+    if type(parsed) <> "roAssociativeArray" then return invalid
+    return parsed
+end function
+
+function PraxiInvChannelWrite(profileId as String, channel as Object) as Boolean
+    section = PraxiYouTubeProfileSection(profileId)
+    if section = invalid then return false
+    section.Write("inv_channel", FormatJson(channel))
+    section.Flush()
+    return true
+end function
+
+function PraxiInvChannelClear(profileId as String) as Boolean
+    section = PraxiYouTubeProfileSection(profileId)
+    if section = invalid then return false
+    section.Delete("inv_channel")
+    section.Flush()
+    return true
+end function

@@ -26,5 +26,6 @@
       <FloatFieldInterpolator id="screenVeilFadeInterp" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="screenVeil.opacity" />
     </Animation>
     <YouTubeScreen id="youtubeScreen" visible="false" />
+    <InvidiousYouTubeScreen id="invYouTubeScreen" visible="false" />
   </children>
 </component>

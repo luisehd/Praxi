@@ -16,6 +16,8 @@ sub init()
     m.profileChosen = false
     m.profileFade = m.top.FindNode("profileFadeIn")
     m.youtubeScreen = m.top.FindNode("youtubeScreen")
+    m.invYouTubeScreen = m.top.FindNode("invYouTubeScreen")
+    if m.invYouTubeScreen <> invalid then m.invYouTubeScreen.ObserveField("action", "OnYouTubeScreenAction")
     if m.youtubeScreen <> invalid
         m.youtubeScreen.ObserveField("action", "OnYouTubeScreenAction")
     end if
@@ -130,6 +132,10 @@ sub OnYouTubeAction(event as Object)
     action = SafeStr(event.GetData())
     print "[Praxi][YouTube][MainScene] evento recibido action=" + action
     if action <> "open" then return
+    if InvYouTubeEnabled() = true
+        OpenInvYouTubeScreen()
+        return
+    end if
     if m.homeScreen <> invalid
         m.homeScreen.youtubeAction = ""
         m.homeScreen.halt = true
@@ -148,6 +154,25 @@ sub OnYouTubeAction(event as Object)
     print "[Praxi][YouTube][MainScene] Open() resultado=" + openStatus
     m.youtubeScreen.SetFocus(true)
     print "[Praxi][YouTube][MainScene] foco solicitado"
+end sub
+
+function InvYouTubeEnabled() as Boolean
+    return true
+end function
+
+sub OpenInvYouTubeScreen()
+    if m.homeScreen <> invalid
+        m.homeScreen.youtubeAction = ""
+        m.homeScreen.halt = true
+        m.homeScreen.visible = false
+    end if
+    if m.invYouTubeScreen = invalid
+        print "[Praxi][InvYouTube] InvidiousYouTubeScreen no disponible"
+        return
+    end if
+    m.invYouTubeScreen.visible = true
+    m.invYouTubeScreen.CallFunc("Open")
+    m.invYouTubeScreen.SetFocus(true)
 end sub
 
 sub OnYouTubeScreenAction(event as Object)
