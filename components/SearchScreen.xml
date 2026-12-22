@@ -10,5 +10,6 @@
         <function name="Resume" />
         <function name="Close" />
     </interface>
+    <script type="text/brightscript" uri="pkg:/components/ProfileStore.brs" />
     <script type="text/brightscript" uri="pkg:/components/SearchScreen.brs" />
 </component>

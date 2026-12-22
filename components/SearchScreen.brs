@@ -20,6 +20,18 @@ sub init()
     m.resultStart = 0
     m.results = []
     m.recentSearches = []
+    m.recentStart = 0
+    m.categoryIds = ["hdMovie", "hdSeries", "anime", "cartoon", "live"]
+    m.categoryNames = ["Películas", "Series", "Anime", "Caricaturas", "TV en vivo"]
+    m.resultSections = []
+    m.activeCategory = 0
+    m.leftArrow = invalid
+    m.rightArrow = invalid
+    m.searchHelp = invalid
+    m.headerView = invalid
+    m.resultViewport = invalid
+    m.resultScrollAnimation = invalid
+    m.resultScrollInterpolator = invalid
     m.tasks = {}
     m.sources = SearchNewSources()
     m.fontCache = {}
@@ -43,13 +55,18 @@ sub Open()
     m.resultsFocused = false
     m.recentFocused = false
     m.recentIndex = 0
+    m.recentStart = 0
     m.focusResultsWhenReady = false
     m.searchQuery = ""
     m.searchPending = false
     m.sources = SearchNewSources()
     m.results = []
+    m.resultSections = []
+    m.activeCategory = 0
     m.resultIndex = 0
     m.resultStart = 0
+    SearchLoadRecents()
+    SearchSetResultsMode(false)
     SearchUpdateQueryLabel()
     SearchRenderResults()
     if m.keyboard <> invalid
@@ -62,6 +79,7 @@ end sub
 
 sub Pause()
     m.debounce.control = "stop"
+    if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
     m.searchPending = false
     SearchCancelAll(true)
     for each id in m.sources
@@ -74,14 +92,19 @@ end sub
 
 sub Resume()
     m.top.visible = true
-    if m.keyboard <> invalid then m.keyboard.visible = true
-    if m.resultsFocused or m.recentFocused
-        if m.keyboard <> invalid then m.keyboard.CallFunc("SetActive", false)
+    if m.resultsFocused
+        SearchSetResultsMode(true)
         m.top.SetFocus(true)
         SearchUpdateResultFocus()
-        SearchRenderRecentPanel()
-    else if m.keyboard <> invalid
-        m.keyboard.CallFunc("FocusLast")
+    else
+        SearchSetResultsMode(false)
+        if m.recentFocused
+            if m.keyboard <> invalid then m.keyboard.CallFunc("SetActive", false)
+            m.top.SetFocus(true)
+            SearchRenderRecentPanel()
+        else if m.keyboard <> invalid
+            m.keyboard.CallFunc("FocusLast")
+        end if
     end if
     SearchRenderResults()
     SearchLog("Búsqueda reanudada")
@@ -94,11 +117,17 @@ sub Close()
     m.searchGeneration = m.searchGeneration + 1
     m.searchQuery = ""
     m.recentSearches = []
+    m.recentStart = 0
     m.liveCatalog = []
     m.liveCatalogLoaded = false
     m.top.liveCatalog = invalid
     m.results = []
+    m.resultSections = []
     m.resultsFocused = false
+    m.recentFocused = false
+    if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
+    if m.resultViewport <> invalid then m.resultViewport.translation = [0, 0]
+    if m.headerView <> invalid then m.headerView.visible = true
     if m.keyboard <> invalid
         m.keyboard.CallFunc("SetActive", false)
         m.keyboard.visible = false
@@ -116,20 +145,21 @@ sub SearchBuildStage()
     base.height = 1080
     base.color = "0x0D242AFF"
 
-    logo = m.view.CreateChild("Poster")
+    m.headerView = m.view.CreateChild("Group")
+    logo = m.headerView.CreateChild("Poster")
     logo.translation = [48, 0]
     logo.width = 160
     logo.height = 105
     logo.uri = "pkg:/images/praxi_logo.png"
     logo.loadDisplayMode = "scaleToFit"
 
-    separator = m.view.CreateChild("Rectangle")
+    separator = m.headerView.CreateChild("Rectangle")
     separator.translation = [224, 28]
     separator.width = 2
     separator.height = 48
     separator.color = "0x7FD1C766"
 
-    title = m.view.CreateChild("Label")
+    title = m.headerView.CreateChild("Label")
     title.translation = [246, 22]
     title.width = 600
     title.height = 56
@@ -138,31 +168,31 @@ sub SearchBuildStage()
     title.color = "0xF8F5EEFF"
     title.vertAlign = "center"
 
-    fieldRing = m.view.CreateChild("Rectangle")
+    fieldRing = m.headerView.CreateChild("Rectangle")
     fieldRing.translation = [48, 112]
     fieldRing.width = 1824
     fieldRing.height = 68
     fieldRing.color = "0x7FD1C766"
-    fieldBg = m.view.CreateChild("Rectangle")
+    fieldBg = m.headerView.CreateChild("Rectangle")
     fieldBg.translation = [54, 118]
     fieldBg.width = 1812
     fieldBg.height = 56
     fieldBg.color = "0x173F42FF"
 
-    searchIcon = m.view.CreateChild("Poster")
+    searchIcon = m.headerView.CreateChild("Poster")
     searchIcon.translation = [76, 128]
     searchIcon.width = 36
     searchIcon.height = 36
     searchIcon.uri = "pkg:/images/ui/search_icon.png"
     searchIcon.loadDisplayMode = "scaleToFit"
-    m.searchText = m.view.CreateChild("Label")
+    m.searchText = m.headerView.CreateChild("Label")
     m.searchText.translation = [132, 112]
     m.searchText.width = 1690
     m.searchText.height = 68
     m.searchText.font = SearchFont(32, false)
     m.searchText.color = "0xF8F5EEFF"
     m.searchText.vertAlign = "center"
-    m.searchPlaceholder = m.view.CreateChild("Label")
+    m.searchPlaceholder = m.headerView.CreateChild("Label")
     m.searchPlaceholder.translation = [132, 112]
     m.searchPlaceholder.width = 1690
     m.searchPlaceholder.height = 68
@@ -171,25 +201,25 @@ sub SearchBuildStage()
     m.searchPlaceholder.color = "0x8FB0ABFF"
     m.searchPlaceholder.vertAlign = "center"
 
-    recentPanel = m.view.CreateChild("Rectangle")
+    recentPanel = m.headerView.CreateChild("Rectangle")
     recentPanel.translation = [48, 190]
     recentPanel.width = 560
     recentPanel.height = 360
     recentPanel.color = "0x173F42E6"
-    recentAccent = m.view.CreateChild("Rectangle")
+    recentAccent = m.headerView.CreateChild("Rectangle")
     recentAccent.translation = [48, 190]
     recentAccent.width = 560
     recentAccent.height = 4
     recentAccent.color = "0x3E9C93FF"
 
-    recentTitle = m.view.CreateChild("Label")
+    recentTitle = m.headerView.CreateChild("Label")
     recentTitle.translation = [72, 208]
     recentTitle.width = 500
     recentTitle.height = 34
     recentTitle.text = "Búsquedas recientes"
     recentTitle.font = SearchFont(32, true)
     recentTitle.color = "0xF8F5EEFF"
-    recentUnderline = m.view.CreateChild("Rectangle")
+    recentUnderline = m.headerView.CreateChild("Rectangle")
     recentUnderline.translation = [72, 246]
     recentUnderline.width = 54
     recentUnderline.height = 4
@@ -197,7 +227,7 @@ sub SearchBuildStage()
 
     m.recentNodes = []
     for i = 0 to 4
-        g = m.view.CreateChild("Group")
+        g = m.headerView.CreateChild("Group")
         g.translation = [72, 258 + i * 42]
         bg = g.CreateChild("Rectangle")
         bg.width = 512
@@ -223,7 +253,7 @@ sub SearchBuildStage()
         m.recentNodes.Push({ group: g, bg: bg, clock: clock, label: label })
     end for
 
-    m.recentClear = m.view.CreateChild("Group")
+    m.recentClear = m.headerView.CreateChild("Group")
     m.recentClear.translation = [72, 482]
     clearBg = m.recentClear.CreateChild("Rectangle")
     clearBg.width = 512
@@ -264,20 +294,27 @@ sub SearchBuildStage()
     m.recentClearBg = clearBg
     m.recentClearLabel = clearLabel
 
-    m.resultTitle = m.view.CreateChild("Label")
+    m.resultViewport = m.view.CreateChild("Group")
+    m.resultViewport.id = "searchResultViewport"
+    m.resultViewport.translation = [0, 0]
+    m.resultScrollAnimation = m.view.CreateChild("Animation")
+    m.resultScrollAnimation.duration = 0.35
+    m.resultScrollAnimation.repeat = false
+    m.resultScrollAnimation.easeFunction = "inOutCubic"
+    m.resultScrollInterpolator = m.resultScrollAnimation.CreateChild("Vector2DFieldInterpolator")
+    m.resultScrollInterpolator.key = [0.0, 1.0]
+    m.resultScrollInterpolator.fieldToInterp = "searchResultViewport.translation"
+    m.resultScrollInterpolator.keyValue = [[0.0, 0.0], [0.0, -532.0]]
+
+    m.resultTitle = m.resultViewport.CreateChild("Label")
     m.resultTitle.translation = [48, 562]
     m.resultTitle.width = 1824
     m.resultTitle.height = 38
-    m.resultTitle.text = "RECOMENDADO"
+    m.resultTitle.text = ""
     m.resultTitle.font = SearchFont(32, true)
     m.resultTitle.color = "0xF8F5EEFF"
-    resultUnderline = m.view.CreateChild("Rectangle")
-    resultUnderline.translation = [48, 598]
-    resultUnderline.width = 64
-    resultUnderline.height = 4
-    resultUnderline.color = "0x3E9C93FF"
 
-    m.resultStatus = m.view.CreateChild("Label")
+    m.resultStatus = m.resultViewport.CreateChild("Label")
     m.resultStatus.translation = [48, 620]
     m.resultStatus.width = 1824
     m.resultStatus.height = 70
@@ -291,7 +328,7 @@ sub SearchBuildStage()
     posterGap = (1824 - (5 * 347)) / 4.0
     for i = 0 to 4
         x = 48 + i * (347 + posterGap)
-        g = m.view.CreateChild("Group")
+        g = m.resultViewport.CreateChild("Group")
         g.translation = [x, 602]
         ring = g.CreateChild("Rectangle")
         ring.translation = [-6, -6]
@@ -346,11 +383,34 @@ sub SearchBuildStage()
         m.resultNodes.Push({ group: g, ring: ring, posterBg: posterBg, poster: poster, name: name, typeLabel: typeLabel, liveLabel: liveLabel, baseX: x })
     end for
 
+    m.leftArrow = m.resultViewport.CreateChild("Label")
+    m.leftArrow.translation = [0, 770]
+    m.leftArrow.width = 48
+    m.leftArrow.height = 90
+    m.leftArrow.text = "‹"
+    m.leftArrow.horizAlign = "center"
+    m.leftArrow.vertAlign = "center"
+    m.leftArrow.color = "0x7FD1C7FF"
+    m.leftArrow.font = SearchFont(76, true)
+    m.leftArrow.visible = false
+
+    m.rightArrow = m.resultViewport.CreateChild("Label")
+    m.rightArrow.translation = [1872, 770]
+    m.rightArrow.width = 48
+    m.rightArrow.height = 90
+    m.rightArrow.text = "›"
+    m.rightArrow.horizAlign = "center"
+    m.rightArrow.vertAlign = "center"
+    m.rightArrow.color = "0x7FD1C7FF"
+    m.rightArrow.font = SearchFont(76, true)
+    m.rightArrow.visible = false
+
     help = m.view.CreateChild("Label")
     help.translation = [420, 1032]
     help.width = 1050
     help.height = 36
     help.text = ">> : Resultados       << : Teclado       Atrás : Salir"
+    m.searchHelp = help
     help.font = SearchFont(30, false)
     help.color = "0x8FB0ABFF"
     help.horizAlign = "center"
@@ -422,6 +482,7 @@ sub OnSearchKeyboardQuery(event as Object)
     SearchUpdateQueryLabel()
     m.resultIndex = 0
     m.resultStart = 0
+    m.activeCategory = 0
     if m.selectingRecent
         m.focusResultsWhenReady = true
         m.selectingRecent = false
@@ -433,6 +494,7 @@ sub OnSearchKeyboardQuery(event as Object)
     m.searchGeneration = m.searchGeneration + 1
     m.sources = SearchNewSources()
     m.results = []
+    m.resultSections = []
     if Len(SearchNormalize(m.searchQuery)) < 2
         m.searchPending = false
         SearchRenderResults()
@@ -471,6 +533,7 @@ sub OnSearchKeyboardSubmit(event as Object)
     SearchAddRecent(term)
     m.resultIndex = 0
     m.resultStart = 0
+    m.activeCategory = 0
     m.focusResultsWhenReady = true
     StartSearch(term)
     SearchFocusResults()
@@ -486,19 +549,102 @@ sub SearchFocusResults()
     m.recentFocused = false
     m.resultsFocused = true
     if m.keyboard <> invalid then m.keyboard.CallFunc("SetActive", false)
+    if not SearchIsLoading() and m.results.Count() = 0 then SearchSetFirstAvailableCategory()
+    SearchSetResultsMode(true)
     m.top.SetFocus(true)
     SearchRenderResultWindow()
     SearchRenderRecentPanel()
 end sub
 
+sub SearchSetResultsMode(focused as Boolean)
+    if m.searchHelp <> invalid
+        if focused
+            m.searchHelp.text = "↑/↓ : Categorías       << : Teclado       Atrás : Salir"
+        else
+            m.searchHelp.text = ">> : Resultados       << : Teclado       Atrás : Salir"
+        end if
+    end if
+    if m.resultViewport <> invalid
+        if focused
+            if m.headerView <> invalid then m.headerView.visible = false
+            if m.keyboard <> invalid
+                m.keyboard.visible = false
+                m.keyboard.CallFunc("SetActive", false)
+            end if
+            if m.resultScrollAnimation <> invalid and m.resultScrollInterpolator <> invalid
+                current = m.resultViewport.translation
+                m.resultScrollAnimation.control = "stop"
+                m.resultScrollInterpolator.keyValue = [[current[0], current[1]], [0.0, -532.0]]
+                m.resultScrollAnimation.control = "start"
+            else
+                m.resultViewport.translation = [0, -532]
+            end if
+        else
+            if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
+            m.resultViewport.translation = [0, 0]
+            if m.headerView <> invalid then m.headerView.visible = true
+            if m.keyboard <> invalid then m.keyboard.visible = true
+        end if
+    else
+        if m.headerView <> invalid then m.headerView.visible = not focused
+        if m.keyboard <> invalid then m.keyboard.visible = not focused
+    end if
+end sub
+
+sub SearchUpdateResultArrows()
+    if m.leftArrow = invalid or m.rightArrow = invalid then return
+    m.leftArrow.visible = (m.resultsFocused and m.resultStart > 0)
+    m.rightArrow.visible = (m.resultsFocused and m.resultStart + 5 < m.results.Count())
+end sub
+
+sub SearchRefreshSections()
+    m.resultSections = []
+    for i = 0 to m.categoryIds.Count() - 1
+        categoryId = m.categoryIds[i]
+        categoryItems = SearchCollectResults(categoryId)
+        m.resultSections.Push({ id: categoryId, name: m.categoryNames[i], items: categoryItems })
+    end for
+end sub
+
+function SearchSetFirstAvailableCategory() as Boolean
+    if m.resultSections = invalid or m.resultSections.Count() = 0 then return false
+    for i = 0 to m.resultSections.Count() - 1
+        if m.resultSections[i].items.Count() > 0
+            m.activeCategory = i
+            m.results = m.resultSections[i].items
+            m.resultIndex = 0
+            m.resultStart = 0
+            return true
+        end if
+    end for
+    m.results = []
+    return false
+end function
+
+sub SearchMoveCategory(direction as Integer)
+    if m.resultSections = invalid or m.resultSections.Count() = 0 then return
+    nextCategory = m.activeCategory + direction
+    while nextCategory >= 0 and nextCategory < m.resultSections.Count()
+        if m.resultSections[nextCategory].items.Count() > 0
+            m.activeCategory = nextCategory
+            m.results = m.resultSections[nextCategory].items
+            m.resultTitle.text = m.resultSections[nextCategory].name
+            m.resultStatus.visible = false
+            m.resultIndex = 0
+            m.resultStart = 0
+            SearchRenderResultWindow()
+            return
+        end if
+        nextCategory = nextCategory + direction
+    end while
+    if direction < 0 then SearchReturnToKeyboard()
+end sub
+
 sub SearchFocusRecent()
     m.recentFocused = true
     m.resultsFocused = false
-    if m.recentSearches.Count() = 0
-        m.recentIndex = 5
-    else if m.recentIndex >= m.recentSearches.Count() or m.recentIndex > 4
-        m.recentIndex = 0
-    end if
+    if m.recentIndex < 0 or m.recentIndex > m.recentSearches.Count() then m.recentIndex = 0
+    SearchSetResultsMode(false)
     if m.keyboard <> invalid then m.keyboard.CallFunc("SetActive", false)
     m.top.SetFocus(true)
     SearchUpdateResultFocus()
@@ -515,6 +661,7 @@ sub SearchReturnToKeyboard()
     m.focusResultsWhenReady = false
     m.resultsFocused = false
     m.recentFocused = false
+    SearchSetResultsMode(false)
     m.top.SetFocus(false)
     if m.keyboard <> invalid then m.keyboard.CallFunc("FocusLast")
     SearchUpdateResultFocus()
@@ -537,6 +684,53 @@ sub SearchUpdateQueryLabel()
     end if
 end sub
 
+sub SearchLoadRecents()
+    m.recentSearches = []
+    m.recentStart = 0
+    reg = PraxiProfileSection()
+    if reg = invalid then return
+    count = Val(reg.Read("search_recent_count"))
+    if count < 0 then count = 0
+    if count > 8 then count = 8
+    for i = 0 to count - 1
+        term = reg.Read("search_recent_" + i.ToStr()).Trim()
+        if term <> ""
+            duplicate = false
+            for each old in m.recentSearches
+                if SearchNormalize(old) = SearchNormalize(term)
+                    duplicate = true
+                    exit for
+                end if
+            end for
+            if not duplicate and m.recentSearches.Count() < 8 then m.recentSearches.Push(term)
+        end if
+    end for
+    SearchLog("Búsquedas recientes cargadas del perfil activo: " + m.recentSearches.Count().ToStr())
+end sub
+
+sub SearchSaveRecents()
+    reg = PraxiProfileSection()
+    if reg = invalid
+        SearchLog("No se guardaron búsquedas: no hay un perfil activo.")
+        return
+    end if
+    oldCount = Val(reg.Read("search_recent_count"))
+    if oldCount < 0 then oldCount = 0
+    if oldCount > 8 then oldCount = 8
+    count = m.recentSearches.Count()
+    if count > 8 then count = 8
+    for i = 0 to 7
+        key = "search_recent_" + i.ToStr()
+        if i < count
+            reg.Write(key, m.recentSearches[i])
+        else if i < oldCount
+            reg.Delete(key)
+        end if
+    end for
+    reg.Write("search_recent_count", count.ToStr())
+    if not reg.Flush() then SearchLog("ERROR: no se pudieron guardar las búsquedas recientes del perfil.")
+end sub
+
 sub SearchAddRecent(term as String)
     clean = term.Trim()
     if clean = "" then return
@@ -545,14 +739,19 @@ sub SearchAddRecent(term as String)
         if SearchNormalize(old) <> SearchNormalize(clean) and updated.Count() < 8 then updated.Push(old)
     end for
     m.recentSearches = updated
+    m.recentIndex = 0
+    m.recentStart = 0
+    SearchSaveRecents()
     SearchRenderRecentPanel()
 end sub
 
 sub SearchClearRecents()
     m.recentSearches = []
-    m.recentIndex = 5
+    m.recentIndex = 0
+    m.recentStart = 0
+    SearchSaveRecents()
     SearchRenderRecentPanel()
-    SearchLog("Búsquedas recientes eliminadas")
+    SearchLog("Búsquedas recientes eliminadas del perfil activo")
 end sub
 
 sub SearchSelectRecent()
@@ -566,14 +765,24 @@ end sub
 
 sub SearchRenderRecentPanel()
     if m.recentNodes = invalid or m.recentClear = invalid then return
-    for i = 0 to 4
-        cell = m.recentNodes[i]
-        visible = (i < m.recentSearches.Count())
+    maxStart = m.recentSearches.Count() - 5
+    if maxStart < 0 then maxStart = 0
+    if m.recentFocused
+        m.recentStart = m.recentIndex - 2
+        if m.recentStart < 0 then m.recentStart = 0
+        if m.recentStart > maxStart then m.recentStart = maxStart
+    else
+        if m.recentStart > maxStart then m.recentStart = maxStart
+    end if
+    for slot = 0 to 4
+        idx = m.recentStart + slot
+        cell = m.recentNodes[slot]
+        visible = (idx < m.recentSearches.Count())
         cell.group.visible = visible
         if visible
-            recentText = SearchSafeText(m.recentSearches[i])
+            recentText = SearchSafeText(m.recentSearches[idx])
             if cell.label.text <> recentText then cell.label.text = recentText
-            focused = (m.recentFocused and m.recentIndex = i)
+            focused = (m.recentFocused and m.recentIndex = idx)
             cell.bg.visible = focused
             if focused
                 cell.clock.opacity = 1.0
@@ -584,7 +793,7 @@ sub SearchRenderRecentPanel()
             end if
         end if
     end for
-    clearFocused = (m.recentFocused and m.recentIndex = 5)
+    clearFocused = (m.recentFocused and m.recentIndex = m.recentSearches.Count())
     m.recentClearBg.visible = clearFocused
     if clearFocused
         m.recentTrashParts.body.color = "0x0D242AFF"
@@ -628,6 +837,8 @@ sub StartSearch(term as String)
     m.searchClock.Mark()
     m.sources = SearchNewSources()
     m.results = []
+    m.resultSections = []
+    m.activeCategory = 0
     m.resultIndex = 0
     m.resultStart = 0
     SearchStartHd("hdMovie", "movie", generation)
@@ -637,7 +848,7 @@ sub StartSearch(term as String)
     SearchStartLive(generation)
     m.watchdog.control = "start"
     SearchRenderResults()
-    SearchLog("Búsqueda " + generation.ToStr() + " iniciada: " + cleanTerm)
+    SearchLog("Búsqueda " + m.searchGeneration.ToStr() + " iniciada: " + cleanTerm)
 end sub
 
 sub SearchStartHd(id as String, kind as String, generation as Integer)
@@ -868,35 +1079,33 @@ function SearchResultType(id as String) as String
     return "Serie"
 end function
 
-function SearchCollectResults() as Object
+function SearchCollectResults(categoryId as String) as Object
     out = []
     startsWithQuery = []
     containsQuery = []
     seen = {}
     query = SearchNormalize(m.searchQuery)
-    ids = ["hdMovie", "hdSeries", "anime", "cartoon", "live"]
-    for each id in ids
-        src = m.sources[id]
-        if src <> invalid and src.status = "done"
-            for each item in src.items
-                title = SearchNormalize(SearchItemTitle(item))
-                if query = "" or Instr(1, title, query) > 0
-                    itemType = SearchResultType(id)
-                    item["_searchType"] = itemType
-                    if id = "live" then item["_isLiveHit"] = true
-                    key = itemType + "|" + title
-                    if not seen.DoesExist(key)
-                        seen[key] = true
-                        if Left(title, Len(query)) = query
-                            startsWithQuery.Push(item)
-                        else
-                            containsQuery.Push(item)
-                        end if
+    src = m.sources[categoryId]
+    if src <> invalid and src.status = "done"
+        for each item in src.items
+            title = SearchNormalize(SearchItemTitle(item))
+            if query = "" or Instr(1, title, query) > 0
+                itemType = SearchResultType(categoryId)
+                item["_searchType"] = itemType
+                item["_searchCategory"] = categoryId
+                if categoryId = "live" then item["_isLiveHit"] = true
+                key = itemType + "|" + title
+                if not seen.DoesExist(key)
+                    seen[key] = true
+                    if Left(title, Len(query)) = query
+                        startsWithQuery.Push(item)
+                    else
+                        containsQuery.Push(item)
                     end if
                 end if
-            end for
-        end if
-    end for
+            end if
+        end for
+    end if
     for each item in startsWithQuery
         out.Push(item)
     end for
@@ -910,16 +1119,38 @@ sub SearchRenderResults()
     if not m.built then return
     if m.resultTitle = invalid or m.resultStatus = invalid then return
     if m.searchQuery = ""
-        m.resultTitle.text = "RECOMENDADO"
+        m.resultTitle.text = ""
         m.results = []
+        m.resultSections = []
     else if Len(SearchNormalize(m.searchQuery)) < 2
-        m.resultTitle.text = "RESULTADOS"
+        m.resultTitle.text = "Resultados"
         m.results = []
+        m.resultSections = []
     else
-        m.resultTitle.text = "RESULTADOS"
-        m.results = SearchCollectResults()
+        SearchRefreshSections()
+        if m.resultsFocused
+            if not SearchIsLoading()
+                if m.activeCategory < 0 or m.activeCategory >= m.resultSections.Count()
+                    if not SearchSetFirstAvailableCategory() then m.activeCategory = 0
+                else if m.resultSections[m.activeCategory].items.Count() = 0
+                    if not SearchSetFirstAvailableCategory() then m.activeCategory = 0
+                end if
+            end if
+        else
+            if not SearchSetFirstAvailableCategory() then m.activeCategory = 0
+        end if
+        if m.activeCategory >= 0 and m.activeCategory < m.resultSections.Count()
+            m.results = m.resultSections[m.activeCategory].items
+            if m.results.Count() > 0
+                m.resultTitle.text = m.resultSections[m.activeCategory].name
+            else
+                m.resultTitle.text = "Resultados"
+            end if
+        else
+            m.results = []
+            m.resultTitle.text = "Resultados"
+        end if
     end if
-
     if m.searchQuery = ""
         m.resultStatus.text = "Escribe para buscar películas, series o canales."
         m.resultStatus.visible = true
@@ -938,7 +1169,6 @@ sub SearchRenderResults()
     else
         m.resultStatus.visible = false
     end if
-
     SearchRenderResultWindow()
     SearchRenderRecentPanel()
 end sub
@@ -947,7 +1177,11 @@ sub SearchRenderResultWindow()
     if m.resultNodes = invalid then return
     if m.resultIndex >= m.results.Count() then m.resultIndex = m.results.Count() - 1
     if m.resultIndex < 0 then m.resultIndex = 0
-    m.resultStart = Int(m.resultIndex / 5) * 5
+    maxStart = m.results.Count() - 5
+    if maxStart < 0 then maxStart = 0
+    m.resultStart = m.resultIndex - 2
+    if m.resultStart < 0 then m.resultStart = 0
+    if m.resultStart > maxStart then m.resultStart = maxStart
     for slot = 0 to 4
         idx = m.resultStart + slot
         cell = m.resultNodes[slot]
@@ -971,6 +1205,7 @@ sub SearchRenderResultWindow()
         end if
     end for
     SearchUpdateResultFocus()
+    SearchUpdateResultArrows()
 end sub
 
 sub SearchUpdateResultFocus()
@@ -1032,7 +1267,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             return true
         end if
         if key = "up"
-            if m.recentIndex = 5
+            if m.recentIndex = m.recentSearches.Count()
                 if m.recentSearches.Count() > 0 then m.recentIndex = m.recentSearches.Count() - 1
             else if m.recentIndex > 0
                 m.recentIndex = m.recentIndex - 1
@@ -1041,16 +1276,12 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             return true
         end if
         if key = "down"
-            if m.recentIndex < m.recentSearches.Count() - 1
-                m.recentIndex = m.recentIndex + 1
-            else
-                m.recentIndex = 5
-            end if
+            if m.recentIndex < m.recentSearches.Count() then m.recentIndex = m.recentIndex + 1
             SearchRenderRecentPanel()
             return true
         end if
         if key = "OK" or key = "select"
-            if m.recentIndex = 5
+            if m.recentIndex = m.recentSearches.Count()
                 SearchClearRecents()
             else
                 SearchSelectRecent()
@@ -1060,8 +1291,20 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
     if not m.resultsFocused then return false
-    if key = "rewind" or key = "fastrewind" or key = "up"
+    if key = "rewind" or key = "fastrewind"
         SearchReturnToKeyboard()
+        return true
+    end if
+    if key = "options" or key = "Backspace"
+        if m.keyboard <> invalid then m.keyboard.CallFunc("DeleteLast")
+        return true
+    end if
+    if key = "up"
+        SearchMoveCategory(-1)
+        return true
+    end if
+    if key = "down"
+        SearchMoveCategory(1)
         return true
     end if
     if key = "left"
@@ -1072,7 +1315,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         end if
         return true
     end if
-    if key = "right" or key = "down"
+    if key = "right"
         SearchMoveResult(1)
         return true
     end if
@@ -1080,5 +1323,5 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         SearchSelectResult()
         return true
     end if
-    return false
+    return true
 end function

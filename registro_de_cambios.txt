@@ -1,3 +1,18 @@
+Versión: 7.3 build 363
+Fecha: 22/12/2026
+Hora: 13:58:42 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · persistencia por perfil y resultados por categorías
+Motivo / Contexto: Se solicita conservar búsquedas recientes por perfil y separar resultados por categorías, con navegación horizontal/vertical y foco que desplace la pantalla hasta la primera carátula.
+Cambio realizado:
+- components/SearchScreen.xml: incorpora ProfileStore.brs para usar la misma sección de registro del perfil activo.
+- components/SearchScreen.brs: persiste hasta ocho búsquedas recientes en PraxiProfile_<id>, restaura el historial al abrir Búsqueda y sincroniza el borrado con el registro. El panel muestra cinco consultas por ventana y permite recorrer las ocho.
+- components/SearchScreen.brs: divide resultados en Películas, Series, Anime, Caricaturas y TV en vivo; cada categoría tiene navegación horizontal propia, cambia con Arriba/Abajo y omite categorías vacías. Conserva cinco carátulas visibles de 347 × 430 px, con flechas laterales de 76 px y foco único.
+- components/SearchScreen.brs: al confirmar, selecciona la primera carátula disponible, oculta teclado/cabecera y desplaza suavemente el área de resultados 532 px hacia arriba; regresar al teclado restaura la vista y el último foco.
+- components/SearchScreen.brs: elimina el encabezado «RECOMENDADO».
+- reglas_globales_del_proyecto.txt: actualiza la sección 8 con persistencia, categorías, dimensiones, navegación y desplazamiento.
+- manifest: build_version 363.
+Módulos afectados: components/SearchScreen.brs, components/SearchScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: Los datos de recientes se guardan dentro del registro existente PraxiProfile_<id>; no se modifica la estructura de favoritos, los ajustes ni el historial de reproducción. Validación de sintaxis/compilación y prueba en Roku deben informarse por separado.
 Versión: 7.3 build 362
 Fecha: 22/12/2026
 Hora: 13:36:15 (UTC-6)
