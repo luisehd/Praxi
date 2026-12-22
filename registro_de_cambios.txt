@@ -2,6 +2,17 @@ Versión: 7.3 build 356
 Fecha: 22/12/2026
 Hora: 16:43 (UTC-6)
 Área / Plataforma: Roku · Búsqueda · carga progresiva de interfaz
+Versión: 7.3 build 356
+Fecha: 22/12/2026
+Hora: 11:29:59 (UTC-6)
+Área / Plataforma: Documentación · Instrucciones del proyecto
+Motivo / Contexto: Se solicita alinear la dirección de correo obligatoria para autor y committer en AGENTS.md con la cuenta GitHub conectada del propietario del repositorio.
+Cambio realizado:
+- AGENTS.md, sección 2: sustituida la dirección 27983203+luisehd@users.noreply.github.com por luisehd@hotmail.com; se conserva el usuario GitHub luisehd y el ID 27983203.
+- Sin cambio de versión.
+Módulos afectados: AGENTS.md, registro_de_cambios.txt.
+Impacto / Notas: Cambio exclusivamente documental. La identidad conectada de GitHub se verificó como luisehd con correo luisehd@hotmail.com; el commit base de main también registra ese correo en autor y committer. No modifica código, manifest ni paquete Roku.
+
 Motivo / Contexto: Al entrar a Búsqueda, la creación sincrónica de cuatro filas y veinte tarjetas Poster bloqueaba el hilo de interfaz antes de mostrar el teclado.
 Cambio realizado:
 - components/SearchScreen.brs: la pantalla y las filas se preparan al abrir; las veinte tarjetas se crean de una en una mediante un Timer de 30 ms. La apertura y el teclado se completan al terminar la preparación.
