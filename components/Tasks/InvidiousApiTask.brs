@@ -86,9 +86,9 @@ end function
 
 function InvApiResolve(inst as String, input as String) as Object
     text = input.Trim()
-    pos = Instr(1, text, "/channel/")
-    if pos > 0
-        id = Mid(text, pos + 9, 24)
+    chPos = Instr(1, text, "/channel/")
+    if chPos > 0
+        id = Mid(text, chPos + 9, 24)
         if Len(id) = 24 and Left(id, 2) = "UC"
             return { action: "resolve", ok: true, items: [], url: "", channelId: id, error: "", code: 200 }
         end if

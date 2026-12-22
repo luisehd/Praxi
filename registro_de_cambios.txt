@@ -1,3 +1,14 @@
+Versión: 7.3 build 354
+Fecha: 22/12/2026
+Hora: 10:01 (UTC-6)
+Área / Plataforma: Roku · YouTube · corrección de compilación del módulo Invidious
+Motivo / Contexto: El build 353 no compilaba. El compilador de Roku rechazó la variable «pos» en InvidiousApiTask.brs (líneas 89 a 91), la misma palabra reservada que causó el fallo del build 340. Con el error, el paquete no compila y la app no abre.
+Cambio realizado:
+- components/Tasks/InvidiousApiTask.brs: la variable «pos» en InvApiResolve se renombra a «chPos». Sin cambio de lógica.
+- manifest: build_version 354.
+Módulos afectados: components/Tasks/InvidiousApiTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: sin «pos» en components ni source; balance function/sub (11/11 y 2/2); sin elseif en los archivos del build 353. No comprobado en dispositivo: que el paquete compile y que el módulo nuevo de YouTube abra, fije canal, liste videos y reproduzca. Causa probable de la línea 95 del log: consecuencia del bloque roto (inferencia, no confirmada por el compilador). Falla de validación previa: mi revisión del build 353 no buscó palabras reservadas usadas como variables.
+
 Versión: 7.3 build 353
 Fecha: 21/12/2026
 Hora: 18:25 (UTC-6)
