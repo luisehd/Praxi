@@ -1,7 +1,29 @@
+Versión: 7.3 build 357
+Fecha: 22/12/2026
+Hora: 11:40:41 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · apertura, teclado y foco
+Motivo / Contexto: La captura del dispositivo muestra encabezados de categorías superpuestos y ausencia del teclado al entrar a Búsqueda. La apertura estaba esperando a que terminara la creación progresiva de las veinte tarjetas.
+Cambio realizado:
+- components/SearchScreen.brs: mostrar el campo y abrir PraxiKeyboard inmediatamente, sin esperar al temporizador de tarjetas.
+- Mantener oculto el contenedor de resultados y sus cuatro filas durante la preparación; evitar renderizar resultados hasta que las veinte tarjetas estén creadas.
+- Añadir registros de diagnóstico para inicio, progreso y final de preparación, apertura/cierre del teclado y transferencia de foco.
+- manifest: build_version 357.
+Módulos afectados: components/SearchScreen.brs, manifest, registro_de_cambios.txt.
+Impacto / Notas: Se conservan el diseño, las cuatro categorías, las dimensiones de carátulas, las fuentes, las consultas y la navegación. Validación estática pendiente de ejecutar; compilación Roku y prueba de apertura, teclado, escritura, cancelación y búsqueda en dispositivo no comprobadas.
+
 Versión: 7.3 build 356
 Fecha: 22/12/2026
 Hora: 16:43 (UTC-6)
 Área / Plataforma: Roku · Búsqueda · carga progresiva de interfaz
+Motivo / Contexto: Al entrar a Búsqueda, la creación sincrónica de cuatro filas y veinte tarjetas Poster bloqueaba el hilo de interfaz antes de mostrar el teclado.
+Cambio realizado:
+- components/SearchScreen.brs: la pantalla y las filas se preparan al abrir; las veinte tarjetas se crean de una en una mediante un Timer de 30 ms. La apertura y el teclado se completan al terminar la preparación.
+- Detener el temporizador y cancelar la apertura pendiente al salir de Búsqueda; una reapertura reanuda la preparación incompleta.
+- Cachear los nodos Font por tamaño y peso para evitar recrearlos repetidamente.
+- manifest: build_version 356.
+Módulos afectados: components/SearchScreen.brs, manifest, registro_de_cambios.txt.
+Impacto / Notas: Se conservan las cuatro categorías, dimensiones, diseño, teclado, consultas y navegación. Validación estática de estructura y referencias; compilación Roku y prueba de apertura/cierre en dispositivo no comprobadas.
+
 Versión: 7.3 build 356
 Fecha: 22/12/2026
 Hora: 11:29:59 (UTC-6)
@@ -12,15 +34,6 @@ Cambio realizado:
 - Sin cambio de versión.
 Módulos afectados: AGENTS.md, registro_de_cambios.txt.
 Impacto / Notas: Cambio exclusivamente documental. La identidad conectada de GitHub se verificó como luisehd con correo luisehd@hotmail.com; el commit base de main también registra ese correo en autor y committer. No modifica código, manifest ni paquete Roku.
-
-Motivo / Contexto: Al entrar a Búsqueda, la creación sincrónica de cuatro filas y veinte tarjetas Poster bloqueaba el hilo de interfaz antes de mostrar el teclado.
-Cambio realizado:
-- components/SearchScreen.brs: la pantalla y las filas se preparan al abrir; las veinte tarjetas se crean de una en una mediante un Timer de 30 ms. La apertura y el teclado se completan al terminar la preparación.
-- Detener el temporizador y cancelar la apertura pendiente al salir de Búsqueda; una reapertura reanuda la preparación incompleta.
-- Cachear los nodos Font por tamaño y peso para evitar recrearlos repetidamente.
-- manifest: build_version 356.
-Módulos afectados: components/SearchScreen.brs, manifest, registro_de_cambios.txt.
-Impacto / Notas: Se conservan las cuatro categorías, dimensiones, diseño, teclado, consultas y navegación. Validación estática de estructura y referencias; compilación Roku y prueba de apertura/cierre en dispositivo no comprobadas.
 
 Versión: 7.3 build 355
 Fecha: 22/12/2026

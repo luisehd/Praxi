@@ -53,10 +53,20 @@ sub Open()
     if not m.stageReady
         m.stageOpenPending = true
         if not m.stageStarted
+            SearchLog("Preparacion visual: inicio")
             SearchBuildStage()
             m.stageStarted = true
+            SearchLog("Preparacion visual: estructura creada; tarjetas pendientes")
         end if
+        m.rowsGroup.visible = false
+        m.hintLabel.visible = true
+        m.hintLabel.text = "Busca películas, series, anime y caricaturas desde un solo lugar."
+        m.searchBoxRing.visible = true
+        m.searchText.text = "Escribe el título que quieres encontrar"
+        m.searchText.color = "0xB9D3CEFF"
         m.stageTimer.control = "start"
+        SearchLog("Temporizador de tarjetas iniciado; teclado disponible")
+        ShowSearchKeyboard()
         return
     end if
     CompleteSearchOpen()
@@ -65,8 +75,9 @@ end sub
 sub CompleteSearchOpen()
     if not m.top.visible then return
     m.stageOpenPending = false
+    SearchLog("Preparacion visual: completa")
     RenderSearch()
-    if m.searchQuery = "" then ShowSearchKeyboard()
+    if m.searchQuery = "" and m.searchDialog = invalid then ShowSearchKeyboard()
 end sub
 
 sub OnSearchStageBuild(event as Object)
@@ -79,12 +90,17 @@ sub OnSearchStageBuild(event as Object)
     if m.stageRowIndex >= kinds.Count()
         m.stageTimer.control = "stop"
         m.stageReady = true
+        SearchLog("Preparacion visual: 20/20 tarjetas; temporizador detenido")
         if m.stageOpenPending then CompleteSearchOpen()
         return
     end if
     kind = kinds[m.stageRowIndex]
     SearchBuildCard(kind, m.stageCardIndex)
     m.stageCardIndex = m.stageCardIndex + 1
+    builtCount = m.stageRowIndex * 5 + m.stageCardIndex
+    if builtCount = 1 or builtCount = 5 or builtCount = 10 or builtCount = 15
+        SearchLog("Preparacion visual: " + builtCount.ToStr() + "/20 tarjetas")
+    end if
     if m.stageCardIndex >= 5
         m.stageCardIndex = 0
         m.stageRowIndex = m.stageRowIndex + 1
@@ -92,6 +108,7 @@ sub OnSearchStageBuild(event as Object)
     if m.stageRowIndex >= kinds.Count()
         m.stageTimer.control = "stop"
         m.stageReady = true
+        SearchLog("Preparacion visual: 20/20 tarjetas; temporizador detenido")
         if m.stageOpenPending then CompleteSearchOpen()
     end if
 end sub
@@ -118,7 +135,10 @@ end sub
 sub ShowSearchKeyboard()
     if m.searchDialog <> invalid then return
     dlg = CreateObject("roSGNode", "PraxiKeyboard")
-    if dlg = invalid then return
+    if dlg = invalid
+        SearchLog("Teclado: no se pudo crear PraxiKeyboard")
+        return
+    end if
     dlg.title = "Buscar en Praxi"
     dlg.buttons = ["Buscar", "Cancelar"]
     dlg.text = m.searchQuery
@@ -130,8 +150,14 @@ sub ShowSearchKeyboard()
     dlg.ObserveField("buttonSelected", "OnSearchDialogButton")
     dlg.ObserveField("wasClosed", "OnSearchDialogClosed")
     scene = m.top.GetScene()
-    if scene <> invalid then dlg.callFunc("Open", scene.focusedChild)
-    if scene <> invalid then scene.dialog = dlg
+    if scene = invalid
+        m.searchDialog = invalid
+        SearchLog("Teclado: no se pudo obtener Scene")
+        return
+    end if
+    dlg.callFunc("Open", scene.focusedChild)
+    scene.dialog = dlg
+    SearchLog("Teclado: abierto y foco transferido")
 end sub
 
 sub OnSearchDialogText(event as Object)
@@ -151,6 +177,7 @@ sub OnSearchDialogClosed(event as Object)
     term = m.dialogText.Trim()
     submitted = m.dialogSubmitted and not m.dialogCanceled
     m.searchDialog = invalid
+    SearchLog("Teclado: cerrado")
     if m.closing
         m.closing = false
         if m.openPending
@@ -441,10 +468,12 @@ sub SearchBuildStage()
 
     m.rowsGroup = m.view.CreateChild("Group")
     m.rowsGroup.translation = [0, 260]
+    m.rowsGroup.visible = false
     m.rowNodes = {}
     m.rowScroll = 0
     for each def in SearchRowDefs()
         rowGroup = m.rowsGroup.CreateChild("Group")
+        rowGroup.visible = false
         headingLabel = rowGroup.CreateChild("Label")
         headingLabel.translation = [80, 0] : headingLabel.width = 700 : headingLabel.height = 34
         headingLabel.text = def.title
@@ -550,6 +579,22 @@ function SearchRowFailureText(kind as String) as String
 end function
 
 sub RenderSearch()
+    if not m.stageReady
+        m.rowsGroup.visible = false
+        m.hintLabel.visible = true
+        if m.searchQuery = ""
+            m.searchText.text = "Escribe el título que quieres encontrar"
+            m.searchText.color = "0xB9D3CEFF"
+            m.hintLabel.text = "Busca películas, series, anime y caricaturas desde un solo lugar."
+        else
+            m.searchText.text = m.searchQuery
+            m.searchText.color = "0xF8F5EEFF"
+            m.hintLabel.text = "Preparando las categorías de resultados…"
+        end if
+        m.focusSearch = true
+        if m.searchBoxRing <> invalid then m.searchBoxRing.visible = true
+        return
+    end if
     if m.searchQuery = ""
         m.searchText.text = "Escribe el título que quieres encontrar"
         m.searchText.color = "0xB9D3CEFF"
