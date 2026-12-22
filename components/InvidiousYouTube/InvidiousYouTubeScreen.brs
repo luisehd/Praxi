@@ -215,11 +215,18 @@ sub InvScrPlay(url as String)
     content.url = url
     content.streamFormat = "dash"
     content.title = m.nowTitle
+    print "[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " host=" + InvScrHostOf(url)
     m.player.content = content
     m.player.visible = true
     m.player.control = "play"
     m.player.SetFocus(true)
 end sub
+
+function InvScrHostOf(url as String) as String
+    parts = url.Split("/")
+    if parts.Count() >= 3 then return parts[2]
+    return ""
+end function
 
 sub InvScrStopPlayer()
     m.player.control = "stop"
@@ -229,6 +236,7 @@ end sub
 
 sub OnInvPlayerState()
     st = InvScrStr(m.player.state)
+    print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.errorCode.ToStr() + " mensaje=" + InvScrStr(m.player.errorMsg)
     if st = "finished"
         InvScrStopPlayer()
     else if st = "error"

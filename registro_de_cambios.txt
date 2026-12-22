@@ -1,6 +1,16 @@
-Versión: 7.3 build 354
+Versión: 7.3 build 355
 Fecha: 22/12/2026
-Hora: 10:01 (UTC-6)
+Hora: 10:36 (UTC-6)
+Área / Plataforma: Roku · YouTube · diagnóstico de reproducción con Invidious
+Motivo / Contexto: Con el canal fijado, algunos videos fallan con código -1 o -5 y al reintentar reproducen. La consola del TV no mostraba nada del fallo, porque la pantalla de Invidious no escribía registros cuando el reproductor cambiaba de estado. Este build sólo agrega esos registros para identificar la causa.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: al iniciar la reproducción escribe en consola el título y el host de la URL (sin ruta ni parámetros). En OnInvPlayerState escribe en consola el estado, el título, el código de error y el mensaje en cada cambio de estado. Nueva función InvScrHostOf para obtener el host. La reproducción no cambia.
+- manifest: build_version 355.
+Módulos afectados: components/InvidiousYouTube/InvidiousYouTubeScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: balance function/sub (5/5 y 15/15); sin elseif nuevos; InvScrHostOf sin colisiones. No comprobado en dispositivo: que los registros aparezcan en la consola de Roku y que el log muestre el estado y código de cada fallo. Hipótesis sin verificar: la instancia a veces entrega URLs de Google Video que fallan con 403 y se resuelven al reintentar.
+
+Versión: 7.3 build 355
+Fecha: 22/12/2026
 Área / Plataforma: Roku · YouTube · corrección de compilación del módulo Invidious
 Motivo / Contexto: El build 353 no compilaba. El compilador de Roku rechazó la variable «pos» en InvidiousApiTask.brs (líneas 89 a 91), la misma palabra reservada que causó el fallo del build 340. Con el error, el paquete no compila y la app no abre.
 Cambio realizado:
