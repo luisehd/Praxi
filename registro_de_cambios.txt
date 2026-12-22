@@ -1,3 +1,17 @@
+Versión: 7.3 build 361
+Fecha: 22/12/2026
+Hora: 13:23:26 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · corrección de foco, rendimiento y estándares visuales
+Motivo / Contexto: La captura de la build 360 muestra navegación inconsistente entre teclado y carátulas, demora al recorrer recientes y defectos de escala/representación de iconos.
+Cambio realizado:
+- components/SearchScreen.brs: el retorno desde resultados al teclado se limita al primer resultado absoluto; el movimiento de foco separa el cálculo del catálogo del render de la ventana visible y evita reasignar URI de pósteres sin cambios.
+- components/SearchScreen.brs: se aplica el fondo THEME_BG, el logo original en proporción 160 × 105 px, campo alineado bajo la cabecera, iconos gráficos de búsqueda e historial y papelera vectorial SceneGraph; se ajusta jerarquía tipográfica a los tamaños documentados.
+- components/SearchKeyboard.brs: Abajo desde cualquiera de los botones inferiores transfiere el foco al primer resultado; el retorno conserva la última zona y posición del teclado.
+- reglas_globales_del_proyecto.txt: actualizada la sección 8 con márgenes, logo, campo, jerarquía tipográfica, iconografía y reglas explícitas de navegación/rendimiento; eliminada la línea fragmentada y las instrucciones duplicadas de la build 360.
+- manifest: build_version 361.
+Módulos afectados: components/SearchScreen.brs, components/SearchKeyboard.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: No se modifican proveedores, normalización, orden de búsqueda, catálogo de canales, recientes temporales ni reproducción. PraxiKeyboard y los demás módulos permanecen intactos. Se requiere validación BrightScript y prueba de navegación en Roku físico.
+
 Versión: 7.3 build 360
 Fecha: 22/12/2026
 Hora: 12:56:00 (UTC-6)

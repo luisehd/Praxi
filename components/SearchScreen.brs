@@ -115,23 +115,23 @@ sub SearchBuildStage()
     base = m.view.CreateChild("Rectangle")
     base.width = 1920
     base.height = 1080
-    base.color = "0x0F2B2EFF"
+    base.color = "0x0D242AFF"
 
     logo = m.view.CreateChild("Poster")
-    logo.translation = [48, 12]
-    logo.width = 190
-    logo.height = 76
+    logo.translation = [48, 0]
+    logo.width = 160
+    logo.height = 105
     logo.uri = "pkg:/images/praxi_logo.png"
     logo.loadDisplayMode = "scaleToFit"
 
     separator = m.view.CreateChild("Rectangle")
-    separator.translation = [250, 25]
+    separator.translation = [224, 28]
     separator.width = 2
     separator.height = 48
     separator.color = "0x7FD1C766"
 
     title = m.view.CreateChild("Label")
-    title.translation = [280, 22]
+    title.translation = [246, 22]
     title.width = 600
     title.height = 56
     title.text = "Búsqueda"
@@ -140,33 +140,31 @@ sub SearchBuildStage()
     title.vertAlign = "center"
 
     fieldRing = m.view.CreateChild("Rectangle")
-    fieldRing.translation = [48, 98]
+    fieldRing.translation = [48, 112]
     fieldRing.width = 1824
     fieldRing.height = 68
     fieldRing.color = "0x7FD1C766"
     fieldBg = m.view.CreateChild("Rectangle")
-    fieldBg.translation = [54, 104]
+    fieldBg.translation = [54, 118]
     fieldBg.width = 1812
     fieldBg.height = 56
     fieldBg.color = "0x173F42FF"
 
-    searchIcon = m.view.CreateChild("Label")
-    searchIcon.translation = [72, 98]
-    searchIcon.width = 50
-    searchIcon.height = 68
-    searchIcon.text = "⌕"
-    searchIcon.font = SearchFont(44, false)
-    searchIcon.color = "0xF8F5EEFF"
-    searchIcon.vertAlign = "center"
+    searchIcon = m.view.CreateChild("Poster")
+    searchIcon.translation = [76, 128]
+    searchIcon.width = 36
+    searchIcon.height = 36
+    searchIcon.uri = "pkg:/images/ui/search_icon.png"
+    searchIcon.loadDisplayMode = "scaleToFit"
     m.searchText = m.view.CreateChild("Label")
-    m.searchText.translation = [132, 98]
+    m.searchText.translation = [132, 112]
     m.searchText.width = 1690
     m.searchText.height = 68
     m.searchText.font = SearchFont(32, false)
     m.searchText.color = "0xF8F5EEFF"
     m.searchText.vertAlign = "center"
     m.searchPlaceholder = m.view.CreateChild("Label")
-    m.searchPlaceholder.translation = [132, 98]
+    m.searchPlaceholder.translation = [132, 112]
     m.searchPlaceholder.width = 1690
     m.searchPlaceholder.height = 68
     m.searchPlaceholder.text = "Buscar películas, series o canales"
@@ -190,7 +188,7 @@ sub SearchBuildStage()
     recentTitle.width = 500
     recentTitle.height = 34
     recentTitle.text = "Búsquedas recientes"
-    recentTitle.font = SearchFont(26, true)
+    recentTitle.font = SearchFont(32, true)
     recentTitle.color = "0xF8F5EEFF"
     recentUnderline = m.view.CreateChild("Rectangle")
     recentUnderline.translation = [72, 246]
@@ -207,18 +205,17 @@ sub SearchBuildStage()
         bg.height = 36
         bg.color = "0x3E9C93FF"
         bg.visible = false
-        clock = g.CreateChild("Label")
-        clock.width = 34
-        clock.height = 36
-        clock.text = "◷"
-        clock.font = SearchFont(24, false)
-        clock.color = "0x8FB0ABFF"
-        clock.vertAlign = "center"
+        clock = g.CreateChild("Poster")
+        clock.translation = [2, 4]
+        clock.width = 28
+        clock.height = 28
+        clock.uri = "pkg:/images/nav/history.png"
+        clock.loadDisplayMode = "scaleToFit"
         label = g.CreateChild("Label")
         label.translation = [42, 0]
         label.width = 456
         label.height = 36
-        label.font = SearchFont(21, false)
+        label.font = SearchFont(24, false)
         label.color = "0xF8F5EEFF"
         label.vertAlign = "center"
         label.maxLines = 1
@@ -234,24 +231,38 @@ sub SearchBuildStage()
     clearBg.height = 48
     clearBg.color = "0x3E9C93FF"
     clearBg.visible = false
-    clearIcon = m.recentClear.CreateChild("Label")
-    clearIcon.translation = [18, 0]
-    clearIcon.width = 34
-    clearIcon.height = 48
-    clearIcon.text = "⌫"
-    clearIcon.font = SearchFont(27, true)
-    clearIcon.color = "0xB9D3CEFF"
-    clearIcon.vertAlign = "center"
+    clearIcon = m.recentClear.CreateChild("Group")
+    clearIcon.translation = [18, 10]
+    trashBody = clearIcon.CreateChild("Rectangle")
+    trashBody.translation = [5, 8]
+    trashBody.width = 22
+    trashBody.height = 25
+    trashBody.color = "0xB9D3CEFF"
+    trashInner = clearIcon.CreateChild("Rectangle")
+    trashInner.translation = [8, 11]
+    trashInner.width = 16
+    trashInner.height = 19
+    trashInner.color = "0x173F42FF"
+    trashLid = clearIcon.CreateChild("Rectangle")
+    trashLid.translation = [2, 5]
+    trashLid.width = 28
+    trashLid.height = 4
+    trashLid.color = "0xB9D3CEFF"
+    trashHandle = clearIcon.CreateChild("Rectangle")
+    trashHandle.translation = [10, 1]
+    trashHandle.width = 12
+    trashHandle.height = 3
+    trashHandle.color = "0xB9D3CEFF"
+    m.recentTrashParts = { body: trashBody, inner: trashInner, lid: trashLid, handle: trashHandle }
     clearLabel = m.recentClear.CreateChild("Label")
     clearLabel.translation = [60, 0]
     clearLabel.width = 430
     clearLabel.height = 48
     clearLabel.text = "Borrar búsquedas recientes"
-    clearLabel.font = SearchFont(22, true)
+    clearLabel.font = SearchFont(24, true)
     clearLabel.color = "0x8FB0ABFF"
     clearLabel.vertAlign = "center"
     m.recentClearBg = clearBg
-    m.recentClearIcon = clearIcon
     m.recentClearLabel = clearLabel
 
     m.resultTitle = m.view.CreateChild("Label")
@@ -259,7 +270,7 @@ sub SearchBuildStage()
     m.resultTitle.width = 1824
     m.resultTitle.height = 38
     m.resultTitle.text = "RECOMENDADO"
-    m.resultTitle.font = SearchFont(28, true)
+    m.resultTitle.font = SearchFont(32, true)
     m.resultTitle.color = "0xF8F5EEFF"
     resultUnderline = m.view.CreateChild("Rectangle")
     resultUnderline.translation = [48, 598]
@@ -271,7 +282,7 @@ sub SearchBuildStage()
     m.resultStatus.translation = [48, 620]
     m.resultStatus.width = 1824
     m.resultStatus.height = 70
-    m.resultStatus.font = SearchFont(25, false)
+    m.resultStatus.font = SearchFont(24, false)
     m.resultStatus.color = "0xB9D3CEFF"
     m.resultStatus.horizAlign = "center"
     m.resultStatus.vertAlign = "center"
@@ -311,7 +322,7 @@ sub SearchBuildStage()
         name.translation = [14, 365]
         name.width = 319
         name.height = 34
-        name.font = SearchFont(24, true)
+        name.font = SearchFont(26, true)
         name.color = "0xF8F5EEFF"
         name.maxLines = 1
         name.wrap = false
@@ -321,7 +332,7 @@ sub SearchBuildStage()
         typeLabel.translation = [14, 401]
         typeLabel.width = 220
         typeLabel.height = 22
-        typeLabel.font = SearchFont(17, false)
+        typeLabel.font = SearchFont(20, false)
         typeLabel.color = "0xB9D3CEFF"
         liveLabel = g.CreateChild("Label")
         liveLabel.translation = [235, 401]
@@ -337,11 +348,11 @@ sub SearchBuildStage()
     end for
 
     help = m.view.CreateChild("Label")
-    help.translation = [420, 1036]
+    help.translation = [420, 1032]
     help.width = 1050
-    help.height = 30
+    help.height = 36
     help.text = ">> : Resultados       << : Teclado       Atrás : Salir"
-    help.font = SearchFont(20, false)
+    help.font = SearchFont(30, false)
     help.color = "0x8FB0ABFF"
     help.horizAlign = "center"
     help.vertAlign = "center"
@@ -351,11 +362,11 @@ sub SearchBuildStage()
     star.height = 26
     star.uri = "pkg:/images/profiles/legend_asterisk.png"
     deleteHint = m.view.CreateChild("Label")
-    deleteHint.translation = [1522, 1034]
+    deleteHint.translation = [1522, 1032]
     deleteHint.width = 300
-    deleteHint.height = 30
+    deleteHint.height = 36
     deleteHint.text = ": Borrar"
-    deleteHint.font = SearchFont(20, false)
+    deleteHint.font = SearchFont(30, false)
     deleteHint.color = "0x8FB0ABFF"
     deleteHint.vertAlign = "center"
 
@@ -480,7 +491,7 @@ sub SearchFocusResults()
         m.keyboard.SetFocus(false)
     end if
     m.top.SetFocus(true)
-    SearchRenderResults()
+    SearchRenderResultWindow()
 end sub
 
 sub SearchFocusRecent()
@@ -512,7 +523,7 @@ sub SearchReturnToKeyboard()
     m.recentFocused = false
     m.top.SetFocus(false)
     if m.keyboard <> invalid then m.keyboard.CallFunc("FocusLast")
-    SearchRenderResults()
+    SearchUpdateResultFocus()
 end sub
 
 sub OnSearchDebounce(event as Object)
@@ -565,14 +576,15 @@ sub SearchRenderRecentPanel()
         visible = (i < m.recentSearches.Count())
         cell.group.visible = visible
         if visible
-            cell.label.text = SearchSafeText(m.recentSearches[i])
+            recentText = SearchSafeText(m.recentSearches[i])
+            if cell.label.text <> recentText then cell.label.text = recentText
             focused = (m.recentFocused and m.recentIndex = i)
             cell.bg.visible = focused
             if focused
-                cell.clock.color = "0x0D242AFF"
+                cell.clock.opacity = 1.0
                 cell.label.color = "0x0D242AFF"
             else
-                cell.clock.color = "0x8FB0ABFF"
+                cell.clock.opacity = 0.62
                 cell.label.color = "0xF8F5EEFF"
             end if
         end if
@@ -580,10 +592,16 @@ sub SearchRenderRecentPanel()
     clearFocused = (m.recentFocused and m.recentIndex = 5)
     m.recentClearBg.visible = clearFocused
     if clearFocused
-        m.recentClearIcon.color = "0x0D242AFF"
+        m.recentTrashParts.body.color = "0x0D242AFF"
+        m.recentTrashParts.inner.color = "0x3E9C93FF"
+        m.recentTrashParts.lid.color = "0x0D242AFF"
+        m.recentTrashParts.handle.color = "0x0D242AFF"
         m.recentClearLabel.color = "0x0D242AFF"
     else
-        m.recentClearIcon.color = "0xB9D3CEFF"
+        m.recentTrashParts.body.color = "0xB9D3CEFF"
+        m.recentTrashParts.inner.color = "0x173F42FF"
+        m.recentTrashParts.lid.color = "0xB9D3CEFF"
+        m.recentTrashParts.handle.color = "0xB9D3CEFF"
         m.recentClearLabel.color = "0x8FB0ABFF"
     end if
 end sub
@@ -907,10 +925,6 @@ sub SearchRenderResults()
         m.results = SearchCollectResults()
     end if
 
-    if m.resultIndex >= m.results.Count() then m.resultIndex = m.results.Count() - 1
-    if m.resultIndex < 0 then m.resultIndex = 0
-    m.resultStart = Int(m.resultIndex / 5) * 5
-
     if m.searchQuery = ""
         m.resultStatus.text = "Escribe para buscar películas, series o canales."
         m.resultStatus.visible = true
@@ -930,26 +944,40 @@ sub SearchRenderResults()
         m.resultStatus.visible = false
     end if
 
+    SearchRenderResultWindow()
+    SearchRenderRecentPanel()
+end sub
+
+sub SearchRenderResultWindow()
+    if m.resultNodes = invalid then return
+    if m.resultIndex >= m.results.Count() then m.resultIndex = m.results.Count() - 1
+    if m.resultIndex < 0 then m.resultIndex = 0
+    m.resultStart = Int(m.resultIndex / 5) * 5
     for slot = 0 to 4
         idx = m.resultStart + slot
         cell = m.resultNodes[slot]
         if idx < m.results.Count()
             item = m.results[idx]
+            signature = SearchItemTitle(item) + "|" + SearchItemPoster(item) + "|" + SearchSafeText(item._searchType)
+            if cell.signature <> signature
+                cell.name.text = SearchItemTitle(item)
+                cell.typeLabel.text = SearchSafeText(item._searchType)
+                cell.poster.uri = SearchItemPoster(item)
+                cell.signature = signature
+            end if
             cell.group.visible = true
-            cell.name.text = SearchItemTitle(item)
-            cell.typeLabel.text = SearchSafeText(item._searchType)
             cell.poster.visible = true
             cell.posterBg.visible = true
-            cell.poster.uri = SearchItemPoster(item)
             cell.liveLabel.visible = (item._isLiveHit = true)
         else
             cell.group.visible = false
             cell.ring.visible = false
+            cell.signature = ""
         end if
     end for
-    SearchRenderRecentPanel()
     SearchUpdateResultFocus()
 end sub
+
 sub SearchUpdateResultFocus()
     for slot = 0 to 4
         cell = m.resultNodes[slot]
@@ -968,7 +996,7 @@ sub SearchMoveResult(direction as Integer)
     end if
     if nextIndex >= m.results.Count() then return
     m.resultIndex = nextIndex
-    SearchRenderResults()
+    SearchRenderResultWindow()
 end sub
 
 sub SearchSelectResult()
@@ -1031,7 +1059,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
     if key = "left"
-        if (m.resultIndex mod 5) = 0
+        if m.resultIndex = 0
             SearchReturnToKeyboard()
         else
             SearchMoveResult(-1)

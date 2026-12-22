@@ -245,6 +245,8 @@ sub SearchKeyboardMove(dir as String)
             m.row = 3
             m.col = m.button
             if m.col > 6 then m.col = 6
+        else if dir = "down"
+            m.top.focusResultsRequested = true
         end if
     else
         if dir = "left"
@@ -288,7 +290,6 @@ sub SearchKeyboardFocusA()
 end sub
 
 sub SearchKeyboardFocusLast()
-    m.area = "keys"
     m.top.SetFocus(true)
     SearchKeyboardRefresh()
 end sub
