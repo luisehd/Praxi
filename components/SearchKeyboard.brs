@@ -60,19 +60,19 @@ sub SearchKeyboardBuild()
     m.buttonNodes = []
 
     panel = m.uiGroup.CreateChild("Rectangle")
-    panel.width = 920
-    panel.height = 610
-    panel.color = "0x173F42FF"
+    panel.width = 1240
+    panel.height = 360
+    panel.color = "0x173F42E6"
 
     m.keyRows = SearchKeyboardCharRows()
     if m.page = "num" then m.keyRows = SearchKeyboardNumberRows()
 
-    keyW = 116
-    keyH = 76
-    gapX = 8
-    gapY = 12
-    startX = 30
-    startY = 48
+    keyW = 158
+    keyH = 58
+    gapX = 10
+    gapY = 8
+    startX = 24
+    startY = 28
     for r = 0 to 3
         rowNodes = []
         for c = 0 to 6
@@ -93,7 +93,7 @@ sub SearchKeyboardBuild()
             label.height = keyH
             label.horizAlign = "center"
             label.vertAlign = "center"
-            label.font = SearchKeyboardFont(34, true)
+            label.font = SearchKeyboardFont(30, true)
             label.color = "0xF8F5EEFF"
             label.text = m.keyRows[r][c]
             rowNodes.Push({ group: g, halo: halo, bg: bg, label: label })
@@ -102,29 +102,29 @@ sub SearchKeyboardBuild()
     end for
 
     labels = ["123", "Espacio", "Limpiar", "Buscar"]
-    widths = [120, 260, 210, 240]
+    widths = [140, 390, 270, 350]
     actions = ["mode", "space", "clear", "search"]
-    x = 27
+    x = 24
     for i = 0 to 3
         w = widths[i]
         g = m.uiGroup.CreateChild("Group")
-        g.translation = [x, 410]
+        g.translation = [x, 296]
         halo = g.CreateChild("Rectangle")
         halo.translation = [-5, -5]
         halo.width = w + 10
-        halo.height = 76
+        halo.height = 50
         halo.color = "0xA6FFF2FF"
         halo.visible = false
         bg = g.CreateChild("Rectangle")
         bg.width = w
-        bg.height = 76
+        bg.height = 50
         bg.color = "0x1D4E52EB"
         label = g.CreateChild("Label")
         label.width = w
-        label.height = 76
+        label.height = 50
         label.horizAlign = "center"
         label.vertAlign = "center"
-        label.font = SearchKeyboardFont(25, true)
+        label.font = SearchKeyboardFont(24, true)
         label.color = "0xF8F5EEFF"
         label.text = labels[i]
         m.buttonNodes.Push({ group: g, halo: halo, bg: bg, label: label, action: actions[i], x: x })
@@ -132,7 +132,6 @@ sub SearchKeyboardBuild()
     end for
     SearchKeyboardRefresh()
 end sub
-
 sub SearchKeyboardRefresh()
     if m.focusTimer <> invalid then m.focusTimer.control = "stop"
     m.animGroup = invalid
@@ -143,13 +142,13 @@ sub SearchKeyboardRefresh()
             focused = (m.area = "keys" and m.row = r and m.col = c)
             cell.halo.visible = focused
             if focused
-                cell.group.translation = [28 + c * 124, 46 + r * 88]
+                cell.group.translation = [22 + c * 168, 26 + r * 66]
                 cell.group.scale = [1.0, 1.0]
                 m.animGroup = cell.group
                 cell.bg.color = "0x3E9C93FF"
                 cell.label.color = "0x0D242AFF"
             else
-                cell.group.translation = [30 + c * 124, 48 + r * 88]
+                cell.group.translation = [24 + c * 168, 28 + r * 66]
                 cell.group.scale = [1.0, 1.0]
                 cell.bg.color = "0x1D4E52EB"
                 cell.label.color = "0xF8F5EEFF"
@@ -162,13 +161,13 @@ sub SearchKeyboardRefresh()
         focused = (m.area = "buttons" and m.button = i)
         cell.halo.visible = focused
         if focused
-            cell.group.translation = [cell.x - 2, 408]
+            cell.group.translation = [cell.x - 2, 294]
             cell.group.scale = [1.0, 1.0]
             m.animGroup = cell.group
             cell.bg.color = "0x3E9C93FF"
             cell.label.color = "0x0D242AFF"
         else
-            cell.group.translation = [cell.x, 410]
+            cell.group.translation = [cell.x, 296]
             cell.group.scale = [1.0, 1.0]
             if i = 3
                 cell.bg.color = "0x3E9C93FF"
@@ -249,7 +248,11 @@ sub SearchKeyboardMove(dir as String)
         end if
     else
         if dir = "left"
-            if m.col > 0 then m.col = m.col - 1
+            if m.col > 0
+                m.col = m.col - 1
+            else
+                m.top.focusRecentRequested = true
+            end if
         else if dir = "right"
             if m.col < 6
                 m.col = m.col + 1

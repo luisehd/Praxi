@@ -1,3 +1,17 @@
+Versión: 7.3 build 360
+Fecha: 22/12/2026
+Hora: 12:56:00 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · distribución de recientes, teclado y carátulas
+Motivo / Contexto: Se solicita alinear la pantalla de Búsqueda con la nueva referencia visual, usando todo el ancho disponible y cinco carátulas simultáneas.
+Cambio realizado:
+- components/SearchScreen.brs: cabecera y campo con placeholder alineados a márgenes laterales de 48 px; reutilización del logo original; panel independiente de recientes con las últimas cinco consultas y acción para borrarlas; navegación hacia/desde recientes; encabezado de resultados y cinco pósteres por fila con título sobre bandas de degradado oscuro.
+- components/SearchKeyboard.brs y components/SearchKeyboard.xml: teclado reubicado a la derecha, panel de 1240 × 360 px y teclas/botones adaptados a la nueva distribución; navegación izquierda hacia recientes conservando el foco.
+- Carátulas de Búsqueda: 347 × 430 px; separación calculada de 22.25 px en FHD; primera carátula en X=48 y borde derecho de la quinta en X=1872; margen inferior de 48 px.
+- reglas_globales_del_proyecto.txt: documentada la excepción de dimensiones de Búsqueda en la sección 6 y la nueva presentación en la sección 8.
+- manifest: build_version 360.
+Módulos afectados: components/SearchScreen.brs, components/SearchKeyboard.brs, components/SearchKeyboard.xml, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Se mantienen las fuentes, normalización, orden por prefijo, resultados de canales y flujo de reproducción. PraxiKeyboard permanece intacto para los demás módulos. La lista de recientes sigue siendo temporal por sesión. Se realizó validación estática de bloques BrightScript, referencias de campos XML y geometría; no se ejecutó compilador BrightScript ni prueba física en Roku.
+
 Versión: 7.3 build 359
 Fecha: 22/12/2026
 Hora: 12:17:45 (UTC-6)

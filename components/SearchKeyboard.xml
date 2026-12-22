@@ -5,6 +5,7 @@
         <field id="submitRequested" type="boolean" value="false" alwaysNotify="true" />
         <field id="clearRequested" type="boolean" value="false" alwaysNotify="true" />
         <field id="focusResultsRequested" type="boolean" value="false" alwaysNotify="true" />
+        <field id="focusRecentRequested" type="boolean" value="false" alwaysNotify="true" />
         <function name="FocusA" />
         <function name="FocusLast" />
         <function name="Focus" />
