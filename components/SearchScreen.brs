@@ -14,6 +14,12 @@ sub init()
     m.focusKind = ""
     m.focusIndex = 0
     m.rowStarts = { movie: 0, series: 0, anime: 0, cartoon: 0 }
+    m.fontCache = {}
+    m.stageReady = false
+    m.stageStarted = false
+    m.stageOpenPending = false
+    m.stageRowIndex = 0
+    m.stageCardIndex = 0
     m.visibleRows = []
     m.focusRings = []
     m.searchBoxRing = invalid
@@ -26,7 +32,11 @@ sub init()
     m.watchdog.repeat = false
     m.watchdog.ObserveField("fire", "OnSearchWatchdog")
     m.top.AppendChild(m.watchdog)
-    SearchBuildStage()
+    m.stageTimer = CreateObject("roSGNode", "Timer")
+    m.stageTimer.duration = 0.03
+    m.stageTimer.repeat = true
+    m.stageTimer.ObserveField("fire", "OnSearchStageBuild")
+    m.top.AppendChild(m.stageTimer)
 end sub
 
 sub Open()
@@ -40,13 +50,57 @@ sub Open()
     m.top.SetFocus(true)
     m.focusSearch = true
     SearchLog("Pantalla de busqueda abierta")
+    if not m.stageReady
+        m.stageOpenPending = true
+        if not m.stageStarted
+            SearchBuildStage()
+            m.stageStarted = true
+        end if
+        m.stageTimer.control = "start"
+        return
+    end if
+    CompleteSearchOpen()
+end sub
+
+sub CompleteSearchOpen()
+    if not m.top.visible then return
+    m.stageOpenPending = false
     RenderSearch()
     if m.searchQuery = "" then ShowSearchKeyboard()
+end sub
+
+sub OnSearchStageBuild(event as Object)
+    if event.GetData() <> true then return
+    if not m.top.visible
+        m.stageTimer.control = "stop"
+        return
+    end if
+    kinds = SearchRowKinds()
+    if m.stageRowIndex >= kinds.Count()
+        m.stageTimer.control = "stop"
+        m.stageReady = true
+        if m.stageOpenPending then CompleteSearchOpen()
+        return
+    end if
+    kind = kinds[m.stageRowIndex]
+    SearchBuildCard(kind, m.stageCardIndex)
+    m.stageCardIndex = m.stageCardIndex + 1
+    if m.stageCardIndex >= 5
+        m.stageCardIndex = 0
+        m.stageRowIndex = m.stageRowIndex + 1
+    end if
+    if m.stageRowIndex >= kinds.Count()
+        m.stageTimer.control = "stop"
+        m.stageReady = true
+        if m.stageOpenPending then CompleteSearchOpen()
+    end if
 end sub
 
 sub Close()
     m.closing = true
     m.openPending = false
+    m.stageOpenPending = false
+    m.stageTimer.control = "stop"
     m.searchGeneration = m.searchGeneration + 1
     SearchReset()
     if m.searchDialog <> invalid
@@ -411,34 +465,36 @@ sub SearchBuildStage()
         rightArrow.text = "›" : rightArrow.font = SearchFont(54, true)
         rightArrow.color = "0x7FD1C7FF" : rightArrow.horizAlign = "center" : rightArrow.vertAlign = "center"
         rightArrow.visible = false
-        cards = []
-        for col = 0 to 4
-            cardNode = rowGroup.CreateChild("Group")
-            cardNode.translation = [211 + col * 304, 42]
-            ringNode = cardNode.CreateChild("Rectangle")
-            ringNode.translation = [-6, -6] : ringNode.width = 294 : ringNode.height = 416
-            ringNode.color = "0x7FD1C7FF"
-            ringNode.visible = false
-            cardBg = cardNode.CreateChild("Rectangle")
-            cardBg.width = 282 : cardBg.height = 404
-            cardBg.color = "0x173F42FF"
-            skeletonNode = cardNode.CreateChild("Rectangle")
-            skeletonNode.width = 282 : skeletonNode.height = 350
-            skeletonNode.color = "0x25595DFF"
-            posterNode = cardNode.CreateChild("Poster")
-            posterNode.width = 282 : posterNode.height = 350
-            posterNode.loadWidth = 282 : posterNode.loadHeight = 350
-            posterNode.loadDisplayMode = "limitSize"
-            nameNode = cardNode.CreateChild("Label")
-            nameNode.translation = [12, 350] : nameNode.width = 258 : nameNode.height = 54
-            nameNode.font = SearchFont(26, true) : nameNode.color = "0xF8F5EEFF"
-            nameNode.maxLines = 2 : nameNode.wrap = true
-            nameNode.ellipsisText = "…"
-            nameNode.horizAlign = "left" : nameNode.vertAlign = "center"
-            cards.Push({ cardNode: cardNode, ringNode: ringNode, skeletonNode: skeletonNode, posterNode: posterNode, nameNode: nameNode })
-        end for
-        m.rowNodes[def.kind] = { groupNode: rowGroup, headingLabel: headingLabel, countLabel: countLabel, messageLabel: messageLabel, leftArrow: leftArrow, rightArrow: rightArrow, cards: cards }
+        m.rowNodes[def.kind] = { groupNode: rowGroup, headingLabel: headingLabel, countLabel: countLabel, messageLabel: messageLabel, leftArrow: leftArrow, rightArrow: rightArrow, cards: [] }
     end for
+end sub
+
+sub SearchBuildCard(kind as String, col as Integer)
+    node = m.rowNodes[kind]
+    if node = invalid or col < 0 or col > 4 then return
+    cardNode = node.groupNode.CreateChild("Group")
+    cardNode.translation = [211 + col * 304, 42]
+    ringNode = cardNode.CreateChild("Rectangle")
+    ringNode.translation = [-6, -6] : ringNode.width = 294 : ringNode.height = 416
+    ringNode.color = "0x7FD1C7FF"
+    ringNode.visible = false
+    cardBg = cardNode.CreateChild("Rectangle")
+    cardBg.width = 282 : cardBg.height = 404
+    cardBg.color = "0x173F42FF"
+    skeletonNode = cardNode.CreateChild("Rectangle")
+    skeletonNode.width = 282 : skeletonNode.height = 350
+    skeletonNode.color = "0x25595DFF"
+    posterNode = cardNode.CreateChild("Poster")
+    posterNode.width = 282 : posterNode.height = 350
+    posterNode.loadWidth = 282 : posterNode.loadHeight = 350
+    posterNode.loadDisplayMode = "limitSize"
+    nameNode = cardNode.CreateChild("Label")
+    nameNode.translation = [12, 350] : nameNode.width = 258 : nameNode.height = 54
+    nameNode.font = SearchFont(26, true) : nameNode.color = "0xF8F5EEFF"
+    nameNode.maxLines = 2 : nameNode.wrap = true
+    nameNode.ellipsisText = "…"
+    nameNode.horizAlign = "left" : nameNode.vertAlign = "center"
+    node.cards.Push({ cardNode: cardNode, ringNode: ringNode, skeletonNode: skeletonNode, posterNode: posterNode, nameNode: nameNode })
 end sub
 
 function SearchRowKinds() as Object
@@ -746,9 +802,14 @@ function SearchSafeText(value as Dynamic) as String
 end function
 
 function SearchFont(size as Integer, bold as Boolean) as Object
+    key = size.ToStr() + "_regular"
+    if bold then key = size.ToStr() + "_bold"
+    cached = m.fontCache[key]
+    if cached <> invalid then return cached
     font = CreateObject("roSGNode", "Font")
     font.uri = "font:SystemFontFile"
     if bold then font.uri = "font:BoldSystemFontFile"
     font.size = size
+    m.fontCache[key] = font
     return font
 end function

@@ -1,3 +1,16 @@
+Versión: 7.3 build 356
+Fecha: 22/12/2026
+Hora: 16:43 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · carga progresiva de interfaz
+Motivo / Contexto: Al entrar a Búsqueda, la creación sincrónica de cuatro filas y veinte tarjetas Poster bloqueaba el hilo de interfaz antes de mostrar el teclado.
+Cambio realizado:
+- components/SearchScreen.brs: la pantalla y las filas se preparan al abrir; las veinte tarjetas se crean de una en una mediante un Timer de 30 ms. La apertura y el teclado se completan al terminar la preparación.
+- Detener el temporizador y cancelar la apertura pendiente al salir de Búsqueda; una reapertura reanuda la preparación incompleta.
+- Cachear los nodos Font por tamaño y peso para evitar recrearlos repetidamente.
+- manifest: build_version 356.
+Módulos afectados: components/SearchScreen.brs, manifest, registro_de_cambios.txt.
+Impacto / Notas: Se conservan las cuatro categorías, dimensiones, diseño, teclado, consultas y navegación. Validación estática de estructura y referencias; compilación Roku y prueba de apertura/cierre en dispositivo no comprobadas.
+
 Versión: 7.3 build 355
 Fecha: 22/12/2026
 Hora: 10:36 (UTC-6)
