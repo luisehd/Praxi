@@ -1,3 +1,18 @@
+Versión: 7.3 build 358
+Fecha: 22/12/2026
+Hora: 12:15:51 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · teclado integrado, resultados unificados y canales en vivo
+Motivo / Contexto: Se solicita rediseñar Búsqueda con un teclado propio integrado, consultas automáticas, coincidencias sin acentos y resultados de contenido y TV en vivo, manteniendo la navegación del control remoto.
+Cambio realizado:
+- components/SearchScreen.brs y components/SearchScreen.xml: sustituida la interfaz modal anterior por una pantalla dividida con campo de búsqueda, teclado integrado a la izquierda y resultados a la derecha; consultas automáticas desde dos letras, orden por prefijo, búsqueda normalizada y recientes limitadas a la sesión.
+- components/SearchKeyboard.brs y components/SearchKeyboard.xml (nuevos): teclado español 7 × 4 con páginas ABC/123, Ñ, borrar, espacio, Limpiar y Buscar; foco inicial en A, transición de foco, repetición de borrado con Options, transferencia a resultados con avance/retroceso y caché de fuentes tipográficas.
+- components/Tasks/LacartoonsTask.brs: normalización de acentos y mayúsculas en el filtro de Caricaturas.
+- components/17c82.brs: entrega del catálogo de canales al flujo de reproducción desde Búsqueda y retorno a la pantalla tras cerrar el reproductor; suspensión y reanudación del módulo para detener tareas en segundo plano; registros [MEM] al entrar, suspender, salir y regresar.
+- reglas_globales_del_proyecto.txt: actualizada la sección 8 con el diseño, navegación, fuentes y almacenamiento temporal aprobados.
+- manifest: build_version 358.
+Módulos afectados: components/SearchScreen.brs, components/SearchScreen.xml, components/SearchKeyboard.brs, components/SearchKeyboard.xml, components/17c82.brs, components/Tasks/LacartoonsTask.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: PraxiKeyboard permanece sin cambios para los demás módulos. Las búsquedas recientes se conservan solo durante la sesión de Búsqueda y no se escriben en roRegistry. Validación estática: balance de bloques sub/function en los cuatro archivos BrightScript modificados y XML bien formado en SearchScreen.xml y SearchKeyboard.xml. No se ejecutó compilador BrightScript ni prueba en Roku físico; la disponibilidad, reproducción y retorno de canales deben verificarse en el dispositivo.
+
 Versión: 7.3 build 357
 Fecha: 22/12/2026
 Hora: 11:40:41 (UTC-6)

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SearchKeyboard" extends="Group">
+    <interface>
+        <field id="query" type="string" value="" alwaysNotify="true" />
+        <field id="submitRequested" type="boolean" value="false" alwaysNotify="true" />
+        <field id="clearRequested" type="boolean" value="false" alwaysNotify="true" />
+        <field id="focusResultsRequested" type="boolean" value="false" alwaysNotify="true" />
+        <function name="FocusA" />
+        <function name="FocusLast" />
+        <function name="Focus" />
+        <function name="DeleteLast" />
+        <function name="SetQuery" />
+        <function name="StopFocusAnimation" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/SearchKeyboard.brs" />
+</component>

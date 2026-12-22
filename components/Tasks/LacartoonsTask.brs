@@ -9,6 +9,17 @@ function SafeText(v as Dynamic) as String
     return FormatJson(v).Trim()
 end function
 
+function NormalizeSearchText(value as String) as String
+    out = LCase(value)
+    out = out.Replace("á","a").Replace("à","a").Replace("ä","a").Replace("â","a")
+    out = out.Replace("é","e").Replace("è","e").Replace("ë","e").Replace("ê","e")
+    out = out.Replace("í","i").Replace("ì","i").Replace("ï","i").Replace("î","i")
+    out = out.Replace("ó","o").Replace("ò","o").Replace("ö","o").Replace("ô","o")
+    out = out.Replace("ú","u").Replace("ù","u").Replace("ü","u").Replace("û","u")
+    out = out.Replace("ñ","n")
+    return out
+end function
+
 function SafeNumStr(v as Dynamic) as String
     if v = invalid then return ""
     if GetInterface(v, "ifString") <> invalid then return v.Trim()
@@ -128,7 +139,7 @@ end sub
 
 sub RunLacartoonsCatalog()
     catFilter = LCase(SafeText(m.top.categoryFilter))
-    query = LCase(SafeText(m.top.searchQuery).Trim())
+    query = NormalizeSearchText(SafeText(m.top.searchQuery).Trim())
     raw = ReadAsciiFile("pkg:/data/lacartoons_catalog.json")
     parsed = ParseJSON(raw)
     items = []
@@ -144,7 +155,7 @@ sub RunLacartoonsCatalog()
             sTmdb = SafeText(s.tmdbId)
             sJk = SafeText(s.jkSlug)
             matchCat = (catFilter = "" or catFilter = "all" or sCat = catFilter)
-            matchQ = (query = "" or Instr(1, LCase(sTitle + " " + sOrig + " " + sNet), query) > 0)
+            matchQ = (query = "" or Instr(1, NormalizeSearchText(sTitle + " " + sOrig + " " + sNet), query) > 0)
             if matchCat and matchQ
                 sId = SafeText(s.id)
                 poster = SafeText(s.poster)

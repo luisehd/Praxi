@@ -1,850 +1,278 @@
 sub init()
     m.top.focusable = true
-    m.view = m.top.CreateChild("Group")
+    m.view = invalid
+    m.keyboard = invalid
+    m.built = false
     m.searchQuery = ""
+    m.liveCatalog = []
+    m.liveCatalogLoaded = false
+    m.searchPending = false
     m.searchGeneration = 0
     m.searchCancelled = false
-    m.searchDialog = invalid
-    m.dialogText = ""
-    m.dialogSubmitted = false
-    m.dialogCanceled = false
-    m.closing = false
-    m.openPending = false
-    m.focusSearch = true
-    m.focusKind = ""
-    m.focusIndex = 0
-    m.rowStarts = { movie: 0, series: 0, anime: 0, cartoon: 0 }
-    m.fontCache = {}
-    m.stageReady = false
-    m.stageStarted = false
-    m.stageOpenPending = false
-    m.stageRowIndex = 0
-    m.stageCardIndex = 0
-    m.visibleRows = []
-    m.focusRings = []
-    m.searchBoxRing = invalid
+    m.resultsFocused = false
+    m.focusResultsWhenReady = false
+    m.selectingRecent = false
+    m.resultIndex = 0
+    m.resultStart = 0
+    m.results = []
+    m.recentSearches = []
     m.tasks = {}
-    m.sourceClock = {}
-    m.searchClock = SearchNewClock()
     m.sources = SearchNewSources()
+    m.fontCache = {}
+    m.searchClock = CreateObject("roTimespan")
     m.watchdog = CreateObject("roSGNode", "Timer")
     m.watchdog.duration = 30
     m.watchdog.repeat = false
     m.watchdog.ObserveField("fire", "OnSearchWatchdog")
     m.top.AppendChild(m.watchdog)
-    m.stageTimer = CreateObject("roSGNode", "Timer")
-    m.stageTimer.duration = 0.03
-    m.stageTimer.repeat = true
-    m.stageTimer.ObserveField("fire", "OnSearchStageBuild")
-    m.top.AppendChild(m.stageTimer)
+    m.debounce = CreateObject("roSGNode", "Timer")
+    m.debounce.duration = 0.45
+    m.debounce.repeat = false
+    m.debounce.ObserveField("fire", "OnSearchDebounce")
+    m.top.AppendChild(m.debounce)
 end sub
 
 sub Open()
-    if m.searchDialog <> invalid
-        m.openPending = true
-        return
-    end if
-    m.openPending = false
+    if not m.built then SearchBuildStage()
     m.top.visible = true
     m.top.backPressed = false
-    m.top.SetFocus(true)
-    m.focusSearch = true
-    SearchLog("Pantalla de busqueda abierta")
-    if not m.stageReady
-        m.stageOpenPending = true
-        if not m.stageStarted
-            SearchLog("Preparacion visual: inicio")
-            SearchBuildStage()
-            m.stageStarted = true
-            SearchLog("Preparacion visual: estructura creada; tarjetas pendientes")
-        end if
-        m.rowsGroup.visible = false
-        m.hintLabel.visible = true
-        m.hintLabel.text = "Busca películas, series, anime y caricaturas desde un solo lugar."
-        m.searchBoxRing.visible = true
-        m.searchText.text = "Escribe el título que quieres encontrar"
-        m.searchText.color = "0xB9D3CEFF"
-        m.stageTimer.control = "start"
-        SearchLog("Temporizador de tarjetas iniciado; teclado disponible")
-        ShowSearchKeyboard()
-        return
+    m.resultsFocused = false
+    m.focusResultsWhenReady = false
+    m.searchQuery = ""
+    m.searchPending = false
+    m.sources = SearchNewSources()
+    m.results = []
+    m.resultIndex = 0
+    m.resultStart = 0
+    SearchUpdateQueryLabel()
+    SearchRenderResults()
+    if m.keyboard <> invalid
+        m.keyboard.visible = true
+        m.keyboard.CallFunc("SetQuery", "")
+        m.keyboard.CallFunc("FocusA")
     end if
-    CompleteSearchOpen()
+    SearchLog("Pantalla de búsqueda abierta; foco inicial en A")
 end sub
 
-sub CompleteSearchOpen()
-    if not m.top.visible then return
-    m.stageOpenPending = false
-    SearchLog("Preparacion visual: completa")
-    RenderSearch()
-    if m.searchQuery = "" and m.searchDialog = invalid then ShowSearchKeyboard()
+sub Pause()
+    m.debounce.control = "stop"
+    m.searchPending = false
+    SearchCancelAll(true)
+    for each id in m.sources
+        if m.sources[id].status = "loading" then m.sources[id].status = "idle"
+    end for
+    if m.keyboard <> invalid
+        m.keyboard.CallFunc("StopFocusAnimation")
+        m.keyboard.SetFocus(false)
+    end if
+    m.top.SetFocus(false)
+    SearchLog("Búsqueda suspendida; tareas y temporizadores detenidos")
 end sub
 
-sub OnSearchStageBuild(event as Object)
-    if event.GetData() <> true then return
-    if not m.top.visible
-        m.stageTimer.control = "stop"
-        return
+sub Resume()
+    m.top.visible = true
+    if m.keyboard <> invalid then m.keyboard.visible = true
+    if m.resultsFocused
+        m.top.SetFocus(true)
+    else if m.keyboard <> invalid
+        m.keyboard.CallFunc("FocusLast")
     end if
-    kinds = SearchRowKinds()
-    if m.stageRowIndex >= kinds.Count()
-        m.stageTimer.control = "stop"
-        m.stageReady = true
-        SearchLog("Preparacion visual: 20/20 tarjetas; temporizador detenido")
-        if m.stageOpenPending then CompleteSearchOpen()
-        return
-    end if
-    kind = kinds[m.stageRowIndex]
-    SearchBuildCard(kind, m.stageCardIndex)
-    m.stageCardIndex = m.stageCardIndex + 1
-    builtCount = m.stageRowIndex * 5 + m.stageCardIndex
-    if builtCount = 1 or builtCount = 5 or builtCount = 10 or builtCount = 15
-        SearchLog("Preparacion visual: " + builtCount.ToStr() + "/20 tarjetas")
-    end if
-    if m.stageCardIndex >= 5
-        m.stageCardIndex = 0
-        m.stageRowIndex = m.stageRowIndex + 1
-    end if
-    if m.stageRowIndex >= kinds.Count()
-        m.stageTimer.control = "stop"
-        m.stageReady = true
-        SearchLog("Preparacion visual: 20/20 tarjetas; temporizador detenido")
-        if m.stageOpenPending then CompleteSearchOpen()
-    end if
+    SearchRenderResults()
+    SearchLog("Búsqueda reanudada")
 end sub
 
 sub Close()
-    m.closing = true
-    m.openPending = false
-    m.stageOpenPending = false
-    m.stageTimer.control = "stop"
+    m.debounce.control = "stop"
+    SearchCancelAll(true)
+    m.debounce.control = "stop"
     m.searchGeneration = m.searchGeneration + 1
-    SearchReset()
-    if m.searchDialog <> invalid
-        m.dialogCanceled = true
-        m.searchDialog.close = true
-    else
-        m.closing = false
+    m.searchQuery = ""
+    m.recentSearches = []
+    m.liveCatalog = []
+    m.liveCatalogLoaded = false
+    m.top.liveCatalog = invalid
+    m.results = []
+    m.resultsFocused = false
+    if m.keyboard <> invalid
+        m.keyboard.CallFunc("StopFocusAnimation")
+        m.keyboard.SetFocus(false)
+        m.keyboard.visible = false
     end if
     m.top.backPressed = false
     m.top.visible = false
     m.top.SetFocus(false)
-    SearchLog("Pantalla de busqueda cerrada")
+    SearchLog("Pantalla de búsqueda cerrada; tareas y temporizadores detenidos")
 end sub
 
-sub ShowSearchKeyboard()
-    if m.searchDialog <> invalid then return
-    dlg = CreateObject("roSGNode", "PraxiKeyboard")
-    if dlg = invalid
-        SearchLog("Teclado: no se pudo crear PraxiKeyboard")
-        return
-    end if
-    dlg.title = "Buscar en Praxi"
-    dlg.buttons = ["Buscar", "Cancelar"]
-    dlg.text = m.searchQuery
-    m.dialogText = m.searchQuery
-    m.dialogSubmitted = false
-    m.dialogCanceled = false
-    m.searchDialog = dlg
-    dlg.ObserveField("text", "OnSearchDialogText")
-    dlg.ObserveField("buttonSelected", "OnSearchDialogButton")
-    dlg.ObserveField("wasClosed", "OnSearchDialogClosed")
-    scene = m.top.GetScene()
-    if scene = invalid
-        m.searchDialog = invalid
-        SearchLog("Teclado: no se pudo obtener Scene")
-        return
-    end if
-    dlg.callFunc("Open", scene.focusedChild)
-    scene.dialog = dlg
-    SearchLog("Teclado: abierto y foco transferido")
-end sub
+sub SearchBuildStage()
+    m.view = m.top.CreateChild("Group")
+    base = m.view.CreateChild("Rectangle")
+    base.width = 1920
+    base.height = 1080
+    base.color = "0x0F2B2EFF"
 
-sub OnSearchDialogText(event as Object)
-    m.dialogText = SearchSafeText(event.GetData())
-end sub
+    logo = m.view.CreateChild("Poster")
+    logo.translation = [80, 38]
+    logo.width = 190
+    logo.height = 76
+    logo.uri = "pkg:/images/praxi_logo.png"
+    logo.loadDisplayMode = "scaleToFit"
 
-sub OnSearchDialogButton(event as Object)
-    if event.GetData() = 1
-        m.dialogCanceled = true
-    else
-        m.dialogSubmitted = true
-    end if
-    if m.searchDialog <> invalid then m.searchDialog.close = true
-end sub
+    title = m.view.CreateChild("Label")
+    title.translation = [290, 46]
+    title.width = 700
+    title.height = 62
+    title.text = "Búsqueda"
+    title.font = SearchFont(42, true)
+    title.color = "0x7FD1C7FF"
+    title.vertAlign = "center"
 
-sub OnSearchDialogClosed(event as Object)
-    term = m.dialogText.Trim()
-    submitted = m.dialogSubmitted and not m.dialogCanceled
-    m.searchDialog = invalid
-    SearchLog("Teclado: cerrado")
-    if m.closing
-        m.closing = false
-        if m.openPending
-            m.openPending = false
-            Open()
-        end if
-        return
-    end if
-    m.top.SetFocus(true)
-    if not submitted
-        RenderSearch()
-        return
-    end if
-    if term = ""
-        SearchReset()
-        RenderSearch()
-        return
-    end if
-    StartSearch(term)
-end sub
+    fieldRing = m.view.CreateChild("Rectangle")
+    fieldRing.translation = [74, 146]
+    fieldRing.width = 1772
+    fieldRing.height = 88
+    fieldRing.color = "0x7FD1C7FF"
+    fieldBg = m.view.CreateChild("Rectangle")
+    fieldBg.translation = [80, 152]
+    fieldBg.width = 1760
+    fieldBg.height = 76
+    fieldBg.color = "0x173F42FF"
 
-' ---------- Registro y estado de las fuentes ----------
+    searchIcon = m.view.CreateChild("Label")
+    searchIcon.translation = [108, 152]
+    searchIcon.width = 58
+    searchIcon.height = 76
+    searchIcon.text = "⌕"
+    searchIcon.font = SearchFont(52, false)
+    searchIcon.color = "0xF8F5EEFF"
+    searchIcon.vertAlign = "center"
+    m.searchText = m.view.CreateChild("Label")
+    m.searchText.translation = [178, 152]
+    m.searchText.width = 1600
+    m.searchText.height = 76
+    m.searchText.font = SearchFont(34, false)
+    m.searchText.color = "0xF8F5EEFF"
+    m.searchText.vertAlign = "center"
+
+    resultPanel = m.view.CreateChild("Rectangle")
+    resultPanel.translation = [1020, 286]
+    resultPanel.width = 820
+    resultPanel.height = 610
+    resultPanel.color = "0x173F42E6"
+    panelAccent = m.view.CreateChild("Rectangle")
+    panelAccent.translation = [1020, 286]
+    panelAccent.width = 820
+    panelAccent.height = 5
+    panelAccent.color = "0x3E9C93FF"
+
+    m.resultTitle = m.view.CreateChild("Label")
+    m.resultTitle.translation = [1060, 310]
+    m.resultTitle.width = 740
+    m.resultTitle.height = 42
+    m.resultTitle.text = "RESULTADOS"
+    m.resultTitle.font = SearchFont(26, true)
+    m.resultTitle.color = "0x7FD1C7FF"
+
+    m.resultStatus = m.view.CreateChild("Label")
+    m.resultStatus.translation = [1070, 420]
+    m.resultStatus.width = 720
+    m.resultStatus.height = 140
+    m.resultStatus.font = SearchFont(26, false)
+    m.resultStatus.color = "0xB9D3CEFF"
+    m.resultStatus.horizAlign = "center"
+    m.resultStatus.vertAlign = "center"
+    m.resultStatus.wrap = true
+
+    m.resultNodes = []
+    for i = 0 to 1
+        g = m.view.CreateChild("Group")
+        g.translation = [1090 + i * 360, 390]
+        ring = g.CreateChild("Rectangle")
+        ring.translation = [-6, -6]
+        ring.width = 294
+        ring.height = 416
+        ring.color = "0xA6FFF2FF"
+        ring.visible = false
+        posterBg = g.CreateChild("Rectangle")
+        posterBg.width = 282
+        posterBg.height = 350
+        posterBg.color = "0x25595DFF"
+        poster = g.CreateChild("Poster")
+        poster.width = 282
+        poster.height = 350
+        poster.loadWidth = 282
+        poster.loadHeight = 350
+        poster.loadDisplayMode = "limitSize"
+        name = g.CreateChild("Label")
+        name.translation = [0, 350]
+        name.width = 282
+        name.height = 30
+        name.font = SearchFont(26, true)
+        name.color = "0xF8F5EEFF"
+        name.maxLines = 1
+        name.wrap = false
+        name.ellipsisText = "…"
+        name.horizAlign = "left"
+        typeLabel = g.CreateChild("Label")
+        typeLabel.translation = [0, 380]
+        typeLabel.width = 190
+        typeLabel.height = 24
+        typeLabel.font = SearchFont(19, false)
+        typeLabel.color = "0xB9D3CEFF"
+        liveLabel = g.CreateChild("Label")
+        liveLabel.translation = [188, 380]
+        liveLabel.width = 94
+        liveLabel.height = 24
+        liveLabel.font = SearchFont(17, true)
+        liveLabel.color = "0xF2A38CFF"
+        liveLabel.horizAlign = "right"
+        liveLabel.text = "EN VIVO"
+        liveLabel.visible = false
+        g.visible = false
+        m.resultNodes.Push({ group: g, ring: ring, posterBg: posterBg, poster: poster, name: name, typeLabel: typeLabel, liveLabel: liveLabel })
+    end for
+
+    help = m.view.CreateChild("Label")
+    help.translation = [80, 956]
+    help.width = 1760
+    help.height = 42
+    help.translation = [210, 956]
+    help.width = 1180
+    help.text = ">> : Resultados       << : Teclado       Atrás : Salir"
+    help.font = SearchFont(24, false)
+    help.color = "0x8FB0ABFF"
+    help.horizAlign = "center"
+    help.vertAlign = "center"
+    star = m.view.CreateChild("Poster")
+    star.translation = [1450, 962]
+    star.width = 28
+    star.height = 28
+    star.uri = "pkg:/images/profiles/legend_asterisk.png"
+    deleteHint = m.view.CreateChild("Label")
+    deleteHint.translation = [1488, 956]
+    deleteHint.width = 260
+    deleteHint.height = 42
+    deleteHint.text = ": Borrar"
+    deleteHint.font = SearchFont(24, false)
+    deleteHint.color = "0x8FB0ABFF"
+    deleteHint.vertAlign = "center"
+
+    m.keyboard = CreateObject("roSGNode", "SearchKeyboard")
+    if m.keyboard <> invalid
+        m.keyboard.translation = [80, 286]
+        m.keyboard.visible = true
+        m.top.AppendChild(m.keyboard)
+        m.keyboard.ObserveField("query", "OnSearchKeyboardQuery")
+        m.keyboard.ObserveField("submitRequested", "OnSearchKeyboardSubmit")
+        m.keyboard.ObserveField("clearRequested", "OnSearchKeyboardClear")
+        m.keyboard.ObserveField("focusResultsRequested", "OnSearchKeyboardFocusResults")
+    end if
+    m.built = true
+end sub
 
 sub SearchLog(message as String)
     m.top.logLine = message
 end sub
-
-function SearchNewClock() as Object
-    clock = CreateObject("roTimespan")
-    clock.Mark()
-    return clock
-end function
-
-function SearchNewSources() as Object
-    sources = {}
-    for each id in ["hdMovie", "hdSeries", "anime", "cartoon"]
-        sources[id] = { status: "idle", items: [], ms: 0, reason: "" }
-    end for
-    return sources
-end function
-
-sub SearchReset()
-    SearchCancelAll()
-    m.searchQuery = ""
-    m.searchCancelled = false
-    m.sources = SearchNewSources()
-    m.focusSearch = true
-    m.focusKind = ""
-    m.focusIndex = 0
-    m.rowStarts = { movie: 0, series: 0, anime: 0, cartoon: 0 }
-end sub
-
-function SearchIsLoading() as Boolean
-    for each key in m.sources
-        if m.sources[key].status = "loading" then return true
-    end for
-    return false
-end function
-
-sub SearchCancelAll()
-    for each key in m.tasks
-        task = m.tasks[key]
-        if task <> invalid
-            if key <> "cartoon" then task.cancelRequested = true
-            task.control = "STOP"
-        end if
-    end for
-    m.tasks = {}
-    m.watchdog.control = "stop"
-end sub
-
-sub StartSearch(term as String)
-    cleanTerm = term.Trim()
-    if cleanTerm = "" then return
-    SearchCancelAll()
-    m.searchGeneration = m.searchGeneration + 1
-    m.searchQuery = cleanTerm
-    m.searchCancelled = false
-    m.focusSearch = false
-    m.focusKind = ""
-    m.focusIndex = 0
-    m.rowStarts = { movie: 0, series: 0, anime: 0, cartoon: 0 }
-    m.sources = SearchNewSources()
-    m.sourceClock = {}
-    m.searchClock = SearchNewClock()
-    SearchLog("Busqueda " + m.searchGeneration.ToStr() + " iniciada")
-    SearchStartHd("hdMovie", "movie")
-    SearchStartHd("hdSeries", "series")
-    SearchStartHd("anime", "series")
-    SearchStartCartoon()
-    m.watchdog.control = "start"
-    RenderSearch()
-end sub
-
-sub SearchStartHd(id as String, kind as String)
-    task = CreateObject("roSGNode", "HdCatalogTask")
-    if task = invalid
-        m.sources[id].status = "error"
-        SearchLog("Busqueda " + m.searchGeneration.ToStr() + " · " + id + ": no se pudo crear la tarea")
-        return
-    end if
-    task.operation = "catalog"
-    task.kind = kind
-    task.provider = "all"
-    if id = "anime"
-        task.operation = "tmdb_discover"
-        task.provider = "anime_jkanime"
-    end if
-    task.query = m.searchQuery
-    task.skip = 0
-    task.providerStartIndex = 0
-    task.requestId = m.searchGeneration.ToStr() + ":" + id
-    task.cancelRequested = false
-    m.tasks[id] = task
-    m.sourceClock[id] = SearchNewClock()
-    m.sources[id].status = "loading"
-    task.ObserveField("result", "OnHdSourceResult")
-    task.control = "RUN"
-end sub
-
-sub SearchStartCartoon()
-    task = CreateObject("roSGNode", "LacartoonsTask")
-    if task = invalid
-        m.sources["cartoon"].status = "error"
-        SearchLog("Busqueda " + m.searchGeneration.ToStr() + " · cartoon: no se pudo crear la tarea")
-        return
-    end if
-    task.operation = "catalog"
-    task.categoryFilter = "all"
-    task.searchQuery = m.searchQuery
-    m.tasks["cartoon"] = task
-    m.sourceClock["cartoon"] = SearchNewClock()
-    m.sources["cartoon"].status = "loading"
-    task.ObserveField("result", "OnCartoonSourceResult")
-    task.control = "RUN"
-end sub
-
-
-function SearchIsCurrentTask(id as String, taskNode as Object) as Boolean
-    current = m.tasks[id]
-    if current = invalid then return false
-    return taskNode.isSameNode(current)
-end function
-
-sub OnHdSourceResult(event as Object)
-    taskNode = event.GetRoSGNode()
-    if taskNode = invalid then return
-    for each id in ["hdMovie", "hdSeries", "anime"]
-        if SearchIsCurrentTask(id, taskNode)
-            res = event.GetData()
-            ok = (res <> invalid and res.ok = true and type(res.items) = "roArray")
-            items = []
-            if ok then items = res.items
-            SearchSourceFinished(id, ok, items, "")
-            return
-        end if
-    end for
-end sub
-
-sub OnCartoonSourceResult(event as Object)
-    taskNode = event.GetRoSGNode()
-    if taskNode = invalid or not SearchIsCurrentTask("cartoon", taskNode) then return
-    res = event.GetData()
-    ok = (res <> invalid and res.ok = true and type(res.items) = "roArray")
-    items = []
-    if ok then items = res.items
-    SearchSourceFinished("cartoon", ok, items, "")
-end sub
-
-
-sub OnSearchWatchdog(event as Object)
-    if event.GetData() <> true then return
-    for each id in ["hdMovie", "hdSeries", "anime", "cartoon"]
-        if m.sources[id].status = "loading" then SearchSourceFinished(id, false, [], "tiempo agotado")
-    end for
-    RenderSearch()
-end sub
-
-sub SearchSourceFinished(id as String, ok as Boolean, items as Object, reason as String)
-    src = m.sources[id]
-    if src = invalid or src.status <> "loading" then return
-    task = m.tasks[id]
-    if task <> invalid
-        if id <> "cartoon" then task.cancelRequested = true
-        task.control = "STOP"
-        m.tasks.Delete(id)
-    end if
-    ms = 0
-    clock = m.sourceClock[id]
-    if clock <> invalid then ms = clock.TotalMilliseconds()
-    tagged = []
-    if type(items) = "roArray"
-        for each it in items
-            if id = "hdMovie" or id = "hdSeries" or id = "anime" then it["_searchHd"] = true
-            tagged.Push(it)
-        end for
-    end if
-    src.status = "done"
-    detail = "ok"
-    if not ok
-        src.status = "error"
-        detail = "error"
-    end if
-    if reason <> "" then detail = reason
-    src.items = tagged
-    src.ms = ms
-    src.reason = reason
-    SearchLog("Busqueda " + m.searchGeneration.ToStr() + " · " + id + ": " + detail + ", " + tagged.Count().ToStr() + " resultados, " + Int(ms).ToStr() + " ms")
-    if not SearchIsLoading()
-        m.watchdog.control = "stop"
-        SearchLog("Busqueda " + m.searchGeneration.ToStr() + " terminada en " + Int(m.searchClock.TotalMilliseconds()).ToStr() + " ms")
-    end if
-    RenderSearch()
-end sub
-
-' ---------- Filas por categoria ----------
-
-function SearchRowDefs() as Object
-    return [
-        { kind: "movie", title: "Películas" },
-        { kind: "series", title: "Series" },
-        { kind: "anime", title: "Anime" },
-        { kind: "cartoon", title: "Caricaturas" }
-    ]
-end function
-
-
-
-function SearchRowItems(kind as String) as Object
-    if kind = "movie" then return m.sources["hdMovie"].items
-    if kind = "series" then return m.sources["hdSeries"].items
-    if kind = "anime" then return m.sources["anime"].items
-    if kind = "cartoon" then return m.sources["cartoon"].items
-    return []
-end function
-
-' ---------- Interfaz persistente: los nodos se crean una vez y las tarjetas se reciclan ----------
-sub SearchBuildStage()
-    base = m.view.CreateChild("Rectangle")
-    base.width = 1920 : base.height = 1080
-    base.color = "0x07101FFF"
-    m.bg = m.view.CreateChild("Rectangle")
-    m.bg.width = 1920 : m.bg.height = 1080
-    m.bg.color = "0x0D242AFF"
-    shade = m.view.CreateChild("Rectangle")
-    shade.width = 1920 : shade.height = 1080
-    shade.color = "0x0D242AE8"
-    accent = m.view.CreateChild("Rectangle")
-    accent.width = 1920 : accent.height = 5
-    accent.color = "0x7FD1C7FF"
-
-    title = m.view.CreateChild("Label")
-    title.translation = [80, 42] : title.width = 1000 : title.height = 54
-    title.text = "BUSCAR"
-    title.font = SearchFont(40, true) : title.color = "0x7FD1C7FF"
-    subtitle = m.view.CreateChild("Label")
-    subtitle.translation = [80, 94] : subtitle.width = 1200 : subtitle.height = 32
-    subtitle.text = "Películas  ·  Series  ·  Anime  ·  Caricaturas"
-    subtitle.font = SearchFont(22, false) : subtitle.color = "0xB9D3CEFF"
-
-    m.searchBoxRing = m.view.CreateChild("Rectangle")
-    m.searchBoxRing.translation = [74, 132] : m.searchBoxRing.width = 1772 : m.searchBoxRing.height = 84
-    m.searchBoxRing.color = "0x7FD1C7FF"
-    m.searchBoxRing.visible = false
-    searchBg = m.view.CreateChild("Rectangle")
-    searchBg.translation = [80, 138] : searchBg.width = 1760 : searchBg.height = 72
-    searchBg.color = "0x173F42FF"
-    m.searchText = m.view.CreateChild("Label")
-    m.searchText.translation = [108, 138] : m.searchText.width = 1400 : m.searchText.height = 72
-    m.searchText.font = SearchFont(27, true)
-    m.searchText.vertAlign = "center"
-    searchHint = m.view.CreateChild("Label")
-    searchHint.translation = [1510, 138] : searchHint.width = 300 : searchHint.height = 72
-    searchHint.text = "OK  ·  Editar búsqueda"
-    searchHint.font = SearchFont(19, true) : searchHint.color = "0x7FD1C7FF"
-    searchHint.horizAlign = "right" : searchHint.vertAlign = "center"
-
-    m.hintLabel = m.view.CreateChild("Label")
-    m.hintLabel.translation = [120, 390] : m.hintLabel.width = 1680 : m.hintLabel.height = 100
-    m.hintLabel.font = SearchFont(32, true) : m.hintLabel.color = "0xF8F5EEFF"
-    m.hintLabel.horizAlign = "center" : m.hintLabel.vertAlign = "center"
-
-    navHint = m.view.CreateChild("Label")
-    navHint.translation = [80, 218] : navHint.width = 1760 : navHint.height = 32
-    navHint.text = "← / → Recorrer resultados     ↑ / ↓ Cambiar categoría     OK Abrir título"
-    navHint.font = SearchFont(20, true) : navHint.color = "0xD4E5E1FF"
-    navHint.horizAlign = "center" : navHint.vertAlign = "center"
-
-    m.rowsGroup = m.view.CreateChild("Group")
-    m.rowsGroup.translation = [0, 260]
-    m.rowsGroup.visible = false
-    m.rowNodes = {}
-    m.rowScroll = 0
-    for each def in SearchRowDefs()
-        rowGroup = m.rowsGroup.CreateChild("Group")
-        rowGroup.visible = false
-        headingLabel = rowGroup.CreateChild("Label")
-        headingLabel.translation = [80, 0] : headingLabel.width = 700 : headingLabel.height = 34
-        headingLabel.text = def.title
-        headingLabel.font = SearchFont(29, true) : headingLabel.color = "0xF8F5EEFF"
-        countLabel = rowGroup.CreateChild("Label")
-        countLabel.translation = [750, 0] : countLabel.width = 700 : countLabel.height = 34
-        countLabel.font = SearchFont(20, false) : countLabel.color = "0x9DB7A2FF"
-        messageLabel = rowGroup.CreateChild("Label")
-        messageLabel.translation = [80, 70] : messageLabel.width = 1700 : messageLabel.height = 64
-        messageLabel.font = SearchFont(24, false) : messageLabel.color = "0xB9D3CEFF"
-        leftArrow = rowGroup.CreateChild("Label")
-        leftArrow.translation = [78, 190] : leftArrow.width = 72 : leftArrow.height = 76
-        leftArrow.text = "‹" : leftArrow.font = SearchFont(54, true)
-        leftArrow.color = "0x7FD1C7FF" : leftArrow.horizAlign = "center" : leftArrow.vertAlign = "center"
-        leftArrow.visible = false
-        rightArrow = rowGroup.CreateChild("Label")
-        rightArrow.translation = [1770, 190] : rightArrow.width = 72 : rightArrow.height = 76
-        rightArrow.text = "›" : rightArrow.font = SearchFont(54, true)
-        rightArrow.color = "0x7FD1C7FF" : rightArrow.horizAlign = "center" : rightArrow.vertAlign = "center"
-        rightArrow.visible = false
-        m.rowNodes[def.kind] = { groupNode: rowGroup, headingLabel: headingLabel, countLabel: countLabel, messageLabel: messageLabel, leftArrow: leftArrow, rightArrow: rightArrow, cards: [] }
-    end for
-end sub
-
-sub SearchBuildCard(kind as String, col as Integer)
-    node = m.rowNodes[kind]
-    if node = invalid or col < 0 or col > 4 then return
-    cardNode = node.groupNode.CreateChild("Group")
-    cardNode.translation = [211 + col * 304, 42]
-    ringNode = cardNode.CreateChild("Rectangle")
-    ringNode.translation = [-6, -6] : ringNode.width = 294 : ringNode.height = 416
-    ringNode.color = "0x7FD1C7FF"
-    ringNode.visible = false
-    cardBg = cardNode.CreateChild("Rectangle")
-    cardBg.width = 282 : cardBg.height = 404
-    cardBg.color = "0x173F42FF"
-    skeletonNode = cardNode.CreateChild("Rectangle")
-    skeletonNode.width = 282 : skeletonNode.height = 350
-    skeletonNode.color = "0x25595DFF"
-    posterNode = cardNode.CreateChild("Poster")
-    posterNode.width = 282 : posterNode.height = 350
-    posterNode.loadWidth = 282 : posterNode.loadHeight = 350
-    posterNode.loadDisplayMode = "limitSize"
-    nameNode = cardNode.CreateChild("Label")
-    nameNode.translation = [12, 350] : nameNode.width = 258 : nameNode.height = 54
-    nameNode.font = SearchFont(26, true) : nameNode.color = "0xF8F5EEFF"
-    nameNode.maxLines = 2 : nameNode.wrap = true
-    nameNode.ellipsisText = "…"
-    nameNode.horizAlign = "left" : nameNode.vertAlign = "center"
-    node.cards.Push({ cardNode: cardNode, ringNode: ringNode, skeletonNode: skeletonNode, posterNode: posterNode, nameNode: nameNode })
-end sub
-
-function SearchRowKinds() as Object
-    return ["movie", "series", "anime", "cartoon"]
-end function
-
-function SearchNonEmptyKinds() as Object
-    out = []
-    for each kind in SearchRowKinds()
-        if SearchRowItems(kind).Count() > 0 then out.Push(kind)
-    end for
-    return out
-end function
-
-function SearchIndexOf(list as Object, value as String) as Integer
-    for i = 0 to list.Count() - 1
-        if list[i] = value then return i
-    end for
-    return -1
-end function
-
-function SearchRowSourceIds(kind as String) as Object
-    if kind = "movie" then return ["hdMovie"]
-    if kind = "series" then return ["hdSeries"]
-    if kind = "anime" then return ["anime"]
-    if kind = "cartoon" then return ["cartoon"]
-    return []
-end function
-
-function SearchRowLoading(kind as String) as Boolean
-    for each id in SearchRowSourceIds(kind)
-        if m.sources[id].status = "loading" then return true
-    end for
-    return false
-end function
-
-' Una fila falla solo si todas sus fuentes terminaron con error y ninguna quedo bien.
-function SearchRowFailed(kind as String) as Boolean
-    failed = false
-    for each id in SearchRowSourceIds(kind)
-        st = m.sources[id].status
-        if st = "done" then return false
-        if st = "error" then failed = true
-    end for
-    return failed
-end function
-
-function SearchRowFailureText(kind as String) as String
-    for each id in SearchRowSourceIds(kind)
-        if m.sources[id].reason = "tiempo agotado" then return "Tiempo agotado: esta fuente tardó demasiado."
-    end for
-    return "No se pudo consultar esta fuente."
-end function
-
-sub RenderSearch()
-    if not m.stageReady
-        m.rowsGroup.visible = false
-        m.hintLabel.visible = true
-        if m.searchQuery = ""
-            m.searchText.text = "Escribe el título que quieres encontrar"
-            m.searchText.color = "0xB9D3CEFF"
-            m.hintLabel.text = "Busca películas, series, anime y caricaturas desde un solo lugar."
-        else
-            m.searchText.text = m.searchQuery
-            m.searchText.color = "0xF8F5EEFF"
-            m.hintLabel.text = "Preparando las categorías de resultados…"
-        end if
-        m.focusSearch = true
-        if m.searchBoxRing <> invalid then m.searchBoxRing.visible = true
-        return
-    end if
-    if m.searchQuery = ""
-        m.searchText.text = "Escribe el título que quieres encontrar"
-        m.searchText.color = "0xB9D3CEFF"
-    else
-        m.searchText.text = m.searchQuery
-        m.searchText.color = "0xF8F5EEFF"
-    end if
-    if m.searchQuery = ""
-        m.rowsGroup.visible = false
-        m.hintLabel.visible = true
-        m.hintLabel.text = "Busca películas, series, anime y caricaturas desde un solo lugar."
-        m.focusSearch = true
-        UpdateSearchFocus()
-        return
-    end if
-    m.rowsGroup.visible = true
-    m.hintLabel.visible = false
-    SearchEnsureFocus()
-    m.rowScroll = SearchRowScroll()
-    rowIndex = 0
-    for each kind in SearchRowKinds()
-        SearchRenderRow(kind, rowIndex)
-        rowIndex = rowIndex + 1
-    end for
-    UpdateSearchFocus()
-end sub
-
-sub SearchEnsureFocus()
-    if m.focusSearch then return
-    kinds = SearchNonEmptyKinds()
-    if kinds.Count() = 0
-        m.focusSearch = true
-        return
-    end if
-    if SearchIndexOf(kinds, m.focusKind) < 0
-        m.focusKind = kinds[0]
-        m.focusIndex = 0
-    end if
-    count = SearchRowItems(m.focusKind).Count()
-    if m.focusIndex >= count then m.focusIndex = count - 1
-    if m.focusIndex < 0 then m.focusIndex = 0
-end sub
-
-' La categoría enfocada ocupa la primera fila; la siguiente queda parcialmente visible.
-function SearchRowScroll() as Integer
-    return 0
-end function
-
-sub SearchRenderRow(kind as String, rowIndex as Integer)
-    node = m.rowNodes[kind]
-    activeKind = m.focusKind
-    if activeKind = "" then activeKind = "movie"
-    kinds = SearchNonEmptyKinds()
-    activePosition = SearchIndexOf(kinds, activeKind)
-    if kinds.Count() = 0 and SearchRowLoading("movie")
-        activePosition = 0
-        kinds = ["movie"]
-    end if
-    previewKind = ""
-    if activePosition >= 0
-        if activePosition + 1 < kinds.Count()
-            previewKind = kinds[activePosition + 1]
-        else if activePosition > 0
-            previewKind = kinds[activePosition - 1]
-        end if
-    end if
-    isActive = (kind = activeKind)
-    isPreview = (kind = previewKind)
-    node.groupNode.visible = (isActive or isPreview)
-    if isActive
-        node.groupNode.translation = [0, 0]
-    else
-        node.groupNode.translation = [0, 470]
-    end if
-
-    items = SearchRowItems(kind)
-    loading = SearchRowLoading(kind)
-    start = m.rowStarts[kind]
-    if start = invalid then start = 0
-    if start > items.Count() - 1 then start = items.Count() - 1
-    if start < 0 then start = 0
-    m.rowStarts[kind] = start
-
-    countText = ""
-    if items.Count() > 0
-        lastVisible = start + 5
-        if lastVisible > items.Count() then lastVisible = items.Count()
-        countText = (start + 1).ToStr() + "–" + lastVisible.ToStr() + " de " + items.Count().ToStr() + " resultados"
-        if loading then countText = countText + "  ·  buscando…"
-    else if loading
-        countText = "Buscando…"
-    end if
-    node.countLabel.text = countText
-    node.leftArrow.visible = isActive and start > 0
-    node.rightArrow.visible = isActive and (start + 5 < items.Count())
-    node.messageLabel.visible = false
-    if items.Count() = 0 and not loading
-        node.messageLabel.visible = true
-        node.messageLabel.text = "Sin resultados"
-        if SearchRowFailed(kind) then node.messageLabel.text = SearchRowFailureText(kind)
-    end if
-
-    for col = 0 to 4
-        cell = node.cards[col]
-        idx = start + col
-        if idx < items.Count()
-            cell.cardNode.visible = true
-            cell.skeletonNode.visible = false
-            cell.posterNode.visible = true
-            cell.posterNode.uri = SearchItemPoster(items[idx])
-            cell.nameNode.text = SearchItemTitle(items[idx])
-        else if loading and items.Count() = 0 and col < 5
-            cell.cardNode.visible = true
-            cell.skeletonNode.visible = true
-            cell.posterNode.visible = false
-            cell.nameNode.text = ""
-        else
-            cell.cardNode.visible = false
-            cell.ringNode.visible = false
-        end if
-    end for
-end sub
-
-sub UpdateSearchFocus()
-    if m.searchBoxRing <> invalid then m.searchBoxRing.visible = m.focusSearch
-    for each kind in SearchRowKinds()
-        node = m.rowNodes[kind]
-        start = m.rowStarts[kind]
-        if start = invalid then start = 0
-        for col = 0 to 4
-            cell = node.cards[col]
-            cell.ringNode.visible = (not m.focusSearch and kind = m.focusKind and (start + col) = m.focusIndex and cell.cardNode.visible)
-        end for
-    end for
-end sub
-
-sub SearchKeepFocusVisible()
-    start = m.rowStarts[m.focusKind]
-    if start = invalid then start = 0
-    if m.focusIndex < start then start = m.focusIndex
-    if m.focusIndex >= start + 5 then start = m.focusIndex - 4
-    m.rowStarts[m.focusKind] = start
-end sub
-
-sub MoveSearchRow(direction as Integer)
-    kinds = SearchNonEmptyKinds()
-    rowPosition = SearchIndexOf(kinds, m.focusKind)
-    if rowPosition < 0 then return
-    target = rowPosition + direction
-    if target < 0
-        m.focusSearch = true
-        UpdateSearchFocus()
-        return
-    end if
-    if target >= kinds.Count() then return
-    m.focusKind = kinds[target]
-    count = SearchRowItems(m.focusKind).Count()
-    if m.focusIndex >= count then m.focusIndex = count - 1
-    if m.focusIndex < 0 then m.focusIndex = 0
-    SearchKeepFocusVisible()
-    RenderSearch()
-end sub
-
-sub MoveSearchItem(direction as Integer)
-    count = SearchRowItems(m.focusKind).Count()
-    nextIndex = m.focusIndex + direction
-    if nextIndex < 0 or nextIndex >= count then return
-    m.focusIndex = nextIndex
-    SearchKeepFocusVisible()
-    SearchRenderRow(m.focusKind, SearchIndexOf(SearchRowKinds(), m.focusKind))
-    UpdateSearchFocus()
-end sub
-
-sub SelectSearchItem()
-    items = SearchRowItems(m.focusKind)
-    if m.focusIndex < 0 or m.focusIndex >= items.Count() then return
-    m.top.selectedItem = items[m.focusIndex]
-end sub
-
-function onKeyEvent(key as String, press as Boolean) as Boolean
-    if not press then return false
-    if not m.top.visible then return false
-    if m.searchDialog <> invalid then return false
-    if key = "back"
-        m.top.backPressed = true
-        return true
-    end if
-    if key = "OK"
-        if m.focusSearch
-            ShowSearchKeyboard()
-        else
-            SelectSearchItem()
-        end if
-        return true
-    end if
-    if key = "up"
-        if m.focusSearch then return true
-        MoveSearchRow(-1)
-        return true
-    end if
-    if key = "down"
-        if m.focusSearch
-            kinds = SearchNonEmptyKinds()
-            if kinds.Count() > 0
-                m.focusSearch = false
-                m.focusKind = kinds[0]
-                m.focusIndex = 0
-                RenderSearch()
-            end if
-        else
-            MoveSearchRow(1)
-        end if
-        return true
-    end if
-    if key = "left"
-        if not m.focusSearch then MoveSearchItem(-1)
-        return true
-    end if
-    if key = "right"
-        if not m.focusSearch then MoveSearchItem(1)
-        return true
-    end if
-    return true
-end function
-
-function SearchItemTitle(item as Dynamic) as String
-    if item = invalid then return "Sin título"
-    value = SearchSafeText(item.name)
-    if value = "" then value = SearchSafeText(item.title)
-    if value = "" then value = SearchSafeText(item.cleanTitle)
-    if value = "" then value = "Sin título"
-    return value
-end function
-
-function SearchItemPoster(item as Dynamic) as String
-    if item = invalid then return ""
-    for each key in ["_searchPoster", "_historyPoster", "posterUrl", "showPosterUrl", "poster", "image", "background"]
-        value = SearchSafeText(item[key])
-        if Left(value, 2) = "//" then value = "https:" + value
-        if value <> "" then return value
-    end for
-    return ""
-end function
-
-function SearchSafeText(value as Dynamic) as String
-    if value = invalid then return ""
-    if GetInterface(value, "ifString") <> invalid then return value
-    if GetInterface(value, "ifInt") <> invalid then return value.ToStr()
-    return ""
-end function
 
 function SearchFont(size as Integer, bold as Boolean) as Object
     key = size.ToStr() + "_regular"
@@ -857,4 +285,576 @@ function SearchFont(size as Integer, bold as Boolean) as Object
     font.size = size
     m.fontCache[key] = font
     return font
+end function
+
+function SearchNewSources() as Object
+    liveStatus = "idle"
+    liveItems = []
+    if m.liveCatalogLoaded
+        liveStatus = "done"
+        liveItems = m.liveCatalog
+    else if m.tasks.DoesExist("live")
+        liveStatus = "loading"
+    end if
+    return {
+        hdMovie: { status: "idle", items: [], reason: "" },
+        hdSeries: { status: "idle", items: [], reason: "" },
+        anime: { status: "idle", items: [], reason: "" },
+        cartoon: { status: "idle", items: [], reason: "" },
+        live: { status: liveStatus, items: liveItems, reason: "" }
+    }
+end function
+
+sub OnSearchKeyboardQuery(event as Object)
+    m.searchQuery = SearchSafeText(event.GetData())
+    SearchUpdateQueryLabel()
+    m.resultIndex = 0
+    m.resultStart = 0
+    if m.selectingRecent
+        m.focusResultsWhenReady = true
+        m.selectingRecent = false
+    else
+        m.focusResultsWhenReady = false
+    end if
+    m.debounce.control = "stop"
+    SearchCancelAll()
+    m.searchGeneration = m.searchGeneration + 1
+    m.sources = SearchNewSources()
+    m.results = []
+    if Len(SearchNormalize(m.searchQuery)) < 2
+        m.searchPending = false
+        SearchRenderResults()
+        return
+    end if
+    m.searchPending = true
+    m.debounce.control = "start"
+    SearchRenderResults()
+end sub
+
+sub OnSearchKeyboardClear(event as Object)
+    if event.GetData() <> true then return
+    m.keyboard.clearRequested = false
+    m.searchQuery = ""
+    m.searchPending = false
+    m.debounce.control = "stop"
+    SearchCancelAll()
+    m.searchGeneration = m.searchGeneration + 1
+    m.sources = SearchNewSources()
+    m.results = []
+    SearchUpdateQueryLabel()
+    SearchRenderResults()
+    SearchLog("Búsqueda limpiada; se muestran las búsquedas recientes de esta sesión")
+end sub
+
+sub OnSearchKeyboardSubmit(event as Object)
+    if event.GetData() <> true then return
+    m.keyboard.submitRequested = false
+    m.debounce.control = "stop"
+    term = m.searchQuery.Trim()
+    if Len(SearchNormalize(term)) < 2
+        m.resultStatus.text = "Escribe al menos dos letras para buscar."
+        m.resultStatus.visible = true
+        return
+    end if
+    SearchAddRecent(term)
+    m.focusResultsWhenReady = true
+    StartSearch(term)
+    SearchFocusResults()
+end sub
+
+sub OnSearchKeyboardFocusResults(event as Object)
+    if event.GetData() <> true then return
+    m.keyboard.focusResultsRequested = false
+    SearchFocusResults()
+end sub
+
+sub SearchFocusResults()
+    m.resultsFocused = true
+    if m.keyboard <> invalid
+        m.keyboard.CallFunc("StopFocusAnimation")
+        m.keyboard.SetFocus(false)
+    end if
+    m.top.SetFocus(true)
+    SearchRenderResults()
+end sub
+
+sub SearchReturnToKeyboard()
+    m.focusResultsWhenReady = false
+    m.resultsFocused = false
+    m.top.SetFocus(false)
+    if m.keyboard <> invalid then m.keyboard.CallFunc("FocusLast")
+    SearchRenderResults()
+end sub
+
+sub OnSearchDebounce(event as Object)
+    if event.GetData() <> true then return
+    if Len(SearchNormalize(m.searchQuery)) >= 2 then StartSearch(m.searchQuery)
+end sub
+
+sub SearchUpdateQueryLabel()
+    if m.searchText = invalid then return
+    m.searchText.text = m.searchQuery + "|"
+end sub
+
+sub SearchAddRecent(term as String)
+    clean = term.Trim()
+    if clean = "" then return
+    updated = [clean]
+    for each old in m.recentSearches
+        if SearchNormalize(old) <> SearchNormalize(clean) and updated.Count() < 8 then updated.Push(old)
+    end for
+    m.recentSearches = updated
+end sub
+
+sub SearchCancelAll(cancelLive = false as Boolean)
+    toDelete = []
+    for each id in m.tasks
+        task = m.tasks[id]
+        if task <> invalid and (id <> "live" or cancelLive)
+            if id <> "cartoon" then task.cancelRequested = true
+            task.control = "STOP"
+            toDelete.Push(id)
+        end if
+    end for
+    for each id in toDelete
+        m.tasks.Delete(id)
+    end for
+    if m.watchdog <> invalid then m.watchdog.control = "stop"
+end sub
+
+sub StartSearch(term as String)
+    cleanTerm = term.Trim()
+    if Len(SearchNormalize(cleanTerm)) < 2 then return
+    SearchCancelAll()
+    m.searchPending = false
+    m.searchGeneration = m.searchGeneration + 1
+    generation = m.searchGeneration
+    m.searchQuery = cleanTerm
+    m.searchClock.Mark()
+    m.sources = SearchNewSources()
+    m.results = []
+    m.resultIndex = 0
+    m.resultStart = 0
+    SearchStartHd("hdMovie", "movie", generation)
+    SearchStartHd("hdSeries", "series", generation)
+    SearchStartHd("anime", "series", generation)
+    SearchStartCartoon(generation)
+    SearchStartLive(generation)
+    m.watchdog.control = "start"
+    SearchRenderResults()
+    SearchLog("Búsqueda " + generation.ToStr() + " iniciada: " + cleanTerm)
+end sub
+
+sub SearchStartHd(id as String, kind as String, generation as Integer)
+    task = CreateObject("roSGNode", "HdCatalogTask")
+    if task = invalid
+        m.sources[id].status = "error"
+        m.sources[id].reason = "No se pudo crear la tarea."
+        return
+    end if
+    task.operation = "catalog"
+    task.kind = kind
+    task.provider = "all"
+    if id = "anime"
+        task.operation = "tmdb_discover"
+        task.provider = "anime_jkanime"
+    end if
+    task.query = SearchNormalize(m.searchQuery)
+    task.skip = 0
+    task.providerStartIndex = 0
+    task.requestId = generation.ToStr() + ":" + id
+    task.cancelRequested = false
+    m.tasks[id] = task
+    m.sources[id].status = "loading"
+    task.ObserveField("result", "OnHdSourceResult")
+    task.control = "RUN"
+end sub
+
+sub SearchStartCartoon(generation as Integer)
+    task = CreateObject("roSGNode", "LacartoonsTask")
+    if task = invalid
+        m.sources.cartoon.status = "error"
+        m.sources.cartoon.reason = "No se pudo crear la tarea."
+        return
+    end if
+    task.operation = "catalog"
+    task.categoryFilter = "all"
+    task.searchQuery = m.searchQuery
+    m.tasks.cartoon = task
+    m.sources.cartoon.status = "loading"
+    task.ObserveField("result", "OnCartoonSourceResult")
+    task.control = "RUN"
+end sub
+
+sub SearchStartLive(generation as Integer)
+    if m.liveCatalogLoaded
+        m.sources.live.status = "done"
+        m.sources.live.items = m.liveCatalog
+        return
+    end if
+    if m.tasks.DoesExist("live")
+        m.sources.live.status = "loading"
+        return
+    end if
+    task = CreateObject("roSGNode", "LiveLocalTask")
+    if task = invalid
+        m.sources.live.status = "error"
+        m.sources.live.reason = "No se pudo crear la tarea."
+        return
+    end if
+    task.sourceKey = "all"
+    task.cancelRequested = false
+    m.tasks.live = task
+    m.sources.live.status = "loading"
+    task.ObserveField("result", "OnLiveSearchSourceResult")
+    task.control = "RUN"
+end sub
+
+function SearchIsCurrentTask(id as String, taskNode as Object) as Boolean
+    current = m.tasks[id]
+    if current = invalid or taskNode = invalid then return false
+    return taskNode.isSameNode(current)
+end function
+
+sub OnHdSourceResult(event as Object)
+    taskNode = event.GetRoSGNode()
+    if taskNode = invalid then return
+    for each id in ["hdMovie", "hdSeries", "anime"]
+        if SearchIsCurrentTask(id, taskNode)
+            res = event.GetData()
+            items = []
+            ok = false
+            if res <> invalid and type(res.items) = "roArray"
+                items = res.items
+                ok = true
+            end if
+            SearchSourceFinished(id, ok, items, "")
+            return
+        end if
+    end for
+end sub
+
+sub OnCartoonSourceResult(event as Object)
+    taskNode = event.GetRoSGNode()
+    if not SearchIsCurrentTask("cartoon", taskNode) then return
+    res = event.GetData()
+    items = []
+    ok = false
+    if res <> invalid and type(res.items) = "roArray"
+        items = res.items
+        ok = true
+    end if
+    SearchSourceFinished("cartoon", ok, items, "")
+end sub
+
+sub OnLiveSearchSourceResult(event as Object)
+    taskNode = event.GetRoSGNode()
+    if not SearchIsCurrentTask("live", taskNode) then return
+    res = event.GetData()
+    items = []
+    ok = false
+    reason = ""
+    if res <> invalid and res.ok = true and type(res.channels) = "roArray"
+        ok = true
+        m.top.liveCatalog = res
+        items = res.channels
+        for each item in items
+            if item <> invalid
+                item["_isLiveHit"] = true
+                item["_searchType"] = "Canal"
+                item["_searchPoster"] = SearchSafeText(item.showIconUrl)
+            end if
+        end for
+    else
+        reason = "No se pudo cargar el catálogo de canales."
+    end if
+    SearchSourceFinished("live", ok, items, reason)
+end sub
+
+sub OnSearchWatchdog(event as Object)
+    if event.GetData() <> true then return
+    for each id in ["hdMovie", "hdSeries", "anime", "cartoon", "live"]
+        if m.sources[id].status = "loading"
+            SearchSourceFinished(id, false, [], "tiempo agotado")
+        end if
+    end for
+end sub
+
+sub SearchSourceFinished(id as String, ok as Boolean, items as Object, reason as String)
+    if m.sources[id] = invalid or m.sources[id].status <> "loading" then return
+    task = m.tasks[id]
+    if task <> invalid
+        if id <> "cartoon" then task.cancelRequested = true
+        task.control = "STOP"
+        m.tasks.Delete(id)
+    end if
+    tagged = []
+    for each item in items
+        if item <> invalid
+            if id = "hdMovie" or id = "hdSeries" or id = "anime" then item["_searchHd"] = true
+            if id = "live"
+                item["_isLiveHit"] = true
+                item["_searchType"] = "Canal"
+            end if
+            tagged.Push(item)
+        end if
+    end for
+    if ok
+        m.sources[id].status = "done"
+    else
+        m.sources[id].status = "error"
+    end if
+    m.sources[id].items = tagged
+    m.sources[id].reason = reason
+    if id = "live" and ok
+        m.liveCatalog = tagged
+        m.liveCatalogLoaded = true
+    end if
+    SearchRenderResults()
+    if not SearchIsLoading()
+        m.watchdog.control = "stop"
+        SearchLog("Búsqueda " + m.searchGeneration.ToStr() + " finalizada en " + Int(m.searchClock.TotalMilliseconds()).ToStr() + " ms")
+        if m.focusResultsWhenReady
+            m.focusResultsWhenReady = false
+            SearchFocusResults()
+        end if
+    end if
+end sub
+
+function SearchIsLoading() as Boolean
+    for each id in m.sources
+        if m.sources[id].status = "loading" then return true
+    end for
+    return false
+end function
+
+function SearchNormalize(value as String) as String
+    out = LCase(value)
+    out = out.Replace("á","a").Replace("à","a").Replace("ä","a").Replace("â","a")
+    out = out.Replace("é","e").Replace("è","e").Replace("ë","e").Replace("ê","e")
+    out = out.Replace("í","i").Replace("ì","i").Replace("ï","i").Replace("î","i")
+    out = out.Replace("ó","o").Replace("ò","o").Replace("ö","o").Replace("ô","o")
+    out = out.Replace("ú","u").Replace("ù","u").Replace("ü","u").Replace("û","u")
+    out = out.Replace("ñ","n")
+    return out
+end function
+
+function SearchItemTitle(item as Dynamic) as String
+    if item = invalid then return "Sin título"
+    value = SearchSafeText(item.cleanTitle)
+    if value = "" then value = SearchSafeText(item.title)
+    if value = "" then value = SearchSafeText(item.name)
+    if value = "" then value = "Sin título"
+    return value
+end function
+
+function SearchItemPoster(item as Dynamic) as String
+    if item = invalid then return ""
+    for each key in ["_searchPoster", "_historyPoster", "showIconUrl", "posterUrl", "showPosterUrl", "poster", "image", "background"]
+        value = SearchSafeText(item[key])
+        if Left(value, 2) = "//" then value = "https:" + value
+        if Left(LCase(value), 4) = "http" or Left(value, 6) = "pkg:/"
+            return value
+        end if
+    end for
+    return ""
+end function
+
+function SearchSafeText(value as Dynamic) as String
+    if value = invalid then return ""
+    if GetInterface(value, "ifString") <> invalid then return value
+    if GetInterface(value, "ifInt") <> invalid then return value.ToStr()
+    return ""
+end function
+
+function SearchResultType(id as String) as String
+    if id = "hdMovie" then return "Película"
+    if id = "live" then return "Canal"
+    return "Serie"
+end function
+
+function SearchCollectResults() as Object
+    out = []
+    startsWithQuery = []
+    containsQuery = []
+    seen = {}
+    query = SearchNormalize(m.searchQuery)
+    ids = ["hdMovie", "hdSeries", "anime", "cartoon", "live"]
+    for each id in ids
+        src = m.sources[id]
+        if src <> invalid and src.status = "done"
+            for each item in src.items
+                title = SearchNormalize(SearchItemTitle(item))
+                if query = "" or Instr(1, title, query) > 0
+                    itemType = SearchResultType(id)
+                    item["_searchType"] = itemType
+                    if id = "live" then item["_isLiveHit"] = true
+                    key = itemType + "|" + title
+                    if not seen.DoesExist(key)
+                        seen[key] = true
+                        if Left(title, Len(query)) = query
+                            startsWithQuery.Push(item)
+                        else
+                            containsQuery.Push(item)
+                        end if
+                    end if
+                end if
+            end for
+        end if
+    end for
+    for each item in startsWithQuery
+        out.Push(item)
+    end for
+    for each item in containsQuery
+        out.Push(item)
+    end for
+    return out
+end function
+
+sub SearchRenderResults()
+    if not m.built then return
+    if m.resultTitle = invalid or m.resultStatus = invalid then return
+    if m.searchQuery = ""
+        m.resultTitle.text = "BÚSQUEDAS RECIENTES"
+        m.results = []
+        for each term in m.recentSearches
+            m.results.Push({ _isRecent: true, query: term, cleanTitle: term, _searchType: "Búsqueda reciente" })
+        end for
+    else if Len(SearchNormalize(m.searchQuery)) < 2
+        m.resultTitle.text = "RESULTADOS"
+        m.results = []
+    else
+        m.resultTitle.text = "RESULTADOS"
+        m.results = SearchCollectResults()
+    end if
+
+    if m.resultIndex >= m.results.Count() then m.resultIndex = m.results.Count() - 1
+    if m.resultIndex < 0 then m.resultIndex = 0
+    m.resultStart = Int(m.resultIndex / 2) * 2
+
+    if m.searchQuery = "" and m.results.Count() = 0
+        m.resultStatus.text = "Tus búsquedas recientes aparecerán aquí."
+        m.resultStatus.visible = true
+    else if Len(SearchNormalize(m.searchQuery)) = 1
+        m.resultStatus.text = "Escribe una segunda letra para buscar."
+        m.resultStatus.visible = true
+    else if m.searchPending and m.searchQuery <> ""
+        m.resultStatus.text = "Preparando búsqueda…"
+        m.resultStatus.visible = true
+    else if m.searchQuery <> "" and m.results.Count() = 0 and SearchIsLoading()
+        m.resultStatus.text = "Buscando en películas, series, anime, caricaturas y canales…"
+        m.resultStatus.visible = true
+    else if m.searchQuery <> "" and m.results.Count() = 0
+        m.resultStatus.text = "No encontramos resultados. Prueba borrar algunas letras."
+        m.resultStatus.visible = true
+    else
+        m.resultStatus.visible = false
+    end if
+
+    for slot = 0 to 1
+        idx = m.resultStart + slot
+        cell = m.resultNodes[slot]
+        if idx < m.results.Count()
+            item = m.results[idx]
+            cell.group.visible = true
+            cell.name.text = SearchItemTitle(item)
+            cell.typeLabel.text = SearchSafeText(item._searchType)
+            if item._isRecent = true
+                cell.poster.visible = false
+                cell.posterBg.visible = false
+                cell.name.text = SearchSafeText(item.query)
+                cell.typeLabel.text = "Búsqueda reciente"
+                cell.liveLabel.visible = false
+            else
+                cell.poster.visible = true
+                cell.posterBg.visible = true
+                cell.poster.uri = SearchItemPoster(item)
+                cell.liveLabel.visible = (item._isLiveHit = true)
+            end if
+        else
+            cell.group.visible = false
+            cell.ring.visible = false
+        end if
+    end for
+    SearchUpdateResultFocus()
+end sub
+
+sub SearchUpdateResultFocus()
+    for slot = 0 to 1
+        cell = m.resultNodes[slot]
+        idx = m.resultStart + slot
+        focused = (m.resultsFocused and idx = m.resultIndex and idx < m.results.Count())
+        cell.ring.visible = focused
+        if focused
+            cell.group.scale = [1.0, 1.0]
+            cell.group.translation = [1090 + slot * 360, 390]
+        else
+            cell.group.scale = [1.0, 1.0]
+            cell.group.translation = [1090 + slot * 360, 390]
+        end if
+    end for
+end sub
+
+sub SearchMoveResult(direction as Integer)
+    nextIndex = m.resultIndex + direction
+    if nextIndex < 0
+        SearchReturnToKeyboard()
+        return
+    end if
+    if nextIndex >= m.results.Count() then return
+    m.resultIndex = nextIndex
+    SearchRenderResults()
+end sub
+
+sub SearchSelectResult()
+    if m.resultIndex < 0 or m.resultIndex >= m.results.Count() then return
+    item = m.results[m.resultIndex]
+    if item._isRecent = true
+        term = SearchSafeText(item.query)
+        m.selectingRecent = true
+        m.keyboard.CallFunc("SetQuery", term)
+        SearchAddRecent(term)
+        SearchFocusResults()
+        return
+    end if
+    SearchAddRecent(m.searchQuery)
+    m.top.selectedItem = item
+end sub
+
+function onKeyEvent(key as String, press as Boolean) as Boolean
+    if not press or not m.top.visible then return false
+    if key = "back"
+        m.top.backPressed = true
+        return true
+    end if
+    if not m.resultsFocused then return false
+    if key = "rewind" or key = "fastrewind"
+        SearchReturnToKeyboard()
+        return true
+    end if
+    if key = "left"
+        if (m.resultIndex mod 2) = 0
+            SearchReturnToKeyboard()
+        else
+            SearchMoveResult(-1)
+        end if
+        return true
+    end if
+    if key = "right"
+        SearchMoveResult(1)
+        return true
+    end if
+    if key = "down"
+        SearchMoveResult(2)
+        return true
+    end if
+    if key = "up"
+        SearchMoveResult(-2)
+        return true
+    end if
+    if key = "OK" or key = "select"
+        SearchSelectResult()
+        return true
+    end if
+    return false
 end function

@@ -555,6 +555,7 @@ sub OpenSearchScreen()
     if m.menu <> invalid then m.menu.visible = false
     SyncMenuVisibility() : RenderHeader()
     m.searchScreen.CallFunc("Open")
+    PraxiMemLog("Búsqueda: entrada")
 end sub
 
 sub OnSearchScreenItemSelected(event as Object)
@@ -565,6 +566,39 @@ sub OnSearchScreenItemSelected(event as Object)
     if not EnsurePlayer()
         PraxiProviderLog("SEARCH", "No se pudo preparar el reproductor para reproducir")
         return
+    end if
+    if raw._isLiveHit = true
+        if not EnsureLiveTvScreen()
+            PraxiProviderLog("SEARCH", "No se pudo preparar la pantalla de TV para el canal")
+            return
+        end if
+        catalog = m.searchScreen.liveCatalog
+        if catalog <> invalid then LiveGuideStoreSource("all", catalog)
+        cache = LiveSourceCacheGet("all")
+        if cache <> invalid
+            m.allPortalLiveChannels = cache.channels
+            m.liveChannelsByCategory = cache.byCategory
+            m.liveChannelsById = cache.byId
+        end if
+        m.categories = [{ id: 76182, columnId: 76182, name: "Búsqueda" }]
+        m.catIdx = 0
+        m.liveGuideActive = false
+        m.liveGuideGenreSelected = false
+        m.liveSearchProbeMode = false
+        m.liveFavoritesMode = false
+        m.liveGuideContentNode = CreateObject("roSGNode", "ContentNode")
+        if m.liveGuideContentNode = invalid
+            PraxiProviderLog("SEARCH", "No se pudo preparar la lista temporal del canal")
+            return
+        end if
+        liveNode = CreateObject("roSGNode", "ContentNode")
+        if liveNode = invalid then return
+        liveNode.title = SafeStr(item.name)
+        liveNode.hdPosterUrl = FirstImageUrl(item)
+        liveNode.shortDescriptionLine1 = "EN VIVO"
+        m.liveGuideContentNode.AppendChild(liveNode)
+        m.liveTvScreen.content = m.liveGuideContentNode
+        m.liveTvScreen.selectedIndex = 0
     end if
     m.navIdx = NavIndexOf("search")
     if m.navIdx < 0 then return
@@ -577,15 +611,16 @@ sub OnSearchScreenItemSelected(event as Object)
     m.gridState = "ready"
     m.seriesMode = false
     m.searchReturnToScreen = true
+    m.searchScreen.CallFunc("Pause")
+    PraxiMemLog("Búsqueda: suspensión para reproducción")
     m.searchScreen.visible = false
     m.searchScreen.SetFocus(false)
     m.top.SetFocus(true)
     m.content.visible = true
     OpenItem(0)
-    if m.vodDetailMode = ""
+    if m.vodDetailMode = "" and raw._isLiveHit <> true
         m.searchReturnToScreen = false
-        m.searchScreen.visible = true
-        m.searchScreen.SetFocus(true)
+        m.searchScreen.CallFunc("Resume")
     end if
 end sub
 
@@ -594,6 +629,7 @@ sub OnSearchScreenBack(event as Object)
     m.searchScreen.backPressed = false
     returnToMovies = (m.fxReturnToMovies = true)
     DestroySearchScreen()
+    PraxiMemLog("Búsqueda: salida")
     if m.player <> invalid and not m.player.visible then DestroyPlayer()
     if returnToMovies
         FxRestoreMoviesAfterSearch()
@@ -2060,8 +2096,8 @@ sub CloseVodDetail()
     m.content.visible = true
     if m.searchReturnToScreen and m.searchScreen <> invalid
         m.searchReturnToScreen = false
-        m.searchScreen.visible = true
-        m.searchScreen.SetFocus(true)
+        m.searchScreen.CallFunc("Resume")
+        PraxiMemLog("Búsqueda: retorno desde detalle")
     else
         m.top.SetFocus(true)
     end if
@@ -3315,6 +3351,14 @@ sub ClosePlayerCore()
     m.adultUnlocked = false
     if HasCurrentCategory()
         if IsCatAdult(m.categories[m.catIdx]) then m.gridState = "locked"
+    end if
+    if m.vodDetailMode = "" and m.searchReturnToScreen and m.searchScreen <> invalid
+        m.searchReturnToScreen = false
+        m.content.visible = false
+        m.searchScreen.CallFunc("Resume")
+        PraxiMemLog("Búsqueda: retorno desde reproductor")
+        m.closingPlayer = false
+        return
     end if
     m.top.SetFocus(true)
     if m.vodDetailMode <> "" then RenderVodDetail() else RenderGrid()

@@ -1,0 +1,363 @@
+sub init()
+    m.top.focusable = true
+    m.page = "abc"
+    m.text = ""
+    m.maxLen = 120
+    m.area = "keys"
+    m.row = 0
+    m.col = 0
+    m.button = 0
+    m.keyRows = []
+    m.keyNodes = []
+    m.buttonNodes = []
+    m.fontCache = {}
+    m.uiGroup = m.top.CreateChild("Group")
+    m.focusTimer = CreateObject("roSGNode", "Timer")
+    m.focusTimer.duration = 0.05
+    m.focusTimer.repeat = true
+    m.focusTimer.ObserveField("fire", "SearchKeyboardFocusTick")
+    m.top.AppendChild(m.focusTimer)
+    m.animGroup = invalid
+    m.animStep = 0
+    SearchKeyboardBuild()
+end sub
+
+function SearchKeyboardFont(size as Integer, bold as Boolean) as Object
+    key = size.ToStr() + "_regular"
+    if bold then key = size.ToStr() + "_bold"
+    cached = m.fontCache[key]
+    if cached <> invalid then return cached
+    f = CreateObject("roSGNode", "Font")
+    f.uri = "font:SystemFontFile"
+    if bold then f.uri = "font:BoldSystemFontFile"
+    f.size = size
+    m.fontCache[key] = f
+    return f
+end function
+
+function SearchKeyboardCharRows() as Object
+    return [
+        ["A","B","C","D","E","F","G"],
+        ["H","I","J","K","L","M","N"],
+        ["Ñ","O","P","Q","R","S","T"],
+        ["U","V","W","X","Y","Z","⌫"]
+    ]
+end function
+
+function SearchKeyboardNumberRows() as Object
+    return [
+        ["1","2","3","4","5","6","7"],
+        ["8","9","0",".",",","-",":"],
+        ["'", chr(34), "¡","!","¿","?","&"]
+        ["(",")","/","+","#","%","⌫"]
+    ]
+end function
+
+sub SearchKeyboardBuild()
+    m.uiGroup.RemoveChildren(m.uiGroup.GetChildren(-1, 0))
+    m.keyRows = []
+    m.keyNodes = []
+    m.buttonNodes = []
+
+    panel = m.uiGroup.CreateChild("Rectangle")
+    panel.width = 920
+    panel.height = 610
+    panel.color = "0x173F42FF"
+
+    m.keyRows = SearchKeyboardCharRows()
+    if m.page = "num" then m.keyRows = SearchKeyboardNumberRows()
+
+    keyW = 116
+    keyH = 76
+    gapX = 8
+    gapY = 12
+    startX = 30
+    startY = 48
+    for r = 0 to 3
+        rowNodes = []
+        for c = 0 to 6
+            g = m.uiGroup.CreateChild("Group")
+            g.translation = [startX + c * (keyW + gapX), startY + r * (keyH + gapY)]
+            halo = g.CreateChild("Rectangle")
+            halo.translation = [-5, -5]
+            halo.width = keyW + 10
+            halo.height = keyH + 10
+            halo.color = "0xA6FFF2FF"
+            halo.visible = false
+            bg = g.CreateChild("Rectangle")
+            bg.width = keyW
+            bg.height = keyH
+            bg.color = "0x1D4E52EB"
+            label = g.CreateChild("Label")
+            label.width = keyW
+            label.height = keyH
+            label.horizAlign = "center"
+            label.vertAlign = "center"
+            label.font = SearchKeyboardFont(34, true)
+            label.color = "0xF8F5EEFF"
+            label.text = m.keyRows[r][c]
+            rowNodes.Push({ group: g, halo: halo, bg: bg, label: label })
+        end for
+        m.keyNodes.Push(rowNodes)
+    end for
+
+    labels = ["123", "Espacio", "Limpiar", "Buscar"]
+    widths = [120, 260, 210, 240]
+    actions = ["mode", "space", "clear", "search"]
+    x = 27
+    for i = 0 to 3
+        w = widths[i]
+        g = m.uiGroup.CreateChild("Group")
+        g.translation = [x, 410]
+        halo = g.CreateChild("Rectangle")
+        halo.translation = [-5, -5]
+        halo.width = w + 10
+        halo.height = 76
+        halo.color = "0xA6FFF2FF"
+        halo.visible = false
+        bg = g.CreateChild("Rectangle")
+        bg.width = w
+        bg.height = 76
+        bg.color = "0x1D4E52EB"
+        label = g.CreateChild("Label")
+        label.width = w
+        label.height = 76
+        label.horizAlign = "center"
+        label.vertAlign = "center"
+        label.font = SearchKeyboardFont(25, true)
+        label.color = "0xF8F5EEFF"
+        label.text = labels[i]
+        m.buttonNodes.Push({ group: g, halo: halo, bg: bg, label: label, action: actions[i], x: x })
+        x = x + w + 12
+    end for
+    SearchKeyboardRefresh()
+end sub
+
+sub SearchKeyboardRefresh()
+    if m.focusTimer <> invalid then m.focusTimer.control = "stop"
+    m.animGroup = invalid
+    m.animStep = 0
+    for r = 0 to 3
+        for c = 0 to 6
+            cell = m.keyNodes[r][c]
+            focused = (m.area = "keys" and m.row = r and m.col = c)
+            cell.halo.visible = focused
+            if focused
+                cell.group.translation = [28 + c * 124, 46 + r * 88]
+                cell.group.scale = [1.0, 1.0]
+                m.animGroup = cell.group
+                cell.bg.color = "0x3E9C93FF"
+                cell.label.color = "0x0D242AFF"
+            else
+                cell.group.translation = [30 + c * 124, 48 + r * 88]
+                cell.group.scale = [1.0, 1.0]
+                cell.bg.color = "0x1D4E52EB"
+                cell.label.color = "0xF8F5EEFF"
+            end if
+            cell.label.text = m.keyRows[r][c]
+        end for
+    end for
+    for i = 0 to m.buttonNodes.Count() - 1
+        cell = m.buttonNodes[i]
+        focused = (m.area = "buttons" and m.button = i)
+        cell.halo.visible = focused
+        if focused
+            cell.group.translation = [cell.x - 2, 408]
+            cell.group.scale = [1.0, 1.0]
+            m.animGroup = cell.group
+            cell.bg.color = "0x3E9C93FF"
+            cell.label.color = "0x0D242AFF"
+        else
+            cell.group.translation = [cell.x, 410]
+            cell.group.scale = [1.0, 1.0]
+            if i = 3
+                cell.bg.color = "0x3E9C93FF"
+                cell.label.color = "0x0D242AFF"
+            else
+                cell.bg.color = "0x1D4E52EB"
+                cell.label.color = "0xF8F5EEFF"
+            end if
+        end if
+    end for
+    if m.animGroup <> invalid and m.focusTimer <> invalid then m.focusTimer.control = "start"
+    if m.page = "abc"
+        m.buttonNodes[0].label.text = "123"
+    else
+        m.buttonNodes[0].label.text = "ABC"
+    end if
+end sub
+sub SearchKeyboardSetQuery(value as String)
+    m.text = value
+    if Len(m.text) > m.maxLen then m.text = Left(m.text, m.maxLen)
+    m.top.query = m.text
+end sub
+
+sub SearchKeyboardInsert(value as String)
+    if value = " " and (m.text = "" or Right(m.text, 1) = " ") then return
+    if Len(m.text) >= m.maxLen then return
+    SearchKeyboardSetQuery(m.text + value)
+end sub
+
+sub SearchKeyboardDeleteLast()
+    if Len(m.text) > 0
+        m.text = Left(m.text, Len(m.text) - 1)
+        SearchKeyboardSetQuery(m.text)
+    end if
+end sub
+
+sub SearchKeyboardTogglePage()
+    if m.page = "abc"
+        m.page = "num"
+    else
+        m.page = "abc"
+    end if
+    oldRow = m.row
+    oldCol = m.col
+    SearchKeyboardBuild()
+    m.row = oldRow
+    m.col = oldCol
+    if m.col > 6 then m.col = 6
+    SearchKeyboardRefresh()
+end sub
+
+sub SearchKeyboardPressButton()
+    action = m.buttonNodes[m.button].action
+    if action = "mode"
+        SearchKeyboardTogglePage()
+    else if action = "space"
+        SearchKeyboardInsert(" ")
+    else if action = "clear"
+        SearchKeyboardSetQuery("")
+        m.top.clearRequested = true
+    else if action = "search"
+        m.top.submitRequested = true
+    end if
+    SearchKeyboardRefresh()
+end sub
+
+sub SearchKeyboardMove(dir as String)
+    if m.area = "buttons"
+        if dir = "left"
+            if m.button > 0 then m.button = m.button - 1
+        else if dir = "right"
+            if m.button < 3 then m.button = m.button + 1
+        else if dir = "up"
+            m.area = "keys"
+            m.row = 3
+            m.col = m.button
+            if m.col > 6 then m.col = 6
+        end if
+    else
+        if dir = "left"
+            if m.col > 0 then m.col = m.col - 1
+        else if dir = "right"
+            if m.col < 6
+                m.col = m.col + 1
+            else
+                m.top.focusResultsRequested = true
+            end if
+        else if dir = "up"
+            if m.row > 0
+                m.row = m.row - 1
+            end if
+        else if dir = "down"
+            if m.row < 3
+                m.row = m.row + 1
+            else
+                m.area = "buttons"
+                m.button = 0
+            end if
+        end if
+    end if
+    SearchKeyboardRefresh()
+end sub
+
+sub SearchKeyboardFocusA()
+    if m.page <> "abc"
+        m.page = "abc"
+        SearchKeyboardBuild()
+    end if
+    m.area = "keys"
+    m.row = 0
+    m.col = 0
+    m.top.SetFocus(true)
+    SearchKeyboardRefresh()
+end sub
+
+sub SearchKeyboardFocusLast()
+    m.area = "keys"
+    m.top.SetFocus(true)
+    SearchKeyboardRefresh()
+end sub
+
+sub SearchKeyboardFocus()
+    m.top.SetFocus(true)
+    SearchKeyboardRefresh()
+end sub
+
+function onKeyEvent(key as String, press as Boolean) as Boolean
+    if not press then return false
+    if key = "back" then return false
+    if key = "options" or key = "Backspace"
+        SearchKeyboardDeleteLast()
+    else if key = "fastforward"
+        m.top.focusResultsRequested = true
+    else if key = "left" or key = "right" or key = "up" or key = "down"
+        SearchKeyboardMove(key)
+    else if key = "OK" or key = "select"
+        if m.area = "buttons"
+            SearchKeyboardPressButton()
+        else
+            value = m.keyRows[m.row][m.col]
+            if value = "⌫"
+                SearchKeyboardDeleteLast()
+            else
+                SearchKeyboardInsert(value)
+            end if
+        end if
+    else if Left(key, 4) = "Lit_"
+        value = CreateObject("roUrlTransfer").Unescape(Mid(key, 5))
+        SearchKeyboardInsert(value)
+    else
+        return false
+    end if
+    return true
+end function
+
+sub FocusA()
+    SearchKeyboardFocusA()
+end sub
+
+sub FocusLast()
+    SearchKeyboardFocusLast()
+end sub
+
+sub Focus()
+    SearchKeyboardFocus()
+end sub
+
+sub DeleteLast()
+    SearchKeyboardDeleteLast()
+end sub
+
+sub SetQuery(value as String)
+    SearchKeyboardSetQuery(value)
+end sub
+
+sub SearchKeyboardFocusTick(event as Object)
+    if event.GetData() <> true or m.animGroup = invalid
+        if m.focusTimer <> invalid then m.focusTimer.control = "stop"
+        return
+    end if
+    m.animStep = m.animStep + 1
+    progress = m.animStep / 10.0
+    eased = 1.0 - ((1.0 - progress) * (1.0 - progress) * (1.0 - progress))
+    scaleValue = 1.0 + (0.06 * eased)
+    m.animGroup.scale = [scaleValue, scaleValue]
+    if m.animStep >= 10 and m.focusTimer <> invalid then m.focusTimer.control = "stop"
+end sub
+
+sub StopFocusAnimation()
+    if m.focusTimer <> invalid then m.focusTimer.control = "stop"
+    m.animGroup = invalid
+end sub

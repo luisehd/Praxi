@@ -4,7 +4,10 @@
         <field id="selectedItem" type="assocarray" alwaysNotify="true" />
         <field id="backPressed" type="boolean" alwaysNotify="true" />
         <field id="logLine" type="string" alwaysNotify="true" />
+        <field id="liveCatalog" type="assocarray" alwaysNotify="true" />
         <function name="Open" />
+        <function name="Pause" />
+        <function name="Resume" />
         <function name="Close" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/SearchScreen.brs" />

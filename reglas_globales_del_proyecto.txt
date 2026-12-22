@@ -92,24 +92,22 @@ Detalle de serie (RenderVodSeriesDetail en components/17c82.brs):
 - Los tamaños y posiciones son los actuales del código; cualquier ajuste debe revisar solapamientos, áreas disponibles y navegación por foco.
 - Un título sin fuente local de detalle o de reproducción no abre la ficha: muestra el aviso «Este título no está disponible.» (build 150). Aplica a entradas de Historial heredadas y a reproducciones sin proveedor disponible.
 
-8. BÚSQUEDA — PRESENTACIÓN Y NAVEGACIÓN
-Valores de interfaz en components/SearchScreen.brs:
-- Título BUSCAR: 40 px, negrita; color #7FD1C7.
-- Subtítulo de categorías: 22 px, regular; color #B9D3CE.
-- Campo de búsqueda: 1760 × 72 px; texto 27 px, negrita.
-- Leyenda para editar búsqueda: 19 px, negrita; color #7FD1C7.
-- Instrucciones de navegación: 20 px, negrita; color #D4E5E1.
-- Encabezados de fila: 29 px, negrita; color #F8F5EE.
-- Contadores: 20 px, regular; color #9DB7A2.
-- Las carátulas de las cuatro categorías (Películas, Series, Anime y Caricaturas) cumplen el estándar global de la sección 6: imagen de 282 × 350 px, título en un área de 282 × 54 px y bloque total de 282 × 404 px.
-- Se muestran hasta cinco carátulas simultáneas, centradas horizontalmente y separadas 22 px; el foco añade 6 px por cada lado.
-- La categoría enfocada ocupa la primera fila. La siguiente categoría con resultados se muestra parcialmente debajo como indicación visual de contenido adicional; al llegar a la última categoría se utiliza la categoría anterior como referencia visual.
-- Los indicadores laterales aparecen cuando existen resultados anteriores o siguientes. El contador muestra el rango visible y el total de resultados.
-- El título de cada carátula se alinea a la izquierda, admite hasta dos líneas y conserva la tipografía global de 26 px en negrita.
-- Arriba/abajo cambia entre categorías; izquierda/derecha recorre resultados en grupos visibles de cinco; OK abre el título.
-- Mantener las categorías de resultados existentes y no reintroducir una fila de historial dentro de Búsqueda sin autorización.
-- Desde la build 150, los resultados de Búsqueda provienen solo de los proveedores: catálogos HD para Películas y Series, JKAnime de TMDb para Anime y LacartoonsTask para Caricaturas. No existe fuente de servidor propio.
-- Build 302: el campo de búsqueda de Películas (sección 23) abre esta pantalla; sus valores propios están en la sección 23. Los valores de Búsqueda descritos arriba no cambian.
+8. BÚSQUEDA — PRESENTACIÓN Y NAVEGACIÓN (build 358)
+- La pantalla se diseña para el lienzo FHD de 1920 × 1080 px. Su fondo local es #0F2B2E, excepción aprobada para Búsqueda frente al THEME_BG global #0D242A. La pantalla muestra images/praxi_logo.png y el título «Búsqueda» en la cabecera.
+- El campo de búsqueda ocupa 1760 × 76 px en [80,152], con lupa, texto y cursor visible.
+- La composición se divide en dos áreas: teclado personalizado a la izquierda en [80,286], de 920 × 610 px, y resultados a la derecha en [1020,286], de 820 × 610 px. Ambas áreas permanecen dentro del lienzo.
+- El teclado es exclusivo de SearchScreen y no utiliza Keyboard ni el teclado predeterminado de Roku. PraxiKeyboard se conserva sin cambios para los demás módulos.
+- La rejilla del teclado tiene siete columnas por cuatro filas. Página alfabética exacta: A B C D E F G / H I J K L M N / Ñ O P Q R S T / U V W X Y Z ⌫. Página numérica: 1 2 3 4 5 6 7 / 8 9 0 . , - : / ' " ¡ ! ¿ ? & / ( ) / + # % ⌫. La tecla de borrar conserva la esquina inferior derecha en ambas páginas.
+- Debajo de la rejilla se muestran, en el mismo orden y posición: 123/ABC, Espacio, Limpiar y Buscar. El botón 123 cambia a ABC al alternar la página; no desplaza la rejilla ni cambia la posición del botón.
+- Al abrir, el foco se coloca en A. La tecla enfocada usa THEME_ACCENT (#3E9C93), texto oscuro y halo menta; crece hasta escala 1.06 con transición outCubic de 0.50 s. El cambio de foco no modifica las coordenadas base de la rejilla.
+- El panel de resultados muestra hasta dos carátulas simultáneas, cada una con imagen de 282 × 350 px conforme al estándar global de la sección 6, título en una línea y tipo en texto secundario. Los canales llevan el distintivo EN VIVO. Izquierda/derecha recorre resultados; al pasar a una nueva pareja se conserva el índice seleccionado.
+- La búsqueda automática comienza desde dos letras. La comparación no distingue mayúsculas ni acentos. Los títulos que comienzan con el texto buscado se ordenan antes de los que solo lo contienen.
+- Las fuentes son los catálogos HD para Películas y Series, JKAnime de TMDb para Anime, LacartoonsTask para Caricaturas y el catálogo general de canales de LiveLocalTask. Los resultados de canales conservan los datos de fuente necesarios para reproducirlos y muestran EN VIVO.
+- Cuando el campo está vacío, el panel derecho muestra las búsquedas recientes de la sesión actual. Estas búsquedas se mantienen únicamente en memoria durante la sesión de Búsqueda; no se escriben en roRegistry ni se comparten entre perfiles. Limpiar borra el texto y vuelve a esa lista. No se modifica el historial general de reproducción.
+- No se permiten espacios al inicio ni espacios consecutivos. El botón * del control remoto borra el último carácter desde cualquier tecla del teclado; las pulsaciones repetidas continúan borrando.
+- Control remoto: OK escribe/activa la tecla enfocada; * borra; >> pasa a resultados; << vuelve al teclado y conserva la última tecla enfocada; Atrás sale de Búsqueda. Derecha desde la última columna del teclado pasa a resultados; Izquierda desde la primera columna de resultados vuelve al teclado. Buscar lleva al primer resultado disponible.
+- La leyenda inferior refleja Borrar, Resultados, Teclado y Salir. El símbolo de asterisco se representa con images/profiles/legend_asterisk.png y se mantiene al final de la leyenda, conforme a la regla global de la sección 9.
+- La apertura no depende de tareas de red ni de catálogos. Al salir se detienen el debounce, el watchdog, las tareas de búsqueda y la animación de foco; se liberan los datos temporales y las búsquedas recientes de sesión.
 
 9. TEXTO SECUNDARIO, LEYENDAS E INDICACIONES
 - El texto secundario, metadatos y descripciones deben usar el color THEME_MUTED (#B9D3CE) salvo que el componente tenga un color semántico específico documentado.
