@@ -1,3 +1,17 @@
+Versión: 7.3 build 362
+Fecha: 22/12/2026
+Hora: 13:36:15 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · foco exclusivo y navegación de búsquedas recientes
+Motivo / Contexto: La captura de build 361 muestra resaltados simultáneos en teclado y recientes. Al entrar en recientes, algunas teclas quedaban sin gestionar por SearchScreen y podían activar navegación automática de SceneGraph.
+Cambio realizado:
+- components/SearchKeyboard.brs: se añade estado de activación del teclado; al perder el foco se ocultan halos y se restablecen colores neutros de todas las teclas y botones, incluido Buscar. El foco vuelve a la última posición al reactivarse.
+- components/SearchKeyboard.xml: se expone SetActive para coordinar el estado visual y la propiedad de foco con SearchScreen.
+- components/SearchScreen.brs: se limpia el indicador de recientes al pasar a resultados o teclado; se conserva el foco de recientes al suspender/reanudar. La zona de recientes consume explícitamente las teclas no aplicables, evita la navegación automática fuera del módulo y admite * para borrar sin mover el foco.
+- reglas_globales_del_proyecto.txt: se documenta la regla de foco único y la captura explícita de teclas en recientes.
+- manifest: build_version 362.
+Módulos afectados: components/SearchScreen.brs, components/SearchKeyboard.brs, components/SearchKeyboard.xml, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: No se modifica la búsqueda, normalización, orden de resultados, proveedores, datos de recientes ni reproducción. Validación estática: balance de bloques BrightScript y estructura XML comprobados; interfaz SetActive y rutas de transición verificadas en código. GitHub Actions debe completar el empaquetado ZIP antes de dar por publicada la build. La navegación física requiere prueba en Roku.
+
 Versión: 7.3 build 361
 Fecha: 22/12/2026
 Hora: 13:23:26 (UTC-6)

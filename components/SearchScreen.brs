@@ -67,10 +67,7 @@ sub Pause()
     for each id in m.sources
         if m.sources[id].status = "loading" then m.sources[id].status = "idle"
     end for
-    if m.keyboard <> invalid
-        m.keyboard.CallFunc("StopFocusAnimation")
-        m.keyboard.SetFocus(false)
-    end if
+    if m.keyboard <> invalid then m.keyboard.CallFunc("SetActive", false)
     m.top.SetFocus(false)
     SearchLog("Búsqueda suspendida; tareas y temporizadores detenidos")
 end sub
@@ -78,8 +75,11 @@ end sub
 sub Resume()
     m.top.visible = true
     if m.keyboard <> invalid then m.keyboard.visible = true
-    if m.resultsFocused
+    if m.resultsFocused or m.recentFocused
+        if m.keyboard <> invalid then m.keyboard.CallFunc("SetActive", false)
         m.top.SetFocus(true)
+        SearchUpdateResultFocus()
+        SearchRenderRecentPanel()
     else if m.keyboard <> invalid
         m.keyboard.CallFunc("FocusLast")
     end if
@@ -100,8 +100,7 @@ sub Close()
     m.results = []
     m.resultsFocused = false
     if m.keyboard <> invalid
-        m.keyboard.CallFunc("StopFocusAnimation")
-        m.keyboard.SetFocus(false)
+        m.keyboard.CallFunc("SetActive", false)
         m.keyboard.visible = false
     end if
     m.top.backPressed = false
@@ -486,12 +485,10 @@ end sub
 sub SearchFocusResults()
     m.recentFocused = false
     m.resultsFocused = true
-    if m.keyboard <> invalid
-        m.keyboard.CallFunc("StopFocusAnimation")
-        m.keyboard.SetFocus(false)
-    end if
+    if m.keyboard <> invalid then m.keyboard.CallFunc("SetActive", false)
     m.top.SetFocus(true)
     SearchRenderResultWindow()
+    SearchRenderRecentPanel()
 end sub
 
 sub SearchFocusRecent()
@@ -502,10 +499,7 @@ sub SearchFocusRecent()
     else if m.recentIndex >= m.recentSearches.Count() or m.recentIndex > 4
         m.recentIndex = 0
     end if
-    if m.keyboard <> invalid
-        m.keyboard.CallFunc("StopFocusAnimation")
-        m.keyboard.SetFocus(false)
-    end if
+    if m.keyboard <> invalid then m.keyboard.CallFunc("SetActive", false)
     m.top.SetFocus(true)
     SearchUpdateResultFocus()
     SearchRenderRecentPanel()
@@ -524,6 +518,7 @@ sub SearchReturnToKeyboard()
     m.top.SetFocus(false)
     if m.keyboard <> invalid then m.keyboard.CallFunc("FocusLast")
     SearchUpdateResultFocus()
+    SearchRenderRecentPanel()
 end sub
 
 sub OnSearchDebounce(event as Object)
@@ -1025,6 +1020,17 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             SearchReturnToKeyboard()
             return true
         end if
+        if key = "fastforward"
+            SearchFocusResults()
+            return true
+        end if
+        if key = "left"
+            return true
+        end if
+        if key = "options" or key = "Backspace"
+            if m.keyboard <> invalid then m.keyboard.CallFunc("DeleteLast")
+            return true
+        end if
         if key = "up"
             if m.recentIndex = 5
                 if m.recentSearches.Count() > 0 then m.recentIndex = m.recentSearches.Count() - 1
@@ -1051,7 +1057,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             end if
             return true
         end if
-        return false
+        return true
     end if
     if not m.resultsFocused then return false
     if key = "rewind" or key = "fastrewind" or key = "up"

@@ -7,6 +7,7 @@ sub init()
     m.row = 0
     m.col = 0
     m.button = 0
+    m.focusActive = false
     m.keyRows = []
     m.keyNodes = []
     m.buttonNodes = []
@@ -139,7 +140,7 @@ sub SearchKeyboardRefresh()
     for r = 0 to 3
         for c = 0 to 6
             cell = m.keyNodes[r][c]
-            focused = (m.area = "keys" and m.row = r and m.col = c)
+            focused = (m.focusActive and m.area = "keys" and m.row = r and m.col = c)
             cell.halo.visible = focused
             if focused
                 cell.group.translation = [22 + c * 168, 26 + r * 66]
@@ -158,7 +159,7 @@ sub SearchKeyboardRefresh()
     end for
     for i = 0 to m.buttonNodes.Count() - 1
         cell = m.buttonNodes[i]
-        focused = (m.area = "buttons" and m.button = i)
+        focused = (m.focusActive and m.area = "buttons" and m.button = i)
         cell.halo.visible = focused
         if focused
             cell.group.translation = [cell.x - 2, 294]
@@ -169,13 +170,8 @@ sub SearchKeyboardRefresh()
         else
             cell.group.translation = [cell.x, 296]
             cell.group.scale = [1.0, 1.0]
-            if i = 3
-                cell.bg.color = "0x3E9C93FF"
-                cell.label.color = "0x0D242AFF"
-            else
-                cell.bg.color = "0x1D4E52EB"
-                cell.label.color = "0xF8F5EEFF"
-            end if
+            cell.bg.color = "0x1D4E52EB"
+            cell.label.color = "0xF8F5EEFF"
         end if
     end for
     if m.animGroup <> invalid and m.focusTimer <> invalid then m.focusTimer.control = "start"
@@ -185,6 +181,16 @@ sub SearchKeyboardRefresh()
         m.buttonNodes[0].label.text = "ABC"
     end if
 end sub
+sub SearchKeyboardSetActive(active as Boolean)
+    m.focusActive = active
+    if active
+        m.top.SetFocus(true)
+    else
+        m.top.SetFocus(false)
+    end if
+    SearchKeyboardRefresh()
+end sub
+
 sub SearchKeyboardSetQuery(value as String)
     m.text = value
     if Len(m.text) > m.maxLen then m.text = Left(m.text, m.maxLen)
@@ -285,18 +291,15 @@ sub SearchKeyboardFocusA()
     m.area = "keys"
     m.row = 0
     m.col = 0
-    m.top.SetFocus(true)
-    SearchKeyboardRefresh()
+    SearchKeyboardSetActive(true)
 end sub
 
 sub SearchKeyboardFocusLast()
-    m.top.SetFocus(true)
-    SearchKeyboardRefresh()
+    SearchKeyboardSetActive(true)
 end sub
 
 sub SearchKeyboardFocus()
-    m.top.SetFocus(true)
-    SearchKeyboardRefresh()
+    SearchKeyboardSetActive(true)
 end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
@@ -328,6 +331,10 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     return true
 end function
 
+sub SetActive(active as Boolean)
+    SearchKeyboardSetActive(active)
+end sub
+
 sub FocusA()
     SearchKeyboardFocusA()
 end sub
@@ -349,7 +356,7 @@ sub SetQuery(value as String)
 end sub
 
 sub SearchKeyboardFocusTick(event as Object)
-    if event.GetData() <> true or m.animGroup = invalid
+    if event.GetData() <> true or not m.focusActive or m.animGroup = invalid
         if m.focusTimer <> invalid then m.focusTimer.control = "stop"
         return
     end if
