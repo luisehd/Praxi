@@ -92,7 +92,7 @@ Detalle de serie (RenderVodSeriesDetail en components/17c82.brs):
 - Los tamaños y posiciones son los actuales del código; cualquier ajuste debe revisar solapamientos, áreas disponibles y navegación por foco.
 - Un título sin fuente local de detalle o de reproducción no abre la ficha: muestra el aviso «Este título no está disponible.» (build 150). Aplica a entradas de Historial heredadas y a reproducciones sin proveedor disponible.
 
-8. BÚSQUEDA — PRESENTACIÓN Y NAVEGACIÓN (build 358)
+8. BÚSQUEDA — PRESENTACIÓN Y NAVEGACIÓN (build 359)
 - La pantalla se diseña para el lienzo FHD de 1920 × 1080 px. Su fondo local es #0F2B2E, excepción aprobada para Búsqueda frente al THEME_BG global #0D242A. La pantalla muestra images/praxi_logo.png y el título «Búsqueda» en la cabecera.
 - El campo de búsqueda ocupa 1760 × 76 px en [80,152], con lupa, texto y cursor visible.
 - La composición se divide en dos áreas: teclado personalizado a la izquierda en [80,286], de 920 × 610 px, y resultados a la derecha en [1020,286], de 820 × 610 px. Ambas áreas permanecen dentro del lienzo.

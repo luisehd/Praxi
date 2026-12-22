@@ -1,3 +1,15 @@
+Versión: 7.3 build 359
+Fecha: 22/12/2026
+Hora: 12:17:45 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · corrección del teclado numérico
+Motivo / Contexto: La revisión del diff de build 358 detectó que faltaba el separador entre la tercera y la cuarta fila del arreglo de teclas numéricas, lo que impedía interpretar correctamente esa página del teclado.
+Cambio realizado:
+- components/SearchKeyboard.brs: añadido el separador entre ambas filas; se conserva la distribución numérica solicitada.
+- manifest: build_version 359.
+- reglas_globales_del_proyecto.txt: actualizada la referencia de la sección 8 a build 359.
+Módulos afectados: components/SearchKeyboard.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Corrección sintáctica sin cambios visuales ni de navegación. El empaquetado ZIP de build 358 terminó correctamente, pero ese flujo no compila BrightScript. Se repitió la validación estática de bloques BrightScript; compilación Roku y prueba física siguen pendientes.
+
 Versión: 7.3 build 358
 Fecha: 22/12/2026
 Hora: 12:15:51 (UTC-6)
