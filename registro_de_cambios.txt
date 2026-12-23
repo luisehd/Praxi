@@ -1,3 +1,15 @@
+Versión: 7.3 build 363 (sin cambio de versión)
+Fecha: 23/12/2026
+Hora: 08:53 (UTC-6)
+Área / Plataforma: Documentación · reglas de trabajo con Git
+Motivo / Contexto: Durante el trabajo de hoy, otra sesión publicó los builds 356 a 363 en main mientras se trabajaba sobre el build 355. La comprobación de versión no se repetía antes de publicar. Se agrega la regla en AGENTS.md.
+Cambio realizado:
+- AGENTS.md, sección 3: al reanudar una sesión y antes de publicar, comparar la base de trabajo con origin/main; si la rama avanzó, detenerse y preguntar si se aplican los cambios sobre la versión más reciente. Si cambió build_version, recalcularlo.
+- AGENTS.md, sección 4: antes de publicar, repetir git fetch y no publicar si la rama cambió sin consultar.
+- manifest: sin cambio (build_version 363).
+Módulos afectados: AGENTS.md, registro_de_cambios.txt.
+Impacto / Notas: Cambio solo de documentación. Sin verificar en dispositivo: no aplica. Los commits 354 y 355 usan el correo de noreply; desde esta fecha el autor configurado en AGENTS.md es luisehd@hotmail.com.
+
 Versión: 7.3 build 363
 Fecha: 22/12/2026
 Hora: 13:58:42 (UTC-6)
