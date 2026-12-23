@@ -589,3 +589,9 @@ Actualización build 344 (20/12/2026). La asociación de programación debe ser 
 - La preferencia se guarda globalmente en el dispositivo en la sección de registro PraxiDeviceSettings, clave intro_video_enabled; no depende del perfil activo ni de las preferencias de YouTube.
 - Activado conserva el video de intro y sus transiciones actuales. Desactivado omite la reproducción al iniciar y muestra directamente el selector de perfiles.
 - La ausencia de la clave se interpreta como Activado para conservar el comportamiento de versiones anteriores.
+
+29. CICLO DE VIDA DE MÓDULOS
+- Cada módulo inicia sus funciones, tareas, temporizadores, observadores y reproductores al entrar.
+- Al salir, detiene todo lo que inició y libera los nodos que creó, de modo que la app vuelva al estado en que estaba antes de entrar.
+- Un módulo que no está en pantalla no ejecuta funciones ni conserva memoria.
+- Los cambios que afecten memoria se registran con [MEM] al entrar y al salir.

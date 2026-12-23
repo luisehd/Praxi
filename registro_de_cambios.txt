@@ -1,3 +1,13 @@
+Versión: 7.3 build 376 (sin cambio de versión)
+Fecha: 23/12/2026
+Hora: 15:40 (UTC-6)
+Área / Plataforma: Documentación · reglas globales del proyecto
+Motivo / Contexto: Se pidió que cada módulo inicie sus funciones al entrar y vuelva a su estado original al salir.
+Cambio realizado:
+- reglas_globales_del_proyecto.txt: nueva sección 29 «Ciclo de vida de módulos». Se usa el número 29 porque la 28 ya pertenece al ajuste global del video de intro (build 376).
+Módulos afectados: reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Documentación; sin cambio de código ni de versión.
+
 Versión: 7.3 build 376
 Fecha: 23/12/2026
 Hora: 15:36 (UTC-6)
