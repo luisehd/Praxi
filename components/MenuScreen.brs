@@ -141,7 +141,7 @@ sub BuildTiles()
 
         lbl = t.CreateChild("Label")
         lbl.text = SafeText(it.label)
-        lbl.font = ThemeFont(44, true)
+        lbl.font = ThemeFont(48, true)
         lbl.translation = [36, 0]
         lbl.width = m.tileW - 72
         lbl.height = m.tileH

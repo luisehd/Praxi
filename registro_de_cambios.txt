@@ -1,3 +1,16 @@
+Versión: 7.3 build 383
+Fecha: 23/12/2026
+Hora: 17:18 (UTC-6)
+Área / Plataforma: Roku · Pantalla principal · encabezado y títulos de las nueve tarjetas
+Motivo / Contexto: Se ajusta la alineación vertical de «¿Qué quieres ver?» con el centro del logotipo Praxi y se mejora la legibilidad de los títulos de las tarjetas.
+Cambio realizado:
+- components/MenuScreen.xml: el título principal sube de Y=120 a Y=86.5; su centro queda alineado con el centro vertical del logotipo (Y=122.5). Se aumenta de 44 a 48 px la fuente del título de la tarjeta enfocada.
+- components/MenuScreen.brs: los títulos de las tarjetas no enfocadas aumentan de 44 a 48 px, manteniendo la misma fuente negrita y alineación.
+- reglas_globales_del_proyecto.txt: se añade §31 con las posiciones y tamaños aprobados.
+- manifest: build_version 382 -> 383.
+Módulos afectados: components/MenuScreen.xml, components/MenuScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: Se conserva el logotipo, el tamaño de 56 px del encabezado, la cuadrícula, las dimensiones, posiciones y separaciones de las tarjetas, las imágenes, el foco, el desplazamiento y la navegación. Validación estructural y estática; no comprobado en dispositivo Roku físico.
+
 Versión: 7.3 build 382
 Fecha: 23/12/2026
 Hora: 17:05 (UTC-6)

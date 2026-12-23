@@ -15,7 +15,7 @@
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
     <Rectangle id="shade" width="1920" height="1080" color="0x0D242AE6" />
     <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="209" height="137" translation="[80,54]" loadDisplayMode="scaleToFit" />
-    <Label id="title" text="¿Qué quieres ver?" translation="[0,120]" width="1920" height="72" horizAlign="center" color="0xF8F5EEFF">
+    <Label id="title" text="¿Qué quieres ver?" translation="[0,86.5]" width="1920" height="72" horizAlign="center" color="0xF8F5EEFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="56" />
     </Label>
     <!-- Ventana de desplazamiento: tres filas completas, con 60 px de margen bajo el título. -->
@@ -26,7 +26,7 @@
           <Poster id="spotImage" translation="[0,0]" width="863" height="216" loadWidth="863" loadHeight="216" loadDisplayMode="scaleToZoom" opacity="0" />
           <Group id="spotGradient" />
           <Label id="spotLabel" text="" translation="[36,0]" width="480" height="216" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
-            <Font role="font" uri="font:BoldSystemFontFile" size="44" />
+            <Font role="font" uri="font:BoldSystemFontFile" size="48" />
           </Label>
         </Group>
       </Group>
