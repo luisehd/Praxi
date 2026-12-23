@@ -14,6 +14,13 @@ sub init()
     m.recentIndex = 0
     m.recentNodes = []
     m.recentClear = invalid
+    m.recentEmpty = invalid
+    m.searchClearIcon = invalid
+    m.recentDialog = invalid
+    m.recentColumn = 0
+    m.recentReturnRow = 0
+    m.recentReturnCol = 0
+    m.recentReturnArea = "keys"
     m.focusResultsWhenReady = false
     m.selectingRecent = false
     m.resultIndex = 0
@@ -193,80 +200,78 @@ sub SearchBuildStage()
     fieldRing = m.headerView.CreateChild("Rectangle")
     fieldRing.translation = [48, 112]
     fieldRing.width = 1824
-    fieldRing.height = 68
+    fieldRing.height = 76
     fieldRing.color = "0x7FD1C766"
     fieldBg = m.headerView.CreateChild("Rectangle")
     fieldBg.translation = [54, 118]
     fieldBg.width = 1812
-    fieldBg.height = 56
+    fieldBg.height = 64
     fieldBg.color = "0x173F42FF"
 
     searchIcon = m.headerView.CreateChild("Poster")
-    searchIcon.translation = [76, 128]
-    searchIcon.width = 36
-    searchIcon.height = 36
+    searchIcon.translation = [76, 133]
+    searchIcon.width = 34
+    searchIcon.height = 34
     searchIcon.uri = "pkg:/images/ui/search_icon.png"
     searchIcon.loadDisplayMode = "scaleToFit"
     m.searchText = m.headerView.CreateChild("Label")
     m.searchText.translation = [132, 112]
-    m.searchText.width = 1690
-    m.searchText.height = 68
-    m.searchText.font = SearchFont(32, false)
+    m.searchText.width = 1640
+    m.searchText.height = 76
+    m.searchText.font = SearchFont(34, false)
     m.searchText.color = "0xF8F5EEFF"
     m.searchText.vertAlign = "center"
     m.searchPlaceholder = m.headerView.CreateChild("Label")
     m.searchPlaceholder.translation = [132, 112]
-    m.searchPlaceholder.width = 1690
-    m.searchPlaceholder.height = 68
+    m.searchPlaceholder.width = 1640
+    m.searchPlaceholder.height = 76
     m.searchPlaceholder.text = "Buscar películas, series o canales"
-    m.searchPlaceholder.font = SearchFont(32, false)
+    m.searchPlaceholder.font = SearchFont(34, false)
     m.searchPlaceholder.color = "0x8FB0ABFF"
     m.searchPlaceholder.vertAlign = "center"
+    m.searchClearIcon = m.headerView.CreateChild("Poster")
+    m.searchClearIcon.translation = [1818, 130]
+    m.searchClearIcon.width = 40
+    m.searchClearIcon.height = 40
+    m.searchClearIcon.uri = "pkg:/images/search/clear_icon.png"
+    m.searchClearIcon.loadDisplayMode = "scaleToFit"
+    m.searchClearIcon.visible = false
 
     recentPanel = m.headerView.CreateChild("Rectangle")
-    recentPanel.translation = [48, 190]
-    recentPanel.width = 560
-    recentPanel.height = 360
-    recentPanel.color = "0x173F42E6"
-    recentAccent = m.headerView.CreateChild("Rectangle")
-    recentAccent.translation = [48, 190]
-    recentAccent.width = 560
-    recentAccent.height = 4
-    recentAccent.color = "0x3E9C93FF"
-
+    recentPanel.translation = [48, 212]
+    recentPanel.width = 900
+    recentPanel.height = 428
+    recentPanel.color = "0x173F42F5"
     recentTitle = m.headerView.CreateChild("Label")
-    recentTitle.translation = [72, 208]
-    recentTitle.width = 500
-    recentTitle.height = 34
+    recentTitle.translation = [68, 232]
+    recentTitle.width = 860
+    recentTitle.height = 36
     recentTitle.text = "Búsquedas recientes"
-    recentTitle.font = SearchFont(32, true)
+    recentTitle.font = SearchFont(30, true)
     recentTitle.color = "0xF8F5EEFF"
-    recentUnderline = m.headerView.CreateChild("Rectangle")
-    recentUnderline.translation = [72, 246]
-    recentUnderline.width = 54
-    recentUnderline.height = 4
-    recentUnderline.color = "0x3E9C93FF"
 
     m.recentNodes = []
-    for i = 0 to 4
+    for i = 0 to 7
+        row = Int(i / 2)
+        col = i mod 2
         g = m.headerView.CreateChild("Group")
-        g.translation = [72, 258 + i * 42]
+        g.translation = [68 + col * 438, 284 + row * 70]
         bg = g.CreateChild("Rectangle")
-        bg.width = 512
-        bg.height = 36
+        bg.width = 422
+        bg.height = 58
         bg.color = "0x3E9C93FF"
         bg.visible = false
         clock = g.CreateChild("Poster")
-        clock.translation = [2, 4]
+        clock.translation = [14, 15]
         clock.width = 28
         clock.height = 28
         clock.uri = "pkg:/images/nav/history.png"
         clock.loadDisplayMode = "scaleToFit"
         label = g.CreateChild("Label")
-        label.translation = [42, 0]
-        label.width = 456
-        label.height = 36
-        label.font = SearchFont(24, false)
+        label.translation = [54, 0]
+        label.width = 354
+        label.height = 58
+        label.font = SearchFont(28, false)
         label.color = "0xF8F5EEFF"
         label.vertAlign = "center"
         label.maxLines = 1
@@ -275,45 +280,40 @@ sub SearchBuildStage()
         m.recentNodes.Push({ group: g, bg: bg, clock: clock, label: label })
     end for
 
+    m.recentEmpty = m.headerView.CreateChild("Label")
+    m.recentEmpty.translation = [68, 360]
+    m.recentEmpty.width = 860
+    m.recentEmpty.height = 80
+    m.recentEmpty.text = "Sin búsquedas recientes"
+    m.recentEmpty.font = SearchFont(28, false)
+    m.recentEmpty.color = "0x8FB0ABFF"
+    m.recentEmpty.horizAlign = "center"
+    m.recentEmpty.vertAlign = "center"
+    m.recentEmpty.visible = false
+
     m.recentClear = m.headerView.CreateChild("Group")
-    m.recentClear.translation = [72, 482]
+    m.recentClear.translation = [68, 566]
     clearBg = m.recentClear.CreateChild("Rectangle")
-    clearBg.width = 512
-    clearBg.height = 48
+    clearBg.width = 860
+    clearBg.height = 54
     clearBg.color = "0x3E9C93FF"
     clearBg.visible = false
-    clearIcon = m.recentClear.CreateChild("Group")
-    clearIcon.translation = [18, 10]
-    trashBody = clearIcon.CreateChild("Rectangle")
-    trashBody.translation = [5, 8]
-    trashBody.width = 22
-    trashBody.height = 25
-    trashBody.color = "0xB9D3CEFF"
-    trashInner = clearIcon.CreateChild("Rectangle")
-    trashInner.translation = [8, 11]
-    trashInner.width = 16
-    trashInner.height = 19
-    trashInner.color = "0x173F42FF"
-    trashLid = clearIcon.CreateChild("Rectangle")
-    trashLid.translation = [2, 5]
-    trashLid.width = 28
-    trashLid.height = 4
-    trashLid.color = "0xB9D3CEFF"
-    trashHandle = clearIcon.CreateChild("Rectangle")
-    trashHandle.translation = [10, 1]
-    trashHandle.width = 12
-    trashHandle.height = 3
-    trashHandle.color = "0xB9D3CEFF"
-    m.recentTrashParts = { body: trashBody, inner: trashInner, lid: trashLid, handle: trashHandle }
+    clearIcon = m.recentClear.CreateChild("Poster")
+    clearIcon.translation = [330, 13]
+    clearIcon.width = 28
+    clearIcon.height = 28
+    clearIcon.uri = "pkg:/images/search/trash_icon.png"
+    clearIcon.loadDisplayMode = "scaleToFit"
     clearLabel = m.recentClear.CreateChild("Label")
-    clearLabel.translation = [60, 0]
-    clearLabel.width = 430
-    clearLabel.height = 48
+    clearLabel.translation = [370, 0]
+    clearLabel.width = 360
+    clearLabel.height = 54
     clearLabel.text = "Borrar búsquedas recientes"
     clearLabel.font = SearchFont(24, true)
     clearLabel.color = "0x8FB0ABFF"
     clearLabel.vertAlign = "center"
     m.recentClearBg = clearBg
+    m.recentClearIcon = clearIcon
     m.recentClearLabel = clearLabel
 
     m.resultViewport = m.view.CreateChild("Group")
@@ -485,7 +485,7 @@ sub SearchBuildStage()
     m.keyboard = CreateObject("roSGNode", "SearchKeyboard")
     if m.keyboard <> invalid
         m.keyboard.id = "searchKeyboard"
-        m.keyboard.translation = [880, 190]
+        m.keyboard.translation = [972, 212]
         m.keyboard.visible = true
         m.view.AppendChild(m.keyboard)
         m.keyboard.ObserveField("query", "OnSearchKeyboardQuery")
@@ -565,9 +565,10 @@ sub OnSearchKeyboardClear(event as Object)
     m.searchGeneration = m.searchGeneration + 1
     m.sources = SearchNewSources()
     m.results = []
+    m.resultSections = []
     SearchUpdateQueryLabel()
     SearchRenderResults()
-    SearchLog("Búsqueda limpiada; se muestran las búsquedas recientes de esta sesión")
+    SearchLog("Búsqueda limpiada")
 end sub
 
 sub OnSearchKeyboardSubmit(event as Object)
@@ -575,9 +576,9 @@ sub OnSearchKeyboardSubmit(event as Object)
     m.keyboard.submitRequested = false
     m.debounce.control = "stop"
     term = m.searchQuery.Trim()
-    if Len(SearchNormalize(term)) < 2
-        m.resultStatus.text = "Escribe al menos dos letras para buscar."
-        m.resultStatus.visible = true
+    if SearchNormalize(term) = ""
+        m.resultStatus.text = ""
+        m.resultStatus.visible = false
         return
     end if
     SearchAddRecent(term)
@@ -744,19 +745,30 @@ sub SearchMoveCategory(direction as Integer)
 end sub
 
 sub SearchFocusRecent()
+    if m.recentSearches.Count() = 0 then return
     m.recentFocused = true
     m.resultsFocused = false
     if m.recentIndex < 0 or m.recentIndex > m.recentSearches.Count() then m.recentIndex = 0
     SearchSetResultsMode(false)
     if m.keyboard <> invalid then m.keyboard.CallFunc("SetActive", false)
     m.top.SetFocus(true)
-    SearchUpdateResultFocus()
     SearchRenderRecentPanel()
 end sub
 
 sub OnSearchKeyboardFocusRecent(event as Object)
     if event.GetData() <> true then return
     m.keyboard.focusRecentRequested = false
+    m.recentReturnRow = m.keyboard.focusRecentRow
+    m.recentReturnCol = m.keyboard.focusRecentCol
+    m.recentReturnArea = m.keyboard.focusRecentArea
+    if m.recentReturnRow >= 4
+        m.recentIndex = m.recentSearches.Count()
+        m.recentColumn = 0
+    else
+        m.recentColumn = 1
+        m.recentIndex = m.recentReturnRow * 2 + 1
+        if m.recentIndex >= m.recentSearches.Count() then m.recentIndex = m.recentSearches.Count() - 1
+    end if
     SearchFocusRecent()
 end sub
 
@@ -766,9 +778,11 @@ sub SearchReturnToKeyboard()
     m.recentFocused = false
     SearchSetResultsMode(false)
     m.top.SetFocus(false)
-    if m.keyboard <> invalid then m.keyboard.CallFunc("FocusLast")
-    SearchUpdateResultFocus()
+    if m.keyboard <> invalid
+        m.keyboard.CallFunc("FocusAt", m.recentReturnRow, m.recentReturnCol, m.recentReturnArea)
+    end if
     SearchRenderRecentPanel()
+    SearchUpdateResultFocus()
 end sub
 
 sub OnSearchDebounce(event as Object)
@@ -781,9 +795,11 @@ sub SearchUpdateQueryLabel()
     if m.searchQuery = ""
         m.searchText.text = ""
         m.searchPlaceholder.visible = true
+        if m.searchClearIcon <> invalid then m.searchClearIcon.visible = false
     else
         m.searchPlaceholder.visible = false
         m.searchText.text = m.searchQuery + "|"
+        if m.searchClearIcon <> invalid then m.searchClearIcon.visible = true
     end if
 end sub
 
@@ -857,17 +873,20 @@ sub SearchClearRecents()
     m.recentIndex = 0
     m.recentStart = 0
     SearchSaveRecents()
+    m.recentFocused = false
     SearchRenderRecentPanel()
+    if m.keyboard <> invalid then m.keyboard.CallFunc("FocusA")
     SearchLog("Búsquedas recientes eliminadas del perfil activo")
 end sub
 
 sub SearchSelectRecent()
     if m.recentIndex < 0 or m.recentIndex >= m.recentSearches.Count() then return
     term = m.recentSearches[m.recentIndex]
-    if Len(SearchNormalize(term)) < 2 then return
+    if SearchNormalize(term) = "" then return
     m.searchQuery = term
     m.keyboard.CallFunc("SetQuerySilent", term)
     SearchUpdateQueryLabel()
+    SearchAddRecent(term)
     m.resultIndex = 0
     m.resultStart = 0
     m.activeCategory = 0
@@ -880,19 +899,12 @@ end sub
 
 sub SearchRenderRecentPanel()
     if m.recentNodes = invalid or m.recentClear = invalid then return
-    maxStart = m.recentSearches.Count() - 5
-    if maxStart < 0 then maxStart = 0
-    if m.recentFocused
-        m.recentStart = m.recentIndex - 2
-        if m.recentStart < 0 then m.recentStart = 0
-        if m.recentStart > maxStart then m.recentStart = maxStart
-    else
-        if m.recentStart > maxStart then m.recentStart = maxStart
-    end if
-    for slot = 0 to 4
-        idx = m.recentStart + slot
-        cell = m.recentNodes[slot]
-        visible = (idx < m.recentSearches.Count())
+    count = m.recentSearches.Count()
+    if m.recentEmpty <> invalid then m.recentEmpty.visible = (count = 0)
+    m.recentClear.visible = (count > 0)
+    for idx = 0 to 7
+        cell = m.recentNodes[idx]
+        visible = (idx < count)
         cell.group.visible = visible
         if visible
             recentText = SearchSafeText(m.recentSearches[idx])
@@ -906,22 +918,43 @@ sub SearchRenderRecentPanel()
                 cell.clock.opacity = 0.62
                 cell.label.color = "0xF8F5EEFF"
             end if
+        else
+            cell.bg.visible = false
         end if
     end for
-    clearFocused = (m.recentFocused and m.recentIndex = m.recentSearches.Count())
+    clearFocused = (m.recentFocused and count > 0 and m.recentIndex = count)
     m.recentClearBg.visible = clearFocused
     if clearFocused
-        m.recentTrashParts.body.color = "0x0D242AFF"
-        m.recentTrashParts.inner.color = "0x3E9C93FF"
-        m.recentTrashParts.lid.color = "0x0D242AFF"
-        m.recentTrashParts.handle.color = "0x0D242AFF"
+        m.recentClearIcon.opacity = 1.0
         m.recentClearLabel.color = "0x0D242AFF"
     else
-        m.recentTrashParts.body.color = "0xB9D3CEFF"
-        m.recentTrashParts.inner.color = "0x173F42FF"
-        m.recentTrashParts.lid.color = "0xB9D3CEFF"
-        m.recentTrashParts.handle.color = "0xB9D3CEFF"
+        m.recentClearIcon.opacity = 0.62
         m.recentClearLabel.color = "0x8FB0ABFF"
+    end if
+end sub
+
+sub SearchAskClearRecents()
+    if m.recentSearches.Count() = 0 or m.recentDialog <> invalid then return
+    dialog = CreateObject("roSGNode", "Dialog")
+    dialog.title = "Borrar búsquedas recientes"
+    dialog.message = "¿Borrar búsquedas recientes?"
+    dialog.buttons = ["Cancelar", "Borrar"]
+    dialog.ObserveField("buttonSelected", "OnSearchRecentDialogButton")
+    m.recentDialog = dialog
+    m.top.GetScene().dialog = dialog
+end sub
+
+sub OnSearchRecentDialogButton(event as Object)
+    if m.recentDialog = invalid then return
+    selected = event.GetData()
+    m.recentDialog = invalid
+    m.top.GetScene().dialog = invalid
+    if selected = 1
+        SearchClearRecents()
+    else
+        m.recentFocused = true
+        SearchRenderRecentPanel()
+        m.top.SetFocus(true)
     end if
 end sub
 
@@ -943,8 +976,7 @@ end sub
 
 sub StartSearch(term as String)
     cleanTerm = term.Trim()
-    if Len(SearchNormalize(cleanTerm)) < 2 then return
-    SearchAddRecent(cleanTerm)
+    if SearchNormalize(cleanTerm) = "" then return
     SearchCancelAll()
     m.searchPending = false
     m.searchGeneration = m.searchGeneration + 1
@@ -1406,38 +1438,57 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
     if m.recentFocused
-        if key = "right" or key = "rewind" or key = "fastrewind"
-            SearchReturnToKeyboard()
-            return true
-        end if
-        if key = "fastforward"
-            SearchFocusResults()
+        count = m.recentSearches.Count()
+        if key = "right"
+            if m.recentIndex < count and (m.recentIndex mod 2) = 0
+                candidate = m.recentIndex + 1
+                if candidate < count then m.recentIndex = candidate
+            else if m.recentIndex = count
+                SearchReturnToKeyboard()
+            else
+                SearchReturnToKeyboard()
+            end if
+            SearchRenderRecentPanel()
             return true
         end if
         if key = "left"
+            if m.recentIndex < count and (m.recentIndex mod 2) = 1
+                m.recentIndex = m.recentIndex - 1
+                m.recentColumn = 0
+            end if
+            SearchRenderRecentPanel()
+            return true
+        end if
+        if key = "up"
+            if m.recentIndex = count
+                candidate = count - 1
+                if m.recentColumn = 1 and count > 1 then candidate = count - 2
+                if candidate >= 0 then m.recentIndex = candidate
+            else if m.recentIndex >= 2
+                m.recentIndex = m.recentIndex - 2
+            end if
+            SearchRenderRecentPanel()
+            return true
+        end if
+        if key = "down"
+            if m.recentIndex < count
+                if m.recentIndex + 2 < count
+                    m.recentIndex = m.recentIndex + 2
+                else
+                    m.recentColumn = m.recentIndex mod 2
+                    m.recentIndex = count
+                end if
+            end if
+            SearchRenderRecentPanel()
             return true
         end if
         if key = "options" or key = "Backspace"
             if m.keyboard <> invalid then m.keyboard.CallFunc("DeleteLast")
             return true
         end if
-        if key = "up"
-            if m.recentIndex = m.recentSearches.Count()
-                if m.recentSearches.Count() > 0 then m.recentIndex = m.recentSearches.Count() - 1
-            else if m.recentIndex > 0
-                m.recentIndex = m.recentIndex - 1
-            end if
-            SearchRenderRecentPanel()
-            return true
-        end if
-        if key = "down"
-            if m.recentIndex < m.recentSearches.Count() then m.recentIndex = m.recentIndex + 1
-            SearchRenderRecentPanel()
-            return true
-        end if
         if key = "OK" or key = "select"
-            if m.recentIndex = m.recentSearches.Count()
-                SearchClearRecents()
+            if m.recentIndex = count
+                SearchAskClearRecents()
             else
                 SearchSelectRecent()
             end if

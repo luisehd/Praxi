@@ -6,9 +6,13 @@
         <field id="clearRequested" type="boolean" value="false" alwaysNotify="true" />
         <field id="focusResultsRequested" type="boolean" value="false" alwaysNotify="true" />
         <field id="focusRecentRequested" type="boolean" value="false" alwaysNotify="true" />
+        <field id="focusRecentRow" type="integer" value="0" alwaysNotify="true" />
+        <field id="focusRecentCol" type="integer" value="0" alwaysNotify="true" />
+        <field id="focusRecentArea" type="string" value="keys" alwaysNotify="true" />
         <function name="FocusA" />
         <function name="SetActive" />
         <function name="FocusLast" />
+        <function name="FocusAt" />
         <function name="Focus" />
         <function name="DeleteLast" />
         <function name="SetQuery" />

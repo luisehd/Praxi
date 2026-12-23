@@ -2,7 +2,7 @@ sub init()
     m.top.focusable = true
     m.page = "abc"
     m.text = ""
-    m.maxLen = 120
+    m.maxLen = 60
     m.area = "keys"
     m.row = 0
     m.col = 0
@@ -18,12 +18,13 @@ sub init()
     m.focusTimer.repeat = true
     m.focusTimer.ObserveField("fire", "SearchKeyboardFocusTick")
     m.top.AppendChild(m.focusTimer)
-    m.animGroup = invalid
-    m.animStep = 0
     m.focusHalo = invalid
-    m.focusFrom = [16, 23]
-    m.focusTo = [16, 23]
+    m.focusFrom = [20, 30]
+    m.focusTo = [20, 30]
     m.focusStep = 0
+    m.top.focusRecentRow = 0
+    m.top.focusRecentCol = 0
+    m.top.focusRecentArea = "keys"
     SearchKeyboardBuild()
 end sub
 
@@ -45,119 +46,138 @@ function SearchKeyboardCharRows() as Object
         ["A","B","C","D","E","F","G"],
         ["H","I","J","K","L","M","N"],
         ["Ñ","O","P","Q","R","S","T"],
-        ["U","V","W","X","Y","Z","⌫"]
+        ["U","V","W","X","Y","Z",""]
     ]
 end function
 
 function SearchKeyboardNumberRows() as Object
     return [
         ["1","2","3","4","5","6","7"],
-        ["8","9","0",".",",","-",":"],
-        ["'", chr(34), "¡","!","¿","?","&"],
-        ["(",")","/","+","#","%","⌫"]
+        ["8","9","0",".",",","'","-"],
+        ["¡","!","¿","?","@","#","&"],
+        ["(",")",":",";","/","_",""]
     ]
 end function
 
 sub SearchKeyboardBuild()
     m.uiGroup.RemoveChildren(m.uiGroup.GetChildren(-1, 0))
-    m.keyRows = []
+    m.keyRows = SearchKeyboardCharRows()
+    if m.page = "num" then m.keyRows = SearchKeyboardNumberRows()
     m.keyNodes = []
     m.buttonNodes = []
 
     panel = m.uiGroup.CreateChild("Poster")
-    panel.width = 744
-    panel.height = 360
+    panel.width = 900
+    panel.height = 428
     panel.uri = "pkg:/images/search/keyboard_panel.png"
     panel.blendColor = "0x173F42FF"
-    panel.opacity = 0.9
+    panel.opacity = 0.96
     panel.loadDisplayMode = "scaleToFill"
 
     m.focusHalo = m.uiGroup.CreateChild("Poster")
-    m.focusHalo.width = 105
-    m.focusHalo.height = 68
     m.focusHalo.uri = "pkg:/images/search/key_halo.png"
     m.focusHalo.blendColor = "0xA6FFF2FF"
     m.focusHalo.opacity = 1.0
-    m.focusHalo.translation = [16, 23]
     m.focusHalo.visible = false
+    m.focusHalo.loadDisplayMode = "scaleToFill"
 
-    m.keyRows = SearchKeyboardCharRows()
-    if m.page = "num" then m.keyRows = SearchKeyboardNumberRows()
-
-    keyW = 95
-    keyH = 58
-    gapX = 6
-    gapY = 8
-    startX = 21.5
-    startY = 28
+    keyW = 112.5714
+    keyH = 64
+    gapX = 12
+    gapY = 12
+    startX = 20
+    startY = 30
     for r = 0 to 3
         rowNodes = []
         for c = 0 to 6
+            x = startX + c * (keyW + gapX)
+            y = startY + r * (keyH + gapY)
             g = m.uiGroup.CreateChild("Group")
-            g.translation = [startX + c * (keyW + gapX), startY + r * (keyH + gapY)]
+            g.translation = [x, y]
             bg = g.CreateChild("Poster")
             bg.width = keyW
             bg.height = keyH
             bg.uri = "pkg:/images/search/key_bg.png"
             bg.blendColor = "0x1D4E52FF"
-            bg.opacity = 0.92
+            bg.opacity = 0.96
             bg.loadDisplayMode = "scaleToFill"
             label = g.CreateChild("Label")
             label.width = keyW
             label.height = keyH
             label.horizAlign = "center"
             label.vertAlign = "center"
-            label.font = SearchKeyboardFont(30, true)
+            label.font = SearchKeyboardFont(32, true)
             label.color = "0xF8F5EEFF"
             label.text = m.keyRows[r][c]
-            rowNodes.Push({ group: g, bg: bg, label: label })
+            icon = invalid
+            if r = 3 and c = 6
+                label.visible = false
+                icon = g.CreateChild("Poster")
+                icon.translation = [keyW / 2.0 - 18, 14]
+                icon.width = 36
+                icon.height = 36
+                icon.uri = "pkg:/images/search/backspace_icon.png"
+                icon.loadDisplayMode = "scaleToFit"
+            end if
+            rowNodes.Push({ group: g, bg: bg, label: label, icon: icon, x: x, y: y })
         end for
         m.keyNodes.Push(rowNodes)
     end for
 
     labels = ["123", "Espacio", "Limpiar", "Buscar"]
-    widths = [84, 234, 162, 210]
-    buttonImages = ["button_84.png", "button_234.png", "button_162.png", "button_210.png"]
     actions = ["mode", "space", "clear", "search"]
-    x = 16
+    ratios = [1.0, 3.0, 1.5, 1.5]
+    unit = 824.0 / 7.0
+    x = 20
     for i = 0 to 3
-        w = widths[i]
+        w = unit * ratios[i]
         g = m.uiGroup.CreateChild("Group")
-        g.translation = [x, 296]
+        g.translation = [x, 334]
         bg = g.CreateChild("Poster")
         bg.width = w
-        bg.height = 50
-        bg.uri = "pkg:/images/search/" + buttonImages[i]
+        bg.height = 64
+        bg.uri = "pkg:/images/search/button_210.png"
         bg.blendColor = "0x1D4E52FF"
-        bg.opacity = 0.92
+        bg.opacity = 0.96
         bg.loadDisplayMode = "scaleToFill"
         label = g.CreateChild("Label")
         label.width = w
-        label.height = 50
+        label.height = 64
         label.horizAlign = "center"
         label.vertAlign = "center"
-        label.font = SearchKeyboardFont(24, true)
+        label.font = SearchKeyboardFont(26, true)
         label.color = "0xF8F5EEFF"
         label.text = labels[i]
-        m.buttonNodes.Push({ group: g, bg: bg, label: label, action: actions[i], x: x })
-        x = x + w + 7
+        m.buttonNodes.Push({ group: g, bg: bg, label: label, action: actions[i], x: x, y: 334, width: w })
+        x = x + w + 12
     end for
     SearchKeyboardRefresh()
 end sub
+
 sub SearchKeyboardRefresh()
     if m.focusTimer <> invalid then m.focusTimer.control = "stop"
     target = invalid
+    targetW = 0
+    targetY = 0
     if m.focusActive
         if m.area = "keys"
-            target = [21.5 + m.col * 101 - 5, 28 + m.row * 66 - 5]
+            cell = m.keyNodes[m.row][m.col]
+            target = [cell.x - 5, cell.y - 5]
+            targetW = cell.bg.width + 10
+            targetY = cell.bg.height + 10
         else if m.area = "buttons"
-            target = [m.buttonNodes[m.button].x - 5, 291]
+            cell = m.buttonNodes[m.button]
+            target = [cell.x - 5, cell.y - 5]
+            targetW = cell.width + 10
+            targetY = 74
         end if
     end if
     if target = invalid
         m.focusHalo.visible = false
     else
         wasVisible = m.focusHalo.visible
+        m.focusHalo.width = targetW
+        m.focusHalo.height = targetY
         m.focusHalo.visible = true
         current = m.focusHalo.translation
         m.focusFrom = current
@@ -177,12 +197,14 @@ sub SearchKeyboardRefresh()
                 cell.bg.blendColor = "0x3E9C93FF"
                 cell.bg.opacity = 1.0
                 cell.label.color = "0x0D242AFF"
+                if cell.icon <> invalid then cell.icon.blendColor = "0x0D242AFF"
             else
                 cell.bg.blendColor = "0x1D4E52FF"
-                cell.bg.opacity = 0.92
+                cell.bg.opacity = 0.96
                 cell.label.color = "0xF8F5EEFF"
+                if cell.icon <> invalid then cell.icon.blendColor = "0xB9D3CEFF"
             end if
-            cell.label.text = m.keyRows[r][c]
+            if cell.label.visible then cell.label.text = m.keyRows[r][c]
         end for
     end for
     for i = 0 to m.buttonNodes.Count() - 1
@@ -194,7 +216,7 @@ sub SearchKeyboardRefresh()
             cell.label.color = "0x0D242AFF"
         else
             cell.bg.blendColor = "0x1D4E52FF"
-            cell.bg.opacity = 0.92
+            cell.bg.opacity = 0.96
             cell.label.color = "0xF8F5EEFF"
         end if
     end for
@@ -204,13 +226,10 @@ sub SearchKeyboardRefresh()
         m.buttonNodes[0].label.text = "ABC"
     end if
 end sub
+
 sub SearchKeyboardSetActive(active as Boolean)
     m.focusActive = active
-    if active
-        m.top.SetFocus(true)
-    else
-        m.top.SetFocus(false)
-    end if
+    if active then m.top.SetFocus(true) else m.top.SetFocus(false)
     SearchKeyboardRefresh()
 end sub
 
@@ -239,18 +258,12 @@ sub SearchKeyboardDeleteLast()
 end sub
 
 sub SearchKeyboardTogglePage()
-    if m.page = "abc"
+    if m.page = "abc" then
         m.page = "num"
     else
         m.page = "abc"
     end if
-    oldRow = m.row
-    oldCol = m.col
     SearchKeyboardBuild()
-    m.row = oldRow
-    m.col = oldCol
-    if m.col > 6 then m.col = 6
-    SearchKeyboardRefresh()
 end sub
 
 sub SearchKeyboardPressButton()
@@ -263,7 +276,7 @@ sub SearchKeyboardPressButton()
         SearchKeyboardSetQuery("")
         m.top.clearRequested = true
     else if action = "search"
-        m.top.submitRequested = true
+        if m.text.Trim() <> "" then m.top.submitRequested = true
     end if
     SearchKeyboardRefresh()
 end sub
@@ -277,28 +290,22 @@ sub SearchKeyboardMove(dir as String)
         else if dir = "up"
             m.area = "keys"
             m.row = 3
-            m.col = m.button
-            if m.col > 6 then m.col = 6
-        else if dir = "down"
-            m.top.focusResultsRequested = true
+            m.col = [0, 2, 4, 6][m.button]
         end if
     else
         if dir = "left"
             if m.col > 0
                 m.col = m.col - 1
             else
+                m.top.focusRecentRow = m.row
+                m.top.focusRecentCol = m.col
+                m.top.focusRecentArea = "keys"
                 m.top.focusRecentRequested = true
             end if
         else if dir = "right"
-            if m.col < 6
-                m.col = m.col + 1
-            else
-                m.top.focusResultsRequested = true
-            end if
+            if m.col < 6 then m.col = m.col + 1
         else if dir = "up"
-            if m.row > 0
-                m.row = m.row - 1
-            end if
+            if m.row > 0 then m.row = m.row - 1
         else if dir = "down"
             if m.row < 3
                 m.row = m.row + 1
@@ -307,6 +314,12 @@ sub SearchKeyboardMove(dir as String)
                 m.button = 0
             end if
         end if
+    end if
+    if m.area = "buttons" and dir = "left" and m.button = 0
+        m.top.focusRecentRow = 4
+        m.top.focusRecentCol = 0
+        m.top.focusRecentArea = "buttons"
+        m.top.focusRecentRequested = true
     end if
     SearchKeyboardRefresh()
 end sub
@@ -326,17 +339,27 @@ sub SearchKeyboardFocusLast()
     SearchKeyboardSetActive(true)
 end sub
 
-sub SearchKeyboardFocus()
+sub SearchKeyboardFocusAt(row as Integer, col as Integer, area as String)
+    if area = "buttons"
+        m.area = "buttons"
+        m.button = 0
+    else
+        m.area = "keys"
+        m.row = row
+        m.col = col
+        if m.row < 0 then m.row = 0
+        if m.row > 3 then m.row = 3
+        if m.col < 0 then m.col = 0
+        if m.col > 6 then m.col = 6
+    end if
     SearchKeyboardSetActive(true)
 end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
     if key = "back" then return false
-    if key = "options" or key = "Backspace"
+    if key = "options" or key = "Backspace" or key = "*"
         SearchKeyboardDeleteLast()
-    else if key = "fastforward"
-        m.top.focusResultsRequested = true
     else if key = "left" or key = "right" or key = "up" or key = "down"
         SearchKeyboardMove(key)
     else if key = "OK" or key = "select"
@@ -344,7 +367,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             SearchKeyboardPressButton()
         else
             value = m.keyRows[m.row][m.col]
-            if value = "⌫"
+            if value = ""
                 SearchKeyboardDeleteLast()
             else
                 SearchKeyboardInsert(value)
@@ -362,41 +385,30 @@ end function
 sub SetActive(active as Boolean)
     SearchKeyboardSetActive(active)
 end sub
-
 sub FocusA()
     SearchKeyboardFocusA()
 end sub
-
 sub FocusLast()
     SearchKeyboardFocusLast()
 end sub
-
 sub Focus()
-    SearchKeyboardFocus()
+    SearchKeyboardFocusLast()
 end sub
-
+sub FocusAt(row as Integer, col as Integer, area as String)
+    SearchKeyboardFocusAt(row, col, area)
+end sub
 sub DeleteLast()
     SearchKeyboardDeleteLast()
 end sub
-
 sub SetQuery(value as String)
     SearchKeyboardSetQuery(value)
 end sub
-
 sub SetQuerySilent(value as String)
     SearchKeyboardSetQuerySilent(value)
 end sub
 
 sub SearchKeyboardFocusTick(event as Object)
-    if event.GetData() <> true or not m.focusActive
-        if m.focusTimer <> invalid then m.focusTimer.control = "stop"
-        return
-    end if
-    if m.focusHalo = invalid
-        if m.focusTimer <> invalid then m.focusTimer.control = "stop"
-        return
-    end if
-    if not m.focusHalo.visible
+    if event.GetData() <> true or not m.focusActive or m.focusHalo = invalid or not m.focusHalo.visible
         if m.focusTimer <> invalid then m.focusTimer.control = "stop"
         return
     end if
@@ -412,6 +424,5 @@ end sub
 
 sub StopFocusAnimation()
     if m.focusTimer <> invalid then m.focusTimer.control = "stop"
-    m.animGroup = invalid
     if m.focusHalo <> invalid then m.focusHalo.visible = false
 end sub

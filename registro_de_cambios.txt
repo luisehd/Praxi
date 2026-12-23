@@ -1,3 +1,19 @@
+Versión: 7.3 build 368
+Fecha: 23/12/2026
+Hora: 14:16 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · rediseño del campo, recientes y teclado
+Motivo / Contexto: Se solicita rehacer exclusivamente el campo de búsqueda, el panel de búsquedas recientes y el teclado, conservando encabezado, carátulas y resultados.
+Cambio realizado:
+- components/SearchScreen.brs: campo de 1824 × 76 px, texto de 34 px, cursor final y control visual PNG para limpiar; panel de recientes de 900 × 428 px con ocho consultas en dos columnas y cuatro filas, botón PNG de papelera y estado vacío.
+- components/SearchScreen.brs: navegación entre teclado y recientes por correspondencia de filas/columnas; confirmación Cancelar/Borrar antes de eliminar recientes; recientes se guardan al confirmar una búsqueda, seleccionar una reciente o abrir un resultado, no durante la escritura automática.
+- components/SearchKeyboard.brs: teclado de 900 × 428 px, siete columnas por cuatro filas, teclas de 64 px, separación de 12 px y acciones inferiores con proporción 1:3:1.5:1.5. Página de símbolos actualizada; borrar usa PNG. Límite de 60 caracteres y espacios controlados.
+- components/SearchKeyboard.xml: expone la posición de retorno del foco y FocusAt para coordinar la navegación con recientes.
+- images/search/: se agregan clear_icon.png, trash_icon.png y backspace_icon.png.
+- reglas_globales_del_proyecto.txt: se actualiza la sección 8 con la geometría y el comportamiento del rediseño.
+- manifest: build_version 368.
+Módulos afectados: components/SearchScreen.brs, components/SearchKeyboard.brs, components/SearchKeyboard.xml, images/search/, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: No se modifican el encabezado/logo, las carátulas, las fuentes de datos, las categorías, el orden ni la geometría de los resultados. La validación estática y el workflow se consultarán después del commit. No se ha realizado prueba física en Roku.
+
 Versión: 7.3 build 367
 Fecha: 23/12/2026
 Hora: 09:38:29 (UTC-6)
