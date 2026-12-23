@@ -10,6 +10,8 @@ sub init()
     m.apiTask = m.top.FindNode("invApiTask")
     m.server = m.top.FindNode("invServer")
     m.memTimer = m.top.FindNode("memTimer")
+    m.retryUrl = ""
+    m.retryDone = false
     m.stack = []
     m.menuItems = []
     m.mode = ""
@@ -256,6 +258,8 @@ sub InvScrStopServer()
 end sub
 
 sub InvScrPlayFiltered(res as Object)
+    m.retryUrl = InvScrStr(res.directUrl)
+    m.retryDone = false
     xmlText = InvScrStr(res.xml)
     if InvScrLocalServerOn() and xmlText <> "" and m.server.listening = true
         m.server.manifestText = xmlText
@@ -323,6 +327,15 @@ sub InvScrAfterFinished()
     InvScrStopPlayer()
 end sub
 
+function InvScrRetryDirect() as Boolean
+    if m.retryDone = true or m.retryUrl = "" then return false
+    m.retryDone = true
+    print "[Praxi][YouTube][Inv] reintento con la URL directa tras error."
+    m.status.text = "Reintentando con la fuente directa..."
+    InvScrPlay(m.retryUrl)
+    return true
+end function
+
 sub OnInvMemTimer()
     InvScrMemLog("video")
 end sub
@@ -330,6 +343,9 @@ end sub
 sub OnInvPlayerState()
     st = InvScrStr(m.player.state)
     print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.lastErrorCode.ToStr() + " mensaje=" + InvScrStr(m.player.lastErrorMessage)
+    if st = "error"
+        if InvScrRetryDirect() then return
+    end if
     if st = "finished"
         InvScrAfterFinished()
     else if st = "error"

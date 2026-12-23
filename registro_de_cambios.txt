@@ -1,3 +1,15 @@
+Versión: 7.3 build 378
+Fecha: 23/12/2026
+Hora: 15:52 (UTC-6)
+Área / Plataforma: Roku · YouTube · manifiesto DASH con local=true y reintento con la URL directa (Invidious)
+Motivo / Contexto: Las pruebas en el TV mostraron error -5 con HTTP 403 en los segmentos de Google Video para todas las calidades. Las URL firmadas para la IP de la instancia no se aceptan desde el TV. Invidious con local=true sirve los segmentos a través de la instancia, como hace Playlet como respaldo.
+Cambio realizado:
+- components/Tasks/InvidiousApiTask.brs: la acción dashfiltered pide el manifiesto con local=true (función InvApiLocalUrl) y devuelve la URL directa en directUrl.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: al recibir error, reintenta una vez con la URL directa (InvScrRetryDirect). El reintento se reinicia al elegir otro video.
+- manifest: build_version 378.
+Módulos afectados: components/Tasks/InvidiousApiTask.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques balanceados, sin elseif, sin palabras reservadas. No comprobado en dispositivo: que el manifiesto con local=true tenga segmentos aceptados (sin 403), que el reintento inicie correctamente el reproductor VideoPlayer y que el paso automático siga funcionando.
+
 Versión: 7.3 build 377 (sin cambio de versión)
 Fecha: 23/12/2026
 Hora: 15:43 (UTC-6)

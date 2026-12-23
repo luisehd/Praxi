@@ -579,6 +579,8 @@ Actualización build 344 (20/12/2026). La asociación de programación debe ser 
 
 - Build 377: prueba del reproductor VideoPlayer de Praxi en el módulo Invidious. El video se entrega con vodUrl, streamFormat "dash" y vodHeaders con User-Agent de Chrome, como en películas. Sin verificar en dispositivo: tamaño, barra, vigilante de arranque y tecla Atrás.
 
+- Build 378: el manifiesto DASH de Invidious se pide con local=true para que los segmentos pasen por la instancia y no fallen con 403 desde el TV. Si hay error de reproducción, se reintenta una vez con la URL directa. Sin verificar en dispositivo.
+
 27. BORDES Y ACENTOS (build 326)
 - Por instrucción del usuario (19/12/2026), en el menú de TV en vivo (sección 13.6) no se usan bordes, marcos, filetes ni líneas de acento como decoración ni como indicador de énfasis.
 - El énfasis se expresa con color de relleno, degradado, tamaño, escala u opacidad.

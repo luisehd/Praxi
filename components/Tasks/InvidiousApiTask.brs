@@ -147,11 +147,19 @@ function InvApiStripWebm(xml as String) as Object
     return { xml: out, removed: removed }
 end function
 
+function InvApiLocalUrl(u as String) as String
+    if Instr(1, u, "local=") > 0 then return u
+    if Instr(1, u, "?") > 0 then return u + "&local=true"
+    return u + "?local=true"
+end function
+
 function InvApiDashFiltered(inst as String, vid as String) as Object
     res = InvApiDash(inst, vid)
     if res.ok <> true then return res
     res.action = "dashfiltered"
     res.xml = ""
+    res.directUrl = InvApiStr(res.url)
+    res.url = InvApiLocalUrl(res.directUrl)
     man = InvApiGet(InvApiStr(res.url))
     if man.code <> 200 or man.text = ""
         print "[Praxi][YouTube][Inv] manifiesto: no se pudo descargar (HTTP " + man.code.ToStr() + "); se usa el original."
