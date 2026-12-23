@@ -75,11 +75,14 @@ sub InvSrvHandle(conn as Object)
     resp = CreateObject("roByteArray")
     resp.FromAsciiString(cab)
     resp.Append(bodyArr)
-    InvSrvSend(conn, resp)
+    ruta = "?"
+    if partes.Count() >= 2 then ruta = partes[1]
+    enviados = InvSrvSend(conn, resp)
+    print "[Praxi][YouTube][Inv] servidor local: ruta=" + ruta + " respuesta=" + estado + " bytes=" + enviados.ToStr() + " de " + resp.Count().ToStr()
     conn.close()
 end sub
 
-sub InvSrvSend(conn as Object, buf as Object)
+function InvSrvSend(conn as Object, buf as Object) as Integer
     total = buf.Count()
     enviados = 0
     reintentos = 0
@@ -92,4 +95,5 @@ sub InvSrvSend(conn as Object, buf as Object)
             sleep(20)
         end if
     end while
-end sub
+    return enviados
+end function

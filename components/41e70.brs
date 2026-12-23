@@ -133,7 +133,7 @@ sub ActivateSetting()
     if m.focusArea <> "settings" then return
     if m.idx < 0 or m.idx >= m.currentRows.Count() then return
     row = m.currentRows[m.idx]
-    if m.categoryIndex = 3
+    if m.categoryIndex = 3 or m.categoryIndex = 5
         ActivateYouTubeSetting(row)
     else if row.action = "history"
         m.confirmAction = "history"

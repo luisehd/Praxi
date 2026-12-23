@@ -1,3 +1,18 @@
+Versión: 7.3 build 373
+Fecha: 23/12/2026
+Hora: 14:50 (UTC-6)
+Área / Plataforma: Roku · YouTube · ajustes de desarrollador y diagnóstico del servidor local (Invidious)
+Motivo / Contexto: El build 372 compila, pero en el TV la reproducción desde el servidor local llega a buffering y la app se cierra por el sistema a los 24-47 s, sin errores de reproducción. Para comparar con el dashUrl original sin cambiar el código, se agrega un interruptor por perfil en Ajustes > Desarrollador.
+Cambio realizado:
+- components/YouTubeSettings.brs: nueva pestaña Desarrollador (sexta categoría) con el interruptor "Servidor local para Invidious" (clave dev.invidious_local_server en las preferencias del perfil, valor por defecto Activado). Texto descriptivo de la pestaña.
+- components/41e70.brs: las filas de la pestaña Desarrollador usan ActivateYouTubeSetting.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: lee el interruptor del perfil activo. Si está desactivado, no inicia el servidor local y reproduce el dashUrl original. Un temporizador (memTimer, 5 s) registra [MEM] mientras el video está activo; se detiene al pausar, terminar o salir.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml: nodo Timer memTimer.
+- components/Tasks/InvidiousLocalServerTask.brs: registra cada petición con la ruta, el estado de la respuesta y los bytes enviados frente al total de la respuesta. InvSrvSend devuelve los bytes enviados.
+- manifest: build_version 373.
+Módulos afectados: components/YouTubeSettings.brs, components/41e70.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.brs y .xml, components/Tasks/InvidiousLocalServerTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Con el interruptor en Activado el comportamiento es el del build 372. Con el interruptor en Desactivado, el módulo descarga el manifiesto con la acción dashfiltered pero no lo sirve; reproduce el dashUrl original. Validación estática: balance de bloques en los archivos .brs; sin elseif; sin palabras reservadas. No comprobado en dispositivo: que el interruptor se guarde y lea por perfil, que el temporizador registre [MEM] y que los registros de peticiones aparezcan.
+
 Versión: 7.3 build 372
 Fecha: 23/12/2026
 Hora: 14:40 (UTC-6)

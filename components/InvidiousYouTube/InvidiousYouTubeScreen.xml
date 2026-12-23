@@ -20,5 +20,6 @@
         <InvidiousKeyboard id="invKeyboard" visible="false" />
         <InvidiousApiTask id="invApiTask" />
         <InvidiousLocalServerTask id="invServer" />
+        <Timer id="memTimer" repeat="true" duration="5" />
     </children>
 </component>

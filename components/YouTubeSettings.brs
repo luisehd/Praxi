@@ -8,7 +8,7 @@ sub InitYouTubeSettingsUI()
     m.choiceRows = m.top.FindNode("choiceRows")
     m.pageTitle = m.top.FindNode("pageTitle")
     m.pageDescription = m.top.FindNode("pageDescription")
-    m.categoryNames = ["General", "Perfiles", "Control parental", "YouTube", "Diagnóstico"]
+    m.categoryNames = ["General", "Perfiles", "Control parental", "YouTube", "Diagnóstico", "Desarrollador"]
     m.categoryIndex = 0
     m.focusArea = "categories"
     m.pageStart = 0
@@ -118,6 +118,7 @@ function YouTubeDefaultValue(key as String) as Dynamic
             music_offtopic: { option: "manual_skip" }
         }
     end if
+    if key = "dev.invidious_local_server" then return true
     if key = "misc.home_screen_layout" then return DefaultYouTubeHomeLayout()
     return invalid
 end function
@@ -204,6 +205,8 @@ function BuildCurrentSettingsRows() as Object
         return BuildYouTubeSettingRows()
     else if m.categoryIndex = 4
         return [{ title: "Ver logs de proveedores", kind: "action", action: "logs" }]
+    else if m.categoryIndex = 5
+        return [{ title: "Servidor local para Invidious", key: "dev.invidious_local_server", kind: "boolean" }]
     end if
     return []
 end function
@@ -279,7 +282,7 @@ sub RenderSettingsPage()
         valueLabel.height = 60
         valueLabel.vertAlign = "center"
         valueLabel.horizAlign = "right"
-        valueLabel.text = Tern(m.categoryIndex = 3, YouTubeSettingDisplayValue(row), "Seleccionar")
+        valueLabel.text = Tern(m.categoryIndex = 3 or m.categoryIndex = 5, YouTubeSettingDisplayValue(row), "Seleccionar")
         valueLabel.color = Tern(selected, "0xFFFFFFFF", "0x7FD1C7FF")
         valueLabel.font = YouTubeSettingsFont(22, false)
         rowNumber = rowNumber + 1
@@ -294,6 +297,8 @@ sub RenderSettingsPage()
             m.pageDescription.text = "Protege y administra los perfiles adultos."
         else if m.categoryIndex = 2
             m.pageDescription.text = "Configura la protección de contenido para adultos."
+        else if m.categoryIndex = 5
+            m.pageDescription.text = "Opciones para depurar la reproducción de YouTube. Úsalas sólo para diagnóstico."
         else
             m.pageDescription.text = "Registros de actividad y diagnóstico de los proveedores."
         end if

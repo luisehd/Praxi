@@ -9,6 +9,7 @@ sub init()
     m.keyboard = m.top.FindNode("invKeyboard")
     m.apiTask = m.top.FindNode("invApiTask")
     m.server = m.top.FindNode("invServer")
+    m.memTimer = m.top.FindNode("memTimer")
     m.stack = []
     m.menuItems = []
     m.mode = ""
@@ -21,6 +22,7 @@ sub init()
     m.keyboard.ObserveField("result", "OnInvKeyboardResult")
     m.apiTask.ObserveField("result", "OnInvApiResult")
     m.player.ObserveField("state", "OnInvPlayerState")
+    m.memTimer.ObserveField("fire", "OnInvMemTimer")
 end sub
 
 function InvScrStr(val as Dynamic) as String
@@ -48,6 +50,7 @@ end function
 
 sub InvScrStopAll()
     m.apiTask.control = "STOP"
+    m.memTimer.control = "stop"
     m.player.control = "stop"
     m.player.visible = false
     m.keyboard.visible = false
@@ -224,6 +227,7 @@ sub InvScrPlay(url as String)
     m.player.content = content
     m.player.visible = true
     m.player.control = "play"
+    m.memTimer.control = "start"
     m.player.SetFocus(true)
 end sub
 
@@ -234,13 +238,14 @@ function InvScrHostOf(url as String) as String
 end function
 
 sub InvScrStopPlayer()
+    m.memTimer.control = "stop"
     m.player.control = "stop"
     m.player.visible = false
     m.list.SetFocus(true)
 end sub
 
 sub InvScrStartServer()
-    if m.server.state <> "run"
+    if m.server.state <> "run" and InvScrLocalServerOn()
         m.server.stopRequested = false
         m.server.control = "RUN"
     end if
@@ -252,7 +257,7 @@ end sub
 
 sub InvScrPlayFiltered(res as Object)
     xmlText = InvScrStr(res.xml)
-    if xmlText <> "" and m.server.listening = true
+    if InvScrLocalServerOn() and xmlText <> "" and m.server.listening = true
         m.server.manifestText = xmlText
         InvScrPlay("http://127.0.0.1:8899/dash.mpd")
     else
@@ -271,6 +276,22 @@ function InvScrNumText(val as Dynamic) as String
     if GetInterface(val, "ifInt") <> invalid then return val.ToStr()
     return "n/d"
 end function
+
+function InvScrLocalServerOn() as Boolean
+    if m.profileId = "" then return true
+    section = CreateObject("roRegistrySection", "PraxiYouTube_" + m.profileId)
+    if section = invalid then return true
+    raw = section.Read("user_prefs")
+    if raw = invalid or raw = "" then return true
+    parsed = ParseJson(raw)
+    if parsed = invalid or Type(parsed) <> "roAssociativeArray" then return true
+    if parsed.DoesExist("dev.invidious_local_server") <> true then return true
+    return parsed["dev.invidious_local_server"] <> false
+end function
+
+sub OnInvMemTimer()
+    InvScrMemLog("video")
+end sub
 
 sub OnInvPlayerState()
     st = InvScrStr(m.player.state)
