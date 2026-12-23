@@ -86,6 +86,7 @@ sub Open()
     SearchResetCategoryPositions()
     m.lastSavedSearchNormalized = ""
     SearchLoadRecents()
+    SearchRenderRecentPanel()
     SearchSetResultsMode(false)
     SearchUpdateQueryLabel()
     SearchRenderResults()
@@ -171,7 +172,7 @@ sub SearchBuildStage()
     base = m.view.CreateChild("Rectangle")
     base.width = 1920
     base.height = 1080
-    base.color = "0x0D242AFF"
+    base.color = "0x0F2B2EFF"
 
     m.headerView = m.view.CreateChild("Group")
     m.headerView.id = "searchHeader"
@@ -237,11 +238,14 @@ sub SearchBuildStage()
     m.searchClearIcon.loadDisplayMode = "scaleToFit"
     m.searchClearIcon.visible = false
 
-    recentPanel = m.headerView.CreateChild("Rectangle")
+    recentPanel = m.headerView.CreateChild("Poster")
     recentPanel.translation = [48, 212]
     recentPanel.width = 900
     recentPanel.height = 428
-    recentPanel.color = "0x173F42F5"
+    recentPanel.uri = "pkg:/images/search/keyboard_panel.png"
+    recentPanel.blendColor = "0x173F42FF"
+    recentPanel.opacity = 0.98
+    recentPanel.loadDisplayMode = "scaleToFill"
     recentTitle = m.headerView.CreateChild("Label")
     recentTitle.translation = [68, 232]
     recentTitle.width = 860
@@ -256,11 +260,12 @@ sub SearchBuildStage()
         col = i mod 2
         g = m.headerView.CreateChild("Group")
         g.translation = [68 + col * 438, 284 + row * 70]
-        bg = g.CreateChild("Rectangle")
+        bg = g.CreateChild("Poster")
         bg.width = 422
         bg.height = 58
-        bg.color = "0x3E9C93FF"
-        bg.visible = false
+        bg.uri = "pkg:/images/ui/praxi_pill_idle.png"
+        bg.loadDisplayMode = "scaleToFill"
+        bg.visible = true
         clock = g.CreateChild("Poster")
         clock.translation = [14, 15]
         clock.width = 28
@@ -292,20 +297,21 @@ sub SearchBuildStage()
     m.recentEmpty.visible = false
 
     m.recentClear = m.headerView.CreateChild("Group")
-    m.recentClear.translation = [68, 566]
-    clearBg = m.recentClear.CreateChild("Rectangle")
+    m.recentClear.translation = [68, 568]
+    clearBg = m.recentClear.CreateChild("Poster")
     clearBg.width = 860
     clearBg.height = 54
-    clearBg.color = "0x3E9C93FF"
-    clearBg.visible = false
+    clearBg.uri = "pkg:/images/ui/praxi_pill_idle.png"
+    clearBg.loadDisplayMode = "scaleToFill"
+    clearBg.visible = true
     clearIcon = m.recentClear.CreateChild("Poster")
-    clearIcon.translation = [330, 13]
+    clearIcon.translation = [298, 13]
     clearIcon.width = 28
     clearIcon.height = 28
     clearIcon.uri = "pkg:/images/search/trash_icon.png"
     clearIcon.loadDisplayMode = "scaleToFit"
     clearLabel = m.recentClear.CreateChild("Label")
-    clearLabel.translation = [370, 0]
+    clearLabel.translation = [338, 0]
     clearLabel.width = 360
     clearLabel.height = 54
     clearLabel.text = "Borrar búsquedas recientes"
@@ -494,6 +500,8 @@ sub SearchBuildStage()
         m.keyboard.ObserveField("focusResultsRequested", "OnSearchKeyboardFocusResults")
         m.keyboard.ObserveField("focusRecentRequested", "OnSearchKeyboardFocusRecent")
     end if
+    m.view.RemoveChild(m.headerView)
+    m.view.AppendChild(m.headerView)
     m.built = true
 end sub
 sub SearchLog(message as String)
@@ -765,9 +773,9 @@ sub OnSearchKeyboardFocusRecent(event as Object)
         m.recentIndex = m.recentSearches.Count()
         m.recentColumn = 0
     else
-        m.recentColumn = 1
         m.recentIndex = m.recentReturnRow * 2 + 1
         if m.recentIndex >= m.recentSearches.Count() then m.recentIndex = m.recentSearches.Count() - 1
+        m.recentColumn = m.recentIndex mod 2
     end if
     SearchFocusRecent()
 end sub
@@ -910,12 +918,14 @@ sub SearchRenderRecentPanel()
             recentText = SearchSafeText(m.recentSearches[idx])
             if cell.label.text <> recentText then cell.label.text = recentText
             focused = (m.recentFocused and m.recentIndex = idx)
-            cell.bg.visible = focused
+            cell.bg.visible = true
             if focused
+                cell.bg.uri = "pkg:/images/ui/praxi_pill_focus.png"
                 cell.clock.opacity = 1.0
                 cell.label.color = "0x0D242AFF"
             else
-                cell.clock.opacity = 0.62
+                cell.bg.uri = "pkg:/images/ui/praxi_pill_idle.png"
+                cell.clock.opacity = 0.72
                 cell.label.color = "0xF8F5EEFF"
             end if
         else
@@ -923,13 +933,15 @@ sub SearchRenderRecentPanel()
         end if
     end for
     clearFocused = (m.recentFocused and count > 0 and m.recentIndex = count)
-    m.recentClearBg.visible = clearFocused
+    m.recentClearBg.visible = (count > 0)
     if clearFocused
+        m.recentClearBg.uri = "pkg:/images/ui/praxi_pill_focus.png"
         m.recentClearIcon.opacity = 1.0
         m.recentClearLabel.color = "0x0D242AFF"
     else
-        m.recentClearIcon.opacity = 0.62
-        m.recentClearLabel.color = "0x8FB0ABFF"
+        m.recentClearBg.uri = "pkg:/images/ui/praxi_pill_idle.png"
+        m.recentClearIcon.opacity = 0.72
+        m.recentClearLabel.color = "0xF8F5EEFF"
     end if
 end sub
 
@@ -1442,7 +1454,12 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         if key = "right"
             if m.recentIndex < count and (m.recentIndex mod 2) = 0
                 candidate = m.recentIndex + 1
-                if candidate < count then m.recentIndex = candidate
+                if candidate < count
+                    m.recentIndex = candidate
+                    m.recentColumn = 1
+                else
+                    SearchReturnToKeyboard()
+                end if
             else if m.recentIndex = count
                 SearchReturnToKeyboard()
             else
@@ -1466,6 +1483,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
                 if candidate >= 0 then m.recentIndex = candidate
             else if m.recentIndex >= 2
                 m.recentIndex = m.recentIndex - 2
+                m.recentColumn = m.recentIndex mod 2
             end if
             SearchRenderRecentPanel()
             return true
@@ -1474,6 +1492,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             if m.recentIndex < count
                 if m.recentIndex + 2 < count
                     m.recentIndex = m.recentIndex + 2
+                    m.recentColumn = m.recentIndex mod 2
                 else
                     m.recentColumn = m.recentIndex mod 2
                     m.recentIndex = count

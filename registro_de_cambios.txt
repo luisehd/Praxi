@@ -1,3 +1,17 @@
+Versión: 7.3 build 369
+Fecha: 23/12/2026
+Hora: 14:25 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · ajustes de capas, paneles redondeados y retorno de foco
+Motivo / Contexto: Correcciones de integración del rediseño de búsqueda para asegurar el orden de capas, el estado inicial de recientes y la restauración del foco.
+Cambio realizado:
+- components/SearchScreen.brs: el fondo local de Búsqueda pasa a #0F2B2E; el panel de recientes se renderiza antes de mostrar la pantalla y se eleva sobre el viewport de resultados sin modificar las coordenadas de estos.
+- components/SearchScreen.brs: los paneles y cápsulas de recientes reutilizan recursos PNG redondeados de Praxi; se ajusta el centrado del botón de borrar y la navegación con menos de ocho consultas.
+- components/SearchScreen.brs: al volver desde resultados se restaura el último foco del teclado; al volver desde recientes se restaura la fila/acción que originó el cambio.
+- components/SearchKeyboard.brs: se sustituye el acceso por índice a una matriz literal por asignaciones explícitas compatibles con BrightScript.
+- manifest: build_version 369.
+Módulos afectados: components/SearchScreen.brs, components/SearchKeyboard.brs, manifest, registro_de_cambios.txt.
+Impacto / Notas: Se mantiene el alcance del rediseño del build 368. Validación de empaquetado pendiente del workflow; no se ha probado en Roku físico.
+
 Versión: 7.3 build 368
 Fecha: 23/12/2026
 Hora: 14:16 (UTC-6)

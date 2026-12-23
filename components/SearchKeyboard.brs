@@ -290,7 +290,10 @@ sub SearchKeyboardMove(dir as String)
         else if dir = "up"
             m.area = "keys"
             m.row = 3
-            m.col = [0, 2, 4, 6][m.button]
+            if m.button = 0 then m.col = 0
+            if m.button = 1 then m.col = 2
+            if m.button = 2 then m.col = 4
+            if m.button = 3 then m.col = 6
         end if
     else
         if dir = "left"
