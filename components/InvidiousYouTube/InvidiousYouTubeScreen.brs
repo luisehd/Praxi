@@ -8,6 +8,7 @@ sub init()
     m.player = m.top.FindNode("invPlayer")
     m.keyboard = m.top.FindNode("invKeyboard")
     m.apiTask = m.top.FindNode("invApiTask")
+    m.server = m.top.FindNode("invServer")
     m.stack = []
     m.menuItems = []
     m.mode = ""
@@ -31,12 +32,16 @@ end function
 function Open() as Boolean
     m.profileId = PraxiYouTubeActiveProfileId()
     m.channel = PraxiInvChannelRead(m.profileId)
+    InvScrMemLog("entrar")
+    InvScrStartServer()
     InvScrShowMainMenu()
     return true
 end function
 
 function Close() as Boolean
     InvScrStopAll()
+    InvScrStopServer()
+    InvScrMemLog("salir")
     m.top.action = "close"
     return true
 end function
@@ -150,7 +155,7 @@ sub OnInvListSelected(event as Object)
         InvScrRun("playlist", { id: it.id })
     else if kind = "video"
         m.nowTitle = InvScrStr(it.label)
-        InvScrRun("dash", { id: it.id })
+        InvScrRun("dashfiltered", { id: it.id })
     end if
 end sub
 
@@ -180,8 +185,8 @@ sub OnInvApiResult()
     end if
     if res.action = "resolve"
         InvScrSaveChannel(InvScrStr(res.channelId))
-    else if res.action = "dash"
-        InvScrPlay(InvScrStr(res.url))
+    else if res.action = "dashfiltered"
+        InvScrPlayFiltered(res)
     else if res.action = "videos"
         InvScrShowList(m.nowTitle, res.items, "videos")
     else if res.action = "playlists"
@@ -233,6 +238,39 @@ sub InvScrStopPlayer()
     m.player.visible = false
     m.list.SetFocus(true)
 end sub
+
+sub InvScrStartServer()
+    if m.server.state <> "run"
+        m.server.stopRequested = false
+        m.server.control = "RUN"
+    end if
+end sub
+
+sub InvScrStopServer()
+    m.server.stopRequested = true
+end sub
+
+sub InvScrPlayFiltered(res as Object)
+    xmlText = InvScrStr(res.xml)
+    if xmlText <> "" and m.server.listening = true
+        m.server.manifestText = xmlText
+        InvScrPlay("http://127.0.0.1:8899/dash.mpd")
+    else
+        InvScrPlay(InvScrStr(res.url))
+    end if
+end sub
+
+sub InvScrMemLog(etapa as String)
+    mon = CreateObject("roAppMemoryMonitor")
+    if mon = invalid then return
+    print "[Praxi][YouTube][Inv][MEM] " + etapa + " disponible=" + InvScrNumText(mon.GetChannelAvailableMemory()) + " KB uso=" + InvScrNumText(mon.GetMemoryLimitPercent()) + "%"
+end sub
+
+function InvScrNumText(val as Dynamic) as String
+    if val = invalid then return "n/d"
+    if GetInterface(val, "ifInt") <> invalid then return val.ToStr()
+    return "n/d"
+end function
 
 sub OnInvPlayerState()
     st = InvScrStr(m.player.state)

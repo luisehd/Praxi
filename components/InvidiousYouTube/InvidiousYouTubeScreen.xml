@@ -19,5 +19,6 @@
         <Video id="invPlayer" translation="[0,0]" width="1920" height="1080" visible="false" />
         <InvidiousKeyboard id="invKeyboard" visible="false" />
         <InvidiousApiTask id="invApiTask" />
+        <InvidiousLocalServerTask id="invServer" />
     </children>
 </component>

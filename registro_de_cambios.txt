@@ -1,3 +1,16 @@
+Versión: 7.3 build 371
+Fecha: 23/12/2026
+Hora: 14:28 (UTC-6)
+Área / Plataforma: Roku · YouTube · servidor HTTP local para el manifiesto DASH filtrado (Invidious)
+Motivo / Contexto: El build 365 revirtió la reproducción al dashUrl original porque el Video node no cargó el manifiesto desde tmp:/ (error -3). Playlet sirve sus manifiestos desde 127.0.0.1 y con Playlet no había errores de reproducción en el TV. Este build sirve sólo el manifiesto filtrado desde el propio Praxi, en 127.0.0.1:8899.
+Cambio realizado:
+- components/Tasks/InvidiousLocalServerTask.xml y .brs (nuevos): tarea con roStreamSocket en 127.0.0.1:8899. Responde GET /dash.mpd con el texto de manifestText (200, application/dash+xml, Content-Length, Connection: close). Otras rutas responden 404. Corre hasta que stopRequested sea true.
+- components/Tasks/InvidiousApiTask.brs: la acción dashfiltered vuelve a existir y devuelve el texto del manifiesto (campo xml) sin el bloque video/webm. Si la descarga, el filtro o la verificación fallan, no devuelve xml y la pantalla usa la URL original.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs y .xml: el módulo arranca el servidor al abrirse y lo detiene al cerrarse. Al elegir un video, si el servidor escucha, reproduce http://127.0.0.1:8899/dash.mpd; si no, reproduce el dashUrl original. Registros [MEM] al entrar y salir.
+- manifest: build_version 371.
+Módulos afectados: components/Tasks/InvidiousLocalServerTask.* (nuevos), components/Tasks/InvidiousApiTask.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.brs y .xml, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: balance function/sub/while en los tres archivos .brs; sin elseif; sin colisiones de nombres; XML bien formado. No comprobado en dispositivo: que roStreamSocket escuche y acepte en 127.0.0.1; que roByteArray.Append y send parcial funcionen; que el Video node cargue el manifiesto desde 127.0.0.1:8899; que los segmentos googlevideo se descarguen; y los valores [MEM]. El servidor no proxifica segmentos; sólo sirve el manifiesto. Si el puerto 8899 está ocupado, la pantalla usa el dashUrl original.
+
 Versión: 7.3 build 370
 Fecha: 23/12/2026
 Hora: 14:32 (UTC-6)
