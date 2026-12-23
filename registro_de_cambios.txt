@@ -1,4 +1,16 @@
 Versión: 7.3 build 383
+Versión: 7.3 build 383 (sin cambio de versión)
+Fecha: 23/12/2026
+Hora: 17:24 (UTC-6)
+Área / Plataforma: Repositorio · AGENTS.md · cierre obligatorio de entrega Roku
+Motivo / Contexto: Se refuerza el control que separa la publicación del código en main de la entrega efectiva del paquete instalable, para evitar cerrar tareas antes de que el ZIP esté disponible y verificado.
+Cambio realizado:
+- AGENTS.md, Roku §5 Distribución: se exige asociar el workflow al SHA exacto del commit y al evento push, esperar completed/success y verificar en Release latest el asset exacto con estado uploaded y URL oficial devuelta por GitHub.
+- AGENTS.md §6: se prohíbe declarar terminada la tarea mientras falte cualquiera de esas comprobaciones; si Actions sigue en curso o falla, la entrega permanece pendiente y se informa con precisión.
+- No se modifica código, recursos del paquete, manifest ni reglas_globales_del_proyecto.txt.
+Módulos afectados: AGENTS.md, registro_de_cambios.txt.
+Impacto / Notas: Cambio exclusivamente documental/administrativo. Se conserva 7.3 build 383; no se incrementa build_version ni se genera una nueva build. La URL del ZIP solo se entrega después de verificar el asset oficial.
+
 Fecha: 23/12/2026
 Hora: 17:18 (UTC-6)
 Área / Plataforma: Roku · Pantalla principal · encabezado y títulos de las nueve tarjetas
