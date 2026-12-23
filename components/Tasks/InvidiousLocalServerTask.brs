@@ -81,12 +81,12 @@ end sub
 
 sub InvSrvSend(conn as Object, buf as Object)
     total = buf.Count()
-    pos = 0
+    enviados = 0
     reintentos = 0
-    while pos < total and reintentos < 500
-        n = conn.send(buf, pos, total - pos)
+    while enviados < total and reintentos < 500
+        n = conn.send(buf, enviados, total - enviados)
         if n > 0
-            pos = pos + n
+            enviados = enviados + n
         else
             reintentos = reintentos + 1
             sleep(20)

@@ -1,3 +1,14 @@
+Versión: 7.3 build 372
+Fecha: 23/12/2026
+Hora: 14:40 (UTC-6)
+Área / Plataforma: Roku · YouTube · corrección de compilación de InvidiousLocalServerTask
+Motivo / Contexto: El build 371 no compilaba: el Roku reportó errores de compilación &h9d y &h02 en InvidiousLocalServerTask.brs (líneas 84 a 94). La causa es la variable pos, palabra reservada de BrightScript (mismo problema que en los builds 340 y 353).
+Cambio realizado:
+- components/Tasks/InvidiousLocalServerTask.brs, subrutina InvSrvSend: la variable pos se renombra a enviados. La lógica no cambia.
+- manifest: build_version 372.
+Módulos afectados: components/Tasks/InvidiousLocalServerTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Sin cambio de comportamiento. Validación estática: balance de sub/while, sin elseif, ninguna otra aparición de pos en components/. No comprobado en dispositivo: compilación, arranque del módulo, servidor en 127.0.0.1:8899 y reproducción desde el manifiesto local.
+
 Versión: 7.3 build 371
 Fecha: 23/12/2026
 Hora: 14:28 (UTC-6)
