@@ -1,3 +1,15 @@
+Versión: 7.3 build 365
+Fecha: 23/12/2026
+Hora: 09:15 (UTC-6)
+Área / Plataforma: Roku · YouTube · reversión de la reproducción con Invidious al manifiesto original
+Motivo / Contexto: El build 364 intentó reproducir un manifiesto DASH sin representaciones video/webm desde tmp:/. En el TV, el reproductor falló al cargar la fuente con código -3 («unexpected problem»), antes de bajar segmentos. Como casi todos los videos traen una representación webm, el 364 dejaba sin reproducción a casi todos. Este build revierte esa vía.
+Cambio realizado:
+- components/Tasks/InvidiousApiTask.brs: se quitan la acción dashfiltered, InvApiDashFiltered e InvApiStripWebm. Queda igual que antes del build 364.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: vuelve a usar la acción dash al elegir un video y en la respuesta. Se mantienen los registros de diagnóstico del build 355.
+- manifest: build_version 365.
+Módulos afectados: components/Tasks/InvidiousApiTask.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: La reproducción vuelve al comportamiento del build 363, con los errores -5 y -1 intermitentes que ya se conocían. Validación estática: balance function/sub (11/11 y 2/2 en la tarea; 5/5 y 15/15 en la pantalla); sin elseif; no quedan referencias a dashfiltered. No comprobado en dispositivo: que la reproducción vuelva a funcionar como en el build 363 y que los registros [Praxi][YouTube][Inv] sigan apareciendo. Para una corrección real del webm hace falta un servidor local en el Praxi, como el de Playlet, que sirva el manifiesto en 127.0.0.1; no se ha diseñado ni autorizado.
+
 Versión: 7.3 build 364
 Fecha: 23/12/2026
 Hora: 09:06 (UTC-6)

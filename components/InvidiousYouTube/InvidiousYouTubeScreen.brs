@@ -150,7 +150,7 @@ sub OnInvListSelected(event as Object)
         InvScrRun("playlist", { id: it.id })
     else if kind = "video"
         m.nowTitle = InvScrStr(it.label)
-        InvScrRun("dashfiltered", { id: it.id })
+        InvScrRun("dash", { id: it.id })
     end if
 end sub
 
@@ -180,7 +180,7 @@ sub OnInvApiResult()
     end if
     if res.action = "resolve"
         InvScrSaveChannel(InvScrStr(res.channelId))
-    else if res.action = "dashfiltered"
+    else if res.action = "dash"
         InvScrPlay(InvScrStr(res.url))
     else if res.action = "videos"
         InvScrShowList(m.nowTitle, res.items, "videos")

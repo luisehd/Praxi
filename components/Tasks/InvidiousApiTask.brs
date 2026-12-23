@@ -122,54 +122,6 @@ function InvApiDash(inst as String, vid as String) as Object
     return { action: "dash", ok: true, items: [], url: dash, channelId: "", error: "", code: 200 }
 end function
 
-function InvApiStripWebm(xml as String) as Object
-    out = ""
-    rest = xml
-    removed = 0
-    while true
-        s = Instr(1, rest, "<AdaptationSet")
-        if s = 0 then exit while
-        e = Instr(s, rest, "</AdaptationSet>")
-        if e = 0 then exit while
-        e = e + 15
-        block = Mid(rest, s, e - s + 1)
-        tagEnd = Instr(1, block, ">")
-        tag = Left(block, tagEnd)
-        out = out + Left(rest, s - 1)
-        if Instr(1, tag, "video/webm") > 0
-            removed = removed + 1
-        else
-            out = out + block
-        end if
-        rest = Mid(rest, e + 1)
-    end while
-    out = out + rest
-    return { xml: out, removed: removed }
-end function
-
-function InvApiDashFiltered(inst as String, vid as String) as Object
-    res = InvApiDash(inst, vid)
-    if res.ok <> true then return res
-    res.action = "dashfiltered"
-    man = InvApiGet(InvApiStr(res.url))
-    if man.code <> 200 or man.text = ""
-        print "[Praxi][YouTube][Inv] manifiesto: no se pudo descargar (HTTP " + man.code.ToStr() + "); se usa el original."
-        return res
-    end if
-    filtered = InvApiStripWebm(man.text)
-    if filtered.removed = 0 or Instr(1, filtered.xml, "video/mp4") = 0 or Instr(1, filtered.xml, "<BaseURL>http") = 0
-        print "[Praxi][YouTube][Inv] manifiesto: sin cambios aplicables; se usa el original."
-        return res
-    end if
-    path = "tmp:/praxi_inv_dash.mpd"
-    if not WriteAsciiFile(path, filtered.xml)
-        print "[Praxi][YouTube][Inv] manifiesto: no se pudo escribir en tmp; se usa el original."
-        return res
-    end if
-    print "[Praxi][YouTube][Inv] manifiesto: quitadas " + filtered.removed.ToStr() + " representaciones webm; se reproduce desde tmp."
-    return { action: "dashfiltered", ok: true, items: [], url: path, channelId: "", error: "", code: 200 }
-end function
-
 sub runInvApi()
     req = m.top.request
     if type(req) <> "roAssociativeArray" then return
@@ -181,10 +133,6 @@ sub runInvApi()
     end if
     if action = "dash"
         m.top.result = InvApiDash(inst, InvApiStr(req.id))
-        return
-    end if
-    if action = "dashfiltered"
-        m.top.result = InvApiDashFiltered(inst, InvApiStr(req.id))
         return
     end if
     ch = InvApiStr(req.channelId)
