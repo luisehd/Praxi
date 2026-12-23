@@ -73,6 +73,22 @@ Antes de analizar, modificar o tomar decisiones basadas en cualquier archivo del
    - Archivo leído parcialmente.
    - Archivo no accesible.
    - Archivo modificado y verificado después de su publicación.
+8. Obtención y control obligatorio del SHA:
+   - Antes de leer un archivo para analizarlo o modificarlo, obtén desde GitHub el SHA del blob correspondiente a la rama, commit o versión objetivo.
+   - Si no puedes obtener el SHA, detén la tarea e informa del impedimento. Está prohibido asumirlo, reutilizar un SHA de otra lectura o continuar basándose en una versión no identificada.
+   - En lecturas fragmentadas, verifica que cada fragmento devuelva exactamente el mismo SHA. Si cambia, descarta la lectura y reinicia desde el nuevo commit objetivo.
+   - Comprueba el total de líneas y, cuando la herramienta lo permita, el tamaño del archivo. Los rangos deben ser consecutivos y cubrir desde la primera hasta la última línea, sin omisiones ni solapamientos.
+   - Antes de editar y antes de publicar, vuelve a comprobar el SHA de la rama objetivo. Si la rama avanzó o el SHA del archivo cambió, detente, vuelve a leer la versión vigente y solicita confirmación cuando corresponda.
+   - Registra en el reporte el SHA del commit base, el SHA de cada archivo leído y el total de líneas/rangos verificados. No declares una lectura íntegra si no puedes demostrar estos datos.
+
+9. Validación estructural obligatoria:
+   - Después de editar, valida la estructura de cada archivo modificado con el analizador o validador adecuado, además de revisar el diff.
+   - XML: comprueba que todas las etiquetas de apertura y cierre coincidan y que el documento se pueda analizar con un parser XML.
+   - BrightScript: comprueba el balance de Function/End Function y Sub/End Sub, además de la sintaxis y las estructuras afectadas mediante las herramientas disponibles.
+   - JSON: comprueba que el documento se pueda analizar como JSON válido.
+   - Para otros formatos, utiliza el validador correspondiente cuando esté disponible. Si no existe una herramienta de validación, informa la limitación y realiza únicamente las comprobaciones estáticas que sí sean posibles.
+   - Después de publicar, vuelve a recuperar desde GitHub cada archivo modificado y repite las validaciones aplicables sobre el contenido publicado.
+   - Está prohibido crear el commit o publicar si una validación obligatoria falla o sigue pendiente; informa el motivo y espera instrucciones.
 
 ## 4. Revisión previa y autorización Git / GitHub (Paso 2 obligatorio)
 - **Sin excepción, tras inspeccionar el repositorio y antes de realizar cualquier edición o cambio:** muestra la lista exacta de cambios propuestos (archivos y modificaciones), menciona explícitamente si la propuesta tiene **lógica y coherencia** técnica con el código inspeccionado y con `reglas_globales_del_proyecto.txt`, y formula todas las dudas pendientes sin dejar ninguna sin aclarar. Detente y espera confirmación explícita o edición de los cambios por parte del usuario antes de modificar archivos.
@@ -96,7 +112,7 @@ Responde solo con este formato:
 - `Pendientes:` tareas abiertas que el agente debe realizar o decisiones que el usuario debe tomar; no inventes pendientes. Las pruebas en dispositivo no se listan aquí.
 
 ## 7. Versionado, registro y distribución (obligatorio para equipo de IAs y humanos)
-- Si existe archivo de versión en el repositorio (`manifest`, `manifest.json`, `build.gradle` / `build.gradle.kts`, `package.json`), confirma antes de editar versiones mayores o menores (`major_version`, `minor_version` / `versionName`). Cada publicación incrementa el número de compilación (`build_version` / `versionCode`) en `+1` sin reutilizar números; si el siguiente valor no está claro, pregunta. Los cambios que solo modifican documentación (`AGENTS.md`, `reglas_globales_del_proyecto.txt` o `registro_de_cambios.txt`) no suben `build_version`; se registran con la versión vigente y la nota «sin cambio de versión».
+- Si existe archivo de versión en el repositorio (`manifest`, `manifest.json`, `build.gradle` / `build.gradle.kts`, `package.json`), confirma antes de editar versiones mayores o menores (`major_version`, `minor_version` / `versionName`). Cada publicación que modifique código fuente o recursos incluidos en el paquete ejecutable incrementa el número de compilación (`build_version` / `versionCode`) en `+1` sin reutilizar números; si el siguiente valor no está claro, pregunta. Si un cambio no modifica código fuente ni recursos incluidos en el paquete ejecutable (por ejemplo, cambios exclusivamente documentales o administrativos), no incrementes la versión ni generes una nueva build: registra el cambio únicamente en `registro_de_cambios.txt`, usando la versión vigente y la nota «sin cambio de versión».
 - Mantén y actualiza `registro_de_cambios.txt` en la raíz como registro oficial (créalo si no existe): antes de iniciar, lee hacia atrás todas las entradas necesarias hasta tu última versión conocida o el punto donde quedó el trabajo para tener contexto completo de los cambios acumulados; en cada publicación, agrega una entrada al inicio (después de la cabecera) con información clara y suficiente para que tanto humanos como otras IAs comprendan el estado técnico y funcional sin revisar commits previos: `Versión`, `Fecha (DD/MM/AAAA)`, `Hora (UTC-6)`, `Área / Plataforma`, `Motivo / Contexto` (máx. 2-3 líneas), `Cambio realizado`, `Módulos afectados` e `Impacto / Notas`. Registra solo cambios verificables. La hora del registro se toma del reloj del entorno, en zona America/Mexico_City (UTC-6).
 - Si el repositorio distribuye releases mediante paquete estándar (ZIP o APK), incluye en el apartado `Publicación` de la sección 6 la versión publicada y la URL oficial del asset verificada.
 

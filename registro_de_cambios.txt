@@ -1,3 +1,15 @@
+Versión: 7.3 build 381 (sin cambio de versión)
+Fecha: 23/12/2026
+Hora: 16:39 (UTC-6)
+Área / Plataforma: Repositorio · AGENTS.md · protocolo de lectura, validación y versionado
+Motivo / Contexto: Se establecen controles para evitar lecturas incompletas o basadas en archivos cuyo SHA no pudo verificarse, y para impedir publicaciones con errores estructurales.
+Cambio realizado:
+- AGENTS.md §3.1: se exige obtener el SHA antes de leer, verificar que todos los fragmentos correspondan al mismo SHA, comprobar la cobertura completa de líneas y detenerse si no se puede demostrar la integridad.
+- AGENTS.md §3.1: se exige validar la estructura de los archivos modificados (XML, BrightScript, JSON y otros formatos), tanto antes como después de publicar; no se permite publicar con validaciones obligatorias fallidas o pendientes.
+- AGENTS.md §7: se aclara que los cambios exclusivamente documentales o administrativos que no alteren código ni recursos del paquete no incrementan la versión ni generan una nueva build; se registran con la versión vigente y «sin cambio de versión».
+Módulos afectados: AGENTS.md, registro_de_cambios.txt.
+Impacto / Notas: Cambio exclusivamente documental. Se conserva manifest en 7.3 build 381; no se modifica código ni recursos del paquete y no se genera una nueva build.
+
 Versión: 7.3 build 381
 Fecha: 23/12/2026
 Hora: 16:32 (UTC-6)
