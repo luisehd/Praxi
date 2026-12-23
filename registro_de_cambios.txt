@@ -1,3 +1,18 @@
+Versión: 7.3 build 366
+Fecha: 23/12/2026
+Hora: 09:27:21 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · persistencia automática, foco por categoría y etiquetas de resultados
+Motivo / Contexto: Las búsquedas iniciadas automáticamente no siempre se guardaban en recientes; al cambiar de categoría se perdía la posición horizontal y los extremos de la navegación podían devolver al teclado. Anime y Caricaturas también aparecían etiquetados como Series.
+Cambio realizado:
+- components/SearchScreen.brs: guarda el término en el perfil activo cuando comienza la búsqueda automática; evita duplicados normalizados dentro de la misma sesión y conserva el comportamiento de recientes al confirmar o seleccionar una búsqueda.
+- components/SearchScreen.brs: mantiene índice y ventana horizontal independientes por categoría, restaurando la carátula enfocada al regresar a ella.
+- components/SearchScreen.brs: Arriba/Abajo navega únicamente entre categorías con resultados; en los extremos conserva el foco actual y no devuelve al teclado.
+- components/SearchScreen.brs: las etiquetas ahora distinguen Película, Serie, Anime, Caricatura y Canal.
+- reglas_globales_del_proyecto.txt: documenta el comportamiento de persistencia y navegación de build 366.
+- manifest: build_version 366.
+Módulos afectados: components/SearchScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: No se modifica el diseño, las dimensiones, el teclado, las fuentes de datos, la reproducción, los favoritos ni los ajustes del perfil. La validación estática y el empaquetado se informarán por separado; la compilación BrightScript y la prueba física en Roku requieren verificación en dispositivo.
+
 Versión: 7.3 build 365
 Fecha: 23/12/2026
 Hora: 09:15 (UTC-6)

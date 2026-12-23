@@ -23,6 +23,10 @@ sub init()
     m.recentStart = 0
     m.categoryIds = ["hdMovie", "hdSeries", "anime", "cartoon", "live"]
     m.categoryNames = ["Películas", "Series", "Anime", "Caricaturas", "TV en vivo"]
+    m.categoryResultIndices = {}
+    m.categoryResultStarts = {}
+    m.lastSavedSearchNormalized = ""
+    SearchResetCategoryPositions()
     m.resultSections = []
     m.activeCategory = 0
     m.leftArrow = invalid
@@ -65,6 +69,8 @@ sub Open()
     m.activeCategory = 0
     m.resultIndex = 0
     m.resultStart = 0
+    SearchResetCategoryPositions()
+    m.lastSavedSearchNormalized = ""
     SearchLoadRecents()
     SearchSetResultsMode(false)
     SearchUpdateQueryLabel()
@@ -483,6 +489,7 @@ sub OnSearchKeyboardQuery(event as Object)
     m.resultIndex = 0
     m.resultStart = 0
     m.activeCategory = 0
+    SearchResetCategoryPositions()
     if m.selectingRecent
         m.focusResultsWhenReady = true
         m.selectingRecent = false
@@ -612,8 +619,15 @@ function SearchSetFirstAvailableCategory() as Boolean
         if m.resultSections[i].items.Count() > 0
             m.activeCategory = i
             m.results = m.resultSections[i].items
-            m.resultIndex = 0
-            m.resultStart = 0
+            categoryId = m.categoryIds[i]
+            savedIndex = m.categoryResultIndices[categoryId]
+            if savedIndex = invalid then savedIndex = 0
+            if savedIndex >= m.results.Count() then savedIndex = m.results.Count() - 1
+            if savedIndex < 0 then savedIndex = 0
+            m.resultIndex = savedIndex
+            savedStart = m.categoryResultStarts[categoryId]
+            if savedStart = invalid then savedStart = 0
+            m.resultStart = savedStart
             return true
         end if
     end for
@@ -621,23 +635,45 @@ function SearchSetFirstAvailableCategory() as Boolean
     return false
 end function
 
+sub SearchResetCategoryPositions()
+    m.categoryResultIndices = {}
+    m.categoryResultStarts = {}
+    for each categoryId in m.categoryIds
+        m.categoryResultIndices[categoryId] = 0
+        m.categoryResultStarts[categoryId] = 0
+    end for
+end sub
+
 sub SearchMoveCategory(direction as Integer)
     if m.resultSections = invalid or m.resultSections.Count() = 0 then return
+    if m.activeCategory < 0 or m.activeCategory >= m.categoryIds.Count() then return
+
+    currentId = m.categoryIds[m.activeCategory]
+    m.categoryResultIndices[currentId] = m.resultIndex
+    m.categoryResultStarts[currentId] = m.resultStart
+
     nextCategory = m.activeCategory + direction
     while nextCategory >= 0 and nextCategory < m.resultSections.Count()
         if m.resultSections[nextCategory].items.Count() > 0
             m.activeCategory = nextCategory
+            nextId = m.categoryIds[nextCategory]
             m.results = m.resultSections[nextCategory].items
             m.resultTitle.text = m.resultSections[nextCategory].name
             m.resultStatus.visible = false
-            m.resultIndex = 0
-            m.resultStart = 0
+            savedIndex = m.categoryResultIndices[nextId]
+            if savedIndex = invalid then savedIndex = 0
+            if savedIndex >= m.results.Count() then savedIndex = m.results.Count() - 1
+            if savedIndex < 0 then savedIndex = 0
+            m.resultIndex = savedIndex
+            savedStart = m.categoryResultStarts[nextId]
+            if savedStart = invalid then savedStart = 0
+            m.resultStart = savedStart
             SearchRenderResultWindow()
             return
         end if
         nextCategory = nextCategory + direction
     end while
-    if direction < 0 then SearchReturnToKeyboard()
+    ' En los extremos se conserva el foco en la categoría actual.
 end sub
 
 sub SearchFocusRecent()
@@ -734,6 +770,9 @@ end sub
 sub SearchAddRecent(term as String)
     clean = term.Trim()
     if clean = "" then return
+    normalized = SearchNormalize(clean)
+    if normalized = "" or normalized = m.lastSavedSearchNormalized then return
+    m.lastSavedSearchNormalized = normalized
     updated = [clean]
     for each old in m.recentSearches
         if SearchNormalize(old) <> SearchNormalize(clean) and updated.Count() < 8 then updated.Push(old)
@@ -747,6 +786,7 @@ end sub
 
 sub SearchClearRecents()
     m.recentSearches = []
+    m.lastSavedSearchNormalized = ""
     m.recentIndex = 0
     m.recentStart = 0
     SearchSaveRecents()
@@ -829,6 +869,7 @@ end sub
 sub StartSearch(term as String)
     cleanTerm = term.Trim()
     if Len(SearchNormalize(cleanTerm)) < 2 then return
+    SearchAddRecent(cleanTerm)
     SearchCancelAll()
     m.searchPending = false
     m.searchGeneration = m.searchGeneration + 1
@@ -1075,8 +1116,11 @@ end function
 
 function SearchResultType(id as String) as String
     if id = "hdMovie" then return "Película"
+    if id = "hdSeries" then return "Serie"
+    if id = "anime" then return "Anime"
+    if id = "cartoon" then return "Caricatura"
     if id = "live" then return "Canal"
-    return "Serie"
+    return "Contenido"
 end function
 
 function SearchCollectResults(categoryId as String) as Object
@@ -1182,6 +1226,11 @@ sub SearchRenderResultWindow()
     m.resultStart = m.resultIndex - 2
     if m.resultStart < 0 then m.resultStart = 0
     if m.resultStart > maxStart then m.resultStart = maxStart
+    if m.activeCategory >= 0 and m.activeCategory < m.categoryIds.Count()
+        categoryId = m.categoryIds[m.activeCategory]
+        m.categoryResultIndices[categoryId] = m.resultIndex
+        m.categoryResultStarts[categoryId] = m.resultStart
+    end if
     for slot = 0 to 4
         idx = m.resultStart + slot
         cell = m.resultNodes[slot]
