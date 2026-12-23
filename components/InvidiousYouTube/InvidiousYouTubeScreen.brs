@@ -221,14 +221,12 @@ sub InvScrPlay(url as String)
         m.status.text = "No hay URL de reproducción."
         return
     end if
-    content = CreateObject("roSGNode", "ContentNode")
-    content.url = url
-    content.streamFormat = "dash"
-    content.title = m.nowTitle
+    m.player.vodHeaders = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" }
+    m.player.streamFormat = "dash"
+    m.player.vodTitle = InvScrStr(m.nowTitle)
     print "[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " host=" + InvScrHostOf(url)
-    m.player.content = content
     m.player.visible = true
-    m.player.control = "play"
+    m.player.vodUrl = url
     m.memTimer.control = "start"
     m.player.SetFocus(true)
 end sub
@@ -331,11 +329,11 @@ end sub
 
 sub OnInvPlayerState()
     st = InvScrStr(m.player.state)
-    print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.errorCode.ToStr() + " mensaje=" + InvScrStr(m.player.errorMsg)
+    print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.lastErrorCode.ToStr() + " mensaje=" + InvScrStr(m.player.lastErrorMessage)
     if st = "finished"
         InvScrAfterFinished()
     else if st = "error"
-        m.status.text = "No se pudo reproducir el video (código " + m.player.errorCode.ToStr() + ")."
+        m.status.text = "No se pudo reproducir el video (código " + m.player.lastErrorCode.ToStr() + ")."
         InvScrStopPlayer()
     end if
 end sub

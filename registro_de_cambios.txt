@@ -1,3 +1,15 @@
+Versión: 7.3 build 377
+Fecha: 23/12/2026
+Hora: 15:44 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor VideoPlayer de Praxi en el módulo Invidious (prueba)
+Motivo / Contexto: El módulo usaba un nodo Video suelto y no enviaba User-Agent. Praxi ya reproduce DASH y envía cabeceras con su componente VideoPlayer en películas y TV. Este build prueba ese componente en el módulo Invidious.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml: el nodo Video invPlayer pasa a VideoPlayer invPlayer, oculto al inicio.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: InvScrPlay asigna vodHeaders con User-Agent de Chrome (el mismo de películas), streamFormat "dash", vodTitle y vodUrl. OnInvPlayerState y el mensaje de error usan lastErrorCode y lastErrorMessage.
+- manifest: build_version 377.
+Módulos afectados: components/InvidiousYouTube/InvidiousYouTubeScreen.brs y .xml, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques balanceados, sin elseif, sin palabras reservadas, XML bien formado. No comprobado en dispositivo: tamaño del VideoPlayer (1920x1080), que su barra y su vigilante de arranque no afecten la reproducción, que Atrás funcione, y que el paso automático al siguiente video siga funcionando.
+
 Versión: 7.3 build 376 (sin cambio de versión)
 Fecha: 23/12/2026
 Hora: 15:40 (UTC-6)
