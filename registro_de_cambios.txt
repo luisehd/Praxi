@@ -1,3 +1,16 @@
+Versión: 7.3 build 376
+Fecha: 23/12/2026
+Hora: 15:36 (UTC-6)
+Área / Plataforma: Roku · Búsqueda multi-fila · Ajuste global del video de intro
+Motivo / Contexto: Búsqueda mostraba una sola categoría aunque existieran resultados en las demás. Se solicita poder desactivar el video de intro desde Ajustes sin depender de un perfil.
+Cambio realizado:
+- components/SearchScreen.brs: se crean cinco filas independientes de resultados, cada una con título y hasta cinco carátulas visibles por ventana. Se conservan las cinco categorías, sus proveedores y orden. Las filas vacías se ocultan; arriba/abajo cambia entre filas con resultados y restaura la posición horizontal de cada una. El viewport sigue la fila activa y el foco se coloca sobre su carátula.
+- components/YouTubeSettings.brs y components/41e70.brs: la pestaña Desarrollador incluye «Video de intro», Activado por defecto, y alterna la preferencia global.
+- components/29bd4.brs: al iniciar, consulta PraxiDeviceSettings/intro_video_enabled. Si está desactivado omite la intro y muestra el selector de perfiles; si la clave no existe conserva la intro.
+- reglas_globales_del_proyecto.txt: documentadas las cinco filas de Búsqueda y el almacenamiento/comportamiento del interruptor global.
+- manifest: build_version 376.
+Módulos afectados: components/SearchScreen.brs, components/YouTubeSettings.brs, components/41e70.brs, components/29bd4.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: La preferencia se guarda en el dispositivo y es independiente del perfil. Validación estática pendiente. No comprobado en Roku físico: visualización/desplazamiento de las cinco filas, navegación y restauración de posiciones, persistencia del interruptor tras reiniciar y omisión/reproducción de la intro.
 Versión: 7.3 build 375
 Fecha: 23/12/2026
 Hora: 15:12 (UTC-6)

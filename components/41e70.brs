@@ -133,7 +133,21 @@ sub ActivateSetting()
     if m.focusArea <> "settings" then return
     if m.idx < 0 or m.idx >= m.currentRows.Count() then return
     row = m.currentRows[m.idx]
-    if m.categoryIndex = 3 or m.categoryIndex = 5
+    if m.categoryIndex = 5 and row.action = "introVideo"
+        section = CreateObject("roRegistrySection", "PraxiDeviceSettings")
+        if section <> invalid
+            enabled = not PraxiIntroVideoEnabled()
+            section.Write("intro_video_enabled", LCase(enabled.ToStr()))
+            if section.Flush()
+                m.status.color = "0xA3CFA6FF"
+                m.status.text = "Video de intro " + Tern(enabled, "activado.", "desactivado.")
+            else
+                m.status.color = "0xF2A38CFF"
+                m.status.text = "No se pudo guardar el ajuste de video de intro."
+            end if
+        end if
+        RenderSettingsPage()
+    else if m.categoryIndex = 3 or m.categoryIndex = 5
         ActivateYouTubeSetting(row)
     else if row.action = "history"
         m.confirmAction = "history"

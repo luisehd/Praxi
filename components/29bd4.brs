@@ -54,7 +54,19 @@ function EnsureIntroScreen() as Boolean
     return true
 end function
 
+function PraxiIntroVideoEnabled() as Boolean
+    section = CreateObject("roRegistrySection", "PraxiDeviceSettings")
+    if section = invalid then return true
+    stored = section.Read("intro_video_enabled")
+    if stored = "" then return true
+    return stored = "true"
+end function
+
 sub ShowIntro()
+    if not PraxiIntroVideoEnabled()
+        ShowHome()
+        return
+    end if
     if not EnsureIntroScreen()
         ShowHome()
         return

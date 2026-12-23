@@ -384,63 +384,78 @@ sub SearchBuildStage()
     m.resultFocusRing.visible = false
     m.resultFocusTarget = [42, 596]
 
-    m.resultNodes = []
+    m.resultRowNodes = []
+    m.resultRowTitles = []
     posterGap = (1824 - (5 * 347)) / 4.0
-    for i = 0 to 4
-        x = 48 + i * (347 + posterGap)
-        g = m.resultViewport.CreateChild("Group")
-        g.translation = [x, 602]
-        ring = g.CreateChild("Rectangle")
-        ring.translation = [-6, -6]
-        ring.width = 359
-        ring.height = 442
-        ring.color = "0xA6FFF2FF"
-        ring.visible = false
-        posterBg = g.CreateChild("Rectangle")
-        posterBg.width = 347
-        posterBg.height = 430
-        posterBg.color = "0x25595DFF"
-        poster = g.CreateChild("Poster")
-        poster.width = 347
-        poster.height = 430
-        poster.loadWidth = 347
-        poster.loadHeight = 430
-        poster.loadDisplayMode = "limitSize"
-        gradientColors = ["0x0D242A18", "0x0D242A2E", "0x0D242A48", "0x0D242A68", "0x0D242A92", "0x0D242AC8"]
-        for band = 0 to 5
-            shade = g.CreateChild("Rectangle")
-            shade.translation = [0, 340 + band * 15]
-            shade.width = 347
-            shade.height = 15
-            shade.color = gradientColors[band]
+    for categoryIndex = 0 to 4
+        rowY = 602 + categoryIndex * 470
+        rowTitle = m.resultViewport.CreateChild("Label")
+        rowTitle.translation = [48, 562 + categoryIndex * 470]
+        rowTitle.width = 1824
+        rowTitle.height = 38
+        rowTitle.text = m.categoryNames[categoryIndex]
+        rowTitle.visible = false
+        rowTitle.font = SearchFont(32, true)
+        rowTitle.color = "0xF8F5EEFF"
+        m.resultRowTitles.Push(rowTitle)
+        rowNodes = []
+        for i = 0 to 4
+            x = 48 + i * (347 + posterGap)
+            g = m.resultViewport.CreateChild("Group")
+            g.translation = [x, rowY]
+            ring = g.CreateChild("Rectangle")
+            ring.translation = [-6, -6]
+            ring.width = 359
+            ring.height = 442
+            ring.color = "0xA6FFF2FF"
+            ring.visible = false
+            posterBg = g.CreateChild("Rectangle")
+            posterBg.width = 347
+            posterBg.height = 430
+            posterBg.color = "0x25595DFF"
+            poster = g.CreateChild("Poster")
+            poster.width = 347
+            poster.height = 430
+            poster.loadWidth = 347
+            poster.loadHeight = 430
+            poster.loadDisplayMode = "limitSize"
+            gradientColors = ["0x0D242A18", "0x0D242A2E", "0x0D242A48", "0x0D242A68", "0x0D242A92", "0x0D242AC8"]
+            for band = 0 to 5
+                shade = g.CreateChild("Rectangle")
+                shade.translation = [0, 340 + band * 15]
+                shade.width = 347
+                shade.height = 15
+                shade.color = gradientColors[band]
+            end for
+            name = g.CreateChild("Label")
+            name.translation = [14, 365]
+            name.width = 319
+            name.height = 34
+            name.font = SearchFont(26, true)
+            name.color = "0xF8F5EEFF"
+            name.maxLines = 1
+            name.wrap = false
+            name.ellipsisText = "…"
+            name.horizAlign = "left"
+            typeLabel = g.CreateChild("Label")
+            typeLabel.translation = [14, 401]
+            typeLabel.width = 220
+            typeLabel.height = 22
+            typeLabel.font = SearchFont(20, false)
+            typeLabel.color = "0xB9D3CEFF"
+            liveLabel = g.CreateChild("Label")
+            liveLabel.translation = [235, 401]
+            liveLabel.width = 98
+            liveLabel.height = 22
+            liveLabel.font = SearchFont(16, true)
+            liveLabel.color = "0xF2A38CFF"
+            liveLabel.horizAlign = "right"
+            liveLabel.text = "EN VIVO"
+            liveLabel.visible = false
+            g.visible = false
+            rowNodes.Push({ group: g, ring: ring, posterBg: posterBg, poster: poster, name: name, typeLabel: typeLabel, liveLabel: liveLabel, baseX: x, baseY: rowY })
         end for
-        name = g.CreateChild("Label")
-        name.translation = [14, 365]
-        name.width = 319
-        name.height = 34
-        name.font = SearchFont(26, true)
-        name.color = "0xF8F5EEFF"
-        name.maxLines = 1
-        name.wrap = false
-        name.ellipsisText = "…"
-        name.horizAlign = "left"
-        typeLabel = g.CreateChild("Label")
-        typeLabel.translation = [14, 401]
-        typeLabel.width = 220
-        typeLabel.height = 22
-        typeLabel.font = SearchFont(20, false)
-        typeLabel.color = "0xB9D3CEFF"
-        liveLabel = g.CreateChild("Label")
-        liveLabel.translation = [235, 401]
-        liveLabel.width = 98
-        liveLabel.height = 22
-        liveLabel.font = SearchFont(16, true)
-        liveLabel.color = "0xF2A38CFF"
-        liveLabel.horizAlign = "right"
-        liveLabel.text = "EN VIVO"
-        liveLabel.visible = false
-        g.visible = false
-        m.resultNodes.Push({ group: g, ring: ring, posterBg: posterBg, poster: poster, name: name, typeLabel: typeLabel, liveLabel: liveLabel, baseX: x })
+        m.resultRowNodes.Push(rowNodes)
     end for
 
     m.leftArrow = m.resultViewport.CreateChild("Label")
@@ -617,7 +632,12 @@ sub SearchFocusResults()
 end sub
 
 sub SearchSetResultsMode(focused as Boolean)
-    if m.resultTitle <> invalid then m.resultTitle.visible = focused
+    if m.resultTitle <> invalid then m.resultTitle.visible = false
+    if m.resultRowTitles <> invalid
+        for each rowTitle in m.resultRowTitles
+            rowTitle.visible = focused and rowTitle.text <> ""
+        end for
+    end if
     if m.searchHelp <> invalid
         if focused
             m.searchHelp.text = "↑/↓ : Categorías       << : Teclado       Atrás : Salir"
@@ -644,10 +664,14 @@ sub SearchSetResultsMode(focused as Boolean)
             if m.resultScrollAnimation <> invalid and m.resultScrollInterpolator <> invalid
                 current = m.resultViewport.translation
                 m.resultScrollAnimation.control = "stop"
-                m.resultScrollInterpolator.keyValue = [[current[0], current[1]], [0.0, -532.0]]
+                targetY = -532.0
+                if m.activeCategory >= 0 then targetY = targetY - (m.activeCategory * 470.0)
+                m.resultScrollInterpolator.keyValue = [[current[0], current[1]], [0.0, targetY]]
                 m.resultScrollAnimation.control = "start"
             else
-                m.resultViewport.translation = [0, -532]
+                targetY = -532
+                if m.activeCategory >= 0 then targetY = targetY - (m.activeCategory * 470)
+                m.resultViewport.translation = [0, targetY]
             end if
         else
             if m.resultScrollAnimation <> invalid and m.resultScrollInterpolator <> invalid
@@ -680,6 +704,11 @@ sub SearchUpdateResultArrows()
     if m.leftArrow = invalid or m.rightArrow = invalid then return
     m.leftArrow.visible = (m.resultsFocused and m.resultStart > 0)
     m.rightArrow.visible = (m.resultsFocused and m.resultStart + 5 < m.results.Count())
+    if m.activeCategory >= 0
+        arrowY = 770 + m.activeCategory * 470
+        m.leftArrow.translation = [0, arrowY]
+        m.rightArrow.translation = [1872, arrowY]
+    end if
 end sub
 
 sub SearchRefreshSections()
@@ -689,6 +718,28 @@ sub SearchRefreshSections()
         categoryItems = SearchCollectResults(categoryId)
         m.resultSections.Push({ id: categoryId, name: m.categoryNames[i], items: categoryItems })
     end for
+end sub
+
+function SearchTotalResultCount() as Integer
+    total = 0
+    if m.resultSections = invalid then return total
+    for each section in m.resultSections
+        total = total + section.items.Count()
+    end for
+    return total
+end function
+
+sub SearchScrollToActiveCategory()
+    if m.resultViewport = invalid or not m.resultsFocused then return
+    targetY = -532 - (m.activeCategory * 470)
+    current = m.resultViewport.translation
+    if m.resultScrollAnimation <> invalid and m.resultScrollInterpolator <> invalid
+        m.resultScrollAnimation.control = "stop"
+        m.resultScrollInterpolator.keyValue = [[current[0], current[1]], [0.0, targetY]]
+        m.resultScrollAnimation.control = "start"
+    else
+        m.resultViewport.translation = [0, targetY]
+    end if
 end sub
 
 function SearchSetFirstAvailableCategory() as Boolean
@@ -725,19 +776,15 @@ end sub
 sub SearchMoveCategory(direction as Integer)
     if m.resultSections = invalid or m.resultSections.Count() = 0 then return
     if m.activeCategory < 0 or m.activeCategory >= m.categoryIds.Count() then return
-
     currentId = m.categoryIds[m.activeCategory]
     m.categoryResultIndices[currentId] = m.resultIndex
     m.categoryResultStarts[currentId] = m.resultStart
-
     nextCategory = m.activeCategory + direction
     while nextCategory >= 0 and nextCategory < m.resultSections.Count()
         if m.resultSections[nextCategory].items.Count() > 0
             m.activeCategory = nextCategory
             nextId = m.categoryIds[nextCategory]
             m.results = m.resultSections[nextCategory].items
-            m.resultTitle.text = m.resultSections[nextCategory].name
-            m.resultStatus.visible = false
             savedIndex = m.categoryResultIndices[nextId]
             if savedIndex = invalid then savedIndex = 0
             if savedIndex >= m.results.Count() then savedIndex = m.results.Count() - 1
@@ -746,12 +793,12 @@ sub SearchMoveCategory(direction as Integer)
             savedStart = m.categoryResultStarts[nextId]
             if savedStart = invalid then savedStart = 0
             m.resultStart = savedStart
+            SearchScrollToActiveCategory()
             SearchRenderResultWindow()
             return
         end if
         nextCategory = nextCategory + direction
     end while
-    ' En los extremos se conserva el foco en la categoría actual.
 end sub
 
 sub SearchFocusRecent()
@@ -1289,13 +1336,13 @@ sub SearchRenderResults()
     if not m.built then return
     if m.resultTitle = invalid or m.resultStatus = invalid then return
     if m.searchQuery = ""
-        m.resultTitle.text = ""
         m.results = []
         m.resultSections = []
+        m.activeCategory = 0
     else if Len(SearchNormalize(m.searchQuery)) < 2
-        m.resultTitle.text = "Resultados"
         m.results = []
         m.resultSections = []
+        m.activeCategory = 0
     else
         SearchRefreshSections()
         if m.resultsFocused
@@ -1311,16 +1358,13 @@ sub SearchRenderResults()
         end if
         if m.activeCategory >= 0 and m.activeCategory < m.resultSections.Count()
             m.results = m.resultSections[m.activeCategory].items
-            if m.results.Count() > 0
-                m.resultTitle.text = m.resultSections[m.activeCategory].name
-            else
-                m.resultTitle.text = "Resultados"
-            end if
         else
             m.results = []
-            m.resultTitle.text = "Resultados"
         end if
     end if
+    m.resultTitle.text = ""
+    m.resultTitle.visible = false
+    totalResults = SearchTotalResultCount()
     if m.searchQuery = ""
         m.resultStatus.text = "Escribe para buscar películas, series o canales."
         m.resultStatus.visible = true
@@ -1330,54 +1374,72 @@ sub SearchRenderResults()
     else if m.searchPending and m.searchQuery <> ""
         m.resultStatus.text = "Preparando búsqueda…"
         m.resultStatus.visible = true
-    else if m.searchQuery <> "" and m.results.Count() = 0 and SearchIsLoading()
+    else if m.searchQuery <> "" and totalResults = 0 and SearchIsLoading()
         m.resultStatus.text = "Buscando en películas, series, anime, caricaturas y canales…"
         m.resultStatus.visible = true
-    else if m.searchQuery <> "" and m.results.Count() = 0
+    else if m.searchQuery <> "" and totalResults = 0
         m.resultStatus.text = "No encontramos resultados. Prueba borrar algunas letras."
         m.resultStatus.visible = true
     else
         m.resultStatus.visible = false
     end if
+    if m.resultsFocused then SearchScrollToActiveCategory()
     SearchRenderResultWindow()
     SearchRenderRecentPanel()
 end sub
 
 sub SearchRenderResultWindow()
-    if m.resultNodes = invalid then return
-    if m.resultIndex >= m.results.Count() then m.resultIndex = m.results.Count() - 1
-    if m.resultIndex < 0 then m.resultIndex = 0
-    maxStart = m.results.Count() - 5
-    if maxStart < 0 then maxStart = 0
-    m.resultStart = m.resultIndex - 2
-    if m.resultStart < 0 then m.resultStart = 0
-    if m.resultStart > maxStart then m.resultStart = maxStart
-    if m.activeCategory >= 0 and m.activeCategory < m.categoryIds.Count()
-        categoryId = m.categoryIds[m.activeCategory]
-        m.categoryResultIndices[categoryId] = m.resultIndex
-        m.categoryResultStarts[categoryId] = m.resultStart
-    end if
-    for slot = 0 to 4
-        idx = m.resultStart + slot
-        cell = m.resultNodes[slot]
-        if idx < m.results.Count()
-            item = m.results[idx]
-            signature = SearchItemTitle(item) + "|" + SearchItemPoster(item) + "|" + SearchSafeText(item._searchType)
-            if cell.signature <> signature
-                cell.name.text = SearchItemTitle(item)
-                cell.typeLabel.text = SearchSafeText(item._searchType)
-                cell.poster.uri = SearchItemPoster(item)
-                cell.signature = signature
-            end if
-            cell.group.visible = true
-            cell.poster.visible = true
-            cell.posterBg.visible = true
-            cell.liveLabel.visible = (item._isLiveHit = true)
+    if m.resultRowNodes = invalid then return
+    for categoryIndex = 0 to 4
+        if categoryIndex < m.resultSections.Count()
+            rowItems = m.resultSections[categoryIndex].items
         else
-            cell.group.visible = false
-            cell.ring.visible = false
-            cell.signature = ""
+            rowItems = []
         end if
+        categoryId = m.categoryIds[categoryIndex]
+        savedIndex = m.categoryResultIndices[categoryId]
+        if savedIndex = invalid then savedIndex = 0
+        if categoryIndex = m.activeCategory then savedIndex = m.resultIndex
+        if savedIndex >= rowItems.Count() then savedIndex = rowItems.Count() - 1
+        if savedIndex < 0 then savedIndex = 0
+        maxStart = rowItems.Count() - 5
+        if maxStart < 0 then maxStart = 0
+        savedStart = m.categoryResultStarts[categoryId]
+        if savedStart = invalid then savedStart = 0
+        if categoryIndex = m.activeCategory then savedStart = savedIndex - 2
+        if savedStart < 0 then savedStart = 0
+        if savedStart > maxStart then savedStart = maxStart
+        if categoryIndex = m.activeCategory
+            m.resultIndex = savedIndex
+            m.resultStart = savedStart
+        end if
+        m.categoryResultIndices[categoryId] = savedIndex
+        m.categoryResultStarts[categoryId] = savedStart
+        titleNode = m.resultRowTitles[categoryIndex]
+        titleNode.text = m.categoryNames[categoryIndex]
+        titleNode.visible = (m.resultsFocused and rowItems.Count() > 0)
+        for slot = 0 to 4
+            idx = savedStart + slot
+            cell = m.resultRowNodes[categoryIndex][slot]
+            if idx < rowItems.Count()
+                item = rowItems[idx]
+                signature = SearchItemTitle(item) + "|" + SearchItemPoster(item) + "|" + SearchSafeText(item._searchType)
+                if cell.signature <> signature
+                    cell.name.text = SearchItemTitle(item)
+                    cell.typeLabel.text = SearchSafeText(item._searchType)
+                    cell.poster.uri = SearchItemPoster(item)
+                    cell.signature = signature
+                end if
+                cell.group.visible = true
+                cell.poster.visible = true
+                cell.posterBg.visible = true
+                cell.liveLabel.visible = (item._isLiveHit = true)
+            else
+                cell.group.visible = false
+                cell.ring.visible = false
+                cell.signature = ""
+            end if
+        end for
     end for
     SearchUpdateResultFocus()
     SearchUpdateResultArrows()
@@ -1385,14 +1447,19 @@ end sub
 
 sub SearchUpdateResultFocus()
     focusedTarget = invalid
-    for slot = 0 to 4
-        cell = m.resultNodes[slot]
-        idx = m.resultStart + slot
-        focused = (m.resultsFocused and idx = m.resultIndex and idx < m.results.Count())
-        cell.ring.visible = false
-        cell.group.scale = [1.0, 1.0]
-        cell.group.translation = [cell.baseX, 602]
-        if focused then focusedTarget = [cell.baseX - 6, 596]
+    for categoryIndex = 0 to 4
+        for slot = 0 to 4
+            cell = m.resultRowNodes[categoryIndex][slot]
+            idx = m.categoryResultStarts[m.categoryIds[categoryIndex]] + slot
+            focused = false
+            if categoryIndex < m.resultSections.Count()
+                focused = (m.resultsFocused and categoryIndex = m.activeCategory and idx = m.resultIndex and idx < m.resultSections[categoryIndex].items.Count())
+            end if
+            cell.ring.visible = false
+            cell.group.scale = [1.0, 1.0]
+            cell.group.translation = [cell.baseX, cell.baseY]
+            if focused then focusedTarget = [cell.baseX - 6, cell.baseY - 6]
+        end for
     end for
     if m.resultFocusRing = invalid then return
     if focusedTarget = invalid

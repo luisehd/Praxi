@@ -192,13 +192,15 @@ function BuildCurrentSettingsRows() as Object
     else if m.categoryIndex = 4
         return [{ title: "Ver logs de proveedores", kind: "action", action: "logs" }]
     else if m.categoryIndex = 5
-        return []
+        return [{ title: "Video de intro", kind: "boolean", action: "introVideo", key: "intro_video_enabled" }]
     end if
     return []
 end function
 
 function YouTubeSettingDisplayValue(row as Object) as String
-    if row.kind = "boolean"
+    if row.action = "introVideo"
+        return Tern(PraxiIntroVideoEnabled(), "Activado", "Desactivado")
+    else if row.kind = "boolean"
         return Tern(YouTubePreferenceValue(row.key), "Activado", "Desactivado")
     else if row.kind = "country"
         value = YouTubePreferenceValue(row.key)
@@ -374,7 +376,16 @@ function HandleYouTubeSettingsKey(key as String) as Boolean
     return true
 end function
 
+function PraxiIntroVideoEnabled() as Boolean
+    section = CreateObject("roRegistrySection", "PraxiDeviceSettings")
+    if section = invalid then return true
+    stored = section.Read("intro_video_enabled")
+    if stored = "" then return true
+    return stored = "true"
+end function
+
 sub ActivateYouTubeSetting(row as Object)
+    if row.action = "introVideo" then return
     if not m.youtubePrefsValid
         m.status.color = "0xF2A38CFF"
         m.status.text = "No se pueden editar preferencias dañadas para evitar perder datos."
