@@ -46,6 +46,34 @@ Antes de proponer cambios, editar o publicar, revisa en una sola tanda (vía `gi
 - Si reanudas un trabajo sin reporte previo de ejecución/prueba, revisa el último commit o entrada de `registro_de_cambios.txt` y pregunta si continuar. Cuando el usuario comparta un reporte de ejecución/publicación, asume que ya fue revisado y probado en el entorno real (TV, navegador o dispositivo) y enfócate en analizar resultados, fallos o siguientes pasos.
 - Al reanudar una sesión y antes de publicar, compara la base de trabajo con la rama objetivo: anota el commit sobre el que empezaste y el último `origin/main`. Si la rama avanzó, detente, muestra qué commits y archivos cambiaron y pregunta si aplicas tus cambios sobre la versión más reciente. Si cambió `build_version`, recalcula el número antes de publicar.
 
+## 3.1. Protocolo obligatorio de lectura y verificación de archivos
+
+Antes de analizar, modificar o tomar decisiones basadas en cualquier archivo del repositorio:
+
+1. Lee el contenido real desde la rama y versión objetivo. No sustituyas el archivo actual por resúmenes, recuerdos de conversaciones, fragmentos de búsquedas ni versiones de otras ramas.
+2. Verifica que la lectura esté completa:
+   - Comprueba si la herramienta informa que la respuesta fue truncada, limitada o incompleta.
+   - Cuando sea posible, comprueba el número total de líneas, tamaño y SHA del archivo.
+   - Si el contenido supera el límite de lectura, divídelo en fragmentos consecutivos mediante rangos de líneas.
+   - Comprueba que los fragmentos cubran desde la primera hasta la última línea, sin omisiones ni solapamientos involuntarios.
+   - No consideres leído un archivo mientras exista contenido pendiente de recuperar.
+3. No confundas una lectura parcial con una lectura completa. Si no es posible recuperar todo el contenido, informa qué parte se pudo leer y qué parte permanece inaccesible.
+4. Antes de modificar un archivo:
+   - Recupera su versión completa y vigente.
+   - Identifica las funciones, dependencias y secciones relacionadas con el cambio.
+   - Comprueba que el contenido que se conservará no se pierda al reconstruir o actualizar el archivo.
+   - Nunca sobrescribas un archivo utilizando como base una respuesta truncada.
+5. Después de modificarlo:
+   - Vuelve a leer el archivo desde GitHub.
+   - Verifica que el contenido publicado coincida con el contenido preparado.
+   - Comprueba que no se hayan eliminado secciones, funciones o instrucciones ajenas al cambio autorizado.
+6. Si existe cualquier duda sobre la integridad de la lectura, detén el procedimiento. Está prohibido completar partes faltantes mediante inferencias, memoria o suposiciones.
+7. En los reportes, distingue entre:
+   - Archivo leído íntegramente y verificado.
+   - Archivo leído parcialmente.
+   - Archivo no accesible.
+   - Archivo modificado y verificado después de su publicación.
+
 ## 4. Revisión previa y autorización Git / GitHub (Paso 2 obligatorio)
 - **Sin excepción, tras inspeccionar el repositorio y antes de realizar cualquier edición o cambio:** muestra la lista exacta de cambios propuestos (archivos y modificaciones), menciona explícitamente si la propuesta tiene **lógica y coherencia** técnica con el código inspeccionado y con `reglas_globales_del_proyecto.txt`, y formula todas las dudas pendientes sin dejar ninguna sin aclarar. Detente y espera confirmación explícita o edición de los cambios por parte del usuario antes de modificar archivos.
 - No edites archivos, hagas commit, hagas push ni publiques sin autorización expresa. Consultas, opciones y respuestas a preguntas no autorizan cambios.
