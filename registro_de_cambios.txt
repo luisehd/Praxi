@@ -1,3 +1,16 @@
+Versión: 7.3 build 374
+Fecha: 23/12/2026
+Hora: 15:00 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · corrección de superposición visual y navegación de foco
+Motivo / Contexto: Los paneles superiores cubrían parte del encabezado y de las carátulas de resultados. Desde la fila de acciones del teclado no existía navegación hacia las carátulas.
+Cambio realizado:
+- components/SearchKeyboard.brs: Abajo desde cualquiera de las cuatro acciones activa focusResultsRequested; se conserva la posición interna del teclado para restaurarla al regresar.
+- components/SearchScreen.brs: el área de resultados se desplaza 48 px en modo teclado, coloca las carátulas en Y=650 y oculta el título de categoría mientras los paneles están visibles. Al entrar a resultados anima el área a [0,-532] y muestra el título; al regresar restaura [0,48]. La navegación desde la primera carátula vuelve al último elemento enfocado del teclado.
+- reglas_globales_del_proyecto.txt: sección 8 actualizada con la nueva geometría y el recorrido de foco.
+- manifest: build_version 374.
+Módulos afectados: components/SearchKeyboard.brs, components/SearchScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: No se modifican el encabezado/logo, las dimensiones ni el contenido de las carátulas, los proveedores, las categorías ni el orden de resultados. Validación estática pendiente de ejecución tras crear el commit. No comprobado en dispositivo Roku.
+
 Versión: 7.3 build 373
 Fecha: 23/12/2026
 Hora: 14:50 (UTC-6)

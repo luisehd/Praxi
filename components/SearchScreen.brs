@@ -324,7 +324,7 @@ sub SearchBuildStage()
 
     m.resultViewport = m.view.CreateChild("Group")
     m.resultViewport.id = "searchResultViewport"
-    m.resultViewport.translation = [0, 0]
+    m.resultViewport.translation = [0, 48]
     m.resultScrollAnimation = m.view.CreateChild("Animation")
     m.resultScrollAnimation.duration = 0.55
     m.resultScrollAnimation.repeat = false
@@ -361,6 +361,7 @@ sub SearchBuildStage()
     m.resultTitle.width = 1824
     m.resultTitle.height = 38
     m.resultTitle.text = ""
+    m.resultTitle.visible = false
     m.resultTitle.font = SearchFont(32, true)
     m.resultTitle.color = "0xF8F5EEFF"
 
@@ -616,6 +617,7 @@ sub SearchFocusResults()
 end sub
 
 sub SearchSetResultsMode(focused as Boolean)
+    if m.resultTitle <> invalid then m.resultTitle.visible = focused
     if m.searchHelp <> invalid
         if focused
             m.searchHelp.text = "↑/↓ : Categorías       << : Teclado       Atrás : Salir"
@@ -651,10 +653,10 @@ sub SearchSetResultsMode(focused as Boolean)
             if m.resultScrollAnimation <> invalid and m.resultScrollInterpolator <> invalid
                 current = m.resultViewport.translation
                 m.resultScrollAnimation.control = "stop"
-                m.resultScrollInterpolator.keyValue = [[current[0], current[1]], [0.0, 0.0]]
+                m.resultScrollInterpolator.keyValue = [[current[0], current[1]], [0.0, 48.0]]
                 m.resultScrollAnimation.control = "start"
             else
-                m.resultViewport.translation = [0, 0]
+                m.resultViewport.translation = [0, 48]
             end if
             if m.headerView <> invalid then m.headerView.visible = true
             if m.keyboard <> invalid then m.keyboard.visible = true

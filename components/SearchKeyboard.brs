@@ -294,6 +294,8 @@ sub SearchKeyboardMove(dir as String)
             if m.button = 1 then m.col = 2
             if m.button = 2 then m.col = 4
             if m.button = 3 then m.col = 6
+        else if dir = "down"
+            m.top.focusResultsRequested = true
         end if
     else
         if dir = "left"
