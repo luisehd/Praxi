@@ -20,6 +20,10 @@ sub init()
     m.top.AppendChild(m.focusTimer)
     m.animGroup = invalid
     m.animStep = 0
+    m.focusHalo = invalid
+    m.focusFrom = [16, 23]
+    m.focusTo = [16, 23]
+    m.focusStep = 0
     SearchKeyboardBuild()
 end sub
 
@@ -60,35 +64,44 @@ sub SearchKeyboardBuild()
     m.keyNodes = []
     m.buttonNodes = []
 
-    panel = m.uiGroup.CreateChild("Rectangle")
-    panel.width = 1240
+    panel = m.uiGroup.CreateChild("Poster")
+    panel.width = 744
     panel.height = 360
-    panel.color = "0x173F42E6"
+    panel.uri = "pkg:/images/search/keyboard_panel.png"
+    panel.blendColor = "0x173F42FF"
+    panel.opacity = 0.9
+    panel.loadDisplayMode = "scaleToFill"
+
+    m.focusHalo = m.uiGroup.CreateChild("Poster")
+    m.focusHalo.width = 105
+    m.focusHalo.height = 68
+    m.focusHalo.uri = "pkg:/images/search/key_halo.png"
+    m.focusHalo.blendColor = "0xA6FFF2FF"
+    m.focusHalo.opacity = 1.0
+    m.focusHalo.translation = [16, 23]
+    m.focusHalo.visible = false
 
     m.keyRows = SearchKeyboardCharRows()
     if m.page = "num" then m.keyRows = SearchKeyboardNumberRows()
 
-    keyW = 158
+    keyW = 95
     keyH = 58
-    gapX = 10
+    gapX = 6
     gapY = 8
-    startX = 24
+    startX = 21.5
     startY = 28
     for r = 0 to 3
         rowNodes = []
         for c = 0 to 6
             g = m.uiGroup.CreateChild("Group")
             g.translation = [startX + c * (keyW + gapX), startY + r * (keyH + gapY)]
-            halo = g.CreateChild("Rectangle")
-            halo.translation = [-5, -5]
-            halo.width = keyW + 10
-            halo.height = keyH + 10
-            halo.color = "0xA6FFF2FF"
-            halo.visible = false
-            bg = g.CreateChild("Rectangle")
+            bg = g.CreateChild("Poster")
             bg.width = keyW
             bg.height = keyH
-            bg.color = "0x1D4E52EB"
+            bg.uri = "pkg:/images/search/key_bg.png"
+            bg.blendColor = "0x1D4E52FF"
+            bg.opacity = 0.92
+            bg.loadDisplayMode = "scaleToFill"
             label = g.CreateChild("Label")
             label.width = keyW
             label.height = keyH
@@ -97,29 +110,27 @@ sub SearchKeyboardBuild()
             label.font = SearchKeyboardFont(30, true)
             label.color = "0xF8F5EEFF"
             label.text = m.keyRows[r][c]
-            rowNodes.Push({ group: g, halo: halo, bg: bg, label: label })
+            rowNodes.Push({ group: g, bg: bg, label: label })
         end for
         m.keyNodes.Push(rowNodes)
     end for
 
     labels = ["123", "Espacio", "Limpiar", "Buscar"]
-    widths = [140, 390, 270, 350]
+    widths = [84, 234, 162, 210]
+    buttonImages = ["button_84.png", "button_234.png", "button_162.png", "button_210.png"]
     actions = ["mode", "space", "clear", "search"]
-    x = 24
+    x = 16
     for i = 0 to 3
         w = widths[i]
         g = m.uiGroup.CreateChild("Group")
         g.translation = [x, 296]
-        halo = g.CreateChild("Rectangle")
-        halo.translation = [-5, -5]
-        halo.width = w + 10
-        halo.height = 50
-        halo.color = "0xA6FFF2FF"
-        halo.visible = false
-        bg = g.CreateChild("Rectangle")
+        bg = g.CreateChild("Poster")
         bg.width = w
         bg.height = 50
-        bg.color = "0x1D4E52EB"
+        bg.uri = "pkg:/images/search/" + buttonImages[i]
+        bg.blendColor = "0x1D4E52FF"
+        bg.opacity = 0.92
+        bg.loadDisplayMode = "scaleToFill"
         label = g.CreateChild("Label")
         label.width = w
         label.height = 50
@@ -128,30 +139,47 @@ sub SearchKeyboardBuild()
         label.font = SearchKeyboardFont(24, true)
         label.color = "0xF8F5EEFF"
         label.text = labels[i]
-        m.buttonNodes.Push({ group: g, halo: halo, bg: bg, label: label, action: actions[i], x: x })
-        x = x + w + 12
+        m.buttonNodes.Push({ group: g, bg: bg, label: label, action: actions[i], x: x })
+        x = x + w + 7
     end for
     SearchKeyboardRefresh()
 end sub
 sub SearchKeyboardRefresh()
     if m.focusTimer <> invalid then m.focusTimer.control = "stop"
-    m.animGroup = invalid
-    m.animStep = 0
+    target = invalid
+    if m.focusActive
+        if m.area = "keys"
+            target = [21.5 + m.col * 101 - 5, 28 + m.row * 66 - 5]
+        else if m.area = "buttons"
+            target = [m.buttonNodes[m.button].x - 5, 291]
+        end if
+    end if
+    if target = invalid
+        m.focusHalo.visible = false
+    else
+        wasVisible = m.focusHalo.visible
+        m.focusHalo.visible = true
+        current = m.focusHalo.translation
+        m.focusFrom = current
+        m.focusTo = target
+        m.focusStep = 0
+        if not wasVisible or (current[0] = target[0] and current[1] = target[1])
+            m.focusHalo.translation = target
+        else
+            m.focusTimer.control = "start"
+        end if
+    end if
     for r = 0 to 3
         for c = 0 to 6
             cell = m.keyNodes[r][c]
             focused = (m.focusActive and m.area = "keys" and m.row = r and m.col = c)
-            cell.halo.visible = focused
             if focused
-                cell.group.translation = [22 + c * 168, 26 + r * 66]
-                cell.group.scale = [1.0, 1.0]
-                m.animGroup = cell.group
-                cell.bg.color = "0x3E9C93FF"
+                cell.bg.blendColor = "0x3E9C93FF"
+                cell.bg.opacity = 1.0
                 cell.label.color = "0x0D242AFF"
             else
-                cell.group.translation = [24 + c * 168, 28 + r * 66]
-                cell.group.scale = [1.0, 1.0]
-                cell.bg.color = "0x1D4E52EB"
+                cell.bg.blendColor = "0x1D4E52FF"
+                cell.bg.opacity = 0.92
                 cell.label.color = "0xF8F5EEFF"
             end if
             cell.label.text = m.keyRows[r][c]
@@ -160,21 +188,16 @@ sub SearchKeyboardRefresh()
     for i = 0 to m.buttonNodes.Count() - 1
         cell = m.buttonNodes[i]
         focused = (m.focusActive and m.area = "buttons" and m.button = i)
-        cell.halo.visible = focused
         if focused
-            cell.group.translation = [cell.x - 2, 294]
-            cell.group.scale = [1.0, 1.0]
-            m.animGroup = cell.group
-            cell.bg.color = "0x3E9C93FF"
+            cell.bg.blendColor = "0x3E9C93FF"
+            cell.bg.opacity = 1.0
             cell.label.color = "0x0D242AFF"
         else
-            cell.group.translation = [cell.x, 296]
-            cell.group.scale = [1.0, 1.0]
-            cell.bg.color = "0x1D4E52EB"
+            cell.bg.blendColor = "0x1D4E52FF"
+            cell.bg.opacity = 0.92
             cell.label.color = "0xF8F5EEFF"
         end if
     end for
-    if m.animGroup <> invalid and m.focusTimer <> invalid then m.focusTimer.control = "start"
     if m.page = "abc"
         m.buttonNodes[0].label.text = "123"
     else
@@ -195,6 +218,11 @@ sub SearchKeyboardSetQuery(value as String)
     m.text = value
     if Len(m.text) > m.maxLen then m.text = Left(m.text, m.maxLen)
     m.top.query = m.text
+end sub
+
+sub SearchKeyboardSetQuerySilent(value as String)
+    m.text = value
+    if Len(m.text) > m.maxLen then m.text = Left(m.text, m.maxLen)
 end sub
 
 sub SearchKeyboardInsert(value as String)
@@ -355,20 +383,35 @@ sub SetQuery(value as String)
     SearchKeyboardSetQuery(value)
 end sub
 
+sub SetQuerySilent(value as String)
+    SearchKeyboardSetQuerySilent(value)
+end sub
+
 sub SearchKeyboardFocusTick(event as Object)
-    if event.GetData() <> true or not m.focusActive or m.animGroup = invalid
+    if event.GetData() <> true or not m.focusActive
         if m.focusTimer <> invalid then m.focusTimer.control = "stop"
         return
     end if
-    m.animStep = m.animStep + 1
-    progress = m.animStep / 10.0
+    if m.focusHalo = invalid
+        if m.focusTimer <> invalid then m.focusTimer.control = "stop"
+        return
+    end if
+    if not m.focusHalo.visible
+        if m.focusTimer <> invalid then m.focusTimer.control = "stop"
+        return
+    end if
+    m.focusStep = m.focusStep + 1
+    progress = m.focusStep / 4.0
+    if progress > 1.0 then progress = 1.0
     eased = 1.0 - ((1.0 - progress) * (1.0 - progress) * (1.0 - progress))
-    scaleValue = 1.0 + (0.06 * eased)
-    m.animGroup.scale = [scaleValue, scaleValue]
-    if m.animStep >= 10 and m.focusTimer <> invalid then m.focusTimer.control = "stop"
+    x = m.focusFrom[0] + ((m.focusTo[0] - m.focusFrom[0]) * eased)
+    y = m.focusFrom[1] + ((m.focusTo[1] - m.focusFrom[1]) * eased)
+    m.focusHalo.translation = [x, y]
+    if m.focusStep >= 4 and m.focusTimer <> invalid then m.focusTimer.control = "stop"
 end sub
 
 sub StopFocusAnimation()
     if m.focusTimer <> invalid then m.focusTimer.control = "stop"
     m.animGroup = invalid
+    if m.focusHalo <> invalid then m.focusHalo.visible = false
 end sub

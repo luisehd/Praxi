@@ -12,6 +12,7 @@
         <function name="Focus" />
         <function name="DeleteLast" />
         <function name="SetQuery" />
+        <function name="SetQuerySilent" />
         <function name="StopFocusAnimation" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/SearchKeyboard.brs" />

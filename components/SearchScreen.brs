@@ -36,6 +36,13 @@ sub init()
     m.resultViewport = invalid
     m.resultScrollAnimation = invalid
     m.resultScrollInterpolator = invalid
+    m.resultFocusRing = invalid
+    m.resultFocusAnimation = invalid
+    m.resultFocusInterpolator = invalid
+    m.resultFocusTarget = invalid
+    m.chromeFadeAnimation = invalid
+    m.headerFadeInterpolator = invalid
+    m.keyboardFadeInterpolator = invalid
     m.tasks = {}
     m.sources = SearchNewSources()
     m.fontCache = {}
@@ -86,6 +93,8 @@ end sub
 sub Pause()
     m.debounce.control = "stop"
     if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
+    if m.chromeFadeAnimation <> invalid then m.chromeFadeAnimation.control = "stop"
+    if m.resultFocusAnimation <> invalid then m.resultFocusAnimation.control = "stop"
     m.searchPending = false
     SearchCancelAll(true)
     for each id in m.sources
@@ -132,10 +141,16 @@ sub Close()
     m.resultsFocused = false
     m.recentFocused = false
     if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
+    if m.chromeFadeAnimation <> invalid then m.chromeFadeAnimation.control = "stop"
+    if m.resultFocusAnimation <> invalid then m.resultFocusAnimation.control = "stop"
     if m.resultViewport <> invalid then m.resultViewport.translation = [0, 0]
-    if m.headerView <> invalid then m.headerView.visible = true
+    if m.headerView <> invalid
+        m.headerView.visible = true
+        m.headerView.opacity = 1.0
+    end if
     if m.keyboard <> invalid
         m.keyboard.CallFunc("SetActive", false)
+        m.keyboard.opacity = 1.0
         m.keyboard.visible = false
     end if
     m.top.backPressed = false
@@ -152,6 +167,7 @@ sub SearchBuildStage()
     base.color = "0x0D242AFF"
 
     m.headerView = m.view.CreateChild("Group")
+    m.headerView.id = "searchHeader"
     logo = m.headerView.CreateChild("Poster")
     logo.translation = [48, 0]
     logo.width = 160
@@ -304,13 +320,35 @@ sub SearchBuildStage()
     m.resultViewport.id = "searchResultViewport"
     m.resultViewport.translation = [0, 0]
     m.resultScrollAnimation = m.view.CreateChild("Animation")
-    m.resultScrollAnimation.duration = 0.35
+    m.resultScrollAnimation.duration = 0.55
     m.resultScrollAnimation.repeat = false
     m.resultScrollAnimation.easeFunction = "inOutCubic"
     m.resultScrollInterpolator = m.resultScrollAnimation.CreateChild("Vector2DFieldInterpolator")
     m.resultScrollInterpolator.key = [0.0, 1.0]
     m.resultScrollInterpolator.fieldToInterp = "searchResultViewport.translation"
     m.resultScrollInterpolator.keyValue = [[0.0, 0.0], [0.0, -532.0]]
+
+    m.chromeFadeAnimation = m.view.CreateChild("Animation")
+    m.chromeFadeAnimation.duration = 0.55
+    m.chromeFadeAnimation.repeat = false
+    m.chromeFadeAnimation.easeFunction = "inOutCubic"
+    m.headerFadeInterpolator = m.chromeFadeAnimation.CreateChild("FloatFieldInterpolator")
+    m.headerFadeInterpolator.key = [0.0, 1.0]
+    m.headerFadeInterpolator.fieldToInterp = "searchHeader.opacity"
+    m.headerFadeInterpolator.keyValue = [1.0, 0.0]
+    m.keyboardFadeInterpolator = m.chromeFadeAnimation.CreateChild("FloatFieldInterpolator")
+    m.keyboardFadeInterpolator.key = [0.0, 1.0]
+    m.keyboardFadeInterpolator.fieldToInterp = "searchKeyboard.opacity"
+    m.keyboardFadeInterpolator.keyValue = [1.0, 0.0]
+
+    m.resultFocusAnimation = m.view.CreateChild("Animation")
+    m.resultFocusAnimation.duration = 0.18
+    m.resultFocusAnimation.repeat = false
+    m.resultFocusAnimation.easeFunction = "outCubic"
+    m.resultFocusInterpolator = m.resultFocusAnimation.CreateChild("Vector2DFieldInterpolator")
+    m.resultFocusInterpolator.key = [0.0, 1.0]
+    m.resultFocusInterpolator.fieldToInterp = "searchResultFocusRing.translation"
+    m.resultFocusInterpolator.keyValue = [[42.0, 596.0], [42.0, 596.0]]
 
     m.resultTitle = m.resultViewport.CreateChild("Label")
     m.resultTitle.translation = [48, 562]
@@ -329,6 +367,15 @@ sub SearchBuildStage()
     m.resultStatus.horizAlign = "center"
     m.resultStatus.vertAlign = "center"
     m.resultStatus.wrap = true
+
+    m.resultFocusRing = m.resultViewport.CreateChild("Rectangle")
+    m.resultFocusRing.id = "searchResultFocusRing"
+    m.resultFocusRing.translation = [42, 596]
+    m.resultFocusRing.width = 359
+    m.resultFocusRing.height = 442
+    m.resultFocusRing.color = "0xA6FFF2FF"
+    m.resultFocusRing.visible = false
+    m.resultFocusTarget = [42, 596]
 
     m.resultNodes = []
     posterGap = (1824 - (5 * 347)) / 4.0
@@ -437,9 +484,10 @@ sub SearchBuildStage()
 
     m.keyboard = CreateObject("roSGNode", "SearchKeyboard")
     if m.keyboard <> invalid
-        m.keyboard.translation = [632, 190]
+        m.keyboard.id = "searchKeyboard"
+        m.keyboard.translation = [880, 190]
         m.keyboard.visible = true
-        m.top.AppendChild(m.keyboard)
+        m.view.AppendChild(m.keyboard)
         m.keyboard.ObserveField("query", "OnSearchKeyboardQuery")
         m.keyboard.ObserveField("submitRequested", "OnSearchKeyboardSubmit")
         m.keyboard.ObserveField("clearRequested", "OnSearchKeyboardClear")
@@ -490,12 +538,7 @@ sub OnSearchKeyboardQuery(event as Object)
     m.resultStart = 0
     m.activeCategory = 0
     SearchResetCategoryPositions()
-    if m.selectingRecent
-        m.focusResultsWhenReady = true
-        m.selectingRecent = false
-    else
-        m.focusResultsWhenReady = false
-    end if
+    m.focusResultsWhenReady = false
     m.debounce.control = "stop"
     SearchCancelAll()
     m.searchGeneration = m.searchGeneration + 1
@@ -573,10 +616,19 @@ sub SearchSetResultsMode(focused as Boolean)
     end if
     if m.resultViewport <> invalid
         if focused
-            if m.headerView <> invalid then m.headerView.visible = false
+            if m.headerView <> invalid then m.headerView.visible = true
             if m.keyboard <> invalid
-                m.keyboard.visible = false
+                m.keyboard.visible = true
                 m.keyboard.CallFunc("SetActive", false)
+            end if
+            if m.chromeFadeAnimation <> invalid and m.headerFadeInterpolator <> invalid and m.keyboardFadeInterpolator <> invalid
+                m.chromeFadeAnimation.control = "stop"
+                m.headerFadeInterpolator.keyValue = [m.headerView.opacity, 0.0]
+                m.keyboardFadeInterpolator.keyValue = [m.keyboard.opacity, 0.0]
+                m.chromeFadeAnimation.control = "start"
+            else
+                if m.headerView <> invalid then m.headerView.opacity = 0.0
+                if m.keyboard <> invalid then m.keyboard.opacity = 0.0
             end if
             if m.resultScrollAnimation <> invalid and m.resultScrollInterpolator <> invalid
                 current = m.resultViewport.translation
@@ -587,10 +639,25 @@ sub SearchSetResultsMode(focused as Boolean)
                 m.resultViewport.translation = [0, -532]
             end if
         else
-            if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
-            m.resultViewport.translation = [0, 0]
+            if m.resultScrollAnimation <> invalid and m.resultScrollInterpolator <> invalid
+                current = m.resultViewport.translation
+                m.resultScrollAnimation.control = "stop"
+                m.resultScrollInterpolator.keyValue = [[current[0], current[1]], [0.0, 0.0]]
+                m.resultScrollAnimation.control = "start"
+            else
+                m.resultViewport.translation = [0, 0]
+            end if
             if m.headerView <> invalid then m.headerView.visible = true
             if m.keyboard <> invalid then m.keyboard.visible = true
+            if m.chromeFadeAnimation <> invalid and m.headerFadeInterpolator <> invalid and m.keyboardFadeInterpolator <> invalid
+                m.chromeFadeAnimation.control = "stop"
+                m.headerFadeInterpolator.keyValue = [m.headerView.opacity, 1.0]
+                m.keyboardFadeInterpolator.keyValue = [m.keyboard.opacity, 1.0]
+                m.chromeFadeAnimation.control = "start"
+            else
+                if m.headerView <> invalid then m.headerView.opacity = 1.0
+                if m.keyboard <> invalid then m.keyboard.opacity = 1.0
+            end if
         end if
     else
         if m.headerView <> invalid then m.headerView.visible = not focused
@@ -797,9 +864,17 @@ end sub
 sub SearchSelectRecent()
     if m.recentIndex < 0 or m.recentIndex >= m.recentSearches.Count() then return
     term = m.recentSearches[m.recentIndex]
-    m.selectingRecent = true
-    m.keyboard.CallFunc("SetQuery", term)
-    SearchAddRecent(term)
+    if Len(SearchNormalize(term)) < 2 then return
+    m.searchQuery = term
+    m.keyboard.CallFunc("SetQuerySilent", term)
+    SearchUpdateQueryLabel()
+    m.resultIndex = 0
+    m.resultStart = 0
+    m.activeCategory = 0
+    SearchResetCategoryPositions()
+    m.debounce.control = "stop"
+    m.focusResultsWhenReady = true
+    StartSearch(term)
     SearchFocusResults()
 end sub
 
@@ -1258,14 +1333,36 @@ sub SearchRenderResultWindow()
 end sub
 
 sub SearchUpdateResultFocus()
+    focusedTarget = invalid
     for slot = 0 to 4
         cell = m.resultNodes[slot]
         idx = m.resultStart + slot
         focused = (m.resultsFocused and idx = m.resultIndex and idx < m.results.Count())
-        cell.ring.visible = focused
+        cell.ring.visible = false
         cell.group.scale = [1.0, 1.0]
         cell.group.translation = [cell.baseX, 602]
+        if focused then focusedTarget = [cell.baseX - 6, 596]
     end for
+    if m.resultFocusRing = invalid then return
+    if focusedTarget = invalid
+        m.resultFocusRing.visible = false
+        m.resultFocusTarget = invalid
+    else
+        m.resultFocusRing.visible = true
+        changed = false
+        if m.resultFocusTarget = invalid
+            changed = true
+        else if m.resultFocusTarget[0] <> focusedTarget[0] or m.resultFocusTarget[1] <> focusedTarget[1]
+            changed = true
+        end if
+        if changed
+            current = m.resultFocusRing.translation
+            m.resultFocusAnimation.control = "stop"
+            m.resultFocusInterpolator.keyValue = [[current[0], current[1]], focusedTarget]
+            m.resultFocusTarget = focusedTarget
+            m.resultFocusAnimation.control = "start"
+        end if
+    end if
 end sub
 sub SearchMoveResult(direction as Integer)
     nextIndex = m.resultIndex + direction
@@ -1283,10 +1380,19 @@ sub SearchSelectResult()
     item = m.results[m.resultIndex]
     if item._isRecent = true
         term = SearchSafeText(item.query)
-        m.selectingRecent = true
-        m.keyboard.CallFunc("SetQuery", term)
-        SearchAddRecent(term)
-        SearchFocusResults()
+        if Len(SearchNormalize(term)) >= 2
+            m.searchQuery = term
+            m.keyboard.CallFunc("SetQuerySilent", term)
+            SearchUpdateQueryLabel()
+            m.resultIndex = 0
+            m.resultStart = 0
+            m.activeCategory = 0
+            SearchResetCategoryPositions()
+            m.debounce.control = "stop"
+            m.focusResultsWhenReady = true
+            StartSearch(term)
+            SearchFocusResults()
+        end if
         return
     end if
     SearchAddRecent(m.searchQuery)

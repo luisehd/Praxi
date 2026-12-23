@@ -1,3 +1,19 @@
+Versión: 7.3 build 367
+Fecha: 23/12/2026
+Hora: 09:38:29 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · selección de recientes, transiciones y teclado compacto
+Motivo / Contexto: Seleccionar una búsqueda reciente no iniciaba de forma determinista una nueva consulta. Se solicita suavizar el desplazamiento y el movimiento del foco, reducir el teclado 40 % y redondear sus botones.
+Cambio realizado:
+- components/SearchScreen.brs: la selección de una búsqueda reciente actualiza el teclado sin disparar un evento de escritura y llama directamente a StartSearch; conserva la búsqueda en recientes sin duplicarla.
+- components/SearchScreen.brs: la transición al modo de resultados dura 0.55 s y desvanece cabecera/teclado en paralelo. El indicador de foco de las carátulas se desplaza con una transición de 0.18 s.
+- components/SearchKeyboard.brs: panel de 744 × 360 px, teclas de 95 × 58 px y botones inferiores de 84/234/162/210 px; el indicador de foco se mueve suavemente en 0.18 s. Los fondos usan imágenes redondeadas.
+- components/SearchKeyboard.xml: expone SetQuerySilent para sincronizar el texto sin activar el debounce.
+- images/search/: fondos PNG redondeados para panel, teclas, foco y botones.
+- reglas_globales_del_proyecto.txt: documenta dimensiones, radio de 12 px y transiciones de build 367.
+- manifest: build_version 367.
+Módulos afectados: components/SearchScreen.brs, components/SearchKeyboard.brs, components/SearchKeyboard.xml, images/search/, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: No se modifican fuentes de búsqueda, almacenamiento por perfil, categorías, proveedores, reproducción ni otros módulos. La revisión estática y el empaquetado se informarán por separado; la prueba de navegación y presentación requiere Roku físico.
+
 Versión: 7.3 build 366
 Fecha: 23/12/2026
 Hora: 09:27:21 (UTC-6)
