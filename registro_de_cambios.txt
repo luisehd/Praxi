@@ -1,3 +1,15 @@
+Versión: 7.3 build 364
+Fecha: 23/12/2026
+Hora: 09:06 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproducción con Invidious sin representaciones VP9 (webm)
+Motivo / Contexto: Con el canal fijado, algunos videos fallan a mitad de reproducción con código -5 («no valid bitrates») o -1. El manifiesto DASH de la instancia incluye una representación video/webm con codecs vp9 que el Roku puede elegir durante el cambio de calidad. Playlet descarta esa representación al generar su propio manifiesto. Este build hace lo mismo.
+Cambio realizado:
+- components/Tasks/InvidiousApiTask.brs: nueva acción «dashfiltered». Pide el dashUrl, descarga el manifiesto con el User-Agent de Praxi, quita los AdaptationSet con video/webm, escribe el resultado en tmp:/praxi_inv_dash.mpd y devuelve esa ruta. Si la descarga, el filtrado o la escritura fallan, o si no hay nada que quitar, devuelve el dashUrl original.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: al elegir un video se usa la acción «dashfiltered». La reproducción sigue con streamFormat dash.
+- manifest: build_version 364.
+Módulos afectados: components/Tasks/InvidiousApiTask.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: balance function/sub y while (13/13, 2/2, 1/1 en la tarea; 5/5, 15/15 en la pantalla); sin elseif; sin colisiones de nombres; balance de paréntesis y llaves en las funciones nuevas. Simulación en Python de la función de filtrado sobre un manifiesto de ejemplo: quita sólo el bloque webm y conserva video mp4 y audio. No comprobado en dispositivo: que el Video node de Roku reproduzca un DASH desde tmp:/ con segmentos absolutos de googlevideo; que WriteAsciiFile funcione en la tarea; que el -5 y el -1 desaparezcan. Si el Video node no acepta tmp:/, el error aparecerá en el registro [Praxi][YouTube][Inv] y habrá que cambiar de vía.
+
 Versión: 7.3 build 363 (sin cambio de versión)
 Fecha: 23/12/2026
 Hora: 08:53 (UTC-6)
