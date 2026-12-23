@@ -88,7 +88,7 @@ Antes de analizar, modificar o tomar decisiones basadas en cualquier archivo del
    - JSON: comprueba que el documento se pueda analizar como JSON válido.
    - Para otros formatos, utiliza el validador correspondiente cuando esté disponible. Si no existe una herramienta de validación, informa la limitación y realiza únicamente las comprobaciones estáticas que sí sean posibles.
    - Después de publicar, vuelve a recuperar desde GitHub cada archivo modificado y repite las validaciones aplicables sobre el contenido publicado.
-   - Está prohibido crear el commit o publicar si una validación obligatoria falla o sigue pendiente; informa el motivo y espera instrucciones.
+   - No crees el commit ni publiques si falla una validación estructural o automática aplicable que pueda ejecutarse en el entorno disponible. Si una validación no puede ejecutarse por falta de herramienta o entorno, documenta la limitación y aplica la regla §5.1; no la marques como superada. Las pruebas que requieren exclusivamente un dispositivo físico, emulador o entorno externo no bloquean por sí solas la implementación ni la publicación de un cambio reversible autorizado.
 
 ## 4. Revisión previa y autorización Git / GitHub (Paso 2 obligatorio)
 - **Sin excepción, tras inspeccionar el repositorio y antes de realizar cualquier edición o cambio:** muestra la lista exacta de cambios propuestos (archivos y modificaciones), menciona explícitamente si la propuesta tiene **lógica y coherencia** técnica con el código inspeccionado y con `reglas_globales_del_proyecto.txt`, y formula todas las dudas pendientes sin dejar ninguna sin aclarar. Detente y espera confirmación explícita o edición de los cambios por parte del usuario antes de modificar archivos.
@@ -103,6 +103,24 @@ Antes de analizar, modificar o tomar decisiones basadas en cualquier archivo del
 ## 5. Implementación y validación (Paso 3 tras confirmación)
 - Sigue la arquitectura, herramientas, convenciones, scripts y dependencias existentes (y `reglas_globales_del_proyecto.txt`), manteniendo cambios modulares y acotados al alcance pedido.
 - Ejecuta las pruebas, linters, scripts de compilación y **validaciones específicas de la plataforma correspondiente al repositorio activo** (Roku, Extensiones de Chrome o Aplicaciones Android) tras editar y antes de publicar; reporta como comprobado únicamente lo ejecutado y verificado.
+- Clasifica las comprobaciones según puedan ejecutarse en el entorno disponible o requieran un dispositivo/entorno externo. Aplica la regla §5.1 para las segundas; no confundas una prueba no ejecutada con una prueba superada.
+
+## 5.1. Implementación ágil de cambios reversibles
+
+Para cambios visuales o funcionales de alcance limitado, reversibles y expresamente autorizados por el usuario:
+- No detengas la implementación únicamente porque no haya un dispositivo físico, emulador o entorno especializado de ejecución disponible.
+- Implementa la solución técnicamente más adecuada que esté respaldada por el código, la arquitectura y la documentación disponible. No inventes APIs ni des por comprobada una compatibilidad que no se haya verificado.
+- Ejecuta todas las comprobaciones que sí estén disponibles: revisión del diff, validaciones estructurales, análisis estático, pruebas automatizadas y compilación cuando existan las herramientas necesarias.
+- Si una comprobación disponible falla, corrige el problema o revierte el cambio afectado antes de publicar. No publiques con errores conocidos ni ocultes fallos.
+- Si una prueba solo puede realizarse en el dispositivo o entorno del usuario, registra «no comprobada» e indica qué debe observarse. Su ausencia no es, por sí sola, un bloqueo para implementar o publicar un cambio reversible autorizado.
+- Si el usuario informa que el cambio falla en su dispositivo, prioriza una corrección concreta o la reversión del cambio afectado. Evita prolongar el diagnóstico cuando una corrección o reversión segura permita recuperar el funcionamiento.
+- No solicites otra confirmación para ejecutar el mismo cambio dentro del alcance ya autorizado. Pide autorización únicamente si es necesario ampliar ese alcance, asumir un riesgo distinto o realizar una acción no autorizada.
+- Al corregir o revertir, conserva los cambios ajenos y limita la operación al alcance autorizado.
+- Informa con precisión qué se validó, qué no pudo probarse y qué resultado requiere confirmación del usuario. Nunca afirmes que una prueba no ejecutada fue superada.
+
+**Principio operativo:** implementar, validar todo lo posible, documentar lo que dependa del dispositivo y, si falla, corregir o revertir sin convertir la falta de hardware en un bloqueo indefinido.
+
+---
 
 ## 6. Respuesta al terminar una publicación
 Responde solo con este formato:

@@ -1,5 +1,17 @@
 Versión: 7.3 build 381 (sin cambio de versión)
 Fecha: 23/12/2026
+Hora: 17:04 (UTC-6)
+Área / Plataforma: Repositorio · AGENTS.md · cambios reversibles y validación proporcional
+Motivo / Contexto: Se ajusta el flujo de trabajo para que la falta de dispositivo físico o entorno de ejecución no paralice cambios limitados, reversibles y autorizados, sin relajar las validaciones que sí pueden ejecutarse.
+Cambio realizado:
+- AGENTS.md §3.1: se aclara que bloquean la publicación los fallos de validaciones estructurales o automáticas aplicables que puedan ejecutarse; las pruebas exclusivamente físicas se documentan como no comprobadas y se rigen por §5.1.
+- AGENTS.md §5 y §5.1: se incorpora un procedimiento para implementar cambios reversibles, ejecutar comprobaciones disponibles, corregir o revertir fallos, evitar confirmaciones repetidas dentro del alcance autorizado y reportar con precisión las pruebas no realizadas.
+- No se modifica reglas_globales_del_proyecto.txt: la regla es operativa y no cambia decisiones globales de diseño o comportamiento del producto.
+Módulos afectados: AGENTS.md, registro_de_cambios.txt.
+Impacto / Notas: Cambio exclusivamente documental. Se conserva manifest en 7.3 build 381; no se modifica código ni recursos del paquete y no se genera una nueva build.
+
+Versión: 7.3 build 381 (sin cambio de versión)
+Fecha: 23/12/2026
 Hora: 16:39 (UTC-6)
 Área / Plataforma: Repositorio · AGENTS.md · protocolo de lectura, validación y versionado
 Motivo / Contexto: Se establecen controles para evitar lecturas incompletas o basadas en archivos cuyo SHA no pudo verificarse, y para impedir publicaciones con errores estructurales.
