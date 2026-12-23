@@ -781,13 +781,18 @@ sub OnSearchKeyboardFocusRecent(event as Object)
 end sub
 
 sub SearchReturnToKeyboard()
+    wasRecent = m.recentFocused
     m.focusResultsWhenReady = false
     m.resultsFocused = false
     m.recentFocused = false
     SearchSetResultsMode(false)
     m.top.SetFocus(false)
     if m.keyboard <> invalid
-        m.keyboard.CallFunc("FocusAt", m.recentReturnRow, m.recentReturnCol, m.recentReturnArea)
+        if wasRecent
+            m.keyboard.CallFunc("FocusAt", m.recentReturnRow, m.recentReturnCol, m.recentReturnArea)
+        else
+            m.keyboard.CallFunc("FocusLast")
+        end if
     end if
     SearchRenderRecentPanel()
     SearchUpdateResultFocus()

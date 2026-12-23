@@ -90,7 +90,7 @@ Detalle de serie (RenderVodSeriesDetail en components/17c82.brs):
 - Título: 44 px, negrita.
 - Metadatos / información secundaria: 24 px, regular; color THEME_MUTED.
 - Sinopsis: 24 px, regular; color 
-8. BÚSQUEDA — PRESENTACIÓN, ALMACENAMIENTO Y NAVEGACIÓN (build 369)
+8. BÚSQUEDA — PRESENTACIÓN, ALMACENAMIENTO Y NAVEGACIÓN (build 370)
 - Lienzo FHD 1920 × 1080 px. Excepción local de diseño: el área superior de Búsqueda utiliza fondo #0F2B2E; no modifica la paleta global THEME_BG de otras pantallas. La cabecera/logo y el título conservan dimensiones y posiciones de build 367.
 - Campo: [48,112], tamaño 1824 × 76 px, radio de píldora 38 px; interior [54,118], 1812 × 64 px. Lupa PNG de 34 × 34 px en [76,133]; texto de 34 px, placeholder «Buscar películas, series o canales». El cursor se presenta al final. El icono PNG circular de limpiar aparece solo con texto y no recibe foco; la acción Limpiar vacía el campo.
 - Paneles inferiores simétricos: recientes [48,212] y teclado [972,212], ambos de 900 × 428 px, con 24 px entre campo y paneles. Los paneles pueden superponerse visualmente sobre el espacio de resultados mientras se introduce la búsqueda; no se alteran las coordenadas, los nodos ni el orden de las carátulas.

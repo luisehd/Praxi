@@ -1,3 +1,14 @@
+Versión: 7.3 build 370
+Fecha: 23/12/2026
+Hora: 14:32 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · restauración precisa del foco
+Motivo / Contexto: Al volver desde resultados debía recuperarse la última tecla/acción del teclado; al volver desde recientes debía recuperarse la posición que originó el cambio.
+Cambio realizado:
+- components/SearchScreen.brs: SearchReturnToKeyboard distingue el retorno desde recientes del retorno desde resultados. Desde recientes restaura la fila/acción de origen; desde resultados conserva el último elemento enfocado del teclado.
+- manifest: build_version 370.
+Módulos afectados: components/SearchScreen.brs, manifest, registro_de_cambios.txt.
+Impacto / Notas: No se modifica la navegación ni el diseño de resultados. Validación pendiente del workflow y de una prueba física en Roku.
+
 Versión: 7.3 build 369
 Fecha: 23/12/2026
 Hora: 14:25 (UTC-6)
