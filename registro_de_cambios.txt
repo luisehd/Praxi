@@ -1,4 +1,3 @@
-Versión: 7.3 build 383
 Versión: 7.3 build 383 (sin cambio de versión)
 Fecha: 23/12/2026
 Hora: 17:24 (UTC-6)
@@ -11,6 +10,7 @@ Cambio realizado:
 Módulos afectados: AGENTS.md, registro_de_cambios.txt.
 Impacto / Notas: Cambio exclusivamente documental/administrativo. Se conserva 7.3 build 383; no se incrementa build_version ni se genera una nueva build. La URL del ZIP solo se entrega después de verificar el asset oficial.
 
+Versión: 7.3 build 383
 Fecha: 23/12/2026
 Hora: 17:18 (UTC-6)
 Área / Plataforma: Roku · Pantalla principal · encabezado y títulos de las nueve tarjetas
