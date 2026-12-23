@@ -7,6 +7,7 @@ sub init()
     m.spotLabel = m.top.FindNode("spotLabel")
     m.spotHaloOuter = m.top.FindNode("spotHaloOuter")
     m.spotHaloMiddle = m.top.FindNode("spotHaloMiddle")
+    m.spotHaloInner = m.top.FindNode("spotHaloInner")
     m.spotBorder = m.top.FindNode("spotBorder")
     m.spotHaloFallback = m.top.FindNode("spotHaloFallback")
     m.spotFade = m.top.FindNode("spotFadeIn")
@@ -29,11 +30,14 @@ sub init()
     if m.effectsSupported
         m.spotImage.shaderCompatible = true
         fxHaloOuter = m.spotlight.CreateChild("Effect")
-        fxHaloOuter.borderRadius = [33]
+        fxHaloOuter.borderRadius = [39]
         m.spotHaloOuter.effect = fxHaloOuter
         fxHaloMiddle = m.spotlight.CreateChild("Effect")
-        fxHaloMiddle.borderRadius = [31]
+        fxHaloMiddle.borderRadius = [36]
         m.spotHaloMiddle.effect = fxHaloMiddle
+        fxHaloInner = m.spotlight.CreateChild("Effect")
+        fxHaloInner.borderRadius = [33]
+        m.spotHaloInner.effect = fxHaloInner
         fxSpotBorder = m.spotlight.CreateChild("Effect")
         fxSpotBorder.borderRadius = [29]
         m.spotBorder.effect = fxSpotBorder
@@ -41,14 +45,11 @@ sub init()
     else
         m.spotHaloOuter.visible = false
         m.spotHaloMiddle.visible = false
+        m.spotHaloInner.visible = false
         m.spotBorder.visible = false
         m.spotHaloFallback.visible = true
         BuildSpotHaloFallback()
     end if
-    m.spotHaloOuter.opacity = 0
-    m.spotHaloMiddle.opacity = 0
-    m.spotBorder.opacity = 0
-    m.spotHaloFallback.opacity = 0
     m.cursor = 0
     m.isKidsMenu = false
     m.tileNodes = []
@@ -225,9 +226,15 @@ end sub
 sub ShowSpotlight(i as Integer)
     it = m.items[i]
     tn = m.tileNodes[i]
+    if m.spotIndex = i
+        m.spotlight.visible = true
+        return
+    end if
+
+    m.spotFade.control = "stop"
+    m.spotlight.opacity = 0
     m.spotlight.translation = [TileX(i), TileY(i)]
     m.spotLabel.text = SafeText(it.label)
-    m.spotlight.visible = true
 
     if m.effectsSupported
         m.spotImage.translation = [0, 0]
@@ -242,20 +249,16 @@ sub ShowSpotlight(i as Integer)
         m.spotImage.height = m.tileH - 16
     end if
 
-    if m.spotIndex = i then return
-    m.spotIndex = i
-    m.spotFade.control = "stop"
-    m.spotImage.opacity = 0
-    m.spotHaloOuter.opacity = 0
-    m.spotHaloMiddle.opacity = 0
-    m.spotBorder.opacity = 0
-    m.spotHaloFallback.opacity = 0
     ' shaderCompatible y effect se asignan antes de uri para que el bitmap se decodifique para shader.
     m.spotImage.uri = MenuImageFor(SafeText(it.id))
+    m.spotIndex = i
+    m.spotlight.visible = true
+    ' Imagen, degradado, texto, marco y halo comparten la misma opacidad animada.
     m.spotFade.control = "start"
 end sub
 
 sub HideSpotlight()
+    m.spotFade.control = "stop"
     m.spotlight.visible = false
     m.spotIndex = -1
 end sub
@@ -278,9 +281,11 @@ end function
 ' En el fallback conserva las 96 franjas originales, dentro del margen de seguridad de 8 px.
 sub BuildSpotHaloFallback()
     m.spotHaloFallback.RemoveChildren(m.spotHaloFallback.GetChildren(-1, 0))
-    AddSpotHaloShape(0, 0, m.tileW, m.tileH, m.tileRadius, "0xA6FFF214")
-    AddSpotHaloShape(2, 2, m.tileW - 4, m.tileH - 4, m.tileRadius - 2, "0xA6FFF22B")
-    AddSpotHaloShape(6, 6, m.tileW - 12, m.tileH - 12, m.tileRadius - 6, "0x7FD1C799")
+    AddSpotHaloShape(-12, -12, m.tileW + 24, m.tileH + 24, m.tileRadius + 12, "0xA6FFF210")
+    AddSpotHaloShape(-9, -9, m.tileW + 18, m.tileH + 18, m.tileRadius + 9, "0xA6FFF224")
+    AddSpotHaloShape(-6, -6, m.tileW + 12, m.tileH + 12, m.tileRadius + 6, "0xA6FFF240")
+    ' En fallback, la imagen se inseta 8 px y el marco queda a 2 px de su contorno.
+    AddSpotHaloShape(6, 6, m.tileW - 12, m.tileH - 12, m.tileRadius - 6, "0x7FD1C7FF")
 end sub
 
 sub AddSpotHaloShape(x as Integer, y as Integer, width as Integer, height as Integer, radius as Integer, color as String)

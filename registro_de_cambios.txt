@@ -1,3 +1,16 @@
+Versión: 7.3 build 385
+Fecha: 23/12/2026
+Hora: 18:05 (UTC-6)
+Área / Plataforma: Roku · Pantalla principal · visibilidad del halo y sincronización del foco
+Motivo / Contexto: En build 384 el halo no era perceptible: las bandas exteriores eran demasiado estrechas y tenues. Se amplía el resplandor y se sincroniza su aparición con la imagen.
+Cambio realizado:
+- components/MenuScreen.xml: se amplían las capas del halo hasta 12 px, se añade el anillo interior y se amplía el recorte del viewport. Una sola interpolación anima spotlight.opacity.
+- components/MenuScreen.brs: Effect y fallback reciben las mismas cuatro capas redondeadas. Imagen, degradado, texto, marco y halo se muestran con una única animación de 0.50 s, curva outCubic.
+- reglas_globales_del_proyecto.txt: se actualiza §32 con la geometría, intensidades, fallback y animación unificada.
+- manifest: build_version 384 → 385.
+Módulos afectados: components/MenuScreen.xml, components/MenuScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Solo cambia el acabado visual de la tarjeta enfocada y el área de recorte necesaria para mostrar el halo. Se conservan las nueve tarjetas, sus dimensiones, imágenes, textos, navegación y desplazamiento. Validación estructural y estática; no comprobado en dispositivo Roku físico.
+
 Versión: 7.3 build 384
 Fecha: 23/12/2026
 Hora: 17:32 (UTC-6)
