@@ -1,3 +1,16 @@
+Versión: 7.3 build 386
+Fecha: 23/12/2026
+Hora: 17:53 (UTC-6)
+Área / Plataforma: Roku · Pantalla principal · suavizado del marco y contorno del nombre enfocado
+Motivo / Contexto: Se solicitó reducir ligeramente el brillo del marco y añadir al nombre de la tarjeta enfocada el mismo contorno usado en los nombres de perfil.
+Cambio realizado:
+- components/MenuScreen.xml: el marco turquesa pasa a 80 % de opacidad y se añade el grupo del contorno del nombre detrás de la etiqueta principal.
+- components/MenuScreen.brs: el fallback usa la misma opacidad; se crean ocho copias del nombre, desplazadas 1 px en las ocho direcciones y con el mismo estilo de contorno de ProfileScreen. El grupo completo comparte spotlight.opacity y el fundido de 0.50 s.
+- reglas_globales_del_proyecto.txt: §32 documenta el marco al 80 %, el contorno oscuro y su sincronización con el foco.
+- manifest: build_version 385 → 386.
+Módulos afectados: components/MenuScreen.xml, components/MenuScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Solo cambia el acabado de la tarjeta enfocada. Se conservan las nueve tarjetas y su geometría, imágenes, degradado, navegación y desplazamiento. Validación estructural y estática; no comprobado en dispositivo Roku físico.
+
 Versión: 7.3 build 385
 Fecha: 23/12/2026
 Hora: 18:05 (UTC-6)

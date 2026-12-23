@@ -27,9 +27,10 @@
           <Rectangle id="spotHaloOuter" translation="[-12,-12]" width="887" height="240" color="0xA6FFF210" />
           <Rectangle id="spotHaloMiddle" translation="[-9,-9]" width="881" height="234" color="0xA6FFF224" />
           <Rectangle id="spotHaloInner" translation="[-6,-6]" width="875" height="228" color="0xA6FFF240" />
-          <Rectangle id="spotBorder" translation="[-2,-2]" width="867" height="220" color="0x7FD1C7FF" />
+          <Rectangle id="spotBorder" translation="[-2,-2]" width="867" height="220" color="0x7FD1C7CC" />
           <Poster id="spotImage" translation="[0,0]" width="863" height="216" loadWidth="863" loadHeight="216" loadDisplayMode="scaleToZoom" />
           <Group id="spotGradient" />
+          <Group id="spotLabelOutline" translation="[36,0]" />
           <Label id="spotLabel" text="" translation="[36,0]" width="480" height="216" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
             <Font role="font" uri="font:BoldSystemFontFile" size="48" />
           </Label>

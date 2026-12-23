@@ -5,6 +5,7 @@ sub init()
     m.spotImage = m.top.FindNode("spotImage")
     m.spotGradient = m.top.FindNode("spotGradient")
     m.spotLabel = m.top.FindNode("spotLabel")
+    m.spotLabelOutline = m.top.FindNode("spotLabelOutline")
     m.spotHaloOuter = m.top.FindNode("spotHaloOuter")
     m.spotHaloMiddle = m.top.FindNode("spotHaloMiddle")
     m.spotHaloInner = m.top.FindNode("spotHaloInner")
@@ -27,6 +28,8 @@ sub init()
     m.tileRadius = 27
     m.effectsSupported = DetectMenuEffects()
     m.spotGradientRect = invalid
+    m.spotLabelOutlineLabels = []
+    BuildSpotLabelOutline()
     if m.effectsSupported
         m.spotImage.shaderCompatible = true
         fxHaloOuter = m.spotlight.CreateChild("Effect")
@@ -235,6 +238,7 @@ sub ShowSpotlight(i as Integer)
     m.spotlight.opacity = 0
     m.spotlight.translation = [TileX(i), TileY(i)]
     m.spotLabel.text = SafeText(it.label)
+    SetMenuTextOutline(m.spotLabelOutlineLabels, SafeText(it.label))
 
     if m.effectsSupported
         m.spotImage.translation = [0, 0]
@@ -263,6 +267,28 @@ sub HideSpotlight()
     m.spotIndex = -1
 end sub
 
+' Contorno del nombre enfocado: ocho copias a 1 px, igual que en ProfileScreen.
+' Las etiquetas viven dentro de spotlight y comparten su fundido de 0.50 s.
+sub BuildSpotLabelOutline()
+    if m.spotLabelOutline = invalid then return
+    m.spotLabelOutline.RemoveChildren(m.spotLabelOutline.GetChildren(-1, 0))
+    offsets = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
+    for each offset in offsets
+        outlineLabel = m.spotLabelOutline.CreateChild("Label")
+        outlineLabel.translation = [offset[0], offset[1]]
+        outlineLabel.width = 480 : outlineLabel.height = 216
+        outlineLabel.horizAlign = "left" : outlineLabel.vertAlign = "center"
+        outlineLabel.color = "0x0D242AFF" : outlineLabel.font = ThemeFont(48, true)
+        m.spotLabelOutlineLabels.Push(outlineLabel)
+    end for
+end sub
+
+sub SetMenuTextOutline(outlineLabels as Object, labelText as String)
+    for each outlineLabel in outlineLabels
+        outlineLabel.text = labelText
+    end for
+end sub
+
 ' Imágenes entregadas por el usuario (ZIP de build 238); se usan tal cual, sin crear nuevas.
 function MenuImageFor(id as String) as String
     if id = "search" then return "pkg:/images/menu/busqueda.jpg"
@@ -285,7 +311,7 @@ sub BuildSpotHaloFallback()
     AddSpotHaloShape(-9, -9, m.tileW + 18, m.tileH + 18, m.tileRadius + 9, "0xA6FFF224")
     AddSpotHaloShape(-6, -6, m.tileW + 12, m.tileH + 12, m.tileRadius + 6, "0xA6FFF240")
     ' En fallback, la imagen se inseta 8 px y el marco queda a 2 px de su contorno.
-    AddSpotHaloShape(6, 6, m.tileW - 12, m.tileH - 12, m.tileRadius - 6, "0x7FD1C7FF")
+    AddSpotHaloShape(6, 6, m.tileW - 12, m.tileH - 12, m.tileRadius - 6, "0x7FD1C7CC")
 end sub
 
 sub AddSpotHaloShape(x as Integer, y as Integer, width as Integer, height as Integer, radius as Integer, color as String)
