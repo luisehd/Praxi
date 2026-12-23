@@ -1,3 +1,17 @@
+Versión: 7.3 build 382
+Fecha: 23/12/2026
+Hora: 17:05 (UTC-6)
+Área / Plataforma: Roku · Pantalla principal · esquinas redondeadas de las nueve tarjetas
+Motivo / Contexto: Se sustituye la máscara PNG/MaskGroup de las builds 379–381 por Effect con detección de soporte y fallback geométrico, siguiendo la especificación aprobada.
+Cambio realizado:
+- components/MenuScreen.brs: se comprueba Effect.supported; se aplican efectos de radio 27 px al fondo, a la imagen enfocada y al degradado. En equipos sin soporte se construyen tiras horizontales de Rectangle una sola vez, con imagen y degradado dentro de 8 px.
+- components/MenuScreen.xml: spotlight vuelve a Group; se elimina MaskGroup y la referencia a la máscara.
+- images/ui/menu_corner_mask.png: se elimina el recurso, ya sin referencias. No se modifica images/ui/panel_corner_mask.png.
+- manifest: build_version 381 -> 382.
+- reglas_globales_del_proyecto.txt: se actualiza §30 con Effect, el fallback y la compatibilidad.
+Módulos afectados: components/MenuScreen.brs, components/MenuScreen.xml, images/ui/menu_corner_mask.png, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Se conservan las dimensiones 863 × 216 px, las posiciones, imágenes, textos, colores, foco, animaciones, desplazamiento y navegación. Validación estática posterior a edición; no comprobado en Roku físico. La build de distribución se generará mediante GitHub Actions.
+
 Versión: 7.3 build 381 (sin cambio de versión)
 Fecha: 23/12/2026
 Hora: 17:04 (UTC-6)

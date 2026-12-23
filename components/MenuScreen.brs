@@ -19,6 +19,10 @@ sub init()
     m.gapY = 24
     m.originX = 6
     m.originY = 0
+    m.tileRadius = 27
+    m.effectsSupported = DetectMenuEffects()
+    if m.effectsSupported then m.spotImage.shaderCompatible = true
+    m.spotGradientRect = invalid
     m.cursor = 0
     m.isKidsMenu = false
     m.tileNodes = []
@@ -113,15 +117,27 @@ sub BuildTiles()
 
     for i = 0 to n - 1
         it = m.items[i]
-        t = m.tileRows.CreateChild("MaskGroup")
-        t.maskUri = "pkg:/images/ui/menu_corner_mask.png"
-        t.maskSize = [m.tileW, m.tileH]
+        t = m.tileRows.CreateChild("Group")
         t.translation = [TileX(i), TileY(i)]
 
-        bg = t.CreateChild("Rectangle")
-        bg.width = m.tileW
-        bg.height = m.tileH
-        bg.color = THEME_SURFACE()
+        bgRects = []
+        fxRadius = invalid
+        fxGradient = invalid
+        if m.effectsSupported
+            fxRadius = t.CreateChild("Effect")
+            fxRadius.borderRadius = [m.tileRadius]
+            fxGradient = t.CreateChild("Effect")
+            ConfigureSpotGradientEffect(fxGradient)
+
+            bg = t.CreateChild("Rectangle")
+            bg.width = m.tileW
+            bg.height = m.tileH
+            bg.color = THEME_SURFACE()
+            bg.effect = fxRadius
+            bgRects.Push(bg)
+        else
+            bgRects = CreateRoundedFallback(t, m.tileW, m.tileH, m.tileRadius)
+        end if
 
         lbl = t.CreateChild("Label")
         lbl.text = SafeText(it.label)
@@ -130,7 +146,7 @@ sub BuildTiles()
         lbl.width = m.tileW - 72
         lbl.height = m.tileH
         lbl.vertAlign = "center"
-        m.tileNodes.Push({ bg: bg, lbl: lbl })
+        m.tileNodes.Push({ bgRects: bgRects, lbl: lbl, fxRadius: fxRadius, fxGradient: fxGradient })
 
     end for
     RefreshTileFocus()
@@ -144,7 +160,10 @@ sub RefreshTileFocus()
         if focused then focusIndex = i
         ' Build 247: sin máscara de alfa; las tarjetas usan THEME_SURFACE opaco y el texto THEME_MUTED.
         ' Build 248: no seleccionadas, 25 % más oscuras (color base x 0.75); la enfocada conserva THEME_SURFACE.
-        tn.bg.color = Tern(focused, "0x173F42FF", "0x112F32FF")
+        tileColor = Tern(focused, "0x173F42FF", "0x112F32FF")
+        for each bgRect in tn.bgRects
+            bgRect.color = tileColor
+        end for
         tn.lbl.visible = not focused
         tn.lbl.color = Tern(focused, THEME_MUTED(), "0x8B9E9BFF")
     end for
@@ -179,13 +198,29 @@ end sub
 ' Resaltado: imagen de la tarjeta enfocada con fundido de 0.5 s; se mueve con la cuadrícula.
 sub ShowSpotlight(i as Integer)
     it = m.items[i]
+    tn = m.tileNodes[i]
     m.spotlight.translation = [TileX(i), TileY(i)]
     m.spotLabel.text = SafeText(it.label)
     m.spotlight.visible = true
+
+    if m.effectsSupported
+        m.spotImage.translation = [0, 0]
+        m.spotImage.width = m.tileW
+        m.spotImage.height = m.tileH
+        m.spotImage.effect = tn.fxRadius
+        m.spotGradientRect.effect = tn.fxGradient
+    else
+        ' Fallback sin shader: el Poster queda 8 px dentro del contorno de tiras redondeadas.
+        m.spotImage.translation = [8, 8]
+        m.spotImage.width = m.tileW - 16
+        m.spotImage.height = m.tileH - 16
+    end if
+
     if m.spotIndex = i then return
     m.spotIndex = i
     m.spotFade.control = "stop"
     m.spotImage.opacity = 0
+    ' shaderCompatible y effect se asignan antes de uri para que el bitmap se decodifique para shader.
     m.spotImage.uri = MenuImageFor(SafeText(it.id))
     m.spotFade.control = "start"
 end sub
@@ -209,12 +244,21 @@ function MenuImageFor(id as String) as String
     return ""
 end function
 
-' Degradado izquierdo dibujado con código: 98 franjas de 5 px sin solape (pasos enteros) con opacidad decreciente.
-' Build 246: sin solape para evitar la mezcla de alfas que se veía como barras; extensión total de 490 px.
+' El gradiente usa un único Rectangle con Effect cuando la GPU lo admite.
+' En el fallback conserva las 96 franjas originales, dentro del margen de seguridad de 8 px.
 sub BuildSpotGradient()
-    ' Especificación vigente (reglas globales, sección 12, build 240 punto i; restaurada en build 243):
-    ' 96 franjas de 6 px con solape de 1 px (ancho 7 px), extensión total de 577 px, color THEME_SURFACE2
-    ' con su alfa, y opacidad decreciente.
+    m.spotGradient.RemoveChildren(m.spotGradient.GetChildren(-1, 0))
+    m.spotGradientRect = invalid
+
+    if m.effectsSupported
+        m.spotGradientRect = m.spotGradient.CreateChild("Rectangle")
+        m.spotGradientRect.translation = [0, 0]
+        m.spotGradientRect.width = m.tileW
+        m.spotGradientRect.height = m.tileH
+        m.spotGradientRect.color = "0x00000000"
+        return
+    end if
+
     n = 96
     stripW = 6
     for i = 0 to n - 1
@@ -222,13 +266,70 @@ sub BuildSpotGradient()
         a = 1.0
         if t > 0.25 then a = 1.0 - ((t - 0.25) / 0.75) ^ 1.6
         r = m.spotGradient.CreateChild("Rectangle")
-        r.translation = [i * stripW, 0]
+        r.translation = [8 + i * stripW, 8]
         r.width = stripW + 1
-        r.height = m.tileH
+        r.height = m.tileH - 16
         r.color = THEME_SURFACE2()
         r.opacity = a
     end for
 end sub
+
+' Un Effect independiente conserva las esquinas redondeadas y el degradado de la capa.
+sub ConfigureSpotGradientEffect(fx as Object)
+    fx.borderRadius = [m.tileRadius]
+    fx.gradientStyle = "linear"
+    fx.gradientAngle = 90
+    fx.gradientColors = ["0x1D4E52EB", "0x1D4E52EB", "0x1D4E52DE", "0x1D4E52C2", "0x1D4E529D", "0x1D4E5270", "0x1D4E523B", "0x1D4E5200"]
+    fx.gradientStops = [0.0, 0.167, 0.251, 0.334, 0.418, 0.501, 0.585, 0.669]
+    fx.gradientFillContent = true
+    fx.gradientFillBorder = false
+end sub
+
+' Fallback geométrico: tiras horizontales de 1 px forman un rectángulo redondeado.
+' Los nodos se crean una sola vez al construir cada tarjeta y solo cambia su color al mover el foco.
+function CreateRoundedFallback(parent as Object, width as Integer, height as Integer, radius as Integer) as Object
+    pieces = []
+
+    center = parent.CreateChild("Rectangle")
+    center.translation = [0, radius]
+    center.width = width
+    center.height = height - (radius * 2)
+    center.color = "0x112F32FF"
+    pieces.Push(center)
+
+    for y = 0 to radius - 1
+        inset = Int(radius - Sqr((radius * radius) - ((radius - y) * (radius - y))))
+        if inset < 0 then inset = 0
+        stripWidth = width - (inset * 2)
+
+        top = parent.CreateChild("Rectangle")
+        top.translation = [inset, y]
+        top.width = stripWidth
+        top.height = 1
+        top.color = "0x112F32FF"
+        pieces.Push(top)
+
+        bottom = parent.CreateChild("Rectangle")
+        bottom.translation = [inset, height - 1 - y]
+        bottom.width = stripWidth
+        bottom.height = 1
+        bottom.color = "0x112F32FF"
+        pieces.Push(bottom)
+    end for
+
+    return pieces
+end function
+
+' Comprueba una vez la disponibilidad real de Effect en este dispositivo.
+function DetectMenuEffects() as Boolean
+    fx = CreateObject("roSGNode", "Effect")
+    supported = false
+    if fx <> invalid
+        supported = (fx.supported = true)
+    end if
+    print "PRAXI EFFECT supported="; supported
+    return supported
+end function
 
 sub UpdateMenuHint()
     if m.hint = invalid then return

@@ -601,12 +601,11 @@ Actualización build 344 (20/12/2026). La asociación de programación debe ser 
 - Un módulo que no está en pantalla no ejecuta funciones ni conserva memoria.
 - Los cambios que afecten memoria se registran con [MEM] al entrar y al salir.
 
-30. PANTALLA PRINCIPAL — ESQUINAS REDONDEADAS (actualización build 381)
-- Los recuadros de todos los módulos usan un radio de esquina de 24 px.
-- La máscara images/ui/menu_corner_mask.png mide exactamente 863 × 216 px y contiene un canal alfa: interior opaco y exterior transparente, con antialiasing en el contorno.
-- La máscara se aplica al árbol completo de cada tarjeta mediante un nodo MaskGroup y maskUri/maskSize. En las tarjetas normales se crea dinámicamente en components/MenuScreen.brs; la tarjeta enfocada usa MaskGroup en components/MenuScreen.xml. No se superpone un Poster de máscara.
-- El recorte incluye fondo, imagen, degradado y texto; no depende de pintar las esquinas con el color de fondo de pantalla.
-- Compatibilidad: Roku documenta que MaskGroup solo aplica la máscara en reproductores compatibles con OpenGL. En dispositivos sin ese soporte, los nodos hijos se renderizan sin máscara; las esquinas quedan cuadradas, pero el contenido y la navegación siguen disponibles. El redondeo es un efecto decorativo y no debe tratarse como garantía universal.
-- Build 381: se corrige el cierre del elemento MaskGroup en MenuScreen.xml para que el documento XML quede bien formado; no cambia el aspecto ni el comportamiento previsto.
-- Se conservan dimensiones (863 × 216 px), posiciones, separaciones, imágenes originales, animaciones, desplazamiento y navegación de foco.
-- Esta regla aplica exclusivamente a las tarjetas de módulos del menú principal; no modifica las demás pantallas.
+30. PANTALLA PRINCIPAL — ESQUINAS REDONDEADAS (actualización build 382)
+- Las nueve tarjetas de módulos del menú principal conservan sus dimensiones de 863 × 216 px y usan radio de esquina de 27 px en el lienzo FHD de 1920 × 1080. Referencia proporcional: 18 px en HD (1280 × 720) y 27 px en FHD.
+- En dispositivos con Roku OS 16.0 o posterior y GPU compatible, el menú comprueba el campo Effect.supported una sola vez al inicializarse. Cada tarjeta crea un Effect para el fondo y la imagen, y otro para su degradado. El fondo Rectangle, el Poster enfocado y el Rectangle del degradado reciben borderRadius = [27].
+- La imagen enfocada se configura con shaderCompatible = true antes de asignar effect y uri. El degradado se representa mediante un único Rectangle de 863 × 216 px con Effect de gradiente lineal y paradas alfa que conservan su extensión izquierda; no se modifica la imagen original ni el texto.
+- Effect no recorta los hijos de un Group: por ello, cada elemento que llega al borde de la tarjeta recibe su propio efecto. El texto permanece separado del borde con su margen actual de 36 px.
+- Si Effect no existe o supported = false, el menú utiliza un fallback geométrico sin máscaras: el fondo se forma con tiras horizontales de Rectangle creadas una sola vez al construir cada tarjeta; la imagen enfocada queda 8 px dentro del contorno y el degradado conserva sus 96 franjas dentro del mismo margen. El foco solo actualiza colores y no reconstruye las tiras.
+- Se elimina images/ui/menu_corner_mask.png. No se utiliza MaskGroup, maskUri, maskSize, un Poster de máscara ni un atributo cornerRadius. La máscara images/ui/panel_corner_mask.png de TV en vivo es independiente y permanece intacta.
+- Se conservan dimensiones, posiciones, separaciones, imágenes originales, textos, animaciones, desplazamiento, foco y navegación. Esta regla aplica exclusivamente a las tarjetas de módulos del menú principal; no modifica las demás pantallas.
