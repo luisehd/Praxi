@@ -118,7 +118,7 @@ function YouTubeDefaultValue(key as String) as Dynamic
             music_offtopic: { option: "manual_skip" }
         }
     end if
-    if key = "dev.invidious_local_server" then return true
+    if key = "dev.invidious_local_server" then return false
     if key = "misc.home_screen_layout" then return DefaultYouTubeHomeLayout()
     return invalid
 end function
@@ -175,22 +175,8 @@ end sub
 
 function BuildYouTubeSettingRows() as Object
     return [
-        { title: "País del contenido", key: "content.region", kind: "country", section: "CONTENIDO" }
-        { title: "Desactivar Shorts", key: "content_feed.disable_shorts", kind: "boolean" }
         { title: "Reproducción automática", key: "playback.autoplay", kind: "boolean", section: "REPRODUCCIÓN" }
-        { title: "Calidad preferida", key: "playback.preferred_quality", kind: "quality" }
-        { title: "Desactivar audio doblado automáticamente", key: "playback.disable_auto_dubbed", kind: "boolean" }
-        { title: "Motor de contenido", key: "backend.selected", kind: "radio", section: "MOTOR DE CONTENIDO", options: [{ displayText: "Playlet (local)", value: "playlet" }, { displayText: "Invidious", value: "invidious" }] }
-        { title: "Instancia de Invidious", key: "invidious.instance", kind: "text" }
-        { title: "Proxy de videos", key: "invidious.proxy_videos", kind: "radio", options: [{ displayText: "Siempre", value: "always" }, { displayText: "Solo si es necesario", value: "if_needed" }, { displayText: "Nunca", value: "never" }] }
-        { title: "Activar SponsorBlock", key: "sponsorblock.enabled", kind: "boolean", section: "SPONSORBLOCK" }
-        { title: "Mostrar notificaciones", key: "sponsorblock.show_notifications", kind: "boolean" }
-        { title: "Categorías de SponsorBlock", key: "sponsorblock.categories", kind: "sponsor" }
-        { title: "Guardar historial de búsqueda", key: "search_history.enabled", kind: "boolean", section: "BÚSQUEDA" }
-        { title: "Borrar historial de búsqueda", key: "search_history.clear_search_history", kind: "action", action: "clearSearch" }
-        { title: "Organizar pantalla de inicio", key: "misc.home_screen_layout", kind: "home", section: "PANTALLA DE INICIO" }
-        { title: "Notificaciones de cola", key: "misc.queue_notifications", kind: "boolean" }
-        { title: "Limpiar caché de Playlet", key: "dev.clear_cache", kind: "action", action: "clearCache", section: "AVANZADO" }
+        { title: "Servidor local para Invidious", key: "dev.invidious_local_server", kind: "boolean", section: "DEPURACIÓN" }
     ]
 end function
 
@@ -206,7 +192,7 @@ function BuildCurrentSettingsRows() as Object
     else if m.categoryIndex = 4
         return [{ title: "Ver logs de proveedores", kind: "action", action: "logs" }]
     else if m.categoryIndex = 5
-        return [{ title: "Servidor local para Invidious", key: "dev.invidious_local_server", kind: "boolean" }]
+        return []
     end if
     return []
 end function

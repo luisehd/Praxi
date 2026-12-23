@@ -572,6 +572,7 @@ Actualización build 344 (20/12/2026). La asociación de programación debe ser 
 - Build 372: corrección de compilación en InvidiousLocalServerTask.brs. La variable pos de InvSrvSend se renombra a enviados, porque pos es palabra reservada de BrightScript y el build 371 no compilaba. Sin cambio de comportamiento. Sin verificar en dispositivo: compilación y arranque.
 
 - Build 373: ajustes de desarrollador. Se crea la pestaña Desarrollador en Ajustes de Praxi, con el interruptor "Servidor local para Invidious" guardado por perfil (dev.invidious_local_server, Activado por defecto). Si está desactivado, el módulo de YouTube con Invidious reproduce el dashUrl original sin el servidor local. Se agregan registros [MEM] cada 5 s durante la reproducción y registros de peticiones del servidor local. Sin verificar en dispositivo.
+- Build 375: reproducción automática en el módulo Invidious. Al terminar un video se reproduce el siguiente de la lista actual si playback.autoplay está activa; si no, se regresa a la lista. Los ajustes de YouTube muestran solo Reproducción automática y el interruptor Servidor local para Invidious (Desactivado por defecto); los ajustes de Playlet se ocultan sin borrar sus valores. Sin verificar en dispositivo.
 
 27. BORDES Y ACENTOS (build 326)
 - Por instrucción del usuario (19/12/2026), en el menú de TV en vivo (sección 13.6) no se usan bordes, marcos, filetes ni líneas de acento como decoración ni como indicador de énfasis.

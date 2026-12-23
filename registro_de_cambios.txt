@@ -1,3 +1,15 @@
+Versión: 7.3 build 375
+Fecha: 23/12/2026
+Hora: 15:12 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproducción automática en el módulo Invidious; ajustes de YouTube reorganizados
+Motivo / Contexto: El video de prueba (2:13) terminó completo, pero el módulo regresaba a la lista en vez de seguir con el siguiente video. Se reorganizan los ajustes de YouTube porque el módulo nuevo es Invidious y los ajustes de Playlet ya no se usan desde Praxi. El interruptor del servidor local se entrega en Desactivado mientras se investiga el cierre de la app.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: al terminar un video, si Reproducción automática está activa (playback.autoplay, activada si no existe) y hay un siguiente video en la lista actual, lo reproduce; si no, regresa a la lista. Se guarda el índice del video elegido.
+- components/YouTubeSettings.brs: la sección YouTube muestra solo Reproducción automática y el interruptor Servidor local para Invidious (dev.invidious_local_server, Desactivado por defecto). Se quitan de la vista los ajustes de Playlet; sus valores guardados no se borran. La pestaña Desarrollador queda vacía.
+- manifest: build_version 375.
+Módulos afectados: components/InvidiousYouTube/InvidiousYouTubeScreen.brs, components/YouTubeSettings.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Playlet sigue en la app con sus valores guardados o por defecto, pero ya no se pueden cambiar sus ajustes desde Praxi. Validación estática pendiente de ejecutar antes de publicar. No comprobado en dispositivo: el paso al siguiente video, la lectura de la preferencia por perfil y que la lista de ajustes muestre solo las dos filas.
+
 Versión: 7.3 build 374
 Fecha: 23/12/2026
 Hora: 15:00 (UTC-6)

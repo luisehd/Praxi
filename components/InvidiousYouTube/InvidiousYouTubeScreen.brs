@@ -18,6 +18,7 @@ sub init()
     m.pendingAction = ""
     m.pendingHandle = ""
     m.nowTitle = ""
+    m.currentIndex = -1
     m.list.ObserveField("itemSelected", "OnInvListSelected")
     m.keyboard.ObserveField("result", "OnInvKeyboardResult")
     m.apiTask.ObserveField("result", "OnInvApiResult")
@@ -157,6 +158,7 @@ sub OnInvListSelected(event as Object)
         m.nowTitle = InvScrStr(it.label)
         InvScrRun("playlist", { id: it.id })
     else if kind = "video"
+        m.currentIndex = idx
         m.nowTitle = InvScrStr(it.label)
         InvScrRun("dashfiltered", { id: it.id })
     end if
@@ -278,6 +280,18 @@ function InvScrNumText(val as Dynamic) as String
 end function
 
 function InvScrLocalServerOn() as Boolean
+    if m.profileId = "" then return false
+    section = CreateObject("roRegistrySection", "PraxiYouTube_" + m.profileId)
+    if section = invalid then return false
+    raw = section.Read("user_prefs")
+    if raw = invalid or raw = "" then return false
+    parsed = ParseJson(raw)
+    if parsed = invalid or Type(parsed) <> "roAssociativeArray" then return false
+    if parsed.DoesExist("dev.invidious_local_server") <> true then return false
+    return parsed["dev.invidious_local_server"] = true
+end function
+
+function InvScrAutoplayOn() as Boolean
     if m.profileId = "" then return true
     section = CreateObject("roRegistrySection", "PraxiYouTube_" + m.profileId)
     if section = invalid then return true
@@ -285,9 +299,31 @@ function InvScrLocalServerOn() as Boolean
     if raw = invalid or raw = "" then return true
     parsed = ParseJson(raw)
     if parsed = invalid or Type(parsed) <> "roAssociativeArray" then return true
-    if parsed.DoesExist("dev.invidious_local_server") <> true then return true
-    return parsed["dev.invidious_local_server"] <> false
+    if parsed.DoesExist("playback.autoplay") <> true then return true
+    return parsed["playback.autoplay"] <> false
 end function
+
+function InvScrNextIndex() as Integer
+    i = m.currentIndex + 1
+    while i >= 0 and i < m.menuItems.Count()
+        if InvScrStr(m.menuItems[i].kind) = "video" then return i
+        i = i + 1
+    end while
+    return -1
+end function
+
+sub InvScrAfterFinished()
+    nxt = InvScrNextIndex()
+    if InvScrAutoplayOn() and nxt >= 0
+        m.memTimer.control = "stop"
+        m.currentIndex = nxt
+        m.nowTitle = InvScrStr(m.menuItems[nxt].label)
+        m.status.text = "Siguiente video..."
+        InvScrRun("dashfiltered", { id: InvScrStr(m.menuItems[nxt].id) })
+        return
+    end if
+    InvScrStopPlayer()
+end sub
 
 sub OnInvMemTimer()
     InvScrMemLog("video")
@@ -297,7 +333,7 @@ sub OnInvPlayerState()
     st = InvScrStr(m.player.state)
     print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.errorCode.ToStr() + " mensaje=" + InvScrStr(m.player.errorMsg)
     if st = "finished"
-        InvScrStopPlayer()
+        InvScrAfterFinished()
     else if st = "error"
         m.status.text = "No se pudo reproducir el video (código " + m.player.errorCode.ToStr() + ")."
         InvScrStopPlayer()
