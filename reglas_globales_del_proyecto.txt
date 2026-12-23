@@ -601,9 +601,11 @@ Actualización build 344 (20/12/2026). La asociación de programación debe ser 
 - Un módulo que no está en pantalla no ejecuta funciones ni conserva memoria.
 - Los cambios que afecten memoria se registran con [MEM] al entrar y al salir.
 
-30. PANTALLA PRINCIPAL — ESQUINAS REDONDEADAS (build 379)
+30. PANTALLA PRINCIPAL — ESQUINAS REDONDEADAS (actualización build 380)
 - Los recuadros de todos los módulos usan un radio de esquina de 24 px.
-- La máscara images/ui/menu_corner_mask.png tiene el tamaño exacto de las tarjetas (863 × 216 px) y recorta visualmente tanto el fondo de las tarjetas sin foco como la imagen de la tarjeta enfocada.
-- La máscara se dibuja sobre el contenido de cada tarjeta; las esquinas muestran el fondo de la pantalla (#0D242A).
-- Se conservan dimensiones, posiciones, separaciones, imágenes originales, animaciones, desplazamiento y navegación de foco.
+- La máscara images/ui/menu_corner_mask.png mide exactamente 863 × 216 px y contiene un canal alfa: interior opaco y exterior transparente, con antialiasing en el contorno.
+- La máscara se aplica al árbol completo de cada tarjeta mediante un nodo MaskGroup y maskUri/maskSize. En las tarjetas normales se crea dinámicamente en components/MenuScreen.brs; la tarjeta enfocada usa MaskGroup en components/MenuScreen.xml. No se superpone un Poster de máscara.
+- El recorte incluye fondo, imagen, degradado y texto; no depende de pintar las esquinas con el color de fondo de pantalla.
+- Compatibilidad: Roku documenta que MaskGroup solo aplica la máscara en reproductores compatibles con OpenGL. En dispositivos sin ese soporte, los nodos hijos se renderizan sin máscara; las esquinas quedan cuadradas, pero el contenido y la navegación siguen disponibles. El redondeo es un efecto decorativo y no debe tratarse como garantía universal.
+- Se conservan dimensiones (863 × 216 px), posiciones, separaciones, imágenes originales, animaciones, desplazamiento y navegación de foco.
 - Esta regla aplica exclusivamente a las tarjetas de módulos del menú principal; no modifica las demás pantallas.

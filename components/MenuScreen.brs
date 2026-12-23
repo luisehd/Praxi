@@ -113,7 +113,9 @@ sub BuildTiles()
 
     for i = 0 to n - 1
         it = m.items[i]
-        t = m.tileRows.CreateChild("Group")
+        t = m.tileRows.CreateChild("MaskGroup")
+        t.maskUri = "pkg:/images/ui/menu_corner_mask.png"
+        t.maskSize = [m.tileW, m.tileH]
         t.translation = [TileX(i), TileY(i)]
 
         bg = t.CreateChild("Rectangle")
@@ -130,13 +132,6 @@ sub BuildTiles()
         lbl.vertAlign = "center"
         m.tileNodes.Push({ bg: bg, lbl: lbl })
 
-        mask = t.CreateChild("Poster")
-        mask.uri = "pkg:/images/ui/menu_corner_mask.png"
-        mask.width = m.tileW
-        mask.height = m.tileH
-        mask.loadWidth = m.tileW
-        mask.loadHeight = m.tileH
-        mask.loadDisplayMode = "scaleToFit"
     end for
     RefreshTileFocus()
 end sub

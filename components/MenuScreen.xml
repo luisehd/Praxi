@@ -22,13 +22,12 @@
     <Group id="viewport" translation="[74,252]" clippingRect="[0,0,1772,696]">
       <Group id="tiles" translation="[6,0]">
         <Group id="tileRows" />
-        <Group id="spotlight" visible="false">
+        <MaskGroup id="spotlight" visible="false" maskUri="pkg:/images/ui/menu_corner_mask.png" maskSize="[863,216]">
           <Poster id="spotImage" translation="[0,0]" width="863" height="216" loadWidth="863" loadHeight="216" loadDisplayMode="scaleToZoom" opacity="0" />
           <Group id="spotGradient" />
           <Label id="spotLabel" text="" translation="[36,0]" width="480" height="216" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
             <Font role="font" uri="font:BoldSystemFontFile" size="44" />
           </Label>
-          <Poster id="spotMask" uri="pkg:/images/ui/menu_corner_mask.png" width="863" height="216" loadWidth="863" loadHeight="216" loadDisplayMode="scaleToFit" />
         </Group>
       </Group>
     </Group>

@@ -1,3 +1,17 @@
+Versión: 7.3 build 380
+Fecha: 23/12/2026
+Hora: 16:30 (UTC-6)
+Área / Plataforma: Roku · Pantalla principal · recorte alfa de tarjetas de módulos
+Motivo / Contexto: La build 379 superponía una imagen de máscara con esquinas del color del fondo, pero no recortaba el contenido de las tarjetas. El redondeo debe afectar a todo el árbol visual de cada tarjeta.
+Cambio realizado:
+- components/MenuScreen.brs: las tarjetas dinámicas se crean como MaskGroup con maskUri y maskSize; se elimina el Poster de máscara superpuesto.
+- components/MenuScreen.xml: el grupo spotlight pasa a MaskGroup con la misma máscara y se elimina spotMask.
+- images/ui/menu_corner_mask.png: máscara RGBA de 863 × 216 px, radio de 24 px, interior opaco, exterior transparente y contorno suavizado.
+- manifest: build_version 379 -> 380.
+- reglas_globales_del_proyecto.txt: se actualiza §30 con la implementación y la limitación de compatibilidad OpenGL documentada por Roku.
+Módulos afectados: components/MenuScreen.brs, components/MenuScreen.xml, images/ui/menu_corner_mask.png, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: El alfa recorta conjuntamente fondo, imagen, degradado y texto. En reproductores sin soporte OpenGL, Roku renderiza los hijos sin aplicar la máscara; las tarjetas permanecen funcionales, pero con esquinas cuadradas. No comprobado en dispositivo Roku.
+
 Versión: 7.3 build 379
 Fecha: 23/12/2026
 Hora: 16:15 (UTC-6)
