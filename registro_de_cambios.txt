@@ -1,3 +1,15 @@
+Versión: 7.3 build 381
+Fecha: 23/12/2026
+Hora: 16:32 (UTC-6)
+Área / Plataforma: Roku · Pantalla principal · corrección de marcado XML de MaskGroup
+Motivo / Contexto: La revisión posterior a la publicación de build 380 detectó que el elemento MaskGroup de la tarjeta enfocada conservaba una etiqueta de cierre Group.
+Cambio realizado:
+- components/MenuScreen.xml: se cambia el cierre de spotlight a </MaskGroup>, equilibrando las etiquetas XML.
+- manifest: build_version 380 -> 381.
+- reglas_globales_del_proyecto.txt: §30 registra la corrección del marcado.
+Módulos afectados: components/MenuScreen.xml, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Corrección estructural del XML; no modifica la máscara, dimensiones, foco ni navegación. No comprobado en dispositivo Roku.
+
 Versión: 7.3 build 380
 Fecha: 23/12/2026
 Hora: 16:30 (UTC-6)

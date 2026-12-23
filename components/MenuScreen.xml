@@ -28,7 +28,7 @@
           <Label id="spotLabel" text="" translation="[36,0]" width="480" height="216" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
             <Font role="font" uri="font:BoldSystemFontFile" size="44" />
           </Label>
-        </Group>
+        </MaskGroup>
       </Group>
     </Group>
     <Animation id="spotFadeIn" duration="0.50" repeat="false" easeFunction="outCubic">
