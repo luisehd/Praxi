@@ -15,14 +15,18 @@
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
     <Rectangle id="shade" width="1920" height="1080" color="0x0D242AE6" />
     <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="209" height="137" translation="[80,54]" loadDisplayMode="scaleToFit" />
-    <Label id="title" text="¿Qué quieres ver?" translation="[0,86.5]" width="1920" height="72" horizAlign="center" color="0xF8F5EEFF">
+    <Label id="title" text="¿Qué quieres ver?" translation="[0,94.5]" width="1920" height="72" horizAlign="center" color="0xF8F5EEFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="56" />
     </Label>
     <!-- Ventana de desplazamiento: tres filas completas, con 60 px de margen bajo el título. -->
-    <Group id="viewport" translation="[74,252]" clippingRect="[0,0,1772,696]">
+    <Group id="viewport" translation="[74,252]" clippingRect="[0,-6,1772,708]">
       <Group id="tiles" translation="[6,0]">
         <Group id="tileRows" />
         <Group id="spotlight" visible="false">
+          <Group id="spotHaloFallback" visible="false" opacity="0" />
+          <Rectangle id="spotHaloOuter" translation="[-6,-6]" width="875" height="228" color="0xA6FFF214" opacity="0" />
+          <Rectangle id="spotHaloMiddle" translation="[-4,-4]" width="871" height="224" color="0xA6FFF22B" opacity="0" />
+          <Rectangle id="spotBorder" translation="[-2,-2]" width="867" height="220" color="0x7FD1C799" opacity="0" />
           <Poster id="spotImage" translation="[0,0]" width="863" height="216" loadWidth="863" loadHeight="216" loadDisplayMode="scaleToZoom" opacity="0" />
           <Group id="spotGradient" />
           <Label id="spotLabel" text="" translation="[36,0]" width="480" height="216" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
@@ -33,6 +37,10 @@
     </Group>
     <Animation id="spotFadeIn" duration="0.50" repeat="false" easeFunction="outCubic">
       <FloatFieldInterpolator id="spotFadeInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="spotImage.opacity" />
+      <FloatFieldInterpolator id="spotHaloOuterFadeInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="spotHaloOuter.opacity" />
+      <FloatFieldInterpolator id="spotHaloMiddleFadeInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="spotHaloMiddle.opacity" />
+      <FloatFieldInterpolator id="spotBorderFadeInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="spotBorder.opacity" />
+      <FloatFieldInterpolator id="spotHaloFallbackFadeInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="spotHaloFallback.opacity" />
     </Animation>
     <Animation id="scrollAnim" duration="0.35" repeat="false" easeFunction="outCubic">
       <Vector2DFieldInterpolator id="scrollInterp" key="[0.0, 1.0]" keyValue="[[6.0, 0.0], [6.0, 0.0]]" fieldToInterp="tiles.translation" />

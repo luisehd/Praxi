@@ -5,6 +5,10 @@ sub init()
     m.spotImage = m.top.FindNode("spotImage")
     m.spotGradient = m.top.FindNode("spotGradient")
     m.spotLabel = m.top.FindNode("spotLabel")
+    m.spotHaloOuter = m.top.FindNode("spotHaloOuter")
+    m.spotHaloMiddle = m.top.FindNode("spotHaloMiddle")
+    m.spotBorder = m.top.FindNode("spotBorder")
+    m.spotHaloFallback = m.top.FindNode("spotHaloFallback")
     m.spotFade = m.top.FindNode("spotFadeIn")
     m.scrollAnim = m.top.FindNode("scrollAnim")
     m.scrollInterp = m.top.FindNode("scrollInterp")
@@ -21,8 +25,30 @@ sub init()
     m.originY = 0
     m.tileRadius = 27
     m.effectsSupported = DetectMenuEffects()
-    if m.effectsSupported then m.spotImage.shaderCompatible = true
     m.spotGradientRect = invalid
+    if m.effectsSupported
+        m.spotImage.shaderCompatible = true
+        fxHaloOuter = m.spotlight.CreateChild("Effect")
+        fxHaloOuter.borderRadius = [33]
+        m.spotHaloOuter.effect = fxHaloOuter
+        fxHaloMiddle = m.spotlight.CreateChild("Effect")
+        fxHaloMiddle.borderRadius = [31]
+        m.spotHaloMiddle.effect = fxHaloMiddle
+        fxSpotBorder = m.spotlight.CreateChild("Effect")
+        fxSpotBorder.borderRadius = [29]
+        m.spotBorder.effect = fxSpotBorder
+        m.spotHaloFallback.visible = false
+    else
+        m.spotHaloOuter.visible = false
+        m.spotHaloMiddle.visible = false
+        m.spotBorder.visible = false
+        m.spotHaloFallback.visible = true
+        BuildSpotHaloFallback()
+    end if
+    m.spotHaloOuter.opacity = 0
+    m.spotHaloMiddle.opacity = 0
+    m.spotBorder.opacity = 0
+    m.spotHaloFallback.opacity = 0
     m.cursor = 0
     m.isKidsMenu = false
     m.tileNodes = []
@@ -220,6 +246,10 @@ sub ShowSpotlight(i as Integer)
     m.spotIndex = i
     m.spotFade.control = "stop"
     m.spotImage.opacity = 0
+    m.spotHaloOuter.opacity = 0
+    m.spotHaloMiddle.opacity = 0
+    m.spotBorder.opacity = 0
+    m.spotHaloFallback.opacity = 0
     ' shaderCompatible y effect se asignan antes de uri para que el bitmap se decodifique para shader.
     m.spotImage.uri = MenuImageFor(SafeText(it.id))
     m.spotFade.control = "start"
@@ -246,6 +276,22 @@ end function
 
 ' El gradiente usa un único Rectangle con Effect cuando la GPU lo admite.
 ' En el fallback conserva las 96 franjas originales, dentro del margen de seguridad de 8 px.
+sub BuildSpotHaloFallback()
+    m.spotHaloFallback.RemoveChildren(m.spotHaloFallback.GetChildren(-1, 0))
+    AddSpotHaloShape(0, 0, m.tileW, m.tileH, m.tileRadius, "0xA6FFF214")
+    AddSpotHaloShape(2, 2, m.tileW - 4, m.tileH - 4, m.tileRadius - 2, "0xA6FFF22B")
+    AddSpotHaloShape(6, 6, m.tileW - 12, m.tileH - 12, m.tileRadius - 6, "0x7FD1C799")
+end sub
+
+sub AddSpotHaloShape(x as Integer, y as Integer, width as Integer, height as Integer, radius as Integer, color as String)
+    shape = m.spotHaloFallback.CreateChild("Group")
+    shape.translation = [x, y]
+    pieces = CreateRoundedFallback(shape, width, height, radius)
+    for each piece in pieces
+        piece.color = color
+    end for
+end sub
+
 sub BuildSpotGradient()
     m.spotGradient.RemoveChildren(m.spotGradient.GetChildren(-1, 0))
     m.spotGradientRect = invalid

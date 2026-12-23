@@ -1,3 +1,16 @@
+Versión: 7.3 build 384
+Fecha: 23/12/2026
+Hora: 17:32 (UTC-6)
+Área / Plataforma: Roku · Pantalla principal · centrado óptico del encabezado y halo de foco
+Motivo / Contexto: El título «¿Qué quieres ver?» se percibía alto pese a la alineación geométrica con el logotipo. Se añade un marco fino y halo menta únicamente al acceso enfocado.
+Cambio realizado:
+- components/MenuScreen.xml: el título baja 8 px (Y=86.5 → 94.5); el viewport amplía 6 px sus límites superior e inferior para no cortar el halo. Se añaden las capas de borde/halo y sus interpoladores de fundido.
+- components/MenuScreen.brs: las capas redondeadas usan Effect cuando está disponible y un fallback geométrico de una sola creación cuando no lo está; el halo sigue el fundido de 0.50 s de la imagen enfocada.
+- manifest: build_version 383 → 384.
+- reglas_globales_del_proyecto.txt: se añade §32 con posición, colores, geometría, fallback y alcance.
+Módulos afectados: components/MenuScreen.xml, components/MenuScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: No cambian las dimensiones ni posiciones de las nueve tarjetas, sus imágenes, textos, degradado, orden, foco, desplazamiento ni navegación. Validación estructural y estática; no comprobado en dispositivo Roku físico.
+
 Versión: 7.3 build 383 (sin cambio de versión)
 Fecha: 23/12/2026
 Hora: 17:24 (UTC-6)
