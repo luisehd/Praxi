@@ -129,6 +129,14 @@ sub BuildTiles()
         lbl.height = m.tileH
         lbl.vertAlign = "center"
         m.tileNodes.Push({ bg: bg, lbl: lbl })
+
+        mask = t.CreateChild("Poster")
+        mask.uri = "pkg:/images/ui/menu_corner_mask.png"
+        mask.width = m.tileW
+        mask.height = m.tileH
+        mask.loadWidth = m.tileW
+        mask.loadHeight = m.tileH
+        mask.loadDisplayMode = "scaleToFit"
     end for
     RefreshTileFocus()
 end sub

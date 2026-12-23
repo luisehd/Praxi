@@ -1,3 +1,17 @@
+Versión: 7.3 build 379
+Fecha: 23/12/2026
+Hora: 16:15 (UTC-6)
+Área / Plataforma: Roku · Pantalla principal · esquinas redondeadas de tarjetas de módulos
+Motivo / Contexto: Se solicita redondear las puntas de los recuadros de los módulos en la pantalla principal.
+Cambio realizado:
+- components/MenuScreen.brs: se añade una máscara de esquinas a cada tarjeta generada dinámicamente.
+- components/MenuScreen.xml: se añade la misma máscara sobre la tarjeta enfocada.
+- images/ui/menu_corner_mask.png: nuevo recurso PNG de 863 × 216 px, radio de 24 px y esquinas del color de fondo.
+- manifest: build_version 379.
+- reglas_globales_del_proyecto.txt: se documenta la regla visual de las tarjetas de módulos.
+Módulos afectados: components/MenuScreen.brs, components/MenuScreen.xml, images/ui/menu_corner_mask.png, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: No se cambian dimensiones, distribución, imágenes originales, animaciones ni navegación. Validación estática pendiente de ejecutar. No comprobado en dispositivo Roku.
+
 Versión: 7.3 build 378
 Fecha: 23/12/2026
 Hora: 15:52 (UTC-6)
