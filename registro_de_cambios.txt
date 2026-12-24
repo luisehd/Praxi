@@ -1,4 +1,18 @@
 Versión: 7.3 build 411
+Versión: 7.3 build 412
+Fecha: 24/12/2026
+Hora: 16:36 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · teclado parcialmente visible en primera fila y compactación de resultados
+Motivo / Contexto: El usuario pidió conservar una franja del teclado solo mientras el foco esté en la primera fila; al pasar a la segunda, el teclado debe ocultarse y continuar el desplazamiento normal. También pidió omitir filas vacías y su espacio.
+Cambio realizado:
+- components/SearchScreen.brs: el teclado se desplaza y deja visible su 25 % inferior únicamente cuando el foco está en la primera fila con resultados; al pasar a la segunda o siguientes, se desplaza completamente fuera de pantalla. Al volver a la primera fila reaparece; al regresar al teclado se restaura su posición y el foco anterior.
+- components/SearchScreen.brs: las filas con resultados se posicionan de forma compacta y mantienen su orden original; las categorías vacías ocultan título y carátulas y no reservan altura. El viewport y las flechas usan el índice compacto.
+- Navegación: Arriba desde la primera fila y izquierda desde la primera carátula regresan al teclado; se conserva la tecla/acción previamente enfocada.
+- reglas_globales_del_proyecto.txt: se actualiza §8 con el comportamiento del teclado, la navegación y la compactación.
+- manifest: build_version 411 -> 412.
+Módulos afectados: components/SearchScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Validación estática: balance de 49 Sub y 20 Function; sin referencias al interpolador de desvanecimiento antiguo. No comprobado en Roku: visibilidad exacta de la franja, continuidad del desplazamiento al pasar a la segunda fila, retorno del foco al teclado y compactación visual con categorías vacías.
+
 Fecha: 24/12/2026
 Hora: 16:06 (UTC-6)
 Área / Plataforma: Roku · YouTube · módulo Invidious: márgenes globales de 80/54 px, recuadros más grandes, fila pegada al borde inferior y fundido de controles

@@ -49,7 +49,8 @@ sub init()
     m.resultFocusTarget = invalid
     m.chromeFadeAnimation = invalid
     m.headerFadeInterpolator = invalid
-    m.keyboardFadeInterpolator = invalid
+    m.keyboardMoveAnimation = invalid
+    m.keyboardMoveInterpolator = invalid
     m.tasks = {}
     m.sources = SearchNewSources()
     m.fontCache = {}
@@ -102,6 +103,7 @@ sub Pause()
     m.debounce.control = "stop"
     if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
     if m.chromeFadeAnimation <> invalid then m.chromeFadeAnimation.control = "stop"
+    if m.keyboardMoveAnimation <> invalid then m.keyboardMoveAnimation.control = "stop"
     if m.resultFocusAnimation <> invalid then m.resultFocusAnimation.control = "stop"
     m.searchPending = false
     SearchCancelAll(true)
@@ -150,6 +152,7 @@ sub Close()
     m.recentFocused = false
     if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
     if m.chromeFadeAnimation <> invalid then m.chromeFadeAnimation.control = "stop"
+    if m.keyboardMoveAnimation <> invalid then m.keyboardMoveAnimation.control = "stop"
     if m.resultFocusAnimation <> invalid then m.resultFocusAnimation.control = "stop"
     if m.resultViewport <> invalid then m.resultViewport.translation = [0, 0]
     if m.headerView <> invalid
@@ -159,6 +162,7 @@ sub Close()
     if m.keyboard <> invalid
         m.keyboard.CallFunc("SetActive", false)
         m.keyboard.opacity = 1.0
+        m.keyboard.translation = [972, 212]
         m.keyboard.visible = false
     end if
     m.top.backPressed = false
@@ -342,10 +346,14 @@ sub SearchBuildStage()
     m.headerFadeInterpolator.key = [0.0, 1.0]
     m.headerFadeInterpolator.fieldToInterp = "searchHeader.opacity"
     m.headerFadeInterpolator.keyValue = [1.0, 0.0]
-    m.keyboardFadeInterpolator = m.chromeFadeAnimation.CreateChild("FloatFieldInterpolator")
-    m.keyboardFadeInterpolator.key = [0.0, 1.0]
-    m.keyboardFadeInterpolator.fieldToInterp = "searchKeyboard.opacity"
-    m.keyboardFadeInterpolator.keyValue = [1.0, 0.0]
+    m.keyboardMoveAnimation = m.view.CreateChild("Animation")
+    m.keyboardMoveAnimation.duration = 0.55
+    m.keyboardMoveAnimation.repeat = false
+    m.keyboardMoveAnimation.easeFunction = "inOutCubic"
+    m.keyboardMoveInterpolator = m.keyboardMoveAnimation.CreateChild("Vector2DFieldInterpolator")
+    m.keyboardMoveInterpolator.key = [0.0, 1.0]
+    m.keyboardMoveInterpolator.fieldToInterp = "searchKeyboard.translation"
+    m.keyboardMoveInterpolator.keyValue = [[972.0, 212.0], [972.0, -321.0]]
 
     m.resultFocusAnimation = m.view.CreateChild("Animation")
     m.resultFocusAnimation.duration = 0.18
@@ -640,7 +648,7 @@ sub SearchSetResultsMode(focused as Boolean)
     end if
     if m.searchHelp <> invalid
         if focused
-            m.searchHelp.text = "↑/↓ : Categorías       << : Teclado       Atrás : Salir"
+            m.searchHelp.text = "↑/↓ : Categorías       ↑/← : Teclado       Atrás : Salir"
         else
             m.searchHelp.text = ">> : Resultados       << : Teclado       Atrás : Salir"
         end if
@@ -650,53 +658,36 @@ sub SearchSetResultsMode(focused as Boolean)
             if m.headerView <> invalid then m.headerView.visible = true
             if m.keyboard <> invalid
                 m.keyboard.visible = true
+                m.keyboard.opacity = 1.0
                 m.keyboard.CallFunc("SetActive", false)
             end if
-            if m.chromeFadeAnimation <> invalid and m.headerFadeInterpolator <> invalid and m.keyboardFadeInterpolator <> invalid
+            if m.chromeFadeAnimation <> invalid and m.headerFadeInterpolator <> invalid
                 m.chromeFadeAnimation.control = "stop"
                 m.headerFadeInterpolator.keyValue = [m.headerView.opacity, 0.0]
-                m.keyboardFadeInterpolator.keyValue = [m.keyboard.opacity, 0.0]
                 m.chromeFadeAnimation.control = "start"
             else
                 if m.headerView <> invalid then m.headerView.opacity = 0.0
-                if m.keyboard <> invalid then m.keyboard.opacity = 0.0
             end if
-            if m.resultScrollAnimation <> invalid and m.resultScrollInterpolator <> invalid
-                current = m.resultViewport.translation
-                m.resultScrollAnimation.control = "stop"
-                targetY = -532.0
-                if m.activeCategory >= 0 then targetY = targetY - (m.activeCategory * 470.0)
-                m.resultScrollInterpolator.keyValue = [[current[0], current[1]], [0.0, targetY]]
-                m.resultScrollAnimation.control = "start"
-            else
-                targetY = -532
-                if m.activeCategory >= 0 then targetY = targetY - (m.activeCategory * 470)
-                m.resultViewport.translation = [0, targetY]
-            end if
+            SearchUpdateResultsLayout()
         else
-            if m.resultScrollAnimation <> invalid and m.resultScrollInterpolator <> invalid
-                current = m.resultViewport.translation
-                m.resultScrollAnimation.control = "stop"
-                m.resultScrollInterpolator.keyValue = [[current[0], current[1]], [0.0, 48.0]]
-                m.resultScrollAnimation.control = "start"
-            else
-                m.resultViewport.translation = [0, 48]
-            end if
+            SearchAnimateResultViewport(48.0)
+            SearchAnimateKeyboard(212.0)
             if m.headerView <> invalid then m.headerView.visible = true
-            if m.keyboard <> invalid then m.keyboard.visible = true
-            if m.chromeFadeAnimation <> invalid and m.headerFadeInterpolator <> invalid and m.keyboardFadeInterpolator <> invalid
+            if m.keyboard <> invalid
+                m.keyboard.visible = true
+                m.keyboard.opacity = 1.0
+            end if
+            if m.chromeFadeAnimation <> invalid and m.headerFadeInterpolator <> invalid
                 m.chromeFadeAnimation.control = "stop"
                 m.headerFadeInterpolator.keyValue = [m.headerView.opacity, 1.0]
-                m.keyboardFadeInterpolator.keyValue = [m.keyboard.opacity, 1.0]
                 m.chromeFadeAnimation.control = "start"
             else
                 if m.headerView <> invalid then m.headerView.opacity = 1.0
-                if m.keyboard <> invalid then m.keyboard.opacity = 1.0
             end if
         end if
     else
         if m.headerView <> invalid then m.headerView.visible = not focused
-        if m.keyboard <> invalid then m.keyboard.visible = not focused
+        if m.keyboard <> invalid then m.keyboard.visible = true
     end if
 end sub
 
@@ -704,8 +695,9 @@ sub SearchUpdateResultArrows()
     if m.leftArrow = invalid or m.rightArrow = invalid then return
     m.leftArrow.visible = (m.resultsFocused and m.resultStart > 0)
     m.rightArrow.visible = (m.resultsFocused and m.resultStart + 5 < m.results.Count())
-    if m.activeCategory >= 0
-        arrowY = 770 + m.activeCategory * 470
+    visibleSlot = SearchVisibleCategorySlot(m.activeCategory)
+    if visibleSlot >= 0
+        arrowY = 770 + visibleSlot * 470
         m.leftArrow.translation = [0, arrowY]
         m.rightArrow.translation = [1872, arrowY]
     end if
@@ -729,9 +721,20 @@ function SearchTotalResultCount() as Integer
     return total
 end function
 
-sub SearchScrollToActiveCategory()
-    if m.resultViewport = invalid or not m.resultsFocused then return
-    targetY = -532 - (m.activeCategory * 470)
+function SearchVisibleCategorySlot(categoryIndex as Integer) as Integer
+    if m.resultSections = invalid or categoryIndex < 0 then return -1
+    visibleSlot = 0
+    for i = 0 to categoryIndex
+        if i < m.resultSections.Count() and m.resultSections[i].items.Count() > 0
+            if i = categoryIndex then return visibleSlot
+            visibleSlot = visibleSlot + 1
+        end if
+    end for
+    return -1
+end function
+
+sub SearchAnimateResultViewport(targetY as Float)
+    if m.resultViewport = invalid then return
     current = m.resultViewport.translation
     if m.resultScrollAnimation <> invalid and m.resultScrollInterpolator <> invalid
         m.resultScrollAnimation.control = "stop"
@@ -740,6 +743,38 @@ sub SearchScrollToActiveCategory()
     else
         m.resultViewport.translation = [0, targetY]
     end if
+end sub
+
+sub SearchAnimateKeyboard(targetY as Float)
+    if m.keyboard = invalid then return
+    current = m.keyboard.translation
+    target = [972.0, targetY]
+    if m.keyboardMoveAnimation <> invalid and m.keyboardMoveInterpolator <> invalid
+        m.keyboardMoveAnimation.control = "stop"
+        m.keyboardMoveInterpolator.keyValue = [[current[0], current[1]], target]
+        m.keyboardMoveAnimation.control = "start"
+    else
+        m.keyboard.translation = target
+    end if
+end sub
+
+sub SearchUpdateResultsLayout()
+    if not m.resultsFocused then return
+    visibleSlot = SearchVisibleCategorySlot(m.activeCategory)
+    if visibleSlot = 0
+        SearchAnimateKeyboard(-321.0)
+        SearchAnimateResultViewport(-450.0)
+    else
+        SearchAnimateKeyboard(-428.0)
+        targetY = -532.0
+        if visibleSlot > 0 then targetY = targetY - (visibleSlot * 470.0)
+        SearchAnimateResultViewport(targetY)
+    end if
+end sub
+
+sub SearchScrollToActiveCategory()
+    if m.resultViewport = invalid or not m.resultsFocused then return
+    SearchUpdateResultsLayout()
 end sub
 
 function SearchSetFirstAvailableCategory() as Boolean
@@ -1500,6 +1535,7 @@ end sub
 
 sub SearchRenderResultWindow()
     if m.resultRowNodes = invalid then return
+    visibleSlot = 0
     for categoryIndex = 0 to 4
         if categoryIndex < m.resultSections.Count()
             rowItems = m.resultSections[categoryIndex].items
@@ -1527,29 +1563,44 @@ sub SearchRenderResultWindow()
         m.categoryResultStarts[categoryId] = savedStart
         titleNode = m.resultRowTitles[categoryIndex]
         titleNode.text = m.categoryNames[categoryIndex]
-        titleNode.visible = (m.resultsFocused and rowItems.Count() > 0)
-        for slot = 0 to 4
-            idx = savedStart + slot
-            cell = m.resultRowNodes[categoryIndex][slot]
-            if idx < rowItems.Count()
-                item = rowItems[idx]
-                signature = SearchItemTitle(item) + "|" + SearchItemPoster(item) + "|" + SearchSafeText(item._searchType)
-                if cell.signature <> signature
-                    cell.name.text = SearchItemTitle(item)
-                    cell.typeLabel.text = SearchSafeText(item._searchType)
-                    cell.poster.uri = SearchItemPoster(item)
-                    cell.signature = signature
+        if rowItems.Count() > 0
+            rowY = 602 + visibleSlot * 470
+            titleNode.translation = [48, 562 + visibleSlot * 470]
+            titleNode.visible = m.resultsFocused
+            for slot = 0 to 4
+                idx = savedStart + slot
+                cell = m.resultRowNodes[categoryIndex][slot]
+                cell.baseY = rowY
+                cell.group.translation = [cell.baseX, rowY]
+                if idx < rowItems.Count()
+                    item = rowItems[idx]
+                    signature = SearchItemTitle(item) + "|" + SearchItemPoster(item) + "|" + SearchSafeText(item._searchType)
+                    if cell.signature <> signature
+                        cell.name.text = SearchItemTitle(item)
+                        cell.typeLabel.text = SearchSafeText(item._searchType)
+                        cell.poster.uri = SearchItemPoster(item)
+                        cell.signature = signature
+                    end if
+                    cell.group.visible = true
+                    cell.poster.visible = true
+                    cell.posterBg.visible = true
+                    cell.liveLabel.visible = (item._isLiveHit = true)
+                else
+                    cell.group.visible = false
+                    cell.ring.visible = false
+                    cell.signature = ""
                 end if
-                cell.group.visible = true
-                cell.poster.visible = true
-                cell.posterBg.visible = true
-                cell.liveLabel.visible = (item._isLiveHit = true)
-            else
+            end for
+            visibleSlot = visibleSlot + 1
+        else
+            titleNode.visible = false
+            for slot = 0 to 4
+                cell = m.resultRowNodes[categoryIndex][slot]
                 cell.group.visible = false
                 cell.ring.visible = false
                 cell.signature = ""
-            end if
-        end for
+            end for
+        end if
     end for
     SearchUpdateResultFocus()
     SearchUpdateResultArrows()
@@ -1709,7 +1760,11 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
     if key = "up"
-        SearchMoveCategory(-1)
+        if SearchVisibleCategorySlot(m.activeCategory) = 0
+            SearchReturnToKeyboard()
+        else
+            SearchMoveCategory(-1)
+        end if
         return true
     end if
     if key = "down"
