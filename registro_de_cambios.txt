@@ -1,3 +1,13 @@
+Versión: 7.3 build 413 (sin cambio de versión)
+Fecha: 24/12/2026
+Hora: 16:44 (UTC-6)
+Área / Plataforma: Repositorio · corrección de validación en registro de cambios
+Motivo / Contexto: Se completa la entrada de build 413 con las comprobaciones estáticas efectivamente realizadas antes de publicar el código.
+Cambio realizado:
+- registro_de_cambios.txt: se sustituye la nota de validación pendiente por los resultados estáticos verificados y se registra esta corrección documental.
+Módulos afectados: registro_de_cambios.txt.
+Impacto / Notas: Cambio exclusivamente documental; no modifica código, recursos, manifest ni paquete. La versión permanece en build 413.
+
 Versión: 7.3 build 413
 Fecha: 24/12/2026
 Hora: 16:43 (UTC-6)
@@ -8,7 +18,7 @@ Cambio realizado:
 - reglas_globales_del_proyecto.txt: §14 documenta el centrado del conjunto cuando hay uno o dos perfiles y conserva la distribución de tres o más.
 - manifest: build_version 412 -> 413.
 Módulos afectados: components/ProfileScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
-Impacto / Notas: Cambio limitado a la posición horizontal de las tarjetas de perfil. No modifica «Crear perfil», avatares, dimensiones, escalas, foco, flechas, navegación ni almacenamiento. Validación estática pendiente de completar antes de publicar; no comprobado en Roku.
+Impacto / Notas: Cambio limitado a la posición horizontal de las tarjetas de perfil. No modifica «Crear perfil», avatares, dimensiones, escalas, foco, flechas, navegación ni almacenamiento. Validación estática: 58 bloques Sub y 9 Function balanceados; se verificaron los tres puntos de posicionamiento y la conservación de las coordenadas para tres o más perfiles. No comprobado en Roku.
 
 Versión: 7.3 build 412 (sin cambio de versión)
 Fecha: 24/12/2026
