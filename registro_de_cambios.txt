@@ -1,3 +1,16 @@
+Versión: 7.3 build 406
+Fecha: 24/12/2026
+Hora: 14:55 (UTC-6)
+Área / Plataforma: Roku · Teclado PraxiKeyboard: diseño y límite del nombre de perfil
+Motivo / Contexto: El usuario pidió un teclado más moderno y con mejor distribución, según una referencia. Mayúsculas al inicio con Aa para minúsculas, botón Borrar y límite de 12 caracteres en el nombre de perfil.
+Cambio realizado:
+- components/PraxiKeyboard.brs y .xml: cuadrícula de 7 columnas con teclas de 150 px, fila inferior con 123, Aa, Espacio, Limpiar, contador de caracteres y campo con borde cian. Botones Cancelar y Guardar con relleno en el primario. Campo maxLen (120 por defecto).
+- components/ProfileScreen.brs: el nombre de perfil usa maxLen 12.
+- reglas_globales_del_proyecto.txt: regla de longitud máxima del nombre de perfil (12 caracteres).
+- manifest: build_version 406.
+Módulos afectados: components/PraxiKeyboard.brs, components/PraxiKeyboard.xml, components/ProfileScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques balanceados, XML bien formado. No comprobado en dispositivo. Los usos de la instancia de Invidious y de búsqueda de canales de TV siguen con scene.dialog y no se revisaron.
+
 Versión: 7.3 build 405
 Fecha: 24/12/2026
 Hora: 14:35 (UTC-6)

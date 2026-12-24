@@ -663,6 +663,7 @@ sub OpenProfileNameDialog(purpose as String, profileId as String)
         if profile <> invalid then dlg.text = profile.name : m.nameText = profile.name
     end if
     dlg.buttons = ["Guardar", "Cancelar"] : m.nameDlg = dlg
+    dlg.maxLen = 12
     dlg.ObserveField("text", "OnProfileNameText")
     dlg.ObserveField("buttonSelected", "OnProfileNameButton")
     dlg.ObserveField("wasClosed", "OnProfileNameClosed")

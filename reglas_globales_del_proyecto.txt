@@ -36,6 +36,7 @@ Valores verificados en source/b540f.brs:
 
 4. PALETA — TODOS LOS PERFILES
 - Todos los perfiles, adultos y niños, utilizan la paleta estándar documentada en la sección 3.
+- Longitud máxima del nombre de perfil: 12 caracteres (campo maxLen del teclado PraxiKeyboard, fijado en ProfileScreen).
 - La paleta infantil anterior queda retirada y no debe activarse por el tipo de perfil.
 - Las restricciones de contenido infantil son reglas funcionales de acceso y filtrado; no cambian colores, tipografía ni estilo visual.
 - Excepción aprobada (build 185): el halo de foco infantil usa THEME_GOLD (#FFD58A); el adulto usa THEME_ACCENT_LT (#7FD1C7) como base y una segunda capa menta clara (#A6FFF2) desde build 191. Es la única excepción de color en los perfiles y está definida en la sección 10.1.
@@ -601,6 +602,7 @@ Actualización build 344 (20/12/2026). La asociación de programación debe ser 
 - Build 403: módulo Invidious: duración del video en el manifiesto (mediaPresentationDuration) y en el contenido para la línea de tiempo; degradado con franjas; tiempos y título más grandes. Sin verificar en dispositivo.
 - Build 404: perfiles: el teclado para el nombre del perfil se agrega como hijo de la pantalla de perfiles, no como scene.dialog. Sin verificar en dispositivo.
 - Build 405: Invidious: corrige el fallo de reproducción de la build 403 (función de la tarea de API llamada desde la pantalla). Sin verificar en dispositivo.
+- Build 406: teclado PraxiKeyboard con cuadrícula de 7 columnas, mayúsculas con Aa, Borrar y Limpiar, contador y botones de estilo nuevo. Nombre de perfil con máximo 12 caracteres. Sin verificar en dispositivo.
 
 27. BORDES Y ACENTOS (build 326)
 - Por instrucción del usuario (19/12/2026), en el menú de TV en vivo (sección 13.6) no se usan bordes, marcos, filetes ni líneas de acento como decoración ni como indicador de énfasis.

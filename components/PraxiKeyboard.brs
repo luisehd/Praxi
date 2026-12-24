@@ -1,16 +1,17 @@
 ' PraxiKeyboard.brs
-' Teclado propio de Praxi (build 321). Solo español: letras sin acentos (ñ sí), dígitos, página de símbolos con 123/ABC.
-' Contrato igual a KeyboardDialog: title, text, buttons; salidas buttonSelected y wasClosed; cierre con close = true.
-' Flujo del llamador: fijar campos -> callFunc("Open", foco_previo) -> scene.dialog = nodo.
-' El componente solo emite buttonSelected; el llamador decide si cierra (como con KeyboardDialog).
+' Teclado propio de Praxi (build 406): cuadrícula de 7 columnas, mayúsculas al inicio y botón Aa para minúsculas.
+' Solo español: letras con ñ, dígitos y símbolos con 123/ABC. Contador de caracteres con maxLen.
+' Contrato: title, text, buttons, maxLen; salidas buttonSelected y wasClosed; cierre con close = true.
+' Flujo del llamador: fijar campos -> agregar el nodo al árbol -> callFunc("Open", foco_previo).
+' El componente solo emite buttonSelected; el llamador decide si cierra (close = true).
 
 sub init()
     m.closed = false
     m.text = ""
-    m.shift = false
+    m.upper = true
     m.page = "abc"
     m.area = "keys"
-    m.row = 2
+    m.row = 0
     m.col = 0
     m.btn = 0
     m.maxLen = 120
@@ -20,25 +21,27 @@ sub init()
     m.btnNodes = []
     m.titleLabel = m.top.FindNode("titleLabel")
     m.fieldText = m.top.FindNode("fieldText")
+    m.counterLabel = m.top.FindNode("counterLabel")
     m.keysGroup = m.top.FindNode("keys")
     m.buttonsGroup = m.top.FindNode("buttonsGroup")
     m.titleLabel.font = ThemeFont(40, true)
     m.fieldText.font = ThemeFont(44, false)
+    m.counterLabel.font = ThemeFont(26, false)
     m.top.ObserveField("close", "OnCloseRequested")
     BuildPage()
 end sub
 
-' Lo llama el llamador antes de asignar scene.dialog. prev = nodo que tenía el foco.
-' Los campos (title, text, buttons) se leen aquí, porque init() corre al crear el nodo.
+' Lo llama el llamador después de agregar el nodo. prev = nodo que tenía el foco.
 sub Open(prev as Dynamic)
     m.closed = false
     m.prevFocus = prev
+    if m.top.maxLen > 0 then m.maxLen = m.top.maxLen
     m.text = PkText(m.top.text)
     m.titleLabel.text = PkText(m.top.title)
     m.page = "abc"
-    m.shift = false
+    m.upper = true
     m.area = "keys"
-    m.row = 2
+    m.row = 0
     m.col = 0
     m.btn = 0
     BuildPage()
@@ -48,8 +51,9 @@ sub Open(prev as Dynamic)
 end sub
 
 ' ---------- Utilidades ----------
+' Tecla de n unidades: 150 px por unidad y 14 px de separación entre unidades.
 function PkKeyW(units as Integer) as Integer
-    return units * 96 + (units - 1) * 12
+    return units * 150 + (units - 1) * 14
 end function
 
 function PkText(val as Dynamic) as String
@@ -61,6 +65,16 @@ end function
 function PkUpper(v as String) as String
     if v = "ñ" then return "Ñ"
     return UCase(v)
+end function
+
+function PkLower(v as String) as String
+    if v = "Ñ" then return "ñ"
+    return LCase(v)
+end function
+
+function PkCase(v as String) as String
+    if m.upper = true then return PkUpper(v)
+    return PkLower(v)
 end function
 
 ' ---------- Páginas ----------
@@ -82,25 +96,23 @@ end function
 
 function PkLetterRows() as Object
     rows = []
-    rows.Push(PkCharKeys(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]))
-    rows.Push(PkCharKeys(["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"]))
-    rows.Push(PkCharKeys(["a", "s", "d", "f", "g", "h", "j", "k", "l", "ñ"]))
-    row3 = [PkSpecial("MAY", "shift", 1)]
-    for each ch in ["z", "x", "c", "v", "b", "n", "m"]
-        row3.Push(PkChar(ch))
-    end for
-    row3.Push(PkSpecial("DEL", "back", 1))
-    rows.Push(row3)
-    rows.Push([PkSpecial("123", "mode", 2), PkSpecial("ESPACIO", "space", 7)])
+    rows.Push(PkCharKeys(["a", "b", "c", "d", "e", "f", "g"]))
+    rows.Push(PkCharKeys(["h", "i", "j", "k", "l", "m", "n"]))
+    rows.Push(PkCharKeys(["ñ", "o", "p", "q", "r", "s", "t"]))
+    lastRow = PkCharKeys(["u", "v", "w", "x", "y", "z"])
+    lastRow.Push(PkSpecial("Borrar", "back", 1))
+    rows.Push(lastRow)
+    rows.Push([PkSpecial("123", "mode", 1), PkSpecial("Aa", "case", 1), PkSpecial("Espacio", "space", 3), PkSpecial("Limpiar", "clear", 2)])
     return rows
 end function
 
 function PkSymbolRows() as Object
     rows = []
-    rows.Push(PkCharKeys(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]))
-    rows.Push(PkCharKeys([".", ",", "/", ":", "-", "_", "?", "=", "'"]))
-    rows.Push(PkCharKeys(["@", "#", "&", "%", "(", ")", "!", chr(34), "+", "*"]))
-    rows.Push([PkSpecial("ABC", "mode", 2), PkSpecial("ESPACIO", "space", 7), PkSpecial("DEL", "back", 1)])
+    rows.Push(PkCharKeys(["1", "2", "3", "4", "5", "6", "7"]))
+    rows.Push(PkCharKeys(["8", "9", "0", ".", ",", "-", "_"]))
+    rows.Push(PkCharKeys(["@", "#", "&", "%", "(", ")", "?"]))
+    rows.Push(PkCharKeys(["!", chr(34), "+", "*", "/", ":", "="]))
+    rows.Push([PkSpecial("ABC", "mode", 1), PkSpecial("Espacio", "space", 3), PkSpecial("Borrar", "back", 1), PkSpecial("Limpiar", "clear", 2)])
     return rows
 end function
 
@@ -119,9 +131,9 @@ sub BuildPage()
         for each k in row
             total = total + PkKeyW(k.units)
         end for
-        total = total + (row.Count() - 1) * 12
+        total = total + (row.Count() - 1) * 14
         x = Int(360 + (1200 - total) / 2)
-        y = 350 + r * 104
+        y = 350 + r * 96
         bgRow = []
         lblRow = []
         for c = 0 to row.Count() - 1
@@ -144,13 +156,14 @@ sub BuildPage()
             end if
             bgRow.Push(bg)
             lblRow.Push(lbl)
-            x = x + w + 12
+            x = x + w + 14
         end for
         m.keyBgs.Push(bgRow)
         m.keyLabels.Push(lblRow)
     end for
 end sub
 
+' Visualmente: Cancelar a la izquierda y el primer botón (Guardar, Buscar...) a la derecha, con relleno.
 sub BuildButtons()
     m.buttonsGroup.RemoveChildren(m.buttonsGroup.GetChildren(-1, 0))
     m.btnNodes = []
@@ -159,7 +172,8 @@ sub BuildButtons()
     n = labels.Count()
     for i = 0 to n - 1
         g = m.buttonsGroup.CreateChild("Group")
-        g.translation = [1520 - n * 324 + i * 324, 900]
+        posBtn = n - 1 - i
+        g.translation = [1520 - n * 324 + posBtn * 324, 880]
         bg = g.CreateChild("Rectangle")
         bg.width = 300
         bg.height = 64
@@ -170,7 +184,7 @@ sub BuildButtons()
         lbl.vertAlign = "center"
         lbl.font = ThemeFont(26, true)
         lbl.text = PkText(labels[i])
-        m.btnNodes.Push({ bg: bg, lbl: lbl })
+        m.btnNodes.Push({ bg: bg, lbl: lbl, primary: (i = 0) })
     end for
 end sub
 
@@ -179,29 +193,41 @@ sub RefreshAll()
     shown = m.text
     if Len(shown) > 40 then shown = "..." + Mid(shown, Len(shown) - 37)
     m.fieldText.text = shown + "|"
+    m.counterLabel.text = Len(m.text).ToStr() + "/" + m.maxLen.ToStr()
     for r = 0 to m.pageRows.Count() - 1
         row = m.pageRows[r]
         for c = 0 to row.Count() - 1
             k = row[c]
             text = k.label
-            if k.action = "char" and m.shift then text = PkUpper(k.value)
+            if k.action = "char" then text = PkCase(k.value)
             m.keyLabels[r][c].text = text
             if m.area = "keys" and r = m.row and c = m.col
-                m.keyBgs[r][c].color = "0x3E9C93FF"
+                m.keyBgs[r][c].color = "0x3ED6C8FF"
                 m.keyLabels[r][c].color = "0x0D242AFF"
             else
-                m.keyBgs[r][c].color = "0x1D4E52EB"
+                m.keyBgs[r][c].color = "0x1D4E52FF"
                 m.keyLabels[r][c].color = "0xF8F5EEFF"
             end if
         end for
     end for
     for i = 0 to m.btnNodes.Count() - 1
-        if m.area = "buttons" and i = m.btn
-            m.btnNodes[i].bg.color = "0x3E9C93FF"
-            m.btnNodes[i].lbl.color = "0x0D242AFF"
+        b = m.btnNodes[i]
+        focused = (m.area = "buttons" and i = m.btn)
+        if b.primary = true
+            if focused
+                b.bg.color = "0x8BF2E8FF"
+            else
+                b.bg.color = "0x3ED6C8FF"
+            end if
+            b.lbl.color = "0x0D242AFF"
         else
-            m.btnNodes[i].bg.color = "0x1D4E52EB"
-            m.btnNodes[i].lbl.color = "0xF8F5EEFF"
+            if focused
+                b.bg.color = "0x3ED6C8FF"
+                b.lbl.color = "0x0D242AFF"
+            else
+                b.bg.color = "0x1D4E52FF"
+                b.lbl.color = "0xF8F5EEFF"
+            end if
         end if
     end for
 end sub
@@ -214,10 +240,12 @@ end sub
 
 sub MoveFocus(dir as String)
     if m.area = "buttons"
+        n = m.btnNodes.Count()
+        ' El índice 0 (primario) está a la derecha: «izquierda» aumenta el índice.
         if dir = "left"
-            if m.btn > 0 then m.btn = m.btn - 1
+            if m.btn < n - 1 then m.btn = m.btn + 1
         else if dir = "right"
-            if m.btn < m.btnNodes.Count() - 1 then m.btn = m.btn + 1
+            if m.btn > 0 then m.btn = m.btn - 1
         else if dir = "up"
             m.area = "keys"
             m.row = m.pageRows.Count() - 1
@@ -250,18 +278,18 @@ end sub
 sub PressKey()
     k = m.pageRows[m.row][m.col]
     if k.action = "char"
-        ch = k.value
-        if m.shift then ch = PkUpper(ch)
-        InsertText(ch)
+        InsertText(PkCase(k.value))
     else if k.action = "space"
         InsertText(" ")
     else if k.action = "back"
         DeleteText()
-    else if k.action = "shift"
-        m.shift = not m.shift
+    else if k.action = "case"
+        m.upper = not m.upper
         RefreshAll()
     else if k.action = "mode"
         TogglePage()
+    else if k.action = "clear"
+        ClearText()
     end if
 end sub
 
@@ -277,6 +305,12 @@ sub DeleteText()
         m.text = Left(m.text, Len(m.text) - 1)
         m.top.text = m.text
     end if
+    RefreshAll()
+end sub
+
+sub ClearText()
+    m.text = ""
+    m.top.text = ""
     RefreshAll()
 end sub
 
@@ -359,6 +393,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         PressButton(0)
     else if Left(key, 4) = "Lit_" then
         ch = PkLiteral(Mid(key, 5))
+        if m.page = "abc" then ch = PkCase(ch)
         if PkAllowed(ch) then InsertText(ch)
     else
         return false

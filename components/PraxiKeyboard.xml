@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- Teclado propio de Praxi (build 321). Mismo contrato que KeyboardDialog: title, text, buttons, buttonSelected, wasClosed y close.
-     Se abre con callFunc("Open", foco_previo) antes de asignar scene.dialog. -->
+<!-- Teclado propio de Praxi (build 406). Campos: title, text, buttons, maxLen; salidas buttonSelected y wasClosed.
+     El llamador agrega el nodo al árbol y después llama callFunc("Open", foco_previo). -->
 <component name="PraxiKeyboard" extends="Group">
     <interface>
         <field id="title" type="string" value="" />
         <field id="text" type="string" value="" />
         <field id="buttons" type="array" />
+        <field id="maxLen" type="integer" value="120" />
         <field id="buttonSelected" type="integer" value="-1" alwaysNotify="true" />
         <field id="wasClosed" type="boolean" value="false" alwaysNotify="true" />
         <field id="close" type="boolean" value="false" />
@@ -17,8 +18,10 @@
         <Rectangle id="scrim" width="1920" height="1080" color="0x0D242AFF" />
         <Rectangle id="panel" translation="[360,120]" width="1200" height="880" color="0x173F42E6" />
         <Label id="titleLabel" translation="[400,150]" width="1120" height="56" color="0xF8F5EEFF" />
+        <Rectangle id="fieldBorder" translation="[398,224]" width="1124" height="100" color="0x3ED6C8FF" />
         <Rectangle id="fieldBg" translation="[400,226]" width="1120" height="96" color="0x0D242AFF" />
-        <Label id="fieldText" translation="[428,250]" width="1064" height="52" color="0xF8F5EEFF" />
+        <Label id="fieldText" translation="[428,250]" width="960" height="52" color="0xF8F5EEFF" />
+        <Label id="counterLabel" translation="[1380,258]" width="120" height="44" horizAlign="right" color="0xB8C4C2FF" />
         <Group id="keys" translation="[0,0]" />
         <Group id="buttonsGroup" translation="[0,0]" />
     </children>
