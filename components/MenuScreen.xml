@@ -23,10 +23,7 @@
       <Group id="tiles" translation="[6,0]">
         <Group id="tileRows" />
         <Group id="spotlight" visible="false">
-          <Group id="spotHaloFallback" visible="false" />
-          <Rectangle id="spotHaloOuter" translation="[-12,-12]" width="887" height="240" color="0xA6FFF210" />
-          <Rectangle id="spotHaloMiddle" translation="[-9,-9]" width="881" height="234" color="0xA6FFF224" />
-          <Rectangle id="spotHaloInner" translation="[-6,-6]" width="875" height="228" color="0xA6FFF240" />
+          <Group id="spotHalo" />
           <Rectangle id="spotBorder" translation="[-2,-2]" width="867" height="220" color="0x7FD1C7CC" />
           <Poster id="spotImage" translation="[0,0]" width="863" height="216" loadWidth="863" loadHeight="216" loadDisplayMode="scaleToZoom" />
           <Group id="spotGradient" />

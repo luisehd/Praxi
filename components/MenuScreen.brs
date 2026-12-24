@@ -6,11 +6,8 @@ sub init()
     m.spotGradient = m.top.FindNode("spotGradient")
     m.spotLabel = m.top.FindNode("spotLabel")
     m.spotLabelOutline = m.top.FindNode("spotLabelOutline")
-    m.spotHaloOuter = m.top.FindNode("spotHaloOuter")
-    m.spotHaloMiddle = m.top.FindNode("spotHaloMiddle")
-    m.spotHaloInner = m.top.FindNode("spotHaloInner")
+    m.spotHalo = m.top.FindNode("spotHalo")
     m.spotBorder = m.top.FindNode("spotBorder")
-    m.spotHaloFallback = m.top.FindNode("spotHaloFallback")
     m.spotFade = m.top.FindNode("spotFadeIn")
     m.scrollAnim = m.top.FindNode("scrollAnim")
     m.scrollInterp = m.top.FindNode("scrollInterp")
@@ -27,32 +24,19 @@ sub init()
     m.originY = 0
     m.tileRadius = 27
     m.effectsSupported = DetectMenuEffects()
+    m.fxCache = {}
     m.spotGradientRect = invalid
     m.spotLabelOutlineLabels = []
     BuildSpotLabelOutline()
     if m.effectsSupported
         m.spotImage.shaderCompatible = true
-        fxHaloOuter = m.spotlight.CreateChild("Effect")
-        fxHaloOuter.borderRadius = [39]
-        m.spotHaloOuter.effect = fxHaloOuter
-        fxHaloMiddle = m.spotlight.CreateChild("Effect")
-        fxHaloMiddle.borderRadius = [36]
-        m.spotHaloMiddle.effect = fxHaloMiddle
-        fxHaloInner = m.spotlight.CreateChild("Effect")
-        fxHaloInner.borderRadius = [33]
-        m.spotHaloInner.effect = fxHaloInner
-        fxSpotBorder = m.spotlight.CreateChild("Effect")
-        fxSpotBorder.borderRadius = [29]
-        m.spotBorder.effect = fxSpotBorder
-        m.spotHaloFallback.visible = false
+        m.spotBorder.effect = RadiusEffect(m.tileRadius + 2)
+        m.spotBorder.visible = true
     else
-        m.spotHaloOuter.visible = false
-        m.spotHaloMiddle.visible = false
-        m.spotHaloInner.visible = false
+        ' Sin Effect el marco se dibuja con tiras dentro de BuildSpotHalo.
         m.spotBorder.visible = false
-        m.spotHaloFallback.visible = true
-        BuildSpotHaloFallback()
     end if
+    BuildSpotHalo()
     m.cursor = 0
     m.isKidsMenu = false
     m.tileNodes = []
@@ -151,19 +135,12 @@ sub BuildTiles()
         t.translation = [TileX(i), TileY(i)]
 
         bgRects = []
-        fxRadius = invalid
-        fxGradient = invalid
         if m.effectsSupported
-            fxRadius = t.CreateChild("Effect")
-            fxRadius.borderRadius = [m.tileRadius]
-            fxGradient = t.CreateChild("Effect")
-            ConfigureSpotGradientEffect(fxGradient)
-
             bg = t.CreateChild("Rectangle")
             bg.width = m.tileW
             bg.height = m.tileH
             bg.color = THEME_SURFACE()
-            bg.effect = fxRadius
+            bg.effect = RadiusEffect(m.tileRadius)
             bgRects.Push(bg)
         else
             bgRects = CreateRoundedFallback(t, m.tileW, m.tileH, m.tileRadius)
@@ -176,7 +153,7 @@ sub BuildTiles()
         lbl.width = m.tileW - 72
         lbl.height = m.tileH
         lbl.vertAlign = "center"
-        m.tileNodes.Push({ bgRects: bgRects, lbl: lbl, fxRadius: fxRadius, fxGradient: fxGradient })
+        m.tileNodes.Push({ bgRects: bgRects, lbl: lbl })
 
     end for
     RefreshTileFocus()
@@ -228,7 +205,6 @@ end sub
 ' Resaltado: imagen de la tarjeta enfocada con fundido de 0.5 s; se mueve con la cuadrícula.
 sub ShowSpotlight(i as Integer)
     it = m.items[i]
-    tn = m.tileNodes[i]
     if m.spotIndex = i
         m.spotlight.visible = true
         return
@@ -244,8 +220,7 @@ sub ShowSpotlight(i as Integer)
         m.spotImage.translation = [0, 0]
         m.spotImage.width = m.tileW
         m.spotImage.height = m.tileH
-        m.spotImage.effect = tn.fxRadius
-        m.spotGradientRect.effect = tn.fxGradient
+        m.spotImage.effect = RadiusEffect(m.tileRadius)
     else
         ' Fallback sin shader: el Poster queda 8 px dentro del contorno de tiras redondeadas.
         m.spotImage.translation = [8, 8]
@@ -303,19 +278,42 @@ function MenuImageFor(id as String) as String
     return ""
 end function
 
-' El gradiente usa un único Rectangle con Effect cuando la GPU lo admite.
-' En el fallback conserva las 96 franjas originales, dentro del margen de seguridad de 8 px.
-sub BuildSpotHaloFallback()
-    m.spotHaloFallback.RemoveChildren(m.spotHaloFallback.GetChildren(-1, 0))
-    AddSpotHaloShape(-12, -12, m.tileW + 24, m.tileH + 24, m.tileRadius + 12, "0xA6FFF210")
-    AddSpotHaloShape(-9, -9, m.tileW + 18, m.tileH + 18, m.tileRadius + 9, "0xA6FFF224")
-    AddSpotHaloShape(-6, -6, m.tileW + 12, m.tileH + 12, m.tileRadius + 6, "0xA6FFF240")
-    ' En fallback, la imagen se inseta 8 px y el marco queda a 2 px de su contorno.
-    AddSpotHaloShape(6, 6, m.tileW - 12, m.tileH - 12, m.tileRadius - 6, "0x7FD1C7CC")
+' Halo de la tarjeta enfocada: cinco capas redondeadas concéntricas, con alfa creciente hacia dentro (de 12 px a 4 px).
+' Con Effect cada capa usa un radio cacheado; sin Effect se dibuja con tiras de CreateRoundedFallback.
+' Dentro de spotlight va antes que el marco y la imagen, por lo que queda detrás de ambos.
+sub BuildSpotHalo()
+    m.spotHalo.RemoveChildren(m.spotHalo.GetChildren(-1, 0))
+    layers = [
+        { grow: 12, color: "0xA6FFF20A" },
+        { grow: 10, color: "0xA6FFF210" },
+        { grow: 8, color: "0xA6FFF216" },
+        { grow: 6, color: "0xA6FFF21E" },
+        { grow: 4, color: "0xA6FFF228" }
+    ]
+    for each layer in layers
+        grow = layer.grow
+        layerW = m.tileW + grow * 2
+        layerH = m.tileH + grow * 2
+        layerRadius = m.tileRadius + grow
+        if m.effectsSupported
+            rect = m.spotHalo.CreateChild("Rectangle")
+            rect.translation = [-grow, -grow]
+            rect.width = layerW
+            rect.height = layerH
+            rect.color = layer.color
+            rect.effect = RadiusEffect(layerRadius)
+        else
+            AddSpotHaloShape(-grow, -grow, layerW, layerH, layerRadius, layer.color)
+        end if
+    end for
+    if not m.effectsSupported
+        ' Marco en fallback: 2 px por fuera de la imagen (la imagen se inseta 8 px; el marco empieza en 6 px).
+        AddSpotHaloShape(6, 6, m.tileW - 12, m.tileH - 12, m.tileRadius - 6, "0x7FD1C7CC")
+    end if
 end sub
 
 sub AddSpotHaloShape(x as Integer, y as Integer, width as Integer, height as Integer, radius as Integer, color as String)
-    shape = m.spotHaloFallback.CreateChild("Group")
+    shape = m.spotHalo.CreateChild("Group")
     shape.translation = [x, y]
     pieces = CreateRoundedFallback(shape, width, height, radius)
     for each piece in pieces
@@ -333,6 +331,10 @@ sub BuildSpotGradient()
         m.spotGradientRect.width = m.tileW
         m.spotGradientRect.height = m.tileH
         m.spotGradientRect.color = "0x00000000"
+        ' Un único Effect de degradado para toda la capa enfocada (no uno por tarjeta).
+        fxGradient = m.spotGradient.CreateChild("Effect")
+        ConfigureSpotGradientEffect(fxGradient)
+        m.spotGradientRect.effect = fxGradient
         return
     end if
 
@@ -374,28 +376,46 @@ function CreateRoundedFallback(parent as Object, width as Integer, height as Int
     center.color = "0x112F32FF"
     pieces.Push(center)
 
-    for y = 0 to radius - 1
-        inset = Int(radius - Sqr((radius * radius) - ((radius - y) * (radius - y))))
-        if inset < 0 then inset = 0
-        stripWidth = width - (inset * 2)
-
-        top = parent.CreateChild("Rectangle")
-        top.translation = [inset, y]
-        top.width = stripWidth
-        top.height = 1
-        top.color = "0x112F32FF"
-        pieces.Push(top)
-
-        bottom = parent.CreateChild("Rectangle")
-        bottom.translation = [inset, height - 1 - y]
-        bottom.width = stripWidth
-        bottom.height = 1
-        bottom.color = "0x112F32FF"
-        pieces.Push(bottom)
+    ' Filas consecutivas con la misma sangría se agrupan en una sola tira: menos nodos por tarjeta.
+    runStart = 0
+    runInset = -1
+    for y = 0 to radius
+        inset = -1
+        if y < radius then inset = RoundedInset(radius, y)
+        if inset <> runInset
+            if runInset >= 0 then AddRoundedRun(parent, pieces, width, height, runStart, y - 1, runInset)
+            runStart = y
+            runInset = inset
+        end if
     end for
 
     return pieces
 end function
+
+function RoundedInset(radius as Integer, y as Integer) as Integer
+    dy = radius - y
+    inset = Int(radius - Sqr((radius * radius) - (dy * dy)))
+    if inset < 0 then inset = 0
+    return inset
+end function
+
+' Una tira superior y su simétrica inferior para las filas y0..y1 con la misma sangría.
+sub AddRoundedRun(parent as Object, pieces as Object, width as Integer, height as Integer, y0 as Integer, y1 as Integer, inset as Integer)
+    runH = y1 - y0 + 1
+    stripWidth = width - (inset * 2)
+    topStrip = parent.CreateChild("Rectangle")
+    topStrip.translation = [inset, y0]
+    topStrip.width = stripWidth
+    topStrip.height = runH
+    topStrip.color = "0x112F32FF"
+    pieces.Push(topStrip)
+    bottomStrip = parent.CreateChild("Rectangle")
+    bottomStrip.translation = [inset, height - 1 - y1]
+    bottomStrip.width = stripWidth
+    bottomStrip.height = runH
+    bottomStrip.color = "0x112F32FF"
+    pieces.Push(bottomStrip)
+end sub
 
 ' Comprueba una vez la disponibilidad real de Effect en este dispositivo.
 function DetectMenuEffects() as Boolean
@@ -404,8 +424,17 @@ function DetectMenuEffects() as Boolean
     if fx <> invalid
         supported = (fx.supported = true)
     end if
-    print "PRAXI EFFECT supported="; supported
     return supported
+end function
+
+' Effect por radio: se crea una vez y se reutiliza en tarjetas, imagen, marco y capas del halo con el mismo radio.
+function RadiusEffect(radius as Integer) as Object
+    key = radius.ToStr()
+    if m.fxCache.DoesExist(key) then return m.fxCache[key]
+    fx = m.spotlight.CreateChild("Effect")
+    fx.borderRadius = [radius]
+    m.fxCache[key] = fx
+    return fx
 end function
 
 sub UpdateMenuHint()

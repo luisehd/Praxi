@@ -1,3 +1,19 @@
+Versión: 7.3 build 390
+Fecha: 23/12/2026
+Hora: 21:34 (UTC-6)
+Área / Plataforma: Roku · Pantalla principal · optimización y ajustes del halo y marco de la tarjeta enfocada
+Motivo / Contexto: Revisión visual de la tarjeta enfocada y optimización de los nodos del menú. El destello se mantiene solo en la tarjeta enfocada; el marco va por fuera de la imagen también en el fallback.
+Cambio realizado:
+- components/MenuScreen.xml: el halo estático (3 rectángulos) y spotHaloFallback pasan a un único contenedor spotHalo; el marco spotBorder se conserva.
+- components/MenuScreen.brs: el halo se construye en cinco capas concéntricas (4 a 12 px) con alfa creciente hacia dentro, para que el resplandor no tenga escalones visibles. Con Effect, cada radio se crea una sola vez y se reutiliza (RadiusEffect) en tarjetas, imagen, marco y halo.
+- Un único Effect de degradado para la tarjeta enfocada, en lugar de uno por tarjeta.
+- Fallback sin Effect: las filas consecutivas con la misma sangría se agrupan en una tira, lo que reduce los Rectangle por tarjeta y por halo.
+- El fallback dibuja el marco a 2 px por fuera de la imagen (igual que la ruta con Effect).
+- Se elimina el print de depuración de DetectMenuEffects.
+- manifest: build_version 390.
+Módulos afectados: components/MenuScreen.xml, components/MenuScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: sub/function balanceados (balance de bloques igual a la versión 389), XML bien formado, sin referencias a nodos eliminados, sin pos ni elseif. No comprobado en dispositivo: aspecto del halo en cinco capas, marco y destello de la tarjeta enfocada, y reducción de memoria con [MEM]. Limitación conocida: sin Effect la imagen mantiene esquinas cuadradas.
+
 Versión: 7.3 build 389
 Fecha: 23/12/2026
 Hora: 21:25 (UTC-6)
