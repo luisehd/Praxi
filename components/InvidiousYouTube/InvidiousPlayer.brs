@@ -142,29 +142,18 @@ end function
 sub IplBuildShade()
     m.shade.RemoveChildren(m.shade.GetChildren(-1, 0))
     topY = 330
-    if m.effectsSupported
-        band = m.shade.CreateChild("Rectangle")
-        band.translation = [0, topY]
-        band.width = 1920
-        band.height = 1080 - topY
-        band.color = "0x0D242AFF"
-        fx = m.shade.CreateChild("Effect")
-        fx.gradientStyle = "linear"
-        fx.gradientAngle = 90
-        fx.gradientColors = ["0x0D242A00", "0x0D242AF0"]
-        fx.gradientStops = [0.0, 1.0]
-        fx.gradientFillContent = true
-        fx.gradientFillBorder = false
-        band.effect = fx
-        return
-    end if
-    steps = 80
+    ' Degradado con franjas de opacidad creciente (sin Effect: el gradiente de Effect no se veía en el Roku).
+    steps = 120
     stepH = Int((1080 - topY) / steps)
     for i = 0 to steps - 1
         r = m.shade.CreateChild("Rectangle")
         r.translation = [0, topY + i * stepH]
         r.width = 1920
-        r.height = stepH + 1
+        if i = steps - 1
+            r.height = 1080 - (topY + i * stepH)
+        else
+            r.height = stepH + 1
+        end if
         r.color = "0x0D242AFF"
         f = (i + 1.0) / steps
         r.opacity = 0.95 * f * f
@@ -565,6 +554,8 @@ function PlayStream(args as Object) as Boolean
     content.streamformat = "dash"
     content.title = IplStr(args.title)
     content.playStart = IplResumeAt(m.profileId, m.videoId)
+    secs = IplNum(args.length)
+    if secs > 0 then content.length = secs
     m.vid.enableTrickPlay = false
     m.vid.notificationInterval = 0.5
     m.vid.content = content

@@ -132,7 +132,7 @@ function InvApiDash(inst as String, vid as String) as Object
     if dash = "" then return InvApiFail("dash", res.code, "Este video no tiene DASH disponible.")
     if Left(dash, 1) = "/" then dash = inst + dash
     info = InvApiInfo(inst, parsed)
-    return { action: "dash", ok: true, items: [], url: dash, channelId: "", error: "", code: 200, title: info.title, description: info.description, related: info.related }
+    return { action: "dash", ok: true, items: [], url: dash, channelId: "", error: "", code: 200, title: info.title, description: info.description, related: info.related, length: info.length }
 end function
 
 ' Miniatura del video sugerido: primera URL disponible; las rutas relativas se completan con la instancia.
@@ -165,7 +165,26 @@ function InvApiInfo(inst as String, parsed as Object) as Object
             end if
         end for
     end if
-    return { title: InvApiStr(parsed.title), description: desc, related: related }
+    return { title: InvApiStr(parsed.title), description: desc, related: related, length: InvApiSecs(parsed.lengthSeconds) }
+end function
+
+' Duración del video en segundos (lengthSeconds de la API); 0 si no viene.
+function InvApiSecs(val as Dynamic) as Integer
+    s = InvApiStr(val)
+    if s = "" then return 0
+    return Int(Val(s))
+end function
+
+' Si el MPD no declara la duración, se añade mediaPresentationDuration (como hace Playlet) para que el Roku tenga línea de tiempo.
+function InvApiSetDuration(xml as String, secs as Dynamic) as String
+    n = InvApiSecs(secs)
+    if n <= 0 then return xml
+    if Instr(1, xml, "mediaPresentationDuration") > 0 then return xml
+    p = Instr(1, xml, "<MPD")
+    if p = 0 then return xml
+    e = Instr(p, xml, ">")
+    if e = 0 then return xml
+    return Left(xml, e - 1) + " mediaPresentationDuration=" + Chr(34) + "PT" + n.ToStr() + "S" + Chr(34) + Mid(xml, e)
 end function
 
 function InvApiStripWebm(xml as String) as Object
@@ -220,7 +239,7 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
         return res
     end if
     print "[Praxi][YouTube][Inv] manifiesto: quitadas " + filtered.removed.ToStr() + " representaciones webm; se usa el servidor local."
-    res.xml = filtered.xml
+    res.xml = InvApiSetDuration(filtered.xml, res.length)
     return res
 end function
 

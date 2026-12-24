@@ -598,6 +598,7 @@ Actualización build 344 (20/12/2026). La asociación de programación debe ser 
 - Build 399: servidor local de Invidious lee con buffer indexado por conexión (Receive(buffer, indice, longitud)), como Playlet. Sin verificar en dispositivo.
 - Build 400: módulo Invidious con instancia de respaldo (Canadá, invidious.nerdvpn.de) para la reproducción si la principal falla (API o manifiesto). Sin verificar en dispositivo.
 - Build 401: módulo Invidious con filas de miniaturas 400x225: cola de la playlist y recomendados en el reproductor, listas con miniaturas, recarga manual y carga automática del canal. Sin verificar en dispositivo.
+- Build 403: módulo Invidious: duración del video en el manifiesto (mediaPresentationDuration) y en el contenido para la línea de tiempo; degradado con franjas; tiempos y título más grandes. Sin verificar en dispositivo.
 
 27. BORDES Y ACENTOS (build 326)
 - Por instrucción del usuario (19/12/2026), en el menú de TV en vivo (sección 13.6) no se usan bordes, marcos, filetes ni líneas de acento como decoración ni como indicador de énfasis.

@@ -1,3 +1,17 @@
+Versión: 7.3 build 403
+Fecha: 24/12/2026
+Hora: 14:15 (UTC-6)
+Área / Plataforma: Roku · YouTube · módulo Invidious: línea de tiempo, degradado y tamaño de texto del reproductor
+Motivo / Contexto: En el Roku la línea de tiempo se queda en 00:00 con duración 0 mientras el video suena. El degradado inferior se veía sólido y los tiempos eran pequeños.
+Cambio realizado:
+- components/Tasks/InvidiousApiTask.brs: se lee lengthSeconds del video (InvApiSecs). Si el MPD filtrado no trae mediaPresentationDuration, InvApiSetDuration lo añade con esa duración (como Playlet).
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: la duración se pasa a la reproducción.
+- components/InvidiousYouTube/InvidiousPlayer.brs: ContentNode.length con la duración (respaldo). El degradado se dibuja con 120 franjas de opacidad creciente, sin Effect ni imágenes.
+- components/InvidiousYouTube/InvidiousPlayer.xml: tiempos a tamaño 30 y título a 34.
+- manifest: build_version 402.
+Módulos afectados: components/Tasks/InvidiousApiTask.brs, components/InvidiousYouTube/*, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques balanceados, XML bien formado. No comprobado en dispositivo. No pude leer el manifiesto real de Invidious desde la sesión (la instancia estaba bloqueada), así que no se sabe si ya traía la duración. Si la línea de tiempo sigue en 00:00, falta revisar el MPD real.
+
 Versión: 7.3 build 402
 Fecha: 24/12/2026
 Hora: 07:39 (UTC-6)

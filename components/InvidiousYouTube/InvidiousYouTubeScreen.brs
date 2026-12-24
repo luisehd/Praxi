@@ -282,12 +282,14 @@ sub InvScrPlay(url as String)
     desc = ""
     related = []
     queue = []
+    secs = 0
     if m.currentInfo <> invalid
+        if m.currentInfo.length <> invalid then secs = m.currentInfo.length
         desc = InvScrStr(m.currentInfo.description)
         if type(m.currentInfo.related) = "roArray" then related = m.currentInfo.related
         if type(m.currentInfo.queue) = "roArray" then queue = m.currentInfo.queue
     end if
-    args = { url: url, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId), description: desc, related: related, queue: queue }
+    args = { url: url, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId), description: desc, related: related, queue: queue, length: secs }
     m.player.visible = true
     m.memTimer.control = "start"
     m.player.CallFunc("PlayStream", args)
@@ -321,7 +323,7 @@ end sub
 sub InvScrPlayFiltered(res as Object)
     m.retryUrl = InvScrStr(res.url)
     m.retryDone = false
-    m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related, queue: InvScrQueue() }
+    m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related, queue: InvScrQueue(), length: InvApiSecs(res.length) }
     xmlText = InvScrStr(res.xml)
     direct = InvScrStr(res.directUrl)
     if direct = "" then direct = InvScrStr(res.url)

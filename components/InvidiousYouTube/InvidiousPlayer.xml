@@ -20,7 +20,7 @@
                 <Font role="font" uri="font:SystemFontFile" size="22" />
             </Label>
             <Label id="ipTitle" translation="[120,360]" width="1340" color="0xF8F5EEFF">
-                <Font role="font" uri="font:BoldSystemFontFile" size="28" />
+                <Font role="font" uri="font:BoldSystemFontFile" size="34" />
             </Label>
             <Label id="ipPreview" translation="[0,340]" width="200" horizAlign="center" color="0xF8F5EEFF" visible="false">
                 <Font role="font" uri="font:BoldSystemFontFile" size="30" />
@@ -29,10 +29,10 @@
             <Rectangle id="ipFill" translation="[120,400]" width="0" height="8" color="0x7FD1C7FF" />
             <Rectangle id="ipKnob" translation="[112,396]" width="16" height="16" color="0x7FD1C7FF" />
             <Label id="ipElapsed" translation="[120,414]" width="300" color="0xB8C4C2FF">
-                <Font role="font" uri="font:SystemFontFile" size="22" />
+                <Font role="font" uri="font:SystemFontFile" size="30" />
             </Label>
             <Label id="ipTotal" translation="[1500,414]" width="300" horizAlign="right" color="0xB8C4C2FF">
-                <Font role="font" uri="font:SystemFontFile" size="22" />
+                <Font role="font" uri="font:SystemFontFile" size="30" />
             </Label>
             <Label id="ipQueueHeader" translation="[120,460]" width="1680" visible="false" color="0xB8C4C2FF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="22" />
