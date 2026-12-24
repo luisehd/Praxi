@@ -9,6 +9,11 @@ function InvApiBase() as String
     return "https://yt.chocolatemoo53.com"
 end function
 
+' Instancia de respaldo (Canadá) para la reproducción cuando la principal falla.
+function InvApiBackup() as String
+    return "https://invidious.nerdvpn.de"
+end function
+
 function InvApiUa() as String
     return "PraxiRoku/1.0 (app de Roku; github.com/luisehd/Praxi)"
 end function
@@ -199,6 +204,7 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
     man = InvApiGet(InvApiStr(res.url))
     if man.code <> 200 or man.text = ""
         print "[Praxi][YouTube][Inv] manifiesto: no se pudo descargar (HTTP " + man.code.ToStr() + "); se usa el original."
+        res.manifestOk = false
         return res
     end if
     filtered = InvApiStripWebm(man.text)
@@ -209,6 +215,16 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
     print "[Praxi][YouTube][Inv] manifiesto: quitadas " + filtered.removed.ToStr() + " representaciones webm; se usa el servidor local."
     res.xml = filtered.xml
     return res
+end function
+
+' Reproducción con respaldo: primero la instancia principal; si la API o el manifiesto fallan, la de respaldo.
+function InvApiDashWithBackup(vid as String, wantXml as Boolean) as Object
+    principal = InvApiDashFiltered(InvApiBase(), vid, wantXml)
+    if principal.ok = true and principal.manifestOk <> false then return principal
+    print "[Praxi][YouTube][Inv] instancia principal sin reproduccion; se prueba la de respaldo " + InvApiBackup()
+    respaldo = InvApiDashFiltered(InvApiBackup(), vid, wantXml)
+    if respaldo.ok = true and respaldo.manifestOk <> false then return respaldo
+    return principal
 end function
 
 sub runInvApi()
@@ -225,7 +241,7 @@ sub runInvApi()
         return
     end if
     if action = "dashfiltered"
-        m.top.result = InvApiDashFiltered(inst, InvApiStr(req.id), req.wantXml = true)
+        m.top.result = InvApiDashWithBackup(InvApiStr(req.id), req.wantXml = true)
         return
     end if
     ch = InvApiStr(req.channelId)

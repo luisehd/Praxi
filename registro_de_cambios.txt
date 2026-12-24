@@ -1,3 +1,14 @@
+Versión: 7.3 build 400
+Fecha: 24/12/2026
+Hora: 06:49 (UTC-6)
+Área / Plataforma: Roku · YouTube · módulo Invidious: instancia de respaldo para la reproducción
+Motivo / Contexto: Algunos videos fallan en la instancia principal (HTTP 500 al pedir el manifiesto), probablemente por geobloqueo. El usuario pidió usar la instancia de Canadá como respaldo.
+Cambio realizado:
+- components/Tasks/InvidiousApiTask.brs: se agrega InvApiBackup (https://invidious.nerdvpn.de). InvApiDashWithBackup prueba primero la instancia principal; si la API falla o el manifiesto devuelve error, prueba la de respaldo. La acción "dash" sin filtrar no cambia. InvApiDashFiltered marca manifestOk=false cuando el manifiesto no se descarga.
+- manifest: build_version 400.
+Módulos afectados: components/Tasks/InvidiousApiTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques sub/function balanceados (20/20), sin pos ni elseif como identificadores. No comprobado en dispositivo ni en la instancia de respaldo, que no se pudo consultar desde el entorno de la sesión.
+
 Versión: 7.3 build 399
 Fecha: 23/12/2026
 Hora: 23:06 (UTC-6)
