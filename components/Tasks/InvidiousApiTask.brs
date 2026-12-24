@@ -147,7 +147,7 @@ function InvApiInfo(inst as String, parsed as Object) as Object
     list = parsed.recommendedVideos
     if type(list) = "roArray"
         for each v in list
-            if related.Count() >= 6 then exit for
+            if related.Count() >= 10 then exit for
             if type(v) = "roAssociativeArray" and InvApiStr(v.videoId) <> ""
                 related.Push({ id: InvApiStr(v.videoId), title: InvApiStr(v.title), thumb: InvApiThumb(inst, v) })
             end if

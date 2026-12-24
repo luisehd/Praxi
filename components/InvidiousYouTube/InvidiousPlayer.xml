@@ -37,9 +37,9 @@
             <Group id="ipSugRow" translation="[120,830]" visible="false" />
         </Group>
         <Group id="ipBusy" visible="false" opacity="0.0">
-            <Poster id="ipDot0" uri="pkg:/images/ui/circle.png" translation="[912,524]" width="16" height="16" blendColor="0x7FD1C7FF" opacity="0.25" />
-            <Poster id="ipDot1" uri="pkg:/images/ui/circle.png" translation="[944,524]" width="16" height="16" blendColor="0x7FD1C7FF" opacity="0.25" />
-            <Poster id="ipDot2" uri="pkg:/images/ui/circle.png" translation="[976,524]" width="16" height="16" blendColor="0x7FD1C7FF" opacity="0.25" />
+            <Poster id="ipDot0" uri="pkg:/images/ui/circle.png" translation="[930,516]" width="24" height="24" blendColor="0x7FD1C7FF" opacity="0.25" />
+            <Poster id="ipDot1" uri="pkg:/images/ui/circle.png" translation="[970,516]" width="24" height="24" blendColor="0x7FD1C7FF" opacity="0.25" />
+            <Poster id="ipDot2" uri="pkg:/images/ui/circle.png" translation="[1010,516]" width="24" height="24" blendColor="0x7FD1C7FF" opacity="0.25" />
         </Group>
         <Animation id="ipDotAnim" duration="1.2" repeat="true" easeFunction="linear" control="stop">
             <FloatFieldInterpolator key="[0.0, 0.33, 0.66, 1.0]" keyValue="[1.0, 0.25, 0.25, 1.0]" fieldToInterp="ipDot0.opacity" />

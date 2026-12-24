@@ -261,7 +261,7 @@ sub IplBuildSuggestions(list as Dynamic)
     m.sugIndex = 0
     if type(list) = "roArray"
         for each r in list
-            if m.sugIds.Count() >= 6 then exit for
+            if m.sugIds.Count() >= 10 then exit for
             if type(r) = "roAssociativeArray" and IplStr(r.id) <> ""
                 IplAddSuggestion(r)
             end if

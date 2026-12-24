@@ -1,3 +1,16 @@
+Versión: 7.3 build 394
+Fecha: 23/12/2026
+Hora: 22:29 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor del módulo Invidious: sugeridos y puntos de carga
+Motivo / Contexto: En la build 393 se vieron cuatro sugeridos sin posibilidad de ver más de 6, y los tres puntos de carga se veían pixelados. Se pidió desplazamiento horizontal y hasta 10 videos relacionados.
+Cambio realizado:
+- components/Tasks/InvidiousApiTask.brs: se piden hasta 10 videos relacionados (antes 6).
+- components/InvidiousYouTube/InvidiousPlayer.brs: el reproductor muestra hasta 10 sugeridos; la ventana de cuatro miniaturas sigue el enfoque (desplazamiento horizontal).
+- components/InvidiousYouTube/InvidiousPlayer.xml: los tres puntos de carga pasan de 16 a 24 px y se separan 40 px para reducir el efecto pixelado.
+- manifest: build_version 394.
+Módulos afectados: components/Tasks/InvidiousApiTask.brs, components/InvidiousYouTube/InvidiousPlayer.brs, components/InvidiousYouTube/InvidiousPlayer.xml, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques sub/function balanceados (41/41 y 18/18), XML bien formado. No comprobado en dispositivo: desplazamiento, que se vean diez sugeridos y la nitidez de los puntos. El círculo girando que aparece al cargar es el indicador nativo del nodo Video de Roku; no se puede ocultar desde la app. La línea de tiempo sigue en 00:00 porque el log muestra pos=0 y dur=0 mientras el estado es playing; la causa está en la reproducción del stream DASH, no en la interfaz, y no se cambió en esta build.
+
 Versión: 7.3 build 393
 Fecha: 23/12/2026
 Hora: 22:14 (UTC-6)
