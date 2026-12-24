@@ -323,7 +323,7 @@ end sub
 sub InvScrPlayFiltered(res as Object)
     m.retryUrl = InvScrStr(res.url)
     m.retryDone = false
-    m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related, queue: InvScrQueue(), length: InvApiSecs(res.length) }
+    m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related, queue: InvScrQueue(), length: res.length }
     xmlText = InvScrStr(res.xml)
     direct = InvScrStr(res.directUrl)
     if direct = "" then direct = InvScrStr(res.url)

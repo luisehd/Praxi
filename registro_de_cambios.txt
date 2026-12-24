@@ -1,3 +1,14 @@
+Versión: 7.3 build 405
+Fecha: 24/12/2026
+Hora: 14:35 (UTC-6)
+Área / Plataforma: Roku · YouTube · módulo Invidious: reproducción tras la build 403
+Motivo / Contexto: La build 403 llamaba InvApiSecs desde la pantalla de YouTube, pero esa función solo existe en la tarea de API. El runtime fallaba al iniciar la reproducción (error «failed resolving invapisecs»), así que los videos de Invidious no se reproducían.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: en InvScrPlayFiltered, length toma res.length, que ya es entero desde la tarea de API.
+- manifest: build_version 405.
+Módulos afectados: components/InvidiousYouTube/InvidiousYouTubeScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques balanceados. No comprobado en dispositivo. Debe probarse la reproducción de un video de Invidious.
+
 Versión: 7.3 build 404
 Fecha: 24/12/2026
 Hora: 14:25 (UTC-6)
