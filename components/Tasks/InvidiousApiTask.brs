@@ -57,15 +57,22 @@ function InvApiFail(action as String, code as Integer, message as String) as Obj
     return { action: action, ok: false, items: [], url: "", channelId: "", error: message, code: code }
 end function
 
-function InvApiVideoItems(list as Dynamic) as Object
+function InvApiVideoItems(list as Dynamic, inst as String) as Object
     items = []
     if type(list) <> "roArray" then return items
     for each v in list
         if type(v) = "roAssociativeArray" and v.videoId <> invalid
-            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author) })
+            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v) })
         end if
     end for
     return items
+end function
+
+' Origen (esquema y host) de una URL de la instancia, para completar rutas relativas de miniaturas.
+function InvApiOrigin(url as String) as String
+    p = Instr(9, url, "/")
+    if p > 0 then return Left(url, p - 1)
+    return url
 end function
 
 function InvApiList(action as String, url as String) as Object
@@ -84,7 +91,7 @@ function InvApiList(action as String, url as String) as Object
             end for
         end if
     else
-        items = InvApiVideoItems(parsed.videos)
+        items = InvApiVideoItems(parsed.videos, InvApiOrigin(url))
     end if
     return { action: action, ok: true, items: items, url: "", channelId: "", error: "", code: 200 }
 end function

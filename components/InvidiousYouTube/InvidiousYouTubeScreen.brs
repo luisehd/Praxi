@@ -10,6 +10,7 @@ sub init()
     m.apiTask = m.top.FindNode("invApiTask")
     m.server = m.top.FindNode("invServer")
     m.memTimer = m.top.FindNode("memTimer")
+    m.invLoadTimer = m.top.FindNode("invLoadTimer")
     m.retryUrl = ""
     m.retryDone = false
     m.stack = []
@@ -29,6 +30,11 @@ sub init()
     m.player.ObserveField("state", "OnInvPlayerState")
     m.player.ObserveField("pickVideo", "OnInvPickVideo")
     m.memTimer.ObserveField("fire", "OnInvMemTimer")
+    m.invLoadTimer.ObserveField("fire", "OnInvLoadTimer")
+    m.bgLoad = false
+    m.loadNext = ""
+    m.cacheVideos = invalid
+    m.cachePlaylists = invalid
 end sub
 
 function InvScrStr(val as Dynamic) as String
@@ -43,6 +49,7 @@ function Open() as Boolean
     InvScrMemLog("entrar")
     InvScrStartServer()
     InvScrShowMainMenu()
+    InvScrStartLoad()
     return true
 end function
 
@@ -57,6 +64,8 @@ end function
 sub InvScrStopAll()
     m.apiTask.control = "STOP"
     m.memTimer.control = "stop"
+    m.invLoadTimer.control = "stop"
+    m.bgLoad = false
     m.player.CallFunc("HaltStream")
     m.player.visible = false
     m.keyboard.visible = false
@@ -65,10 +74,28 @@ end sub
 
 sub InvScrSetItems(items as Object)
     m.menuItems = items
+    ' Si alguna fila trae miniatura, la lista usa filas altas (400x225); si no, filas de texto como antes.
+    conMiniatura = false
+    for each it in items
+        if InvScrStr(it.thumb) <> "" then conMiniatura = true
+    end for
+    if conMiniatura
+        m.list.itemSize = [1680, 240]
+        m.list.numRows = 3
+    else
+        m.list.itemSize = [1680, 70]
+        m.list.numRows = 10
+    end if
     content = CreateObject("roSGNode", "ContentNode")
     for each it in items
         row = content.CreateChild("ContentNode")
-        row.title = it.label
+        if InvScrStr(it.thumb) <> ""
+            row.HDPosterUrl = InvScrStr(it.thumb)
+            row.title = InvScrStr(it.title)
+            row.shortDescriptionLine1 = InvScrStr(it.sub)
+        else
+            row.title = it.label
+        end if
     end for
     m.list.content = content
     m.list.SetFocus(true)
@@ -90,6 +117,7 @@ sub InvScrShowMainMenu()
         m.status.text = "Canal fijado: " + InvScrStr(m.channel.handle)
         items.Push({ kind: "videos", label: "Videos del canal", id: "" })
         items.Push({ kind: "lists", label: "Listas públicas", id: "" })
+        items.Push({ kind: "reload", label: "Recargar canal y listas", id: "" })
         items.Push({ kind: "pin", label: "Cambiar canal", id: "" })
         items.Push({ kind: "unpin", label: "Quitar canal", id: "" })
         items.Push({ kind: "back", label: "Volver", id: "" })
@@ -116,7 +144,7 @@ sub InvScrShowList(title as String, results as Object, mode as String)
     for each r in results
         label = InvScrStr(r.title)
         if InvScrStr(r.sub) <> "" then label = label + "  ·  " + InvScrStr(r.sub)
-        items.Push({ kind: InvScrStr(r.kind), label: label, id: InvScrStr(r.id) })
+        items.Push({ kind: InvScrStr(r.kind), label: label, id: InvScrStr(r.id), thumb: InvScrStr(r.thumb), title: InvScrStr(r.title), sub: InvScrStr(r.sub) })
     end for
     if items.Count() = 0
         m.status.text = "No hay resultados públicos en esta lista."
@@ -145,22 +173,38 @@ sub OnInvListSelected(event as Object)
     if idx = invalid or idx < 0 or idx >= m.menuItems.Count() then return
     it = m.menuItems[idx]
     kind = InvScrStr(it.kind)
+    if m.bgLoad = true and (kind = "videos" or kind = "lists" or kind = "reload")
+        m.status.text = "Espera, cargando videos y listas del canal..."
+        return
+    end if
     if kind = "back"
         Close()
+    else if kind = "reload"
+        InvScrStartLoad()
     else if kind = "pin"
         m.keyboard.CallFunc("Open", "")
         m.keyboard.SetFocus(true)
     else if kind = "unpin"
         PraxiInvChannelClear(m.profileId)
         m.channel = invalid
+        m.cacheVideos = invalid
+        m.cachePlaylists = invalid
         InvScrShowMainMenu()
         m.status.text = "Canal quitado."
     else if kind = "videos"
         m.nowTitle = "Videos del canal"
-        InvScrRun("videos", { channelId: m.channel.id })
+        if m.cacheVideos <> invalid
+            InvScrShowList(m.nowTitle, m.cacheVideos, "videos")
+        else
+            InvScrRun("videos", { channelId: m.channel.id })
+        end if
     else if kind = "lists"
         m.nowTitle = "Listas públicas"
-        InvScrRun("playlists", { channelId: m.channel.id })
+        if m.cachePlaylists <> invalid
+            InvScrShowList(m.nowTitle, m.cachePlaylists, "playlists")
+        else
+            InvScrRun("playlists", { channelId: m.channel.id })
+        end if
     else if kind = "playlist"
         m.nowTitle = InvScrStr(it.label)
         InvScrRun("playlist", { id: it.id })
@@ -192,6 +236,10 @@ end sub
 sub OnInvApiResult()
     res = m.apiTask.result
     if res = invalid then return
+    if m.bgLoad = true
+        InvScrHandleLoad(res)
+        return
+    end if
     if res.ok <> true
         m.status.text = InvScrStr(res.error)
         return
@@ -221,7 +269,7 @@ sub InvScrSaveChannel(channelId as String)
     end if
     m.channel = ch
     InvScrShowMainMenu()
-    m.status.text = "Canal fijado: " + ch.handle
+    InvScrStartLoad()
 end sub
 
 sub InvScrPlay(url as String)
@@ -233,11 +281,13 @@ sub InvScrPlay(url as String)
     ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     desc = ""
     related = []
+    queue = []
     if m.currentInfo <> invalid
         desc = InvScrStr(m.currentInfo.description)
         if type(m.currentInfo.related) = "roArray" then related = m.currentInfo.related
+        if type(m.currentInfo.queue) = "roArray" then queue = m.currentInfo.queue
     end if
-    args = { url: url, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId), description: desc, related: related }
+    args = { url: url, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId), description: desc, related: related, queue: queue }
     m.player.visible = true
     m.memTimer.control = "start"
     m.player.CallFunc("PlayStream", args)
@@ -271,7 +321,7 @@ end sub
 sub InvScrPlayFiltered(res as Object)
     m.retryUrl = InvScrStr(res.url)
     m.retryDone = false
-    m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related }
+    m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related, queue: InvScrQueue() }
     xmlText = InvScrStr(res.xml)
     direct = InvScrStr(res.directUrl)
     if direct = "" then direct = InvScrStr(res.url)
@@ -371,7 +421,71 @@ end sub
 sub OnInvPickVideo()
     pick = m.player.pickVideo
     if type(pick) <> "roAssociativeArray" then return
+    if InvScrStr(pick.source) = "queue"
+        m.memTimer.control = "stop"
+        m.currentIndex = pick.index
+        m.currentVideoId = InvScrStr(pick.id)
+        m.nowTitle = InvScrStr(pick.title)
+        m.status.text = "Cargando video de la lista..."
+        InvScrRun("dashfiltered", { id: m.currentVideoId })
+        return
+    end if
     InvScrPlaySuggested(InvScrStr(pick.id), InvScrStr(pick.title))
+end sub
+
+' Cola de reproducción: sólo si el video viene de una playlist. Son los siguientes videos de la lista (máximo 10).
+function InvScrQueue() as Object
+    cola = []
+    if m.mode <> "playlist" or m.currentIndex < 0 then return cola
+    i = m.currentIndex + 1
+    while i < m.menuItems.Count() and cola.Count() < 10
+        it = m.menuItems[i]
+        if InvScrStr(it.kind) = "video"
+            cola.Push({ id: InvScrStr(it.id), title: InvScrStr(it.title), thumb: InvScrStr(it.thumb), index: i })
+        end if
+        i = i + 1
+    end while
+    return cola
+end function
+
+' Carga en segundo plano de videos y listas del canal fijado (al entrar y con «Recargar»).
+' Se encadena con un temporizador para no chocar con la tarea de API que aún está terminando.
+sub InvScrStartLoad()
+    m.cacheVideos = invalid
+    m.cachePlaylists = invalid
+    m.bgLoad = false
+    if m.channel = invalid then return
+    m.bgLoad = true
+    m.loadNext = "videos"
+    m.status.text = "Cargando videos y listas del canal..."
+    m.invLoadTimer.control = "stop"
+    m.invLoadTimer.control = "start"
+end sub
+
+sub OnInvLoadTimer()
+    if m.bgLoad <> true or m.channel = invalid then return
+    InvScrRun(m.loadNext, { channelId: InvScrStr(m.channel.id) })
+end sub
+
+sub InvScrHandleLoad(res as Object)
+    if res.ok <> true
+        m.bgLoad = false
+        m.status.text = "No se pudo cargar el canal: " + InvScrStr(res.error)
+        return
+    end if
+    if res.action = "videos"
+        m.cacheVideos = res.items
+        m.loadNext = "playlists"
+        m.invLoadTimer.control = "stop"
+        m.invLoadTimer.control = "start"
+        return
+    end if
+    if res.action = "playlists"
+        m.cachePlaylists = res.items
+        m.bgLoad = false
+        if m.mode = "menu" then InvScrShowMainMenu()
+        m.status.text = "Canal: " + InvScrStr(m.channel.handle) + "  ·  " + m.cacheVideos.Count().ToStr() + " videos  ·  " + m.cachePlaylists.Count().ToStr() + " listas"
+    end if
 end sub
 
 function InvScrRetryDirect() as Boolean

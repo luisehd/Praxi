@@ -1,3 +1,18 @@
+Versión: 7.3 build 401
+Fecha: 24/12/2026
+Hora: 07:13 (UTC-6)
+Área / Plataforma: Roku · YouTube · módulo Invidious: reproductor con filas de miniaturas y listas con miniaturas
+Motivo / Contexto: El usuario pidió: cola de la playlist y recomendados en el reproductor, borde cian como foco, botón de recarga en el módulo YouTube, carga automática de videos y listas al entrar, miniaturas de 400x225 y miniaturas también en las listas.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousPlayer.xml y .brs: fila «Siguientes en la lista» (sólo cuando el video viene de una playlist, máximo 10) y fila «Recomendados». Miniaturas 400x225 con borde cian de foco; desplazamiento al llegar a la penúltima visible. Barra de progreso y títulos subidos para caber dos filas.
+- components/InvidiousYouTube/InvidiousListItem.xml y .brs (nuevo): fila de lista con miniatura 400x225 y texto a la derecha, o sólo texto.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml: la lista pasa de LabelList a MarkupList con el componente de fila.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: botón «Recargar canal y listas»; carga automática de videos y listas al entrar y al fijar canal, con caché en memoria; «Videos del canal» y «Listas públicas» usan la caché; la cola de la playlist se pasa al reproductor y se puede reproducir desde ella.
+- components/Tasks/InvidiousApiTask.brs: los videos de la API incluyen la miniatura (InvApiOrigin completa rutas relativas).
+- manifest: build_version 401.
+Módulos afectados: components/InvidiousYouTube/*, components/Tasks/InvidiousApiTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques sub/function balanceados en los archivos BRS, XML bien formados, sin pos ni elseif como identificadores. No comprobado en dispositivo. Las playlists no muestran miniatura porque la API devuelve otro campo para ellas. Línea de tiempo del reproductor sin cambios (sigue pendiente).
+
 Versión: 7.3 build 400
 Fecha: 24/12/2026
 Hora: 06:49 (UTC-6)

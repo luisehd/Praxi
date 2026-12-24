@@ -15,11 +15,12 @@
         <Label id="invStatus" translation="[120,130]" width="1680" wrap="true" color="0xB8C4C2FF">
             <Font role="font" uri="font:SystemFontFile" size="28" />
         </Label>
-        <LabelList id="invList" translation="[120,250]" itemSize="[1680,70]" numRows="10" />
+        <MarkupList id="invList" translation="[120,250]" itemSize="[1680,70]" numRows="10" itemComponentName="InvidiousListItem" />
         <InvidiousPlayer id="invPlayer" visible="false" />
         <InvidiousKeyboard id="invKeyboard" visible="false" />
         <InvidiousApiTask id="invApiTask" />
         <InvidiousLocalServerTask id="invServer" />
         <Timer id="memTimer" repeat="true" duration="5" />
+        <Timer id="invLoadTimer" repeat="false" duration="0.2" />
     </children>
 </component>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="InvidiousListItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="OnItemContent" />
+        <field id="focusPercent" type="float" onChange="OnItemFocus" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/InvidiousYouTube/InvidiousListItem.brs" />
+    <children>
+        <Rectangle id="ilRowBg" width="1680" height="70" color="0x1A3A42FF" visible="false" />
+        <Rectangle id="ilFocus" translation="[-6,-6]" width="412" height="237" color="0x4FE0F0FF" visible="false" />
+        <Poster id="ilPic" width="400" height="225" loadDisplayMode="scaleToFill" visible="false" />
+        <Label id="ilTitle" translation="[24,18]" width="1600" color="0xF8F5EEFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="30" />
+        </Label>
+        <Label id="ilSub" translation="[24,64]" width="1600" color="0xB8C4C2FF">
+            <Font role="font" uri="font:SystemFontFile" size="24" />
+        </Label>
+    </children>
+</component>

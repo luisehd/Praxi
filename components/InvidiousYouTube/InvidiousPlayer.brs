@@ -1,8 +1,9 @@
-' Reproductor de YouTube con Invidious (build 395). Sólo lo usa el módulo Invidious.
-' Al iniciar sólo se ve el video. Con las flechas u OK aparecen la descripción (opcional), el título,
-' la barra de progreso y los videos sugeridos. Sobre la zona inferior hay un degradado de abajo hacia arriba.
-' Zonas: descripción (arriba), barra (centro) y videos sugeridos (abajo). Arriba/abajo cambian de zona;
-' izquierda/derecha mueven la barra (±10 s) o recorren los sugeridos; OK pausa o activa lo enfocado.
+' Reproductor de YouTube con Invidious (build 401). Sólo lo usa el módulo Invidious.
+' Al iniciar sólo se ve el video. Con las flechas u OK aparecen el título, la barra de progreso y hasta dos filas:
+'   "Siguientes en la lista" (sólo si el video viene de una playlist) y "Recomendados".
+' Zonas: descripción (arriba), barra, cola y recomendados. Arriba/abajo cambian de zona;
+' izquierda/derecha mueven la barra (±10 s) o recorren la fila; OK pausa o elige lo enfocado.
+' El foco de una miniatura es un borde cian. La fila avanza al llegar a la penúltima miniatura visible.
 ' Adelante/atrás ±30 s. Atrás cierra la descripción y luego oculta los controles; con los controles
 ' ocultos la pantalla padre detiene el video. La franja se oculta a los 5 s sin actividad.
 ' Indicador de carga: tres puntos color Praxi con fundido de 0,3 s.
@@ -17,6 +18,9 @@ sub init()
     m.title = m.top.FindNode("ipTitle")
     m.descBtn = m.top.FindNode("ipDescBtn")
     m.desc = m.top.FindNode("ipDesc")
+    m.queueHeader = m.top.FindNode("ipQueueHeader")
+    m.queueRow = m.top.FindNode("ipQueueRow")
+    m.recHeader = m.top.FindNode("ipRecHeader")
     m.sugRow = m.top.FindNode("ipSugRow")
     m.fill = m.top.FindNode("ipFill")
     m.knob = m.top.FindNode("ipKnob")
@@ -31,8 +35,8 @@ sub init()
     m.saveTimer = m.top.FindNode("ipSaveTimer")
     m.tickTimer = m.top.FindNode("ipTickTimer")
     m.trackWidth = 1680
-    m.sugVisible = 4
-    m.sugStep = 420
+    m.rowVisible = 4
+    m.rowStep = 430
     m.active = false
     m.videoId = ""
     m.profileId = ""
@@ -40,11 +44,17 @@ sub init()
     m.zone = ""
     m.descOpen = false
     m.busyHiding = false
-    m.sugIndex = 0
+    m.queueIds = []
+    m.queueTitles = []
+    m.queueMenu = []
+    m.queueTiles = []
+    m.queueIndex = 0
+    m.queueStart = 0
     m.sugIds = []
     m.sugTitles = []
-    m.sugNodes = []
-    m.sugLabels = []
+    m.sugTiles = []
+    m.sugIndex = 0
+    m.sugStart = 0
     m.tickCount = 0
     m.vid.ObserveField("state", "OnIplState")
     m.vid.ObserveField("position", "OnIplPosition")
@@ -55,7 +65,10 @@ sub init()
     m.fadeOut.ObserveField("state", "OnIplFadeOutDone")
     m.controls.visible = false
     m.preview.visible = false
+    m.queueRow.visible = false
+    m.queueHeader.visible = false
     m.sugRow.visible = false
+    m.recHeader.visible = false
     m.desc.visible = false
     m.descBtn.visible = false
     m.effectsSupported = DetectPlayerEffects()
@@ -115,8 +128,7 @@ function IplCurrentPos() as Float
     return IplNum(m.vid.position)
 end function
 
-' ---------- Degradado de lectura (abajo hacia arriba) ----------
-' Franjas horizontales; la opacidad crece con curva hacia la parte inferior. No depende de Effect.
+' ---------- Degradado de lectura ----------
 
 function DetectPlayerEffects() as Boolean
     fx = CreateObject("roSGNode", "Effect")
@@ -125,11 +137,11 @@ function DetectPlayerEffects() as Boolean
     return supported
 end function
 
-' Degradado de lectura. Con Effect: un solo rectángulo con gradiente lineal (transparente arriba, oscuro abajo).
+' Con Effect: un solo rectángulo con gradiente lineal (transparente arriba, oscuro abajo).
 ' Sin Effect: franjas finas de respaldo.
 sub IplBuildShade()
     m.shade.RemoveChildren(m.shade.GetChildren(-1, 0))
-    topY = 420
+    topY = 330
     if m.effectsSupported
         band = m.shade.CreateChild("Rectangle")
         band.translation = [0, topY]
@@ -181,7 +193,6 @@ sub IplBusyHide()
     m.fadeOut.control = "start"
 end sub
 
-' Al terminar el fundido de salida, oculta el indicador y detiene la animación de puntos.
 sub OnIplFadeOutDone()
     if m.busyHiding <> true then return
     if m.fadeOut.state <> "stopped" then return
@@ -274,39 +285,25 @@ sub IplForget()
     IplPositionsWrite(m.profileId, data)
 end sub
 
-' ---------- Descripción y videos sugeridos ----------
+' ---------- Descripción, cola y recomendados ----------
 
-sub IplSetInfo(desc as String, related as Dynamic)
+sub IplSetInfo(desc as String, related as Dynamic, queue as Dynamic)
     m.desc.text = desc
     m.descOpen = false
     m.descBtn.visible = (desc <> "")
+    IplBuildQueue(queue)
     IplBuildSuggestions(related)
 end sub
 
-sub IplBuildSuggestions(list as Dynamic)
-    m.sugRow.RemoveChildren(m.sugRow.GetChildren(-1, 0))
-    m.sugIds = []
-    m.sugTitles = []
-    m.sugNodes = []
-    m.sugLabels = []
-    m.sugIndex = 0
-    if type(list) = "roArray"
-        for each r in list
-            if m.sugIds.Count() >= 10 then exit for
-            if type(r) = "roAssociativeArray" and IplStr(r.id) <> ""
-                IplAddSuggestion(r)
-            end if
-        end for
-    end if
-    m.sugRow.visible = (m.sugIds.Count() > 0)
-    IplLayoutSuggestions()
-end sub
-
-' Miniaturas 16:9 de 400x225, con esquinas redondeadas si hay Effect. Se ven cuatro a la vez.
-sub IplAddSuggestion(r as Object)
-    m.sugIds.Push(IplStr(r.id))
-    m.sugTitles.Push(IplStr(r.title))
-    tile = m.sugRow.CreateChild("Group")
+' Crea una miniatura 400x225 con borde de foco (visible sólo cuando está enfocada).
+function IplMakeTile(parent as Object, thumb as String) as Object
+    tile = parent.CreateChild("Group")
+    focus = tile.CreateChild("Rectangle")
+    focus.translation = [-6, -6]
+    focus.width = 412
+    focus.height = 237
+    focus.color = "0x4FE0F0FF"
+    focus.visible = false
     back = tile.CreateChild("Rectangle")
     back.width = 400
     back.height = 225
@@ -317,49 +314,107 @@ sub IplAddSuggestion(r as Object)
     pic.loadWidth = 400
     pic.loadHeight = 225
     pic.loadDisplayMode = "scaleToZoom"
-    pic.uri = IplStr(r.thumb)
+    pic.uri = thumb
     if m.thumbFx <> invalid
+        focus.effect = m.thumbFx
         back.effect = m.thumbFx
         pic.effect = m.thumbFx
     end if
-    lbl = tile.CreateChild("Label")
-    lbl.translation = [0, 230]
-    lbl.width = 400
-    lbl.height = 26
-    lbl.color = "0xB8C4C2FF"
-    fnt = CreateObject("roSGNode", "Font")
-    fnt.uri = "font:SystemFontFile"
-    fnt.size = 20
-    lbl.font = fnt
-    lbl.text = IplStr(r.title)
-    m.sugNodes.Push(tile)
-    m.sugLabels.Push(lbl)
+    return { node: tile, focus: focus }
+end function
+
+sub IplBuildQueue(list as Dynamic)
+    m.queueRow.RemoveChildren(m.queueRow.GetChildren(-1, 0))
+    m.queueIds = []
+    m.queueTitles = []
+    m.queueMenu = []
+    m.queueTiles = []
+    m.queueIndex = 0
+    m.queueStart = 0
+    if type(list) = "roArray"
+        for each r in list
+            if m.queueIds.Count() >= 10 then exit for
+            if type(r) = "roAssociativeArray" and IplStr(r.id) <> ""
+                m.queueIds.Push(IplStr(r.id))
+                m.queueTitles.Push(IplStr(r.title))
+                m.queueMenu.Push(IplInt(r.index))
+                m.queueTiles.Push(IplMakeTile(m.queueRow, IplStr(r.thumb)))
+            end if
+        end for
+    end if
+    m.queueRow.visible = (m.queueIds.Count() > 0)
 end sub
 
-' Posiciona las miniaturas; fuera de la ventana visible quedan ocultas.
-sub IplLayoutSuggestions()
-    start = 0
-    if m.sugIndex >= m.sugVisible then start = m.sugIndex - m.sugVisible + 1
-    for i = 0 to m.sugNodes.Count() - 1
-        tile = m.sugNodes[i]
-        inWindow = (i >= start and i < start + m.sugVisible)
-        tile.visible = inWindow
-        tile.translation = [(i - start) * m.sugStep, 0]
+sub IplBuildSuggestions(list as Dynamic)
+    m.sugRow.RemoveChildren(m.sugRow.GetChildren(-1, 0))
+    m.sugIds = []
+    m.sugTitles = []
+    m.sugTiles = []
+    m.sugIndex = 0
+    m.sugStart = 0
+    if type(list) = "roArray"
+        for each r in list
+            if m.sugIds.Count() >= 10 then exit for
+            if type(r) = "roAssociativeArray" and IplStr(r.id) <> ""
+                m.sugIds.Push(IplStr(r.id))
+                m.sugTitles.Push(IplStr(r.title))
+                m.sugTiles.Push(IplMakeTile(m.sugRow, IplStr(r.thumb)))
+            end if
+        end for
+    end if
+    m.sugRow.visible = (m.sugIds.Count() > 0)
+end sub
+
+' Ventana de cuatro miniaturas. Al llegar a la penúltima visible, la fila avanza; al retroceder, deja una anterior visible.
+function IplNewStart(index as Integer, start as Integer, count as Integer) as Integer
+    if count <= m.rowVisible then return 0
+    if index - start >= m.rowVisible - 2 then start = index - (m.rowVisible - 2)
+    if index < start + 1 and start > 0 then start = index - 1
+    if start < 0 then start = 0
+    if start > count - m.rowVisible then start = count - m.rowVisible
+    return start
+end function
+
+sub IplLayoutRow(tiles as Object, start as Integer, focusIndex as Integer, focused as Boolean)
+    for i = 0 to tiles.Count() - 1
+        tile = tiles[i]
+        tile.node.visible = (i >= start and i < start + m.rowVisible)
+        tile.node.translation = [(i - start) * m.rowStep, 0]
+        tile.focus.visible = (focused and i = focusIndex)
     end for
 end sub
 
 ' ---------- Zonas, foco y visibilidad ----------
-' El foco de los sugeridos se indica con el color del texto (sin recuadro).
+
+function IplRowsVisible() as Boolean
+    return m.descOpen <> true
+end function
 
 sub IplRenderFocus()
     m.desc.visible = (m.descOpen = true)
     m.descBtn.color = "0xB8C4C2FF"
     if m.zone = "desc" then m.descBtn.color = "0xF8F5EEFF"
-    for i = 0 to m.sugLabels.Count() - 1
-        m.sugLabels[i].color = "0xB8C4C2FF"
-        if m.zone = "sug" and i = m.sugIndex then m.sugLabels[i].color = "0xF8F5EEFF"
-    end for
-    IplLayoutSuggestions()
+    showQueue = (IplRowsVisible() and m.queueIds.Count() > 0)
+    showSug = (IplRowsVisible() and m.sugIds.Count() > 0)
+    m.queueRow.visible = showQueue
+    m.queueHeader.visible = showQueue
+    m.sugRow.visible = showSug
+    m.recHeader.visible = showSug
+    m.queueStart = IplNewStart(m.queueIndex, m.queueStart, m.queueIds.Count())
+    m.sugStart = IplNewStart(m.sugIndex, m.sugStart, m.sugIds.Count())
+    IplLayoutRow(m.queueTiles, m.queueStart, m.queueIndex, m.zone = "queue")
+    IplLayoutRow(m.sugTiles, m.sugStart, m.sugIndex, m.zone = "sug")
+    IplRenderHeaders()
+end sub
+
+' Encabezado de cada fila; la fila enfocada muestra el título del video enfocado.
+sub IplRenderHeaders()
+    qt = "Siguientes en la lista"
+    if m.zone = "queue" and m.queueIndex < m.queueTitles.Count() then qt = qt + "  ·  " + m.queueTitles[m.queueIndex]
+    m.queueHeader.text = qt
+    rt = "Recomendados"
+    if m.zone = "sug" and m.sugIndex < m.sugTitles.Count() then rt = rt + "  ·  " + m.sugTitles[m.sugIndex]
+    m.recHeader.text = rt
 end sub
 
 sub IplShowControls()
@@ -380,16 +435,31 @@ sub IplHideControls()
     m.desc.visible = false
 end sub
 
+' Primera fila disponible debajo de la barra.
+function IplFirstRow() as String
+    if IplRowsVisible() and m.queueIds.Count() > 0 then return "queue"
+    if IplRowsVisible() and m.sugIds.Count() > 0 then return "sug"
+    return "bar"
+end function
+
 sub IplMove(key as String)
     if m.zone = "bar"
         if key = "left" then IplSeekBy(-10)
         if key = "right" then IplSeekBy(10)
         if key = "up" and m.descBtn.visible = true then m.zone = "desc"
-        if key = "down" and m.sugIds.Count() > 0 then m.zone = "sug"
+        if key = "down" then m.zone = IplFirstRow()
+    else if m.zone = "queue"
+        if key = "left" and m.queueIndex > 0 then m.queueIndex = m.queueIndex - 1
+        if key = "right" and m.queueIndex < m.queueIds.Count() - 1 then m.queueIndex = m.queueIndex + 1
+        if key = "up" then m.zone = "bar"
+        if key = "down" and m.sugIds.Count() > 0 and IplRowsVisible() then m.zone = "sug"
     else if m.zone = "sug"
         if key = "left" and m.sugIndex > 0 then m.sugIndex = m.sugIndex - 1
         if key = "right" and m.sugIndex < m.sugIds.Count() - 1 then m.sugIndex = m.sugIndex + 1
-        if key = "up" then m.zone = "bar"
+        if key = "up"
+            m.zone = "bar"
+            if m.queueIds.Count() > 0 and IplRowsVisible() then m.zone = "queue"
+        end if
     else if m.zone = "desc"
         if key = "down" then m.zone = "bar"
     end if
@@ -399,6 +469,9 @@ end sub
 sub IplActivate()
     if m.zone = "desc"
         m.descOpen = not m.descOpen
+    else if m.zone = "queue"
+        IplPickQueue()
+        return
     else if m.zone = "sug"
         IplPickSuggestion()
         return
@@ -408,20 +481,25 @@ sub IplActivate()
     IplShowControls()
 end sub
 
+' Elegir un video de la cola: el reproductor avisa a la pantalla con su posición en la lista.
+sub IplPickQueue()
+    if m.queueIndex < 0 or m.queueIndex >= m.queueIds.Count() then return
+    m.top.pickVideo = { source: "queue", id: m.queueIds[m.queueIndex], title: m.queueTitles[m.queueIndex], index: m.queueMenu[m.queueIndex] }
+end sub
+
 sub IplPickSuggestion()
     if m.sugIndex < 0 or m.sugIndex >= m.sugIds.Count() then return
-    m.top.pickVideo = { id: m.sugIds[m.sugIndex], title: m.sugTitles[m.sugIndex] }
+    m.top.pickVideo = { source: "related", id: m.sugIds[m.sugIndex], title: m.sugTitles[m.sugIndex], index: -1 }
 end sub
 
 ' ---------- Barra de progreso y tiempo ----------
-' Orden de la franja: título sobre la barra, tiempos a los lados, perilla, sugeridos debajo.
 
 sub IplRenderProgress()
     curPos = IplCurrentPos()
     dur = IplNum(m.vid.duration)
     w = Int(m.trackWidth * IplFrac(curPos, dur))
     m.fill.width = w
-    m.knob.translation = [112 + w, 696]
+    m.knob.translation = [112 + w, 396]
     m.elapsed.text = IplClock(curPos)
     m.total.text = IplClock(dur)
 end sub
@@ -430,7 +508,7 @@ sub IplPlacePreview(curPos as Float, dur as Float)
     x = 120 + Int(m.trackWidth * IplFrac(curPos, dur)) - 100
     if x < 20 then x = 20
     if x > 1700 then x = 1700
-    m.preview.translation = [x, 650]
+    m.preview.translation = [x, 340]
 end sub
 
 sub IplTogglePause()
@@ -470,7 +548,9 @@ function PlayStream(args as Object) as Boolean
     m.title.text = IplStr(args.title)
     related = []
     if type(args.related) = "roArray" then related = args.related
-    IplSetInfo(IplStr(args.description), related)
+    queue = []
+    if type(args.queue) = "roArray" then queue = args.queue
+    IplSetInfo(IplStr(args.description), related, queue)
     IplHideControls()
     IplBusyShow()
     agent = CreateObject("roHttpAgent")
