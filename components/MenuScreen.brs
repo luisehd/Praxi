@@ -278,7 +278,7 @@ sub BuildSpotLabelOutline()
         outlineLabel.translation = [offset[0], offset[1]]
         outlineLabel.width = 480 : outlineLabel.height = 216
         outlineLabel.horizAlign = "left" : outlineLabel.vertAlign = "center"
-        outlineLabel.color = "0x0D242AFF" : outlineLabel.font = ThemeFont(48, true)
+        outlineLabel.color = "0x0D242ACC" : outlineLabel.font = ThemeFont(48, true)
         m.spotLabelOutlineLabels.Push(outlineLabel)
     end for
 end sub

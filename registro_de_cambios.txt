@@ -1,3 +1,15 @@
+Versión: 7.3 build 388
+Fecha: 23/12/2026
+Hora: 21:21 (UTC-6)
+Área / Plataforma: Roku · Pantalla principal · opacidad del contorno de los títulos enfocados
+Motivo / Contexto: Se solicitó hacer más transparente el contorno de las letras de los títulos de las tarjetas de la pantalla principal, fijándolo en 80 %.
+Cambio realizado:
+- components/MenuScreen.brs: las ocho copias que forman el contorno del nombre enfocado conservan el color #0D242A y pasan de alfa FF a CC (80 %).
+- reglas_globales_del_proyecto.txt: §32 documenta el contorno con opacidad del 80 % y el valor SceneGraph 0x0D242ACC.
+- manifest: build_version 387 → 388.
+Módulos afectados: components/MenuScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: Solo se reduce la opacidad del contorno del nombre de la tarjeta enfocada. Se conservan color RGB, grosor, ocho desplazamientos, texto principal, marco, halo, imágenes, degradado, geometría, foco, navegación y desplazamiento. Validación estática; no comprobado en dispositivo Roku físico.
+
 Versión: 7.3 build 387
 Fecha: 23/12/2026
 Hora: 18:00 (UTC-6)
