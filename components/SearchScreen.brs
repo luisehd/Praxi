@@ -1,6 +1,7 @@
 sub init()
     m.top.focusable = true
     m.view = invalid
+    m.content = invalid
     m.keyboard = invalid
     m.built = false
     m.searchQuery = ""
@@ -47,10 +48,6 @@ sub init()
     m.resultFocusAnimation = invalid
     m.resultFocusInterpolator = invalid
     m.resultFocusTarget = invalid
-    m.chromeFadeAnimation = invalid
-    m.headerFadeInterpolator = invalid
-    m.keyboardMoveAnimation = invalid
-    m.keyboardMoveInterpolator = invalid
     m.tasks = {}
     m.sources = SearchNewSources()
     m.fontCache = {}
@@ -102,8 +99,6 @@ end sub
 sub Pause()
     m.debounce.control = "stop"
     if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
-    if m.chromeFadeAnimation <> invalid then m.chromeFadeAnimation.control = "stop"
-    if m.keyboardMoveAnimation <> invalid then m.keyboardMoveAnimation.control = "stop"
     if m.resultFocusAnimation <> invalid then m.resultFocusAnimation.control = "stop"
     m.searchPending = false
     SearchCancelAll(true)
@@ -151,10 +146,9 @@ sub Close()
     m.resultsFocused = false
     m.recentFocused = false
     if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
-    if m.chromeFadeAnimation <> invalid then m.chromeFadeAnimation.control = "stop"
-    if m.keyboardMoveAnimation <> invalid then m.keyboardMoveAnimation.control = "stop"
     if m.resultFocusAnimation <> invalid then m.resultFocusAnimation.control = "stop"
-    if m.resultViewport <> invalid then m.resultViewport.translation = [0, 0]
+    if m.content <> invalid then m.content.translation = [0, 0]
+    if m.resultViewport <> invalid then m.resultViewport.translation = [0, 48]
     if m.headerView <> invalid
         m.headerView.visible = true
         m.headerView.opacity = 1.0
@@ -178,7 +172,9 @@ sub SearchBuildStage()
     base.height = 1080
     base.color = "0x0F2B2EFF"
 
-    m.headerView = m.view.CreateChild("Group")
+    m.content = m.view.CreateChild("Group")
+    m.content.id = "searchContent"
+    m.headerView = m.content.CreateChild("Group")
     m.headerView.id = "searchHeader"
     logo = m.headerView.CreateChild("Poster")
     logo.translation = [48, 0]
@@ -326,7 +322,7 @@ sub SearchBuildStage()
     m.recentClearIcon = clearIcon
     m.recentClearLabel = clearLabel
 
-    m.resultViewport = m.view.CreateChild("Group")
+    m.resultViewport = m.content.CreateChild("Group")
     m.resultViewport.id = "searchResultViewport"
     m.resultViewport.translation = [0, 48]
     m.resultScrollAnimation = m.view.CreateChild("Animation")
@@ -335,25 +331,8 @@ sub SearchBuildStage()
     m.resultScrollAnimation.easeFunction = "inOutCubic"
     m.resultScrollInterpolator = m.resultScrollAnimation.CreateChild("Vector2DFieldInterpolator")
     m.resultScrollInterpolator.key = [0.0, 1.0]
-    m.resultScrollInterpolator.fieldToInterp = "searchResultViewport.translation"
-    m.resultScrollInterpolator.keyValue = [[0.0, 0.0], [0.0, -532.0]]
-
-    m.chromeFadeAnimation = m.view.CreateChild("Animation")
-    m.chromeFadeAnimation.duration = 0.55
-    m.chromeFadeAnimation.repeat = false
-    m.chromeFadeAnimation.easeFunction = "inOutCubic"
-    m.headerFadeInterpolator = m.chromeFadeAnimation.CreateChild("FloatFieldInterpolator")
-    m.headerFadeInterpolator.key = [0.0, 1.0]
-    m.headerFadeInterpolator.fieldToInterp = "searchHeader.opacity"
-    m.headerFadeInterpolator.keyValue = [1.0, 0.0]
-    m.keyboardMoveAnimation = m.view.CreateChild("Animation")
-    m.keyboardMoveAnimation.duration = 0.55
-    m.keyboardMoveAnimation.repeat = false
-    m.keyboardMoveAnimation.easeFunction = "inOutCubic"
-    m.keyboardMoveInterpolator = m.keyboardMoveAnimation.CreateChild("Vector2DFieldInterpolator")
-    m.keyboardMoveInterpolator.key = [0.0, 1.0]
-    m.keyboardMoveInterpolator.fieldToInterp = "searchKeyboard.translation"
-    m.keyboardMoveInterpolator.keyValue = [[972.0, 212.0], [972.0, -321.0]]
+    m.resultScrollInterpolator.fieldToInterp = "searchContent.translation"
+    m.resultScrollInterpolator.keyValue = [[0.0, 0.0], [0.0, -533.0]]
 
     m.resultFocusAnimation = m.view.CreateChild("Animation")
     m.resultFocusAnimation.duration = 0.18
@@ -488,7 +467,7 @@ sub SearchBuildStage()
     m.rightArrow.font = SearchFont(76, true)
     m.rightArrow.visible = false
 
-    help = m.view.CreateChild("Label")
+    help = m.content.CreateChild("Label")
     help.translation = [420, 1032]
     help.width = 1050
     help.height = 36
@@ -498,12 +477,12 @@ sub SearchBuildStage()
     help.color = "0x8FB0ABFF"
     help.horizAlign = "center"
     help.vertAlign = "center"
-    star = m.view.CreateChild("Poster")
+    star = m.content.CreateChild("Poster")
     star.translation = [1490, 1037]
     star.width = 26
     star.height = 26
     star.uri = "pkg:/images/profiles/legend_asterisk.png"
-    deleteHint = m.view.CreateChild("Label")
+    deleteHint = m.content.CreateChild("Label")
     deleteHint.translation = [1522, 1032]
     deleteHint.width = 300
     deleteHint.height = 36
@@ -517,15 +496,15 @@ sub SearchBuildStage()
         m.keyboard.id = "searchKeyboard"
         m.keyboard.translation = [972, 212]
         m.keyboard.visible = true
-        m.view.AppendChild(m.keyboard)
+        m.content.AppendChild(m.keyboard)
         m.keyboard.ObserveField("query", "OnSearchKeyboardQuery")
         m.keyboard.ObserveField("submitRequested", "OnSearchKeyboardSubmit")
         m.keyboard.ObserveField("clearRequested", "OnSearchKeyboardClear")
         m.keyboard.ObserveField("focusResultsRequested", "OnSearchKeyboardFocusResults")
         m.keyboard.ObserveField("focusRecentRequested", "OnSearchKeyboardFocusRecent")
     end if
-    m.view.RemoveChild(m.headerView)
-    m.view.AppendChild(m.headerView)
+    m.content.RemoveChild(m.headerView)
+    m.content.AppendChild(m.headerView)
     m.built = true
 end sub
 sub SearchLog(message as String)
@@ -661,28 +640,20 @@ sub SearchSetResultsMode(focused as Boolean)
                 m.keyboard.opacity = 1.0
                 m.keyboard.CallFunc("SetActive", false)
             end if
-            if m.chromeFadeAnimation <> invalid and m.headerFadeInterpolator <> invalid
-                m.chromeFadeAnimation.control = "stop"
-                m.headerFadeInterpolator.keyValue = [m.headerView.opacity, 0.0]
-                m.chromeFadeAnimation.control = "start"
-            else
-                if m.headerView <> invalid then m.headerView.opacity = 0.0
+            if m.headerView <> invalid
+                m.headerView.visible = true
+                m.headerView.opacity = 1.0
             end if
             SearchUpdateResultsLayout()
         else
-            SearchAnimateResultViewport(48.0)
-            SearchAnimateKeyboard(212.0)
-            if m.headerView <> invalid then m.headerView.visible = true
+            SearchAnimateContent(0.0)
+            if m.headerView <> invalid
+                m.headerView.visible = true
+                m.headerView.opacity = 1.0
+            end if
             if m.keyboard <> invalid
                 m.keyboard.visible = true
                 m.keyboard.opacity = 1.0
-            end if
-            if m.chromeFadeAnimation <> invalid and m.headerFadeInterpolator <> invalid
-                m.chromeFadeAnimation.control = "stop"
-                m.headerFadeInterpolator.keyValue = [m.headerView.opacity, 1.0]
-                m.chromeFadeAnimation.control = "start"
-            else
-                if m.headerView <> invalid then m.headerView.opacity = 1.0
             end if
         end if
     else
@@ -733,47 +704,29 @@ function SearchVisibleCategorySlot(categoryIndex as Integer) as Integer
     return -1
 end function
 
-sub SearchAnimateResultViewport(targetY as Float)
-    if m.resultViewport = invalid then return
-    current = m.resultViewport.translation
+sub SearchAnimateContent(targetY as Float)
+    if m.content = invalid then return
+    current = m.content.translation
+    target = [0.0, targetY]
     if m.resultScrollAnimation <> invalid and m.resultScrollInterpolator <> invalid
         m.resultScrollAnimation.control = "stop"
-        m.resultScrollInterpolator.keyValue = [[current[0], current[1]], [0.0, targetY]]
+        m.resultScrollInterpolator.keyValue = [[current[0], current[1]], target]
         m.resultScrollAnimation.control = "start"
     else
-        m.resultViewport.translation = [0, targetY]
-    end if
-end sub
-
-sub SearchAnimateKeyboard(targetY as Float)
-    if m.keyboard = invalid then return
-    current = m.keyboard.translation
-    target = [972.0, targetY]
-    if m.keyboardMoveAnimation <> invalid and m.keyboardMoveInterpolator <> invalid
-        m.keyboardMoveAnimation.control = "stop"
-        m.keyboardMoveInterpolator.keyValue = [[current[0], current[1]], target]
-        m.keyboardMoveAnimation.control = "start"
-    else
-        m.keyboard.translation = target
+        m.content.translation = target
     end if
 end sub
 
 sub SearchUpdateResultsLayout()
-    if not m.resultsFocused then return
+    if not m.resultsFocused or m.searchPending or SearchIsLoading() then return
     visibleSlot = SearchVisibleCategorySlot(m.activeCategory)
-    if visibleSlot = 0
-        SearchAnimateKeyboard(-321.0)
-        SearchAnimateResultViewport(-450.0)
-    else
-        SearchAnimateKeyboard(-428.0)
-        targetY = -532.0
-        if visibleSlot > 0 then targetY = targetY - (visibleSlot * 470.0)
-        SearchAnimateResultViewport(targetY)
-    end if
+    if visibleSlot < 0 then visibleSlot = 0
+    targetY = -533.0 - (visibleSlot * 470.0)
+    SearchAnimateContent(targetY)
 end sub
 
 sub SearchScrollToActiveCategory()
-    if m.resultViewport = invalid or not m.resultsFocused then return
+    if m.content = invalid or not m.resultsFocused then return
     SearchUpdateResultsLayout()
 end sub
 

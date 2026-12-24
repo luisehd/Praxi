@@ -1,3 +1,16 @@
+Versión: 7.3 build 414
+Fecha: 24/12/2026
+Hora: 16:56 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · desplazamiento conjunto de la pantalla tras completar resultados
+Motivo / Contexto: El usuario aclaró que el teclado parcialmente visible debe lograrse desplazando toda la composición de búsqueda, con movimiento normal y suave, y que el desplazamiento debe esperar a que todas las fuentes terminen de cargar.
+Cambio realizado:
+- components/SearchScreen.brs: se agrupan encabezado, recientes, teclado, resultados y leyendas en un contenedor de contenido desplazable; el fondo permanece fijo. Una única animación de 0.55 s con curva inOutCubic mueve toda la composición. La primera fila deja visible el 25 % inferior del teclado; cada fila posterior desplaza el conjunto 470 px adicionales y oculta el teclado. Al regresar al teclado, todo vuelve a su posición inicial.
+- components/SearchScreen.brs: el desplazamiento se bloquea mientras la búsqueda está pendiente o alguna fuente mantiene estado loading; se activa cuando todas las fuentes terminan en done o error.
+- reglas_globales_del_proyecto.txt: se actualiza §8 para documentar el desplazamiento conjunto y su condición de finalización.
+- manifest: build_version 413 -> 414.
+Módulos afectados: components/SearchScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: No se modifican consultas, fuentes, orden ni contenido de resultados, geometría de carátulas, navegación horizontal, almacenamiento ni teclado. No comprobado en Roku.
+
 Versión: 7.3 build 413 (sin cambio de versión)
 Fecha: 24/12/2026
 Hora: 16:44 (UTC-6)
