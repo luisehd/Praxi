@@ -118,7 +118,7 @@ function YouTubeDefaultValue(key as String) as Dynamic
             music_offtopic: { option: "manual_skip" }
         }
     end if
-    if key = "dev.invidious_local_server" then return false
+    if key = "dev.invidious_local_server" then return true
     if key = "misc.home_screen_layout" then return DefaultYouTubeHomeLayout()
     return invalid
 end function

@@ -1,6 +1,9 @@
-' Servidor HTTP local (build 371) para el manifiesto DASH filtrado de Invidious.
+' Servidor HTTP local (build 396) para el manifiesto DASH filtrado de Invidious.
 ' Escucha sólo en 127.0.0.1:8899 y responde GET /dash.mpd con el texto de m.top.manifestText.
-' Corre mientras la pantalla de YouTube con Invidious está abierta; se detiene con stopRequested.
+' No bloqueante, como el servidor de Playlet: un roMessagePort atiende el socket de escucha y cada
+' conexión (lectura y escritura por eventos). No hay sleep ni esperas dentro de la Task.
+' Cada conexión tiene un tiempo límite de 8 s. Corre mientras la pantalla de YouTube con Invidious
+' está abierta; se detiene con stopRequested.
 
 sub init()
     m.top.functionName = "runInvLocalServer"
@@ -8,6 +11,7 @@ end sub
 
 sub runInvLocalServer()
     m.top.listening = false
+    port = CreateObject("roMessagePort")
     addr = CreateObject("roSocketAddress")
     addr.setHostName("127.0.0.1")
     addr.setPort(8899)
@@ -17,47 +21,90 @@ sub runInvLocalServer()
         print "[Praxi][YouTube][Inv] servidor local: no se pudo asociar 127.0.0.1:8899."
         return
     end if
-    if not sock.listen(2)
+    if not sock.listen(4)
         print "[Praxi][YouTube][Inv] servidor local: no se pudo escuchar en 8899."
         return
     end if
+    sock.setMessagePort(port)
+    sock.notifyReadable(true)
+    sockId = sock.getID()
+    conexiones = {}
     m.top.listening = true
     print "[Praxi][YouTube][Inv] servidor local escuchando en 127.0.0.1:8899."
     while not m.top.stopRequested
-        if sock.isReadable()
-            conn = sock.accept()
-            if conn <> invalid then InvSrvHandle(conn)
-        else
-            sleep(100)
+        msg = port.waitMessage(250)
+        if type(msg) = "roSocketEvent"
+            idEvento = msg.getSocketID()
+            if idEvento = sockId
+                InvSrvAccept(sock, port, conexiones)
+            else
+                clave = idEvento.ToStr()
+                if conexiones.DoesExist(clave) then InvSrvEvent(conexiones, clave)
+            end if
         end if
+        InvSrvExpira(conexiones)
     end while
+    for each clave in conexiones.Keys()
+        InvSrvCierra(conexiones, clave)
+    end for
     sock.close()
     m.top.listening = false
     print "[Praxi][YouTube][Inv] servidor local detenido."
 end sub
 
-sub InvSrvHandle(conn as Object)
-    text = ""
-    intentos = 0
-    while intentos < 50 and Instr(1, text, chr(13) + chr(10) + chr(13) + chr(10)) = 0 and Len(text) < 8192
-        if conn.isReadable()
-            chunk = CreateObject("roByteArray")
-            chunk.SetResize(1024, true)
-            n = conn.receive(chunk, 0, 1024)
-            if n > 0
-                text = text + Left(chunk.ToAsciiString(), n)
-            else
-                intentos = intentos + 1
-            end if
-        else
-            sleep(40)
-            intentos = intentos + 1
+sub InvSrvAccept(sock as Object, port as Object, conexiones as Object)
+    c = sock.accept()
+    if c = invalid then return
+    c.setMessagePort(port)
+    c.notifyReadable(true)
+    clave = c.getID().ToStr()
+    conexiones[clave] = { socket: c, texto: "", inicio: CreateObject("roDateTime").AsSeconds(), estado: "leer", salida: invalid, enviados: 0 }
+    print "[Praxi][YouTube][Inv] servidor local: conexion aceptada id=" + clave
+end sub
+
+' Evento de una conexión: en "leer" recibe la petición; en "escribir" envía la respuesta por partes.
+sub InvSrvEvent(conexiones as Object, clave as String)
+    conn = conexiones[clave]
+    if conn.estado = "leer"
+        trozo = CreateObject("roByteArray")
+        trozo.SetResize(2048, true)
+        n = conn.socket.receive(trozo, 0, 2048)
+        if n < 0
+            InvSrvCierra(conexiones, clave)
+            return
         end if
-    end while
+        if n = 0 then return
+        conn.texto = conn.texto + Left(trozo.ToAsciiString(), n)
+        if Instr(1, conn.texto, chr(13) + chr(10) + chr(13) + chr(10)) > 0
+            InvSrvPrepara(conexiones, clave)
+        else if Len(conn.texto) > 8192
+            InvSrvCierra(conexiones, clave)
+        end if
+    else if conn.estado = "escribir"
+        falta = conn.salida.Count() - conn.enviados
+        n = conn.socket.send(conn.salida, conn.enviados, falta)
+        if n < 0
+            InvSrvCierra(conexiones, clave)
+            return
+        end if
+        conn.enviados = conn.enviados + n
+        if conn.enviados >= conn.salida.Count()
+            print "[Praxi][YouTube][Inv] servidor local: respuesta completa bytes=" + conn.enviados.ToStr()
+            InvSrvCierra(conexiones, clave)
+        end if
+    end if
+end sub
+
+' Arma la respuesta de la petición recibida y pasa la conexión a escritura.
+sub InvSrvPrepara(conexiones as Object, clave as String)
+    conn = conexiones[clave]
     primera = ""
-    fin = Instr(1, text, chr(13) + chr(10))
-    if fin > 1 then primera = Left(text, fin - 1)
+    fin = Instr(1, conn.texto, chr(13) + chr(10))
+    if fin > 1 then primera = Left(conn.texto, fin - 1)
     partes = primera.Split(" ")
+    ruta = "?"
+    if partes.Count() >= 2 then ruta = partes[1]
+    print "[Praxi][YouTube][Inv] servidor local: peticion recibida ruta=" + ruta
     manifiesto = m.top.manifestText
     if manifiesto = invalid then manifiesto = ""
     if partes.Count() >= 2 and partes[0] = "GET" and partes[1] = "/dash.mpd" and manifiesto <> ""
@@ -69,31 +116,35 @@ sub InvSrvHandle(conn as Object)
         estado = "404 Not Found"
         tipo = "text/plain"
     end if
-    bodyArr = CreateObject("roByteArray")
-    bodyArr.FromAsciiString(cuerpo)
-    cab = "HTTP/1.1 " + estado + chr(13) + chr(10) + "Content-Type: " + tipo + chr(13) + chr(10) + "Content-Length: " + bodyArr.Count().ToStr() + chr(13) + chr(10) + "Connection: close" + chr(13) + chr(10) + chr(13) + chr(10)
-    resp = CreateObject("roByteArray")
-    resp.FromAsciiString(cab)
-    resp.Append(bodyArr)
-    ruta = "?"
-    if partes.Count() >= 2 then ruta = partes[1]
-    enviados = InvSrvSend(conn, resp)
-    print "[Praxi][YouTube][Inv] servidor local: ruta=" + ruta + " respuesta=" + estado + " bytes=" + enviados.ToStr() + " de " + resp.Count().ToStr()
-    conn.close()
+    cuerpoArr = CreateObject("roByteArray")
+    cuerpoArr.FromAsciiString(cuerpo)
+    cab = "HTTP/1.1 " + estado + chr(13) + chr(10) + "Content-Type: " + tipo + chr(13) + chr(10) + "Content-Length: " + cuerpoArr.Count().ToStr() + chr(13) + chr(10) + "Connection: close" + chr(13) + chr(10) + chr(13) + chr(10)
+    salida = CreateObject("roByteArray")
+    salida.FromAsciiString(cab)
+    salida.Append(cuerpoArr)
+    conn.salida = salida
+    conn.enviados = 0
+    conn.estado = "escribir"
+    conn.socket.notifyReadable(false)
+    conn.socket.notifyWritable(true)
+    print "[Praxi][YouTube][Inv] servidor local: respuesta=" + estado + " total=" + salida.Count().ToStr()
 end sub
 
-function InvSrvSend(conn as Object, buf as Object) as Integer
-    total = buf.Count()
-    enviados = 0
-    reintentos = 0
-    while enviados < total and reintentos < 500
-        n = conn.send(buf, enviados, total - enviados)
-        if n > 0
-            enviados = enviados + n
-        else
-            reintentos = reintentos + 1
-            sleep(20)
+' Cierra conexiones que no terminan en 8 s (evita que se acumulen).
+sub InvSrvExpira(conexiones as Object)
+    if conexiones.Count() = 0 then return
+    ahora = CreateObject("roDateTime").AsSeconds()
+    for each clave in conexiones.Keys()
+        if ahora - conexiones[clave].inicio > 8
+            print "[Praxi][YouTube][Inv] servidor local: tiempo agotado id=" + clave
+            InvSrvCierra(conexiones, clave)
         end if
-    end while
-    return enviados
-end function
+    end for
+end sub
+
+sub InvSrvCierra(conexiones as Object, clave as String)
+    if conexiones.DoesExist(clave) <> true then return
+    conn = conexiones[clave]
+    conn.socket.close()
+    conexiones.Delete(clave)
+end sub

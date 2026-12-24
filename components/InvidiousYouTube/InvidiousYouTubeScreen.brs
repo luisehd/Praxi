@@ -296,15 +296,16 @@ function InvScrNumText(val as Dynamic) as String
 end function
 
 function InvScrLocalServerOn() as Boolean
-    if m.profileId = "" then return false
+    ' Predeterminado: activado (como en Playlet). Sólo se desactiva si el usuario lo guardó en false.
+    if m.profileId = "" then return true
     section = CreateObject("roRegistrySection", "PraxiYouTube_" + m.profileId)
-    if section = invalid then return false
+    if section = invalid then return true
     raw = section.Read("user_prefs")
-    if raw = invalid or raw = "" then return false
+    if raw = invalid or raw = "" then return true
     parsed = ParseJson(raw)
-    if parsed = invalid or Type(parsed) <> "roAssociativeArray" then return false
-    if parsed.DoesExist("dev.invidious_local_server") <> true then return false
-    return parsed["dev.invidious_local_server"] = true
+    if parsed = invalid or Type(parsed) <> "roAssociativeArray" then return true
+    if parsed.DoesExist("dev.invidious_local_server") <> true then return true
+    return parsed["dev.invidious_local_server"] <> false
 end function
 
 function InvScrAutoplayOn() as Boolean

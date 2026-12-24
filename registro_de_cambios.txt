@@ -1,3 +1,16 @@
+Versión: 7.3 build 396
+Fecha: 23/12/2026
+Hora: 22:51 (UTC-6)
+Área / Plataforma: Roku · YouTube · servidor local del módulo Invidious: cierre de la app al arrancar el servidor local
+Motivo / Contexto: Con el servidor local activado la app se cerraba (EXIT_SYSTEM_KILL) mientras el video estaba en buffering, y no llegaba ninguna respuesta del servidor. En Playlet el servidor no causaba el cierre y estaba predeterminado.
+Cambio realizado:
+- components/Tasks/InvidiousLocalServerTask.brs: el servidor deja de ser bloqueante. Usa roMessagePort, notifyReadable y notifyWritable (como el servidor de Playlet), sin sleep ni esperas en el hilo de la Task. Cada conexión tiene tiempo límite de 8 s. Se agregan diagnósticos: conexión aceptada, petición recibida, respuesta y respuesta completa.
+- components/YouTubeSettings.brs: el valor predeterminado de dev.invidious_local_server es true.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: InvScrLocalServerOn devuelve true si no hay valor guardado; sólo se desactiva si el usuario lo guardó en false.
+- manifest: build_version 396.
+Módulos afectados: components/Tasks/InvidiousLocalServerTask.brs, components/YouTubeSettings.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques sub/function balanceados (7/7 y 34/34), XML del componente bien formado, sin pos ni elseif como identificadores, sin sleep en el servidor. No comprobado en dispositivo: que el cierre desaparezca y que el reproductor reciba el manifiesto por 127.0.0.1:8899. Si una instalación guardó dev.invidious_local_server en false, seguirá desactivado. La causa del cierre no está confirmada; si vuelve a ocurrir, los logs del servidor local indicarán hasta qué paso llegó la conexión.
+
 Versión: 7.3 build 395
 Fecha: 23/12/2026
 Hora: 22:45 (UTC-6)
