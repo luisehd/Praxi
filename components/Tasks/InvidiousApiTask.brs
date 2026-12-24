@@ -57,12 +57,35 @@ function InvApiFail(action as String, code as Integer, message as String) as Obj
     return { action: action, ok: false, items: [], url: "", channelId: "", error: message, code: code }
 end function
 
+' Separador de miles para el número de vistas (1234567 -> 1,234,567).
+function InvApiThousands(n as Integer) as String
+    s = n.ToStr()
+    out = ""
+    cnt = 0
+    for i = Len(s) to 1 step -1
+        out = Mid(s, i, 1) + out
+        cnt = cnt + 1
+        if cnt mod 3 = 0 and i > 1 then out = "," + out
+    end for
+    return out
+end function
+
+' Línea de vistas y fecha de publicación del video. Campos de Invidious: viewCount y publishedText.
+function InvApiMeta(v as Object) as String
+    views = ""
+    n = Int(Val(InvApiStr(v.viewCount)))
+    if n > 0 then views = InvApiThousands(n) + " vistas"
+    pub = InvApiStr(v.publishedText)
+    if views <> "" and pub <> "" then return views + "  ·  " + pub
+    return views + pub
+end function
+
 function InvApiVideoItems(list as Dynamic, inst as String) as Object
     items = []
     if type(list) <> "roArray" then return items
     for each v in list
         if type(v) = "roAssociativeArray" and v.videoId <> invalid
-            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v) })
+            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v) })
         end if
     end for
     return items
@@ -161,7 +184,7 @@ function InvApiInfo(inst as String, parsed as Object) as Object
         for each v in list
             if related.Count() >= 10 then exit for
             if type(v) = "roAssociativeArray" and InvApiStr(v.videoId) <> ""
-                related.Push({ id: InvApiStr(v.videoId), title: InvApiStr(v.title), thumb: InvApiThumb(inst, v) })
+                related.Push({ id: InvApiStr(v.videoId), title: InvApiStr(v.title), thumb: InvApiThumb(inst, v), author: InvApiStr(v.author), meta: InvApiMeta(v) })
             end if
         end for
     end if

@@ -1,3 +1,17 @@
+Versión: 7.3 build 407
+Fecha: 24/12/2026
+Hora: 15:03 (UTC-6)
+Área / Plataforma: Roku · YouTube · módulo Invidious: reproductor con título arriba, miniaturas con título, autor y vistas, y filas dinámicas
+Motivo / Contexto: El usuario pidió texto más grande, el título del video arriba como en YouTube, cada miniatura con su título, degradados para leer mejor y filas que ocupen sólo lo necesario (dos con cola de playlist, una sin cola).
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousPlayer.xml: título a 40 px arriba; tiempos a 36; encabezados a 26; descripción a 28; barra y filas recolocadas.
+- components/InvidiousYouTube/InvidiousPlayer.brs: título visible sólo con controles; degradado superior e inferior; cada miniatura con título (2 líneas), autor y vistas/fecha. Filas dinámicas: con cola se muestran dos bloques, sin cola sólo recomendados, anclados abajo. Los encabezados ya no repiten el título del video enfocado.
+- components/Tasks/InvidiousApiTask.brs: se agregan autor, vistas (viewCount con separador de miles) y fecha (publishedText) a los videos de canal, búsqueda y recomendados.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: la cola de la playlist pasa autor y metadatos.
+- manifest: build_version 407.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.xml, components/InvidiousYouTube/InvidiousPlayer.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.brs, components/Tasks/InvidiousApiTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques balanceados, XML bien formado, sin identificadores reservados. No comprobado en dispositivo. Los campos viewCount y publishedText de Invidious no se pudieron revisar porque la API no es accesible desde la sesión; si no vienen, la línea de vistas y fecha queda vacía. La línea de tiempo no cambia.
+
 Versión: 7.3 build 406
 Fecha: 24/12/2026
 Hora: 14:55 (UTC-6)

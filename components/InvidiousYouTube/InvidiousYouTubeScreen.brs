@@ -144,7 +144,7 @@ sub InvScrShowList(title as String, results as Object, mode as String)
     for each r in results
         label = InvScrStr(r.title)
         if InvScrStr(r.sub) <> "" then label = label + "  ·  " + InvScrStr(r.sub)
-        items.Push({ kind: InvScrStr(r.kind), label: label, id: InvScrStr(r.id), thumb: InvScrStr(r.thumb), title: InvScrStr(r.title), sub: InvScrStr(r.sub) })
+        items.Push({ kind: InvScrStr(r.kind), label: label, id: InvScrStr(r.id), thumb: InvScrStr(r.thumb), title: InvScrStr(r.title), sub: InvScrStr(r.sub), meta: InvScrStr(r.meta) })
     end for
     if items.Count() = 0
         m.status.text = "No hay resultados públicos en esta lista."
@@ -443,7 +443,7 @@ function InvScrQueue() as Object
     while i < m.menuItems.Count() and cola.Count() < 10
         it = m.menuItems[i]
         if InvScrStr(it.kind) = "video"
-            cola.Push({ id: InvScrStr(it.id), title: InvScrStr(it.title), thumb: InvScrStr(it.thumb), index: i })
+            cola.Push({ id: InvScrStr(it.id), title: InvScrStr(it.title), thumb: InvScrStr(it.thumb), author: InvScrStr(it.sub), meta: InvScrStr(it.meta), index: i })
         end if
         i = i + 1
     end while

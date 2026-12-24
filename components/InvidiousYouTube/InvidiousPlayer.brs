@@ -37,6 +37,9 @@ sub init()
     m.trackWidth = 1680
     m.rowVisible = 4
     m.rowStep = 430
+    m.rowsBottom = 964
+    m.blockH = 411
+    m.blockGap = 20
     m.active = false
     m.videoId = ""
     m.profileId = ""
@@ -141,22 +144,31 @@ end function
 ' Sin Effect: franjas finas de respaldo.
 sub IplBuildShade()
     m.shade.RemoveChildren(m.shade.GetChildren(-1, 0))
-    topY = 330
-    ' Degradado con franjas de opacidad creciente (sin Effect: el gradiente de Effect no se veía en el Roku).
-    steps = 120
-    stepH = Int((1080 - topY) / steps)
-    for i = 0 to steps - 1
+    ' Degradado superior: oscuro arriba (para el título) y transparente hacia abajo.
+    topSteps = 52
+    for i = 0 to topSteps - 1
         r = m.shade.CreateChild("Rectangle")
-        r.translation = [0, topY + i * stepH]
+        r.translation = [0, i * 5]
         r.width = 1920
-        if i = steps - 1
-            r.height = 1080 - (topY + i * stepH)
+        r.height = 6
+        r.color = "0x0D242AFF"
+        g = 1.0 - (i + 0.0) / topSteps
+        r.opacity = 0.9 * g * (2 - g)
+    end for
+    ' Degradado inferior: transparente desde y=460 y oscuro abajo (para filas y barra).
+    botSteps = 124
+    for i = 0 to botSteps - 1
+        r = m.shade.CreateChild("Rectangle")
+        r.translation = [0, 460 + i * 5]
+        r.width = 1920
+        if i = botSteps - 1
+            r.height = 1080 - (460 + i * 5)
         else
-            r.height = stepH + 1
+            r.height = 6
         end if
         r.color = "0x0D242AFF"
-        f = (i + 1.0) / steps
-        r.opacity = 0.95 * f * f
+        f = (i + 1.0) / botSteps
+        r.opacity = 0.92 * f * (2 - f)
     end for
 end sub
 
@@ -285,7 +297,19 @@ sub IplSetInfo(desc as String, related as Dynamic, queue as Dynamic)
 end sub
 
 ' Crea una miniatura 400x225 con borde de foco (visible sólo cuando está enfocada).
-function IplMakeTile(parent as Object, thumb as String) as Object
+function IplFont(size as Integer, bold as Boolean) as Object
+    f = CreateObject("roSGNode", "Font")
+    if bold
+        f.uri = "font:BoldSystemFontFile"
+    else
+        f.uri = "font:SystemFontFile"
+    end if
+    f.size = size
+    return f
+end function
+
+' Miniatura 400x225 con borde de foco y, debajo, título (2 líneas), autor y vistas/fecha.
+function IplMakeTile(parent as Object, thumb as String, title as String, author as String, meta as String) as Object
     tile = parent.CreateChild("Group")
     focus = tile.CreateChild("Rectangle")
     focus.translation = [-6, -6]
@@ -309,6 +333,29 @@ function IplMakeTile(parent as Object, thumb as String) as Object
         back.effect = m.thumbFx
         pic.effect = m.thumbFx
     end if
+    tTitle = tile.CreateChild("Label")
+    tTitle.translation = [0, 237]
+    tTitle.width = 400
+    tTitle.height = 72
+    tTitle.wrap = true
+    tTitle.maxLines = 2
+    tTitle.color = "0xF8F5EEFF"
+    tTitle.font = IplFont(26, true)
+    tTitle.text = title
+    tAuthor = tile.CreateChild("Label")
+    tAuthor.translation = [0, 310]
+    tAuthor.width = 400
+    tAuthor.height = 26
+    tAuthor.color = "0xB8C4C2FF"
+    tAuthor.font = IplFont(22, false)
+    tAuthor.text = author
+    tMeta = tile.CreateChild("Label")
+    tMeta.translation = [0, 336]
+    tMeta.width = 400
+    tMeta.height = 26
+    tMeta.color = "0xB8C4C2FF"
+    tMeta.font = IplFont(22, false)
+    tMeta.text = meta
     return { node: tile, focus: focus }
 end function
 
@@ -327,7 +374,7 @@ sub IplBuildQueue(list as Dynamic)
                 m.queueIds.Push(IplStr(r.id))
                 m.queueTitles.Push(IplStr(r.title))
                 m.queueMenu.Push(IplInt(r.index))
-                m.queueTiles.Push(IplMakeTile(m.queueRow, IplStr(r.thumb)))
+                m.queueTiles.Push(IplMakeTile(m.queueRow, IplStr(r.thumb), IplStr(r.title), IplStr(r.author), IplStr(r.meta)))
             end if
         end for
     end if
@@ -347,7 +394,7 @@ sub IplBuildSuggestions(list as Dynamic)
             if type(r) = "roAssociativeArray" and IplStr(r.id) <> ""
                 m.sugIds.Push(IplStr(r.id))
                 m.sugTitles.Push(IplStr(r.title))
-                m.sugTiles.Push(IplMakeTile(m.sugRow, IplStr(r.thumb)))
+                m.sugTiles.Push(IplMakeTile(m.sugRow, IplStr(r.thumb), IplStr(r.title), IplStr(r.author), IplStr(r.meta)))
             end if
         end for
     end if
@@ -389,6 +436,14 @@ sub IplRenderFocus()
     m.queueHeader.visible = showQueue
     m.sugRow.visible = showSug
     m.recHeader.visible = showSug
+    ' Altura dinámica anclada abajo: con cola (playlist) hay dos bloques; sin cola, sólo el de recomendados.
+    sugTop = m.rowsBottom - m.blockH
+    queueTop = sugTop
+    if showSug and showQueue then queueTop = sugTop - m.blockGap - m.blockH
+    m.recHeader.translation = [120, sugTop]
+    m.sugRow.translation = [120, sugTop + 44]
+    m.queueHeader.translation = [120, queueTop]
+    m.queueRow.translation = [120, queueTop + 44]
     m.queueStart = IplNewStart(m.queueIndex, m.queueStart, m.queueIds.Count())
     m.sugStart = IplNewStart(m.sugIndex, m.sugStart, m.sugIds.Count())
     IplLayoutRow(m.queueTiles, m.queueStart, m.queueIndex, m.zone = "queue")
@@ -398,12 +453,8 @@ end sub
 
 ' Encabezado de cada fila; la fila enfocada muestra el título del video enfocado.
 sub IplRenderHeaders()
-    qt = "Siguientes en la lista"
-    if m.zone = "queue" and m.queueIndex < m.queueTitles.Count() then qt = qt + "  ·  " + m.queueTitles[m.queueIndex]
-    m.queueHeader.text = qt
-    rt = "Recomendados"
-    if m.zone = "sug" and m.sugIndex < m.sugTitles.Count() then rt = rt + "  ·  " + m.sugTitles[m.sugIndex]
-    m.recHeader.text = rt
+    m.queueHeader.text = "Siguientes en la lista"
+    m.recHeader.text = "Recomendados"
 end sub
 
 sub IplShowControls()
@@ -488,7 +539,7 @@ sub IplRenderProgress()
     dur = IplNum(m.vid.duration)
     w = Int(m.trackWidth * IplFrac(curPos, dur))
     m.fill.width = w
-    m.knob.translation = [112 + w, 396]
+    m.knob.translation = [112 + w, 976]
     m.elapsed.text = IplClock(curPos)
     m.total.text = IplClock(dur)
 end sub
@@ -497,7 +548,7 @@ sub IplPlacePreview(curPos as Float, dur as Float)
     x = 120 + Int(m.trackWidth * IplFrac(curPos, dur)) - 100
     if x < 20 then x = 20
     if x > 1700 then x = 1700
-    m.preview.translation = [x, 340]
+    m.preview.translation = [x, 900]
 end sub
 
 sub IplTogglePause()

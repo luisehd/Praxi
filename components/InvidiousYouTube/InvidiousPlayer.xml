@@ -13,35 +13,35 @@
         <Video id="ipVideo" translation="[0,0]" width="1920" height="1080" enableUI="false" />
         <Group id="ipControls" visible="false">
             <Group id="ipShade" />
-            <Label id="ipDescBtn" translation="[1500,360]" width="300" horizAlign="right" text="Descripción" visible="false" color="0xB8C4C2FF">
-                <Font role="font" uri="font:BoldSystemFontFile" size="24" />
+            <Label id="ipTitle" translation="[120,30]" width="1680" color="0xF8F5EEFF">
+                <Font role="font" uri="font:BoldSystemFontFile" size="40" />
             </Label>
-            <Label id="ipDesc" translation="[120,400]" width="1680" height="110" wrap="true" visible="false" color="0xB8C4C2FF">
-                <Font role="font" uri="font:SystemFontFile" size="22" />
+            <Label id="ipDescBtn" translation="[1500,930]" width="300" horizAlign="right" text="Descripción" visible="false" color="0xB8C4C2FF">
+                <Font role="font" uri="font:BoldSystemFontFile" size="26" />
             </Label>
-            <Label id="ipTitle" translation="[120,360]" width="1340" color="0xF8F5EEFF">
+            <Label id="ipDesc" translation="[120,560]" width="1680" height="340" wrap="true" visible="false" color="0xB8C4C2FF">
+                <Font role="font" uri="font:SystemFontFile" size="28" />
+            </Label>
+            <Label id="ipPreview" translation="[0,900]" width="200" horizAlign="center" color="0xF8F5EEFF" visible="false">
                 <Font role="font" uri="font:BoldSystemFontFile" size="34" />
             </Label>
-            <Label id="ipPreview" translation="[0,340]" width="200" horizAlign="center" color="0xF8F5EEFF" visible="false">
-                <Font role="font" uri="font:BoldSystemFontFile" size="30" />
+            <Rectangle id="ipTrack" translation="[120,980]" width="1680" height="8" color="0x3A5058FF" />
+            <Rectangle id="ipFill" translation="[120,980]" width="0" height="8" color="0x7FD1C7FF" />
+            <Rectangle id="ipKnob" translation="[112,976]" width="16" height="16" color="0x7FD1C7FF" />
+            <Label id="ipElapsed" translation="[120,992]" width="300" color="0xB8C4C2FF">
+                <Font role="font" uri="font:SystemFontFile" size="36" />
             </Label>
-            <Rectangle id="ipTrack" translation="[120,400]" width="1680" height="8" color="0x3A5058FF" />
-            <Rectangle id="ipFill" translation="[120,400]" width="0" height="8" color="0x7FD1C7FF" />
-            <Rectangle id="ipKnob" translation="[112,396]" width="16" height="16" color="0x7FD1C7FF" />
-            <Label id="ipElapsed" translation="[120,414]" width="300" color="0xB8C4C2FF">
-                <Font role="font" uri="font:SystemFontFile" size="30" />
+            <Label id="ipTotal" translation="[1500,992]" width="300" horizAlign="right" color="0xB8C4C2FF">
+                <Font role="font" uri="font:SystemFontFile" size="36" />
             </Label>
-            <Label id="ipTotal" translation="[1500,414]" width="300" horizAlign="right" color="0xB8C4C2FF">
-                <Font role="font" uri="font:SystemFontFile" size="30" />
+            <Label id="ipQueueHeader" translation="[120,122]" width="1680" height="36" visible="false" color="0xB8C4C2FF">
+                <Font role="font" uri="font:BoldSystemFontFile" size="26" />
             </Label>
-            <Label id="ipQueueHeader" translation="[120,460]" width="1680" visible="false" color="0xB8C4C2FF">
-                <Font role="font" uri="font:BoldSystemFontFile" size="22" />
+            <Group id="ipQueueRow" translation="[120,166]" visible="false" />
+            <Label id="ipRecHeader" translation="[120,553]" width="1680" height="36" visible="false" color="0xB8C4C2FF">
+                <Font role="font" uri="font:BoldSystemFontFile" size="26" />
             </Label>
-            <Group id="ipQueueRow" translation="[120,490]" visible="false" />
-            <Label id="ipRecHeader" translation="[120,750]" width="1680" visible="false" color="0xB8C4C2FF">
-                <Font role="font" uri="font:BoldSystemFontFile" size="22" />
-            </Label>
-            <Group id="ipSugRow" translation="[120,780]" visible="false" />
+            <Group id="ipSugRow" translation="[120,597]" visible="false" />
         </Group>
         <Group id="ipBusy" visible="false" opacity="0.0">
             <Poster id="ipDot0" uri="pkg:/images/ui/circle.png" loadWidth="128" loadHeight="128" translation="[902,520]" width="28" height="28" blendColor="0x4FE0F0FF" opacity="0.35" />
