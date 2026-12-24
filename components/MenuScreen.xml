@@ -31,7 +31,7 @@
           <Poster id="spotImage" translation="[0,0]" width="863" height="216" loadWidth="863" loadHeight="216" loadDisplayMode="scaleToZoom" />
           <Group id="spotGradient" />
           <Group id="spotLabelOutline" translation="[36,0]" />
-          <Label id="spotLabel" text="" translation="[36,0]" width="480" height="216" horizAlign="left" vertAlign="center" color="0xF8F5EEFF">
+          <Label id="spotLabel" text="" translation="[36,0]" width="480" height="216" horizAlign="left" vertAlign="center" color="0xE6E3DCFF">
             <Font role="font" uri="font:BoldSystemFontFile" size="48" />
           </Label>
         </Group>

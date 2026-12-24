@@ -1,3 +1,15 @@
+Versión: 7.3 build 387
+Fecha: 23/12/2026
+Hora: 18:00 (UTC-6)
+Área / Plataforma: Roku · Pantalla principal · brillo del nombre de categoría enfocada
+Motivo / Contexto: Se solicitó bajar ligeramente el brillo de las letras de los nombres de categorías al recibir el foco.
+Cambio realizado:
+- components/MenuScreen.xml: el texto principal de spotLabel cambia de #F8F5EE a #E6E3DC. No se alteran los nombres en reposo ni el texto del encabezado o del perfil.
+- reglas_globales_del_proyecto.txt: §32 documenta el nuevo color del nombre enfocado y conserva el contorno #0D242A.
+- manifest: build_version 386 → 387.
+Módulos afectados: components/MenuScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: Ajuste exclusivamente visual del texto de la tarjeta enfocada. Se conservan el contorno, marco, halo, imágenes, degradado, geometría, navegación y desplazamiento. Validación estática; no comprobado en dispositivo Roku físico.
+
 Versión: 7.3 build 386
 Fecha: 23/12/2026
 Hora: 17:53 (UTC-6)
