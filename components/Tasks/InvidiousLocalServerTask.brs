@@ -58,7 +58,7 @@ sub InvSrvAccept(sock as Object, port as Object, conexiones as Object)
     c.setMessagePort(port)
     c.notifyReadable(true)
     clave = c.getID().ToStr()
-    conexiones[clave] = { socket: c, texto: "", inicio: CreateObject("roDateTime").AsSeconds(), estado: "leer", salida: invalid, enviados: 0 }
+    conexiones[clave] = { socket: c, texto: "", buffer: invalid, indice: 0, inicio: CreateObject("roDateTime").AsSeconds(), estado: "leer", salida: invalid, enviados: 0 }
     print "[Praxi][YouTube][Inv] servidor local: conexion aceptada id=" + clave
 end sub
 
@@ -67,15 +67,23 @@ sub InvSrvEvent(conexiones as Object, clave as String)
     conn = conexiones[clave]
     if conn.estado = "leer"
         ' Como Playlet: se lee sólo lo que el socket tiene disponible (GetCountRcvBuf); pedir más devuelve -1.
+        ' Mismo esquema que Playlet: buffer que crece por índice y Receive(buffer, indice, longitud).
         disponibles = conn.socket.GetCountRcvBuf()
         if disponibles <= 0 then return
-        if disponibles > 65536 then disponibles = 65536
-        trozo = CreateObject("roByteArray")
-        trozo.SetResize(disponibles, true)
-        n = conn.socket.receive(trozo, 0, disponibles)
-        print "[Praxi][YouTube][Inv] servidor local: lectura id=" + clave + " disponibles=" + disponibles.ToStr() + " bytes=" + n.ToStr() + " estado=" + conn.socket.status().ToStr()
+        longitud = disponibles
+        if longitud > 65536 then longitud = 65536
+        if conn.buffer = invalid
+            conn.buffer = CreateObject("roByteArray")
+            conn.indice = 0
+        end if
+        tamano = conn.indice + longitud
+        if conn.buffer.Count() < tamano then conn.buffer[tamano - 1] = 0
+        n = conn.socket.Receive(conn.buffer, conn.indice, longitud)
+        print "[Praxi][YouTube][Inv] servidor local: lectura id=" + clave + " disponibles=" + disponibles.ToStr() + " bytes=" + n.ToStr() + " estado=" + conn.socket.status().ToStr() + " eOK=" + conn.socket.eOK().ToStr()
         if n <= 0 then return
-        conn.texto = conn.texto + Left(trozo.ToAsciiString(), n)
+        conn.indice = conn.indice + n
+        conn.texto = conn.buffer.ToAsciiString()
+        conn.texto = Left(conn.texto, conn.indice)
         if Instr(1, conn.texto, chr(13) + chr(10) + chr(13) + chr(10)) > 0
             InvSrvPrepara(conexiones, clave)
         else if Len(conn.texto) > 8192

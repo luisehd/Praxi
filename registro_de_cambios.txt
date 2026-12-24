@@ -1,3 +1,14 @@
+Versión: 7.3 build 399
+Fecha: 23/12/2026
+Hora: 23:06 (UTC-6)
+Área / Plataforma: Roku · YouTube · servidor local del módulo Invidious: lectura con buffer indexado
+Motivo / Contexto: El log de la build 398 mostró disponibles=331 pero receive devuelve -1 con estado 0 de forma repetida. Pedir la cantidad exacta no bastó.
+Cambio realizado:
+- components/Tasks/InvidiousLocalServerTask.brs: la lectura usa un buffer por conexión que crece por índice (como Playlet): Receive(buffer, indice, longitud), con longitud = bytes disponibles, máximo 65536. El log muestra disponibles, bytes, estado y eOK.
+- manifest: build_version 399.
+Módulos afectados: components/Tasks/InvidiousLocalServerTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques sub/function balanceados (7/7), sin pos ni elseif como identificadores. No comprobado en dispositivo.
+
 Versión: 7.3 build 398
 Fecha: 23/12/2026
 Hora: 23:02 (UTC-6)
