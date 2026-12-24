@@ -119,7 +119,41 @@ function InvApiDash(inst as String, vid as String) as Object
     dash = InvApiStr(parsed.dashUrl)
     if dash = "" then return InvApiFail("dash", res.code, "Este video no tiene DASH disponible.")
     if Left(dash, 1) = "/" then dash = inst + dash
-    return { action: "dash", ok: true, items: [], url: dash, channelId: "", error: "", code: 200 }
+    info = InvApiInfo(inst, parsed)
+    return { action: "dash", ok: true, items: [], url: dash, channelId: "", error: "", code: 200, title: info.title, description: info.description, related: info.related }
+end function
+
+' Miniatura del video sugerido: primera URL disponible; las rutas relativas se completan con la instancia.
+function InvApiThumb(inst as String, v as Object) as String
+    thumbs = v.videoThumbnails
+    if type(thumbs) <> "roArray" then return ""
+    for each t in thumbs
+        if type(t) = "roAssociativeArray"
+            u = InvApiStr(t.url)
+            if u <> ""
+                if Left(u, 1) = "/" then u = inst + u
+                return u
+            end if
+        end if
+    end for
+    return ""
+end function
+
+' Descripción (recortada) y hasta seis videos sugeridos de la respuesta de /api/v1/videos/:id.
+function InvApiInfo(inst as String, parsed as Object) as Object
+    desc = InvApiStr(parsed.description)
+    if Len(desc) > 900 then desc = Left(desc, 900) + "..."
+    related = []
+    list = parsed.recommendedVideos
+    if type(list) = "roArray"
+        for each v in list
+            if related.Count() >= 6 then exit for
+            if type(v) = "roAssociativeArray" and InvApiStr(v.videoId) <> ""
+                related.Push({ id: InvApiStr(v.videoId), title: InvApiStr(v.title), thumb: InvApiThumb(inst, v) })
+            end if
+        end for
+    end if
+    return { title: InvApiStr(parsed.title), description: desc, related: related }
 end function
 
 function InvApiStripWebm(xml as String) as Object
@@ -153,13 +187,15 @@ function InvApiLocalUrl(u as String) as String
     return u + "?local=true"
 end function
 
-function InvApiDashFiltered(inst as String, vid as String) as Object
+function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) as Object
     res = InvApiDash(inst, vid)
     if res.ok <> true then return res
     res.action = "dashfiltered"
     res.xml = ""
     res.directUrl = InvApiStr(res.url)
     res.url = InvApiLocalUrl(res.directUrl)
+    ' Reproducción directa primero: el manifiesto del servidor local sólo se pide si la opción está activa.
+    if wantXml <> true then return res
     man = InvApiGet(InvApiStr(res.url))
     if man.code <> 200 or man.text = ""
         print "[Praxi][YouTube][Inv] manifiesto: no se pudo descargar (HTTP " + man.code.ToStr() + "); se usa el original."
@@ -189,7 +225,7 @@ sub runInvApi()
         return
     end if
     if action = "dashfiltered"
-        m.top.result = InvApiDashFiltered(inst, InvApiStr(req.id))
+        m.top.result = InvApiDashFiltered(inst, InvApiStr(req.id), req.wantXml = true)
         return
     end if
     ch = InvApiStr(req.channelId)

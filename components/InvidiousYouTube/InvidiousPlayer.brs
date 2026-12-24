@@ -1,7 +1,9 @@
-' Reproductor propio para YouTube con Invidious (build 379).
-' Sólo lo usa el módulo Invidious; el VideoPlayer compartido de Praxi no se toca.
-' Controles: OK pausa/reanuda; izquierda/derecha ±10 s; adelante/atrás ±30 s;
-' arriba/abajo muestran los controles. Atrás lo gestiona la pantalla padre.
+' Reproductor de YouTube con Invidious (build 391). Sólo lo usa el módulo Invidious.
+' Al iniciar sólo se ve el video. Con las flechas u OK aparecen la barra, la descripción y los videos sugeridos.
+' Zonas: descripción (arriba), barra (centro) y videos sugeridos (abajo). Arriba/abajo cambian de zona;
+' izquierda/derecha mueven la barra (±10 s) o recorren los sugeridos; OK pausa o activa lo enfocado.
+' Adelante/atrás ±30 s. Atrás cierra la descripción y luego oculta los controles; con los controles
+' ocultos la pantalla padre detiene el video. La franja se oculta a los 5 s sin actividad.
 ' Reanudación por video en el registro "inv_positions" del perfil activo.
 ' Ciclo de vida: PlayStream inicia todo; HaltStream detiene y libera.
 
@@ -9,6 +11,10 @@ sub init()
     m.vid = m.top.FindNode("ipVideo")
     m.controls = m.top.FindNode("ipControls")
     m.title = m.top.FindNode("ipTitle")
+    m.descBtn = m.top.FindNode("ipDescBtn")
+    m.desc = m.top.FindNode("ipDesc")
+    m.sugRow = m.top.FindNode("ipSugRow")
+    m.sugFocus = m.top.FindNode("ipSugFocus")
     m.fill = m.top.FindNode("ipFill")
     m.knob = m.top.FindNode("ipKnob")
     m.elapsed = m.top.FindNode("ipElapsed")
@@ -22,6 +28,11 @@ sub init()
     m.videoId = ""
     m.profileId = ""
     m.seekTarget = -1.0
+    m.zone = ""
+    m.descOpen = false
+    m.sugIndex = 0
+    m.sugIds = []
+    m.sugTitles = []
     m.vid.ObserveField("state", "OnIplState")
     m.vid.ObserveField("position", "OnIplPosition")
     m.vid.ObserveField("duration", "OnIplDuration")
@@ -30,6 +41,10 @@ sub init()
     m.controls.visible = false
     m.preview.visible = false
     m.busy.visible = false
+    m.sugRow.visible = false
+    m.sugFocus.visible = false
+    m.desc.visible = false
+    m.descBtn.visible = false
 end sub
 
 function IplStr(val as Dynamic) as String
@@ -163,14 +178,131 @@ sub IplForget()
     IplPositionsWrite(m.profileId, data)
 end sub
 
-' ---------- Interfaz ----------
+' ---------- Descripción y videos sugeridos ----------
+
+sub IplSetInfo(desc as String, related as Dynamic)
+    m.desc.text = desc
+    m.descOpen = false
+    m.descBtn.visible = (desc <> "")
+    IplBuildSuggestions(related)
+end sub
+
+sub IplBuildSuggestions(list as Dynamic)
+    m.sugRow.RemoveChildren(m.sugRow.GetChildren(-1, 0))
+    m.sugIds = []
+    m.sugTitles = []
+    m.sugIndex = 0
+    if type(list) = "roArray"
+        for each r in list
+            if m.sugIds.Count() >= 6 then exit for
+            if type(r) = "roAssociativeArray" and IplStr(r.id) <> ""
+                IplAddSuggestion(r)
+            end if
+        end for
+    end if
+    m.sugRow.visible = (m.sugIds.Count() > 0)
+end sub
+
+sub IplAddSuggestion(r as Object)
+    i = m.sugIds.Count()
+    m.sugIds.Push(IplStr(r.id))
+    m.sugTitles.Push(IplStr(r.title))
+    tile = m.sugRow.CreateChild("Group")
+    tile.translation = [i * 280, 0]
+    back = tile.CreateChild("Rectangle")
+    back.width = 260
+    back.height = 146
+    back.color = "0x173F42FF"
+    pic = tile.CreateChild("Poster")
+    pic.width = 260
+    pic.height = 146
+    pic.loadWidth = 260
+    pic.loadHeight = 146
+    pic.loadDisplayMode = "scaleToZoom"
+    pic.uri = IplStr(r.thumb)
+    lbl = tile.CreateChild("Label")
+    lbl.translation = [0, 152]
+    lbl.width = 260
+    lbl.height = 36
+    lbl.color = "0xB8C4C2FF"
+    fnt = CreateObject("roSGNode", "Font")
+    fnt.uri = "font:SystemFontFile"
+    fnt.size = 20
+    lbl.font = fnt
+    lbl.text = IplStr(r.title)
+end sub
+
+' ---------- Zonas, foco y visibilidad ----------
+
+sub IplRenderFocus()
+    m.desc.visible = (m.descOpen = true)
+    m.descBtn.color = "0xB8C4C2FF"
+    if m.zone = "desc" then m.descBtn.color = "0x7FD1C7FF"
+    showSug = (m.sugIds.Count() > 0 and m.zone = "sug")
+    m.sugFocus.visible = showSug
+    if showSug then m.sugFocus.translation = [120 + m.sugIndex * 280 - 4, 796]
+end sub
+
+sub IplShowControls()
+    m.controls.visible = true
+    if m.zone = "" then m.zone = "bar"
+    IplRenderFocus()
+    IplRenderProgress()
+    m.hideTimer.control = "stop"
+    m.hideTimer.control = "start"
+end sub
+
+sub IplHideControls()
+    m.hideTimer.control = "stop"
+    m.controls.visible = false
+    m.preview.visible = false
+    m.zone = ""
+    m.descOpen = false
+    m.desc.visible = false
+    m.sugFocus.visible = false
+end sub
+
+sub IplMove(key as String)
+    if m.zone = "bar"
+        if key = "left" then IplSeekBy(-10)
+        if key = "right" then IplSeekBy(10)
+        if key = "up" and m.descBtn.visible = true then m.zone = "desc"
+        if key = "down" and m.sugIds.Count() > 0 then m.zone = "sug"
+    else if m.zone = "sug"
+        if key = "left" and m.sugIndex > 0 then m.sugIndex = m.sugIndex - 1
+        if key = "right" and m.sugIndex < m.sugIds.Count() - 1 then m.sugIndex = m.sugIndex + 1
+        if key = "up" then m.zone = "bar"
+    else if m.zone = "desc"
+        if key = "down" then m.zone = "bar"
+    end if
+    IplShowControls()
+end sub
+
+sub IplActivate()
+    if m.zone = "desc"
+        m.descOpen = not m.descOpen
+    else if m.zone = "sug"
+        IplPickSuggestion()
+        return
+    else
+        IplTogglePause()
+    end if
+    IplShowControls()
+end sub
+
+sub IplPickSuggestion()
+    if m.sugIndex < 0 or m.sugIndex >= m.sugIds.Count() then return
+    m.top.pickVideo = { id: m.sugIds[m.sugIndex], title: m.sugTitles[m.sugIndex] }
+end sub
+
+' ---------- Barra de progreso ----------
 
 sub IplRenderProgress()
     curPos = IplCurrentPos()
     dur = IplNum(m.vid.duration)
     w = Int(m.trackWidth * IplFrac(curPos, dur))
     m.fill.width = w
-    m.knob.translation = [112 + w, 902]
+    m.knob.translation = [112 + w, 996]
     m.elapsed.text = IplClock(curPos)
     m.total.text = IplClock(dur)
 end sub
@@ -179,18 +311,7 @@ sub IplPlacePreview(curPos as Float, dur as Float)
     x = 120 + Int(m.trackWidth * IplFrac(curPos, dur)) - 100
     if x < 20 then x = 20
     if x > 1700 then x = 1700
-    m.preview.translation = [x, 846]
-end sub
-
-sub IplShowControls(show as Boolean)
-    m.controls.visible = show
-    m.hideTimer.control = "stop"
-    if show
-        IplRenderProgress()
-        m.hideTimer.control = "start"
-    else
-        m.preview.visible = false
-    end if
+    m.preview.translation = [x, 956]
 end sub
 
 sub IplTogglePause()
@@ -212,7 +333,7 @@ sub IplSeekBy(delta as Integer)
     m.preview.text = IplClock(target)
     m.preview.visible = true
     IplPlacePreview(target, dur)
-    IplShowControls(true)
+    IplShowControls()
 end sub
 
 ' ---------- API pública (CallFunc) ----------
@@ -227,6 +348,10 @@ function PlayStream(args as Object) as Boolean
     m.top.errorCode = 0
     m.top.errorMessage = ""
     m.title.text = IplStr(args.title)
+    related = []
+    if type(args.related) = "roArray" then related = args.related
+    IplSetInfo(IplStr(args.description), related)
+    IplHideControls()
     m.busy.visible = true
     agent = CreateObject("roHttpAgent")
     ua = IplStr(args.userAgent)
@@ -247,7 +372,6 @@ function PlayStream(args as Object) as Boolean
     m.saveTimer.control = "stop"
     m.saveTimer.control = "start"
     m.vid.SetFocus(true)
-    IplShowControls(true)
     return true
 end function
 
@@ -255,12 +379,10 @@ function HaltStream() as Boolean
     if m.active = true then IplSaveNow()
     m.active = false
     m.saveTimer.control = "stop"
-    m.hideTimer.control = "stop"
+    IplHideControls()
     m.vid.control = "stop"
     m.vid.content = invalid
     m.busy.visible = false
-    m.controls.visible = false
-    m.preview.visible = false
     return true
 end function
 
@@ -294,8 +416,7 @@ sub OnIplDuration()
 end sub
 
 sub OnIplHideTimer()
-    m.controls.visible = false
-    m.preview.visible = false
+    IplHideControls()
 end sub
 
 sub OnIplSaveTimer()
@@ -303,27 +424,50 @@ sub OnIplSaveTimer()
 end sub
 
 ' ---------- Teclas ----------
+' Atrás sólo se consume si hay controles visibles; si no, la pantalla padre detiene el video.
 
 function OnKeyEvent(key as String, press as Boolean) as Boolean
     if press <> true or m.active <> true then return false
-    if key = "OK" or key = "play"
-        IplTogglePause()
-        IplShowControls(true)
+    if key = "back"
+        if m.controls.visible <> true then return false
+        if m.descOpen = true
+            m.descOpen = false
+            IplShowControls()
+        else
+            IplHideControls()
+        end if
         return true
-    else if key = "left"
-        IplSeekBy(-10)
-        return true
-    else if key = "right"
-        IplSeekBy(10)
-        return true
-    else if key = "rev"
+    end if
+    if key = "rev"
         IplSeekBy(-30)
         return true
-    else if key = "fwd"
+    end if
+    if key = "fwd"
         IplSeekBy(30)
         return true
-    else if key = "up" or key = "down"
-        IplShowControls(true)
+    end if
+    if key = "play"
+        IplTogglePause()
+        IplShowControls()
+        return true
+    end if
+    if key = "OK"
+        if m.controls.visible <> true
+            IplTogglePause()
+            IplShowControls()
+        else
+            IplActivate()
+        end if
+        return true
+    end if
+    if key = "left" or key = "right" or key = "up" or key = "down"
+        if m.controls.visible <> true
+            IplShowControls()
+            if key = "left" then IplSeekBy(-10)
+            if key = "right" then IplSeekBy(10)
+            return true
+        end if
+        IplMove(key)
         return true
     end if
     return false

@@ -1,3 +1,16 @@
+Versión: 7.3 build 391
+Fecha: 23/12/2026
+Hora: 21:51 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor del módulo Invidious: arranque directo, interfaz estilo YouTube y videos sugeridos
+Motivo / Contexto: El arranque tardaba porque cada reproducción descargaba primero el manifiesto con local=true, aunque el servidor local estuviera apagado. Se pide ahora la URL directa primero; la instancia queda como respaldo. La interfaz propia pasa a un estilo parecido a YouTube: sólo video al iniciar, y al usar las flechas u OK aparecen barra, descripción y videos sugeridos.
+Cambio realizado:
+- components/Tasks/InvidiousApiTask.brs: /api/v1/videos devuelve título, descripción (recortada a 900 caracteres) y hasta seis videos sugeridos de recommendedVideos, con miniatura. El manifiesto local=true sólo se descarga si la opción de servidor local está activa (parámetro wantXml).
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: se reproduce la URL directa primero; el reintento usa la URL de la instancia (local=true). Se envían descripción y sugeridos al reproductor. Un video elegido desde sugeridos continúa con el primer sugerido; sin lista del menú, la reproducción automática no sigue a otro video del menú.
+- components/InvidiousYouTube/InvidiousPlayer.xml y .brs: al iniciar sólo se ve el video. Con flechas u OK aparecen barra de progreso (color #7FD1C7), tiempo, título, botón Descripción y fila de videos sugeridos. Los controles se ocultan a los 5 s. Zonas: arriba/abajo cambian entre descripción, barra y sugeridos; izquierda/derecha seeks o recorren sugeridos; OK pausa o activa lo enfocado. Atrás cierra la descripción y después los controles. Si no hay descripción, el botón no aparece; si no hay sugeridos, la fila se oculta.
+- manifest: build_version 391.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.xml, components/InvidiousYouTube/InvidiousPlayer.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.brs, components/Tasks/InvidiousApiTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques sub/function balanceados, else if contados, XML bien formado, nodos referenciados existentes, sin pos ni elseif. No comprobado en dispositivo: tiempo de arranque frente a Playlet, aparición y ocultado de controles, navegación de sugeridos, botón de descripción, y si la UI nativa de Roku sigue apareciendo al presionar teclas (no se puede desactivar desde la app sin verificarlo). Limitación: la estructura de recommendedVideos y videoThumbnails no se verificó contra la instancia real.
+
 Versión: 7.3 build 390
 Fecha: 23/12/2026
 Hora: 21:34 (UTC-6)

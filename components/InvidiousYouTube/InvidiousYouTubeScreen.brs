@@ -22,10 +22,12 @@ sub init()
     m.nowTitle = ""
     m.currentIndex = -1
     m.currentVideoId = ""
+    m.currentInfo = invalid
     m.list.ObserveField("itemSelected", "OnInvListSelected")
     m.keyboard.ObserveField("result", "OnInvKeyboardResult")
     m.apiTask.ObserveField("result", "OnInvApiResult")
     m.player.ObserveField("state", "OnInvPlayerState")
+    m.player.ObserveField("pickVideo", "OnInvPickVideo")
     m.memTimer.ObserveField("fire", "OnInvMemTimer")
 end sub
 
@@ -127,7 +129,9 @@ end sub
 sub InvScrRun(action as String, data as Object)
     if m.apiTask.state = "run" then return
     m.pendingAction = action
-    req = { action: action, channelId: "", id: "", input: "" }
+    req = { action: action, channelId: "", id: "", input: "", wantXml: false }
+    ' El manifiesto del servidor local sólo se pide cuando la opción de depuración está activa.
+    if action = "dashfiltered" then req.wantXml = InvScrLocalServerOn()
     if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)
     if data.id <> invalid then req.id = InvScrStr(data.id)
     if data.input <> invalid then req.input = InvScrStr(data.input)
@@ -227,7 +231,13 @@ sub InvScrPlay(url as String)
     end if
     print "[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " host=" + InvScrHostOf(url)
     ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-    args = { url: url, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId) }
+    desc = ""
+    related = []
+    if m.currentInfo <> invalid
+        desc = InvScrStr(m.currentInfo.description)
+        if type(m.currentInfo.related) = "roArray" then related = m.currentInfo.related
+    end if
+    args = { url: url, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId), description: desc, related: related }
     m.player.visible = true
     m.memTimer.control = "start"
     m.player.CallFunc("PlayStream", args)
@@ -257,15 +267,19 @@ sub InvScrStopServer()
     m.server.stopRequested = true
 end sub
 
+' Orden de arranque (build 391): URL directa primero; si falla, reintento con la URL de la instancia (local=true).
 sub InvScrPlayFiltered(res as Object)
-    m.retryUrl = InvScrStr(res.directUrl)
+    m.retryUrl = InvScrStr(res.url)
     m.retryDone = false
+    m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related }
     xmlText = InvScrStr(res.xml)
+    direct = InvScrStr(res.directUrl)
+    if direct = "" then direct = InvScrStr(res.url)
     if InvScrLocalServerOn() and xmlText <> "" and m.server.listening = true
         m.server.manifestText = xmlText
         InvScrPlay("http://127.0.0.1:8899/dash.mpd")
     else
-        InvScrPlay(InvScrStr(res.url))
+        InvScrPlay(direct)
     end if
 end sub
 
@@ -315,24 +329,55 @@ function InvScrNextIndex() as Integer
 end function
 
 sub InvScrAfterFinished()
-    nxt = InvScrNextIndex()
-    if InvScrAutoplayOn() and nxt >= 0
-        m.memTimer.control = "stop"
-        m.currentIndex = nxt
-        m.currentVideoId = InvScrStr(m.menuItems[nxt].id)
-        m.nowTitle = InvScrStr(m.menuItems[nxt].label)
-        m.status.text = "Siguiente video..."
-        InvScrRun("dashfiltered", { id: InvScrStr(m.menuItems[nxt].id) })
-        return
+    if InvScrAutoplayOn()
+        nxt = InvScrNextIndex()
+        if m.currentIndex >= 0 and nxt >= 0
+            m.memTimer.control = "stop"
+            m.currentIndex = nxt
+            m.currentVideoId = InvScrStr(m.menuItems[nxt].id)
+            m.nowTitle = InvScrStr(m.menuItems[nxt].label)
+            m.status.text = "Siguiente video..."
+            InvScrRun("dashfiltered", { id: m.currentVideoId })
+            return
+        end if
+        ' Video elegido desde los sugeridos: continúa con el primer sugerido del video actual.
+        if m.currentIndex < 0 and InvScrRelatedCount() > 0
+            first = m.currentInfo.related[0]
+            InvScrPlaySuggested(InvScrStr(first.id), InvScrStr(first.title))
+            return
+        end if
     end if
     InvScrStopPlayer()
+end sub
+
+function InvScrRelatedCount() as Integer
+    if m.currentInfo = invalid then return 0
+    if type(m.currentInfo.related) <> "roArray" then return 0
+    return m.currentInfo.related.Count()
+end function
+
+sub InvScrPlaySuggested(id as String, title as String)
+    if id = "" then return
+    m.memTimer.control = "stop"
+    m.currentIndex = -1
+    m.currentVideoId = id
+    m.nowTitle = title
+    m.status.text = "Cargando video sugerido..."
+    InvScrRun("dashfiltered", { id: id })
+end sub
+
+' El reproductor avisa cuando el usuario elige un video sugerido.
+sub OnInvPickVideo()
+    pick = m.player.pickVideo
+    if type(pick) <> "roAssociativeArray" then return
+    InvScrPlaySuggested(InvScrStr(pick.id), InvScrStr(pick.title))
 end sub
 
 function InvScrRetryDirect() as Boolean
     if m.retryDone = true or m.retryUrl = "" then return false
     m.retryDone = true
-    print "[Praxi][YouTube][Inv] reintento con la URL directa tras error."
-    m.status.text = "Reintentando con la fuente directa..."
+    print "[Praxi][YouTube][Inv] reintento con la URL de la instancia (local=true) tras error."
+    m.status.text = "Reintentando con la fuente alterna..."
     InvScrPlay(m.retryUrl)
     return true
 end function
