@@ -1,3 +1,15 @@
+Versión: 7.3 build 413
+Fecha: 24/12/2026
+Hora: 16:43 (UTC-6)
+Área / Plataforma: Roku · Selector de perfiles · centrado horizontal con uno o dos perfiles
+Motivo / Contexto: El usuario pidió que uno o dos perfiles no queden alineados a la izquierda, sino centrados horizontalmente en la pantalla.
+Cambio realizado:
+- components/ProfileScreen.brs: se calcula el origen horizontal de la fila según la cantidad de perfiles. Con uno, la tarjeta se centra en el lienzo; con dos, se centra el conjunto manteniendo 500 px entre tarjetas; con tres o más se conserva la distribución y el desplazamiento actuales.
+- reglas_globales_del_proyecto.txt: §14 documenta el centrado del conjunto cuando hay uno o dos perfiles y conserva la distribución de tres o más.
+- manifest: build_version 412 -> 413.
+Módulos afectados: components/ProfileScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Cambio limitado a la posición horizontal de las tarjetas de perfil. No modifica «Crear perfil», avatares, dimensiones, escalas, foco, flechas, navegación ni almacenamiento. Validación estática pendiente de completar antes de publicar; no comprobado en Roku.
+
 Versión: 7.3 build 412 (sin cambio de versión)
 Fecha: 24/12/2026
 Hora: 16:38 (UTC-6)
