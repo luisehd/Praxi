@@ -36,14 +36,16 @@
                     <Font role="font" uri="font:SystemFontFile" size="36" />
                 </Label>
             </Group>
-            <Label id="ipQueueHeader" translation="[120,390]" width="1680" height="36" visible="false" color="0xB8C4C2FF">
-                <Font role="font" uri="font:BoldSystemFontFile" size="26" />
-            </Label>
-            <Group id="ipQueueRow" translation="[120,436]" visible="false" />
-            <Label id="ipRecHeader" translation="[120,910]" width="1680" height="36" visible="false" color="0xB8C4C2FF">
-                <Font role="font" uri="font:BoldSystemFontFile" size="26" />
-            </Label>
-            <Group id="ipSugRow" translation="[120,956]" visible="false" />
+            <Group id="ipRows" translation="[0,874]">
+                <Label id="ipQueueHeader" translation="[120,0]" width="1680" height="36" visible="false" color="0xB8C4C2FF">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="26" />
+                </Label>
+                <Group id="ipQueueRow" translation="[120,46]" visible="false" />
+                <Label id="ipRecHeader" translation="[120,544]" width="1680" height="36" visible="false" color="0xB8C4C2FF">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="26" />
+                </Label>
+                <Group id="ipSugRow" translation="[120,590]" visible="false" />
+            </Group>
         </Group>
         <Group id="ipBusy" visible="false" opacity="0.0">
             <Poster id="ipDot0" uri="pkg:/images/ui/circle.png" loadWidth="128" loadHeight="128" translation="[902,520]" width="28" height="28" blendColor="0x4FE0F0FF" opacity="0.35" />
@@ -60,6 +62,9 @@
         </Animation>
         <Animation id="ipFadeOut" duration="0.3" easeFunction="linear" control="stop">
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="ipBusy.opacity" />
+        </Animation>
+        <Animation id="ipRowsAnim" duration="0.25" easeFunction="linear" control="stop">
+            <Vector2DFieldInterpolator id="ipRowsInterp" key="[0.0, 1.0]" keyValue="[[0.0, 874.0], [0.0, 874.0]]" fieldToInterp="ipRows.translation" />
         </Animation>
         <Timer id="ipHideTimer" duration="5" repeat="false" />
         <Timer id="ipSaveTimer" duration="10" repeat="true" />

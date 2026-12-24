@@ -1,3 +1,15 @@
+Versión: 7.3 build 409
+Fecha: 24/12/2026
+Hora: 15:24 (UTC-6)
+Área / Plataforma: Roku · YouTube · módulo Invidious: revelado en tres etapas con desplazamiento vertical
+Motivo / Contexto: El usuario pidió que la segunda pulsación oculte la línea de tiempo y muestre sólo la primera fila completa con parte de la segunda, y que la tercera muestre sólo la segunda fila, con desplazamiento vertical sin ocupar toda la pantalla.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousPlayer.xml: las dos filas y sus encabezados van dentro de ipRows, que se desplaza con una animación Vector2DFieldInterpolator (0,25 s).
+- components/InvidiousYouTube/InvidiousPlayer.brs: etapa calculada por la fila con foco (IplStageFor). Etapa 1 muestra la barra; etapas 2 y 3 la ocultan. La etapa 3 sube las filas para dejar sólo la segunda visible. Con descripción abierta la barra sube para dejar espacio.
+- manifest: build_version 409.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.xml, components/InvidiousYouTube/InvidiousPlayer.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques balanceados, XML bien formado, sin identificadores reservados. No comprobado en dispositivo. La línea de tiempo no cambia.
+
 Versión: 7.3 build 408
 Fecha: 24/12/2026
 Hora: 15:15 (UTC-6)

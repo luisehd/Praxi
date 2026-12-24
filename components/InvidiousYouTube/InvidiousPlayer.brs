@@ -40,7 +40,11 @@ sub init()
     m.rowStep = 570
     m.blockH = 520
     m.blockGap = 24
-    m.expanded = false
+    m.stage = 1
+    m.rowsTarget = invalid
+    m.rows = m.top.FindNode("ipRows")
+    m.rowsAnim = m.top.FindNode("ipRowsAnim")
+    m.rowsInterp = m.top.FindNode("ipRowsInterp")
     m.active = false
     m.videoId = ""
     m.profileId = ""
@@ -437,19 +441,24 @@ sub IplRenderFocus()
     m.queueHeader.visible = showQueue
     m.sugRow.visible = showSug
     m.recHeader.visible = showSug
-    ' Estado 1: barra a media altura y recuadros asomando abajo. Estado 2 (flecha abajo): barra arriba,
-    ' primera fila completa y parte de la segunda. Sin cola, sólo hay una fila.
+    ' Etapas: 1 = controles y parte de la primera fila; 2 = sólo filas (primera completa y parte de la segunda);
+    ' 3 = sólo la segunda fila (las filas suben). Con descripción abierta la barra sube para dejar espacio.
     barY = 764
-    if m.expanded = true or m.descOpen = true then barY = 280
+    if m.descOpen = true then barY = 280
     m.bar.translation = [0, barY]
-    r1 = barY + 110
-    queueTop = r1
-    sugTop = r1
-    if showSug and showQueue then sugTop = r1 + m.blockH + m.blockGap
-    m.queueHeader.translation = [120, queueTop]
-    m.queueRow.translation = [120, queueTop + 46]
+    m.bar.visible = (m.stage = 1)
+    rowsY = 874
+    if m.stage <> 1
+        rowsY = 390
+        if m.stage = 3 and showQueue then rowsY = 390 - m.blockH - m.blockGap
+    end if
+    sugTop = 0
+    if showSug and showQueue then sugTop = m.blockH + m.blockGap
+    m.queueHeader.translation = [120, 0]
+    m.queueRow.translation = [120, 46]
     m.recHeader.translation = [120, sugTop]
     m.sugRow.translation = [120, sugTop + 46]
+    IplAnimateRows(rowsY)
     m.queueStart = IplNewStart(m.queueIndex, m.queueStart, m.queueIds.Count())
     m.sugStart = IplNewStart(m.sugIndex, m.sugStart, m.sugIds.Count())
     IplLayoutRow(m.queueTiles, m.queueStart, m.queueIndex, m.zone = "queue")
@@ -477,7 +486,7 @@ sub IplHideControls()
     m.controls.visible = false
     m.preview.visible = false
     m.zone = ""
-    m.expanded = false
+    m.stage = 1
     m.descOpen = false
     m.desc.visible = false
 end sub
@@ -494,11 +503,7 @@ sub IplMove(key as String)
         if key = "left" then IplSeekBy(-10)
         if key = "right" then IplSeekBy(10)
         if key = "up" and m.descBtn.visible = true then m.zone = "desc"
-        if key = "down"
-            ' Segunda pulsación de flecha abajo: la barra sube y se muestra la primera fila completa.
-            m.expanded = true
-            m.zone = IplFirstRow()
-        end if
+        if key = "down" then m.zone = IplFirstRow()
     else if m.zone = "queue"
         if key = "left" and m.queueIndex > 0 then m.queueIndex = m.queueIndex - 1
         if key = "right" and m.queueIndex < m.queueIds.Count() - 1 then m.queueIndex = m.queueIndex + 1
@@ -514,7 +519,32 @@ sub IplMove(key as String)
     else if m.zone = "desc"
         if key = "down" then m.zone = "bar"
     end if
+    m.stage = IplStageFor(m.zone)
     IplShowControls()
+end sub
+
+' Etapa según la fila con foco: 1 = barra y parte de la primera fila; 2 = sólo filas (primera completa); 3 = sólo la segunda fila.
+function IplStageFor(zone as String) as Integer
+    if zone = "" or zone = "bar" or zone = "desc" then return 1
+    if zone = "sug" and m.queueIds.Count() > 0 and IplRowsVisible() then return 3
+    return 2
+end function
+
+' Desplaza el bloque de filas con una animación vertical corta.
+sub IplAnimateRows(targetY as Integer)
+    if m.rowsTarget = invalid
+        m.rowsTarget = targetY
+        m.rows.translation = [0, targetY]
+        return
+    end if
+    if m.rowsTarget = targetY then return
+    fromY = m.rowsTarget + 0.0
+    toY = targetY + 0.0
+    m.rowsAnim.control = "stop"
+    m.rows.translation = [0.0, fromY]
+    m.rowsInterp.keyValue = [[0.0, fromY], [0.0, toY]]
+    m.rowsTarget = targetY
+    m.rowsAnim.control = "start"
 end sub
 
 sub IplActivate()
