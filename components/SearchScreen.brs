@@ -7,6 +7,12 @@ sub init()
     m.searchQuery = ""
     m.liveCatalog = []
     m.liveCatalogLoaded = false
+    m.searchLiveEnabled = false
+    m.resultsVeil = invalid
+    m.resultsVeilAnimation = invalid
+    m.resultsVeilInterpolator = invalid
+    m.resultsFadePending = false
+    m.resultsFadeTimer = invalid
     m.searchPending = false
     m.searchGeneration = 0
     m.searchCancelled = false
@@ -62,6 +68,11 @@ sub init()
     m.debounce.repeat = false
     m.debounce.ObserveField("fire", "OnSearchDebounce")
     m.top.AppendChild(m.debounce)
+    m.resultsFadeTimer = CreateObject("roSGNode", "Timer")
+    m.resultsFadeTimer.duration = 0.38
+    m.resultsFadeTimer.repeat = false
+    m.resultsFadeTimer.ObserveField("fire", "OnSearchResultsFadeTimer")
+    m.top.AppendChild(m.resultsFadeTimer)
 end sub
 
 sub Open()
@@ -75,6 +86,7 @@ sub Open()
     m.focusResultsWhenReady = false
     m.searchQuery = ""
     m.searchPending = false
+    m.searchLiveEnabled = SearchLoadLivePreference()
     m.sources = SearchNewSources()
     m.results = []
     m.resultSections = []
@@ -100,6 +112,13 @@ sub Pause()
     m.debounce.control = "stop"
     if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
     if m.resultFocusAnimation <> invalid then m.resultFocusAnimation.control = "stop"
+    if m.resultsFadeTimer <> invalid then m.resultsFadeTimer.control = "stop"
+    if m.resultsVeilAnimation <> invalid then m.resultsVeilAnimation.control = "stop"
+    m.resultsFadePending = false
+    if m.resultsVeil <> invalid
+        m.resultsVeil.visible = false
+        m.resultsVeil.opacity = 0.0
+    end if
     m.searchPending = false
     SearchCancelAll(true)
     for each id in m.sources
@@ -147,6 +166,13 @@ sub Close()
     m.recentFocused = false
     if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
     if m.resultFocusAnimation <> invalid then m.resultFocusAnimation.control = "stop"
+    if m.resultsFadeTimer <> invalid then m.resultsFadeTimer.control = "stop"
+    if m.resultsVeilAnimation <> invalid then m.resultsVeilAnimation.control = "stop"
+    m.resultsFadePending = false
+    if m.resultsVeil <> invalid
+        m.resultsVeil.visible = false
+        m.resultsVeil.opacity = 0.0
+    end if
     if m.content <> invalid then m.content.translation = [0, 0]
     if m.resultViewport <> invalid then m.resultViewport.translation = [0, 48]
     if m.headerView <> invalid
@@ -248,11 +274,27 @@ sub SearchBuildStage()
     recentPanel.loadDisplayMode = "scaleToFill"
     recentTitle = m.headerView.CreateChild("Label")
     recentTitle.translation = [68, 232]
-    recentTitle.width = 860
+    recentTitle.width = 500
     recentTitle.height = 36
     recentTitle.text = "Búsquedas recientes"
     recentTitle.font = SearchFont(30, true)
     recentTitle.color = "0xF8F5EEFF"
+
+    m.liveToggle = m.headerView.CreateChild("Group")
+    m.liveToggle.translation = [590, 224]
+    m.liveToggleBg = m.liveToggle.CreateChild("Poster")
+    m.liveToggleBg.width = 338
+    m.liveToggleBg.height = 48
+    m.liveToggleBg.uri = "pkg:/images/ui/praxi_pill_idle.png"
+    m.liveToggleBg.loadDisplayMode = "scaleToFill"
+    m.liveToggleLabel = m.liveToggle.CreateChild("Label")
+    m.liveToggleLabel.translation = [10, 0]
+    m.liveToggleLabel.width = 318
+    m.liveToggleLabel.height = 48
+    m.liveToggleLabel.font = SearchFont(20, true)
+    m.liveToggleLabel.color = "0xF8F5EEFF"
+    m.liveToggleLabel.horizAlign = "center"
+    m.liveToggleLabel.vertAlign = "center"
 
     m.recentNodes = []
     for i = 0 to 7
@@ -467,6 +509,23 @@ sub SearchBuildStage()
     m.rightArrow.font = SearchFont(76, true)
     m.rightArrow.visible = false
 
+    m.resultsVeil = m.resultViewport.CreateChild("Rectangle")
+    m.resultsVeil.id = "searchResultsVeil"
+    m.resultsVeil.translation = [0, 590]
+    m.resultsVeil.width = 1920
+    m.resultsVeil.height = 490
+    m.resultsVeil.color = "0x0D242AE8"
+    m.resultsVeil.opacity = 0.0
+    m.resultsVeil.visible = false
+    m.resultsVeilAnimation = m.view.CreateChild("Animation")
+    m.resultsVeilAnimation.duration = 0.35
+    m.resultsVeilAnimation.repeat = false
+    m.resultsVeilAnimation.easeFunction = "outCubic"
+    m.resultsVeilInterpolator = m.resultsVeilAnimation.CreateChild("FloatFieldInterpolator")
+    m.resultsVeilInterpolator.key = [0.0, 1.0]
+    m.resultsVeilInterpolator.fieldToInterp = "searchResultsVeil.opacity"
+    m.resultsVeilInterpolator.keyValue = [0.88, 0.0]
+
     help = m.content.CreateChild("Label")
     help.translation = [420, 1032]
     help.width = 1050
@@ -525,13 +584,16 @@ function SearchFont(size as Integer, bold as Boolean) as Object
 end function
 
 function SearchNewSources() as Object
-    liveStatus = "idle"
+    liveStatus = "done"
     liveItems = []
-    if m.liveCatalogLoaded
-        liveStatus = "done"
-        liveItems = m.liveCatalog
-    else if m.tasks.DoesExist("live")
-        liveStatus = "loading"
+    if m.searchLiveEnabled
+        liveStatus = "idle"
+        if m.liveCatalogLoaded
+            liveStatus = "done"
+            liveItems = m.liveCatalog
+        else if m.tasks.DoesExist("live")
+            liveStatus = "loading"
+        end if
     end if
     return {
         hdMovie: { status: "idle", items: [], reason: "" },
@@ -704,6 +766,42 @@ function SearchVisibleCategorySlot(categoryIndex as Integer) as Integer
     return -1
 end function
 
+sub SearchShowResultsVeil()
+    if m.resultsVeil = invalid then return
+    if m.resultsFadeTimer <> invalid then m.resultsFadeTimer.control = "stop"
+    if m.resultsVeilAnimation <> invalid then m.resultsVeilAnimation.control = "stop"
+    m.resultsFadePending = false
+    m.resultsVeil.opacity = 0.88
+    m.resultsVeil.visible = true
+end sub
+
+sub SearchBeginResultsVeilFade()
+    if m.resultsVeil = invalid or not m.resultsVeil.visible
+        if m.resultsFocused then SearchUpdateResultsLayout()
+        return
+    end if
+    if m.resultsFadePending then return
+    m.resultsFadePending = true
+    if m.resultsVeilAnimation <> invalid
+        m.resultsVeilAnimation.control = "stop"
+        m.resultsVeilInterpolator.keyValue = [m.resultsVeil.opacity, 0.0]
+        m.resultsVeilAnimation.control = "start"
+    else
+        m.resultsVeil.opacity = 0.0
+    end if
+    if m.resultsFadeTimer <> invalid then m.resultsFadeTimer.control = "start"
+end sub
+
+sub OnSearchResultsFadeTimer(event as Object)
+    if event.GetData() <> true or not m.resultsFadePending then return
+    m.resultsFadePending = false
+    if m.resultsVeil <> invalid
+        m.resultsVeil.opacity = 0.0
+        m.resultsVeil.visible = false
+    end if
+    if m.resultsFocused then SearchUpdateResultsLayout()
+end sub
+
 sub SearchAnimateContent(targetY as Float)
     if m.content = invalid then return
     current = m.content.translation
@@ -718,7 +816,8 @@ sub SearchAnimateContent(targetY as Float)
 end sub
 
 sub SearchUpdateResultsLayout()
-    if not m.resultsFocused or m.searchPending or SearchIsLoading() then return
+    if not m.resultsFocused or m.searchPending or SearchIsLoading() or m.resultsFadePending then return
+    if m.resultsVeil <> invalid and m.resultsVeil.visible then return
     visibleSlot = SearchVisibleCategorySlot(m.activeCategory)
     if visibleSlot < 0 then visibleSlot = 0
     targetY = -533.0 - (visibleSlot * 470.0)
@@ -790,10 +889,9 @@ sub SearchMoveCategory(direction as Integer)
 end sub
 
 sub SearchFocusRecent()
-    if m.recentSearches.Count() = 0 then return
     m.recentFocused = true
     m.resultsFocused = false
-    if m.recentIndex < 0 or m.recentIndex > m.recentSearches.Count() then m.recentIndex = 0
+    if m.recentIndex < -1 or m.recentIndex > m.recentSearches.Count() then m.recentIndex = 0
     SearchSetResultsMode(false)
     if m.keyboard <> invalid then m.keyboard.CallFunc("SetActive", false)
     m.top.SetFocus(true)
@@ -842,6 +940,11 @@ end sub
 
 sub SearchUpdateQueryLabel()
     if m.searchText = invalid then return
+    if m.searchLiveEnabled
+        m.searchPlaceholder.text = "Buscar películas, series, anime, caricaturas o canales"
+    else
+        m.searchPlaceholder.text = "Buscar películas, series, anime o caricaturas"
+    end if
     if m.searchQuery = ""
         m.searchText.text = ""
         m.searchPlaceholder.visible = true
@@ -851,6 +954,47 @@ sub SearchUpdateQueryLabel()
         m.searchText.text = m.searchQuery + "|"
         if m.searchClearIcon <> invalid then m.searchClearIcon.visible = true
     end if
+end sub
+
+function SearchLoadLivePreference() as Boolean
+    reg = PraxiProfileSection()
+    if reg = invalid then return false
+    return LCase(reg.Read("search_live_enabled")) = "true"
+end function
+
+sub SearchSaveLivePreference()
+    reg = PraxiProfileSection()
+    if reg = invalid
+        SearchLog("No se guardó la preferencia de canales: no hay un perfil activo.")
+        return
+    end if
+    value = "false"
+    if m.searchLiveEnabled then value = "true"
+    reg.Write("search_live_enabled", value)
+    if not reg.Flush() then SearchLog("ERROR: no se pudo guardar la preferencia de canales del perfil.")
+end sub
+
+sub SearchToggleLivePreference()
+    m.searchLiveEnabled = not m.searchLiveEnabled
+    SearchSaveLivePreference()
+    SearchRenderRecentPanel()
+    SearchUpdateQueryLabel()
+    if not m.searchLiveEnabled and m.tasks.DoesExist("live")
+        liveTask = m.tasks.live
+        if liveTask <> invalid
+            liveTask.cancelRequested = true
+            liveTask.control = "STOP"
+        end if
+        m.tasks.Delete("live")
+    end if
+    if Len(SearchNormalize(m.searchQuery)) >= 2
+        m.debounce.control = "stop"
+        StartSearch(m.searchQuery)
+    else
+        m.sources = SearchNewSources()
+        SearchRenderResults()
+    end if
+    SearchLog("Preferencia de búsqueda de canales de TV actualizada para el perfil.")
 end sub
 
 sub SearchLoadRecents()
@@ -974,6 +1118,28 @@ sub SearchRenderRecentPanel()
             cell.bg.visible = false
         end if
     end for
+    toggleFocused = (m.recentFocused and m.recentIndex = -1)
+    if m.liveToggleBg <> invalid
+        if toggleFocused
+            m.liveToggleBg.uri = "pkg:/images/ui/praxi_pill_focus.png"
+            m.liveToggleLabel.color = "0x0D242AFF"
+        else
+            m.liveToggleBg.uri = "pkg:/images/ui/praxi_pill_idle.png"
+            m.liveToggleLabel.color = "0xF8F5EEFF"
+        end if
+    end if
+    if m.liveToggleLabel <> invalid
+        toggleText = "Buscar canales: Desactivado"
+        if m.searchLiveEnabled then toggleText = "Buscar canales: Activado"
+        m.liveToggleLabel.text = toggleText
+    end if
+    if m.searchHelp <> invalid and m.recentFocused
+        if toggleFocused
+            m.searchHelp.text = "OK : Activar/desactivar canales       ↑/↓ : Mover       Atrás : Teclado"
+        else
+            m.searchHelp.text = "OK : Buscar       ↑/↓ : Mover       Atrás : Teclado"
+        end if
+    end if
     clearFocused = (m.recentFocused and count > 0 and m.recentIndex = count)
     m.recentClearBg.visible = (count > 0)
     if clearFocused
@@ -1043,13 +1209,20 @@ sub StartSearch(term as String)
     m.activeCategory = 0
     m.resultIndex = 0
     m.resultStart = 0
+    SearchShowResultsVeil()
     SearchStartHd("hdMovie", "movie", generation)
     SearchStartHd("hdSeries", "series", generation)
     SearchStartHd("anime", "series", generation)
     SearchStartCartoon(generation)
-    SearchStartLive(generation)
+    if m.searchLiveEnabled
+        SearchStartLive(generation)
+    else
+        m.sources.live.status = "done"
+        m.sources.live.items = []
+    end if
     m.watchdog.control = "start"
     SearchRenderResults()
+    if not SearchIsLoading() then SearchBeginResultsVeilFade()
     SearchLog("Búsqueda " + m.searchGeneration.ToStr() + " iniciada: " + cleanTerm)
 end sub
 
@@ -1095,6 +1268,11 @@ sub SearchStartCartoon(generation as Integer)
 end sub
 
 sub SearchStartLive(generation as Integer)
+    if not m.searchLiveEnabled
+        m.sources.live.status = "done"
+        m.sources.live.items = []
+        return
+    end if
     if m.liveCatalogLoaded
         m.sources.live.status = "done"
         m.sources.live.items = m.liveCatalog
@@ -1222,6 +1400,7 @@ sub SearchSourceFinished(id as String, ok as Boolean, items as Object, reason as
     if not SearchIsLoading()
         m.watchdog.control = "stop"
         SearchLog("Búsqueda " + m.searchGeneration.ToStr() + " finalizada en " + Int(m.searchClock.TotalMilliseconds()).ToStr() + " ms")
+        SearchBeginResultsVeilFade()
         if m.focusResultsWhenReady
             m.focusResultsWhenReady = false
             SearchFocusResults()
@@ -1386,6 +1565,7 @@ end function
 
 function SearchCollectResults(categoryId as String) as Object
     out = []
+    if categoryId = "live" and not m.searchLiveEnabled then return out
     startsWithQuery = []
     containsQuery = []
     approximateQuery = []
@@ -1464,7 +1644,8 @@ sub SearchRenderResults()
     m.resultTitle.visible = false
     totalResults = SearchTotalResultCount()
     if m.searchQuery = ""
-        m.resultStatus.text = "Escribe para buscar películas, series o canales."
+        m.resultStatus.text = "Escribe para buscar películas, series, anime y caricaturas."
+        if m.searchLiveEnabled then m.resultStatus.text += " También puedes buscar canales."
         m.resultStatus.visible = true
     else if Len(SearchNormalize(m.searchQuery)) = 1
         m.resultStatus.text = "Escribe una segunda letra para buscar."
@@ -1473,7 +1654,8 @@ sub SearchRenderResults()
         m.resultStatus.text = "Preparando búsqueda…"
         m.resultStatus.visible = true
     else if m.searchQuery <> "" and totalResults = 0 and SearchIsLoading()
-        m.resultStatus.text = "Buscando en películas, series, anime, caricaturas y canales…"
+        m.resultStatus.text = "Buscando en películas, series, anime y caricaturas…"
+        if m.searchLiveEnabled then m.resultStatus.text = "Buscando en películas, series, anime, caricaturas y canales…"
         m.resultStatus.visible = true
     else if m.searchQuery <> "" and totalResults = 0
         m.resultStatus.text = "No encontramos resultados. Prueba borrar algunas letras."
@@ -1639,6 +1821,32 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     end if
     if m.recentFocused
         count = m.recentSearches.Count()
+        if m.recentIndex = -1
+            if key = "left" or key = "right"
+                SearchReturnToKeyboard()
+            else if key = "down"
+                if count > 0
+                    m.recentIndex = 0
+                    m.recentColumn = 0
+                    SearchRenderRecentPanel()
+                else
+                    SearchReturnToKeyboard()
+                end if
+            else if key = "OK" or key = "select"
+                SearchToggleLivePreference()
+            end if
+            return true
+        end if
+        if key = "up"
+            if m.recentIndex < 2
+                m.recentIndex = -1
+            else
+                m.recentIndex = m.recentIndex - 2
+                m.recentColumn = m.recentIndex mod 2
+            end if
+            SearchRenderRecentPanel()
+            return true
+        end if
         if key = "right"
             if m.recentIndex < count and (m.recentIndex mod 2) = 0
                 candidate = m.recentIndex + 1

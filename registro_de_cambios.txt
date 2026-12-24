@@ -1,3 +1,16 @@
+Versión: 7.3 build 415
+Fecha: 24/12/2026
+Hora: 17:20 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · velo de resultados y preferencia de canales por perfil
+Motivo / Contexto: El usuario pidió cubrir solo el área de resultados mientras se consultan las fuentes y permitir activar o desactivar la búsqueda de canales desde el módulo Búsqueda, de forma independiente por perfil y desactivada por defecto.
+Cambio realizado:
+- components/SearchScreen.brs: se añade un velo limitado al viewport de resultados. Cuando todas las fuentes activas terminan en done o error, el velo desaparece con fundido de 0.35 s; el desplazamiento conjunto se habilita después de concluir el fundido. El campo, recientes y teclado permanecen fuera del velo.
+- components/SearchScreen.brs: se añade «Buscar canales» en el panel de búsquedas recientes. La preferencia se guarda por perfil en PraxiProfile_<id>, clave search_live_enabled; la ausencia de clave equivale a desactivado. Si está desactivada, la tarea live no se inicia ni se espera y la fila TV en vivo no aparece; si está activada, se consulta el catálogo junto con las demás categorías.
+- reglas_globales_del_proyecto.txt: se documentan la preferencia, su persistencia y la secuencia del velo/fundido/desplazamiento en §8.
+- manifest: build_version 414 -> 415.
+Módulos afectados: components/SearchScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Las búsquedas de Películas, Series, Anime y Caricaturas conservan sus fuentes y navegación. No comprobado en Roku; la navegación hasta el interruptor, el aislamiento por perfil, el estado predeterminado, la exclusión de la fuente live y la secuencia visual deben probarse en el dispositivo.
+
 Versión: 7.3 build 414
 Fecha: 24/12/2026
 Hora: 16:56 (UTC-6)
