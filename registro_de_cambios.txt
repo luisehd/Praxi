@@ -1,3 +1,14 @@
+Versión: 7.3 build 397
+Fecha: 23/12/2026
+Hora: 22:58 (UTC-6)
+Área / Plataforma: Roku · YouTube · servidor local del módulo Invidious: la conexión del reproductor no llega a leer la petición
+Motivo / Contexto: Con la build 396 el reproductor abre la conexión a 127.0.0.1:8899, pero el servidor nunca registra la petición. El reproductor falla con error -3 y el reintento con la instancia sí reproduce.
+Cambio realizado:
+- components/Tasks/InvidiousLocalServerTask.brs: antes de leer se comprueba isReadable; un error de lectura ya no cierra la conexión (sólo la cierra el tiempo límite de 8 s). Se registran los bytes leídos y el estado del socket en cada lectura, el envío fallido y el cierre de cada conexión, con su id.
+- manifest: build_version 397.
+Módulos afectados: components/Tasks/InvidiousLocalServerTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques sub/function balanceados (7/7), sin pos ni elseif como identificadores. No comprobado en dispositivo. Esta build es diagnóstica: el log mostrará si el reproductor envía algo, cuántos bytes y con qué estado del socket. La causa no está confirmada.
+
 Versión: 7.3 build 396
 Fecha: 23/12/2026
 Hora: 22:51 (UTC-6)

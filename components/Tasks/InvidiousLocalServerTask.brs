@@ -66,13 +66,12 @@ end sub
 sub InvSrvEvent(conexiones as Object, clave as String)
     conn = conexiones[clave]
     if conn.estado = "leer"
+        if conn.socket.isReadable() <> true then return
         trozo = CreateObject("roByteArray")
         trozo.SetResize(2048, true)
         n = conn.socket.receive(trozo, 0, 2048)
-        if n < 0
-            InvSrvCierra(conexiones, clave)
-            return
-        end if
+        print "[Praxi][YouTube][Inv] servidor local: lectura id=" + clave + " bytes=" + n.ToStr() + " estado=" + conn.socket.status().ToStr()
+        if n < 0 then return
         if n = 0 then return
         conn.texto = conn.texto + Left(trozo.ToAsciiString(), n)
         if Instr(1, conn.texto, chr(13) + chr(10) + chr(13) + chr(10)) > 0
@@ -84,6 +83,7 @@ sub InvSrvEvent(conexiones as Object, clave as String)
         falta = conn.salida.Count() - conn.enviados
         n = conn.socket.send(conn.salida, conn.enviados, falta)
         if n < 0
+            print "[Praxi][YouTube][Inv] servidor local: envio fallido id=" + clave + " estado=" + conn.socket.status().ToStr()
             InvSrvCierra(conexiones, clave)
             return
         end if
@@ -147,4 +147,5 @@ sub InvSrvCierra(conexiones as Object, clave as String)
     conn = conexiones[clave]
     conn.socket.close()
     conexiones.Delete(clave)
+    print "[Praxi][YouTube][Inv] servidor local: conexion cerrada id=" + clave
 end sub
