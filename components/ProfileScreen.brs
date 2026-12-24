@@ -666,20 +666,13 @@ sub OpenProfileNameDialog(purpose as String, profileId as String)
     dlg.ObserveField("text", "OnProfileNameText")
     dlg.ObserveField("buttonSelected", "OnProfileNameButton")
     dlg.ObserveField("wasClosed", "OnProfileNameClosed")
+    ' Build 404: el teclado se agrega como hijo de esta pantalla. Como scene.dialog no lo dibujaba, no aparecía.
     scene = m.top.GetScene()
-    if scene = invalid
-        dlg.UnobserveField("text")
-        dlg.UnobserveField("buttonSelected")
-        dlg.UnobserveField("wasClosed")
-        m.nameDlg = invalid
-        m.namePurpose = "" : m.pendingName = ""
-        SetProfileStatus("No se pudo abrir el teclado del perfil.")
-        print "[ProfileScreen] ERROR: GetScene devolvió invalid al abrir PraxiKeyboard."
-        return
-    end if
-    dlg.callFunc("Open", scene.focusedChild)
-    scene.dialog = dlg
-    print "[ProfileScreen] PraxiKeyboard mostrado; propósito=" + purpose + "; texto inicial=" + dlg.text
+    prevFocus = invalid
+    if scene <> invalid then prevFocus = scene.focusedChild
+    m.top.AppendChild(dlg)
+    dlg.callFunc("Open", prevFocus)
+    print "[ProfileScreen] PraxiKeyboard en pantalla; propósito=" + purpose + "; enfocado=" + dlg.isInFocusChain().ToStr() + "; visible=" + dlg.visible.ToStr() + "; texto inicial=" + dlg.text
 end sub
 sub OnProfileNameText(event as Object)
     dlg = event.GetRoSGNode()
@@ -706,6 +699,8 @@ sub OnProfileNameClosed(event as Object)
     m.nameDialogClosed = true
     dlg.UnobserveField("text") : dlg.UnobserveField("buttonSelected") : dlg.UnobserveField("wasClosed")
     print "[ProfileScreen] PraxiKeyboard wasClosed; enviado=" + m.nameSubmitted.ToStr() + "; longitud=" + m.nameText.Len().ToStr()
+    parent = dlg.getParent()
+    if parent <> invalid then parent.removeChild(dlg)
     m.nameDlg = invalid
     m.nameDialogClosed = false
     m.nameButtonChoice = -1

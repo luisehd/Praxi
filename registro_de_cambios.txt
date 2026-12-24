@@ -1,3 +1,14 @@
+Versión: 7.3 build 404
+Fecha: 24/12/2026
+Hora: 14:25 (UTC-6)
+Área / Plataforma: Roku · Perfiles: teclado para crear o cambiar el nombre del perfil
+Motivo / Contexto: El usuario no puede crear perfiles porque el teclado propio no aparece. El log muestra que se asigna como scene.dialog, pero no se dibuja, a diferencia de los diálogos nativos (StandardMessageDialog) que sí aparecen.
+Cambio realizado:
+- components/ProfileScreen.brs: el teclado se agrega como hijo de la pantalla de perfiles (AppendChild) y recibe el foco con Open. Al cerrarse se quita de la pantalla. Se agrega un log con si está en la cadena de foco y si está visible.
+- manifest: build_version 404.
+Módulos afectados: components/ProfileScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques balanceados. No comprobado en dispositivo. Si el teclado sigue sin aparecer, el log de la línea «PraxiKeyboard en pantalla» indicará si está en la cadena de foco y visible.
+
 Versión: 7.3 build 403
 Fecha: 24/12/2026
 Hora: 14:15 (UTC-6)
