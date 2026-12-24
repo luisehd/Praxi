@@ -1,4 +1,14 @@
-Versión: 7.3 build 411
+Versión: 7.3 build 412 (sin cambio de versión)
+Fecha: 24/12/2026
+Hora: 16:38 (UTC-6)
+Área / Plataforma: Repositorio · corrección del registro de cambios
+Motivo / Contexto: Se corrige la posición de la entrada de build 412 para que el registro mantenga el orden cronológico descendente y cada versión conserve juntos todos sus campos.
+Cambio realizado:
+- registro_de_cambios.txt: la entrada completa de build 412 queda antes de la entrada de build 411, sin separar el campo Versión de sus metadatos.
+- reglas_globales_del_proyecto.txt: se retira una nota duplicada al final; el comportamiento queda documentado directamente en §8.
+Módulos afectados: registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Cambio exclusivamente documental; sin cambio de versión. No modifica el código ni el paquete ejecutable.
+
 Versión: 7.3 build 412
 Fecha: 24/12/2026
 Hora: 16:36 (UTC-6)
@@ -13,6 +23,7 @@ Cambio realizado:
 Módulos afectados: components/SearchScreen.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
 Impacto / Notas: Validación estática: balance de 49 Sub y 20 Function; sin referencias al interpolador de desvanecimiento antiguo. No comprobado en Roku: visibilidad exacta de la franja, continuidad del desplazamiento al pasar a la segunda fila, retorno del foco al teclado y compactación visual con categorías vacías.
 
+Versión: 7.3 build 411
 Fecha: 24/12/2026
 Hora: 16:06 (UTC-6)
 Área / Plataforma: Roku · YouTube · módulo Invidious: márgenes globales de 80/54 px, recuadros más grandes, fila pegada al borde inferior y fundido de controles

@@ -654,4 +654,3 @@ Actualización build 344 (20/12/2026). La asociación de programación debe ser 
 - Imagen, degradado, contorno y texto, marco y halo forman parte del mismo grupo spotlight y comparten una sola interpolación de opacidad: 0 → 1, duración 0.50 s, curva outCubic. Por ello aparecen exactamente al mismo tiempo y con la misma velocidad; al retirar el foco el grupo se oculta.
 - Se conservan las nueve tarjetas, sus dimensiones de 863 × 216 px, radios, posiciones, separaciones, imágenes, textos, degradado, orden, navegación y desplazamiento. El viewport amplía el recorte a [-14,-14,1800,736] para que el halo exterior no quede cortado en ninguna de las tres filas visibles.
 
-- Actualización build 412: la franja inferior del teclado solo permanece visible mientras el foco está en la primera fila de resultados; desde la segunda fila el teclado queda completamente oculto. Las filas sin resultados no reservan espacio y las restantes se compactan.
