@@ -1,3 +1,15 @@
+Versión: 7.3 build 393
+Fecha: 23/12/2026
+Hora: 22:14 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor del módulo Invidious: carga, miniaturas, degradado y título
+Motivo / Contexto: Tras la build 392 el usuario confirmó que sólo se quitó el recuadro; el degradado no se notaba y la línea de tiempo seguía en 00:00. Se pidió quitar el texto «Cargando...», usar un indicador con color Praxi y fundido, miniaturas más grandes y una interfaz parecida a YouTube.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousPlayer.xml: se quita el texto «Cargando...». El indicador de carga es un grupo de tres puntos (circle.png) color Praxi con animación de opacidad y fundido de 0,3 s. La interfaz cambia de orden: descripción (arriba), título sobre la barra, barra con tiempos a los lados y sugeridos debajo.
+- components/InvidiousYouTube/InvidiousPlayer.brs: el degradado comienza en y=420 con opacidad creciente (curva cuadrática, máximo 0,95). Las miniaturas pasan de 260x146 a 300x169 (16:9) y se ven cuatro a la vez; la ventana sigue el enfoque y las demás quedan ocultas. La línea de tiempo imprime diagnóstico cada 2 s en los primeros 10 s y luego cada 10 s.
+- manifest: build_version 393.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.xml, components/InvidiousYouTube/InvidiousPlayer.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques sub/function balanceados (41/41), XML bien formado, nodos y campos de animación existentes, sin pos ni elseif como identificadores. No comprobado en dispositivo: fundido y animación del indicador, visibilidad del degradado, miniaturas y desplazamiento, y que la línea de tiempo avance. La causa de 00:00 no está confirmada; si persiste, el log con los prints [Praxi][YouTube][Inv] dirá si position y duration llegan desde el reproductor. Miniaturas: se tomaron 4 visibles porque el usuario no eligió entre 4 y 3.
+
 Versión: 7.3 build 392
 Fecha: 23/12/2026
 Hora: 22:01 (UTC-6)

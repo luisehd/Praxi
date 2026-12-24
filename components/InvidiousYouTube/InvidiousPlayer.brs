@@ -1,10 +1,12 @@
-' Reproductor de YouTube con Invidious (build 392). Sólo lo usa el módulo Invidious.
-' Al iniciar sólo se ve el video. Con las flechas u OK aparecen la barra, la descripción y los videos sugeridos.
+' Reproductor de YouTube con Invidious (build 393). Sólo lo usa el módulo Invidious.
+' Al iniciar sólo se ve el video. Con las flechas u OK aparecen la descripción (opcional), el título,
+' la barra de progreso y los videos sugeridos. Sobre la zona inferior hay un degradado de abajo hacia arriba.
 ' Zonas: descripción (arriba), barra (centro) y videos sugeridos (abajo). Arriba/abajo cambian de zona;
 ' izquierda/derecha mueven la barra (±10 s) o recorren los sugeridos; OK pausa o activa lo enfocado.
 ' Adelante/atrás ±30 s. Atrás cierra la descripción y luego oculta los controles; con los controles
 ' ocultos la pantalla padre detiene el video. La franja se oculta a los 5 s sin actividad.
-' La línea de tiempo se actualiza con un temporizador (cada 0.5 s) mientras el reproductor está activo.
+' Indicador de carga: tres puntos color Praxi con fundido de 0,3 s.
+' La línea de tiempo se actualiza con un temporizador (cada 0,5 s) mientras el reproductor está activo.
 ' Reanudación por video en el registro "inv_positions" del perfil activo.
 ' Ciclo de vida: PlayStream inicia todo; HaltStream detiene y libera.
 
@@ -22,19 +24,26 @@ sub init()
     m.total = m.top.FindNode("ipTotal")
     m.preview = m.top.FindNode("ipPreview")
     m.busy = m.top.FindNode("ipBusy")
+    m.dotAnim = m.top.FindNode("ipDotAnim")
+    m.fadeIn = m.top.FindNode("ipFadeIn")
+    m.fadeOut = m.top.FindNode("ipFadeOut")
     m.hideTimer = m.top.FindNode("ipHideTimer")
     m.saveTimer = m.top.FindNode("ipSaveTimer")
     m.tickTimer = m.top.FindNode("ipTickTimer")
     m.trackWidth = 1680
+    m.sugVisible = 4
+    m.sugStep = 324
     m.active = false
     m.videoId = ""
     m.profileId = ""
     m.seekTarget = -1.0
     m.zone = ""
     m.descOpen = false
+    m.busyHiding = false
     m.sugIndex = 0
     m.sugIds = []
     m.sugTitles = []
+    m.sugNodes = []
     m.sugLabels = []
     m.tickCount = 0
     m.vid.ObserveField("state", "OnIplState")
@@ -43,9 +52,9 @@ sub init()
     m.hideTimer.ObserveField("fire", "OnIplHideTimer")
     m.saveTimer.ObserveField("fire", "OnIplSaveTimer")
     m.tickTimer.ObserveField("fire", "OnIplTick")
+    m.fadeOut.ObserveField("state", "OnIplFadeOutDone")
     m.controls.visible = false
     m.preview.visible = false
-    m.busy.visible = false
     m.sugRow.visible = false
     m.desc.visible = false
     m.descBtn.visible = false
@@ -101,12 +110,12 @@ function IplCurrentPos() as Float
 end function
 
 ' ---------- Degradado de lectura (abajo hacia arriba) ----------
-' Franjas horizontales con opacidad creciente hacia la parte inferior; no depende de Effect.
+' Franjas horizontales; la opacidad crece con curva hacia la parte inferior. No depende de Effect.
 
 sub IplBuildShade()
     m.shade.RemoveChildren(m.shade.GetChildren(-1, 0))
     steps = 40
-    topY = 470
+    topY = 420
     stepH = Int((1080 - topY) / steps)
     for i = 0 to steps - 1
         r = m.shade.CreateChild("Rectangle")
@@ -115,8 +124,40 @@ sub IplBuildShade()
         r.height = stepH + 1
         r.color = "0x0D242AFF"
         f = (i + 1.0) / steps
-        r.opacity = 0.92 * f * f
+        r.opacity = 0.95 * f * f
     end for
+end sub
+
+' ---------- Indicador de carga (fundido de 0,3 s) ----------
+
+sub IplBusyShow()
+    m.busyHiding = false
+    m.fadeOut.control = "stop"
+    if m.busy.visible <> true
+        m.busy.visible = true
+        m.busy.opacity = 0.0
+    end if
+    m.dotAnim.control = "start"
+    m.fadeIn.control = "stop"
+    m.fadeIn.control = "start"
+end sub
+
+sub IplBusyHide()
+    if m.busy.visible <> true then return
+    m.fadeIn.control = "stop"
+    m.busyHiding = true
+    m.fadeOut.control = "stop"
+    m.fadeOut.control = "start"
+end sub
+
+' Al terminar el fundido de salida, oculta el indicador y detiene la animación de puntos.
+sub OnIplFadeOutDone()
+    if m.busyHiding <> true then return
+    if m.fadeOut.state <> "stopped" then return
+    m.busyHiding = false
+    m.dotAnim.control = "stop"
+    m.busy.visible = false
+    m.busy.opacity = 0.0
 end sub
 
 ' ---------- Registro de posiciones ----------
@@ -215,6 +256,7 @@ sub IplBuildSuggestions(list as Dynamic)
     m.sugRow.RemoveChildren(m.sugRow.GetChildren(-1, 0))
     m.sugIds = []
     m.sugTitles = []
+    m.sugNodes = []
     m.sugLabels = []
     m.sugIndex = 0
     if type(list) = "roArray"
@@ -226,36 +268,50 @@ sub IplBuildSuggestions(list as Dynamic)
         end for
     end if
     m.sugRow.visible = (m.sugIds.Count() > 0)
+    IplLayoutSuggestions()
 end sub
 
+' Miniaturas 16:9 de 300x169. Se ven 4 a la vez; la ventana sigue al enfoque.
 sub IplAddSuggestion(r as Object)
     i = m.sugIds.Count()
     m.sugIds.Push(IplStr(r.id))
     m.sugTitles.Push(IplStr(r.title))
     tile = m.sugRow.CreateChild("Group")
-    tile.translation = [i * 280, 0]
     back = tile.CreateChild("Rectangle")
-    back.width = 260
-    back.height = 146
+    back.width = 300
+    back.height = 169
     back.color = "0x173F42FF"
     pic = tile.CreateChild("Poster")
-    pic.width = 260
-    pic.height = 146
-    pic.loadWidth = 260
-    pic.loadHeight = 146
+    pic.width = 300
+    pic.height = 169
+    pic.loadWidth = 300
+    pic.loadHeight = 169
     pic.loadDisplayMode = "scaleToZoom"
     pic.uri = IplStr(r.thumb)
     lbl = tile.CreateChild("Label")
-    lbl.translation = [0, 152]
-    lbl.width = 260
-    lbl.height = 36
+    lbl.translation = [0, 174]
+    lbl.width = 300
+    lbl.height = 26
     lbl.color = "0xB8C4C2FF"
     fnt = CreateObject("roSGNode", "Font")
     fnt.uri = "font:SystemFontFile"
     fnt.size = 20
     lbl.font = fnt
     lbl.text = IplStr(r.title)
+    m.sugNodes.Push(tile)
     m.sugLabels.Push(lbl)
+end sub
+
+' Posiciona las miniaturas; fuera de la ventana visible quedan ocultas.
+sub IplLayoutSuggestions()
+    start = 0
+    if m.sugIndex >= m.sugVisible then start = m.sugIndex - m.sugVisible + 1
+    for i = 0 to m.sugNodes.Count() - 1
+        tile = m.sugNodes[i]
+        inWindow = (i >= start and i < start + m.sugVisible)
+        tile.visible = inWindow
+        tile.translation = [(i - start) * m.sugStep, 0]
+    end for
 end sub
 
 ' ---------- Zonas, foco y visibilidad ----------
@@ -269,6 +325,7 @@ sub IplRenderFocus()
         m.sugLabels[i].color = "0xB8C4C2FF"
         if m.zone = "sug" and i = m.sugIndex then m.sugLabels[i].color = "0xF8F5EEFF"
     end for
+    IplLayoutSuggestions()
 end sub
 
 sub IplShowControls()
@@ -323,13 +380,14 @@ sub IplPickSuggestion()
 end sub
 
 ' ---------- Barra de progreso y tiempo ----------
+' Orden de la franja: título sobre la barra, tiempos a los lados, perilla, sugeridos debajo.
 
 sub IplRenderProgress()
     curPos = IplCurrentPos()
     dur = IplNum(m.vid.duration)
     w = Int(m.trackWidth * IplFrac(curPos, dur))
     m.fill.width = w
-    m.knob.translation = [112 + w, 996]
+    m.knob.translation = [112 + w, 756]
     m.elapsed.text = IplClock(curPos)
     m.total.text = IplClock(dur)
 end sub
@@ -338,7 +396,7 @@ sub IplPlacePreview(curPos as Float, dur as Float)
     x = 120 + Int(m.trackWidth * IplFrac(curPos, dur)) - 100
     if x < 20 then x = 20
     if x > 1700 then x = 1700
-    m.preview.translation = [x, 956]
+    m.preview.translation = [x, 716]
 end sub
 
 sub IplTogglePause()
@@ -380,7 +438,7 @@ function PlayStream(args as Object) as Boolean
     if type(args.related) = "roArray" then related = args.related
     IplSetInfo(IplStr(args.description), related)
     IplHideControls()
-    m.busy.visible = true
+    IplBusyShow()
     agent = CreateObject("roHttpAgent")
     ua = IplStr(args.userAgent)
     if ua <> ""
@@ -413,7 +471,12 @@ function HaltStream() as Boolean
     IplHideControls()
     m.vid.control = "stop"
     m.vid.content = invalid
+    m.busyHiding = false
+    m.fadeIn.control = "stop"
+    m.fadeOut.control = "stop"
+    m.dotAnim.control = "stop"
     m.busy.visible = false
+    m.busy.opacity = 0.0
     return true
 end function
 
@@ -423,9 +486,10 @@ sub OnIplState()
     if m.active <> true then return
     st = IplStr(m.vid.state)
     print "[Praxi][YouTube][Inv] reproductor estado=" + st
-    if st = "buffering" then m.busy.visible = true
-    if st = "playing" or st = "paused" then m.busy.visible = false
+    if st = "buffering" then IplBusyShow()
+    if st = "playing" or st = "paused" then IplBusyHide()
     if st = "error"
+        IplBusyHide()
         m.top.errorCode = IplInt(m.vid.errorCode)
         m.top.errorMessage = IplStr(m.vid.errorMsg)
     end if
@@ -448,13 +512,14 @@ sub OnIplDuration()
     IplRenderProgress()
 end sub
 
-' Actualiza la línea de tiempo de forma periódica; registra posición y duración cada 10 s para diagnóstico.
+' Actualiza la línea de tiempo cada 0,5 s. Imprime posición, duración y estado al inicio (cada 2 s)
+' y luego cada 10 s, para diagnóstico en el log.
 sub OnIplTick()
     if m.active <> true then return
     m.seekTarget = -1.0
     IplRenderProgress()
     m.tickCount = m.tickCount + 1
-    if m.tickCount mod 20 = 0
+    if (m.tickCount <= 20 and m.tickCount mod 4 = 0) or m.tickCount mod 20 = 0
         print "[Praxi][YouTube][Inv] tiempo pos=" + IplNum(m.vid.position).ToStr() + " dur=" + IplNum(m.vid.duration).ToStr() + " estado=" + IplStr(m.vid.state)
     end if
 end sub
