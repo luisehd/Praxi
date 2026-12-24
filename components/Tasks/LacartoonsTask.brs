@@ -17,7 +17,79 @@ function NormalizeSearchText(value as String) as String
     out = out.Replace("ó","o").Replace("ò","o").Replace("ö","o").Replace("ô","o")
     out = out.Replace("ú","u").Replace("ù","u").Replace("ü","u").Replace("û","u")
     out = out.Replace("ñ","n")
+    out = CreateObject("roRegex","[^a-z0-9 ]","").replaceAll(out," ")
+    out = CreateObject("roRegex","\s+","").replaceAll(out," ").trim()
     return out
+end function
+
+function LacartoonsSearchMatches(query as String, candidate as String) as Boolean
+    queryText = NormalizeSearchText(query)
+    candidateText = NormalizeSearchText(candidate)
+    queryKey = CreateObject("roRegex","[^a-z0-9]","").replaceAll(queryText,"")
+    candidateKey = CreateObject("roRegex","[^a-z0-9]","").replaceAll(candidateText,"")
+    if queryKey = "" then return true
+    if Instr(1,candidateKey,queryKey) > 0 then return true
+    if Len(queryKey) < 5 then return false
+    limit = 1
+    if Len(queryKey) >= 9 then limit = 2
+    queryWords = queryText.Split(" ")
+    candidateWords = candidateText.Split(" ")
+    if queryWords.Count() = 1
+        for each word in candidateWords
+            wordKey = CreateObject("roRegex","[^a-z0-9]","").replaceAll(word,"")
+            if LacartoonsDamerauDistance(queryKey,wordKey,limit) <= limit then return true
+        end for
+        return false
+    end if
+    if Abs(Len(queryKey) - Len(candidateKey)) <= limit
+        if LacartoonsDamerauDistance(queryKey,candidateKey,limit) <= limit then return true
+    end if
+    if candidateWords.Count() >= queryWords.Count()
+        for start = 0 to candidateWords.Count() - queryWords.Count()
+            windowText = ""
+            for offset = 0 to queryWords.Count() - 1
+                if windowText <> "" then windowText += " "
+                windowText += candidateWords[start + offset]
+            end for
+            windowKey = CreateObject("roRegex","[^a-z0-9]","").replaceAll(windowText,"")
+            if LacartoonsDamerauDistance(queryKey,windowKey,limit) <= limit then return true
+        end for
+    end if
+    return false
+end function
+
+function LacartoonsDamerauDistance(leftKey as String, rightKey as String, limit as Integer) as Integer
+    lenLeft = Len(leftKey)
+    lenRight = Len(rightKey)
+    if Abs(lenLeft - lenRight) > limit then return limit + 1
+    matrix = []
+    firstRow = []
+    for j = 0 to lenRight
+        firstRow.Push(j)
+    end for
+    matrix.Push(firstRow)
+    for i = 1 to lenLeft
+        currentRow = [i]
+        for j = 1 to lenRight
+            cost = 0
+            if Mid(leftKey,i,1) <> Mid(rightKey,j,1) then cost = 1
+            deletion = matrix[i - 1][j] + 1
+            insertion = currentRow[j - 1] + 1
+            substitution = matrix[i - 1][j - 1] + cost
+            best = deletion
+            if insertion < best then best = insertion
+            if substitution < best then best = substitution
+            if i > 1 and j > 1
+                if Mid(leftKey,i,1) = Mid(rightKey,j - 1,1) and Mid(leftKey,i - 1,1) = Mid(rightKey,j,1)
+                    transposition = matrix[i - 2][j - 2] + 1
+                    if transposition < best then best = transposition
+                end if
+            end if
+            currentRow.Push(best)
+        end for
+        matrix.Push(currentRow)
+    end for
+    return matrix[lenLeft][lenRight]
 end function
 
 function SafeNumStr(v as Dynamic) as String
@@ -155,7 +227,7 @@ sub RunLacartoonsCatalog()
             sTmdb = SafeText(s.tmdbId)
             sJk = SafeText(s.jkSlug)
             matchCat = (catFilter = "" or catFilter = "all" or sCat = catFilter)
-            matchQ = (query = "" or Instr(1, NormalizeSearchText(sTitle + " " + sOrig + " " + sNet), query) > 0)
+            matchQ = (query = "" or LacartoonsSearchMatches(query, sTitle + " " + sOrig + " " + sNet))
             if matchCat and matchQ
                 sId = SafeText(s.id)
                 poster = SafeText(s.poster)

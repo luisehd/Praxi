@@ -15,8 +15,9 @@ end function
 ' Common spelling must not hide all options in literal provider searches.
 function rpHdOnlineSearchQuery(value as dynamic) as string
     query = orbitText(value,120).trim()
-    compact = lcase(query).replace(" ","").replace("-","")
+    compact = CreateObject("roRegex","[^a-z0-9]","").replaceAll(lcase(query),"")
     if compact = "spiderman" then return "Spider-Man"
+    if compact = "xmen" then return "X-Men"
     return query
 end function
 

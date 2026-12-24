@@ -1,3 +1,17 @@
+Versión: 7.3 build 402
+Fecha: 24/12/2026
+Hora: 07:39 (UTC-6)
+Área / Plataforma: Roku · Búsqueda: normalización, coincidencia aproximada y agrupación de resultados
+Motivo / Contexto: El usuario reportó que consultas como «XMEN» no encontraban títulos escritos «X-MEN», que aparecían varias carátulas del mismo contenido y pidió tolerar letras omitidas, como «Avegers» por «Avengers».
+Cambio realizado:
+- components/SearchScreen.brs: normaliza acentos y puntuación; añade coincidencia aproximada Damerau-Levenshtein con límites por longitud; prioriza coincidencias exactas/prefijo; agrupa carátulas por tipo, título normalizado y año.
+- components/Tasks/HdOnlineData.brs: canonicaliza «X-Men» además de «Spider-Man» para las búsquedas de proveedores HD.
+- components/Tasks/LacartoonsTask.brs: aplica normalización y coincidencia aproximada al índice local de caricaturas.
+- reglas_globales_del_proyecto.txt: documenta normalización, tolerancia, agrupación, conservación de sourceOptions y límites de fuentes remotas.
+- manifest: build_version 402.
+Módulos afectados: components/SearchScreen.brs, components/Tasks/HdOnlineData.brs, components/Tasks/LacartoonsTask.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Validación estática: balance de bloques Function/End Function y Sub/End Sub, revisión del diff y comprobaciones de los casos de distancia (omisión, sustitución y transposición). No se dispone de compilador BrightScript ni dispositivo Roku en este entorno; sin verificar en dispositivo. La coincidencia aproximada se aplica a los candidatos que devuelven las fuentes y al índice local de caricaturas; no garantiza recuperar un título si una API externa no devuelve ningún candidato para la consulta con errores. Prueba en dispositivo Roku no realizada.
+
 Versión: 7.3 build 401
 Fecha: 24/12/2026
 Hora: 07:13 (UTC-6)
