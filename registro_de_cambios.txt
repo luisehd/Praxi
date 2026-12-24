@@ -1,3 +1,15 @@
+Versión: 7.3 build 410
+Fecha: 24/12/2026
+Hora: 15:37 (UTC-6)
+Área / Plataforma: Roku · YouTube · módulo Invidious: fundido de la primera fila y filas más abajo
+Motivo / Contexto: El usuario pidió que la primera fila desaparezca con fundido al pasar a la etapa 3, que el bloque de filas baje para reducir el espacio vacío bajo la fila, y que con una o dos filas se conserve visible parte de la segunda.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousPlayer.xml: nueva animación ipQueueFadeAnim (0,3 s) con interpoladores de opacidad para ipQueueHeader y ipQueueRow.
+- components/InvidiousYouTube/InvidiousPlayer.brs: constante rowBaseY = 450 (antes 390) para las etapas 2 y 3; en la etapa 3 las filas se desplazan a rowBaseY − (blockH + blockGap); nueva función IplFadeQueue que anima la opacidad de la primera fila (0 en la etapa 3, 1 en las demás).
+- manifest: build_version 410.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.xml, components/InvidiousYouTube/InvidiousPlayer.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: XML bien formado, 52 bloques sub/function con cierre, sin identificadores reservados. No comprobado en dispositivo. Con dos filas, en la etapa 2 la franja visible de la segunda fila se reduce a unos 40 px por el desplazamiento de 60 px. La línea de tiempo no cambia. Los controles no tienen fundido: aparecen y desaparecen de inmediato.
+
 Versión: 7.3 build 409
 Fecha: 24/12/2026
 Hora: 15:24 (UTC-6)

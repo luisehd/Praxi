@@ -63,6 +63,10 @@
         <Animation id="ipFadeOut" duration="0.3" easeFunction="linear" control="stop">
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="ipBusy.opacity" />
         </Animation>
+        <Animation id="ipQueueFadeAnim" duration="0.3" easeFunction="linear" control="stop">
+            <FloatFieldInterpolator id="ipQueueFadeHeader" key="[0.0, 1.0]" keyValue="[1.0, 1.0]" fieldToInterp="ipQueueHeader.opacity" />
+            <FloatFieldInterpolator id="ipQueueFadeRow" key="[0.0, 1.0]" keyValue="[1.0, 1.0]" fieldToInterp="ipQueueRow.opacity" />
+        </Animation>
         <Animation id="ipRowsAnim" duration="0.25" easeFunction="linear" control="stop">
             <Vector2DFieldInterpolator id="ipRowsInterp" key="[0.0, 1.0]" keyValue="[[0.0, 874.0], [0.0, 874.0]]" fieldToInterp="ipRows.translation" />
         </Animation>

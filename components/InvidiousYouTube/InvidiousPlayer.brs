@@ -40,6 +40,11 @@ sub init()
     m.rowStep = 570
     m.blockH = 520
     m.blockGap = 24
+    m.rowBaseY = 450
+    m.queueFade = m.top.FindNode("ipQueueFadeAnim")
+    m.queueFadeHeader = m.top.FindNode("ipQueueFadeHeader")
+    m.queueFadeRow = m.top.FindNode("ipQueueFadeRow")
+    m.queueFadeTarget = 1.0
     m.stage = 1
     m.rowsTarget = invalid
     m.rows = m.top.FindNode("ipRows")
@@ -439,6 +444,7 @@ sub IplRenderFocus()
     showSug = (IplRowsVisible() and m.sugIds.Count() > 0)
     m.queueRow.visible = showQueue
     m.queueHeader.visible = showQueue
+    IplFadeQueue(showQueue and m.stage <> 3)
     m.sugRow.visible = showSug
     m.recHeader.visible = showSug
     ' Etapas: 1 = controles y parte de la primera fila; 2 = sólo filas (primera completa y parte de la segunda);
@@ -449,8 +455,8 @@ sub IplRenderFocus()
     m.bar.visible = (m.stage = 1)
     rowsY = 874
     if m.stage <> 1
-        rowsY = 390
-        if m.stage = 3 and showQueue then rowsY = 390 - m.blockH - m.blockGap
+        rowsY = m.rowBaseY
+        if m.stage = 3 and showQueue then rowsY = m.rowBaseY - m.blockH - m.blockGap
     end if
     sugTop = 0
     if showSug and showQueue then sugTop = m.blockH + m.blockGap
@@ -529,6 +535,19 @@ function IplStageFor(zone as String) as Integer
     if zone = "sug" and m.queueIds.Count() > 0 and IplRowsVisible() then return 3
     return 2
 end function
+
+' Fundido de la primera fila (encabezado y miniaturas): se oculta en la etapa 3 y reaparece al salir de ella.
+sub IplFadeQueue(showRow as Boolean)
+    endOpacity = 0.0
+    if showRow then endOpacity = 1.0
+    if m.queueFadeTarget = endOpacity then return
+    startOpacity = m.queueRow.opacity + 0.0
+    m.queueFadeTarget = endOpacity
+    m.queueFade.control = "stop"
+    m.queueFadeHeader.keyValue = [startOpacity, endOpacity]
+    m.queueFadeRow.keyValue = [startOpacity, endOpacity]
+    m.queueFade.control = "start"
+end sub
 
 ' Desplaza el bloque de filas con una animación vertical corta.
 sub IplAnimateRows(targetY as Integer)
