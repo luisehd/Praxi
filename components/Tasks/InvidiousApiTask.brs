@@ -162,6 +162,16 @@ end function
 function InvApiThumb(inst as String, v as Object) as String
     thumbs = v.videoThumbnails
     if type(thumbs) <> "roArray" then return ""
+    ' Prefiere 640x480 (sddefault) o 480x360 (high) para que se vea nítida en recuadros de 540 px.
+    for each pref in ["sddefault", "high"]
+        for each t in thumbs
+            if type(t) = "roAssociativeArray" and InvApiStr(t.quality) = pref and InvApiStr(t.url) <> ""
+                u = InvApiStr(t.url)
+                if Left(u, 1) = "/" then u = inst + u
+                return u
+            end if
+        end for
+    end for
     for each t in thumbs
         if type(t) = "roAssociativeArray"
             u = InvApiStr(t.url)

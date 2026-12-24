@@ -35,11 +35,12 @@ sub init()
     m.saveTimer = m.top.FindNode("ipSaveTimer")
     m.tickTimer = m.top.FindNode("ipTickTimer")
     m.trackWidth = 1680
-    m.rowVisible = 4
-    m.rowStep = 430
-    m.rowsBottom = 964
-    m.blockH = 411
-    m.blockGap = 20
+    m.bar = m.top.FindNode("ipBar")
+    m.rowVisible = 3
+    m.rowStep = 570
+    m.blockH = 520
+    m.blockGap = 24
+    m.expanded = false
     m.active = false
     m.videoId = ""
     m.profileId = ""
@@ -313,19 +314,19 @@ function IplMakeTile(parent as Object, thumb as String, title as String, author 
     tile = parent.CreateChild("Group")
     focus = tile.CreateChild("Rectangle")
     focus.translation = [-6, -6]
-    focus.width = 412
-    focus.height = 237
+    focus.width = 552
+    focus.height = 316
     focus.color = "0x4FE0F0FF"
     focus.visible = false
     back = tile.CreateChild("Rectangle")
-    back.width = 400
-    back.height = 225
+    back.width = 540
+    back.height = 304
     back.color = "0x173F42FF"
     pic = tile.CreateChild("Poster")
-    pic.width = 400
-    pic.height = 225
-    pic.loadWidth = 400
-    pic.loadHeight = 225
+    pic.width = 540
+    pic.height = 304
+    pic.loadWidth = 540
+    pic.loadHeight = 304
     pic.loadDisplayMode = "scaleToZoom"
     pic.uri = thumb
     if m.thumbFx <> invalid
@@ -334,27 +335,27 @@ function IplMakeTile(parent as Object, thumb as String, title as String, author 
         pic.effect = m.thumbFx
     end if
     tTitle = tile.CreateChild("Label")
-    tTitle.translation = [0, 237]
-    tTitle.width = 400
-    tTitle.height = 72
+    tTitle.translation = [0, 316]
+    tTitle.width = 540
+    tTitle.height = 80
     tTitle.wrap = true
     tTitle.maxLines = 2
     tTitle.color = "0xF8F5EEFF"
-    tTitle.font = IplFont(26, true)
+    tTitle.font = IplFont(30, true)
     tTitle.text = title
     tAuthor = tile.CreateChild("Label")
-    tAuthor.translation = [0, 310]
-    tAuthor.width = 400
-    tAuthor.height = 26
+    tAuthor.translation = [0, 404]
+    tAuthor.width = 540
+    tAuthor.height = 34
     tAuthor.color = "0xB8C4C2FF"
-    tAuthor.font = IplFont(22, false)
+    tAuthor.font = IplFont(26, false)
     tAuthor.text = author
     tMeta = tile.CreateChild("Label")
-    tMeta.translation = [0, 336]
-    tMeta.width = 400
-    tMeta.height = 26
+    tMeta.translation = [0, 440]
+    tMeta.width = 540
+    tMeta.height = 34
     tMeta.color = "0xB8C4C2FF"
-    tMeta.font = IplFont(22, false)
+    tMeta.font = IplFont(26, false)
     tMeta.text = meta
     return { node: tile, focus: focus }
 end function
@@ -436,14 +437,19 @@ sub IplRenderFocus()
     m.queueHeader.visible = showQueue
     m.sugRow.visible = showSug
     m.recHeader.visible = showSug
-    ' Altura dinámica anclada abajo: con cola (playlist) hay dos bloques; sin cola, sólo el de recomendados.
-    sugTop = m.rowsBottom - m.blockH
-    queueTop = sugTop
-    if showSug and showQueue then queueTop = sugTop - m.blockGap - m.blockH
-    m.recHeader.translation = [120, sugTop]
-    m.sugRow.translation = [120, sugTop + 44]
+    ' Estado 1: barra a media altura y recuadros asomando abajo. Estado 2 (flecha abajo): barra arriba,
+    ' primera fila completa y parte de la segunda. Sin cola, sólo hay una fila.
+    barY = 764
+    if m.expanded = true or m.descOpen = true then barY = 280
+    m.bar.translation = [0, barY]
+    r1 = barY + 110
+    queueTop = r1
+    sugTop = r1
+    if showSug and showQueue then sugTop = r1 + m.blockH + m.blockGap
     m.queueHeader.translation = [120, queueTop]
-    m.queueRow.translation = [120, queueTop + 44]
+    m.queueRow.translation = [120, queueTop + 46]
+    m.recHeader.translation = [120, sugTop]
+    m.sugRow.translation = [120, sugTop + 46]
     m.queueStart = IplNewStart(m.queueIndex, m.queueStart, m.queueIds.Count())
     m.sugStart = IplNewStart(m.sugIndex, m.sugStart, m.sugIds.Count())
     IplLayoutRow(m.queueTiles, m.queueStart, m.queueIndex, m.zone = "queue")
@@ -471,6 +477,7 @@ sub IplHideControls()
     m.controls.visible = false
     m.preview.visible = false
     m.zone = ""
+    m.expanded = false
     m.descOpen = false
     m.desc.visible = false
 end sub
@@ -487,7 +494,11 @@ sub IplMove(key as String)
         if key = "left" then IplSeekBy(-10)
         if key = "right" then IplSeekBy(10)
         if key = "up" and m.descBtn.visible = true then m.zone = "desc"
-        if key = "down" then m.zone = IplFirstRow()
+        if key = "down"
+            ' Segunda pulsación de flecha abajo: la barra sube y se muestra la primera fila completa.
+            m.expanded = true
+            m.zone = IplFirstRow()
+        end if
     else if m.zone = "queue"
         if key = "left" and m.queueIndex > 0 then m.queueIndex = m.queueIndex - 1
         if key = "right" and m.queueIndex < m.queueIds.Count() - 1 then m.queueIndex = m.queueIndex + 1
@@ -539,7 +550,7 @@ sub IplRenderProgress()
     dur = IplNum(m.vid.duration)
     w = Int(m.trackWidth * IplFrac(curPos, dur))
     m.fill.width = w
-    m.knob.translation = [112 + w, 976]
+    m.knob.translation = [112 + w, -4]
     m.elapsed.text = IplClock(curPos)
     m.total.text = IplClock(dur)
 end sub
@@ -548,7 +559,7 @@ sub IplPlacePreview(curPos as Float, dur as Float)
     x = 120 + Int(m.trackWidth * IplFrac(curPos, dur)) - 100
     if x < 20 then x = 20
     if x > 1700 then x = 1700
-    m.preview.translation = [x, 900]
+    m.preview.translation = [x, -60]
 end sub
 
 sub IplTogglePause()

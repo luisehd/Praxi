@@ -1,3 +1,16 @@
+Versión: 7.3 build 408
+Fecha: 24/12/2026
+Hora: 15:15 (UTC-6)
+Área / Plataforma: Roku · YouTube · módulo Invidious: reproductor con tres recuadros por fila y dos estados de revelado
+Motivo / Contexto: El usuario pidió tres videos visibles por fila, recuadros que llenen el ancho, texto más grande y dos pulsaciones: la primera muestra los controles con la fila asomando; la flecha abajo muestra la primera fila completa y parte de la segunda.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousPlayer.xml: barra, tiempos, descripción y botón agrupados en ipBar; ipBar se mueve entre dos alturas.
+- components/InvidiousYouTube/InvidiousPlayer.brs: tres recuadros de 540x304 por fila (paso de 570 px); estado 1 (primera pulsación) y estado 2 (flecha abajo) con altura dinámica; título 30 px y autor/fecha 26 px.
+- components/Tasks/InvidiousApiTask.brs: la miniatura prefiere la calidad sddefault o high, con respaldo a la primera disponible.
+- manifest: build_version 408.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.xml, components/InvidiousYouTube/InvidiousPlayer.brs, components/Tasks/InvidiousApiTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques balanceados, XML bien formado, sin identificadores reservados. No comprobado en dispositivo. Los nombres de calidad de Invidious (sddefault, high) no se pudieron revisar porque la API no es accesible desde la sesión; si no existen, se usa la primera miniatura. La línea de tiempo no cambia.
+
 Versión: 7.3 build 407
 Fecha: 24/12/2026
 Hora: 15:03 (UTC-6)
