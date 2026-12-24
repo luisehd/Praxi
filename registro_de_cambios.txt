@@ -1,3 +1,19 @@
+Versión: 7.3 build 389
+Fecha: 23/12/2026
+Hora: 21:25 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor nuevo del módulo Invidious
+Motivo / Contexto: El VideoPlayer compartido no mostraba la línea de tiempo (la duración llegaba en 0). Se crea un reproductor propio para el módulo Invidious, sin tocar el reproductor de películas y TV. El número 379 ya lo usó otra sesión (tarjetas del menú), por eso este cambio es build 389.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousPlayer.xml y .brs (nuevos): nodo Video con User-Agent por roHttpAgent, barra de progreso con perilla, tiempo actual y total, controles que se ocultan a los 4 s, indicador de carga.
+- Teclas: OK pausa/reanuda; izquierda/derecha ±10 s; adelante/atrás ±30 s; arriba/abajo muestran controles. Atrás lo maneja la pantalla y detiene el reproductor.
+- Vista previa de tiempo sobre la barra al saltar. Miniaturas de storyboard NO incluidas (no verificado que la instancia entregue storyboards).
+- Reanudación por video: registro inv_positions del perfil activo (máximo 200 entradas), guardado cada 10 s y al salir; reanuda si se guardaron más de 5 s y no está en el último 5 %. Al terminar, la posición se borra.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml: el nodo invPlayer pasa a InvidiousPlayer.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: guarda m.currentVideoId al elegir o avanzar; InvScrPlay llama PlayStream con url, título, User-Agent, id del video y perfil; InvScrStopPlayer e InvScrStopAll llaman HaltStream; errores leídos de errorCode/errorMessage.
+- manifest: build_version 389.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.xml, components/InvidiousYouTube/InvidiousPlayer.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.xml, components/InvidiousYouTube/InvidiousYouTubeScreen.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques if/sub/function balanceados, sin palabras reservadas como variables, sin elseif, XML bien formado. No comprobado en dispositivo: barra y perilla, vista previa de tiempo, teclas, reanudación entre sesiones, paso automático al siguiente video y liberación de memoria al salir. Pendiente: miniaturas de vista previa (requiere verificar storyboards en /api/v1/videos).
+
 Versión: 7.3 build 388
 Fecha: 23/12/2026
 Hora: 21:21 (UTC-6)

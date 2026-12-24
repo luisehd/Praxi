@@ -21,6 +21,7 @@ sub init()
     m.pendingHandle = ""
     m.nowTitle = ""
     m.currentIndex = -1
+    m.currentVideoId = ""
     m.list.ObserveField("itemSelected", "OnInvListSelected")
     m.keyboard.ObserveField("result", "OnInvKeyboardResult")
     m.apiTask.ObserveField("result", "OnInvApiResult")
@@ -54,7 +55,7 @@ end function
 sub InvScrStopAll()
     m.apiTask.control = "STOP"
     m.memTimer.control = "stop"
-    m.player.control = "stop"
+    m.player.CallFunc("HaltStream")
     m.player.visible = false
     m.keyboard.visible = false
     m.pendingAction = ""
@@ -161,6 +162,7 @@ sub OnInvListSelected(event as Object)
         InvScrRun("playlist", { id: it.id })
     else if kind = "video"
         m.currentIndex = idx
+        m.currentVideoId = InvScrStr(it.id)
         m.nowTitle = InvScrStr(it.label)
         InvScrRun("dashfiltered", { id: it.id })
     end if
@@ -223,14 +225,12 @@ sub InvScrPlay(url as String)
         m.status.text = "No hay URL de reproducción."
         return
     end if
-    m.player.vodHeaders = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" }
-    m.player.streamFormat = "dash"
-    m.player.vodTitle = InvScrStr(m.nowTitle)
     print "[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " host=" + InvScrHostOf(url)
+    ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    args = { url: url, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId) }
     m.player.visible = true
-    m.player.vodUrl = url
     m.memTimer.control = "start"
-    m.player.SetFocus(true)
+    m.player.CallFunc("PlayStream", args)
 end sub
 
 function InvScrHostOf(url as String) as String
@@ -241,7 +241,7 @@ end function
 
 sub InvScrStopPlayer()
     m.memTimer.control = "stop"
-    m.player.control = "stop"
+    m.player.CallFunc("HaltStream")
     m.player.visible = false
     m.list.SetFocus(true)
 end sub
@@ -319,6 +319,7 @@ sub InvScrAfterFinished()
     if InvScrAutoplayOn() and nxt >= 0
         m.memTimer.control = "stop"
         m.currentIndex = nxt
+        m.currentVideoId = InvScrStr(m.menuItems[nxt].id)
         m.nowTitle = InvScrStr(m.menuItems[nxt].label)
         m.status.text = "Siguiente video..."
         InvScrRun("dashfiltered", { id: InvScrStr(m.menuItems[nxt].id) })
@@ -342,14 +343,14 @@ end sub
 
 sub OnInvPlayerState()
     st = InvScrStr(m.player.state)
-    print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.lastErrorCode.ToStr() + " mensaje=" + InvScrStr(m.player.lastErrorMessage)
+    print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.errorCode.ToStr() + " mensaje=" + InvScrStr(m.player.errorMessage)
     if st = "error"
         if InvScrRetryDirect() then return
     end if
     if st = "finished"
         InvScrAfterFinished()
     else if st = "error"
-        m.status.text = "No se pudo reproducir el video (código " + m.player.lastErrorCode.ToStr() + ")."
+        m.status.text = "No se pudo reproducir el video (código " + m.player.errorCode.ToStr() + ")."
         InvScrStopPlayer()
     end if
 end sub

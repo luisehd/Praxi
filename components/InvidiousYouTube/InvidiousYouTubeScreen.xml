@@ -16,7 +16,7 @@
             <Font role="font" uri="font:SystemFontFile" size="28" />
         </Label>
         <LabelList id="invList" translation="[120,250]" itemSize="[1680,70]" numRows="10" />
-        <VideoPlayer id="invPlayer" visible="false" />
+        <InvidiousPlayer id="invPlayer" visible="false" />
         <InvidiousKeyboard id="invKeyboard" visible="false" />
         <InvidiousApiTask id="invApiTask" />
         <InvidiousLocalServerTask id="invServer" />
