@@ -1,20 +1,21 @@
-' Reproductor de YouTube con Invidious (build 391). Sólo lo usa el módulo Invidious.
+' Reproductor de YouTube con Invidious (build 392). Sólo lo usa el módulo Invidious.
 ' Al iniciar sólo se ve el video. Con las flechas u OK aparecen la barra, la descripción y los videos sugeridos.
 ' Zonas: descripción (arriba), barra (centro) y videos sugeridos (abajo). Arriba/abajo cambian de zona;
 ' izquierda/derecha mueven la barra (±10 s) o recorren los sugeridos; OK pausa o activa lo enfocado.
 ' Adelante/atrás ±30 s. Atrás cierra la descripción y luego oculta los controles; con los controles
 ' ocultos la pantalla padre detiene el video. La franja se oculta a los 5 s sin actividad.
+' La línea de tiempo se actualiza con un temporizador (cada 0.5 s) mientras el reproductor está activo.
 ' Reanudación por video en el registro "inv_positions" del perfil activo.
 ' Ciclo de vida: PlayStream inicia todo; HaltStream detiene y libera.
 
 sub init()
     m.vid = m.top.FindNode("ipVideo")
     m.controls = m.top.FindNode("ipControls")
+    m.shade = m.top.FindNode("ipShade")
     m.title = m.top.FindNode("ipTitle")
     m.descBtn = m.top.FindNode("ipDescBtn")
     m.desc = m.top.FindNode("ipDesc")
     m.sugRow = m.top.FindNode("ipSugRow")
-    m.sugFocus = m.top.FindNode("ipSugFocus")
     m.fill = m.top.FindNode("ipFill")
     m.knob = m.top.FindNode("ipKnob")
     m.elapsed = m.top.FindNode("ipElapsed")
@@ -23,6 +24,7 @@ sub init()
     m.busy = m.top.FindNode("ipBusy")
     m.hideTimer = m.top.FindNode("ipHideTimer")
     m.saveTimer = m.top.FindNode("ipSaveTimer")
+    m.tickTimer = m.top.FindNode("ipTickTimer")
     m.trackWidth = 1680
     m.active = false
     m.videoId = ""
@@ -33,18 +35,21 @@ sub init()
     m.sugIndex = 0
     m.sugIds = []
     m.sugTitles = []
+    m.sugLabels = []
+    m.tickCount = 0
     m.vid.ObserveField("state", "OnIplState")
     m.vid.ObserveField("position", "OnIplPosition")
     m.vid.ObserveField("duration", "OnIplDuration")
     m.hideTimer.ObserveField("fire", "OnIplHideTimer")
     m.saveTimer.ObserveField("fire", "OnIplSaveTimer")
+    m.tickTimer.ObserveField("fire", "OnIplTick")
     m.controls.visible = false
     m.preview.visible = false
     m.busy.visible = false
     m.sugRow.visible = false
-    m.sugFocus.visible = false
     m.desc.visible = false
     m.descBtn.visible = false
+    IplBuildShade()
 end sub
 
 function IplStr(val as Dynamic) as String
@@ -94,6 +99,25 @@ function IplCurrentPos() as Float
     if m.seekTarget >= 0 then return m.seekTarget
     return IplNum(m.vid.position)
 end function
+
+' ---------- Degradado de lectura (abajo hacia arriba) ----------
+' Franjas horizontales con opacidad creciente hacia la parte inferior; no depende de Effect.
+
+sub IplBuildShade()
+    m.shade.RemoveChildren(m.shade.GetChildren(-1, 0))
+    steps = 40
+    topY = 470
+    stepH = Int((1080 - topY) / steps)
+    for i = 0 to steps - 1
+        r = m.shade.CreateChild("Rectangle")
+        r.translation = [0, topY + i * stepH]
+        r.width = 1920
+        r.height = stepH + 1
+        r.color = "0x0D242AFF"
+        f = (i + 1.0) / steps
+        r.opacity = 0.92 * f * f
+    end for
+end sub
 
 ' ---------- Registro de posiciones ----------
 
@@ -191,6 +215,7 @@ sub IplBuildSuggestions(list as Dynamic)
     m.sugRow.RemoveChildren(m.sugRow.GetChildren(-1, 0))
     m.sugIds = []
     m.sugTitles = []
+    m.sugLabels = []
     m.sugIndex = 0
     if type(list) = "roArray"
         for each r in list
@@ -230,17 +255,20 @@ sub IplAddSuggestion(r as Object)
     fnt.size = 20
     lbl.font = fnt
     lbl.text = IplStr(r.title)
+    m.sugLabels.Push(lbl)
 end sub
 
 ' ---------- Zonas, foco y visibilidad ----------
+' El foco de los sugeridos se indica con el color del texto (sin recuadro).
 
 sub IplRenderFocus()
     m.desc.visible = (m.descOpen = true)
     m.descBtn.color = "0xB8C4C2FF"
-    if m.zone = "desc" then m.descBtn.color = "0x7FD1C7FF"
-    showSug = (m.sugIds.Count() > 0 and m.zone = "sug")
-    m.sugFocus.visible = showSug
-    if showSug then m.sugFocus.translation = [120 + m.sugIndex * 280 - 4, 796]
+    if m.zone = "desc" then m.descBtn.color = "0xF8F5EEFF"
+    for i = 0 to m.sugLabels.Count() - 1
+        m.sugLabels[i].color = "0xB8C4C2FF"
+        if m.zone = "sug" and i = m.sugIndex then m.sugLabels[i].color = "0xF8F5EEFF"
+    end for
 end sub
 
 sub IplShowControls()
@@ -259,7 +287,6 @@ sub IplHideControls()
     m.zone = ""
     m.descOpen = false
     m.desc.visible = false
-    m.sugFocus.visible = false
 end sub
 
 sub IplMove(key as String)
@@ -295,7 +322,7 @@ sub IplPickSuggestion()
     m.top.pickVideo = { id: m.sugIds[m.sugIndex], title: m.sugTitles[m.sugIndex] }
 end sub
 
-' ---------- Barra de progreso ----------
+' ---------- Barra de progreso y tiempo ----------
 
 sub IplRenderProgress()
     curPos = IplCurrentPos()
@@ -343,6 +370,7 @@ function PlayStream(args as Object) as Boolean
     m.active = true
     m.vid.control = "stop"
     m.seekTarget = -1.0
+    m.tickCount = 0
     m.videoId = IplStr(args.videoId)
     m.profileId = IplStr(args.profileId)
     m.top.errorCode = 0
@@ -371,6 +399,8 @@ function PlayStream(args as Object) as Boolean
     m.vid.control = "play"
     m.saveTimer.control = "stop"
     m.saveTimer.control = "start"
+    m.tickTimer.control = "stop"
+    m.tickTimer.control = "start"
     m.vid.SetFocus(true)
     return true
 end function
@@ -379,6 +409,7 @@ function HaltStream() as Boolean
     if m.active = true then IplSaveNow()
     m.active = false
     m.saveTimer.control = "stop"
+    m.tickTimer.control = "stop"
     IplHideControls()
     m.vid.control = "stop"
     m.vid.content = invalid
@@ -391,6 +422,7 @@ end function
 sub OnIplState()
     if m.active <> true then return
     st = IplStr(m.vid.state)
+    print "[Praxi][YouTube][Inv] reproductor estado=" + st
     if st = "buffering" then m.busy.visible = true
     if st = "playing" or st = "paused" then m.busy.visible = false
     if st = "error"
@@ -399,6 +431,7 @@ sub OnIplState()
     end if
     if st = "finished"
         m.saveTimer.control = "stop"
+        m.tickTimer.control = "stop"
         IplForget()
     end if
     m.top.state = st
@@ -413,6 +446,17 @@ end sub
 sub OnIplDuration()
     if m.active <> true then return
     IplRenderProgress()
+end sub
+
+' Actualiza la línea de tiempo de forma periódica; registra posición y duración cada 10 s para diagnóstico.
+sub OnIplTick()
+    if m.active <> true then return
+    m.seekTarget = -1.0
+    IplRenderProgress()
+    m.tickCount = m.tickCount + 1
+    if m.tickCount mod 20 = 0
+        print "[Praxi][YouTube][Inv] tiempo pos=" + IplNum(m.vid.position).ToStr() + " dur=" + IplNum(m.vid.duration).ToStr() + " estado=" + IplStr(m.vid.state)
+    end if
 end sub
 
 sub OnIplHideTimer()

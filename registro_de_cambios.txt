@@ -1,3 +1,15 @@
+Versión: 7.3 build 392
+Fecha: 23/12/2026
+Hora: 22:01 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor del módulo Invidious: degradado de lectura y línea de tiempo
+Motivo / Contexto: En el reproductor, el recuadro color Praxi sobre el video sugerido enfocado dificultaba ver las miniaturas. La línea de tiempo se mostraba siempre en 00:00, incluso durante la reproducción.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousPlayer.xml: se quita el recuadro del sugerido enfocado (ipSugFocus). La sombra sólida de los controles se reemplaza por un contenedor ipShade. Se agrega el temporizador ipTickTimer (0,5 s).
+- components/InvidiousYouTube/InvidiousPlayer.brs: el degradado se construye con 40 franjas que van de transparente arriba a más oscuro abajo (desde y=470 hasta el borde inferior). El foco de los sugeridos se indica con el color del título (blanco) sin recuadro. La línea de tiempo se actualiza con ipTickTimer mientras el reproductor está activo, y el temporizador se detiene al salir o al terminar el video. Se agrega un print de diagnóstico con posición, duración y estado cada 10 s, y otro al cambiar el estado del reproductor.
+- manifest: build_version 392.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.xml, components/InvidiousYouTube/InvidiousPlayer.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques sub/function balanceados (37/37), XML bien formado, nodos referenciados existentes, sin pos ni elseif como identificadores. No comprobado en dispositivo: que la línea de tiempo avance durante la reproducción, aspecto del degradado sobre las miniaturas y que el foco de los sugeridos se vea bien. Si la línea de tiempo sigue en 00:00, el log de consola con los prints [Praxi][YouTube][Inv] indicará si position y duration llegan desde el reproductor.
+
 Versión: 7.3 build 391
 Fecha: 23/12/2026
 Hora: 21:51 (UTC-6)

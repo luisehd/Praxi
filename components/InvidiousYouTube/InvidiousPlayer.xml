@@ -12,7 +12,7 @@
     <children>
         <Video id="ipVideo" translation="[0,0]" width="1920" height="1080" />
         <Group id="ipControls" visible="false">
-            <Rectangle translation="[0,500]" width="1920" height="580" color="0x0D242AE6" />
+            <Group id="ipShade" />
             <Label id="ipTitle" translation="[120,540]" width="1680" color="0xF8F5EEFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="36" />
             </Label>
@@ -22,7 +22,6 @@
             <Label id="ipDesc" translation="[120,644]" width="1680" height="130" wrap="true" visible="false" color="0xB8C4C2FF">
                 <Font role="font" uri="font:SystemFontFile" size="24" />
             </Label>
-            <Rectangle id="ipSugFocus" width="268" height="154" color="0x7FD1C7FF" visible="false" />
             <Group id="ipSugRow" translation="[120,800]" visible="false" />
             <Rectangle id="ipTrack" translation="[120,1000]" width="1680" height="8" color="0x3A5058FF" />
             <Rectangle id="ipFill" translation="[120,1000]" width="0" height="8" color="0x7FD1C7FF" />
@@ -42,5 +41,6 @@
         </Label>
         <Timer id="ipHideTimer" duration="5" repeat="false" />
         <Timer id="ipSaveTimer" duration="10" repeat="true" />
+        <Timer id="ipTickTimer" duration="0.5" repeat="true" />
     </children>
 </component>
