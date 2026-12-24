@@ -1,6 +1,15 @@
-Versión: 7.3 build 410
+Versión: 7.3 build 411
 Fecha: 24/12/2026
-Hora: 15:37 (UTC-6)
+Hora: 16:06 (UTC-6)
+Área / Plataforma: Roku · YouTube · módulo Invidious: márgenes globales de 80/54 px, recuadros más grandes, fila pegada al borde inferior y fundido de controles
+Motivo / Contexto: El usuario definió como márgenes base 80 px laterales y 54 px superior e inferior, y pidió aplicarlos al reproductor de Invidious; también pidió recuadros que llenen el ancho, textos más grandes, filas más arriba, la última fila pegada al borde inferior y fundido de los controles.
+Cambio realizado:
+- Regla global (sección 16 de reglas_globales_del_proyecto.txt): márgenes base de 80 px laterales y 54 px superior e inferior, salvo indicación contraria. Aplicada solo al reproductor de Invidious.
+- components/InvidiousYouTube/InvidiousPlayer.xml: título en [80,54] con ancho 1760; encabezados y filas en x=80; nueva animación ipCtlFadeAnim (0,3 s) sobre ipControls.opacity.
+- components/InvidiousYouTube/InvidiousPlayer.brs: recuadros de 560×315 con separación de 40 px (paso de 600 px); títulos de 34 px y canal/fecha de 30 px; base de filas en 430 px; la última fila visible se pega al margen inferior (1026 px); IplControlsFade y bandera ctlShown para mostrar y ocultar los controles con fundido.
+- manifest: build_version 411.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.xml, components/InvidiousYouTube/InvidiousPlayer.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: XML bien formado; 53 bloques sub/function con cierre; sin identificadores reservados (la palabra «pos» aparece solo dentro de un texto de diagnóstico ya existente). No comprobado en dispositivo. La barra de progreso, la descripción y los tiempos siguen en x=120 porque no estaban en la lista autorizada.
 Área / Plataforma: Roku · YouTube · módulo Invidious: fundido de la primera fila y filas más abajo
 Motivo / Contexto: El usuario pidió que la primera fila desaparezca con fundido al pasar a la etapa 3, que el bloque de filas baje para reducir el espacio vacío bajo la fila, y que con una o dos filas se conserve visible parte de la segunda.
 Cambio realizado:

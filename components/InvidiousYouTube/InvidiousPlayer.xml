@@ -13,7 +13,7 @@
         <Video id="ipVideo" translation="[0,0]" width="1920" height="1080" enableUI="false" />
         <Group id="ipControls" visible="false">
             <Group id="ipShade" />
-            <Label id="ipTitle" translation="[120,30]" width="1680" color="0xF8F5EEFF">
+            <Label id="ipTitle" translation="[80,54]" width="1760" color="0xF8F5EEFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="40" />
             </Label>
             <Group id="ipBar" translation="[0,764]">
@@ -37,14 +37,14 @@
                 </Label>
             </Group>
             <Group id="ipRows" translation="[0,874]">
-                <Label id="ipQueueHeader" translation="[120,0]" width="1680" height="36" visible="false" color="0xB8C4C2FF">
+                <Label id="ipQueueHeader" translation="[80,0]" width="1760" height="36" visible="false" color="0xB8C4C2FF">
                     <Font role="font" uri="font:BoldSystemFontFile" size="26" />
                 </Label>
-                <Group id="ipQueueRow" translation="[120,46]" visible="false" />
-                <Label id="ipRecHeader" translation="[120,544]" width="1680" height="36" visible="false" color="0xB8C4C2FF">
+                <Group id="ipQueueRow" translation="[80,46]" visible="false" />
+                <Label id="ipRecHeader" translation="[80,565]" width="1760" height="36" visible="false" color="0xB8C4C2FF">
                     <Font role="font" uri="font:BoldSystemFontFile" size="26" />
                 </Label>
-                <Group id="ipSugRow" translation="[120,590]" visible="false" />
+                <Group id="ipSugRow" translation="[80,611]" visible="false" />
             </Group>
         </Group>
         <Group id="ipBusy" visible="false" opacity="0.0">
@@ -62,6 +62,9 @@
         </Animation>
         <Animation id="ipFadeOut" duration="0.3" easeFunction="linear" control="stop">
             <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="ipBusy.opacity" />
+        </Animation>
+        <Animation id="ipCtlFadeAnim" duration="0.3" easeFunction="linear" control="stop">
+            <FloatFieldInterpolator id="ipCtlFadeInterp" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="ipControls.opacity" />
         </Animation>
         <Animation id="ipQueueFadeAnim" duration="0.3" easeFunction="linear" control="stop">
             <FloatFieldInterpolator id="ipQueueFadeHeader" key="[0.0, 1.0]" keyValue="[1.0, 1.0]" fieldToInterp="ipQueueHeader.opacity" />

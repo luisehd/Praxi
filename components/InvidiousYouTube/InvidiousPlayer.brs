@@ -37,10 +37,17 @@ sub init()
     m.trackWidth = 1680
     m.bar = m.top.FindNode("ipBar")
     m.rowVisible = 3
-    m.rowStep = 570
-    m.blockH = 520
+    m.rowStep = 600
+    m.blockH = 541
     m.blockGap = 24
-    m.rowBaseY = 450
+    m.rowTileOff = 46
+    m.rowContentH = 495
+    m.rowBottomY = 1026
+    m.rowBaseY = 430
+    m.ctlFade = m.top.FindNode("ipCtlFadeAnim")
+    m.ctlFadeInterp = m.top.FindNode("ipCtlFadeInterp")
+    m.ctlFadeTarget = 0.0
+    m.ctlShown = false
     m.queueFade = m.top.FindNode("ipQueueFadeAnim")
     m.queueFadeHeader = m.top.FindNode("ipQueueFadeHeader")
     m.queueFadeRow = m.top.FindNode("ipQueueFadeRow")
@@ -77,6 +84,7 @@ sub init()
     m.tickTimer.ObserveField("fire", "OnIplTick")
     m.fadeOut.ObserveField("state", "OnIplFadeOutDone")
     m.controls.visible = false
+    m.controls.opacity = 0.0
     m.preview.visible = false
     m.queueRow.visible = false
     m.queueHeader.visible = false
@@ -323,19 +331,19 @@ function IplMakeTile(parent as Object, thumb as String, title as String, author 
     tile = parent.CreateChild("Group")
     focus = tile.CreateChild("Rectangle")
     focus.translation = [-6, -6]
-    focus.width = 552
-    focus.height = 316
+    focus.width = 572
+    focus.height = 327
     focus.color = "0x4FE0F0FF"
     focus.visible = false
     back = tile.CreateChild("Rectangle")
-    back.width = 540
-    back.height = 304
+    back.width = 560
+    back.height = 315
     back.color = "0x173F42FF"
     pic = tile.CreateChild("Poster")
-    pic.width = 540
-    pic.height = 304
-    pic.loadWidth = 540
-    pic.loadHeight = 304
+    pic.width = 560
+    pic.height = 315
+    pic.loadWidth = 560
+    pic.loadHeight = 315
     pic.loadDisplayMode = "scaleToZoom"
     pic.uri = thumb
     if m.thumbFx <> invalid
@@ -344,27 +352,27 @@ function IplMakeTile(parent as Object, thumb as String, title as String, author 
         pic.effect = m.thumbFx
     end if
     tTitle = tile.CreateChild("Label")
-    tTitle.translation = [0, 316]
-    tTitle.width = 540
-    tTitle.height = 80
+    tTitle.translation = [0, 327]
+    tTitle.width = 560
+    tTitle.height = 84
     tTitle.wrap = true
     tTitle.maxLines = 2
     tTitle.color = "0xF8F5EEFF"
-    tTitle.font = IplFont(30, true)
+    tTitle.font = IplFont(34, true)
     tTitle.text = title
     tAuthor = tile.CreateChild("Label")
-    tAuthor.translation = [0, 404]
-    tAuthor.width = 540
-    tAuthor.height = 34
+    tAuthor.translation = [0, 419]
+    tAuthor.width = 560
+    tAuthor.height = 36
     tAuthor.color = "0xB8C4C2FF"
-    tAuthor.font = IplFont(26, false)
+    tAuthor.font = IplFont(30, false)
     tAuthor.text = author
     tMeta = tile.CreateChild("Label")
-    tMeta.translation = [0, 440]
-    tMeta.width = 540
-    tMeta.height = 34
+    tMeta.translation = [0, 459]
+    tMeta.width = 560
+    tMeta.height = 36
     tMeta.color = "0xB8C4C2FF"
-    tMeta.font = IplFont(26, false)
+    tMeta.font = IplFont(30, false)
     tMeta.text = meta
     return { node: tile, focus: focus }
 end function
@@ -453,17 +461,21 @@ sub IplRenderFocus()
     if m.descOpen = true then barY = 280
     m.bar.translation = [0, barY]
     m.bar.visible = (m.stage = 1)
+    sugTop = 0
+    if showSug and showQueue then sugTop = m.blockH + m.blockGap
+    ' La última fila visible se pega al margen inferior (54 px): su texto termina en rowBottomY.
+    lastRowOff = m.rowTileOff
+    if showSug then lastRowOff = sugTop + m.rowTileOff
+    pinnedY = m.rowBottomY - (lastRowOff + m.rowContentH)
     rowsY = 874
     if m.stage <> 1
         rowsY = m.rowBaseY
-        if m.stage = 3 and showQueue then rowsY = m.rowBaseY - m.blockH - m.blockGap
+        if m.stage = 3 or not showSug then rowsY = pinnedY
     end if
-    sugTop = 0
-    if showSug and showQueue then sugTop = m.blockH + m.blockGap
-    m.queueHeader.translation = [120, 0]
-    m.queueRow.translation = [120, 46]
-    m.recHeader.translation = [120, sugTop]
-    m.sugRow.translation = [120, sugTop + 46]
+    m.queueHeader.translation = [80, 0]
+    m.queueRow.translation = [80, m.rowTileOff]
+    m.recHeader.translation = [80, sugTop]
+    m.sugRow.translation = [80, sugTop + m.rowTileOff]
     IplAnimateRows(rowsY)
     m.queueStart = IplNewStart(m.queueIndex, m.queueStart, m.queueIds.Count())
     m.sugStart = IplNewStart(m.sugIndex, m.sugStart, m.sugIds.Count())
@@ -478,8 +490,22 @@ sub IplRenderHeaders()
     m.recHeader.text = "Recomendados"
 end sub
 
+' Fundido de los controles (barra, título y filas) de 0,3 s al mostrarse y al ocultarse.
+sub IplControlsFade(showCtl as Boolean)
+    endOpacity = 0.0
+    if showCtl then endOpacity = 1.0
+    if m.ctlFadeTarget = endOpacity then return
+    startOpacity = m.controls.opacity + 0.0
+    m.ctlFadeTarget = endOpacity
+    m.ctlFade.control = "stop"
+    m.ctlFadeInterp.keyValue = [startOpacity, endOpacity]
+    m.ctlFade.control = "start"
+end sub
+
 sub IplShowControls()
     m.controls.visible = true
+    m.ctlShown = true
+    IplControlsFade(true)
     if m.zone = "" then m.zone = "bar"
     IplRenderFocus()
     IplRenderProgress()
@@ -489,7 +515,8 @@ end sub
 
 sub IplHideControls()
     m.hideTimer.control = "stop"
-    m.controls.visible = false
+    m.ctlShown = false
+    IplControlsFade(false)
     m.preview.visible = false
     m.zone = ""
     m.stage = 1
@@ -754,7 +781,7 @@ end sub
 function OnKeyEvent(key as String, press as Boolean) as Boolean
     if press <> true or m.active <> true then return false
     if key = "back"
-        if m.controls.visible <> true then return false
+        if m.ctlShown <> true then return false
         if m.descOpen = true
             m.descOpen = false
             IplShowControls()
@@ -777,7 +804,7 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
     if key = "OK"
-        if m.controls.visible <> true
+        if m.ctlShown <> true
             IplTogglePause()
             IplShowControls()
         else
@@ -786,7 +813,7 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
     if key = "left" or key = "right" or key = "up" or key = "down"
-        if m.controls.visible <> true
+        if m.ctlShown <> true
             IplShowControls()
             if key = "left" then IplSeekBy(-10)
             if key = "right" then IplSeekBy(10)
