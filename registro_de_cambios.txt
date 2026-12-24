@@ -1,3 +1,16 @@
+Versión: 7.3 build 395
+Fecha: 23/12/2026
+Hora: 22:45 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor del módulo Invidious: interfaz nativa oculta, indicador de carga, degradado, miniaturas y esquinas
+Motivo / Contexto: Tras la build 394 el usuario no vio cambios visibles relevantes: los puntos de carga se veían apagados y pixelados, había dos indicadores de carga, el degradado se veía en capas y las miniaturas eran pequeñas.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousPlayer.xml: el Video usa enableUI="false" para ocultar la interfaz nativa de Roku (incluido el indicador circular, según lo que se espera; no verificado en TV). Los tres puntos de carga pasan a 28 px, color cian 0x4FE0F0 y opacidad mínima de 0,35, con imagen cargada a 128 px para mayor nitidez.
+- components/InvidiousYouTube/InvidiousPlayer.brs: el degradado usa un Effect lineal sobre un único rectángulo (transparente arriba, oscuro abajo). Si el equipo no soporta Effect, se usan 80 franjas finas como respaldo. Las miniaturas pasan a 400x225 con esquinas redondeadas por Effect (radio 16); se ven cuatro a la vez.
+- La franja se reacomoda: descripción 460–600, título 612, barra 700, tiempos 716 y sugeridos 770–1025.
+- manifest: build_version 395.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.xml, components/InvidiousYouTube/InvidiousPlayer.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques sub/function balanceados (42/42), XML bien formado, nodos y campos de animación existentes, sin pos ni elseif como identificadores. No comprobado en dispositivo: que desaparezca el círculo nativo, dirección del degradado (gradientAngle 90, no verificada), esquinas redondeadas y nitidez de los puntos. La línea de tiempo no se cambió en esta build: el método de Playlet requiere datos de la API de Invidious que no se han verificado.
+
 Versión: 7.3 build 394
 Fecha: 23/12/2026
 Hora: 22:29 (UTC-6)

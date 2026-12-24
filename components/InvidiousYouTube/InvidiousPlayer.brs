@@ -1,4 +1,4 @@
-' Reproductor de YouTube con Invidious (build 393). Sólo lo usa el módulo Invidious.
+' Reproductor de YouTube con Invidious (build 395). Sólo lo usa el módulo Invidious.
 ' Al iniciar sólo se ve el video. Con las flechas u OK aparecen la descripción (opcional), el título,
 ' la barra de progreso y los videos sugeridos. Sobre la zona inferior hay un degradado de abajo hacia arriba.
 ' Zonas: descripción (arriba), barra (centro) y videos sugeridos (abajo). Arriba/abajo cambian de zona;
@@ -32,7 +32,7 @@ sub init()
     m.tickTimer = m.top.FindNode("ipTickTimer")
     m.trackWidth = 1680
     m.sugVisible = 4
-    m.sugStep = 324
+    m.sugStep = 420
     m.active = false
     m.videoId = ""
     m.profileId = ""
@@ -58,6 +58,12 @@ sub init()
     m.sugRow.visible = false
     m.desc.visible = false
     m.descBtn.visible = false
+    m.effectsSupported = DetectPlayerEffects()
+    m.thumbFx = invalid
+    if m.effectsSupported
+        m.thumbFx = m.top.CreateChild("Effect")
+        m.thumbFx.borderRadius = [16]
+    end if
     IplBuildShade()
 end sub
 
@@ -112,10 +118,35 @@ end function
 ' ---------- Degradado de lectura (abajo hacia arriba) ----------
 ' Franjas horizontales; la opacidad crece con curva hacia la parte inferior. No depende de Effect.
 
+function DetectPlayerEffects() as Boolean
+    fx = CreateObject("roSGNode", "Effect")
+    supported = false
+    if fx <> invalid then supported = (fx.supported = true)
+    return supported
+end function
+
+' Degradado de lectura. Con Effect: un solo rectángulo con gradiente lineal (transparente arriba, oscuro abajo).
+' Sin Effect: franjas finas de respaldo.
 sub IplBuildShade()
     m.shade.RemoveChildren(m.shade.GetChildren(-1, 0))
-    steps = 40
     topY = 420
+    if m.effectsSupported
+        band = m.shade.CreateChild("Rectangle")
+        band.translation = [0, topY]
+        band.width = 1920
+        band.height = 1080 - topY
+        band.color = "0x0D242AFF"
+        fx = m.shade.CreateChild("Effect")
+        fx.gradientStyle = "linear"
+        fx.gradientAngle = 90
+        fx.gradientColors = ["0x0D242A00", "0x0D242AF0"]
+        fx.gradientStops = [0.0, 1.0]
+        fx.gradientFillContent = true
+        fx.gradientFillBorder = false
+        band.effect = fx
+        return
+    end if
+    steps = 80
     stepH = Int((1080 - topY) / steps)
     for i = 0 to steps - 1
         r = m.shade.CreateChild("Rectangle")
@@ -271,26 +302,29 @@ sub IplBuildSuggestions(list as Dynamic)
     IplLayoutSuggestions()
 end sub
 
-' Miniaturas 16:9 de 300x169. Se ven 4 a la vez; la ventana sigue al enfoque.
+' Miniaturas 16:9 de 400x225, con esquinas redondeadas si hay Effect. Se ven cuatro a la vez.
 sub IplAddSuggestion(r as Object)
-    i = m.sugIds.Count()
     m.sugIds.Push(IplStr(r.id))
     m.sugTitles.Push(IplStr(r.title))
     tile = m.sugRow.CreateChild("Group")
     back = tile.CreateChild("Rectangle")
-    back.width = 300
-    back.height = 169
+    back.width = 400
+    back.height = 225
     back.color = "0x173F42FF"
     pic = tile.CreateChild("Poster")
-    pic.width = 300
-    pic.height = 169
-    pic.loadWidth = 300
-    pic.loadHeight = 169
+    pic.width = 400
+    pic.height = 225
+    pic.loadWidth = 400
+    pic.loadHeight = 225
     pic.loadDisplayMode = "scaleToZoom"
     pic.uri = IplStr(r.thumb)
+    if m.thumbFx <> invalid
+        back.effect = m.thumbFx
+        pic.effect = m.thumbFx
+    end if
     lbl = tile.CreateChild("Label")
-    lbl.translation = [0, 174]
-    lbl.width = 300
+    lbl.translation = [0, 230]
+    lbl.width = 400
     lbl.height = 26
     lbl.color = "0xB8C4C2FF"
     fnt = CreateObject("roSGNode", "Font")
@@ -387,7 +421,7 @@ sub IplRenderProgress()
     dur = IplNum(m.vid.duration)
     w = Int(m.trackWidth * IplFrac(curPos, dur))
     m.fill.width = w
-    m.knob.translation = [112 + w, 756]
+    m.knob.translation = [112 + w, 696]
     m.elapsed.text = IplClock(curPos)
     m.total.text = IplClock(dur)
 end sub
@@ -396,7 +430,7 @@ sub IplPlacePreview(curPos as Float, dur as Float)
     x = 120 + Int(m.trackWidth * IplFrac(curPos, dur)) - 100
     if x < 20 then x = 20
     if x > 1700 then x = 1700
-    m.preview.translation = [x, 716]
+    m.preview.translation = [x, 650]
 end sub
 
 sub IplTogglePause()
