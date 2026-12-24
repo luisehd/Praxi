@@ -1,3 +1,14 @@
+Versión: 7.3 build 398
+Fecha: 23/12/2026
+Hora: 23:02 (UTC-6)
+Área / Plataforma: Roku · YouTube · servidor local del módulo Invidious: lectura de la petición
+Motivo / Contexto: El log de la build 397 mostró que el socket es legible pero receive devuelve -1 con estado 0 durante todo el tiempo límite, y la petición nunca se lee. Playlet lee sólo los bytes disponibles (GetCountRcvBuf) y no pide un número fijo.
+Cambio realizado:
+- components/Tasks/InvidiousLocalServerTask.brs: la lectura consulta GetCountRcvBuf y pide exactamente esa cantidad (máximo 65536), como el servidor de Playlet. Si no hay bytes disponibles, espera el siguiente evento. El log de lectura muestra disponibles, bytes y estado.
+- manifest: build_version 398.
+Módulos afectados: components/Tasks/InvidiousLocalServerTask.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: bloques sub/function balanceados (7/7), sin pos ni elseif como identificadores. No comprobado en dispositivo: que la petición llegue y el reproductor reciba el manifiesto por 127.0.0.1:8899.
+
 Versión: 7.3 build 397
 Fecha: 23/12/2026
 Hora: 22:58 (UTC-6)

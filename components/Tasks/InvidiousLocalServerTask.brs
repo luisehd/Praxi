@@ -66,13 +66,15 @@ end sub
 sub InvSrvEvent(conexiones as Object, clave as String)
     conn = conexiones[clave]
     if conn.estado = "leer"
-        if conn.socket.isReadable() <> true then return
+        ' Como Playlet: se lee sólo lo que el socket tiene disponible (GetCountRcvBuf); pedir más devuelve -1.
+        disponibles = conn.socket.GetCountRcvBuf()
+        if disponibles <= 0 then return
+        if disponibles > 65536 then disponibles = 65536
         trozo = CreateObject("roByteArray")
-        trozo.SetResize(2048, true)
-        n = conn.socket.receive(trozo, 0, 2048)
-        print "[Praxi][YouTube][Inv] servidor local: lectura id=" + clave + " bytes=" + n.ToStr() + " estado=" + conn.socket.status().ToStr()
-        if n < 0 then return
-        if n = 0 then return
+        trozo.SetResize(disponibles, true)
+        n = conn.socket.receive(trozo, 0, disponibles)
+        print "[Praxi][YouTube][Inv] servidor local: lectura id=" + clave + " disponibles=" + disponibles.ToStr() + " bytes=" + n.ToStr() + " estado=" + conn.socket.status().ToStr()
+        if n <= 0 then return
         conn.texto = conn.texto + Left(trozo.ToAsciiString(), n)
         if Instr(1, conn.texto, chr(13) + chr(10) + chr(13) + chr(10)) > 0
             InvSrvPrepara(conexiones, clave)
