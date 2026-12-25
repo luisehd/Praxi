@@ -35,9 +35,14 @@ sub init()
     m.loadNext = ""
     m.cacheVideos = invalid
     m.cachePlaylists = invalid
-    m.tabHi = m.top.FindNode("tabHi")
-    m.tabLists = m.top.FindNode("tabLists")
-    m.tabSearch = m.top.FindNode("tabSearch")
+    m.menuBg = m.top.FindNode("invMenuBg")
+    m.menuHiLists = m.top.FindNode("invMenuHiLists")
+    m.menuHiSearch = m.top.FindNode("invMenuHiSearch")
+    m.lblLists = m.top.FindNode("invLblLists")
+    m.lblSearch = m.top.FindNode("invLblSearch")
+    m.content = m.top.FindNode("invContent")
+    m.contentW = 1640
+    m.menuIndex = 0
     m.searchKb = m.top.FindNode("invSearchKb")
     m.queryLabel = m.top.FindNode("invQueryLabel")
     m.recentTitle = m.top.FindNode("invRecentTitle")
@@ -106,13 +111,13 @@ sub InvScrSetItems(items as Object)
         if InvScrStr(it.thumb) <> "" then conMiniatura = true
     end for
     if conMiniatura
-        m.list.itemSize = [1760, 240]
+        m.list.itemSize = [m.contentW, 240]
         m.list.numRows = 3
     else if m.tab = "search"
-        m.list.itemSize = [1680, 64]
+        m.list.itemSize = [m.contentW, 64]
         m.list.numRows = 6
     else
-        m.list.itemSize = [1760, 70]
+        m.list.itemSize = [m.contentW, 70]
         m.list.numRows = 10
     end if
     content = CreateObject("roSGNode", "ContentNode")
@@ -612,30 +617,64 @@ sub InvScrSwitchTab(name as String)
 end sub
 
 sub InvScrSetTabHighlight()
+    ' El elemento activo tiene fondo; el elemento con foco del menú se resalta en color más claro.
+    m.menuHiLists.color = "0x173F42FF"
+    m.menuHiSearch.color = "0x173F42FF"
+    m.lblLists.color = "0xB8C4C2FF"
+    m.lblSearch.color = "0xB8C4C2FF"
     if m.tab = "search"
-        m.tabHi.translation = [590, 200]
-        m.tabLists.color = "0xB8C4C2FF"
-        m.tabSearch.color = "0xF8F5EEFF"
+        m.menuHiSearch.visible = true
+        m.menuHiLists.visible = false
+        m.lblSearch.color = "0xF8F5EEFF"
     else
-        m.tabHi.translation = [320, 200]
-        m.tabLists.color = "0xF8F5EEFF"
-        m.tabSearch.color = "0xB8C4C2FF"
+        m.menuHiLists.visible = true
+        m.menuHiSearch.visible = false
+        m.lblLists.color = "0xF8F5EEFF"
     end if
-    m.tabHi.color = "0x173F42FF"
-    if m.tabFocus = true then m.tabHi.color = "0x2A6A70FF"
+    if m.tabFocus = true
+        if m.menuIndex = 0 then m.menuHiLists.color = "0x2A6A70FF" else m.menuHiSearch.color = "0x2A6A70FF"
+        m.menuHiLists.visible = true
+        m.menuHiSearch.visible = true
+    end if
+    InvScrApplyMenuWidth()
 end sub
-
+' Menú contraído: 96 px con iconos. Expandido (foco en el menú): 280 px con texto.
+' El contenido se desplaza con el menú (x = 80 + ancho + 24) y se reduce su ancho.
+sub InvScrApplyMenuWidth()
+    expanded = (m.tabFocus = true)
+    if expanded
+        m.menuBg.width = 280
+        m.lblLists.visible = true
+        m.lblSearch.visible = true
+        m.content.translation = [384, 270]
+        m.contentW = 1456
+        m.recentList.itemSize = [564, 50]
+        m.queryLabel.width = 564
+        m.recentTitle.width = 564
+    else
+        m.menuBg.width = 96
+        m.lblLists.visible = false
+        m.lblSearch.visible = false
+        m.content.translation = [200, 270]
+        m.contentW = 1640
+        m.recentList.itemSize = [748, 50]
+        m.queryLabel.width = 748
+        m.recentTitle.width = 748
+    end if
+    if m.tab = "search" then return
+    m.list.itemSize = [m.contentW, 70]
+end sub
 sub InvScrLayoutLists()
     m.searchKb.CallFunc("SetActive", false)
     m.searchKb.visible = false
     m.queryLabel.visible = false
     m.recentTitle.visible = false
     m.recentList.visible = false
-    m.list.translation = [80, 270]
+    m.list.translation = [0, 0]
 end sub
 
 sub InvScrLayoutSearch()
-    m.list.translation = [80, 720]
+    m.list.translation = [0, 450]
     m.searchKb.visible = true
     m.queryLabel.visible = true
     m.recentTitle.visible = true
@@ -658,12 +697,16 @@ sub InvScrShowSearchStart()
 end sub
 
 sub InvScrFocusTabs()
+    InvScrFocusMenu()
+end sub
+sub InvScrFocusMenu()
     m.tabFocus = true
+    m.menuIndex = 0
+    if m.tab = "search" then m.menuIndex = 1
     InvScrSetTabHighlight()
     m.searchKb.CallFunc("SetActive", false)
     m.top.SetFocus(true)
 end sub
-
 sub InvScrFocusContent()
     if m.tab = "search"
         InvScrFocusKeyboard()
@@ -689,17 +732,24 @@ function InvScrKeyTabs(key as String) as Boolean
         Close()
         return true
     end if
-    if key = "left"
-        InvScrSwitchTab("lists")
-        InvScrRestoreFocus()
+    if key = "up"
+        m.menuIndex = 0
+        InvScrSetTabHighlight()
+        return true
+    end if
+    if key = "down"
+        m.menuIndex = 1
+        InvScrSetTabHighlight()
+        return true
+    end if
+    if key = "OK"
+        if m.menuIndex = 0 then InvScrSwitchTab("lists") else InvScrSwitchTab("search")
+        m.tabFocus = false
+        InvScrSetTabHighlight()
+        InvScrFocusContent()
         return true
     end if
     if key = "right"
-        InvScrSwitchTab("search")
-        InvScrRestoreFocus()
-        return true
-    end if
-    if key = "down" or key = "OK"
         m.tabFocus = false
         InvScrSetTabHighlight()
         InvScrFocusContent()
@@ -707,9 +757,6 @@ function InvScrKeyTabs(key as String) as Boolean
     end if
     return true
 end function
-
-' ---------- Búsqueda: teclado de Praxi, recientes y resultados ----------
-
 sub OnInvSearchQuery(event as Object)
     m.queryLabel.text = InvScrQueryText(InvScrStr(event.GetData()))
 end sub
@@ -861,10 +908,6 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
     if key = "up"
-        if m.tab = "lists" and m.list.hasFocus() and m.list.itemFocused <= 0
-            InvScrFocusTabs()
-            return true
-        end if
         if m.tab = "search" and m.list.hasFocus() and m.list.itemFocused <= 0
             InvScrFocusKeyboard()
             return true
@@ -876,6 +919,10 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
     end if
     if key = "left" and m.tab = "search" and m.recentList.hasFocus()
         InvScrFocusKeyboard()
+        return true
+    end if
+    if key = "left" and (m.list.hasFocus() or m.recentList.hasFocus())
+        InvScrFocusMenu()
         return true
     end if
     return false

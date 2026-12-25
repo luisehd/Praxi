@@ -1,3 +1,17 @@
+Versión: 7.3 build 419
+Fecha: 24/12/2026
+Hora: 21:54 (UTC-6)
+Área / Plataforma: Roku · YouTube · cabecera fija y menú lateral
+Motivo / Contexto: El usuario pidió cabeceras fijas de ancho completo con fondo sólido y un menú lateral de YouTube dentro del margen izquierdo, que se expande al foco y desplaza el contenido. Aplicado solo al módulo YouTube; el resto de módulos queda pendiente.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml: cabecera con fondo sólido de 1920 × 200 px; menú lateral en [80,270] con iconos «Mis listas» y «Búsqueda»; contenido agrupado en [200,270] (expandido [384,270]).
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: el menú se expande al foco (96 → 280 px) y el contenido ajusta su ancho; izquierda desde la lista abre el menú; arriba/abajo cambian de elemento, OK selecciona la pestaña, derecha regresa al contenido; se quitan las pestañas horizontales.
+- images/yt/icon_listas.png e icon_buscar.png: iconos generados para el menú.
+- reglas_globales_del_proyecto.txt: §16 cabecera fija de ancho completo y menú dentro del margen; bullets de build 418 y 419.
+- manifest: build_version 418 -> 419.
+Módulos afectados: components/InvidiousYouTube/InvidiousYouTubeScreen.xml, components/InvidiousYouTube/InvidiousYouTubeScreen.brs, images/yt/, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Validación estática: XML bien formado; sub/function 67 = end 67 en InvidiousYouTubeScreen.brs. No se ha probado en dispositivo Roku. Pendiente: cabeceras fijas de ancho completo en Inicio, Búsqueda, TV en vivo, Perfiles y Ajustes. En Búsqueda, la lista de resultados sigue saliendo del margen inferior (y≈1104) por decisión del usuario de no reducir filas.
+
 Versión: 7.3 build 418
 Fecha: 24/12/2026
 Hora: 21:33 (UTC-6)
