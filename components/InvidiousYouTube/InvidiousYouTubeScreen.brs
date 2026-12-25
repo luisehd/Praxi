@@ -5,6 +5,7 @@ sub init()
     m.title = m.top.FindNode("invTitle")
     m.status = m.top.FindNode("invStatus")
     m.list = m.top.FindNode("invList")
+    m.homeRows = m.top.FindNode("invHomeRows")
     m.player = m.top.FindNode("invPlayer")
     m.keyboard = m.top.FindNode("invKeyboard")
     m.apiTask = m.top.FindNode("invApiTask")
@@ -25,6 +26,10 @@ sub init()
     m.currentVideoId = ""
     m.currentInfo = invalid
     m.list.ObserveField("itemSelected", "OnInvListSelected")
+    m.homeRows.ObserveField("rowItemSelected", "OnInvHomeSelected")
+    m.homeData = []
+    m.homeFlat = []
+    m.homeQueue = []
     m.keyboard.ObserveField("result", "OnInvKeyboardResult")
     m.apiTask.ObserveField("result", "OnInvApiResult")
     m.player.ObserveField("state", "OnInvPlayerState")
@@ -180,7 +185,75 @@ sub InvScrShowList(title as String, results as Object, mode as String)
 end sub
 
 ' Muestra resultados sin apilar la vista anterior.
+sub InvScrShowHomeRows(on as Boolean)
+    m.homeRows.visible = on
+    m.list.visible = not on
+end sub
+
+sub InvScrHomeStart()
+    m.homeData = []
+    m.homeFlat = []
+    m.homeQueue = ["Música", "Noticias", "Deportes", "Tecnología"]
+    InvScrHomeRender()
+end sub
+
+sub InvScrHomeAddRow(label as String, items as Object)
+    if items.Count() = 0 then return
+    m.homeData.Push({ title: label, items: items })
+    InvScrHomeRender()
+end sub
+
+sub InvScrHomeRender()
+    content = CreateObject("roSGNode", "ContentNode")
+    flat = []
+    for each row in m.homeData
+        rn = content.CreateChild("ContentNode")
+        rn.title = row.title
+        for each it in row.items
+            cn = rn.CreateChild("ContentNode")
+            cn.HDPosterUrl = InvScrStr(it.thumb)
+            cn.title = InvScrStr(it.title)
+            cn.shortDescriptionLine1 = InvScrStr(it.sub)
+            flat.Push(it)
+        end for
+    end for
+    m.homeFlat = flat
+    m.homeRows.content = content
+end sub
+
+' Pide la siguiente categoría de Principal; una consulta a la vez.
+sub InvScrHomeNext()
+    if m.homeQueue.Count() = 0 then return
+    q = m.homeQueue[0]
+    m.homeQueue.Shift()
+    InvScrRun("homerow", { input: q, id: q })
+end sub
+
+sub InvScrHandleHomeRow(res as Object)
+    if m.tab <> "home" then return
+    if res.ok = true then InvScrHomeAddRow(InvScrStr(res.label), res.items)
+    InvScrHomeNext()
+end sub
+
+sub OnInvHomeSelected(event as Object)
+    pos = event.GetData()
+    if pos = invalid or pos.Count() < 2 then return
+    flat = 0
+    for r = 0 to pos[0] - 1
+        flat = flat + m.homeData[r].items.Count()
+    end for
+    flat = flat + pos[1]
+    if flat < 0 or flat >= m.homeFlat.Count() then return
+    it = m.homeFlat[flat]
+    m.menuItems = m.homeFlat
+    m.currentIndex = flat
+    m.currentVideoId = InvScrStr(it.id)
+    m.nowTitle = InvScrStr(it.title)
+    InvScrRun("dashfiltered", { id: it.id })
+end sub
+
 sub InvScrPresent(title as String, results as Object, mode as String)
+    InvScrShowHomeRows(false)
     m.mode = mode
     m.title.text = title
     items = []
@@ -302,6 +375,10 @@ sub OnInvApiResult()
     end if
     if res.action = "popular"
         InvScrHandlePopular(res)
+        return
+    end if
+    if res.action = "homerow"
+        InvScrHandleHomeRow(res)
         return
     end if
     if res.ok <> true
@@ -546,7 +623,10 @@ sub InvScrHandlePopular(res as Object)
             m.status.text = "Esta instancia no devolvió videos populares."
             return
         end if
-        InvScrPresent("Principal", res.items, "videos")
+        m.status.text = ""
+        InvScrShowHomeRows(true)
+        InvScrHomeAddRow("Recomendados", res.items)
+        InvScrHomeNext()
         return
     end if
     if m.channel <> invalid and m.channel.id <> invalid
@@ -622,7 +702,8 @@ sub InvScrStartHome()
     m.nowTitle = "Principal"
     m.title.text = "Principal"
     m.status.text = ""
-    InvScrSetItems([])
+    InvScrShowHomeRows(true)
+    InvScrHomeStart()
     InvScrRun("popular", {})
 end sub
 
@@ -635,6 +716,7 @@ sub InvScrSwitchTab(name as String)
     if m.tab = name then return
     InvScrSaveTab()
     m.tab = name
+    InvScrShowHomeRows(name = "home")
     InvScrSetTabHighlight()
     if name = "search"
         InvScrLayoutSearch()
@@ -657,6 +739,7 @@ sub InvScrSwitchTab(name as String)
     m.title.text = st.title
     InvScrSetItems(st.items)
     m.status.text = st.status
+    InvScrShowHomeRows(name = "home")
 end sub
 
 ' Índice del elemento del menú para cada pestaña: 0 Inicio, 1 Mis listas, 2 Búsqueda.
@@ -755,6 +838,8 @@ end sub
 sub InvScrFocusContent()
     if m.tab = "search"
         InvScrFocusKeyboard()
+    else if m.homeRows.visible = true
+        m.homeRows.SetFocus(true)
     else
         m.list.SetFocus(true)
     end if
@@ -950,7 +1035,7 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
         InvScrFocusKeyboard()
         return true
     end if
-    if key = "left" and (m.list.hasFocus() or m.recentList.hasFocus())
+    if key = "left" and (m.list.hasFocus() or m.recentList.hasFocus() or m.homeRows.hasFocus())
         InvScrFocusMenu()
         return true
     end if

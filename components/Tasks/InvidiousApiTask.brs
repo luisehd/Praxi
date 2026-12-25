@@ -81,6 +81,28 @@ function InvApiMeta(v as Object) as String
 end function
 
 ' Videos populares de la instancia (sin cuenta), para la pestaña Inicio. La respuesta es un arreglo JSON.
+' Fila de Principal: videos más vistos del último mes para una categoría.
+function InvApiHomeRow(inst as String, q as String, label as String) as Object
+    enc = CreateObject("roUrlTransfer").Escape(q)
+    reg = ""
+    dev = CreateObject("roDeviceInfo")
+    if dev <> invalid then reg = InvApiStr(dev.GetCountryCode())
+    regParam = ""
+    if reg <> "" then regParam = "&region=" + reg
+    res = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=video&sort=views&date=month" + regParam)
+    if res.code <> 200 then return InvApiFail("homerow", res.code, InvApiErrText(res.code))
+    parsed = ParseJson(res.text)
+    if type(parsed) <> "roArray" then return InvApiFail("homerow", res.code, "La respuesta de la instancia no es válida.")
+    items = []
+    for each v in parsed
+        if type(v) = "roAssociativeArray" and v.videoId <> invalid
+            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v) })
+        end if
+        if items.Count() >= 20 then exit for
+    end for
+    return { action: "homerow", ok: true, items: items, label: label, url: "", channelId: "", error: "", code: 200 }
+end function
+
 function InvApiPopular(inst as String) as Object
     url = inst + "/api/v1/popular"
     res = InvApiGet(url)
@@ -347,6 +369,10 @@ sub runInvApi()
     end if
     if action = "popular"
         m.top.result = InvApiPopular(inst)
+        return
+    end if
+    if action = "homerow"
+        m.top.result = InvApiHomeRow(inst, InvApiStr(req.input), InvApiStr(req.id))
         return
     end if
     if action = "dash"
