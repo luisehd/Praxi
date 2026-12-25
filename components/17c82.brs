@@ -617,7 +617,12 @@ sub OnSearchScreenItemSelected(event as Object)
     m.searchScreen.SetFocus(false)
     m.top.SetFocus(true)
     m.content.visible = true
-    OpenItem(0)
+    if raw._isLiveHit = true
+        OpenItem(0)
+    else
+        ' Películas, series y anime: primero el resumen con las opciones de reproducción.
+        OpenVodDetail(item)
+    end if
     if m.vodDetailMode = "" and raw._isLiveHit <> true
         m.searchReturnToScreen = false
         m.searchScreen.CallFunc("Resume")

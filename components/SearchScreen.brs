@@ -397,9 +397,9 @@ sub SearchBuildStage()
     m.resultRowTitles = []
     posterGap = (1760 - (5 * 347)) / 4.0
     for categoryIndex = 0 to 4
-        rowY = 602 + categoryIndex * 470
+        rowY = 602 + categoryIndex * 540
         rowTitle = m.resultViewport.CreateChild("Label")
-        rowTitle.translation = [80, 562 + categoryIndex * 470]
+        rowTitle.translation = [80, 562 + categoryIndex * 540]
         rowTitle.width = 1760
         rowTitle.height = 38
         rowTitle.text = m.categoryNames[categoryIndex]
@@ -430,17 +430,15 @@ sub SearchBuildStage()
             poster.loadWidth = 335
             poster.loadHeight = 415
             poster.loadDisplayMode = "limitSize"
-            gradientColors = ["0x0D242A18", "0x0D242A2E", "0x0D242A48", "0x0D242A68", "0x0D242A92", "0x0D242AC8"]
-            for band = 0 to 5
-                shade = g.CreateChild("Rectangle")
-                shade.translation = [6, 330 + band * 15]
-                shade.width = 335
-                shade.height = 15
-                shade.color = gradientColors[band]
-            end for
+            mask = g.CreateChild("Poster")
+            mask.translation = [6, 6]
+            mask.width = 335
+            mask.height = 415
+            mask.uri = "pkg:/images/search/poster_corner_mask.png"
+            mask.loadDisplayMode = "scaleToFill"
             name = g.CreateChild("Label")
-            name.translation = [20, 358]
-            name.width = 307
+            name.translation = [6, 434]
+            name.width = 335
             name.height = 34
             name.font = SearchFont(26, true)
             name.color = "0xF8F5EEFF"
@@ -449,13 +447,13 @@ sub SearchBuildStage()
             name.ellipsisText = "…"
             name.horizAlign = "left"
             typeLabel = g.CreateChild("Label")
-            typeLabel.translation = [20, 394]
-            typeLabel.width = 205
+            typeLabel.translation = [6, 470]
+            typeLabel.width = 335
             typeLabel.height = 22
             typeLabel.font = SearchFont(20, false)
             typeLabel.color = "0xB9D3CEFF"
             liveLabel = g.CreateChild("Label")
-            liveLabel.translation = [233, 394]
+            liveLabel.translation = [237, 470]
             liveLabel.width = 98
             liveLabel.height = 22
             liveLabel.font = SearchFont(16, true)
@@ -549,10 +547,10 @@ sub SearchBuildStage()
     m.content.AppendChild(m.headerView)
     brandHeader = m.view.CreateChild("Group")
     brandBg = brandHeader.CreateChild("Rectangle")
-    brandBg.translation = [80, 54]
-    brandBg.width = 1760
-    brandBg.height = 137
-    brandBg.color = "0x0F2B2EFF"
+    brandBg.translation = [0, 0]
+    brandBg.width = 1920
+    brandBg.height = 200
+    brandBg.color = "0x0D242AFF"
     logo = brandHeader.CreateChild("Poster")
     logo.translation = [80, 54]
     logo.width = 209
@@ -561,10 +559,10 @@ sub SearchBuildStage()
     logo.loadDisplayMode = "scaleToFit"
     title = brandHeader.CreateChild("Label")
     title.translation = [320, 96]
-    title.width = 600
+    title.width = 1520
     title.height = 56
     title.text = "Búsqueda"
-    title.font = SearchFont(36, true)
+    title.font = SearchFont(44, true)
     title.color = "0xF8F5EEFF"
     title.vertAlign = "center"
     m.built = true
@@ -733,7 +731,7 @@ sub SearchUpdateResultArrows()
     m.rightArrow.visible = (m.resultsFocused and m.resultStart + 5 < m.results.Count())
     visibleSlot = SearchVisibleCategorySlot(m.activeCategory)
     if visibleSlot >= 0
-        arrowY = 770 + visibleSlot * 470
+        arrowY = 770 + visibleSlot * 540
         m.leftArrow.translation = [80, arrowY]
         m.rightArrow.translation = [1792, arrowY]
     end if
@@ -741,10 +739,19 @@ end sub
 
 sub SearchRefreshSections()
     m.resultSections = []
+    seenTitles = {}
     for i = 0 to m.categoryIds.Count() - 1
         categoryId = m.categoryIds[i]
         categoryItems = SearchCollectResults(categoryId)
-        m.resultSections.Push({ id: categoryId, name: m.categoryNames[i], items: categoryItems })
+        unique = []
+        for each hit in categoryItems
+            key = SearchCompactKey(SearchItemTitle(hit))
+            if key = "" or not seenTitles.DoesExist(key)
+                if key <> "" then seenTitles[key] = true
+                unique.Push(hit)
+            end if
+        end for
+        m.resultSections.Push({ id: categoryId, name: m.categoryNames[i], items: unique })
     end for
 end sub
 
@@ -825,7 +832,7 @@ sub SearchUpdateResultsLayout()
     if m.resultsVeil <> invalid and m.resultsVeil.visible then return
     visibleSlot = SearchVisibleCategorySlot(m.activeCategory)
     if visibleSlot < 0 then visibleSlot = 0
-    targetY = -460.0 - (visibleSlot * 470.0)
+    targetY = -460.0 - (visibleSlot * 540.0)
     SearchAnimateContent(targetY)
 end sub
 
@@ -1704,8 +1711,8 @@ sub SearchRenderResultWindow()
         titleNode = m.resultRowTitles[categoryIndex]
         titleNode.text = m.categoryNames[categoryIndex]
         if rowItems.Count() > 0
-            rowY = 602 + visibleSlot * 470
-            titleNode.translation = [80, 562 + visibleSlot * 470]
+            rowY = 602 + visibleSlot * 540
+            titleNode.translation = [80, 562 + visibleSlot * 540]
             titleNode.visible = m.resultsFocused
             for slot = 0 to 4
                 idx = savedStart + slot

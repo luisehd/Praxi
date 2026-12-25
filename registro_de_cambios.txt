@@ -1,3 +1,17 @@
+Versión: 7.3 build 422
+Fecha: 24/12/2026
+Hora: 22:28 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · cabecera, resultados y resumen de película
+Motivo / Contexto: El usuario pidió cabecera universal, filas separadas, carátulas redondeadas con título legible debajo, una sola aparición por película y que elegir una carátula muestre el resumen con las opciones de reproducción.
+Cambio realizado:
+- components/SearchScreen.brs: cabecera de borde a borde (0–200 px, #0D242A) con logotipo y título «Búsqueda»; filas a 540 px; carátulas sin degradado, con máscara de esquinas y título y tipo debajo; SearchRefreshSections quita repetidos entre filas.
+- components/17c82.brs: elegir un resultado de película, serie o anime abre OpenVodDetail en lugar de reproducir; los canales en vivo siguen directos.
+- images/search/poster_corner_mask.png: máscara de esquinas de 24 px.
+- reglas_globales_del_proyecto.txt: fondo de Búsqueda universal y bullet de build 422.
+- manifest: build_version 421 -> 422.
+Módulos afectados: components/SearchScreen.brs, components/17c82.brs, images/search/, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Validación estática: sub/function 74 = end 74 en SearchScreen.brs; balance en 17c82.brs. No probado en Roku. Pendiente de verificar: el regreso desde el resumen a Búsqueda y las posiciones de las filas al desplazarse.
+
 Versión: 7.3 build 421
 Fecha: 24/12/2026
 Hora: 22:16 (UTC-6)
