@@ -2,6 +2,7 @@
 <component name="PraxiHeader" extends="Group">
   <interface>
     <field id="title" type="string" value="" alwaysNotify="true" />
+    <field id="showSeparator" type="boolean" value="true" alwaysNotify="true" />
   </interface>
   <script type="text/brightscript" uri="pkg:/components/PraxiHeader.brs" />
   <children>

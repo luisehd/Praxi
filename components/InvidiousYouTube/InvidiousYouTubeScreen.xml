@@ -21,7 +21,7 @@
         <!-- Menú lateral pegado al borde izquierdo, bajo la cabecera. Contraído: 96 px con iconos. Expandido: 280 px. -->
         <!-- Contenido a ancho completo, desplazado junto con el menú. Coordenadas relativas al grupo. -->
         <Group id="invContent" translation="[120,300]">
-            <MarkupList id="invList" translation="[0,0]" width="1760" itemSize="[1760,70]" numRows="11" itemComponentName="InvidiousListItem" />
+            <MarkupList id="invList" translation="[0,0]" width="1760" itemSize="[1760,70]" numRows="11" itemComponentName="InvidiousListItem" focusBitmapUri="pkg:/images/yt/focus_transparent.png" focusFootprintBitmapUri="pkg:/images/yt/focus_transparent.png" />
             <SearchKeyboard id="invSearchKb" translation="[0,0]" visible="false" />
             <Label id="invQueryLabel" translation="[892,0]" width="868" height="48" visible="false" color="0xF8F5EEFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="32" />
