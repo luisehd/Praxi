@@ -20,7 +20,7 @@
         <!-- Contenido a ancho completo, desplazado junto con el menú. Coordenadas relativas al grupo. -->
         <Group id="invContent" translation="[120,60]">
             <MarkupList id="invList" translation="[0,0]" width="1760" itemSize="[1760,70]" numRows="11" itemComponentName="InvidiousListItem" focusBitmapUri="pkg:/images/yt/focus_transparent.png" focusFootprintBitmapUri="pkg:/images/yt/focus_transparent.png" />
-            <RowList id="invHomeRows" translation="[0,0]" itemSize="[1760,290]" numRows="2" rowItemSize="[[300,169]]" rowItemSpacing="[[16,0]]" showRowLabel="[true]" rowItemComponentName="InvidiousHomeCard" visible="false" />
+            <RowList id="invHomeRows" translation="[0,0]" itemSize="[1760,430]" numRows="2" rowItemSize="[[560,315]]" rowItemSpacing="[[16,0]]" showRowLabel="[true]" rowItemComponentName="InvidiousHomeCard" visible="false" />
             <SearchKeyboard id="invSearchKb" translation="[0,0]" visible="false" />
             <Label id="invQueryLabel" translation="[892,0]" width="868" height="48" visible="false" color="0xF8F5EEFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="32" />

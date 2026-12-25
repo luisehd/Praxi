@@ -819,6 +819,7 @@ sub InvScrApplyMenuWidth()
     m.list.itemSize = [m.contentW, 70]
 end sub
 sub InvScrLayoutLists()
+    m.homeRows.translation = [0, 0]
     m.searchKb.CallFunc("SetActive", false)
     m.searchKb.visible = false
     m.queryLabel.visible = false
@@ -829,6 +830,7 @@ end sub
 
 sub InvScrLayoutSearch()
     m.list.translation = [0, 450]
+    m.homeRows.translation = [0, 450]
     m.searchKb.visible = true
     m.queryLabel.visible = true
     m.recentTitle.visible = true

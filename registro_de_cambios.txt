@@ -1,3 +1,17 @@
+Versión: 7.3 build 430
+Fecha: 25/12/2026
+Hora: 06:50 (UTC-6)
+Área / Plataforma: Roku · YouTube (Búsqueda y Principal)
+Motivo / Contexto: Las tarjetas de YouTube debían tener el tamaño del reproductor; la búsqueda se encimaba con el teclado. Antes se usaron 300×169 por error; el reproductor usa 560×315.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousHomeCard.xml: tarjeta de 560×315 con título debajo (y 326) y máscara de esquinas redondeadas.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml: fila de tarjetas 560×315, itemSize 1760×430.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: la fila de búsqueda se coloca en y 450 del contenido, debajo del teclado; en las demás pestañas vuelve a y 0.
+- images/yt/mask_560x315.png: nueva máscara de esquinas redondeadas.
+- manifest: build_version 429 -> 430.
+Módulos afectados: components/InvidiousYouTube/InvidiousHomeCard.xml, components/InvidiousYouTube/InvidiousYouTubeScreen.xml/.brs, images/yt/mask_560x315.png, manifest, registro_de_cambios.txt.
+Impacto / Notas: Sin probar en dispositivo. Revisar que tres tarjetas quepan en 1760 px y que la fila de Principal no se corte con dos filas de 430 px.
+
 Versión: 7.3 build 429
 Fecha: 25/12/2026
 Hora: 06:46 (UTC-6)
