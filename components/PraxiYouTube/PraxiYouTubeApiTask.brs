@@ -247,10 +247,12 @@ function InvApiDash(inst as String, vid as String) as Object
     parsed = ParseJson(res.text)
     if type(parsed) <> "roAssociativeArray" then return InvApiFail("dash", res.code, "La respuesta de la instancia no es válida.")
     dash = InvApiStr(parsed.dashUrl)
-    if dash = "" then return InvApiFail("dash", res.code, "Este video no tiene DASH disponible.")
+    hls = InvApiStr(parsed.hlsUrl)
+    if dash = "" and hls = "" then return InvApiFail("dash", res.code, "Este video no tiene un flujo HLS o DASH disponible.")
     if Left(dash, 1) = "/" then dash = inst + dash
+    if Left(hls, 1) = "/" then hls = inst + hls
     info = InvApiInfo(inst, parsed)
-    return { action: "dash", ok: true, items: [], url: dash, channelId: "", error: "", code: 200, title: info.title, description: info.description, related: info.related, length: info.length }
+    return { action: "dash", ok: true, items: [], url: dash, hlsUrl: hls, channelId: "", error: "", code: 200, title: info.title, description: info.description, related: info.related, length: info.length }
 end function
 
 ' Miniatura del video sugerido: primera URL disponible; las rutas relativas se completan con la instancia.
@@ -362,21 +364,24 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
     res.action = "dashfiltered"
     res.xml = ""
     res.directUrl = InvApiStr(res.url)
-    res.url = InvApiLocalUrl(res.directUrl)
-    ' Reproducción directa primero: el manifiesto del servidor local sólo se pide si la opción está activa.
+    res.localUrl = ""
+    if res.directUrl = "" then return res
+    res.localUrl = InvApiLocalUrl(res.directUrl)
+    res.url = res.localUrl
+    ' HLS es la primera opción cuando Invidious lo proporciona; DASH se conserva como respaldo.
     if wantXml <> true then return res
-    man = InvApiGet(InvApiStr(res.url))
+    man = InvApiGet(InvApiStr(res.localUrl))
     if man.code <> 200 or man.text = ""
-        print "[Praxi][YouTube][Inv] manifiesto: no se pudo descargar (HTTP " + man.code.ToStr() + "); se usa el original."
+        print "[Praxi][YouTube][Inv] manifiesto DASH: descarga no disponible; se conserva la fuente original."
         res.manifestOk = false
         return res
     end if
     filtered = InvApiStripWebm(man.text)
     if filtered.removed = 0 or Instr(1, filtered.xml, "video/mp4") = 0 or Instr(1, filtered.xml, "<BaseURL>http") = 0
-        print "[Praxi][YouTube][Inv] manifiesto: sin cambios aplicables; se usa el original."
+        print "[Praxi][YouTube][Inv] manifiesto DASH: sin cambios aplicables; se conserva el original."
         return res
     end if
-    print "[Praxi][YouTube][Inv] manifiesto: quitadas " + filtered.removed.ToStr() + " representaciones webm; se usa el servidor local."
+    print "[Praxi][YouTube][Inv] manifiesto DASH: representaciones WebM descartadas; se prepara la alternativa local."
     res.xml = InvApiSetDuration(filtered.xml, res.length)
     return res
 end function
@@ -384,10 +389,10 @@ end function
 ' Reproducción con respaldo: primero la instancia principal; si la API o el manifiesto fallan, la de respaldo.
 function InvApiDashWithBackup(vid as String, wantXml as Boolean) as Object
     principal = InvApiDashFiltered(InvApiBase(), vid, wantXml)
-    if principal.ok = true and principal.manifestOk <> false then return principal
-    print "[Praxi][YouTube][Inv] instancia principal sin reproduccion; se prueba la de respaldo " + InvApiBackup()
+    if principal.ok = true then return principal
+    print "[Praxi][YouTube][Inv] instancia principal sin flujos; se consulta la instancia de respaldo."
     respaldo = InvApiDashFiltered(InvApiBackup(), vid, wantXml)
-    if respaldo.ok = true and respaldo.manifestOk <> false then return respaldo
+    if respaldo.ok = true then return respaldo
     return principal
 end function
 

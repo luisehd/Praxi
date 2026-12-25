@@ -1,3 +1,17 @@
+Versión: 7.3 build 445
+Fecha: 25/12/2026
+Hora: 16:10 (UTC-6)
+Área / Plataforma: Roku · YouTube · prioridad HLS y respaldo DASH
+Motivo / Contexto: Los videos fallaban con errorCode -5 (malformed data) al reproducir los manifiestos DASH entregados por Invidious. El módulo siempre configuraba streamformat=dash y repetía la fuente DASH sin probar el HLS que la API también puede proporcionar.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubeApiTask.brs: /api/v1/videos ahora obtiene hlsUrl y dashUrl; acepta videos que solo dispongan de HLS y conserva DASH como alternativa. El manifiesto DASH local se prepara opcionalmente sin invalidar un HLS disponible.
+- components/PraxiYouTube/PraxiYouTubeScreen.brs: prioriza HLS; construye una cola finita de alternativas DASH directa, local filtrada o URL local de Invidious. Cada error avanza una sola vez a la siguiente alternativa y no repite el mismo flujo.
+- components/PraxiYouTube/PraxiYouTubePlayer.brs: PlayStream configura streamformat según el formato recibido (hls o dash), en vez de forzar DASH.
+- reglas_globales_del_proyecto.txt: §22 documenta la prioridad HLS y la secuencia de respaldo DASH.
+- manifest: build_version 444 -> 445.
+Módulos afectados: PraxiYouTube API, pantalla y reproductor.
+Impacto / Notas: No se modifican preferencias, claves de registro, perfiles ni progreso persistido. Validación estática y workflow de empaquetado; no compilado con el compilador Roku ni ejecutado en dispositivo.
+
 Versión: 7.3 build 444
 Fecha: 25/12/2026
 Hora: 15:40 (UTC-6)

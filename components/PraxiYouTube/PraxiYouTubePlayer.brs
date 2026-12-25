@@ -706,7 +706,10 @@ function PlayStream(args as Object) as Boolean
     m.vid.SetHttpAgent(agent)
     content = CreateObject("roSGNode", "ContentNode")
     content.url = IplStr(args.url)
-    content.streamformat = "dash"
+    streamFormat = LCase(IplStr(args.streamFormat))
+    if streamFormat <> "hls" then streamFormat = "dash"
+    content.streamformat = streamFormat
+    print "[Praxi][YouTube][Inv] fuente configurada formato=" + UCase(streamFormat)
     content.title = IplStr(args.title)
     content.playStart = IplResumeAt(m.profileId, m.videoId)
     secs = IplNum(args.length)

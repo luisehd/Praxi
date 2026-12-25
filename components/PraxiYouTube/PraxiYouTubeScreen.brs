@@ -19,8 +19,8 @@ sub init()
     m.server.ObserveField("state", "OnInvServerState")
     m.memTimer = m.top.FindNode("memTimer")
     m.invLoadTimer = m.top.FindNode("invLoadTimer")
-    m.retryUrl = ""
-    m.retryDone = false
+    m.retryQueue = []
+    m.retryIndex = 0
     m.sessionActive = false
     m.stack = []
     m.menuItems = []
@@ -209,8 +209,8 @@ sub InvScrStopAll()
     m.currentVideoId = ""
     m.currentInfo = invalid
     m.nowTitle = ""
-    m.retryUrl = ""
-    m.retryDone = false
+    m.retryQueue = []
+    m.retryIndex = 0
     m.pendingAction = ""
     m.pendingHandle = ""
     m.cacheVideos = invalid
@@ -591,12 +591,12 @@ sub InvScrSaveChannel(channelId as String)
     InvScrStartLoad()
 end sub
 
-sub InvScrPlay(url as String)
+sub InvScrPlay(url as String, streamFormat as String)
     if url = ""
         m.status.text = "No hay URL de reproducción."
         return
     end if
-    print "[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " host=" + InvScrHostOf(url)
+    print "[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " formato=" + UCase(streamFormat)
     ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     desc = ""
     related = []
@@ -608,7 +608,7 @@ sub InvScrPlay(url as String)
         if type(m.currentInfo.related) = "roArray" then related = m.currentInfo.related
         if type(m.currentInfo.queue) = "roArray" then queue = m.currentInfo.queue
     end if
-    args = { url: url, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId), description: desc, related: related, queue: queue, length: secs }
+    args = { url: url, streamFormat: streamFormat, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId), description: desc, related: related, queue: queue, length: secs }
     m.player.visible = true
     m.memTimer.control = "start"
     m.player.CallFunc("PlayStream", args)
@@ -622,6 +622,8 @@ end function
 
 sub InvScrStopPlayer()
     m.memTimer.control = "stop"
+    m.retryQueue = []
+    m.retryIndex = 0
     m.player.CallFunc("HaltStream")
     m.player.visible = false
     InvScrRestoreFocus()
@@ -657,19 +659,37 @@ sub OnInvServerState(event as Object)
     end if
 end sub
 
-' Orden de arranque (build 391): URL directa primero; si falla, reintento con la URL de la instancia (local=true).
+' Prioridad de reproducción: HLS de Invidious; DASH directo y manifiesto local como alternativas.
 sub InvScrPlayFiltered(res as Object)
-    m.retryUrl = InvScrStr(res.url)
-    m.retryDone = false
+    m.retryQueue = []
+    m.retryIndex = 0
     m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related, queue: InvScrQueue(), length: res.length }
     xmlText = InvScrStr(res.xml)
+    hls = InvScrStr(res.hlsUrl)
     direct = InvScrStr(res.directUrl)
+    localUrl = InvScrStr(res.localUrl)
     if direct = "" then direct = InvScrStr(res.url)
-    if InvScrLocalServerOn() and xmlText <> "" and m.server.listening = true
-        m.server.manifestText = xmlText
-        InvScrPlay("http://127.0.0.1:8899/dash.mpd")
+    localReady = (InvScrLocalServerOn() and xmlText <> "" and m.server.listening = true)
+    if localReady then m.server.manifestText = xmlText
+
+    if hls <> ""
+        if direct <> "" then m.retryQueue.Push({ url: direct, format: "dash" })
+        if localReady
+            m.retryQueue.Push({ url: "http://127.0.0.1:8899/dash.mpd", format: "dash" })
+        else if localUrl <> "" and localUrl <> direct
+            m.retryQueue.Push({ url: localUrl, format: "dash" })
+        end if
+        InvScrPlay(hls, "hls")
+        return
+    end if
+
+    if localReady
+        InvScrPlay("http://127.0.0.1:8899/dash.mpd", "dash")
+        if direct <> "" then m.retryQueue.Push({ url: direct, format: "dash" })
+        if localUrl <> "" and localUrl <> direct then m.retryQueue.Push({ url: localUrl, format: "dash" })
     else
-        InvScrPlay(direct)
+        InvScrPlay(direct, "dash")
+        if localUrl <> "" and localUrl <> direct then m.retryQueue.Push({ url: localUrl, format: "dash" })
     end if
 end sub
 
@@ -858,12 +878,16 @@ sub InvScrHandleLoad(res as Object)
     end if
 end sub
 
-function InvScrRetryDirect() as Boolean
-    if m.retryDone = true or m.retryUrl = "" then return false
-    m.retryDone = true
-    print "[Praxi][YouTube][Inv] reintento con la URL de la instancia (local=true) tras error."
-    m.status.text = "Reintentando con la fuente alterna..."
-    InvScrPlay(m.retryUrl)
+function InvScrRetryNext() as Boolean
+    if m.retryIndex < 0 then m.retryIndex = 0
+    if m.retryIndex >= m.retryQueue.Count() then return false
+    alt = m.retryQueue[m.retryIndex]
+    m.retryIndex = m.retryIndex + 1
+    if type(alt) <> "roAssociativeArray" then return InvScrRetryNext()
+    if InvScrStr(alt.url) = "" then return InvScrRetryNext()
+    print "[Praxi][YouTube][Inv] fallo de flujo; se prueba alternativa formato=" + UCase(InvScrStr(alt.format))
+    m.status.text = "Reintentando con un formato alternativo..."
+    InvScrPlay(InvScrStr(alt.url), InvScrStr(alt.format))
     return true
 end function
 
@@ -875,7 +899,7 @@ sub OnInvPlayerState()
     st = InvScrStr(m.player.state)
     print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.errorCode.ToStr() + " mensaje=" + InvScrStr(m.player.errorMessage)
     if st = "error"
-        if InvScrRetryDirect() then return
+        if InvScrRetryNext() then return
     end if
     if st = "finished"
         InvScrAfterFinished()
