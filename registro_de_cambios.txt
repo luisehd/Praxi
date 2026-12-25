@@ -1,3 +1,19 @@
+Versión: 7.3 build 424
+Fecha: 25/12/2026
+Hora: 05:56 (UTC-6)
+Área / Plataforma: Roku · Cabecera global · Perfiles, Ajustes, TV en vivo, YouTube
+Motivo / Contexto: El usuario definió una cabecera global con logo a la izquierda, separador y nombre del módulo, fija y de ancho completo.
+Cambio realizado:
+- components/PraxiHeader.xml y PraxiHeader.brs: nuevo componente de cabecera (0–1920 × 0–245, fondo #0D242A, logo [80,54] 209×137, separador 4×137 #F8F5EE en [329,54], nombre en [373,54]).
+- components/ProfileScreen.xml/.brs: cabecera Perfiles; logo antiguo oculto; título a y 270; tarjetas a y 370; flechas a y 537.
+- components/SettingsScreen.xml y components/41e70.brs: cabecera Ajustes; contenido desplazado 120 px hacia abajo.
+- components/LiveTvScreen.xml/.brs: cabecera TV en vivo; logo antiguo oculto; video y barra de estado a y 265; programación a y 720.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml/.brs: cabecera YouTube; menú a y 300; contenido a y 300; estado a y 252.
+- reglas_globales_del_proyecto.txt: bullet de build 424.
+- manifest: build_version 423 -> 424.
+Módulos afectados: components/PraxiHeader.*, components/ProfileScreen.*, components/SettingsScreen.xml, components/41e70.brs, components/LiveTvScreen.*, components/InvidiousYouTube/InvidiousYouTubeScreen.*, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Sin probar en dispositivo. Revisar en Perfiles la línea bajo las tarjetas frente al mensaje de PIN (y 875), en TV en vivo que la programación quepa antes de y 946, y en YouTube que la cuadrícula no quede cortada.
+
 Versión: 7.3 build 423
 Fecha: 24/12/2026
 Hora: 22:36 (UTC-6)
