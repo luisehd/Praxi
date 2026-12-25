@@ -1,3 +1,17 @@
+Versión: 7.3 build 436
+Fecha: 25/12/2026
+Hora: 14:11 (UTC-6)
+Área / Plataforma: Roku · YouTube con Invidious · miniaturas y menú lateral
+Motivo / Contexto: Las miniaturas no mantenían de forma uniforme el formato 16:9 y las esquinas redondeadas en todas las vistas. El menú contraído ocultaba cuatro de los diez accesos.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: el menú compacto y el expandido usan los mismos diez accesos en el mismo orden; se conserva la altura de fila calculada según el contenido y no se sobrescribe al cambiar el ancho del menú.
+- components/InvidiousYouTube/InvidiousHomeCard.xml y InvidiousListItem.xml: las miniaturas se ajustan proporcionalmente a 560 × 315 y 400 × 225, respectivamente, sin deformación.
+- components/InvidiousYouTube/InvidiousPlayer.brs: las miniaturas de cola y recomendados reciben la máscara PNG de 560 × 315 para conservar las esquinas redondeadas incluso sin Effect.
+- reglas_globales_del_proyecto.txt: documenta la proporción 16:9, las máscaras y la equivalencia de iconos entre los dos estados del menú.
+- manifest: build_version 435 -> 436.
+Módulos afectados: components/InvidiousYouTube/, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: no se modifica el orden ni la navegación de pestañas. No comprobado en dispositivo Roku: aspecto de las esquinas, recorte proporcional, visibilidad de los diez iconos en ambos estados y desplazamiento/foco del menú.
+
 Versión: 7.3 build 435
 Fecha: 25/12/2026
 Hora: 13:53 (UTC-6)

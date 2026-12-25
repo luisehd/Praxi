@@ -354,6 +354,11 @@ function IplMakeTile(parent as Object, thumb as String, title as String, author 
     pic.loadHeight = 315
     pic.loadDisplayMode = "scaleToZoom"
     pic.uri = thumb
+    ' La máscara PNG mantiene las esquinas redondeadas también en Roku sin Effect.supported.
+    mask = tile.CreateChild("Poster")
+    mask.width = 560
+    mask.height = 315
+    mask.uri = "pkg:/images/yt/mask_560x315.png"
     if m.thumbFx <> invalid
         focus.effect = m.thumbFx
         back.effect = m.thumbFx

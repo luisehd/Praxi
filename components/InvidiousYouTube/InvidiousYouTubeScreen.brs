@@ -70,7 +70,7 @@ sub init()
         it.AddFields({ menuKey: entry.key, menuIcon: entry.icon, expanded: false, selected: false })
         m.menuCatalog[entry.key] = it
     end for
-    ' Diez filas se crean una sola vez; el menú alterna entre seis accesos compactos y diez expandidos.
+    ' Diez filas se crean una sola vez; compacto y expandido muestran los mismos diez accesos.
     m.menuRows = []
     m.menuIndex = 0
     for i = 0 to 9
@@ -852,10 +852,7 @@ sub InvScrSwitchTab(name as String)
 end sub
 
 function InvScrMenuKeys() as Object
-    if m.tabFocus = true
-        return ["search", "home", "music", "movies", "news", "gaming", "subscriptions", "library", "account", "settings"]
-    end if
-    return ["search", "home", "subscriptions", "library", "account", "settings"]
+    return ["search", "home", "music", "movies", "news", "gaming", "subscriptions", "library", "account", "settings"]
 end function
 
 function InvScrTabIndex(name as String) as Integer
@@ -876,7 +873,7 @@ sub InvScrSetTabHighlight()
     InvScrMenuFocusRows()
 end sub
 
-' Cada fila muestra icono y etiqueta. En compacto se muestran seis accesos; expandido, todas las secciones.
+' Las diez filas mantienen los mismos iconos en compacto y expandido; sólo cambia la visibilidad de las etiquetas.
 sub InvScrMenuRefresh()
     if m.menuCatalog = invalid or m.menuRows = invalid then return
     keys = InvScrMenuKeys()
@@ -955,8 +952,7 @@ sub InvScrApplyMenuWidth()
     m.queryLabel.width = 868
     m.recentTitle.width = 868
     m.recentList.itemSize = [868, 50]
-    if m.tab = "search" then return
-    m.list.itemSize = [m.contentW, 70]
+    ' Conserva el alto de fila que InvScrSetItems asignó según el contenido (texto o miniaturas).
 end sub
 sub InvScrLayoutLists()
     m.title.visible = false
