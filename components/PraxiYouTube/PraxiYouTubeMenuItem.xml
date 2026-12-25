@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<component name="InvidiousMenuItem" extends="Group">
+<component name="PraxiYouTubeMenuItem" extends="Group">
     <interface>
         <field id="itemContent" type="node" onChange="OnMenuItemContent" />
         <field id="focusPercent" type="float" onChange="OnMenuItemFocus" />
     </interface>
-    <script type="text/brightscript" uri="pkg:/components/InvidiousYouTube/InvidiousMenuItem.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeMenuItem.brs" />
     <children>
         <Rectangle id="miBg" translation="[0,0]" width="96" height="72" color="0x2A6A70FF" visible="false" />
         <Rectangle id="miActive" translation="[0,0]" width="5" height="72" color="0x7FD1C7FF" visible="false" />

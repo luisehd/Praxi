@@ -77,7 +77,7 @@ sub init()
     m.menuRows = []
     m.menuIndex = 0
     for i = 0 to 9
-        row = m.menuList.CreateChild("InvidiousMenuItem")
+        row = m.menuList.CreateChild("PraxiYouTubeMenuItem")
         row.translation = [0, i * 72]
         row.visible = false
         m.menuRows.Push(row)
@@ -246,7 +246,7 @@ sub InvScrHomeStart()
     m.rowsByTab["home"] = []
     m.homeQueue = [
         { label: "Tendencias", q: "", trend: "default" },
-        { label: "Juegos", q: "", trend: "gaming" },
+        { label: "Videojuegos", q: "", trend: "gaming" },
         { label: "En vivo", q: "", trend: "livestreams" },
         { label: "Música", q: "música", trend: "" },
         { label: "Noticias", q: "noticias", trend: "" },
@@ -357,25 +357,22 @@ sub InvScrPresent(title as String, results as Object, mode as String)
     InvScrSetItems(items)
 end sub
 
+' Región del contenido: siempre la del dispositivo Roku (cuenta Roku). No es ajustable en Praxi.
 function InvScrContentRegion() as String
-    region = "auto"
-    section = PraxiYouTubeProfileSection(m.profileId)
-    if section <> invalid
-        raw = section.Read("user_prefs")
-        if raw <> invalid and raw <> ""
-            prefs = ParseJson(raw)
-            if type(prefs) = "roAssociativeArray" and prefs.DoesExist("content.region")
-                region = InvScrStr(prefs["content.region"])
-            end if
-        end if
-    end if
-    if region = "" or LCase(region) = "auto"
-        dev = CreateObject("roDeviceInfo")
-        if dev <> invalid then region = InvScrStr(dev.GetUserCountryCode())
-    end if
-    region = UCase(region)
+    region = ""
+    dev = CreateObject("roDeviceInfo")
+    if dev <> invalid then region = InvScrStr(dev.GetUserCountryCode())
+    region = UCase(region.Trim())
     if Len(region) <> 2 then return ""
     return region
+end function
+
+' Idioma del contenido: el locale del dispositivo Roku (p. ej. "es_MX"); el API lo usa como hl.
+function InvScrContentLang() as String
+    lang = ""
+    dev = CreateObject("roDeviceInfo")
+    if dev <> invalid then lang = InvScrStr(dev.GetCurrentLocale())
+    return lang
 end function
 
 sub InvScrRun(action as String, data as Object)
@@ -386,8 +383,11 @@ sub InvScrRun(action as String, data as Object)
     end if
     m.pendingBg = (m.runAsBg = true)
     m.pendingAction = action
-    req = { action: action, channelId: "", id: "", input: "", wantXml: false, region: "" }
-    if action = "homerow" or action = "search" then req.region = InvScrContentRegion()
+    req = { action: action, channelId: "", id: "", input: "", wantXml: false, region: "", lang: "" }
+    if action = "homerow" or action = "search"
+        req.region = InvScrContentRegion()
+        req.lang = InvScrContentLang()
+    end if
     ' El manifiesto del servidor local sólo se pide cuando la opción de depuración está activa.
     if action = "dashfiltered" then req.wantXml = InvScrLocalServerOn()
     if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)
@@ -594,7 +594,7 @@ function InvScrNumText(val as Dynamic) as String
 end function
 
 function InvScrLocalServerOn() as Boolean
-    ' Predeterminado: activado (como en Playlet). Sólo se desactiva si el usuario lo guardó en false.
+    ' Predeterminado: activado. Sólo se desactiva si el usuario lo guardó en false.
     if m.profileId = "" then return true
     section = CreateObject("roRegistrySection", "PraxiYouTube_" + m.profileId)
     if section = invalid then return true

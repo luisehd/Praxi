@@ -1,6 +1,6 @@
 ' Servidor HTTP local (build 396) para el manifiesto DASH filtrado de Invidious.
 ' Escucha sólo en 127.0.0.1:8899 y responde GET /dash.mpd con el texto de m.top.manifestText.
-' No bloqueante, como el servidor de Playlet: un roMessagePort atiende el socket de escucha y cada
+' No bloqueante: un roMessagePort atiende el socket de escucha y cada
 ' conexión (lectura y escritura por eventos). No hay sleep ni esperas dentro de la Task.
 ' Cada conexión tiene un tiempo límite de 8 s. Corre mientras la pantalla de YouTube con Invidious
 ' está abierta; se detiene con stopRequested.
@@ -66,8 +66,8 @@ end sub
 sub InvSrvEvent(conexiones as Object, clave as String)
     conn = conexiones[clave]
     if conn.estado = "leer"
-        ' Como Playlet: se lee sólo lo que el socket tiene disponible (GetCountRcvBuf); pedir más devuelve -1.
-        ' Mismo esquema que Playlet: buffer que crece por índice y Receive(buffer, indice, longitud).
+        ' Se lee sólo lo que el socket tiene disponible (GetCountRcvBuf); pedir más devuelve -1.
+        ' Buffer que crece por índice y Receive(buffer, indice, longitud).
         disponibles = conn.socket.GetCountRcvBuf()
         if disponibles <= 0 then return
         longitud = disponibles

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<component name="InvidiousTestScene" extends="Scene">
+<component name="PraxiYouTubeTestScene" extends="Scene">
     <interface>
         <field id="exitApp" type="boolean" value="false" />
     </interface>
@@ -9,5 +9,5 @@
         </Label>
         <Video id="testVideo" translation="[60, 420]" width="1200" height="675" visible="false" />
     </children>
-    <script type="text/brightscript" uri="pkg:/components/InvidiousTestScene.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeTestScene.brs" />
 </component>

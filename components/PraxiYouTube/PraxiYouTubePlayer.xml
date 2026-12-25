@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<component name="InvidiousPlayer" extends="Group">
+<component name="PraxiYouTubePlayer" extends="Group">
     <interface>
         <field id="state" type="string" alwaysNotify="true" />
         <field id="errorCode" type="integer" />
@@ -8,7 +8,7 @@
         <function name="PlayStream" />
         <function name="HaltStream" />
     </interface>
-    <script type="text/brightscript" uri="pkg:/components/InvidiousYouTube/InvidiousPlayer.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubePlayer.brs" />
     <children>
         <Video id="ipVideo" translation="[0,0]" width="1920" height="1080" enableUI="false" />
         <Group id="ipControls" visible="false">

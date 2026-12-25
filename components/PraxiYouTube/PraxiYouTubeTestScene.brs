@@ -4,7 +4,7 @@ sub init()
     m.report = "Prueba Invidious (fase 0)"
     m.statusLabel.text = m.report
     m.video.ObserveField("state", "OnInvTestVideoState")
-    m.task = CreateObject("roSGNode", "InvidiousTestTask")
+    m.task = CreateObject("roSGNode", "PraxiYouTubeTestTask")
     m.task.ObserveField("result", "OnInvTestResult")
     m.top.setFocus(true)
     AddInvTestLine("Consultando la instancia...")

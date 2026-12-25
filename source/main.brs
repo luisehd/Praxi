@@ -5,7 +5,7 @@ sub Main(args as Dynamic)
         return
     end if
 
-    ' Build 350: prueba de fase 0 de Invidious, solo con contentId = "invtest" (ver source/invtest.brs).
+    ' Build 350: prueba de fase 0 de Invidious, solo con contentId = "invtest" (ver components/PraxiYouTube/PraxiYouTubeTestHarness.brs).
     if InvTestIsLaunch(args)
         InvTestRun(screen)
         return
@@ -38,7 +38,6 @@ sub Main(args as Dynamic)
         input.SetMessagePort(m.port)
         input.EnableTransportEvents()
     end if
-    transportEventsHandler = invalid
 
     while true
         msg = wait(250, m.port)
@@ -51,25 +50,12 @@ sub Main(args as Dynamic)
             if field = "exitApp" and data = true
                 print "[Praxi][Salir] exitApp recibido por evento: cerrando app"
                 exit while
-            else if field = "libSceneCreated"
-                if data = true
-                    if transportEventsHandler = invalid
-                        transportEventsHandler = CreateObject("roSGNode", "PlayletLib:InputTransportEventsHandler")
-                        if transportEventsHandler <> invalid then scene.AppendChild(transportEventsHandler)
-                    end if
-                else if transportEventsHandler <> invalid
-                    scene.RemoveChild(transportEventsHandler)
-                    transportEventsHandler = invalid
-                end if
             end if
         end if
         if type(msg) = "roInputEvent"
             info = msg.GetInfo()
             if info.type = "transport"
                 status = "unhandled"
-                if transportEventsHandler <> invalid
-                    status = transportEventsHandler.CallFunc("HandleTransportEvent", info)
-                end if
                 if input <> invalid
                     input.EventResponse({
                         id: info.id

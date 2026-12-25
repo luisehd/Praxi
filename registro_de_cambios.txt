@@ -1,3 +1,21 @@
+Versión: 7.3 build 440
+Fecha: 25/12/2026
+Hora: 15:06 (UTC-6)
+Área / Plataforma: Roku · YouTube (módulo PraxiYouTube) · retirada de Playlet, reorganización del módulo y región e idioma tomados del Roku
+Motivo / Contexto: Playlet seguía en el paquete y en Ajustes, aunque el módulo de YouTube ya funciona con Invidious. El usuario pidió eliminar todo lo de Playlet, dejar el código de YouTube dentro de components/PraxiYouTube/ y que región e idioma de Inicio y de la búsqueda vengan del Roku.
+Cambio realizado:
+- Playlet retirado por completo: libs/playlet-lib.zip, components/YouTubeScreen.xml/.brs, components/YouTubeCacheClearTask.xml/.brs, components/PlayletLoadingIndicator.xml, components/Tasks/PlayletHomeLayoutTask.xml/.brs, playlet-home-layout.json5, playlet-search-kb-layout/*.json y youtube-countries.json. source/main.brs ya no crea PlayletLib ni maneja sus eventos de transporte. components/29bd4.brs, components/MainScene.xml y components/SettingsScreen.xml ya no lo referencian.
+- Módulo de Invidious movido a components/PraxiYouTube/ con prefijo PraxiYouTube: pantalla, API, servidor local, reproductor, teclado, perfiles, ajustes, arnés de prueba y sus imágenes (antes en components/InvidiousYouTube/, components/Tasks/Invidious*, components/InvidiousTest*, source/invtest.brs e images/yt/). Las claves de preferencias y de registro conservan su nombre.
+- Ajustes de YouTube: solo quedan Reproducción automática y Servidor local para Invidious. Se retiran país del contenido, SponsorBlock, disposición de inicio, calidad preferida y limpieza de caché de Playlet. Se elimina el forzado de telemetría de Playlet.
+- Región e idioma: las filas de Inicio y las búsquedas envían region = roDeviceInfo.GetUserCountryCode() y hl = las dos primeras letras de roDeviceInfo.GetCurrentLocale() en minúsculas. Ya no dependen de la preferencia content.region.
+- Inicio: la categoría «Juegos» pasa a llamarse «Videojuegos».
+- Comentarios que nombraban a Playlet reescritos (PraxiYouTubeKeyboard, PraxiYouTubeApiTask, PraxiYouTubeLocalServerTask, PraxiYouTubeScreen).
+- reglas_globales_del_proyecto.txt: nueva sección 22 vigente (PraxiYouTube). La sección de Playlet queda como 22.H, solo como historial. Se actualizan las menciones vigentes de las secciones 25 y 26.
+- manifest: build_version 439 -> 440.
+Módulos afectados: components/PraxiYouTube/PraxiYouTubeSettings.brs, components/PraxiYouTube/PraxiYouTubeScreen.brs, components/PraxiYouTube/PraxiYouTubeApiTask.brs, components/PraxiYouTube/PraxiYouTubeKeyboard.brs, components/PraxiYouTube/PraxiYouTubeLocalServerTask.brs, components/29bd4.brs, components/MainScene.xml, components/SettingsScreen.xml, source/main.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: Validación estática: XML bien formado en los archivos modificados; balance de Sub/End Sub y Function/End Function en los .brs tocados; git grep sin referencias a Playlet ni a rutas antiguas en el código. No se compiló con el compilador de Roku ni se ejecutó en dispositivo. No comprobado en Roku: que la app compile, que Ajustes → YouTube guarde preferencias, que Inicio reciba filas con region y hl, que los títulos salgan en el idioma del Roku y que la apertura de YouTube funcione sin Playlet.
+Decisiones pendientes: 1) el arnés de prueba con contentId = "invtest" (source/main.brs) sigue activo, movido a components/PraxiYouTube/; 2) las búsquedas de Música, Noticias, Deportes y Tecnología siguen con términos en español y no se traducen según el idioma del Roku; 3) las secciones Música, Películas y programas, Noticias, Videojuegos, Suscripciones, Biblioteca, Cuenta y Ajustes del menú muestran «Mantenimiento» (build 435).
+
 Versión: 7.3 build 439
 Fecha: 25/12/2026
 Hora: 14:45 (UTC-6)

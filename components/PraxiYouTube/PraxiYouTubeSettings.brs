@@ -1,5 +1,6 @@
-' YouTube Settings: preferencias Playlet centralizadas en Ajustes de Praxi.
-' Los datos se conservan en PraxiYouTube_<id> y se cargan antes de crear Playlet.
+' Ajustes del módulo PraxiYouTube.
+' Las preferencias se guardan por perfil de Praxi en la sección PraxiYouTube_<id>.
+' La región y el idioma del contenido no son ajustes: se toman siempre del dispositivo Roku.
 
 sub InitYouTubeSettingsUI()
     m.categoryRows = m.top.FindNode("categoryRows")
@@ -16,7 +17,6 @@ sub InitYouTubeSettingsUI()
     m.youtubePrefs = {}
     m.youtubePrefsValid = true
     m.youtubeProfileId = ""
-    m.youtubeCountries = []
     m.choiceOpen = false
     m.choiceMode = ""
     m.choiceOptions = []
@@ -25,21 +25,9 @@ sub InitYouTubeSettingsUI()
     m.choiceKey = ""
     m.choiceTitle = ""
     m.choiceSelected = {}
-    m.sponsorCategory = ""
-    m.homeLayout = []
     m.ytActionDlg = invalid
     m.ytAction = ""
     m.ytKeyboardDlg = invalid
-    m.cacheClearTask = m.top.FindNode("youtubeCacheClearTask")
-    m.cacheClearRunning = false
-    if m.cacheClearTask <> invalid then m.cacheClearTask.ObserveField("result", "OnYouTubeCacheClearResult")
-    countryRaw = ReadAsciiFile("pkg:/youtube-countries.json")
-    if countryRaw <> invalid and countryRaw <> ""
-        parsedCountries = ParseJson(countryRaw)
-        if Type(parsedCountries) = "roArray" and parsedCountries.Count() = 250
-            m.youtubeCountries = parsedCountries
-        end if
-    end if
     RenderSettingsPage()
 end sub
 
@@ -76,11 +64,6 @@ sub LoadYouTubeSettings()
         end if
         m.youtubePrefs = parsed
     end if
-    ' La telemetría de Playlet permanece desactivada por política del proyecto.
-    if m.youtubePrefs["dev.diagnostics.enabled"] <> false
-        m.youtubePrefs["dev.diagnostics.enabled"] = false
-        SaveYouTubeSettings(false)
-    end if
 end sub
 
 function PraxiYouTubeSettingsActiveProfileId() as String
@@ -92,47 +75,11 @@ function PraxiYouTubeSettingsActiveProfileId() as String
 end function
 
 function YouTubeDefaultValue(key as String) as Dynamic
-    if key = "content.region" then return "auto"
-    if key = "content_feed.disable_shorts" then return false
     if key = "playback.autoplay" then return true
-    if key = "playback.preferred_quality" then return "auto"
-    if key = "playback.disable_auto_dubbed" then return false
-    if key = "backend.selected" then return "playlet"
     if key = "invidious.proxy_videos" then return "if_needed"
-    if key = "sponsorblock.enabled" then return true
-    if key = "sponsorblock.show_notifications" then return true
-    if key = "search_history.enabled" then return true
-    if key = "misc.queue_notifications" then return true
     if key = "invidious.instance" then return ""
-    if key = "sponsorblock.categories"
-        return {
-            sponsor: { option: "auto_skip" }
-            selfpromo: { option: "manual_skip" }
-            interaction: { option: "manual_skip" }
-            poi_highlight: { option: "show_in_seekbar" }
-            intro: { option: "manual_skip" }
-            outro: { option: "manual_skip" }
-            preview: { option: "manual_skip" }
-            hook: { option: "manual_skip" }
-            filler: { option: "manual_skip" }
-            music_offtopic: { option: "manual_skip" }
-        }
-    end if
     if key = "dev.invidious_local_server" then return true
-    if key = "misc.home_screen_layout" then return DefaultYouTubeHomeLayout()
     return invalid
-end function
-
-function DefaultYouTubeHomeLayout() as Object
-    return [
-        { id: "subscriptions", enabled: true }
-        { id: "recommended", enabled: true }
-        { id: "popular", enabled: true }
-        { id: "playlists", enabled: true }
-        { id: "watch_history", enabled: true }
-        { id: "trending_livestreams", enabled: true }
-        { id: "trending_gaming", enabled: true }
-    ]
 end function
 
 function YouTubePreferenceValue(key as String) as Dynamic
@@ -153,7 +100,6 @@ sub SaveYouTubeSettings(showStatus as Boolean)
     end if
     section = PraxiSettingsYouTubeSection()
     if section = invalid then return
-    m.youtubePrefs["dev.diagnostics.enabled"] = false
     section.Write("user_prefs", FormatJson(m.youtubePrefs))
     if section.Flush()
         if showStatus
@@ -202,12 +148,6 @@ function YouTubeSettingDisplayValue(row as Object) as String
         return Tern(PraxiIntroVideoEnabled(), "Activado", "Desactivado")
     else if row.kind = "boolean"
         return Tern(YouTubePreferenceValue(row.key), "Activado", "Desactivado")
-    else if row.kind = "country"
-        value = YouTubePreferenceValue(row.key)
-        for each option in m.youtubeCountries
-            if option.value = value then return option.displayText
-        end for
-        return "Automático (cuenta Roku)"
     else if row.kind = "radio"
         value = YouTubePreferenceValue(row.key)
         for each option in row.options
@@ -222,10 +162,6 @@ function YouTubeSettingDisplayValue(row as Object) as String
         value = YouTubePreferenceValue(row.key)
         if value = invalid or value = "" then return "Predeterminada"
         return SafeStr(value)
-    else if row.kind = "sponsor"
-        return "Configurar categorías"
-    else if row.kind = "home"
-        return "Editar secciones y orden"
     end if
     return "Abrir"
 end function
@@ -278,7 +214,7 @@ sub RenderSettingsPage()
     if m.pageTitle <> invalid then m.pageTitle.text = m.categoryNames[m.categoryIndex]
     if m.pageDescription <> invalid
         if m.categoryIndex = 3
-            m.pageDescription.text = "Preferencias de Playlet guardadas por separado para cada perfil de Praxi."
+            m.pageDescription.text = "Preferencias de YouTube guardadas por separado para cada perfil de Praxi."
         else if m.categoryIndex = 0
             m.pageDescription.text = "Información del dispositivo y administración del historial local."
         else if m.categoryIndex = 1
@@ -393,12 +329,6 @@ sub ActivateYouTubeSetting(row as Object)
     end if
     if row.kind = "boolean"
         SetYouTubePreference(row.key, not YouTubePreferenceValue(row.key))
-    else if row.kind = "country"
-        if m.youtubeCountries.Count() <> 250
-            m.status.color = "0xF2A38CFF" : m.status.text = "No se pudo cargar el catálogo de países."
-            return
-        end if
-        OpenYouTubeChoice("single", "País del contenido", m.youtubeCountries, row.key)
     else if row.kind = "radio"
         OpenYouTubeChoice("single", row.title, row.options, row.key)
     else if row.kind = "quality"
@@ -414,14 +344,8 @@ sub ActivateYouTubeSetting(row as Object)
         OpenYouTubeChoice("quality", "Calidad preferida", options, row.key)
     else if row.kind = "text"
         OpenYouTubeInstanceKeyboard()
-    else if row.kind = "sponsor"
-        OpenSponsorBlockCategories()
-    else if row.kind = "home"
-        OpenYouTubeHomeLayout()
     else if row.action = "clearSearch"
         OpenYouTubeActionConfirm("clearSearch", "Borrar historial de búsqueda", "Se eliminarán las sugerencias guardadas en este perfil.")
-    else if row.action = "clearCache"
-        OpenYouTubeActionConfirm("clearCache", "Limpiar caché de Playlet", "Se limpiarán los volúmenes tmp:/ y cachefs:/, excepto los registros de cachefs:/logs.")
     end if
 end sub
 
@@ -478,12 +402,8 @@ sub RenderYouTubeChoice()
         label.vertAlign = "center"
         label.color = "0xFFFFFFFF"
         label.font = YouTubeSettingsFont(22, true)
-        if m.choiceMode = "homeLayout"
-            label.text = Tern(option.enabled, "✓  ", "○  ") + YouTubeHomeLayoutName(option.id)
-        else if m.choiceMode = "quality"
+        if m.choiceMode = "quality"
             label.text = Tern(m.choiceSelected.DoesExist(option.value), "✓  ", "○  ") + option.displayText
-        else if m.choiceMode = "sponsorCategories"
-            label.text = YouTubeSponsorCategoryName(option.value) + "  ·  " + YouTubeSponsorCategoryValue(option.value)
         else
             label.text = option.displayText
         end if
@@ -491,9 +411,7 @@ sub RenderYouTubeChoice()
     end for
     hint = m.top.FindNode("choiceHint")
     if hint <> invalid
-        if m.choiceMode = "homeLayout"
-            hint.text = "OK Activar/desactivar  ·  ←/→ Reordenar  ·  * Guardar  ·  Atrás Cancelar"
-        else if m.choiceMode = "quality"
+        if m.choiceMode = "quality"
             hint.text = "OK Activar/desactivar  ·  * Guardar  ·  Atrás Cancelar"
         else
             hint.text = "↑ / ↓ Navegar  ·  OK Seleccionar  ·  Atrás Volver"
@@ -503,12 +421,6 @@ end sub
 
 function HandleYouTubeChoiceKey(key as String) as Boolean
     if key = "back"
-        if m.choiceMode = "sponsorOption"
-            m.choiceMode = "sponsorCategories"
-            m.choiceTitle = "Categorías de SponsorBlock"
-            RenderYouTubeChoice()
-            return true
-        end if
         CloseYouTubeChoice()
         return true
     end if
@@ -550,75 +462,10 @@ function HandleYouTubeChoiceKey(key as String) as Boolean
         end if
         return true
     end if
-    if m.choiceMode = "homeLayout"
-        if key = "left" and m.choiceIndex > 0
-            item = m.homeLayout[m.choiceIndex]
-            m.homeLayout[m.choiceIndex] = m.homeLayout[m.choiceIndex - 1]
-            m.homeLayout[m.choiceIndex - 1] = item
-            m.choiceIndex = m.choiceIndex - 1
-            m.choiceOptions = m.homeLayout
-            RenderYouTubeChoice()
-            return true
-        else if key = "right" and m.choiceIndex < m.homeLayout.Count() - 1
-            item = m.homeLayout[m.choiceIndex]
-            m.homeLayout[m.choiceIndex] = m.homeLayout[m.choiceIndex + 1]
-            m.homeLayout[m.choiceIndex + 1] = item
-            m.choiceIndex = m.choiceIndex + 1
-            m.choiceOptions = m.homeLayout
-            RenderYouTubeChoice()
-            return true
-        else if key = "OK"
-            homeItem = m.homeLayout[m.choiceIndex]
-            homeItem.enabled = not homeItem.enabled
-            m.homeLayout[m.choiceIndex] = homeItem
-            m.choiceOptions = m.homeLayout
-            RenderYouTubeChoice()
-            return true
-        else if key = "options"
-            SetYouTubePreference("misc.home_screen_layout", m.homeLayout)
-            CloseYouTubeChoice()
-            return true
-        end if
-        return true
-    end if
-    if key = "OK"
-        if m.choiceMode = "single"
-            selected = m.choiceOptions[m.choiceIndex]
-            SetYouTubePreference(m.choiceKey, selected.value)
-            CloseYouTubeChoice()
-        else if m.choiceMode = "sponsorCategories"
-            m.sponsorCategory = m.choiceOptions[m.choiceIndex].value
-            options = [
-                { displayText: "Omitir automáticamente", value: "auto_skip" }
-                { displayText: "Omitir manualmente", value: "manual_skip" }
-                { displayText: "Mostrar en la barra de búsqueda", value: "show_in_seekbar" }
-                { displayText: "No hacer nada", value: "ignore" }
-            ]
-            current = YouTubePreferenceValue("sponsorblock.categories")
-            category = current[m.sponsorCategory]
-            m.choiceIndex = 0
-            if category <> invalid
-                for i = 0 to options.Count() - 1
-                    if options[i].value = category.option then m.choiceIndex = i
-                end for
-            end if
-            m.choiceOptions = options
-            m.choiceMode = "sponsorOption"
-            m.choiceTitle = YouTubeSponsorCategoryName(m.sponsorCategory)
-            m.choiceStart = 0
-            RenderYouTubeChoice()
-        else if m.choiceMode = "sponsorOption"
-            selected = m.choiceOptions[m.choiceIndex]
-            categories = YouTubePreferenceValue("sponsorblock.categories")
-            categories[m.sponsorCategory] = { option: selected.value }
-            SetYouTubePreference("sponsorblock.categories", categories)
-            m.choiceOptions = YouTubeSponsorCategories()
-            m.choiceMode = "sponsorCategories"
-            m.choiceTitle = "Categorías de SponsorBlock"
-            m.choiceIndex = 0
-            RenderYouTubeChoice()
-        end if
-        return true
+    if key = "OK" and m.choiceMode = "single"
+        selected = m.choiceOptions[m.choiceIndex]
+        SetYouTubePreference(m.choiceKey, selected.value)
+        CloseYouTubeChoice()
     end if
     return true
 end function
@@ -628,77 +475,6 @@ sub CloseYouTubeChoice()
     m.choiceMode = ""
     m.choiceOverlay.visible = false
     RenderSettingsPage()
-end sub
-
-function YouTubeSponsorCategories() as Object
-    return [
-        { displayText: "Patrocinios", value: "sponsor" }
-        { displayText: "Autopromoción", value: "selfpromo" }
-        { displayText: "Interacción", value: "interaction" }
-        { displayText: "Momentos destacados", value: "poi_highlight" }
-        { displayText: "Introducción", value: "intro" }
-        { displayText: "Final", value: "outro" }
-        { displayText: "Avances", value: "preview" }
-        { displayText: "Gancho", value: "hook" }
-        { displayText: "Relleno", value: "filler" }
-        { displayText: "Música no relacionada", value: "music_offtopic" }
-    ]
-end function
-
-function YouTubeSponsorCategoryName(key as String) as String
-    for each item in YouTubeSponsorCategories()
-        if item.value = key then return item.displayText
-    end for
-    return key
-end function
-
-function YouTubeSponsorCategoryValue(key as String) as String
-    categories = YouTubePreferenceValue("sponsorblock.categories")
-    if categories[key] = invalid then return "Omitir manualmente"
-    option = categories[key].option
-    if option = "auto_skip" then return "Omitir automáticamente"
-    if option = "show_in_seekbar" then return "Mostrar en barra"
-    if option = "ignore" then return "No hacer nada"
-    return "Omitir manualmente"
-end function
-
-sub OpenSponsorBlockCategories()
-    m.choiceMode = "sponsorCategories"
-    m.choiceTitle = "Categorías de SponsorBlock"
-    m.choiceOptions = YouTubeSponsorCategories()
-    m.choiceIndex = 0
-    m.choiceStart = 0
-    m.choiceOpen = true
-    m.choiceOverlay.visible = true
-    RenderYouTubeChoice()
-end sub
-
-function YouTubeHomeLayoutName(id as String) as String
-    names = {
-        subscriptions: "Suscripciones"
-        recommended: "Recomendados"
-        popular: "Populares"
-        playlists: "Listas de reproducción"
-        watch_history: "Historial"
-        trending_livestreams: "Directos en tendencia"
-        trending_gaming: "Juegos en tendencia"
-    }
-    if names.DoesExist(id) then return names[id]
-    return id
-end function
-
-sub OpenYouTubeHomeLayout()
-    stored = YouTubePreferenceValue("misc.home_screen_layout")
-    m.homeLayout = ParseJson(FormatJson(stored))
-    if Type(m.homeLayout) <> "roArray" then m.homeLayout = DefaultYouTubeHomeLayout()
-    m.choiceMode = "homeLayout"
-    m.choiceTitle = "Organizar pantalla de inicio"
-    m.choiceOptions = m.homeLayout
-    m.choiceIndex = 0
-    m.choiceStart = 0
-    m.choiceOpen = true
-    m.choiceOverlay.visible = true
-    RenderYouTubeChoice()
 end sub
 
 sub OpenYouTubeInstanceKeyboard()
@@ -779,30 +555,8 @@ sub ExecuteYouTubeSettingsAction(action as String)
         else
             m.status.color = "0xF2A38CFF" : m.status.text = "No se pudo borrar el historial de búsqueda."
         end if
-    else if action = "clearCache"
-        if m.cacheClearTask = invalid
-            m.status.color = "0xF2A38CFF" : m.status.text = "No está disponible la tarea para limpiar la caché."
-            return
-        end if
-        if m.cacheClearRunning
-            m.status.color = "0xFFD58AFF" : m.status.text = "La limpieza de caché ya está en curso."
-            return
-        end if
-        m.cacheClearRunning = true
-        m.status.color = "0xB9D3CEFF" : m.status.text = "Limpiando caché de Playlet..."
-        m.cacheClearTask.control = "RUN"
     end if
 end sub
-
-sub OnYouTubeCacheClearResult(event as Object)
-    m.cacheClearRunning = false
-    if event.GetData() = true
-        m.status.color = "0xA3CFA6FF" : m.status.text = "Caché de Playlet limpiada."
-    else
-        m.status.color = "0xF2A38CFF" : m.status.text = "La limpieza de caché terminó con errores."
-    end if
-end sub
-
 
 ' Crea una fuente SceneGraph real para las etiquetas dinámicas de Ajustes.
 function YouTubeSettingsFont(size as Integer, bold as Boolean) as Object

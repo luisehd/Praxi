@@ -15,12 +15,8 @@ sub init()
     m.settingsScreen = invalid
     m.profileChosen = false
     m.profileFade = m.top.FindNode("profileFadeIn")
-    m.youtubeScreen = m.top.FindNode("youtubeScreen")
     m.invYouTubeScreen = m.top.FindNode("invYouTubeScreen")
     if m.invYouTubeScreen <> invalid then m.invYouTubeScreen.ObserveField("action", "OnYouTubeScreenAction")
-    if m.youtubeScreen <> invalid
-        m.youtubeScreen.ObserveField("action", "OnYouTubeScreenAction")
-    end if
 
     m.profileScreen.ObserveField("choice", "OnProfileChosen")
     m.profileScreen.ObserveField("action", "OnProfileAction")
@@ -144,33 +140,8 @@ sub OnYouTubeAction(event as Object)
     action = SafeStr(event.GetData())
     print "[Praxi][YouTube][MainScene] evento recibido action=" + action
     if action <> "open" then return
-    if InvYouTubeEnabled() = true
-        OpenInvYouTubeScreen()
-        return
-    end if
-    if m.homeScreen <> invalid
-        m.homeScreen.youtubeAction = ""
-        m.homeScreen.halt = true
-        m.homeScreen.visible = false
-    else
-        print "[Praxi][YouTube][MainScene] HomeScreen no disponible"
-    end if
-    if m.youtubeScreen = invalid
-        print "[Praxi][YouTube][MainScene] YouTubeScreen no disponible"
-        return
-    end if
-    m.youtubeScreen.visible = true
-    openResult = m.youtubeScreen.CallFunc("Open")
-    openStatus = "false"
-    if openResult = true then openStatus = "true"
-    print "[Praxi][YouTube][MainScene] Open() resultado=" + openStatus
-    m.youtubeScreen.SetFocus(true)
-    print "[Praxi][YouTube][MainScene] foco solicitado"
+    OpenInvYouTubeScreen()
 end sub
-
-function InvYouTubeEnabled() as Boolean
-    return true
-end function
 
 sub OpenInvYouTubeScreen()
     if m.homeScreen <> invalid
@@ -179,7 +150,7 @@ sub OpenInvYouTubeScreen()
         m.homeScreen.visible = false
     end if
     if m.invYouTubeScreen = invalid
-        print "[Praxi][InvYouTube] InvidiousYouTubeScreen no disponible"
+        print "[Praxi][InvYouTube] PraxiYouTubeScreen no disponible"
         return
     end if
     m.invYouTubeScreen.visible = true
@@ -189,10 +160,6 @@ end sub
 
 sub OnYouTubeScreenAction(event as Object)
     if SafeStr(event.GetData()) <> "close" then return
-    if m.youtubeScreen <> invalid
-        m.youtubeScreen.action = ""
-        m.youtubeScreen.visible = false
-    end if
     if m.homeScreen <> invalid
         m.homeScreen.halt = false
         m.homeScreen.visible = true

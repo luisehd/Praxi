@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<component name="InvidiousListItem" extends="Group">
+<component name="PraxiYouTubeListItem" extends="Group">
     <interface>
         <field id="itemContent" type="node" onChange="OnItemContent" />
         <field id="focusPercent" type="float" onChange="OnItemFocus" />
     </interface>
-    <script type="text/brightscript" uri="pkg:/components/InvidiousYouTube/InvidiousListItem.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeListItem.brs" />
     <children>
         <Rectangle id="ilPlaceholder" width="560" height="315" color="0x173F42FF" visible="false" />
         <Rectangle id="ilRowBg" width="1680" height="70" color="0x1A3A42FF" visible="false" />
-        <Poster id="ilFocus" uri="pkg:/images/yt/focus_ring_572x327.png" translation="[-6,-6]" width="572" height="327" visible="false" />
+        <Poster id="ilFocus" uri="pkg:/components/PraxiYouTube/images/focus_ring_572x327.png" translation="[-6,-6]" width="572" height="327" visible="false" />
         <Poster id="ilPic" width="560" height="315" loadWidth="560" loadHeight="315" loadDisplayMode="scaleToZoom" visible="false" />
-        <Poster id="ilMask" uri="pkg:/images/yt/mask_560x315.png" width="560" height="315" visible="false" />
+        <Poster id="ilMask" uri="pkg:/components/PraxiYouTube/images/mask_560x315.png" width="560" height="315" visible="false" />
         <Rectangle id="ilDurationBg" translation="[454,276]" width="94" height="31" color="0x000000D9" visible="false" />
         <Label id="ilDuration" translation="[460,276]" width="82" height="31" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" visible="false">
             <Font role="font" uri="font:BoldSystemFontFile" size="20" />

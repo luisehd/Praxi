@@ -83,7 +83,7 @@ end function
 ' Videos populares de la instancia (sin cuenta), para la pestaña Inicio. La respuesta es un arreglo JSON.
 ' Fila de Principal: videos más vistos del último mes para una categoría.
 ' trend: "default", "gaming" o "livestreams" usa /api/v1/trending; vacío usa búsqueda por vistas.
-' La región efectiva llega resuelta por perfil desde Praxi (cuenta Roku o selección manual).
+' La región y el idioma (hl) llegan del dispositivo Roku: región = GetUserCountryCode(), idioma = GetCurrentLocale().
 function InvApiRegionCode(region as String) as String
     code = UCase(region.Trim())
     if Len(code) <> 2 then return ""
@@ -96,15 +96,30 @@ function InvApiRegionParam(region as String) as String
     return "&region=" + code
 end function
 
-function InvApiHomeRow(inst as String, q as String, label as String, trend as String, region as String) as Object
+' Idioma de la interfaz del Roku (ISO 639-1, en minúsculas), p. ej. "es" para "es_MX".
+function InvApiLangCode(lang as String) as String
+    code = LCase(lang.Trim())
+    if Len(code) < 2 then return ""
+    code = Left(code, 2)
+    if not (code >= "a" and code <= "z") then return ""
+    return code
+end function
+
+function InvApiLangParam(lang as String) as String
+    code = InvApiLangCode(lang)
+    if code = "" then return ""
+    return "&hl=" + code
+end function
+
+function InvApiHomeRow(inst as String, q as String, label as String, trend as String, region as String, lang as String) as Object
     reg = InvApiRegionCode(region)
-    regParam = InvApiRegionParam(reg)
+    regParam = InvApiRegionParam(reg) + InvApiLangParam(lang)
     if trend <> ""
         url = inst + "/api/v1/trending?type=" + trend + regParam
     else
         url = inst + "/api/v1/search?q=" + CreateObject("roUrlTransfer").Escape(q) + "&type=video&sort=views&date=month" + regParam
     end if
-    print "[Praxi][YouTube][Inv] fila=" + label + " region=" + reg + " tipo=" + trend
+    print "[Praxi][YouTube][Inv] fila=" + label + " region=" + reg + " hl=" + InvApiLangCode(lang) + " tipo=" + trend
     res = InvApiGet(url)
     if res.code <> 200 then return InvApiFail("homerow", res.code, InvApiErrText(res.code))
     parsed = ParseJson(res.text)
@@ -168,13 +183,13 @@ function InvApiList(action as String, url as String) as Object
 end function
 
 ' Búsqueda pública: primera página de videos y, después, de canales. Sin sesión.
-function InvApiSearch(inst as String, input as String, region as String) as Object
+function InvApiSearch(inst as String, input as String, region as String, lang as String) as Object
     q = input.Trim()
     if q = "" then return InvApiFail("search", -3, "Escribe algo para buscar.")
     enc = CreateObject("roUrlTransfer").Escape(q)
-    ' Región efectiva del perfil; vacía cuando la cuenta Roku no devuelve un país válido.
+    ' Región e idioma del dispositivo Roku; la región queda vacía cuando el Roku no devuelve un país válido.
     reg = InvApiRegionCode(region)
-    regParam = InvApiRegionParam(reg)
+    regParam = InvApiRegionParam(reg) + InvApiLangParam(lang)
     items = []
     vres = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=video" + regParam)
     if vres.code <> 200 then return InvApiFail("search", vres.code, InvApiErrText(vres.code))
@@ -298,7 +313,7 @@ function InvApiDurationText(val as Dynamic) as String
     return mins.ToStr() + ":" + secText
 end function
 
-' Si el MPD no declara la duración, se añade mediaPresentationDuration (como hace Playlet) para que el Roku tenga línea de tiempo.
+' Si el MPD no declara la duración, se añade mediaPresentationDuration para que el Roku tenga línea de tiempo.
 function InvApiSetDuration(xml as String, secs as Dynamic) as String
     n = InvApiSecs(secs)
     if n <= 0 then return xml
@@ -386,7 +401,7 @@ sub runInvApi()
         return
     end if
     if action = "search"
-        m.top.result = InvApiSearch(inst, InvApiStr(req.input), InvApiStr(req.region))
+        m.top.result = InvApiSearch(inst, InvApiStr(req.input), InvApiStr(req.region), InvApiStr(req.lang))
         return
     end if
     if action = "popular"
@@ -394,7 +409,7 @@ sub runInvApi()
         return
     end if
     if action = "homerow"
-        m.top.result = InvApiHomeRow(inst, InvApiStr(req.input), InvApiStr(req.id), InvApiStr(req.channelId), InvApiStr(req.region))
+        m.top.result = InvApiHomeRow(inst, InvApiStr(req.input), InvApiStr(req.id), InvApiStr(req.channelId), InvApiStr(req.region), InvApiStr(req.lang))
         return
     end if
     if action = "dash"

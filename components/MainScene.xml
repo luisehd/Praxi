@@ -8,7 +8,6 @@
     <field id="exitChannel" type="boolean" value="false" alwaysNotify="true" />
     <field id="launchArgs" type="assocarray" />
     <field id="inputArgs" type="assocarray" alwaysNotify="true" />
-    <field id="playletLibLoadedUrl" type="assocarray" />
     <field id="libSceneCreated" type="boolean" value="false" alwaysNotify="true" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/d29a3.brs" />
@@ -25,7 +24,6 @@
     <Animation id="screenVeilFade" duration="1.2" repeat="false" easeFunction="inOutQuad">
       <FloatFieldInterpolator id="screenVeilFadeInterp" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="screenVeil.opacity" />
     </Animation>
-    <YouTubeScreen id="youtubeScreen" visible="false" />
-    <InvidiousYouTubeScreen id="invYouTubeScreen" visible="false" />
+    <PraxiYouTubeScreen id="invYouTubeScreen" visible="false" />
   </children>
 </component>

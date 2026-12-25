@@ -10,7 +10,7 @@
   <script type="text/brightscript" uri="pkg:/components/ProfileStore.brs" />
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
   <script type="text/brightscript" uri="pkg:/components/41e70.brs" />
-  <script type="text/brightscript" uri="pkg:/components/YouTubeSettings.brs" />
+  <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeSettings.brs" />
   <children>
     <Rectangle width="1920" height="1080" color="0x0D242AFF" />
     <Poster uri="pkg:/images/praxi_logo.png" width="170" height="70" translation="[80,54]" loadDisplayMode="scaleToFit" visible="false" />
@@ -65,7 +65,6 @@
         <Font role="font" uri="font:BoldSystemFontFile" size="22" />
       </Label>
     </Group>
-    <YouTubeCacheClearTask id="youtubeCacheClearTask" />
     <Group id="logsOverlay" visible="false">
       <Rectangle width="1920" height="1080" color="0x0D242AF5" />
       <Rectangle translation="[80,90]" width="1760" height="900" color="0x173F42FF" />

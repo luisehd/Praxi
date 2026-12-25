@@ -358,7 +358,7 @@ function IplMakeTile(parent as Object, thumb as String, title as String, author 
     mask = tile.CreateChild("Poster")
     mask.width = 560
     mask.height = 315
-    mask.uri = "pkg:/images/yt/mask_560x315.png"
+    mask.uri = "pkg:/components/PraxiYouTube/images/mask_560x315.png"
     if m.thumbFx <> invalid
         focus.effect = m.thumbFx
         back.effect = m.thumbFx

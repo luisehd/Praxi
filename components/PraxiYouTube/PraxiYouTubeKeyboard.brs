@@ -1,5 +1,5 @@
 ' Teclado propio en español para el canal de YouTube (build 353).
-' Letras A-Z con Ñ, dígitos y símbolos @ _ - . Sin acentos. No modifica el teclado de búsqueda de Playlet.
+' Letras A-Z con Ñ, dígitos y símbolos @ _ - . Sin acentos.
 
 sub init()
     m.text = ""

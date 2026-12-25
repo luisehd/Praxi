@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<component name="InvidiousYouTubeScreen" extends="Group">
+<component name="PraxiYouTubeScreen" extends="Group">
     <interface>
         <field id="action" type="string" alwaysNotify="true" />
         <function name="Open" />
         <function name="Close" />
     </interface>
-    <script type="text/brightscript" uri="pkg:/components/InvidiousYouTube/InvidiousYouTubeScreen.brs" />
-    <script type="text/brightscript" uri="pkg:/components/YouTubeProfiles.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeScreen.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeProfiles.brs" />
     <children>
         <Rectangle id="invBackground" width="1920" height="1080" color="0x0D242AFF" />
         <!-- Menú lateral pegado al borde izquierdo, bajo la cabecera. Contraído: 96 px con iconos. Expandido: 280 px. -->
@@ -19,8 +19,8 @@
         <Label id="invStatus" translation="[0,-48]" width="1760" wrap="true" color="0xB8C4C2FF">
             <Font role="font" uri="font:SystemFontFile" size="28" />
         </Label>
-            <MarkupList id="invList" translation="[0,0]" width="1760" itemSize="[1760,70]" numRows="11" itemComponentName="InvidiousListItem" focusBitmapUri="pkg:/images/yt/focus_transparent.png" focusFootprintBitmapUri="pkg:/images/yt/focus_transparent.png" />
-            <RowList id="invHomeRows" translation="[0,0]" width="1760" itemSize="[1760,470]" numRows="2" rowItemSize="[[560,470]]" rowItemSpacing="[[16,0]]" showRowLabel="[true]" rowItemComponentName="InvidiousHomeCard" visible="false" />
+            <MarkupList id="invList" translation="[0,0]" width="1760" itemSize="[1760,70]" numRows="11" itemComponentName="PraxiYouTubeListItem" focusBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" focusFootprintBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" />
+            <RowList id="invHomeRows" translation="[0,0]" width="1760" itemSize="[1760,470]" numRows="2" rowItemSize="[[560,470]]" rowItemSpacing="[[16,0]]" showRowLabel="[true]" rowItemComponentName="PraxiYouTubeHomeCard" visible="false" />
             <SearchKeyboard id="invSearchKb" translation="[0,0]" visible="false" />
             <Label id="invQueryLabel" translation="[892,0]" width="868" height="48" visible="false" color="0xF8F5EEFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="32" />
@@ -50,10 +50,10 @@
         <Animation id="invContentAnim" duration="0.2" repeat="false" easeFunction="outCubic">
             <Vector2DFieldInterpolator id="invContentInterp" key="[0.0, 1.0]" keyValue="[[120.0, 60.0], [384.0, 60.0]]" fieldToInterp="invContent.translation" />
         </Animation>
-        <InvidiousPlayer id="invPlayer" visible="false" />
-        <InvidiousKeyboard id="invKeyboard" visible="false" />
-        <InvidiousApiTask id="invApiTask" />
-        <InvidiousLocalServerTask id="invServer" />
+        <PraxiYouTubePlayer id="invPlayer" visible="false" />
+        <PraxiYouTubeKeyboard id="invKeyboard" visible="false" />
+        <PraxiYouTubeApiTask id="invApiTask" />
+        <PraxiYouTubeLocalServerTask id="invServer" />
         <Timer id="memTimer" repeat="true" duration="5" />
         <Timer id="invLoadTimer" repeat="false" duration="0.2" />
     </children>

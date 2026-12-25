@@ -10,9 +10,9 @@ end function
 sub InvTestRun(screen as Object)
     port = CreateObject("roMessagePort")
     screen.setMessagePort(port)
-    scene = screen.CreateScene("InvidiousTestScene")
+    scene = screen.CreateScene("PraxiYouTubeTestScene")
     if scene = invalid
-        print "[Praxi][InvTest] No se pudo crear InvidiousTestScene"
+        print "[Praxi][InvTest] No se pudo crear PraxiYouTubeTestScene"
         return
     end if
     screen.show()
