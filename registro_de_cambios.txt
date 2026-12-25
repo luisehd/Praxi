@@ -1,3 +1,16 @@
+Versión: 7.3 build 416
+Fecha: 24/12/2026
+Hora: 20:30 (UTC-6)
+Área / Plataforma: Roku · Búsqueda · opacidad del velo y liberación del desplazamiento
+Motivo / Contexto: El usuario informó que el velo permitía ver el contenido inferior y que la composición no se desplazaba al terminar todas las fuentes de búsqueda.
+Cambio realizado:
+- components/SearchScreen.brs: el velo usa color #0D242A con alfa FF y opacidad inicial 1.0; el fundido de salida permanece en 0.35 s hasta opacidad 0.
+- components/SearchScreen.brs: el temporizador de finalización se ajusta a 0.40 s para dejar margen tras el fundido. El callback ya no descarta el evento por el valor de event.GetData(); libera el velo y solicita el desplazamiento solo cuando el fundido está pendiente, el foco está en resultados y no hay búsqueda ni fuentes cargando.
+- reglas_globales_del_proyecto.txt: §8 documenta el velo opaco y la liberación explícita del desplazamiento al terminar el fundido.
+- manifest: build_version 415 -> 416.
+Módulos afectados: components/SearchScreen.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: Se conservan el área del velo, las fuentes, el fundido y la animación de desplazamiento existente (0.55 s). Sin prueba física en Roku; verificar opacidad, retirada del velo y desplazamiento tras completarse todas las fuentes.
+
 Versión: 7.3 build 415
 Fecha: 24/12/2026
 Hora: 17:20 (UTC-6)

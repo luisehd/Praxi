@@ -69,7 +69,7 @@ sub init()
     m.debounce.ObserveField("fire", "OnSearchDebounce")
     m.top.AppendChild(m.debounce)
     m.resultsFadeTimer = CreateObject("roSGNode", "Timer")
-    m.resultsFadeTimer.duration = 0.38
+    m.resultsFadeTimer.duration = 0.40
     m.resultsFadeTimer.repeat = false
     m.resultsFadeTimer.ObserveField("fire", "OnSearchResultsFadeTimer")
     m.top.AppendChild(m.resultsFadeTimer)
@@ -514,7 +514,7 @@ sub SearchBuildStage()
     m.resultsVeil.translation = [0, 590]
     m.resultsVeil.width = 1920
     m.resultsVeil.height = 490
-    m.resultsVeil.color = "0x0D242AE8"
+    m.resultsVeil.color = "0x0D242AFF"
     m.resultsVeil.opacity = 0.0
     m.resultsVeil.visible = false
     m.resultsVeilAnimation = m.view.CreateChild("Animation")
@@ -524,7 +524,7 @@ sub SearchBuildStage()
     m.resultsVeilInterpolator = m.resultsVeilAnimation.CreateChild("FloatFieldInterpolator")
     m.resultsVeilInterpolator.key = [0.0, 1.0]
     m.resultsVeilInterpolator.fieldToInterp = "searchResultsVeil.opacity"
-    m.resultsVeilInterpolator.keyValue = [0.88, 0.0]
+    m.resultsVeilInterpolator.keyValue = [1.0, 0.0]
 
     help = m.content.CreateChild("Label")
     help.translation = [420, 1032]
@@ -771,7 +771,7 @@ sub SearchShowResultsVeil()
     if m.resultsFadeTimer <> invalid then m.resultsFadeTimer.control = "stop"
     if m.resultsVeilAnimation <> invalid then m.resultsVeilAnimation.control = "stop"
     m.resultsFadePending = false
-    m.resultsVeil.opacity = 0.88
+    m.resultsVeil.opacity = 1.0
     m.resultsVeil.visible = true
 end sub
 
@@ -793,13 +793,15 @@ sub SearchBeginResultsVeilFade()
 end sub
 
 sub OnSearchResultsFadeTimer(event as Object)
-    if event.GetData() <> true or not m.resultsFadePending then return
+    if not m.resultsFadePending then return
     m.resultsFadePending = false
     if m.resultsVeil <> invalid
         m.resultsVeil.opacity = 0.0
         m.resultsVeil.visible = false
     end if
-    if m.resultsFocused then SearchUpdateResultsLayout()
+    if m.resultsFocused and not m.searchPending and not SearchIsLoading()
+        SearchUpdateResultsLayout()
+    end if
 end sub
 
 sub SearchAnimateContent(targetY as Float)
