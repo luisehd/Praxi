@@ -1,6 +1,17 @@
 Versión: 7.3 build 451
 Fecha: 25/12/2026
 Hora: 23:45 (UTC-6)
+Versión: 7.3 build 451 (sin cambio de versión)
+Fecha: 25/12/2026
+Hora: 17:42 (UTC-6)
+Área / Plataforma: Roku · SceneGraph · validación de compatibilidad XML
+Motivo / Contexto: Evitar que vuelvan a introducirse atributos o campos inexistentes en nodos SceneGraph, como ocurrió con MarkupList, RowList y Group en el módulo YouTube.
+Cambio realizado:
+- reglas_globales_del_proyecto.txt: incorpora la sección 12, que exige verificar cada atributo y campo contra la clase concreta del nodo y la documentación oficial de Roku; distingue propiedades del contenedor y campos de interfaz de los componentes de elemento; exige revisión estática antes de publicar.
+- No se modifica código fuente, recursos ejecutables ni manifest; build_version permanece en 451.
+Módulos afectados: Reglas globales del proyecto · todos los módulos Roku.
+Impacto / Notas: Cambio exclusivamente documental. La regla complementa las validaciones existentes y previene el uso de atributos no admitidos, nombres incorrectos y campos de interfaz incompletos.
+
 Área / Plataforma: Roku · YouTube (PraxiYouTubeScreen) · compatibilidad SceneGraph
 Motivo / Contexto: El arranque de Praxi mostraba advertencias al crear la pantalla de YouTube por campos no admitidos en MarkupList, RowList y Group, además de campos de dimensiones no declarados en los componentes de elementos.
 Cambio realizado:
