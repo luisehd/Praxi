@@ -371,7 +371,7 @@ sub InvScrRun(action as String, data as Object)
     if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)
     if data.id <> invalid then req.id = InvScrStr(data.id)
     if data.input <> invalid then req.input = InvScrStr(data.input)
-    m.status.text = "Consultando la instancia..."
+    if action <> "homerow" or m.tab = "home" then m.status.text = "Consultando la instancia..."
     m.apiTask.request = req
     m.apiTask.control = "RUN"
 end sub
@@ -792,7 +792,9 @@ end sub
 
 sub InvScrSaveTab()
     if m.tab = "" then return
-    m.tabSaves[m.tab] = { items: m.menuItems, stack: m.stack, mode: m.mode, title: InvScrStr(m.title.text), status: InvScrStr(m.status.text) }
+    savedStatus = InvScrStr(m.status.text)
+    if m.tab = "home" and m.apiTask.state = "run" and m.pendingAction = "homerow" then savedStatus = ""
+    m.tabSaves[m.tab] = { items: m.menuItems, stack: m.stack, mode: m.mode, title: InvScrStr(m.title.text), status: savedStatus }
 end sub
 
 sub InvScrSwitchTab(name as String)

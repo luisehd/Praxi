@@ -1,3 +1,14 @@
+Versión: 7.3 build 434
+Fecha: 25/12/2026
+Hora: 07:29 (UTC-6)
+Área / Plataforma: Roku · YouTube con Invidious (Principal)
+Motivo / Contexto: Al continuar la cola de Principal en segundo plano, el estado «Consultando la instancia…» podía aparecer en la pestaña visible y quedar guardado al regresar.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: al cambiar de Principal mientras una fila está en curso, se guarda el estado sin el mensaje transitorio; las consultas homerow iniciadas en segundo plano no modifican el estado de la pestaña visible.
+- manifest: build_version 433 -> 434.
+Módulos afectados: components/InvidiousYouTube/InvidiousYouTubeScreen.brs, manifest, registro_de_cambios.txt.
+Impacto / Notas: Corrección complementaria de build 433. Sin prueba en dispositivo Roku.
+
 Versión: 7.3 build 433
 Fecha: 25/12/2026
 Hora: 07:27 (UTC-6)
