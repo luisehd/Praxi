@@ -1,15 +1,8 @@
-' Frases del encabezado de Perfiles, con el mismo tono que «¿Qué quieres ver?».
-function ProfileHeaderPhrase() as String
-    phrases = ["¿Quién se apunta a ver algo?", "¿Quién va a ver algo hoy?", "¿Quién quiere ver algo?", "¿Quién está listo para ver?"]
-    return phrases[Rnd(phrases.Count()) - 1]
-end function
-
 sub init()
     m.top.focusable = true
-    header = m.top.FindNode("praxiHeader")
-    if header <> invalid then header.title = ProfileHeaderPhrase()
     m.grid = m.top.FindNode("profileGrid")
     m.titleLabel = m.top.FindNode("title")
+    PickProfileTitle()
     m.track = m.top.FindNode("profileTrack")
     m.profileSlideAnimation = m.top.FindNode("profileSlideAnimation")
     m.profileSlideInterpolator = m.top.FindNode("profileSlideInterpolator")
@@ -183,7 +176,7 @@ sub BuildProfileCards()
         halo = group.CreateChild("Poster")
         halo.id = "profileHalo" + i.ToStr()
         halo.uri = "pkg:/images/profiles/focus_halo.png"
-        halo.translation = [-149, -147] : halo.width = 718 : halo.height = 718
+        halo.translation = [-57, -55] : halo.width = 534 : halo.height = 534
         halo.loadDisplayMode = "scaleToFit"
         halo.opacity = 0.0
 
@@ -191,7 +184,7 @@ sub BuildProfileCards()
         haloBoost = group.CreateChild("Poster")
         haloBoost.id = "profileHaloBoost" + i.ToStr()
         haloBoost.uri = "pkg:/images/profiles/focus_halo.png"
-        haloBoost.translation = [-149, -147] : haloBoost.width = 718 : haloBoost.height = 718
+        haloBoost.translation = [-57, -55] : haloBoost.width = 534 : haloBoost.height = 534
         haloBoost.loadDisplayMode = "scaleToFit"
         haloBoost.opacity = 0.0
 

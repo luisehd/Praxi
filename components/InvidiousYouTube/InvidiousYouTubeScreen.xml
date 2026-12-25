@@ -10,17 +10,15 @@
     <children>
         <Rectangle id="invBackground" width="1920" height="1080" color="0x0D242AFF" />
         <!-- Cabecera fija de ancho completo, con fondo sólido. Es la única parte de la pantalla que respeta la cabecera. -->
-        <Rectangle id="invHeaderBg" translation="[0,0]" width="1920" height="200" color="0x0D242AFF" />
-        <Poster id="invLogo" uri="pkg:/images/praxi_logo.png" translation="[80,54]" width="209" height="137" loadDisplayMode="scaleToFit" visible="false" />
-        <Label id="invTitle" translation="[320,96]" width="1520" text="YouTube" color="0xF8F5EEFF">
+        <Label id="invTitle" translation="[320,96]" width="1520" text="YouTube" color="0xF8F5EEFF" visible="false">
             <Font role="font" uri="font:BoldSystemFontFile" size="44" />
         </Label>
-        <Label id="invStatus" translation="[320,252]" width="1520" wrap="true" color="0xB8C4C2FF">
+        <Label id="invStatus" translation="[120,12]" width="1760" wrap="true" color="0xB8C4C2FF">
             <Font role="font" uri="font:SystemFontFile" size="28" />
         </Label>
         <!-- Menú lateral pegado al borde izquierdo, bajo la cabecera. Contraído: 96 px con iconos. Expandido: 280 px. -->
         <!-- Contenido a ancho completo, desplazado junto con el menú. Coordenadas relativas al grupo. -->
-        <Group id="invContent" translation="[120,300]">
+        <Group id="invContent" translation="[120,60]">
             <MarkupList id="invList" translation="[0,0]" width="1760" itemSize="[1760,70]" numRows="11" itemComponentName="InvidiousListItem" focusBitmapUri="pkg:/images/yt/focus_transparent.png" focusFootprintBitmapUri="pkg:/images/yt/focus_transparent.png" />
             <RowList id="invHomeRows" translation="[0,0]" itemSize="[1760,290]" numRows="2" rowItemSize="[[300,169]]" rowItemSpacing="[[16,0]]" showRowLabel="[true]" rowItemComponentName="InvidiousHomeCard" visible="false" />
             <SearchKeyboard id="invSearchKb" translation="[0,0]" visible="false" />
@@ -33,14 +31,14 @@
             <LabelList id="invRecentList" translation="[892,126]" itemSize="[868,50]" numRows="6" visible="false" />
         </Group>
         <!-- Menú lateral por encima del contenido: al tener foco se expande sin mover la pantalla. -->
-        <Rectangle id="invMenuBg" translation="[0,300]" width="96" height="780" color="0x112F35FF" />
-        <MarkupList id="invMenuList" translation="[0,300]" itemSize="[96,72]" numRows="3" itemComponentName="InvidiousMenuItem" />
+        <Rectangle id="invMenuBg" translation="[0,0]" width="96" height="1080" color="0x112F35FF" />
+        <MarkupList id="invMenuList" translation="[0,240]" itemSize="[96,72]" numRows="3" itemComponentName="InvidiousMenuItem" />
+        <Poster id="invMenuLogo" uri="pkg:/images/praxi_logo.png" translation="[36,36]" width="200" height="131" loadDisplayMode="scaleToFit" visible="false" />
         <InvidiousPlayer id="invPlayer" visible="false" />
         <InvidiousKeyboard id="invKeyboard" visible="false" />
         <InvidiousApiTask id="invApiTask" />
         <InvidiousLocalServerTask id="invServer" />
         <Timer id="memTimer" repeat="true" duration="5" />
         <Timer id="invLoadTimer" repeat="false" duration="0.2" />
-    <PraxiHeader id="praxiHeader" title="YouTube" />
     </children>
 </component>

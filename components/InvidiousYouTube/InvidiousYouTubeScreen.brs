@@ -6,6 +6,7 @@ sub init()
     m.status = m.top.FindNode("invStatus")
     m.list = m.top.FindNode("invList")
     m.homeRows = m.top.FindNode("invHomeRows")
+    m.menuLogo = m.top.FindNode("invMenuLogo")
     m.player = m.top.FindNode("invPlayer")
     m.keyboard = m.top.FindNode("invKeyboard")
     m.apiTask = m.top.FindNode("invApiTask")
@@ -776,7 +777,8 @@ sub InvScrApplyMenuWidth()
         m.menuBg.width = 96
         m.menuList.itemSize = [96, 72]
     end if
-    m.content.translation = [120, 300]
+    m.menuLogo.visible = (m.tabFocus = true)
+    m.content.translation = [120, 60]
     m.contentW = 1760
     m.queryLabel.width = 868
     m.recentTitle.width = 868

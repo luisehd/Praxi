@@ -1,3 +1,16 @@
+Versión: 7.3 build 427
+Fecha: 25/12/2026
+Hora: 06:32 (UTC-6)
+Área / Plataforma: Roku · Perfiles · YouTube (menú lateral)
+Motivo / Contexto: El usuario pidió la frase de Perfiles en la misma posición y tamaño que «¿Qué quieres ver?», reducir el destello que se cortaba bajo la cabecera, y en YouTube quitar la cabecera y dejar solo el menú lateral con logo al expandirse.
+Cambio realizado:
+- components/ProfileScreen.xml/.brs: frase aleatoria en el título (y 94.5, 56 bold, centrada) usando PickProfileTitle; cabecera dibujada antes del título; halo de foco reducido a 534 px.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml/.brs: sin cabecera, título ni logo superior; menú a altura completa con logo (200×131) visible al expandirse; contenido en y 60.
+- components/InvidiousYouTube/InvidiousMenuItem.brs: texto del menú 34 px con foco, 26 px sin foco.
+- manifest: build_version 426 -> 427.
+Módulos afectados: components/ProfileScreen.*, components/InvidiousYouTube/, manifest, registro_de_cambios.txt.
+Impacto / Notas: Sin probar en dispositivo. Revisar en Perfiles la frase y el destello, y en YouTube el menú expandido y su logo.
+
 Versión: 7.3 build 426
 Fecha: 25/12/2026
 Hora: 06:22 (UTC-6)
