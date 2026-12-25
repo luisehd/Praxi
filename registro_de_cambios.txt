@@ -1,3 +1,16 @@
+Versión: 7.3 build 444
+Fecha: 25/12/2026
+Hora: 15:40 (UTC-6)
+Área / Plataforma: Roku · YouTube · cierre cooperativo del servidor local y reinicio del reproductor
+Motivo / Contexto: La detención forzada de la Task del servidor podía interrumpir la liberación de conexiones y socket. HaltStream también iniciaba un fundido al ocultar controles y conservaba tarjetas dinámicas y estado visual de la reproducción anterior.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubeScreen.brs: InvScrStopServer solicita el cierre mediante stopRequested y deja que la Task cierre conexiones y socket. Se observa el estado de la Task y, si se abre una nueva sesión antes de terminar el cierre anterior, el servidor se reinicia al concluir la Task.
+- components/PraxiYouTube/PraxiYouTubePlayer.brs: HaltStream guarda primero la posición; detiene temporizadores y todas las animaciones sin iniciar fundidos; detiene y libera el contenido de Video; restablece controles y valores visuales; elimina las tarjetas dinámicas de cola y recomendaciones y limpia el estado transitorio.
+- reglas_globales_del_proyecto.txt: §29 documenta el cierre cooperativo del servidor local y la limpieza del reproductor.
+- manifest: build_version 443 -> 444.
+Módulos afectados: PraxiYouTube, servidor HTTP local y reproductor.
+Impacto / Notas: No se modifican claves de registro ni se borran búsquedas, canal fijado o progreso persistido. Validación estática y empaquetado pendientes. No compilado con el compilador de Roku ni ejecutado en dispositivo.
+
 Versión: 7.3 build 443
 Fecha: 25/12/2026
 Hora: 15:30 (UTC-6)

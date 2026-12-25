@@ -727,17 +727,79 @@ end function
 function HaltStream() as Boolean
     if m.active = true then IplSaveNow()
     m.active = false
+
+    ' Detener toda la actividad antes de limpiar los nodos dinámicos.
+    m.hideTimer.control = "stop"
     m.saveTimer.control = "stop"
     m.tickTimer.control = "stop"
-    IplHideControls()
-    m.vid.control = "stop"
-    m.vid.content = invalid
-    m.busyHiding = false
+    m.ctlFade.control = "stop"
+    m.queueFade.control = "stop"
+    m.rowsAnim.control = "stop"
     m.fadeIn.control = "stop"
     m.fadeOut.control = "stop"
     m.dotAnim.control = "stop"
+
+    m.vid.control = "stop"
+    m.vid.content = invalid
+    m.vid.SetFocus(false)
+
+    ' Restablecer la presentación sin iniciar nuevos fundidos.
+    m.ctlFadeTarget = 0.0
+    m.controls.opacity = 0.0
+    m.controls.visible = false
+    m.queueFadeTarget = 1.0
+    m.queueRow.opacity = 1.0
+    m.queueHeader.opacity = 1.0
+    m.rowsTarget = 874
+    m.rows.translation = [0, 874]
+    m.bar.translation = [0, 764]
+    m.bar.visible = false
+    m.preview.visible = false
+    m.preview.text = ""
+    m.fill.width = 0
+    m.knob.translation = [112, -4]
+    m.elapsed.text = "00:00"
+    m.total.text = "00:00"
+    m.title.text = ""
+    m.desc.text = ""
+    m.desc.visible = false
+    m.descBtn.visible = false
+    m.queueHeader.visible = false
+    m.recHeader.visible = false
+    m.queueRow.visible = false
+    m.sugRow.visible = false
+    m.queueRow.RemoveChildren(m.queueRow.GetChildren(-1, 0))
+    m.sugRow.RemoveChildren(m.sugRow.GetChildren(-1, 0))
+    m.busyHiding = false
     m.busy.visible = false
     m.busy.opacity = 0.0
+
+    ' Liberar colecciones y restablecer todo el estado propio de la reproducción.
+    m.queueIds = []
+    m.queueTitles = []
+    m.queueMenu = []
+    m.queueTiles = []
+    m.queueIndex = 0
+    m.queueStart = 0
+    m.sugIds = []
+    m.sugTitles = []
+    m.sugTiles = []
+    m.sugIndex = 0
+    m.sugStart = 0
+    m.videoId = ""
+    m.profileId = ""
+    m.knownLength = 0.0
+    m.seekTarget = -1.0
+    m.zone = ""
+    m.stage = 1
+    m.descOpen = false
+    m.ctlShown = false
+    m.tickCount = 0
+    m.top.state = ""
+    m.top.errorCode = 0
+    m.top.errorMessage = ""
+    m.top.pickVideo = invalid
+    m.top.SetFocus(false)
     return true
 end function
 

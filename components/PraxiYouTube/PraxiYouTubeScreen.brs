@@ -15,6 +15,8 @@ sub init()
     m.keyboard = m.top.FindNode("invKeyboard")
     m.apiTask = m.top.FindNode("invApiTask")
     m.server = m.top.FindNode("invServer")
+    m.serverRestartPending = false
+    m.server.ObserveField("state", "OnInvServerState")
     m.memTimer = m.top.FindNode("memTimer")
     m.invLoadTimer = m.top.FindNode("invLoadTimer")
     m.retryUrl = ""
@@ -626,16 +628,32 @@ sub InvScrStopPlayer()
 end sub
 
 sub InvScrStartServer()
-    if m.server.state <> "run" and InvScrLocalServerOn()
-        m.server.stopRequested = false
-        m.server.control = "RUN"
+    if m.server = invalid or not InvScrLocalServerOn() then return
+    if m.server.state = "run"
+        ' Si la sesión anterior está cerrando, esperar a que libere el socket.
+        if m.server.stopRequested = true then m.serverRestartPending = true
+        return
     end if
+    m.serverRestartPending = false
+    m.server.stopRequested = false
+    m.server.control = "RUN"
 end sub
 
 sub InvScrStopServer()
-    if m.server <> invalid
+    if m.server = invalid then return
+    m.serverRestartPending = false
+    if m.server.state = "run"
+        ' Cierre cooperativo: la Task sale del bucle y cierra conexiones y socket.
+        ' No usar control = "STOP", porque interrumpe esa limpieza.
         m.server.stopRequested = true
-        m.server.control = "STOP"
+    end if
+end sub
+
+sub OnInvServerState(event as Object)
+    if m.server = invalid or m.server.state = "run" then return
+    if m.sessionActive = true and m.serverRestartPending = true
+        m.serverRestartPending = false
+        InvScrStartServer()
     end if
 end sub
 
