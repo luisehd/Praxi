@@ -693,7 +693,7 @@ sub InvScrApplyMenuWidth()
         m.menuBg.width = 96
         m.menuList.itemSize = [96, 72]
     end if
-    m.content.translation = [120, 220]
+    m.content.translation = [120, 300]
     m.contentW = 1760
     m.queryLabel.width = 868
     m.recentTitle.width = 868

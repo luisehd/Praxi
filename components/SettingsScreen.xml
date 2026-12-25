@@ -13,36 +13,36 @@
   <script type="text/brightscript" uri="pkg:/components/YouTubeSettings.brs" />
   <children>
     <Rectangle width="1920" height="1080" color="0x0D242AFF" />
-    <Poster uri="pkg:/images/praxi_logo.png" width="170" height="70" translation="[80,54]" loadDisplayMode="scaleToFit" />
+    <Poster uri="pkg:/images/praxi_logo.png" width="170" height="70" translation="[80,54]" loadDisplayMode="scaleToFit" visible="false" />
     <Rectangle width="6" height="44" translation="[270,67]" color="0x7FD1C7FF" />
     <Label text="Ajustes de Praxi" translation="[290,65]" color="0xF8F5EEFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="38" />
     </Label>
-    <Rectangle translation="[80,150]" width="440" height="810" color="0x102F34F2" />
-    <Rectangle translation="[540,150]" width="1300" height="810" color="0x102F34F2" />
-    <Label text="CATEGORÍAS" translation="[102,180]" color="0x7FD1C7FF">
+    <Rectangle translation="[80,270]" width="440" height="810" color="0x102F34F2" />
+    <Rectangle translation="[540,270]" width="1300" height="810" color="0x102F34F2" />
+    <Label text="CATEGORÍAS" translation="[102,300]" color="0x7FD1C7FF">
       <Font role="font" uri="font:BoldSystemFontFile" size="22" />
     </Label>
-    <Group id="categoryRows" translation="[88,240]" />
-    <Label id="pageTitle" text="General" translation="[580,180]" width="1228" height="54" color="0xF8F5EEFF">
+    <Group id="categoryRows" translation="[88,360]" />
+    <Label id="pageTitle" text="General" translation="[580,300]" width="1228" height="54" color="0xF8F5EEFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="38" />
     </Label>
-    <Label id="pageDescription" text="" translation="[580,240]" width="1228" height="54" color="0xB9D3CEFF" wrap="true">
+    <Label id="pageDescription" text="" translation="[580,360]" width="1228" height="54" color="0xB9D3CEFF" wrap="true">
       <Font role="font" uri="font:SystemFontFile" size="22" />
     </Label>
-    <Label id="deviceInfo" translation="[580,305]" width="1228" height="52" color="0xF8F5EEFF" wrap="true">
+    <Label id="deviceInfo" translation="[580,425]" width="1228" height="52" color="0xF8F5EEFF" wrap="true">
       <Font role="font" uri="font:SystemFontFile" size="23" />
     </Label>
-    <Label id="avcMark" translation="[580,365]" width="280" height="36">
+    <Label id="avcMark" translation="[580,485]" width="280" height="36">
       <Font role="font" uri="font:BoldSystemFontFile" size="22" />
     </Label>
-    <Label id="hevcMark" translation="[880,365]" width="320" height="36">
+    <Label id="hevcMark" translation="[880,485]" width="320" height="36">
       <Font role="font" uri="font:BoldSystemFontFile" size="22" />
     </Label>
-    <Label id="codecStatus" translation="[580,410]" width="1228" height="36" wrap="true">
+    <Label id="codecStatus" translation="[580,530]" width="1228" height="36" wrap="true">
       <Font role="font" uri="font:BoldSystemFontFile" size="22" />
     </Label>
-    <Label id="codecStatus2" translation="[580,450]" width="1228" height="48" wrap="true">
+    <Label id="codecStatus2" translation="[580,570]" width="1228" height="48" wrap="true">
       <Font role="font" uri="font:BoldSystemFontFile" size="22" />
     </Label>
     <Group id="settingsRows" translation="[580,300]" />
@@ -73,17 +73,17 @@
       <Label text="DEPURACIÓN · REGISTROS DE ACTIVIDAD" translation="[130,130]" width="1200" height="58" color="0x7FD1C7FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="32" />
       </Label>
-      <Rectangle id="logsTabTvBg" translation="[140,205]" width="180" height="46" color="0x3E9C93FF" />
+      <Rectangle id="logsTabTvBg" translation="[140,325]" width="180" height="46" color="0x3E9C93FF" />
       <Label text="TV" translation="[140,205]" width="180" height="46" horizAlign="center" vertAlign="center" color="0xFFFFFFFF"><Font role="font" uri="font:BoldSystemFontFile" size="23" /></Label>
-      <Rectangle id="logsTabMoviesBg" translation="[330,205]" width="220" height="46" color="0x173F42FF" />
+      <Rectangle id="logsTabMoviesBg" translation="[330,325]" width="220" height="46" color="0x173F42FF" />
       <Label text="PELÍCULAS" translation="[330,205]" width="220" height="46" horizAlign="center" vertAlign="center" color="0xF8F5EEFF"><Font role="font" uri="font:BoldSystemFontFile" size="23" /></Label>
-      <Rectangle id="logsTabSeriesBg" translation="[560,205]" width="180" height="46" color="0x173F42FF" />
+      <Rectangle id="logsTabSeriesBg" translation="[560,325]" width="180" height="46" color="0x173F42FF" />
       <Label text="SERIES" translation="[560,205]" width="180" height="46" horizAlign="center" vertAlign="center" color="0xF8F5EEFF"><Font role="font" uri="font:BoldSystemFontFile" size="23" /></Label>
-      <Rectangle id="logsClearBg" translation="[1550,130]" width="240" height="56" color="0x5A3434FF" />
-      <Label id="logsClearLabel" text="BORRAR LOGS" translation="[1550,130]" width="240" height="56" horizAlign="center" vertAlign="center" color="0xFFFFFFFF"><Font role="font" uri="font:BoldSystemFontFile" size="23" /></Label>
+      <Rectangle id="logsClearBg" translation="[1550,250]" width="240" height="56" color="0x5A3434FF" />
+      <Label id="logsClearLabel" text="BORRAR LOGS" translation="[1550,250]" width="240" height="56" horizAlign="center" vertAlign="center" color="0xFFFFFFFF"><Font role="font" uri="font:BoldSystemFontFile" size="23" /></Label>
       <Group id="logsContent" translation="[140,270]" />
-      <Rectangle id="logsScrollTrack" translation="[1740,270]" width="8" height="560" color="0x0B2529FF" visible="false" />
-      <Rectangle id="logsScrollThumb" translation="[1740,270]" width="8" height="80" color="0x7FD1C7FF" visible="false" />
+      <Rectangle id="logsScrollTrack" translation="[1740,390]" width="8" height="560" color="0x0B2529FF" visible="false" />
+      <Rectangle id="logsScrollThumb" translation="[1740,390]" width="8" height="80" color="0x7FD1C7FF" visible="false" />
       <Label text="↑ / ↓ 10 registros · ← / → Categoría · * Seleccionar borrar · OK Confirmar · Atrás Cerrar" translation="[140,900]" width="1400" height="42" color="0xB9D3CEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="22" />
       </Label>
@@ -91,5 +91,6 @@
         <Font role="font" uri="font:BoldSystemFontFile" size="22" />
       </Label>
     </Group>
+    <PraxiHeader id="praxiHeader" title="Ajustes" />
   </children>
 </component>

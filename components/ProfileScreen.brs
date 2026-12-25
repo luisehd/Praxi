@@ -301,11 +301,11 @@ sub BuildProfileCards()
 
     if profileCount > 3
         m.leftArrow = m.grid.CreateChild("Label")
-        m.leftArrow.translation = [95, 467] : m.leftArrow.width = 75 : m.leftArrow.height = 90
+        m.leftArrow.translation = [95, 537] : m.leftArrow.width = 75 : m.leftArrow.height = 90
         m.leftArrow.text = "‹" : m.leftArrow.horizAlign = "center" : m.leftArrow.vertAlign = "center"
         m.leftArrow.color = "0x7FD1C7FF" : m.leftArrow.font = ThemeFont(76, true)
         m.rightArrow = m.grid.CreateChild("Label")
-        m.rightArrow.translation = [1750, 467] : m.rightArrow.width = 75 : m.rightArrow.height = 90
+        m.rightArrow.translation = [1750, 537] : m.rightArrow.width = 75 : m.rightArrow.height = 90
         m.rightArrow.text = "›" : m.rightArrow.horizAlign = "center" : m.rightArrow.vertAlign = "center"
         m.rightArrow.color = "0x7FD1C7FF" : m.rightArrow.font = ThemeFont(76, true)
     end if
@@ -368,7 +368,7 @@ sub StartProfileSlide(nextCursor as Integer, targetOffset as Integer)
     for i = 0 to m.profiles.Count() - 1
         card = m.cards[i]
         slot = i - baseOffset
-        card.group.translation = [profileStartX + slot * 500, 300]
+        card.group.translation = [profileStartX + slot * 500, 370]
         card.group.visible = (i >= firstVisible and i <= lastVisible)
     end for
     targetX = (baseOffset - targetOffset) * 500.0
@@ -531,7 +531,7 @@ sub RefreshCards()
             if not m.profileSliding
                 slot = i - m.profileOffset
                 card.group.visible = (slot >= 0 and slot < 3)
-                if card.group.visible then card.group.translation = [profileStartX + slot * 500, 300]
+                if card.group.visible then card.group.translation = [profileStartX + slot * 500, 370]
             end if
             if card.group.visible then card.group.scaleRotateCenter = [210, 185]
             if not m.focusTransition and not card.focusAnimating

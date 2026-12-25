@@ -13,11 +13,11 @@
   <script type="text/brightscript" uri="pkg:/components/ProfileScreen.brs" />
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
-    <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="209" height="137" translation="[80,54]" loadDisplayMode="scaleToFit" />
+    <Poster id="logo" uri="pkg:/images/praxi_logo.png" width="209" height="137" translation="[80,54]" loadDisplayMode="scaleToFit" visible="false" />
     <Label id="versionLabel" text="" translation="[1380,54]" width="460" height="36" horizAlign="right" color="0xB9D3CEFF">
       <Font role="font" uri="font:SystemFontFile" size="24" />
     </Label>
-    <Label id="title" text="¿Quién se apunta a ver algo?" translation="[0,120]" width="1920" height="72" horizAlign="center" color="0xF8F5EEFF">
+    <Label id="title" text="¿Quién se apunta a ver algo?" translation="[0,270]" width="1920" height="72" horizAlign="center" color="0xF8F5EEFF">
       <Font role="font" uri="font:BoldSystemFontFile" size="56" />
     </Label>
     <Group id="profileGrid">
@@ -43,5 +43,6 @@
       <MarkupGrid id="avatarPickerGrid" translation="[130,270]" numColumns="5" numRows="2" itemSize="[300,300]" itemSpacing="[40,40]" itemComponentName="AvatarCell" />
       <Group id="avatarPickerHint" translation="[130,940]" />
     </Group>
+    <PraxiHeader id="praxiHeader" title="Perfiles" />
   </children>
 </component>

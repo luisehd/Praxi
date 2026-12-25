@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PraxiHeader" extends="Group">
+  <interface>
+    <field id="title" type="string" value="" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/PraxiHeader.brs" />
+  <children>
+    <Rectangle id="headerBg" width="1920" height="245" color="0x0D242AFF" />
+    <Poster id="headerLogo" uri="pkg:/images/praxi_logo.png" translation="[80,54]" width="209" height="137" loadDisplayMode="scaleToFit" />
+    <Rectangle id="headerSeparator" translation="[329,54]" width="4" height="137" color="0xF8F5EEFF" />
+    <Label id="headerTitle" translation="[373,54]" width="1467" height="137" vertAlign="center" color="0xF8F5EEFF">
+      <Font role="font" uri="font:BoldSystemFontFile" size="44" />
+    </Label>
+  </children>
+</component>

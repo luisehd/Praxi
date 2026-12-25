@@ -299,7 +299,7 @@ sub UpdateStatusLayer(playerVisible as Boolean, playing as Boolean, text as Stri
             m.statusScrim.width = 1920
             m.statusScrim.height = 1080
         else
-            m.statusScrim.translation = [80, 216]
+            m.statusScrim.translation = [80, 265]
             m.statusScrim.width = 1056
             m.statusScrim.height = 440
         end if

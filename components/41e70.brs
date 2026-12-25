@@ -589,7 +589,7 @@ sub RefreshProviderLogs()
             scrollRange = trackHeight - thumbHeight
             offset = 0
             if maxStart > 0 then offset = Int(scrollRange * m.logScrollStart / maxStart)
-            m.logsScrollThumb.translation = [1740, 270 + offset]
+            m.logsScrollThumb.translation = [1740, 390 + offset]
             m.logsScrollThumb.height = thumbHeight
         end if
     end if

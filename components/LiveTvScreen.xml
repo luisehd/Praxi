@@ -23,7 +23,7 @@
   <script type="text/brightscript" uri="pkg:/source/praxi_legend.brs" />
   <children>
     <Timer id="guardTimer" duration="0.4" repeat="false" />
-    <Group id="videoContainer" translation="[80,216]" focusable="true">
+    <Group id="videoContainer" translation="[80,265]" focusable="true">
       <Rectangle id="noSignalScrim" width="1056" height="440" color="0x0D242AFF" />
       <Poster id="noSignalPoster" uri="pkg:/images/praxi_logo.png" width="250" height="164" translation="[403,138]" loadDisplayMode="scaleToFit" />
       <Label id="noSignalLabel" text="Selecciona un canal para comenzar" translation="[48,120]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
@@ -36,8 +36,8 @@
         <Rectangle translation="[1050,0]" width="6" height="440" color="0x7FD1C7FF" />
       </Group>
     </Group>
-    <Poster id="praxiBrandLogo" uri="pkg:/images/praxi_logo.png" translation="[80,54]" width="209" height="137" loadDisplayMode="scaleToFit" />
-    <Group id="liveEpgPanel" translation="[0,676]" visible="false">
+    <Poster id="praxiBrandLogo" uri="pkg:/images/praxi_logo.png" translation="[80,54]" width="209" height="137" loadDisplayMode="scaleToFit" visible="false" />
+    <Group id="liveEpgPanel" translation="[0,720]" visible="false">
       <Label text="PROGRAMACIÓN" translation="[80,0]" width="976" height="26" color="0x7FD1C7FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="20" />
       </Label>
@@ -101,8 +101,8 @@
       <Group id="legendRow" translation="[80,0]" />
     </Group>
     <Group id="statusLayer" visible="false">
-      <Rectangle id="statusScrim" translation="[80,216]" width="1056" height="440" color="0x0D242AFF" />
-      <Label id="statusLabel" text="" translation="[128,336]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
+      <Rectangle id="statusScrim" translation="[80,265]" width="1056" height="440" color="0x0D242AFF" />
+      <Label id="statusLabel" text="" translation="[128,385]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="26" />
       </Label>
     </Group>
@@ -131,5 +131,6 @@
         drawFocusFeedback="false" focusable="true" />
       <Group id="editorLegendRow" translation="[80,946]" />
     </Group>
+    <PraxiHeader id="praxiHeader" title="TV en vivo" />
   </children>
 </component>
