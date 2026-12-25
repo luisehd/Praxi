@@ -1,3 +1,18 @@
+Versión: 7.3 build 442
+Fecha: 25/12/2026
+Hora: 15:18 (UTC-6)
+Área / Plataforma: Roku · selector de perfiles · autonomía del módulo y ciclo de vida
+Motivo / Contexto: El selector dependía de llamadas de actualización desde MainScene, inicializaba y reconstruía perfiles mientras estaba oculto, y HomeScreen podía conservar un cambio de perfil diferido al detenerse.
+Cambio realizado:
+- components/ProfileScreen.brs: la inicialización de ProfileStore se difiere hasta la primera entrada visible; la pantalla actualiza sus perfiles al entrar y cancela el temporizador y la acción diferida al ocultarse.
+- components/ProfileScreen.xml: RefreshProfiles deja de exponerse como función pública.
+- components/29bd4.brs: MainScene conserva la coordinación de navegación y deja de invocar la actualización interna de ProfileScreen, también después de eliminar el perfil activo.
+- components/17c82.brs: OnHalt detiene profileSwitchTimer.
+- reglas_globales_del_proyecto.txt: §29 documenta la autonomía del selector y el reparto de responsabilidades entre ProfileScreen, MainScene, ProfileStore y HomeScreen.
+- manifest: build_version 441 -> 442.
+Módulos afectados: selector de perfiles, navegación de MainScene y ciclo de vida de HomeScreen.
+Impacto / Notas: No se modifican diseño, almacenamiento, claves de registro, PIN, avatares ni datos existentes. Validación estática pendiente de ejecutar tras integrar los cambios. No compilado con el compilador de Roku ni ejecutado en dispositivo.
+
 Versión: 7.3 build 441
 Fecha: 25/12/2026
 Hora: 15:14 (UTC-6)

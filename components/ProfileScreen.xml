@@ -4,7 +4,6 @@
     <field id="choice" type="string" alwaysNotify="true" />
     <field id="action" type="string" alwaysNotify="true" />
     <field id="allowBack" type="boolean" value="false" />
-    <function name="RefreshProfiles" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
   <script type="text/brightscript" uri="pkg:/source/praxi_legend.brs" />

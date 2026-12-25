@@ -250,7 +250,6 @@ sub ShowProfile()
     if m.profileScreen = invalid then return
     m.profileScreen.allowBack = m.profileChosen
     m.profileScreen.visible = true
-    m.profileScreen.CallFunc("RefreshProfiles")
     m.profileScreen.SetFocus(true)
 end sub
 
@@ -291,7 +290,6 @@ sub OnProfileAction(event as Object)
             m.homeScreen.visible = false
         end if
         m.profileScreen.allowBack = false
-        m.profileScreen.CallFunc("RefreshProfiles")
         m.profileScreen.SetFocus(true)
     end if
 end sub

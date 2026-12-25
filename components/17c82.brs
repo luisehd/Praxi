@@ -420,6 +420,7 @@ sub OnStart(event as Object)
 end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
+    if m.profileSwitchTimer <> invalid then m.profileSwitchTimer.control = "stop"
     StopLivePreview()
     DestroySearchScreen()
     StopLiveChannelProbe()

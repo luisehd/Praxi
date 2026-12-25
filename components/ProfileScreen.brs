@@ -39,9 +39,8 @@ sub init()
     m.dialogTimer.repeat = false
     m.dialogTimer.ObserveField("fire", "OnProfileDialogTimer")
     m.pendingDlgAction = "" : m.pendingDlgArg = ""
-    PraxiProfilesInitialize()
+    m.profilesInitialized = false
     SetVersionLabel()
-    RefreshProfiles()
 end sub
 
 sub PickProfileTitle()
@@ -75,11 +74,18 @@ end sub
 
 sub OnProfileVisible(event as Object)
     if event.GetData() = true
+        if m.profilesInitialized <> true
+            PraxiProfilesInitialize()
+            m.profilesInitialized = true
+        end if
         if m.avatarOverlay <> invalid then m.avatarOverlay.visible = false
         m.mode = "browse" : m.wiz = invalid
         RefreshProfiles()
         PickProfileTitle()
         m.top.SetFocus(true)
+    else
+        if m.dialogTimer <> invalid then m.dialogTimer.control = "stop"
+        m.pendingDlgAction = "" : m.pendingDlgArg = ""
     end if
 end sub
 
