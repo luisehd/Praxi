@@ -57,7 +57,22 @@ Cuando la IA Asistente prepare instrucciones de modificación destinadas a la IA
 
 9. Si las instrucciones son extensas, debe condensar únicamente las repeticiones y conservar todos los requisitos técnicos. La extensión nunca justifica dividir el contenido en varios bloques o mensajes.
 
-10. Esta regla sustituye el formato anterior de entrega de instrucciones de la IA Asistente descrito en el apartado 0. No modifica las obligaciones de inspección, revisión previa, autorización expresa, implementación, validación ni publicación establecidas en el resto de `AGENTS.md`.
+10. Si las instrucciones son extensas, debe condensar únicamente las repeticiones y conservar todos los requisitos técnicos. La extensión nunca justifica dividir el contenido en varios bloques o mensajes.
+
+11. **Prohibición de delimitadores Markdown internos que cierren el bloque exterior:**
+   - El bloque principal utiliza triple acento grave como delimitador exterior. Dentro de su contenido está prohibido escribir cualquier secuencia de tres o más acentos graves consecutivos, en cualquier línea o posición.
+   - No utilizar bloques de código internos delimitados con acentos graves, aunque se les añada una etiqueta de lenguaje como BrightScript, XML, JSON, JavaScript u otra. Esos delimitadores cerrarían prematuramente el bloque principal en el renderizador Markdown.
+   - Cuando sea necesario incluir un bloque de código de ejemplo dentro de las instrucciones, utilizar exclusivamente cercas de tilde (por ejemplo, `~~~brightscript`, `~~~xml` o `~~~json`) para abrirlo y cerrarlo. Las cercas internas deben usar tilde y nunca acentos graves.
+   - Para fragmentos breves, se permite código en línea delimitado por un solo acento grave a cada lado; nunca usar tres acentos graves consecutivos.
+   - Si es necesario mencionar literalmente el delimitador de tres acentos graves, describirlo con palabras («tres acentos graves consecutivos») y no escribir la secuencia literal dentro del bloque principal.
+
+12. **Validación del contenido antes de enviarlo:**
+   - Inspeccionar el texto completo que se enviará dentro del bloque principal y buscar cualquier secuencia de tres o más acentos graves consecutivos. El resultado debe ser cero coincidencias.
+   - Comprobar que todos los ejemplos multilínea de código, si existen, utilizan cercas de tilde correctamente abiertas y cerradas, sin cercas de acentos graves internas.
+   - Comprobar que el bloque exterior tiene una única apertura y un único cierre, y que ningún contenido interno puede interpretarse como su cierre.
+   - Si se detecta una secuencia prohibida, sustituir los delimitadores internos por cercas de tilde y repetir la comprobación antes de enviar.
+
+13. Esta regla sustituye el formato anterior de entrega de instrucciones de la IA Asistente descrito en el apartado 0. No modifica las obligaciones de inspección, revisión previa, autorización expresa, implementación, validación ni publicación establecidas en el resto de `AGENTS.md`.
 ## 1. Comunicación y rigor
 - **Idioma obligatorio:** Toda comunicación con el usuario debe realizarse siempre en español, incluyendo diagnósticos, preguntas, propuestas, explicaciones, reportes y documentación. Esta regla se aplica a todas las plataformas y tareas.
 - Sé breve, directo y veraz. Distingue explícitamente entre hechos comprobados (archivos leídos, salidas de comandos) e inferencias o elementos no verificados.

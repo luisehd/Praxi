@@ -1,5 +1,18 @@
 Versión: 7.3 build 449 (sin cambio de versión)
 Fecha: 25/12/2026
+Hora: 17:25 (UTC-6)
+Área / Plataforma: Repositorio · AGENTS.md §0.1 · delimitadores seguros en bloque único Markdown
+Motivo / Contexto: La IA Asistente introdujo cercas de código con triple acento grave dentro del bloque Markdown exterior. El renderizador interpretó esas cercas internas como cierre del bloque principal y fragmentó la entrega.
+Cambio realizado:
+- AGENTS.md §0.1: prohíbe cualquier secuencia interna de tres o más acentos graves consecutivos dentro del bloque principal.
+- Para ejemplos multilínea de BrightScript, XML, JSON y otros lenguajes, exige cercas de tilde (~~~) en lugar de cercas de acentos graves; permite código en línea con un solo acento grave.
+- Añade una validación textual previa que exige cero coincidencias de tres o más acentos graves dentro del contenido y verifica las cercas internas.
+- No se modifican código fuente ni recursos ejecutables; build_version permanece en 449 (sin cambio de versión).
+Módulos afectados: AGENTS.md, registro_de_cambios.txt.
+Impacto / Notas: Cambio exclusivamente documental. Evita que los delimitadores de ejemplos cierren prematuramente el único bloque de instrucciones.
+
+Versión: 7.3 build 449 (sin cambio de versión)
+Fecha: 25/12/2026
 Hora: 17:18 (UTC-6)
 Área / Plataforma: Repositorio · AGENTS.md · formato obligatorio de entrega IA Asistente → IA Ejecutora
 Motivo / Contexto: La IA Asistente seguía presentando las instrucciones en varios bloques y añadía explicaciones fuera del bloque, dificultando copiarlas de una sola vez.
