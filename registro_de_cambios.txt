@@ -1,6 +1,17 @@
-Versión: 7.3 build 438
+Versión: 7.3 build 439
 Fecha: 25/12/2026
-Hora: 14:30 (UTC-6)
+Hora: 14:45 (UTC-6)
+Área / Plataforma: Roku · YouTube con Invidious · miniaturas de listas y calidad de miniatura
+Motivo / Contexto: Las miniaturas de Mis listas, Videos del canal y Listas públicas seguían en 400×225 y el título no tenía límite de dos líneas. El usuario pidió el formato 16:9 del reproductor (560×315), esquinas redondeadas, duración abajo a la derecha, título de máximo dos líneas y canal, vistas y fecha debajo, además de la mejor calidad 16:9 disponible.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousListItem.xml/.brs: miniatura de 560×315 con máscara mask_560x315.png; duración en [454,276]; título en [0,330] con wrap y máximo 2 líneas; canal en [0,406] y vistas/fecha en [0,440]. Filas de texto sin miniatura sin cambios.
+- components/InvidiousYouTube/InvidiousListItem.xml: borde de foco redondeado (images/yt/focus_ring_572x327.png) en lugar del rectángulo cian.
+- images/yt/focus_ring_572x327.png: nuevo borde de foco redondeado de 6 px en #4FE0F0.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: filas de lista con miniatura de 480 px de alto (antes 340).
+- components/Tasks/InvidiousApiTask.brs: InvApiThumb prueba maxres, maxresdefault y medium, en ese orden; sigue excluyendo variantes 4:3.
+- manifest: build_version 438 -> 439.
+Módulos afectados: components/InvidiousYouTube/InvidiousListItem.xml, components/InvidiousYouTube/InvidiousListItem.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.brs, components/Tasks/InvidiousApiTask.brs, images/yt/focus_ring_572x327.png, manifest, registro_de_cambios.txt.
+Impacto / Notas: Validación estática: XML bien formado, balance de Sub/Function, PNG del borde 572×327 con transparencia, sin palabras reservadas como identificadores. La calidad maxres no está verificada contra la instancia real (el host está bloqueado en el entorno de trabajo); si la instancia no la entrega, se usa maxresdefault o medium. No comprobado en dispositivo Roku: que las miniaturas se vean 16:9 con esquinas redondeadas, que el borde de foco coincida con la imagen, que el título ocupe como máximo dos líneas y que las filas no se solapen.
 Área / Plataforma: Roku · YouTube con Invidious · estabilidad de listas y proporción de miniaturas
 Motivo / Contexto: El usuario reportó que al enfocar el menú se reconstruían visualmente las listas y que algunas carátulas seguían mostrando proporciones incorrectas.
 Cambio realizado:

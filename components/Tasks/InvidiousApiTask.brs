@@ -242,8 +242,8 @@ end function
 function InvApiThumb(inst as String, v as Object) as String
     thumbs = v.videoThumbnails
     if type(thumbs) <> "roArray" then return ""
-    ' Solo maxresdefault y medium son variantes 16:9 aceptadas. No usar sddefault/high ni otras calidades 4:3.
-    for each pref in ["maxresdefault", "medium"]
+    ' Solo maxres, maxresdefault y medium son variantes 16:9 aceptadas, de mayor a menor calidad. No usar sddefault/high ni otras calidades 4:3.
+    for each pref in ["maxres", "maxresdefault", "medium"]
         for each t in thumbs
             if type(t) = "roAssociativeArray" and InvApiStr(t.quality) = pref and InvApiStr(t.url) <> ""
                 u = InvApiStr(t.url)

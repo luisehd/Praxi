@@ -27,16 +27,22 @@ sub OnItemContent()
         m.pic.visible = (url <> "")
         m.placeholder.visible = (url = "")
         m.mask.visible = true
-        m.title.translation = [0, 240]
-        m.title.width = 1760
-        m.sub.translation = [0, 280]
-        m.sub.width = 1760
+        m.title.translation = [0, 330]
+        m.title.width = 560
+        m.title.wrap = true
+        m.title.maxLines = 2
+        m.title.ellipsisText = "..."
+        m.sub.translation = [0, 406]
+        m.sub.width = 560
+        m.meta.translation = [0, 440]
     else
         m.pic.visible = false
         m.placeholder.visible = false
         m.mask.visible = false
         m.title.translation = [24, 18]
         m.title.width = 1600
+        m.title.wrap = false
+        m.title.maxLines = 0
         m.sub.translation = [24, 64]
         m.sub.width = 1600
     end if

@@ -147,13 +147,13 @@ end sub
 
 sub InvScrSetItems(items as Object)
     m.menuItems = items
-    ' Si alguna fila trae miniatura, la lista usa filas altas (400x225); si no, filas de texto como antes.
+    ' Si alguna fila trae miniatura, la lista usa filas altas (560x315 + textos); si no, filas de texto como antes.
     conMiniatura = false
     for each it in items
         if InvScrStr(it.thumb) <> "" or InvScrStr(it.kind) = "video" then conMiniatura = true
     end for
     if conMiniatura
-        m.list.itemSize = [m.contentW, 340]
+        m.list.itemSize = [m.contentW, 480]
         m.list.numRows = 2
     else if m.tab = "search"
         m.list.itemSize = [m.contentW, 64]
