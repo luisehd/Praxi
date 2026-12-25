@@ -85,8 +85,10 @@ end sub
 sub OnVisibilityChanged(event as Object)
     if event.GetData() <> true
         ResetLiveTvState()
+        AttachPlayerNode(invalid)
         return
     end if
+    AttachPlayerNode(m.top.playerNode)
     UpdateEpgRows()
     SyncVisiblePlayerState()
 end sub

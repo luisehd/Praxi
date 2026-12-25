@@ -19,6 +19,7 @@ sub init()
     m.invLoadTimer = m.top.FindNode("invLoadTimer")
     m.retryUrl = ""
     m.retryDone = false
+    m.sessionActive = false
     m.stack = []
     m.menuItems = []
     m.mode = ""
@@ -113,6 +114,7 @@ end function
 function Open() as Boolean
     m.profileId = PraxiYouTubeActiveProfileId()
     m.channel = PraxiInvChannelRead(m.profileId)
+    m.sessionActive = true
     InvScrMemLog("entrar")
     InvScrStartServer()
     m.tab = ""
@@ -126,23 +128,92 @@ function Open() as Boolean
 end function
 
 function Close() as Boolean
-    InvScrStopAll()
-    InvScrStopServer()
-    InvScrMemLog("salir")
+    Shutdown()
     m.top.action = "close"
     return true
 end function
 
+function Shutdown() as Boolean
+    if m.sessionActive <> true
+        m.top.visible = false
+        m.top.SetFocus(false)
+        return true
+    end if
+    InvScrStopAll()
+    InvScrStopServer()
+    InvScrMemLog("salir")
+    m.sessionActive = false
+    m.top.visible = false
+    m.top.SetFocus(false)
+    return true
+end function
+
 sub InvScrStopAll()
-    m.apiTask.control = "STOP"
-    m.memTimer.control = "stop"
-    m.invLoadTimer.control = "stop"
+    if m.apiTask <> invalid then m.apiTask.control = "STOP"
+    if m.memTimer <> invalid then m.memTimer.control = "stop"
+    if m.invLoadTimer <> invalid then m.invLoadTimer.control = "stop"
+    if m.menuAnim <> invalid then m.menuAnim.control = "stop"
+    if m.contentAnim <> invalid then m.contentAnim.control = "stop"
     m.bgLoad = false
-    m.player.CallFunc("HaltStream")
-    m.player.visible = false
-    m.keyboard.visible = false
-    m.searchKb.CallFunc("SetActive", false)
+    m.runAsBg = false
+    m.pendingBg = false
+    m.loadNext = ""
+    if m.player <> invalid
+        m.player.CallFunc("HaltStream")
+        m.player.visible = false
+    end if
+    if m.keyboard <> invalid then m.keyboard.visible = false
+    if m.searchKb <> invalid
+        m.searchKb.CallFunc("SetActive", false)
+        m.searchKb.visible = false
+    end if
+    if m.list <> invalid
+        m.list.visible = false
+        m.list.content = invalid
+    end if
+    if m.homeRows <> invalid
+        m.homeRows.visible = false
+        m.homeRows.content = invalid
+    end if
+    if m.recentList <> invalid then m.recentList.visible = false
+    if m.queryLabel <> invalid then m.queryLabel.visible = false
+    if m.recentTitle <> invalid then m.recentTitle.visible = false
+    if m.maintenanceGroup <> invalid then m.maintenanceGroup.visible = false
+    if m.title <> invalid then m.title.visible = false
+    if m.menuBg <> invalid then m.menuBg.width = 96
+    if m.content <> invalid
+        m.content.translation = [120, 60]
+        m.content.clippingRect = [0, -60, 1760, 1080]
+    end if
+    if m.menuLogo <> invalid then m.menuLogo.visible = false
+    if m.menuTitle <> invalid then m.menuTitle.visible = false
+    if m.menuRows <> invalid
+        for each row in m.menuRows
+            row.focusPercent = 0.0
+        end for
+    end if
+    m.stack = []
+    m.menuItems = []
+    m.homeData = []
+    m.homeFlat = []
+    m.homeQueue = []
+    m.rowsByTab = {}
+    m.tabSaves = {}
+    m.recents = []
+    m.tab = ""
+    m.tabFocus = false
+    m.mode = ""
+    m.currentIndex = -1
+    m.currentVideoId = ""
+    m.currentInfo = invalid
+    m.nowTitle = ""
+    m.retryUrl = ""
+    m.retryDone = false
     m.pendingAction = ""
+    m.pendingHandle = ""
+    m.cacheVideos = invalid
+    m.cachePlaylists = invalid
+    m.top.SetFocus(false)
 end sub
 
 sub InvScrSetItems(items as Object)
@@ -562,7 +633,10 @@ sub InvScrStartServer()
 end sub
 
 sub InvScrStopServer()
-    m.server.stopRequested = true
+    if m.server <> invalid
+        m.server.stopRequested = true
+        m.server.control = "STOP"
+    end if
 end sub
 
 ' Orden de arranque (build 391): URL directa primero; si falla, reintento con la URL de la instancia (local=true).

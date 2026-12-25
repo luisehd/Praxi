@@ -4,6 +4,7 @@
         <field id="action" type="string" alwaysNotify="true" />
         <function name="Open" />
         <function name="Close" />
+        <function name="Shutdown" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeScreen.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeProfiles.brs" />

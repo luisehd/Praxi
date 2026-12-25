@@ -2,6 +2,7 @@
 <component name="SettingsScreen" extends="Group">
   <interface>
     <field id="action" type="string" alwaysNotify="true" />
+    <function name="Shutdown" />
   </interface>
   <script type="text/brightscript" uri="pkg:/source/d29a3.brs" />
   <script type="text/brightscript" uri="pkg:/source/ProviderBadge.brs" />

@@ -37,6 +37,47 @@ sub init()
     m.top.ObserveField("visible", "OnSettingsShown")
     InitYouTubeSettingsUI()
 end sub
+
+function Shutdown() as Boolean
+    if m.profilePinTimer <> invalid
+        m.profilePinTimer.control = "stop"
+        m.profilePinTimer.UnobserveField("fire")
+    end if
+    if m.pinResetTimer <> invalid
+        m.pinResetTimer.control = "stop"
+        m.pinResetTimer.UnobserveField("fire")
+    end if
+    for each dlg in [m.confirmDlg, m.pinDlg, m.profilePinListDlg, m.profilePinOptionsDlg, m.logsConfirmDlg]
+        if dlg <> invalid then SettingsShutdownDialog(dlg)
+    end for
+    m.profilePinTimer = invalid
+    m.pinResetTimer = invalid
+    m.pinResetDlg = invalid
+    m.confirmDlg = invalid
+    m.pinDlg = invalid
+    m.profilePinListDlg = invalid
+    m.profilePinOptionsDlg = invalid
+    m.logsConfirmDlg = invalid
+    m.showingLogs = false
+    m.logActionFocus = false
+    m.confirmAction = ""
+    m.profilePinPendingAction = ""
+    m.profilePinPendingId = ""
+    if m.logsOverlay <> invalid then m.logsOverlay.visible = false
+    return true
+end function
+
+sub SettingsShutdownDialog(dlg as Object)
+    if dlg = invalid then return
+    dlg.UnobserveField("buttonSelected")
+    dlg.UnobserveField("wasClosed")
+    dlg.UnobserveField("text")
+    scene = m.top.GetScene()
+    if scene <> invalid and scene.dialog <> invalid
+        if scene.dialog.isSameNode(dlg) then scene.dialog = invalid
+    end if
+    dlg.close = true
+end sub
 ' Dirección IPv4 de la red activa para mostrarla en Ajustes; no se registra en logs.
 function PraxiDeviceIpText() as String
     addrs = CreateObject("roDeviceInfo").GetIPAddrs()

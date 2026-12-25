@@ -1,3 +1,21 @@
+Versión: 7.3 build 443
+Fecha: 25/12/2026
+Hora: 15:30 (UTC-6)
+Área / Plataforma: Roku · ciclo de vida y navegación entre módulos
+Motivo / Contexto: Las pantallas no aplicaban un cierre uniforme. YouTube podía permanecer visible al abrir Perfiles o regresar a Inicio; algunos módulos conservaban temporizadores, animaciones o estado transitorio al ocultarse.
+Cambio realizado:
+- components/29bd4.brs: MainScene cierra el módulo de YouTube y destruye Ajustes/Depuración antes de cambiar de pantalla; el cierre de YouTube oculta explícitamente su pantalla antes de restaurar Inicio. Perfiles, Ajustes, Depuración e Inicio quedan mutuamente excluyentes.
+- components/17c82.brs: OnHalt detiene temporizadores y animaciones transitorias de HomeScreen; el temporizador de detección de hardware se reactiva al volver si no había terminado.
+- components/41e70.brs y components/SettingsScreen.xml: nueva rutina Shutdown para detener temporizadores, cerrar diálogos y descartar acciones pendientes antes de destruir Ajustes.
+- components/SearchScreen.brs: el watchdog también se detiene al pausar o cerrar Búsqueda.
+- components/LiveTvScreen.brs: desconecta el reproductor observado al ocultarse y lo vuelve a conectar al mostrarse.
+- components/PraxiYouTube/PraxiYouTubeScreen.brs/.xml: Shutdown detiene tareas, servidor, temporizadores, animaciones y reproducción, oculta controles y limpia el estado transitorio de sesión sin borrar búsquedas guardadas ni el canal fijado.
+- components/ProfileScreen.brs: detiene animaciones de desplazamiento y foco además del temporizador de diálogos al ocultarse.
+- reglas_globales_del_proyecto.txt: amplía §29 con el contrato de cierre, exclusividad de pantallas y separación entre estado temporal y persistente.
+- manifest: build_version 442 -> 443.
+Módulos afectados: MainScene, Inicio, Ajustes, Búsqueda, TV en vivo, YouTube y Perfiles.
+Impacto / Notas: La limpieza se limita al estado de ejecución. No cambia claves de registro ni elimina perfiles, PIN, preferencias, favoritos, historial, búsquedas guardadas, canales fijados, listas o progreso. Validación estática pendiente tras integrar los cambios. No compilado con el compilador de Roku ni ejecutado en dispositivo.
+
 Versión: 7.3 build 442
 Fecha: 25/12/2026
 Hora: 15:18 (UTC-6)

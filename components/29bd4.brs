@@ -143,7 +143,17 @@ sub OnYouTubeAction(event as Object)
     OpenInvYouTubeScreen()
 end sub
 
+sub StopYouTubeModule()
+    if m.invYouTubeScreen = invalid then return
+    if m.invYouTubeScreen.visible = true then m.invYouTubeScreen.CallFunc("Shutdown")
+    m.invYouTubeScreen.visible = false
+    m.invYouTubeScreen.SetFocus(false)
+end sub
+
 sub OpenInvYouTubeScreen()
+    DestroySettingsScreen()
+    DestroyDebugScreen()
+    if m.profileScreen <> invalid then m.profileScreen.visible = false
     if m.homeScreen <> invalid
         m.homeScreen.youtubeAction = ""
         m.homeScreen.halt = true
@@ -153,6 +163,7 @@ sub OpenInvYouTubeScreen()
         print "[Praxi][InvYouTube] PraxiYouTubeScreen no disponible"
         return
     end if
+    m.invYouTubeScreen.CallFunc("Shutdown")
     m.invYouTubeScreen.visible = true
     m.invYouTubeScreen.CallFunc("Open")
     m.invYouTubeScreen.SetFocus(true)
@@ -160,6 +171,10 @@ end sub
 
 sub OnYouTubeScreenAction(event as Object)
     if SafeStr(event.GetData()) <> "close" then return
+    if m.invYouTubeScreen <> invalid
+        m.invYouTubeScreen.visible = false
+        m.invYouTubeScreen.SetFocus(false)
+    end if
     if m.homeScreen <> invalid
         m.homeScreen.halt = false
         m.homeScreen.visible = true
@@ -195,14 +210,21 @@ end function
 
 sub DestroySettingsScreen()
     if m.settingsScreen = invalid then return
+    m.settingsScreen.CallFunc("Shutdown")
+    m.settingsScreen.visible = false
+    m.settingsScreen.SetFocus(false)
     m.settingsScreen.UnobserveField("action")
+    m.settingsScreen.UnobserveField("visible")
     m.top.RemoveChild(m.settingsScreen)
     m.settingsScreen = invalid
 end sub
 
 sub DestroyDebugScreen()
     if m.debugScreen = invalid then return
+    m.debugScreen.visible = false
+    m.debugScreen.SetFocus(false)
     m.debugScreen.UnobserveField("action")
+    m.debugScreen.UnobserveField("visible")
     m.top.RemoveChild(m.debugScreen)
     m.debugScreen = invalid
 end sub
@@ -210,6 +232,9 @@ end sub
 sub OnShowSettings(event as Object)
     if event.GetData() <> true then return
     m.top.showSettings = false
+    StopYouTubeModule()
+    DestroyDebugScreen()
+    if m.profileScreen <> invalid then m.profileScreen.visible = false
     if not EnsureSettingsScreen() then return
     if m.homeScreen <> invalid then m.homeScreen.halt = true
     m.settingsScreen.visible = true
@@ -222,6 +247,7 @@ sub OnSettingsAction(event as Object)
         if m.homeScreen <> invalid then m.homeScreen.CallFunc("ClearHistoryMemory")
     else if action = "close"
         DestroySettingsScreen()
+        StopYouTubeModule()
         if m.homeScreen <> invalid
             m.homeScreen.visible = true
             m.homeScreen.SetFocus(true)
@@ -236,6 +262,10 @@ sub ShowHome()
         ShowProfile()
         return
     end if
+    StopYouTubeModule()
+    DestroySettingsScreen()
+    DestroyDebugScreen()
+    if m.profileScreen <> invalid then m.profileScreen.visible = false
     if not EnsureHomeScreen() then return
     m.homeScreen.visible = true
     m.homeScreen.SetFocus(true)
@@ -243,6 +273,9 @@ sub ShowHome()
 end sub
 
 sub ShowProfile()
+    StopYouTubeModule()
+    DestroySettingsScreen()
+    DestroyDebugScreen()
     if m.homeScreen <> invalid
         m.homeScreen.halt = true
         m.homeScreen.visible = false
@@ -263,6 +296,9 @@ sub OnProfileChosen(event as Object)
         end if
         return
     end if
+    StopYouTubeModule()
+    DestroySettingsScreen()
+    DestroyDebugScreen()
     m.profileChosen = true
     m.profileScreen.visible = false
     m.homeScreen.halt = false
@@ -302,6 +338,9 @@ end sub
 sub OnShowDebug(event as Object)
     if event.GetData() <> true then return
     m.top.showDebug = false
+    StopYouTubeModule()
+    DestroySettingsScreen()
+    if m.profileScreen <> invalid then m.profileScreen.visible = false
     if m.homeScreen <> invalid then m.homeScreen.halt = true
     if not EnsureDebugScreen() then return
     m.debugScreen.visible = true

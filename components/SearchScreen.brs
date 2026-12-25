@@ -109,6 +109,7 @@ sub Open()
 end sub
 
 sub Pause()
+    m.watchdog.control = "stop"
     m.debounce.control = "stop"
     if m.resultScrollAnimation <> invalid then m.resultScrollAnimation.control = "stop"
     if m.resultFocusAnimation <> invalid then m.resultFocusAnimation.control = "stop"
@@ -150,6 +151,7 @@ sub Resume()
 end sub
 
 sub Close()
+    m.watchdog.control = "stop"
     m.debounce.control = "stop"
     SearchCancelAll(true)
     m.debounce.control = "stop"

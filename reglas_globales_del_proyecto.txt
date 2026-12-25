@@ -666,14 +666,17 @@ Esta subsección describe el módulo anterior, que ya no existe en el código. N
 - La ausencia de la clave se interpreta como Activado para conservar el comportamiento de versiones anteriores.
 
 29. CICLO DE VIDA DE MÓDULOS
-- Cada módulo inicia sus funciones, tareas, temporizadores, observadores y reproductores al entrar.
-- Al salir, detiene todo lo que inició y libera los nodos que creó, de modo que la app vuelva al estado en que estaba antes de entrar.
-- Un módulo que no está en pantalla no ejecuta funciones ni conserva memoria.
+- Cada módulo administra su propio ciclo de vida. Al entrar, inicia únicamente las tareas, temporizadores, observadores, animaciones, reproductores y servicios que necesita para esa sesión.
+- Al salir, ejecuta una única rutina de cierre idempotente: cancela tareas y peticiones en curso, detiene todos sus temporizadores y animaciones, detiene la reproducción y los servicios locales que inició, desactiva controles/teclados, cierra sus diálogos, limpia acciones pendientes y libera los nodos temporales que creó.
+- Antes de mostrar otra pantalla, MainScene oculta y cierra el módulo anterior. Solo la pantalla de destino puede quedar visible y recibir el foco; cerrar un módulo nunca debe volver a mostrar Inicio por efecto secundario si el destino solicitado es Perfiles, Ajustes u otra pantalla.
+- Una pantalla oculta no ejecuta trabajo de sesión ni conserva tareas activas. Los observadores permanentes entre nodos que se reutilizan se mantienen solo si son necesarios y se desconectan al destruir o sustituir el nodo observado.
+- Al volver a entrar, el módulo reconstruye su estado transitorio inicial y solicita de nuevo el contenido necesario. No debe reutilizar reproductores, consultas, resultados de sesión, foco o animaciones de la sesión anterior.
+- El reinicio de sesión no elimina datos persistentes: perfiles, PIN, preferencias, favoritos, historial, búsquedas guardadas, canales fijados, listas y progreso conservan sus claves y valores. La limpieza se limita al estado temporal de interfaz y ejecución.
 - Los cambios que afecten memoria se registran con [MEM] al entrar y al salir.
 - El selector de perfiles (ProfileScreen) es autónomo: inicializa ProfileStore y carga/construye su presentación al hacerse visible; administra internamente su estado, navegación, diálogos, creación, edición, eliminación, PIN y selección. No inicializa ni reconstruye perfiles mientras está oculto.
 - MainScene coordina exclusivamente la apertura/cierre del selector y procesa sus campos públicos choice y action; no invoca operaciones internas de actualización del selector. ProfileScreen actualiza su propia vista después de las operaciones que modifican perfiles.
 - ProfileStore es el servicio compartido de persistencia. HomeScreen puede consultarlo para identificar el perfil activo, pero no administra el estado ni la presentación del selector.
-- Al ocultarse, ProfileScreen detiene su temporizador de diálogos diferidos y descarta cualquier acción pendiente. HomeScreen detiene profileSwitchTimer al recibir halt para impedir que una navegación pendiente se dispare después de salir.
+- Al ocultarse, ProfileScreen detiene su temporizador de diálogos diferidos, detiene las animaciones de foco/desplazamiento y descarta cualquier acción pendiente. HomeScreen detiene profileSwitchTimer, hardwareDetectTimer, temporizadores de avisos/reintento/PIN/búsqueda y animaciones transitorias al recibir halt; los temporizadores de inicialización que no hayan terminado se reactivan al volver a entrar.
 
 30. PANTALLA PRINCIPAL — ESQUINAS REDONDEADAS (actualización build 382)
 - Las nueve tarjetas de módulos del menú principal conservan sus dimensiones de 863 × 216 px y usan radio de esquina de 27 px en el lienzo FHD de 1920 × 1080. Referencia proporcional: 18 px en HD (1280 × 720) y 27 px en FHD.

@@ -413,6 +413,7 @@ sub OnStart(event as Object)
     if event.GetData() <> true then return
     if m.started then return
     m.started = true
+    if m.hardwareDetectTimer <> invalid and m.top.hardwareInfo = invalid then m.hardwareDetectTimer.control = "start"
     m.top.SetFocus(true)
     m.region = "nav"
     m.menuVisible = false
@@ -421,6 +422,18 @@ end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
     if m.profileSwitchTimer <> invalid then m.profileSwitchTimer.control = "stop"
+    if m.hardwareDetectTimer <> invalid then m.hardwareDetectTimer.control = "stop"
+    if m.uiNoticeTimer <> invalid then m.uiNoticeTimer.control = "stop"
+    if m.liveReconnectTimer <> invalid then m.liveReconnectTimer.control = "stop"
+    if m.pinResetTimer <> invalid then m.pinResetTimer.control = "stop"
+    if m.fxScaleTimer <> invalid then m.fxScaleTimer.control = "stop"
+    if m.fullPanelSlide <> invalid then m.fullPanelSlide.control = "stop"
+    StopVodSeekHold()
+    if m.seekBurstTimer <> invalid
+        m.seekBurstTimer.control = "stop"
+        m.seekBurstTimer.UnobserveField("fire")
+        m.seekBurstTimer = invalid
+    end if
     StopLivePreview()
     DestroySearchScreen()
     StopLiveChannelProbe()

@@ -85,6 +85,14 @@ sub OnProfileVisible(event as Object)
         m.top.SetFocus(true)
     else
         if m.dialogTimer <> invalid then m.dialogTimer.control = "stop"
+        if m.profileSlideAnimation <> invalid then m.profileSlideAnimation.control = "stop"
+        if m.cards <> invalid
+            for each card in m.cards
+                if card.focusAnimation <> invalid then card.focusAnimation.control = "stop"
+            end for
+        end if
+        m.profileSliding = false
+        m.focusTransition = false
         m.pendingDlgAction = "" : m.pendingDlgArg = ""
     end if
 end sub
