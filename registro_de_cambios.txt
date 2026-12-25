@@ -1,3 +1,15 @@
+Versión: 7.3 build 452
+Fecha: 25/12/2026
+Hora: 17:45 (UTC-6)
+Área / Plataforma: Roku · arranque de Praxi · registro de versión
+Motivo / Contexto: El log de inicio del sistema Roku no identificaba la versión de Praxi instalada, dificultando asociar los diagnósticos con una build concreta.
+Cambio realizado:
+- source/main.brs: al comienzo de Main, antes de crear roSGScreen o MainScene, obtiene major_version, minor_version y build_version desde roAppInfo y registra una única línea [Praxi][Inicio]. Si roAppInfo no está disponible, registra que la versión no está disponible. El registro también se ejecuta en la ruta de prueba invtest.
+- reglas_globales_del_proyecto.txt: la sección 20 documenta el registro de versión al iniciar y mantiene la prohibición de registrar datos de fuentes/proveedores.
+- manifest: build_version 451 -> 452.
+Módulos afectados: punto de entrada Roku, logs globales y manifest.
+Impacto / Notas: Solo añade un registro diagnóstico temprano; no cambia el flujo de arranque, la intro, la creación de escenas ni la navegación. Validación estática; compilación Roku y ejecución en dispositivo no realizadas en este entorno.
+
 Versión: 7.3 build 451
 Fecha: 25/12/2026
 Hora: 23:45 (UTC-6)

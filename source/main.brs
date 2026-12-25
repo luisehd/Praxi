@@ -1,4 +1,14 @@
 sub Main(args as Dynamic)
+    ' Registrar la versión instalada antes de inicializar la pantalla o cualquier módulo.
+    appInfo = CreateObject("roAppInfo")
+    if appInfo <> invalid
+        majorVersion = appInfo.GetValue("major_version")
+        minorVersion = appInfo.GetValue("minor_version")
+        buildVersion = appInfo.GetValue("build_version")
+        print "[Praxi][Inicio] Iniciando Praxi " + majorVersion + "." + minorVersion + " build " + buildVersion
+    else
+        print "[Praxi][Inicio] Iniciando Praxi (versión no disponible)"
+    end if
     screen = CreateObject("roSGScreen")
     if screen = invalid
         print "[Praxi] No se pudo crear roSGScreen"
