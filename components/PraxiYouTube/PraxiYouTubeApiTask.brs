@@ -387,24 +387,31 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
     res.xml = ""
     res.directUrl = InvApiStr(res.url)
     res.localUrl = ""
-    if res.directUrl = "" then return res
-    res.localUrl = InvApiLocalUrl(res.directUrl)
-    res.url = res.localUrl
-    ' HLS es la primera opción cuando Invidious lo proporciona; DASH se conserva como respaldo.
-    if wantXml <> true then return res
-    man = InvApiGet(InvApiStr(res.localUrl))
-    if man.code <> 200 or man.text = ""
-        print "[Praxi][YouTube][Inv] manifiesto DASH: descarga no disponible; se conserva la fuente original."
-        res.manifestOk = false
+    
+    if res.directUrl = "" and InvApiStr(res.hlsUrl) = "" then
+        res.ok = false
+        res.error = "Sin flujos HLS o DASH disponibles."
         return res
     end if
-    filtered = InvApiStripWebm(man.text)
-    if filtered.removed = 0 or Instr(1, filtered.xml, "video/mp4") = 0 or Instr(1, filtered.xml, "<BaseURL>http") = 0
-        print "[Praxi][YouTube][Inv] manifiesto DASH: sin cambios aplicables; se conserva el original."
-        return res
+    
+    if res.directUrl <> ""
+        res.localUrl = InvApiLocalUrl(res.directUrl)
+        res.url = res.localUrl
+        man = InvApiGet(InvApiStr(res.localUrl))
+        if man.code <> 200 or man.text = "" or Instr(1, man.text, "<MPD") = 0
+            print "[Praxi][YouTube][Inv] manifiesto DASH: no válido o bloqueado en instancia principal. Activando respaldo."
+            res.ok = false
+            res.error = "Manifiesto no válido en instancia principal."
+            return res
+        end if
+        filtered = InvApiStripWebm(man.text)
+        if filtered.removed = 0 or Instr(1, filtered.xml, "video/mp4") = 0 or Instr(1, filtered.xml, "<BaseURL>http") = 0
+            print "[Praxi][YouTube][Inv] manifiesto DASH: sin cambios aplicables; se conserva el original."
+            return res
+        end if
+        print "[Praxi][YouTube][Inv] manifiesto DASH: representaciones WebM descartadas; se prepara la alternativa local."
+        res.xml = InvApiSetDuration(filtered.xml, res.length)
     end if
-    print "[Praxi][YouTube][Inv] manifiesto DASH: representaciones WebM descartadas; se prepara la alternativa local."
-    res.xml = InvApiSetDuration(filtered.xml, res.length)
     return res
 end function
 

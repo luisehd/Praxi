@@ -457,6 +457,15 @@ function InvScrContentLang() as String
 end function
 
 sub InvScrRun(action as String, data as Object)
+    ' Protección: limpiar estado de reproducción solo si no hay solicitud pendiente
+    if (action = "dashfiltered" or action = "dashbackup") and m.apiTask.state <> "run"
+        if m.player.visible = true
+            m.player.CallFunc("HaltStream")
+            m.player.visible = false
+        end if
+        m.retryQueue = []
+        m.retryIndex = 0
+    end if
     if m.apiTask.state = "run"
         if (action = "dashfiltered" or action = "dashbackup") and data.id <> invalid
             requestedId = InvScrStr(data.id)
@@ -997,6 +1006,11 @@ sub OnInvPlayerState()
         return
     end if
     if st = "error"
+        ' Protección: ignorar eventos de error si el contexto del video ya fue limpiado
+        if InvScrStr(m.nowTitle) = "" then 
+            InvScrStopPlayer()
+            return
+        end if
         if InvScrRetryNext() then return
         if InvScrTryBackup() then return
         m.status.text = "No se pudo reproducir el video (código " + m.player.errorCode.ToStr() + ")."

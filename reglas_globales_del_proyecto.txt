@@ -480,6 +480,12 @@ Actualización build 344 (20/12/2026). La asociación de programación debe ser 
 - Cierre: al salir se detienen temporizadores, tareas, observadores y el servidor local, y se liberan los nodos creados (sección 29).
 - Build 440: retirada completa de Playlet y reorganización del módulo en components/PraxiYouTube/. Pendiente de validación en dispositivo (no comprobado): que Inicio y Música reciban resultados con region y hl, que los títulos aparezcan en el idioma del Roku y que la apertura de YouTube funcione sin Playlet.
 
+### 22.X Validación de manifiesto DASH
+InvApiDashFiltered debe validar que el manifiesto DASH descargado contenga "<MPD". Si la instancia devuelve HTML (típico de bloqueos HTTP 403), la función establece res.ok = false, activando automáticamente el fallback a la instancia de respaldo (InvApiBackup). Esta validación previene errores de reproducción "malformed data" y "no valid bitrates" cuando la instancia principal está bloqueada.
+
+### 22.Y Protección de contexto durante reintentos
+OnInvPlayerState debe ignorar eventos de error si m.nowTitle está vacío, evitando reintentos fantasma con contexto perdido. InvScrRun limpia el estado del reproductor solo cuando m.apiTask.state <> "run", previniendo la interrupción de reproducciones en curso mientras existe una solicitud pendiente.
+
 22.H. HISTORIAL — MÓDULO PLAYLET (builds 301 a 317; RETIRADO en build 440)
 Esta subsección describe el módulo anterior, que ya no existe en el código. No aplicar sus reglas al código actual.
 - La opción YouTube del menú principal abre Playlet dentro de Praxi como módulo SceneGraph; no se inicia una segunda aplicación ni se reemplaza la pantalla principal.

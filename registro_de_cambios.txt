@@ -1,3 +1,15 @@
+Versión: 7.3 build 448
+Fecha: 25/12/2026
+Hora: 16:48 (UTC-6)
+Área / Plataforma: Roku · YouTube (módulo PraxiYouTube) · validación de manifiesto y protección de contexto
+Motivo / Contexto: Instancias de Invidious bloqueadas devuelven HTML en lugar del manifiesto DASH, provocando errores de reproducción. Además, cambios rápidos de video podían generar reintentos con contexto vacío.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubeApiTask.brs: InvApiDashFiltered valida que el manifiesto DASH contenga "<MPD". Si no es así, establece res.ok = false, activando el fallback automático a la instancia de respaldo.
+- components/PraxiYouTube/PraxiYouTubeScreen.brs: InvScrRun limpia el estado del reproductor solo cuando no hay solicitud pendiente, evitando interrupciones. OnInvPlayerState ignora eventos de error si m.nowTitle está vacío, previniendo reintentos fantasma. Se conservan todos los mecanismos de recuperación de build 447 (detección de finalización prematura, consulta dashbackup, correlación de solicitudes).
+- manifest: build_version 447 -> 448.
+Módulos afectados: components/PraxiYouTube/PraxiYouTubeApiTask.brs, components/PraxiYouTube/PraxiYouTubeScreen.brs, manifest, registro_de_cambios.txt.
+Impacto / Notas: Validación estática: balance de Sub/End Sub y Function/End Function verificado. No se modifican claves de registro, preferencias de usuario ni la lógica de la interfaz. Los mecanismos de recuperación de build 447 permanecen intactos.
+
 Versión: 7.3 build 447
 Fecha: 25/12/2026
 Hora: 16:31 (UTC-6)
