@@ -1,3 +1,19 @@
+Versión: 7.3 build 425
+Fecha: 25/12/2026
+Hora: 06:15 (UTC-6)
+Área / Plataforma: Roku · Perfiles · YouTube (Principal)
+Motivo / Contexto: El usuario pidió en Perfiles una frase en la cabecera en lugar del separador y el nombre, y en YouTube varias filas horizontales en Principal con miniaturas del tamaño del reproductor.
+Cambio realizado:
+- components/ProfileScreen.xml/.brs: cabecera sin separador; frase aleatoria estilo «¿Qué quieres ver?»; título oculto; tarjetas de vuelta a y 300; flechas a y 467.
+- components/PraxiHeader.xml/.brs: campo showSeparator para ocultar el separador y mover el título a x 329.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml/.brs: lista con foco transparente; Principal con RowList de filas (Recomendados, Música, Noticias, Deportes, Tecnología).
+- components/InvidiousYouTube/InvidiousHomeCard.xml/.brs: nueva tarjeta de 300×169 con título debajo.
+- components/Tasks/InvidiousApiTask.brs: acción homerow (videos más vistos del último mes, región del dispositivo).
+- images/yt/focus_transparent.png: imagen transparente para quitar el fondo gris de foco.
+- manifest: build_version 424 -> 425.
+Módulos afectados: components/ProfileScreen.*, components/PraxiHeader.*, components/InvidiousYouTube/, components/Tasks/InvidiousApiTask.brs, images/yt/, manifest, registro_de_cambios.txt.
+Impacto / Notas: Sin probar en dispositivo. Verificar en Principal de YouTube la altura de filas, los títulos y la vuelta al menú con izquierda; en Perfiles, la línea bajo las tarjetas frente al PIN.
+
 Versión: 7.3 build 424
 Fecha: 25/12/2026
 Hora: 05:56 (UTC-6)
