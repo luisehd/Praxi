@@ -9,16 +9,16 @@
     <script type="text/brightscript" uri="pkg:/components/YouTubeProfiles.brs" />
     <children>
         <Rectangle id="invBackground" width="1920" height="1080" color="0x0D242AFF" />
-        <!-- Cabecera fija de ancho completo, con fondo sólido. Es la única parte de la pantalla que respeta la cabecera. -->
-        <Label id="invTitle" translation="[320,96]" width="1520" text="YouTube" color="0xF8F5EEFF" visible="false">
-            <Font role="font" uri="font:BoldSystemFontFile" size="44" />
-        </Label>
-        <Label id="invStatus" translation="[120,12]" width="1760" wrap="true" color="0xB8C4C2FF">
-            <Font role="font" uri="font:SystemFontFile" size="28" />
-        </Label>
         <!-- Menú lateral pegado al borde izquierdo, bajo la cabecera. Contraído: 96 px con iconos. Expandido: 280 px. -->
         <!-- Contenido a ancho completo, desplazado junto con el menú. Coordenadas relativas al grupo. -->
         <Group id="invContent" translation="[120,60]">
+        <!-- Cabecera y estado forman parte del área que se desplaza junto con el contenido. -->
+        <Label id="invTitle" translation="[200,36]" width="1760" text="YouTube" color="0xF8F5EEFF" visible="false">
+            <Font role="font" uri="font:BoldSystemFontFile" size="44" />
+        </Label>
+        <Label id="invStatus" translation="[0,-48]" width="1760" wrap="true" color="0xB8C4C2FF">
+            <Font role="font" uri="font:SystemFontFile" size="28" />
+        </Label>
             <MarkupList id="invList" translation="[0,0]" width="1760" itemSize="[1760,70]" numRows="11" itemComponentName="InvidiousListItem" focusBitmapUri="pkg:/images/yt/focus_transparent.png" focusFootprintBitmapUri="pkg:/images/yt/focus_transparent.png" />
             <RowList id="invHomeRows" translation="[0,0]" itemSize="[1760,470]" numRows="2" rowItemSize="[[560,470]]" rowItemSpacing="[[16,0]]" showRowLabel="[true]" rowItemComponentName="InvidiousHomeCard" visible="false" />
             <SearchKeyboard id="invSearchKb" translation="[0,0]" visible="false" />
@@ -46,6 +46,9 @@
         <Group id="invFocusSink" focusable="true" />
         <Animation id="invMenuAnim" duration="0.2" repeat="false" easeFunction="outCubic">
             <FloatFieldInterpolator id="invMenuInterp" key="[0.0, 1.0]" keyValue="[96.0, 360.0]" fieldToInterp="invMenuBg.width" />
+        </Animation>
+        <Animation id="invContentAnim" duration="0.2" repeat="false" easeFunction="outCubic">
+            <Vector2DFieldInterpolator id="invContentInterp" key="[0.0, 1.0]" keyValue="[[120.0, 60.0], [384.0, 60.0]]" fieldToInterp="invContent.translation" />
         </Animation>
         <InvidiousPlayer id="invPlayer" visible="false" />
         <InvidiousKeyboard id="invKeyboard" visible="false" />

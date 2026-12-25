@@ -1,3 +1,16 @@
+Versión: 7.3 build 437
+Fecha: 25/12/2026
+Hora: 14:21 (UTC-6)
+Área / Plataforma: Roku · YouTube con Invidious · desplazamiento del menú lateral
+Motivo / Contexto: Al expandir el menú, éste se superponía sobre el área de videos. El usuario pidió que todo el contenido se desplazara a la derecha y conservara el espacio útil.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml: la cabecera y el estado pasan a formar parte de invContent; se añade una animación Vector2D sincronizada con la expansión del menú.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: el contenido se desplaza de X=120 a X=384 al expandir y regresa al contraer. El ancho útil cambia de 1760 a 1496 px; listas, Principal y mantenimiento actualizan sus contenedores sin cambiar el tamaño 16:9 de las miniaturas. El panel de búsqueda se ajusta a 604 px en expandido y 868 px en compacto.
+- reglas_globales_del_proyecto.txt: se documenta el desplazamiento conjunto, las dimensiones del área útil y la separación del menú.
+- manifest: build_version 436 -> 437.
+Módulos afectados: components/InvidiousYouTube/InvidiousYouTubeScreen.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: se mantiene la navegación y el tamaño nativo de las miniaturas. Validación estática pendiente antes de publicar. No comprobado en dispositivo Roku: sincronización de ambas animaciones, ausencia de superposición, distribución del teclado/panel de búsqueda y recorte de filas al ancho expandido.
+
 Versión: 7.3 build 436
 Fecha: 25/12/2026
 Hora: 14:11 (UTC-6)

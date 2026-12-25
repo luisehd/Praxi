@@ -49,6 +49,8 @@ sub init()
     m.menuBg = m.top.FindNode("invMenuBg")
     m.menuList = m.top.FindNode("invMenuList")
     m.content = m.top.FindNode("invContent")
+    m.contentAnim = m.top.FindNode("invContentAnim")
+    m.contentInterp = m.top.FindNode("invContentInterp")
     m.maintenanceGroup = m.top.FindNode("invMaintenanceGroup")
     m.maintenance = m.top.FindNode("invMaintenance")
     m.menuCatalog = {}
@@ -927,32 +929,56 @@ sub InvScrShowMaintenance(name as String)
     m.maintenance.text = "Mantenimiento"
     m.maintenanceGroup.visible = true
 end sub
-' Menú contraído: 96 px con iconos (texto transparente). Expandido (con foco en el menú): 280 px con texto.
-' El contenido se desplaza con el menú y su ancho se ajusta. Sin márgenes laterales en YouTube.
-' Expande o contrae el menú con una animación corta; el contenido no se mueve.
+' El menú y el área de contenido se animan en paralelo: el contenido nunca queda debajo del menú.
 sub InvScrAnimateMenu(target as Float)
     from = m.menuBg.width
-    if from = target then return
-    m.menuAnim.control = "stop"
-    m.menuInterp.keyValue = [from, target]
-    m.menuAnim.control = "start"
+    if from <> target
+        m.menuAnim.control = "stop"
+        m.menuInterp.keyValue = [from, target]
+        m.menuAnim.control = "start"
+    end if
+end sub
+
+sub InvScrAnimateContent(target as Object)
+    from = m.content.translation
+    if from[0] = target[0] and from[1] = target[1] then return
+    m.contentAnim.control = "stop"
+    m.contentInterp.keyValue = [from, target]
+    m.contentAnim.control = "start"
 end sub
 
 sub InvScrApplyMenuWidth()
-    ' El menú no mueve el contenido: al tener foco se expande por encima (360 px) y al perderlo vuelve a 96 px.
-    if m.tabFocus = true
+    expanded = (m.tabFocus = true)
+    if expanded
         InvScrAnimateMenu(360)
+        InvScrAnimateContent([384, 60])
+        m.contentW = 1496
+        ' Teclado (868 px) + separación (24 px) + panel derecho (604 px).
+        m.queryLabel.width = 604
+        m.recentTitle.width = 604
+        m.recentList.itemSize = [604, 50]
     else
         InvScrAnimateMenu(96)
+        InvScrAnimateContent([120, 60])
+        m.contentW = 1760
+        m.queryLabel.width = 868
+        m.recentTitle.width = 868
+        m.recentList.itemSize = [868, 50]
     end if
-    m.menuLogo.visible = (m.tabFocus = true)
-    m.menuTitle.visible = (m.tabFocus = true)
-    m.content.translation = [120, 60]
-    m.contentW = 1760
-    m.queryLabel.width = 868
-    m.recentTitle.width = 868
-    m.recentList.itemSize = [868, 50]
-    ' Conserva el alto de fila que InvScrSetItems asignó según el contenido (texto o miniaturas).
+    m.menuLogo.visible = expanded
+    m.menuTitle.visible = expanded
+
+    ' Ajusta el área útil sin cambiar el tamaño nativo 16:9 de las miniaturas.
+    m.list.width = m.contentW
+    listSize = m.list.itemSize
+    m.list.itemSize = [m.contentW, listSize[1]]
+    m.homeRows.width = m.contentW
+    m.homeRows.itemSize = [m.contentW, 470]
+    m.maintenanceGroup.width = m.contentW
+    m.maintenance.width = m.contentW
+    m.title.width = m.contentW
+    m.status.width = m.contentW
+    ' El panel derecho conserva 24 px de separación respecto al teclado en ambos estados.
 end sub
 sub InvScrLayoutLists()
     m.title.visible = false
