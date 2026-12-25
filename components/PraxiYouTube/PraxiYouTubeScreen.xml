@@ -20,8 +20,8 @@
         <Label id="invStatus" translation="[0,-48]" width="1760" wrap="true" color="0xB8C4C2FF">
             <Font role="font" uri="font:SystemFontFile" size="28" />
         </Label>
-            <MarkupList id="invList" translation="[0,0]" width="1760" itemSize="[1760,70]" numRows="11" itemComponentName="PraxiYouTubeListItem" focusBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" focusFootprintBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" />
-            <RowList id="invHomeRows" translation="[0,0]" width="1760" itemSize="[1760,470]" numRows="2" rowItemSize="[[560,470]]" rowItemSpacing="[[16,0]]" showRowLabel="[true]" rowItemComponentName="PraxiYouTubeHomeCard" visible="false" />
+            <MarkupList id="invList" translation="[0,0]" itemSize="[1760,70]" numRows="11" itemComponentName="PraxiYouTubeListItem" focusBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" focusFootprintBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" />
+            <RowList id="invHomeRows" translation="[0,0]" itemSize="[1760,470]" numRows="2" rowItemSize="[[560,470]]" rowItemSpacing="[[16,0]]" showRowLabel="[true]" itemComponentName="PraxiYouTubeHomeCard" visible="false" />
             <SearchKeyboard id="invSearchKb" translation="[0,0]" visible="false" />
             <Label id="invQueryLabel" translation="[892,0]" width="868" height="48" visible="false" color="0xF8F5EEFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="32" />
@@ -30,7 +30,7 @@
                 <Font role="font" uri="font:BoldSystemFontFile" size="26" />
             </Label>
             <LabelList id="invRecentList" translation="[892,126]" itemSize="[868,50]" numRows="6" visible="false" />
-            <Group id="invMaintenanceGroup" translation="[0,0]" width="1760" height="960" focusable="true" visible="false">
+            <Group id="invMaintenanceGroup" translation="[0,0]" focusable="true" visible="false">
                 <Label id="invMaintenance" translation="[0,390]" width="1760" height="100" text="Mantenimiento" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
                     <Font role="font" uri="font:BoldSystemFontFile" size="48" />
                 </Label>

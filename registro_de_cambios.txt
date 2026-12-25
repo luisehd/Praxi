@@ -1,3 +1,16 @@
+Versión: 7.3 build 451
+Fecha: 25/12/2026
+Hora: 23:45 (UTC-6)
+Área / Plataforma: Roku · YouTube (PraxiYouTubeScreen) · compatibilidad SceneGraph
+Motivo / Contexto: El arranque de Praxi mostraba advertencias al crear la pantalla de YouTube por campos no admitidos en MarkupList, RowList y Group, además de campos de dimensiones no declarados en los componentes de elementos.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubeScreen.xml: elimina width de MarkupList y RowList; cambia rowItemComponentName por itemComponentName; retira width/height no admitidos de invMaintenanceGroup. itemSize conserva el ancho de 1760 px.
+- components/PraxiYouTube/PraxiYouTubeHomeCard.xml y PraxiYouTubeListItem.xml: declaran width y height como campos float de interfaz para recibir las dimensiones que inyectan RowList y MarkupList.
+- reglas_globales_del_proyecto.txt: documenta los campos válidos y la configuración compatible de listas.
+- manifest: build_version 450 -> 451.
+Módulos afectados: PraxiYouTubeScreen, PraxiYouTubeHomeCard, PraxiYouTubeListItem, reglas globales y manifest.
+Impacto / Notas: Se conservan el ancho útil, las dimensiones de tarjetas 16:9, el foco, las filas y la navegación. Validación XML estática; compilación Roku y ejecución en dispositivo no realizadas en este entorno.
+ 
 Versión: 7.3 build 450 (sin cambio de versión)
 Fecha: 25/12/2026
 Hora: 17:35 (UTC-6)
