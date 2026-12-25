@@ -22,12 +22,6 @@ end sub
 
 sub OnMenuItemFocus()
     m.focused = (m.top.focusPercent > 0.5)
-    ' Con el foco, el texto del menú crece.
-    if m.focused
-        m.text.font.size = 34
-    else
-        m.text.font.size = 26
-    end if
     OnMenuItemState()
 end sub
 

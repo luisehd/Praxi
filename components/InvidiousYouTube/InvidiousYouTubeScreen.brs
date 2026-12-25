@@ -8,6 +8,8 @@ sub init()
     m.homeRows = m.top.FindNode("invHomeRows")
     m.menuLogo = m.top.FindNode("invMenuLogo")
     m.menuAnim = m.top.FindNode("invMenuAnim")
+    m.focusSink = m.top.FindNode("invFocusSink")
+    m.menuTitle = m.top.FindNode("invMenuTitle")
     m.menuInterp = m.top.FindNode("invMenuInterp")
     m.player = m.top.FindNode("invPlayer")
     m.keyboard = m.top.FindNode("invKeyboard")
@@ -837,6 +839,7 @@ sub InvScrApplyMenuWidth()
         InvScrAnimateMenu(96)
     end if
     m.menuLogo.visible = (m.tabFocus = true)
+    m.menuTitle.visible = (m.tabFocus = true)
     m.content.translation = [120, 60]
     m.contentW = 1760
     m.queryLabel.width = 868
@@ -890,7 +893,7 @@ sub InvScrFocusMenu()
     m.menuIndex = InvScrTabIndex(m.tab)
     InvScrSetTabHighlight()
     InvScrMenuFocusRows()
-    m.top.SetFocus(true)
+    m.focusSink.SetFocus(true)
 end sub
 
 ' Resalta solo la fila con foco del menú (fila fija; el foco no mueve la lista).
@@ -931,7 +934,7 @@ end sub
 
 sub InvScrRestoreFocus()
     if m.tabFocus = true
-        m.top.SetFocus(true)
+        m.focusSink.SetFocus(true)
     else
         InvScrFocusContent()
     end if
@@ -1044,7 +1047,7 @@ sub InvScrShowSearch(items as Object)
     InvScrHomeRender()
     InvScrShowHomeRows(true)
     if items.Count() = 0 then InvScrFocusKeyboard()
-    if m.tabFocus = true then m.top.SetFocus(true)
+    if m.tabFocus = true then m.focusSink.SetFocus(true)
 end sub
 
 ' Recientes: hasta ocho búsquedas por perfil, en la sección PraxiYouTube_<id> (campos inv_search_count e inv_search_N).

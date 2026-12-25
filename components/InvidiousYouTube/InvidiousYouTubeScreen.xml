@@ -34,6 +34,11 @@
         <Rectangle id="invMenuBg" translation="[0,0]" width="96" height="1080" color="0x112F35FF" />
         <Group id="invMenuList" translation="[0,240]" />
         <Poster id="invMenuLogo" uri="pkg:/images/praxi_logo.png" translation="[36,36]" width="200" height="131" loadDisplayMode="scaleToFit" visible="false" />
+        <Label id="invMenuTitle" translation="[36,178]" width="240" height="44" text="YouTube" visible="false" color="0xF8F5EEFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="30" />
+        </Label>
+        <!-- Destino de foco del menú: al enfocarlo, las filas y listas dejan de recibir las flechas. -->
+        <Group id="invFocusSink" focusable="true" />
         <Animation id="invMenuAnim" duration="0.2" repeat="false" easeFunction="outCubic">
             <FloatFieldInterpolator id="invMenuInterp" key="[0.0, 1.0]" keyValue="[96.0, 280.0]" fieldToInterp="invMenuBg.width" />
         </Animation>

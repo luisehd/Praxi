@@ -1,3 +1,17 @@
+Versión: 7.3 build 432
+Fecha: 25/12/2026
+Hora: 07:07 (UTC-6)
+Área / Plataforma: Roku · YouTube (menú lateral)
+Motivo / Contexto: Con el menú enfocado, la fila de videos seguía recibiendo las flechas horizontales. El texto del menú era pequeño y la pestaña enfocada crecía. Faltaba el título YouTube bajo el logo.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml/.brs: nodo invFocusSink enfocable; el foco del menú pasa a ese nodo y no a la fila.
+- components/InvidiousYouTube/InvidiousMenuItem.xml/.brs: texto del menú de 30 px en negrita, sin cambio de tamaño con el foco.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml/.brs: título «YouTube» como texto bajo el logo, visible solo con el menú expandido.
+- components/InvidiousYouTube/InvidiousHomeCard.*, InvidiousListItem.*, InvidiousYouTubeScreen.brs, InvidiousApiTask.brs: cambios de build 431 incluidos.
+- manifest: build_version 431 -> 432.
+Módulos afectados: components/InvidiousYouTube/, components/Tasks/InvidiousApiTask.brs, manifest, registro_de_cambios.txt.
+Impacto / Notas: Sin probar en dispositivo. Verificar que, con el menú enfocado, izquierda/derecha no muevan la fila y que la flecha derecha regrese al contenido.
+
 Versión: 7.3 build 431
 Fecha: 25/12/2026
 Hora: 07:02 (UTC-6)
