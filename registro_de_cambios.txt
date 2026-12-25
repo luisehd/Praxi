@@ -1,3 +1,18 @@
+Versión: 7.3 build 420
+Fecha: 24/12/2026
+Hora: 22:05 (UTC-6)
+Área / Plataforma: Roku · YouTube · diseño sin márgenes laterales, menú nativo e Inicio con videos populares
+Motivo / Contexto: El usuario indicó que YouTube no aplica los márgenes laterales globales (solo respeta la cabecera), que el módulo debe parecerse a YouTube nativo con videos recomendados en la vista principal, que el menú debe contraerse y que la navegación del menú no funcionaba.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml: menú lateral pegado al borde izquierdo bajo la cabecera (LabelList nativo con iconos); contenido a ancho completo desde x=120 (expandido desde x=304); se quita la línea de canal.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: pestañas Inicio, Mis listas y Búsqueda; Inicio carga videos populares; el menú se expande al tener el foco; OK selecciona y pasa al contenido, derecha regresa; atrás cierra.
+- components/Tasks/InvidiousApiTask.brs: acción popular (/api/v1/popular, arreglo JSON).
+- images/yt/icon_inicio.png: icono de Inicio.
+- reglas_globales_del_proyecto.txt: §16 excepción de YouTube a los márgenes laterales; se corrige el bullet de menú dentro del margen (build 419), que queda retirado.
+- manifest: build_version 419 -> 420.
+Módulos afectados: components/InvidiousYouTube/InvidiousYouTubeScreen.xml, components/InvidiousYouTube/InvidiousYouTubeScreen.brs, components/Tasks/InvidiousApiTask.brs, images/yt/, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Validación estática: XML bien formado; sub/function 70 = end 70 en InvidiousYouTubeScreen.brs. No se ha probado en dispositivo Roku ni se ha comprobado la API /api/v1/popular ni las miniaturas (el proxy bloquea los hosts de Invidious). La navegación del menú depende del LabelList nativo y debe comprobarse en el Roku.
+
 Versión: 7.3 build 419
 Fecha: 24/12/2026
 Hora: 21:54 (UTC-6)

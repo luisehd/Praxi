@@ -36,13 +36,19 @@ sub init()
     m.cacheVideos = invalid
     m.cachePlaylists = invalid
     m.menuBg = m.top.FindNode("invMenuBg")
-    m.menuHiLists = m.top.FindNode("invMenuHiLists")
-    m.menuHiSearch = m.top.FindNode("invMenuHiSearch")
-    m.lblLists = m.top.FindNode("invLblLists")
-    m.lblSearch = m.top.FindNode("invLblSearch")
+    m.menuHi = m.top.FindNode("invMenuHi")
+    m.menuList = m.top.FindNode("invMenuList")
     m.content = m.top.FindNode("invContent")
-    m.contentW = 1640
-    m.menuIndex = 0
+    m.contentW = 1760
+    m.menuContent = CreateObject("roSGNode", "ContentNode")
+    for each entry in [["Inicio", "pkg:/images/yt/icon_inicio.png"], ["Mis listas", "pkg:/images/yt/icon_listas.png"], ["Búsqueda", "pkg:/images/yt/icon_buscar.png"]]
+        it = m.menuContent.CreateChild("ContentNode")
+        it.title = entry[0]
+        it.iconUri = entry[1]
+        it.focusedIconUri = entry[1]
+    end for
+    m.menuList.content = m.menuContent
+    m.menuList.ObserveField("itemSelected", "OnInvMenuSelected")
     m.searchKb = m.top.FindNode("invSearchKb")
     m.queryLabel = m.top.FindNode("invQueryLabel")
     m.recentTitle = m.top.FindNode("invRecentTitle")
@@ -77,7 +83,7 @@ function Open() as Boolean
     m.tabFocus = false
     m.tabSaves = {}
     m.recents = InvScrRecentsLoad()
-    InvScrSwitchTab("lists")
+    InvScrSwitchTab("home")
     InvScrRestoreFocus()
     InvScrStartLoad()
     return true
@@ -148,7 +154,7 @@ sub InvScrShowMainMenu()
         items.Push({ kind: "pin", label: "Fijar canal de YouTube", id: "" })
         items.Push({ kind: "back", label: "Volver", id: "" })
     else
-        m.status.text = "Canal fijado: " + InvScrStr(m.channel.handle)
+        m.status.text = ""
         items.Push({ kind: "videos", label: "Videos del canal", id: "" })
         items.Push({ kind: "lists", label: "Listas públicas", id: "" })
         items.Push({ kind: "reload", label: "Recargar canal y listas", id: "" })
@@ -299,7 +305,9 @@ sub OnInvApiResult()
         m.status.text = InvScrStr(res.error)
         return
     end if
-    if res.action = "resolve"
+    if res.action = "popular"
+        if m.tab = "home" then InvScrPresent("Recomendados", res.items, "videos")
+    else if res.action = "resolve"
         InvScrSaveChannel(InvScrStr(res.channelId))
     else if res.action = "dashfiltered"
         InvScrPlayFiltered(res)
@@ -578,9 +586,21 @@ end sub
 
 ' ---------- Pestañas: Mis listas y Búsqueda ----------
 
+' La línea de canal ya no se muestra en el módulo; el estado queda vacío salvo errores.
 function InvScrChannelLine() as String
-    return "Canal: " + InvScrStr(m.channel.handle) + "  ·  " + m.cacheVideos.Count().ToStr() + " videos  ·  " + m.cachePlaylists.Count().ToStr() + " listas"
+    return ""
 end function
+
+' Inicio: videos populares de la instancia, a ancho completo.
+sub InvScrStartHome()
+    m.stack = []
+    m.mode = "home"
+    m.nowTitle = "Recomendados"
+    m.title.text = "Recomendados"
+    m.status.text = ""
+    InvScrSetItems([])
+    InvScrRun("popular", {})
+end sub
 
 sub InvScrSaveTab()
     if m.tab = "" then return
@@ -601,6 +621,8 @@ sub InvScrSwitchTab(name as String)
     if st = invalid
         if name = "search"
             InvScrShowSearchStart()
+        else if name = "home"
+            InvScrStartHome()
         else
             InvScrShowMainMenu()
         end if
@@ -611,56 +633,46 @@ sub InvScrSwitchTab(name as String)
     m.title.text = st.title
     InvScrSetItems(st.items)
     m.status.text = st.status
-    if name = "lists" and m.bgLoad <> true and m.cachePlaylists <> invalid and m.channel <> invalid
-        m.status.text = InvScrChannelLine()
-    end if
 end sub
 
+' Índice del elemento del menú para cada pestaña: 0 Inicio, 1 Mis listas, 2 Búsqueda.
+function InvScrTabIndex(name as String) as Integer
+    if name = "search" then return 2
+    if name = "lists" then return 1
+    return 0
+end function
 sub InvScrSetTabHighlight()
-    ' El elemento activo tiene fondo; el elemento con foco del menú se resalta en color más claro.
-    m.menuHiLists.color = "0x173F42FF"
-    m.menuHiSearch.color = "0x173F42FF"
-    m.lblLists.color = "0xB8C4C2FF"
-    m.lblSearch.color = "0xB8C4C2FF"
-    if m.tab = "search"
-        m.menuHiSearch.visible = true
-        m.menuHiLists.visible = false
-        m.lblSearch.color = "0xF8F5EEFF"
-    else
-        m.menuHiLists.visible = true
-        m.menuHiSearch.visible = false
-        m.lblLists.color = "0xF8F5EEFF"
-    end if
-    if m.tabFocus = true
-        if m.menuIndex = 0 then m.menuHiLists.color = "0x2A6A70FF" else m.menuHiSearch.color = "0x2A6A70FF"
-        m.menuHiLists.visible = true
-        m.menuHiSearch.visible = true
-    end if
+    idx = InvScrTabIndex(m.tab)
+    m.menuHi.translation = [0, 200 + idx * 72]
+    m.menuHi.visible = true
+    if m.tabFocus <> true then m.menuList.jumpToItem = idx
     InvScrApplyMenuWidth()
 end sub
-' Menú contraído: 96 px con iconos. Expandido (foco en el menú): 280 px con texto.
-' El contenido se desplaza con el menú (x = 80 + ancho + 24) y se reduce su ancho.
+' Menú contraído: 96 px con iconos (texto transparente). Expandido (con foco en el menú): 280 px con texto.
+' El contenido se desplaza con el menú y su ancho se ajusta. Sin márgenes laterales en YouTube.
 sub InvScrApplyMenuWidth()
-    expanded = (m.tabFocus = true)
-    if expanded
+    if m.tabFocus = true
         m.menuBg.width = 280
-        m.lblLists.visible = true
-        m.lblSearch.visible = true
-        m.content.translation = [384, 270]
-        m.contentW = 1456
-        m.recentList.itemSize = [564, 50]
-        m.queryLabel.width = 564
-        m.recentTitle.width = 564
+        m.menuHi.width = 280
+        m.menuList.itemSize = [280, 72]
+        m.menuList.color = "0xB8C4C2FF"
+        m.menuList.focusedColor = "0xF8F5EEFF"
+        m.content.translation = [304, 220]
+        m.contentW = 1576
+        recentW = 684
     else
         m.menuBg.width = 96
-        m.lblLists.visible = false
-        m.lblSearch.visible = false
-        m.content.translation = [200, 270]
-        m.contentW = 1640
-        m.recentList.itemSize = [748, 50]
-        m.queryLabel.width = 748
-        m.recentTitle.width = 748
+        m.menuHi.width = 96
+        m.menuList.itemSize = [96, 72]
+        m.menuList.color = "0x00000000"
+        m.menuList.focusedColor = "0x00000000"
+        m.content.translation = [120, 220]
+        m.contentW = 1760
+        recentW = 868
     end if
+    m.queryLabel.width = recentW
+    m.recentTitle.width = recentW
+    m.recentList.itemSize = [recentW, 50]
     if m.tab = "search" then return
     m.list.itemSize = [m.contentW, 70]
 end sub
@@ -701,11 +713,19 @@ sub InvScrFocusTabs()
 end sub
 sub InvScrFocusMenu()
     m.tabFocus = true
-    m.menuIndex = 0
-    if m.tab = "search" then m.menuIndex = 1
-    InvScrSetTabHighlight()
     m.searchKb.CallFunc("SetActive", false)
-    m.top.SetFocus(true)
+    m.menuList.jumpToItem = InvScrTabIndex(m.tab)
+    InvScrSetTabHighlight()
+    m.menuList.SetFocus(true)
+end sub
+sub OnInvMenuSelected(event as Object)
+    names = ["home", "lists", "search"]
+    idx = event.GetData()
+    if idx < 0 or idx > 2 then return
+    InvScrSwitchTab(names[idx])
+    m.tabFocus = false
+    InvScrSetTabHighlight()
+    InvScrFocusContent()
 end sub
 sub InvScrFocusContent()
     if m.tab = "search"
@@ -732,30 +752,14 @@ function InvScrKeyTabs(key as String) as Boolean
         Close()
         return true
     end if
-    if key = "up"
-        m.menuIndex = 0
-        InvScrSetTabHighlight()
-        return true
-    end if
-    if key = "down"
-        m.menuIndex = 1
-        InvScrSetTabHighlight()
-        return true
-    end if
-    if key = "OK"
-        if m.menuIndex = 0 then InvScrSwitchTab("lists") else InvScrSwitchTab("search")
-        m.tabFocus = false
-        InvScrSetTabHighlight()
-        InvScrFocusContent()
-        return true
-    end if
     if key = "right"
         m.tabFocus = false
         InvScrSetTabHighlight()
         InvScrFocusContent()
         return true
     end if
-    return true
+    if key = "left" then return true
+    return false
 end function
 sub OnInvSearchQuery(event as Object)
     m.queryLabel.text = InvScrQueryText(InvScrStr(event.GetData()))

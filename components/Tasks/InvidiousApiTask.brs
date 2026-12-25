@@ -80,6 +80,16 @@ function InvApiMeta(v as Object) as String
     return views + pub
 end function
 
+' Videos populares de la instancia (sin cuenta), para la pestaña Inicio. La respuesta es un arreglo JSON.
+function InvApiPopular(inst as String) as Object
+    url = inst + "/api/v1/popular"
+    res = InvApiGet(url)
+    if res.code <> 200 then return InvApiFail("popular", res.code, InvApiErrText(res.code))
+    parsed = ParseJson(res.text)
+    if type(parsed) <> "roArray" then return InvApiFail("popular", res.code, "La respuesta de la instancia no es válida.")
+    return { action: "popular", ok: true, items: InvApiVideoItems(parsed, InvApiOrigin(url)), url: "", channelId: "", error: "", code: 200 }
+end function
+
 function InvApiVideoItems(list as Dynamic, inst as String) as Object
     items = []
     if type(list) <> "roArray" then return items
@@ -327,6 +337,10 @@ sub runInvApi()
     end if
     if action = "search"
         m.top.result = InvApiSearch(inst, InvApiStr(req.input))
+        return
+    end if
+    if action = "popular"
+        m.top.result = InvApiPopular(inst)
         return
     end if
     if action = "dash"

@@ -9,7 +9,7 @@
     <script type="text/brightscript" uri="pkg:/components/YouTubeProfiles.brs" />
     <children>
         <Rectangle id="invBackground" width="1920" height="1080" color="0x0D242AFF" />
-        <!-- Cabecera fija: fondo sólido de borde a borde, sin huecos que dejen ver el contenido. -->
+        <!-- Cabecera fija de ancho completo, con fondo sólido. Es la única parte de la pantalla que respeta la cabecera. -->
         <Rectangle id="invHeaderBg" translation="[0,0]" width="1920" height="200" color="0x0D242AFF" />
         <Poster id="invLogo" uri="pkg:/images/praxi_logo.png" translation="[80,54]" width="209" height="137" loadDisplayMode="scaleToFit" />
         <Label id="invTitle" translation="[320,96]" width="1520" text="YouTube" color="0xF8F5EEFF">
@@ -18,31 +18,23 @@
         <Label id="invStatus" translation="[320,155]" width="1520" wrap="true" color="0xB8C4C2FF">
             <Font role="font" uri="font:SystemFontFile" size="28" />
         </Label>
-        <!-- Menú lateral dentro del margen izquierdo (x=80). Contraído: 96 px con iconos. Expandido: 280 px. -->
-        <Group id="invMenu" translation="[80,270]">
-            <Rectangle id="invMenuBg" translation="[0,0]" width="96" height="756" color="0x112F35FF" />
-            <Rectangle id="invMenuHiLists" translation="[0,0]" width="96" height="72" color="0x173F42FF" />
-            <Poster id="invIconLists" translation="[24,12]" width="48" height="48" uri="pkg:/images/yt/icon_listas.png" loadDisplayMode="scaleToFit" />
-            <Label id="invLblLists" translation="[88,20]" width="180" height="36" text="Mis listas" visible="false" color="0xF8F5EEFF">
-                <Font role="font" uri="font:BoldSystemFontFile" size="28" />
-            </Label>
-            <Rectangle id="invMenuHiSearch" translation="[0,84]" width="96" height="72" color="0x173F42FF" />
-            <Poster id="invIconSearch" translation="[24,96]" width="48" height="48" uri="pkg:/images/yt/icon_buscar.png" loadDisplayMode="scaleToFit" />
-            <Label id="invLblSearch" translation="[88,104]" width="180" height="36" text="Búsqueda" visible="false" color="0xB8C4C2FF">
-                <Font role="font" uri="font:BoldSystemFontFile" size="28" />
-            </Label>
-        </Group>
-        <!-- Contenido desplazable junto con el menú. Coordenadas relativas al grupo. -->
-        <Group id="invContent" translation="[200,270]">
-            <MarkupList id="invList" translation="[0,0]" width="1640" itemSize="[1640,70]" numRows="10" itemComponentName="InvidiousListItem" />
+        <!-- Menú lateral pegado al borde izquierdo, bajo la cabecera. Contraído: 96 px con iconos. Expandido: 280 px. -->
+        <Rectangle id="invMenuBg" translation="[0,200]" width="96" height="880" color="0x112F35FF" />
+        <Rectangle id="invMenuHi" translation="[0,200]" width="96" height="72" color="0x173F42FF" visible="false" />
+        <LabelList id="invMenuList" translation="[0,200]" itemSize="[96,72]" numRows="3" color="0x00000000" focusedColor="0x00000000">
+            <Font role="font" uri="font:BoldSystemFontFile" size="26" />
+        </LabelList>
+        <!-- Contenido a ancho completo, desplazado junto con el menú. Coordenadas relativas al grupo. -->
+        <Group id="invContent" translation="[120,220]">
+            <MarkupList id="invList" translation="[0,0]" width="1760" itemSize="[1760,70]" numRows="11" itemComponentName="InvidiousListItem" />
             <SearchKeyboard id="invSearchKb" translation="[0,0]" visible="false" />
-            <Label id="invQueryLabel" translation="[892,0]" width="748" height="48" visible="false" color="0xF8F5EEFF">
+            <Label id="invQueryLabel" translation="[892,0]" width="868" height="48" visible="false" color="0xF8F5EEFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="32" />
             </Label>
-            <Label id="invRecentTitle" translation="[892,80]" width="748" height="36" visible="false" color="0xB8C4C2FF">
+            <Label id="invRecentTitle" translation="[892,80]" width="868" height="36" visible="false" color="0xB8C4C2FF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="26" />
             </Label>
-            <LabelList id="invRecentList" translation="[892,126]" itemSize="[748,50]" numRows="6" visible="false" />
+            <LabelList id="invRecentList" translation="[892,126]" itemSize="[868,50]" numRows="6" visible="false" />
         </Group>
         <InvidiousPlayer id="invPlayer" visible="false" />
         <InvidiousKeyboard id="invKeyboard" visible="false" />
