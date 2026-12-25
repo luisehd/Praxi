@@ -35,6 +35,26 @@ sub init()
     m.loadNext = ""
     m.cacheVideos = invalid
     m.cachePlaylists = invalid
+    m.tabHi = m.top.FindNode("tabHi")
+    m.tabLists = m.top.FindNode("tabLists")
+    m.tabSearch = m.top.FindNode("tabSearch")
+    m.searchKb = m.top.FindNode("invSearchKb")
+    m.queryLabel = m.top.FindNode("invQueryLabel")
+    m.recentTitle = m.top.FindNode("invRecentTitle")
+    m.recentList = m.top.FindNode("invRecentList")
+    m.tab = ""
+    m.tabSaves = {}
+    m.tabFocus = false
+    m.recents = []
+    m.runAsBg = false
+    m.pendingBg = false
+    m.top.focusable = true
+    m.searchKb.ObserveField("query", "OnInvSearchQuery")
+    m.searchKb.ObserveField("submitRequested", "OnInvSearchSubmit")
+    m.searchKb.ObserveField("focusResultsRequested", "OnInvSearchFocusResults")
+    m.searchKb.ObserveField("focusRecentRequested", "OnInvSearchFocusRecent")
+    m.searchKb.ObserveField("focusTopRequested", "OnInvSearchFocusTop")
+    m.recentList.ObserveField("itemSelected", "OnInvRecentSelected")
 end sub
 
 function InvScrStr(val as Dynamic) as String
@@ -48,7 +68,12 @@ function Open() as Boolean
     m.channel = PraxiInvChannelRead(m.profileId)
     InvScrMemLog("entrar")
     InvScrStartServer()
-    InvScrShowMainMenu()
+    m.tab = ""
+    m.tabFocus = false
+    m.tabSaves = {}
+    m.recents = InvScrRecentsLoad()
+    InvScrSwitchTab("lists")
+    InvScrRestoreFocus()
     InvScrStartLoad()
     return true
 end function
@@ -69,6 +94,7 @@ sub InvScrStopAll()
     m.player.CallFunc("HaltStream")
     m.player.visible = false
     m.keyboard.visible = false
+    m.searchKb.CallFunc("SetActive", false)
     m.pendingAction = ""
 end sub
 
@@ -82,6 +108,9 @@ sub InvScrSetItems(items as Object)
     if conMiniatura
         m.list.itemSize = [1760, 240]
         m.list.numRows = 3
+    else if m.tab = "search"
+        m.list.itemSize = [1680, 64]
+        m.list.numRows = 6
     else
         m.list.itemSize = [1760, 70]
         m.list.numRows = 10
@@ -138,6 +167,11 @@ end sub
 
 sub InvScrShowList(title as String, results as Object, mode as String)
     InvScrPushCurrent()
+    InvScrPresent(title, results, mode)
+end sub
+
+' Muestra resultados sin apilar la vista anterior.
+sub InvScrPresent(title as String, results as Object, mode as String)
     m.mode = mode
     m.title.text = title
     items = []
@@ -147,7 +181,11 @@ sub InvScrShowList(title as String, results as Object, mode as String)
         items.Push({ kind: InvScrStr(r.kind), label: label, id: InvScrStr(r.id), thumb: InvScrStr(r.thumb), title: InvScrStr(r.title), sub: InvScrStr(r.sub), meta: InvScrStr(r.meta) })
     end for
     if items.Count() = 0
-        m.status.text = "No hay resultados públicos en esta lista."
+        if mode = "search"
+            m.status.text = "No se encontraron videos ni canales."
+        else
+            m.status.text = "No hay resultados públicos en esta lista."
+        end if
     else
         m.status.text = ""
     end if
@@ -155,7 +193,11 @@ sub InvScrShowList(title as String, results as Object, mode as String)
 end sub
 
 sub InvScrRun(action as String, data as Object)
-    if m.apiTask.state = "run" then return
+    if m.apiTask.state = "run"
+        if action = "search" then m.status.text = "Espera un momento y vuelve a buscar."
+        return
+    end if
+    m.pendingBg = (m.runAsBg = true)
     m.pendingAction = action
     req = { action: action, channelId: "", id: "", input: "", wantXml: false }
     ' El manifiesto del servidor local sólo se pide cuando la opción de depuración está activa.
@@ -205,6 +247,10 @@ sub OnInvListSelected(event as Object)
         else
             InvScrRun("playlists", { channelId: m.channel.id })
         end if
+    else if kind = "channel"
+        m.nowTitle = InvScrStr(it.title)
+        m.status.text = "Cargando videos del canal..."
+        InvScrRun("videos", { channelId: InvScrStr(it.id) })
     else if kind = "playlist"
         m.nowTitle = InvScrStr(it.label)
         InvScrRun("playlist", { id: it.id })
@@ -236,8 +282,12 @@ end sub
 sub OnInvApiResult()
     res = m.apiTask.result
     if res = invalid then return
-    if m.bgLoad = true
+    if m.pendingBg = true
         InvScrHandleLoad(res)
+        return
+    end if
+    if res.action = "search"
+        InvScrSearchResult(res)
         return
     end if
     if res.ok <> true
@@ -305,7 +355,7 @@ sub InvScrStopPlayer()
     m.memTimer.control = "stop"
     m.player.CallFunc("HaltStream")
     m.player.visible = false
-    m.list.SetFocus(true)
+    InvScrRestoreFocus()
 end sub
 
 sub InvScrStartServer()
@@ -466,13 +516,15 @@ end sub
 
 sub OnInvLoadTimer()
     if m.bgLoad <> true or m.channel = invalid then return
+    m.runAsBg = true
     InvScrRun(m.loadNext, { channelId: InvScrStr(m.channel.id) })
+    m.runAsBg = false
 end sub
 
 sub InvScrHandleLoad(res as Object)
     if res.ok <> true
         m.bgLoad = false
-        m.status.text = "No se pudo cargar el canal: " + InvScrStr(res.error)
+        if m.tab = "lists" then m.status.text = "No se pudo cargar el canal: " + InvScrStr(res.error)
         return
     end if
     if res.action = "videos"
@@ -485,8 +537,10 @@ sub InvScrHandleLoad(res as Object)
     if res.action = "playlists"
         m.cachePlaylists = res.items
         m.bgLoad = false
-        if m.mode = "menu" then InvScrShowMainMenu()
-        m.status.text = "Canal: " + InvScrStr(m.channel.handle) + "  ·  " + m.cacheVideos.Count().ToStr() + " videos  ·  " + m.cachePlaylists.Count().ToStr() + " listas"
+        if m.tab = "lists"
+            if m.mode = "menu" then InvScrShowMainMenu()
+            m.status.text = InvScrChannelLine()
+        end if
     end if
 end sub
 
@@ -517,6 +571,276 @@ sub OnInvPlayerState()
     end if
 end sub
 
+' ---------- Pestañas: Mis listas y Búsqueda ----------
+
+function InvScrChannelLine() as String
+    return "Canal: " + InvScrStr(m.channel.handle) + "  ·  " + m.cacheVideos.Count().ToStr() + " videos  ·  " + m.cachePlaylists.Count().ToStr() + " listas"
+end function
+
+sub InvScrSaveTab()
+    if m.tab = "" then return
+    m.tabSaves[m.tab] = { items: m.menuItems, stack: m.stack, mode: m.mode, title: InvScrStr(m.title.text), status: InvScrStr(m.status.text) }
+end sub
+
+sub InvScrSwitchTab(name as String)
+    if m.tab = name then return
+    InvScrSaveTab()
+    m.tab = name
+    InvScrSetTabHighlight()
+    if name = "search"
+        InvScrLayoutSearch()
+    else
+        InvScrLayoutLists()
+    end if
+    st = m.tabSaves[name]
+    if st = invalid
+        if name = "search"
+            InvScrShowSearchStart()
+        else
+            InvScrShowMainMenu()
+        end if
+        return
+    end if
+    m.stack = st.stack
+    m.mode = st.mode
+    m.title.text = st.title
+    InvScrSetItems(st.items)
+    m.status.text = st.status
+    if name = "lists" and m.bgLoad <> true and m.cachePlaylists <> invalid and m.channel <> invalid
+        m.status.text = InvScrChannelLine()
+    end if
+end sub
+
+sub InvScrSetTabHighlight()
+    if m.tab = "search"
+        m.tabHi.translation = [590, 200]
+        m.tabLists.color = "0xB8C4C2FF"
+        m.tabSearch.color = "0xF8F5EEFF"
+    else
+        m.tabHi.translation = [320, 200]
+        m.tabLists.color = "0xF8F5EEFF"
+        m.tabSearch.color = "0xB8C4C2FF"
+    end if
+    m.tabHi.color = "0x173F42FF"
+    if m.tabFocus = true then m.tabHi.color = "0x2A6A70FF"
+end sub
+
+sub InvScrLayoutLists()
+    m.searchKb.CallFunc("SetActive", false)
+    m.searchKb.visible = false
+    m.queryLabel.visible = false
+    m.recentTitle.visible = false
+    m.recentList.visible = false
+    m.list.translation = [80, 270]
+end sub
+
+sub InvScrLayoutSearch()
+    m.list.translation = [80, 720]
+    m.searchKb.visible = true
+    m.queryLabel.visible = true
+    m.recentTitle.visible = true
+    m.recentList.visible = true
+    m.queryLabel.text = InvScrQueryText(InvScrStr(m.searchKb.query))
+    InvScrRenderRecents()
+end sub
+
+function InvScrQueryText(q as String) as String
+    if q = "" then return "Escribe para buscar"
+    return "Buscar: " + q
+end function
+
+sub InvScrShowSearchStart()
+    m.stack = []
+    m.mode = "search"
+    m.title.text = "Búsqueda"
+    m.status.text = "Escribe lo que buscas y pulsa Buscar."
+    InvScrSetItems([])
+end sub
+
+sub InvScrFocusTabs()
+    m.tabFocus = true
+    InvScrSetTabHighlight()
+    m.searchKb.CallFunc("SetActive", false)
+    m.top.SetFocus(true)
+end sub
+
+sub InvScrFocusContent()
+    if m.tab = "search"
+        InvScrFocusKeyboard()
+    else
+        m.list.SetFocus(true)
+    end if
+end sub
+
+sub InvScrFocusKeyboard()
+    m.searchKb.CallFunc("SetActive", true)
+end sub
+
+sub InvScrRestoreFocus()
+    if m.tabFocus = true
+        m.top.SetFocus(true)
+    else
+        InvScrFocusContent()
+    end if
+end sub
+
+function InvScrKeyTabs(key as String) as Boolean
+    if key = "back"
+        Close()
+        return true
+    end if
+    if key = "left"
+        InvScrSwitchTab("lists")
+        InvScrRestoreFocus()
+        return true
+    end if
+    if key = "right"
+        InvScrSwitchTab("search")
+        InvScrRestoreFocus()
+        return true
+    end if
+    if key = "down" or key = "OK"
+        m.tabFocus = false
+        InvScrSetTabHighlight()
+        InvScrFocusContent()
+        return true
+    end if
+    return true
+end function
+
+' ---------- Búsqueda: teclado de Praxi, recientes y resultados ----------
+
+sub OnInvSearchQuery(event as Object)
+    m.queryLabel.text = InvScrQueryText(InvScrStr(event.GetData()))
+end sub
+
+sub OnInvSearchSubmit(event as Object)
+    if event.GetData() <> true then return
+    m.searchKb.submitRequested = false
+    InvScrDoSearch(InvScrStr(m.searchKb.query))
+end sub
+
+sub OnInvSearchFocusResults(event as Object)
+    if event.GetData() <> true then return
+    m.searchKb.focusResultsRequested = false
+    if m.list.content = invalid or m.list.content.getChildCount() = 0 then return
+    m.searchKb.CallFunc("SetActive", false)
+    m.list.SetFocus(true)
+end sub
+
+sub OnInvSearchFocusRecent(event as Object)
+    if event.GetData() <> true then return
+    m.searchKb.focusRecentRequested = false
+    if m.recents.Count() = 0 then return
+    m.searchKb.CallFunc("SetActive", false)
+    m.recentList.SetFocus(true)
+end sub
+
+sub OnInvSearchFocusTop(event as Object)
+    if event.GetData() <> true then return
+    m.searchKb.focusTopRequested = false
+    InvScrFocusTabs()
+end sub
+
+sub OnInvRecentSelected(event as Object)
+    idx = event.GetData()
+    if idx = invalid or idx < 0 or idx >= m.recents.Count() then return
+    term = m.recents[idx]
+    m.searchKb.CallFunc("SetQuery", term)
+    InvScrDoSearch(term)
+end sub
+
+sub InvScrDoSearch(term as String)
+    q = term.Trim()
+    if q = ""
+        m.status.text = "Escribe algo para buscar."
+        return
+    end if
+    InvScrRecentAdd(q)
+    m.nowTitle = "Resultados para: " + q
+    InvScrRun("search", { input: q })
+end sub
+
+sub InvScrSearchResult(res as Object)
+    if res.ok <> true
+        if m.tab = "search" then m.status.text = InvScrStr(res.error)
+        return
+    end if
+    ' Si el usuario cambió de pestaña durante la consulta, los resultados se guardan para la búsqueda.
+    if m.tab <> "search"
+        m.tabSaves["search"] = { items: res.items, stack: [], mode: "search", title: InvScrStr(m.nowTitle), status: "" }
+        return
+    end if
+    InvScrShowSearch(res.items)
+end sub
+
+sub InvScrShowSearch(items as Object)
+    m.stack = []
+    InvScrPresent(m.nowTitle, items, "search")
+    if items.Count() = 0
+        InvScrFocusKeyboard()
+    end if
+    if m.tabFocus = true then m.top.SetFocus(true)
+end sub
+
+' Recientes: hasta ocho búsquedas por perfil, en la sección PraxiYouTube_<id> (campos inv_search_count e inv_search_N).
+function InvScrRecentsLoad() as Object
+    terms = []
+    section = PraxiYouTubeProfileSection(m.profileId)
+    if section = invalid then return terms
+    count = Val(section.Read("inv_search_count"))
+    if count < 0 then count = 0
+    if count > 8 then count = 8
+    for i = 0 to count - 1
+        t = InvScrStr(section.Read("inv_search_" + i.ToStr())).Trim()
+        if t <> "" then terms.Push(t)
+    end for
+    return terms
+end function
+
+sub InvScrRecentsSave(terms as Object)
+    section = PraxiYouTubeProfileSection(m.profileId)
+    if section = invalid then return
+    oldCount = Val(section.Read("inv_search_count"))
+    if oldCount < 0 then oldCount = 0
+    if oldCount > 8 then oldCount = 8
+    count = terms.Count()
+    for i = 0 to 7
+        key = "inv_search_" + i.ToStr()
+        if i < count
+            section.Write(key, terms[i])
+        else if i < oldCount
+            section.Delete(key)
+        end if
+    end for
+    section.Write("inv_search_count", count.ToStr())
+    section.Flush()
+end sub
+
+sub InvScrRecentAdd(term as String)
+    updated = [term]
+    for each old in m.recents
+        if LCase(old) <> LCase(term) and updated.Count() < 8 then updated.Push(old)
+    end for
+    m.recents = updated
+    InvScrRecentsSave(updated)
+    InvScrRenderRecents()
+end sub
+
+sub InvScrRenderRecents()
+    content = CreateObject("roSGNode", "ContentNode")
+    for each t in m.recents
+        row = content.CreateChild("ContentNode")
+        row.title = t
+    end for
+    m.recentList.content = content
+    if m.recents.Count() = 0
+        m.recentTitle.text = "Sin búsquedas recientes"
+    else
+        m.recentTitle.text = "Búsquedas recientes"
+    end if
+end sub
+
 function OnKeyEvent(key as String, press as Boolean) as Boolean
     if press <> true then return false
     if m.player.visible = true
@@ -526,6 +850,7 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
         end if
         return false
     end if
+    if m.tabFocus = true then return InvScrKeyTabs(key)
     if key = "back"
         if m.keyboard.visible = true then return false
         if m.stack.Count() > 0
@@ -533,6 +858,24 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
             return true
         end if
         Close()
+        return true
+    end if
+    if key = "up"
+        if m.tab = "lists" and m.list.hasFocus() and m.list.itemFocused <= 0
+            InvScrFocusTabs()
+            return true
+        end if
+        if m.tab = "search" and m.list.hasFocus() and m.list.itemFocused <= 0
+            InvScrFocusKeyboard()
+            return true
+        end if
+        if m.tab = "search" and m.recentList.hasFocus()
+            InvScrFocusKeyboard()
+            return true
+        end if
+    end if
+    if key = "left" and m.tab = "search" and m.recentList.hasFocus()
+        InvScrFocusKeyboard()
         return true
     end if
     return false

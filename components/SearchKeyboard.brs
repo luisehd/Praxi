@@ -310,7 +310,11 @@ sub SearchKeyboardMove(dir as String)
         else if dir = "right"
             if m.col < 6 then m.col = m.col + 1
         else if dir = "up"
-            if m.row > 0 then m.row = m.row - 1
+            if m.row > 0
+                m.row = m.row - 1
+            else
+                m.top.focusTopRequested = true
+            end if
         else if dir = "down"
             if m.row < 3
                 m.row = m.row + 1

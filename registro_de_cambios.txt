@@ -1,3 +1,17 @@
+Versión: 7.3 build 418
+Fecha: 24/12/2026
+Hora: 21:33 (UTC-6)
+Área / Plataforma: Roku · YouTube · módulo Invidious: integración del build 412 sobre origin/main (pestañas, filas, miniaturas 16:9)r, miniaturas 16:9
+Motivo / Contexto: El usuario pidió que las filas vuelvan de inmediato a su posición al ocultar los controles, una pestaña de búsqueda con teclado de Praxi, búsquedas recientes separadas por perfil, resultados de videos y canales, y miniaturas sin franjas negras.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousPlayer.brs: al ocultar los controles las filas vuelven a 874 px sin animación; rowBaseY 430 → 415.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml y .brs: pestañas «Mis listas» y «Búsqueda»; el contenido de cada pestaña se guarda y se restaura al cambiar; búsqueda con SearchKeyboard, recientes en PraxiYouTube_<id> (inv_search_count, inv_search_N, máximo 8) y resultados de videos y canales; elegir un canal carga sus videos en la misma pestaña.
+- components/Tasks/InvidiousApiTask.brs: acción search (videos y canales, dos consultas, primera página); miniaturas con preferencia maxresdefault y medium.
+- components/SearchKeyboard.xml y .brs: nuevo campo focusTopRequested, emitido al pulsar Arriba en la primera fila de teclas. Sin cambio para Buscar de Praxi, que no lo observa.
+- manifest: build_version 417 -> 418.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.brs, components/InvidiousYouTube/InvidiousYouTubeScreen.xml, components/InvidiousYouTube/InvidiousYouTubeScreen.brs, components/Tasks/InvidiousApiTask.brs, components/SearchKeyboard.xml, components/SearchKeyboard.brs, manifest, registro_de_cambios.txt, reglas_globales_del_proyecto.txt.
+Impacto / Notas: Validación estática: XML bien formado; bloques sub/function con cierre; sin identificadores reservados. No comprobado en dispositivo. No comprobado contra la API: los hosts de la instancia y de las miniaturas están bloqueados en el entorno de trabajo, así que los nombres de campos y de calidades de miniatura (maxresdefault, medium, type=video, type=channel) no están verificados. La hora del registro procede del reloj del entorno, que no coincide con la hora de las conversaciones anteriores.
+
 Versión: 7.3 build 417
 Fecha: 24/12/2026
 Hora: 21:12 (UTC-6)

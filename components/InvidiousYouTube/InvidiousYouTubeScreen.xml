@@ -16,7 +16,22 @@
         <Label id="invStatus" translation="[320,155]" width="1520" wrap="true" color="0xB8C4C2FF">
             <Font role="font" uri="font:SystemFontFile" size="28" />
         </Label>
-        <MarkupList id="invList" translation="[80,250]" width="1760" itemSize="[1760,70]" numRows="10" itemComponentName="InvidiousListItem" />
+        <Rectangle id="tabHi" translation="[320,200]" width="250" height="56" color="0x173F42FF" />
+        <Label id="tabLists" translation="[320,200]" width="250" height="56" horizAlign="center" vertAlign="center" text="Mis listas" color="0xF8F5EEFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="30" />
+        </Label>
+        <Label id="tabSearch" translation="[590,200]" width="250" height="56" horizAlign="center" vertAlign="center" text="Búsqueda" color="0xB8C4C2FF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="30" />
+        </Label>
+        <MarkupList id="invList" translation="[80,270]" width="1760" itemSize="[1760,70]" numRows="10" itemComponentName="InvidiousListItem" />
+        <SearchKeyboard id="invSearchKb" translation="[80,270]" visible="false" />
+        <Label id="invQueryLabel" translation="[1080,270]" width="760" height="48" visible="false" color="0xF8F5EEFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="32" />
+        </Label>
+        <Label id="invRecentTitle" translation="[1080,350]" width="760" height="36" visible="false" color="0xB8C4C2FF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="26" />
+        </Label>
+        <LabelList id="invRecentList" translation="[1080,396]" itemSize="[760,50]" numRows="6" visible="false" />
         <InvidiousPlayer id="invPlayer" visible="false" />
         <InvidiousKeyboard id="invKeyboard" visible="false" />
         <InvidiousApiTask id="invApiTask" />

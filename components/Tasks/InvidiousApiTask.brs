@@ -119,6 +119,35 @@ function InvApiList(action as String, url as String) as Object
     return { action: action, ok: true, items: items, url: "", channelId: "", error: "", code: 200 }
 end function
 
+' Búsqueda pública: primera página de videos y, después, de canales. Sin sesión.
+function InvApiSearch(inst as String, input as String) as Object
+    q = input.Trim()
+    if q = "" then return InvApiFail("search", -3, "Escribe algo para buscar.")
+    enc = CreateObject("roUrlTransfer").Escape(q)
+    items = []
+    vres = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=video")
+    if vres.code <> 200 then return InvApiFail("search", vres.code, InvApiErrText(vres.code))
+    vparsed = ParseJson(vres.text)
+    if type(vparsed) <> "roArray" then return InvApiFail("search", vres.code, "La respuesta de la instancia no es válida.")
+    for each v in vparsed
+        if type(v) = "roAssociativeArray" and v.videoId <> invalid
+            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: "", meta: InvApiMeta(v) })
+        end if
+    end for
+    cres = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=channel")
+    if cres.code = 200
+        cparsed = ParseJson(cres.text)
+        if type(cparsed) = "roArray"
+            for each c in cparsed
+                if type(c) = "roAssociativeArray" and c.authorId <> invalid
+                    items.Push({ kind: "channel", id: InvApiStr(c.authorId), title: InvApiStr(c.author), sub: "Canal", thumb: "", meta: "" })
+                end if
+            end for
+        end if
+    end if
+    return { action: "search", ok: true, items: items, url: "", channelId: "", error: "", code: 200 }
+end function
+
 function InvApiResolve(inst as String, input as String) as Object
     text = input.Trim()
     chPos = Instr(1, text, "/channel/")
@@ -163,7 +192,8 @@ function InvApiThumb(inst as String, v as Object) as String
     thumbs = v.videoThumbnails
     if type(thumbs) <> "roArray" then return ""
     ' Prefiere 640x480 (sddefault) o 480x360 (high) para que se vea nítida en recuadros de 540 px.
-    for each pref in ["sddefault", "high"]
+    ' Prefiere 16:9 (maxresdefault, con medium 320x180 de respaldo): las versiones 4:3 traen franjas negras.
+    for each pref in ["maxresdefault", "medium"]
         for each t in thumbs
             if type(t) = "roAssociativeArray" and InvApiStr(t.quality) = pref and InvApiStr(t.url) <> ""
                 u = InvApiStr(t.url)
@@ -293,6 +323,10 @@ sub runInvApi()
     inst = InvApiBase()
     if action = "resolve"
         m.top.result = InvApiResolve(inst, InvApiStr(req.input))
+        return
+    end if
+    if action = "search"
+        m.top.result = InvApiSearch(inst, InvApiStr(req.input))
         return
     end if
     if action = "dash"

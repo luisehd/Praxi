@@ -43,7 +43,7 @@ sub init()
     m.rowTileOff = 46
     m.rowContentH = 495
     m.rowBottomY = 1026
-    m.rowBaseY = 430
+    m.rowBaseY = 415
     m.ctlFade = m.top.FindNode("ipCtlFadeAnim")
     m.ctlFadeInterp = m.top.FindNode("ipCtlFadeInterp")
     m.ctlFadeTarget = 0.0
@@ -516,6 +516,10 @@ end sub
 sub IplHideControls()
     m.hideTimer.control = "stop"
     m.ctlShown = false
+    ' Al ocultar, las filas regresan de inmediato a su posición inicial (sin animación).
+    m.rowsAnim.control = "stop"
+    m.rowsTarget = 874
+    m.rows.translation = [0, 874]
     IplControlsFade(false)
     m.preview.visible = false
     m.zone = ""
