@@ -222,6 +222,7 @@ end sub
 sub InvScrHomeStart()
     m.homeData = []
     m.homeFlat = []
+    m.rowsByTab["home"] = []
     m.homeQueue = [
         { label: "Tendencias", q: "", trend: "default" },
         { label: "Juegos", q: "", trend: "gaming" },
@@ -236,8 +237,14 @@ end sub
 
 sub InvScrHomeAddRow(label as String, items as Object)
     if items.Count() = 0 then return
-    m.homeData.Push({ title: label, items: items })
-    InvScrHomeRender()
+    rows = m.rowsByTab["home"]
+    if type(rows) <> "roArray" then rows = []
+    rows.Push({ title: label, items: items })
+    m.rowsByTab["home"] = rows
+    if m.tab = "home"
+        m.homeData = rows
+        InvScrHomeRender()
+    end if
 end sub
 
 sub InvScrHomeRender()
@@ -262,7 +269,9 @@ end sub
 ' Pide la siguiente categoría de Principal; una consulta a la vez.
 sub InvScrHomeNext()
     if m.homeQueue.Count() = 0
-        if m.homeData.Count() = 0 and m.tab = "home"
+        rows = m.rowsByTab["home"]
+        if type(rows) <> "roArray" then rows = []
+        if rows.Count() = 0 and m.tab = "home"
             m.status.text = "Esta instancia no devolvió categorías. Revisa la instancia en Ajustes de Praxi."
         end if
         return
@@ -273,11 +282,11 @@ sub InvScrHomeNext()
 end sub
 
 sub InvScrHandleHomeRow(res as Object)
-    if m.tab <> "home" then return
     if res.ok = true
-        m.status.text = ""
+        if m.tab = "home" then m.status.text = ""
         InvScrHomeAddRow(InvScrStr(res.label), res.items)
     end if
+    ' La cola continúa aunque el usuario cambie de pestaña durante una petición.
     InvScrHomeNext()
 end sub
 
@@ -326,6 +335,27 @@ sub InvScrPresent(title as String, results as Object, mode as String)
     InvScrSetItems(items)
 end sub
 
+function InvScrContentRegion() as String
+    region = "auto"
+    section = PraxiYouTubeProfileSection(m.profileId)
+    if section <> invalid
+        raw = section.Read("user_prefs")
+        if raw <> invalid and raw <> ""
+            prefs = ParseJson(raw)
+            if type(prefs) = "roAssociativeArray" and prefs.DoesExist("content.region")
+                region = InvScrStr(prefs["content.region"])
+            end if
+        end if
+    end if
+    if region = "" or LCase(region) = "auto"
+        dev = CreateObject("roDeviceInfo")
+        if dev <> invalid then region = InvScrStr(dev.GetUserCountryCode())
+    end if
+    region = UCase(region)
+    if Len(region) <> 2 then return ""
+    return region
+end function
+
 sub InvScrRun(action as String, data as Object)
     if m.apiTask.state = "run"
         if action = "search" then m.status.text = "Espera un momento y vuelve a buscar."
@@ -334,7 +364,8 @@ sub InvScrRun(action as String, data as Object)
     end if
     m.pendingBg = (m.runAsBg = true)
     m.pendingAction = action
-    req = { action: action, channelId: "", id: "", input: "", wantXml: false }
+    req = { action: action, channelId: "", id: "", input: "", wantXml: false, region: "" }
+    if action = "homerow" or action = "search" then req.region = InvScrContentRegion()
     ' El manifiesto del servidor local sólo se pide cuando la opción de depuración está activa.
     if action = "dashfiltered" then req.wantXml = InvScrLocalServerOn()
     if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)

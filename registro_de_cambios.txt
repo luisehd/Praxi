@@ -1,3 +1,16 @@
+Versión: 7.3 build 433
+Fecha: 25/12/2026
+Hora: 07:27 (UTC-6)
+Área / Plataforma: Roku · YouTube con Invidious (Principal y Búsqueda)
+Motivo / Contexto: La carga secuencial de categorías se detenía si el usuario cambiaba de pestaña durante una petición. Las consultas regionales ignoraban content.region y la altura reservada de las filas no incluía los metadatos completos de las tarjetas.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: la cola de Principal conserva las filas en rowsByTab["home"], procesa las respuestas aunque otra pestaña esté activa y continúa hasta agotar las categorías. Resuelve content.region desde las preferencias del perfil; en automático usa roDeviceInfo.GetUserCountryCode().
+- components/Tasks/InvidiousApiTask.brs: recibe la región efectiva y la aplica a /api/v1/trending y a las búsquedas de videos/canales mediante region.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml: la fila y cada tarjeta reservan 470 px para la miniatura y los textos inferiores (antes 430 px de fila y 315 px de tarjeta).
+- manifest: build_version 432 -> 433.
+Módulos afectados: components/InvidiousYouTube/, components/Tasks/InvidiousApiTask.brs, manifest, registro_de_cambios.txt.
+Impacto / Notas: No probado en dispositivo Roku. Verificar que Principal termine de cargar al cambiar de pestaña durante una petición, que las filas reaparezcan completas al volver y que la región manual/automática del perfil se aplique en Principal y Búsqueda.
+
 Versión: 7.3 build 432
 Fecha: 25/12/2026
 Hora: 07:07 (UTC-6)

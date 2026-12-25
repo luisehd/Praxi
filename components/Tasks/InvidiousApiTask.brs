@@ -83,13 +83,22 @@ end function
 ' Videos populares de la instancia (sin cuenta), para la pestaña Inicio. La respuesta es un arreglo JSON.
 ' Fila de Principal: videos más vistos del último mes para una categoría.
 ' trend: "default", "gaming" o "livestreams" usa /api/v1/trending; vacío usa búsqueda por vistas.
-' La región viene del país de Roku (roDeviceInfo.GetCountryCode) en ambos casos.
-function InvApiHomeRow(inst as String, q as String, label as String, trend as String) as Object
-    reg = ""
-    dev = CreateObject("roDeviceInfo")
-    if dev <> invalid then reg = InvApiStr(dev.GetCountryCode())
-    regParam = ""
-    if reg <> "" then regParam = "&region=" + reg
+' La región efectiva llega resuelta por perfil desde Praxi (cuenta Roku o selección manual).
+function InvApiRegionCode(region as String) as String
+    code = UCase(region.Trim())
+    if Len(code) <> 2 then return ""
+    return code
+end function
+
+function InvApiRegionParam(region as String) as String
+    code = InvApiRegionCode(region)
+    if code = "" then return ""
+    return "&region=" + code
+end function
+
+function InvApiHomeRow(inst as String, q as String, label as String, trend as String, region as String) as Object
+    reg = InvApiRegionCode(region)
+    regParam = InvApiRegionParam(reg)
     if trend <> ""
         url = inst + "/api/v1/trending?type=" + trend + regParam
     else
@@ -159,16 +168,13 @@ function InvApiList(action as String, url as String) as Object
 end function
 
 ' Búsqueda pública: primera página de videos y, después, de canales. Sin sesión.
-function InvApiSearch(inst as String, input as String) as Object
+function InvApiSearch(inst as String, input as String, region as String) as Object
     q = input.Trim()
     if q = "" then return InvApiFail("search", -3, "Escribe algo para buscar.")
     enc = CreateObject("roUrlTransfer").Escape(q)
-    ' Región del dispositivo (país de Roku), por ejemplo MX; si no existe, la búsqueda no se filtra.
-    reg = ""
-    dev = CreateObject("roDeviceInfo")
-    if dev <> invalid then reg = InvApiStr(dev.GetCountryCode())
-    regParam = ""
-    if reg <> "" then regParam = "&region=" + reg
+    ' Región efectiva del perfil; vacía cuando la cuenta Roku no devuelve un país válido.
+    reg = InvApiRegionCode(region)
+    regParam = InvApiRegionParam(reg)
     items = []
     vres = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=video" + regParam)
     if vres.code <> 200 then return InvApiFail("search", vres.code, InvApiErrText(vres.code))
@@ -371,7 +377,7 @@ sub runInvApi()
         return
     end if
     if action = "search"
-        m.top.result = InvApiSearch(inst, InvApiStr(req.input))
+        m.top.result = InvApiSearch(inst, InvApiStr(req.input), InvApiStr(req.region))
         return
     end if
     if action = "popular"
@@ -379,7 +385,7 @@ sub runInvApi()
         return
     end if
     if action = "homerow"
-        m.top.result = InvApiHomeRow(inst, InvApiStr(req.input), InvApiStr(req.id), InvApiStr(req.channelId))
+        m.top.result = InvApiHomeRow(inst, InvApiStr(req.input), InvApiStr(req.id), InvApiStr(req.channelId), InvApiStr(req.region))
         return
     end if
     if action = "dash"
