@@ -1,3 +1,15 @@
+Versión: 7.3 build 450 (sin cambio de versión)
+Fecha: 25/12/2026
+Hora: 17:35 (UTC-6)
+Área / Plataforma: Repositorio · AGENTS.md · entrega automática del ZIP Roku
+Motivo / Contexto: Evitar que el usuario tenga que solicitar una segunda comprobación cuando el paquete de distribución todavía se está publicando.
+Cambio realizado:
+- AGENTS.md §6: establece una espera inicial de 12 segundos tras publicar en main y consultas del Release latest cada 5 segundos hasta que aparezca el asset exacto uploaded con su URL oficial.
+- AGENTS.md §A.5: alinea la distribución Roku con el mismo ciclo de espera; el estado del workflow queda como dato interno de diagnóstico y no como condición adicional si el ZIP exacto ya está disponible.
+- Se mantiene la regla de tres intentos separados por 5 segundos ante fallos de herramientas o conexión y la prohibición de inventar enlaces.
+Módulos afectados: AGENTS.md.
+Impacto / Notas: Cambio exclusivamente documental. No modifica código fuente ni recursos ejecutables; build_version permanece en 450. La entrega debe continuar automáticamente mientras la sesión y las herramientas permitan consultar GitHub.
+ 
 Versión: 7.3 build 450
 Fecha: 25/12/2026
 Hora: 17:31 (UTC-6)
