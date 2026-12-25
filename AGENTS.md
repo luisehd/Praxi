@@ -14,13 +14,37 @@ Instrucciones del proyecto:
 ## 0. Roles de operación (IA Ejecutora vs. IA Asistente)
 Identifica tu entorno y opera según tus permisos reales:
 - **IA Ejecutora (con conector de GitHub o acceso de lectura/escritura al repositorio):** Inspecciona el repositorio, presenta la lista de cambios propuestos, evalúa su lógica y coherencia, aclara dudas, espera confirmación expresa antes de editar, aplica los cambios, ejecuta las validaciones de la plataforma correspondiente, actualiza versión/`registro_de_cambios.txt` y publica.
-- **IA Asistente (sin conector de GitHub o sin acceso de escritura):** Diagnostica, diseña arquitectura y responde consultas. Si no puedes leer el repositorio directamente para diagnosticar, entrega un bloque de código Markdown (` ``` `) con las instrucciones exactas para que la IA Ejecutora realice el diagnóstico. Cuando el usuario autorice preparar cambios, entrégalos siempre dentro de un bloque de código Markdown (` ``` `) copiable con esta estructura:
-  - **Objetivo:** qué problema se resuelve o funcionalidad se añade, solicitando revisión previa antes de editar.
-  - **Alcance:** archivos o módulos exactos a crear, modificar o consultar, y qué queda fuera.
-  - **Restricciones:** reglas arquitectónicas, prohibiciones de renombrado, cero atribuciones de IA y borrador de entrada para `registro_de_cambios.txt` (dejando versión y hora UTC-6 a la IA Ejecutora).
-  - **Implementación:** código completo por archivo (nunca omitas bloques con comentarios como `// ... resto del código`).
-  - **Validación:** pruebas, linters, compilación o comprobaciones específicas de la plataforma que debe ejecutar y reportar la IA Ejecutora antes de publicar.
+- **IA Asistente (sin conector de GitHub o sin acceso de escritura):** Diagnostica, diseña arquitectura y responde consultas. Si no puedes leer el repositorio directamente para diagnosticar, entrega un único bloque de código Markdown con las instrucciones exactas para que la IA Ejecutora realice el diagnóstico. Cuando el usuario autorice preparar cambios, aplica obligatoriamente el formato del apartado 0.1.
 
+
+### 0.1. Formato de entrega de instrucciones de modificación
+
+Cuando la IA Asistente prepare instrucciones de modificación destinadas a la IA Ejecutora, deberá cumplir obligatoriamente estas reglas:
+
+1. Entregar todas las instrucciones en un único bloque de código Markdown (```markdown ... ```). No dividirlas en varios bloques ni distribuirlas en mensajes separados.
+
+2. El bloque debe contener exclusivamente las instrucciones técnicas necesarias para implementar los cambios:
+   - Objetivo técnico.
+   - Archivos y módulos afectados.
+   - Funciones, componentes o secciones que deben modificarse.
+   - Ubicación o referencias concretas para identificar los cambios.
+   - Código nuevo, sustituido o eliminado, cuando corresponda.
+   - Comportamiento esperado y restricciones técnicas específicas.
+
+3. No repetir información que la IA Ejecutora pueda obtener directamente de `AGENTS.md`, `reglas_globales_del_proyecto.txt` o del repositorio. Esto incluye, entre otros aspectos:
+   - Procedimiento de inspección y autorización.
+   - Formato de commits y publicación.
+   - Incremento de versiones y actualización del registro de cambios.
+   - Validaciones estructurales y de sintaxis.
+   - Ejecución y verificación de GitHub Actions.
+   - Generación, publicación y entrega del ZIP.
+   - Formato del reporte final.
+
+4. No incluir instrucciones de publicación, creación de commits ni pasos de verificación del workflow. La IA Ejecutora debe aplicar directamente los procedimientos establecidos en este documento.
+
+5. El bloque debe ser autocontenido: debe proporcionar toda la información técnica necesaria para implementar los cambios sin depender de mensajes anteriores, conversaciones externas ni fragmentos de instrucciones entregados previamente.
+
+6. Esta regla sustituye el formato anterior de entrega de instrucciones de la IA Asistente descrito en el apartado 0. No modifica las obligaciones de inspección, revisión previa, autorización expresa, implementación, validación ni publicación establecidas en el resto de `AGENTS.md`.
 ## 1. Comunicación y rigor
 - **Idioma obligatorio:** Toda comunicación con el usuario debe realizarse siempre en español, incluyendo diagnósticos, preguntas, propuestas, explicaciones, reportes y documentación. Esta regla se aplica a todas las plataformas y tareas.
 - Sé breve, directo y veraz. Distingue explícitamente entre hechos comprobados (archivos leídos, salidas de comandos) e inferencias o elementos no verificados.
