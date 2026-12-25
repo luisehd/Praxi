@@ -1,3 +1,16 @@
+Versión: 7.3 build 450
+Fecha: 25/12/2026
+Hora: 17:31 (UTC-6)
+Área / Plataforma: Roku · MainScene · ciclo de vida y cambio de perfil
+Motivo / Contexto: Se detectaron flashes visuales durante el cambio de perfil porque HomeScreen podía permanecer visible mientras se cerraban otros módulos y se asignaba el nuevo perfil.
+Cambio realizado:
+- components/29bd4.brs: OnProfileChosen oculta HomeScreen y activa halt antes del teardown; después asigna el nuevo profileId, reactiva e inicia HomeScreen y finalmente la muestra y transfiere el foco.
+- ShowProfile detiene y oculta HomeScreen antes de cerrar YouTube, Ajustes y Depuración; después muestra ProfileScreen y le asigna el foco.
+- OnProfileAction conserva las rutas de retorno y eliminación de perfil, sin alterar persistencia ni operaciones internas de las pantallas.
+- manifest: build_version incrementado de 449 a 450.
+Módulos afectados: MainScene (components/29bd4.brs), manifest.
+Impacto / Notas: HomeScreen permanece invisible durante el teardown y la asignación del perfil. No se modifican claves de registro, datos persistentes ni lógica interna de HomeScreen/ProfileScreen. Validación en dispositivo Roku pendiente.
+ 
 Versión: 7.3 build 449 (sin cambio de versión)
 Fecha: 25/12/2026
 Hora: 17:25 (UTC-6)

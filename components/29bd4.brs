@@ -273,13 +273,13 @@ sub ShowHome()
 end sub
 
 sub ShowProfile()
-    StopYouTubeModule()
-    DestroySettingsScreen()
-    DestroyDebugScreen()
     if m.homeScreen <> invalid
         m.homeScreen.halt = true
         m.homeScreen.visible = false
     end if
+    StopYouTubeModule()
+    DestroySettingsScreen()
+    DestroyDebugScreen()
     if m.profileScreen = invalid then return
     m.profileScreen.allowBack = m.profileChosen
     m.profileScreen.visible = true
@@ -296,16 +296,18 @@ sub OnProfileChosen(event as Object)
         end if
         return
     end if
+    m.homeScreen.visible = false
+    m.homeScreen.halt = true
     StopYouTubeModule()
     DestroySettingsScreen()
     DestroyDebugScreen()
     m.profileChosen = true
     m.profileScreen.visible = false
-    m.homeScreen.halt = false
     m.homeScreen.profile = profileId
+    m.homeScreen.halt = false
+    m.homeScreen.start = true
     m.homeScreen.visible = true
     m.homeScreen.SetFocus(true)
-    m.homeScreen.start = true
 end sub
 
 sub OnProfileAction(event as Object)
