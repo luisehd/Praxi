@@ -147,6 +147,8 @@ Antes de editar, identifica punto de entrada, arquitectura y dependencias entre 
 
 #### 2. Estabilidad
 - Valida sintaxis BrightScript/XML y compatibilidad con Roku OS.
+- Antes de publicar, revisa que ningún `.brs` modificado use como nombre de variable, parámetro, función o campo una palabra reservada de BrightScript (por ejemplo `pos`, `elseif`, `stop`, `next`, `step`, `exit`, `end`, `type`, `and`, `or`, `not`, `then`, `function`, `sub`, `return`, `goto`, `print`, `dim`, `each`, `for`, `to`, `while`, `run`). Usa nombres descriptivos (`celda`, `indice`, `tipo`, `paso`). Compruébalo con una búsqueda de palabras completas, por ejemplo `grep -nw "pos\|elseif\|stop\|next\|step\|exit\|end\|type" archivo.brs`, y revisa cada coincidencia antes de publicar.
+- Si el log de la consola de Roku muestra «Compilation Failed» o «Syntax Error», corrige ese error antes de cualquier otro cambio y no publiques hasta que la app compile.
 - Comprueba inicialización, existencia y ciclo de vida de nodos y objetos.
 - Protege el arranque: no dependas de red ni de tareas secundarias para mostrar la interfaz.
 - Evita bloquear Render Thread; usa `Task` para operaciones pesadas.

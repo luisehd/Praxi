@@ -1,3 +1,15 @@
+Versión: 7.3 build 426
+Fecha: 25/12/2026
+Hora: 06:22 (UTC-6)
+Área / Plataforma: Roku · YouTube (Principal) · Reglas de desarrollo
+Motivo / Contexto: La build 425 no compilaba: en OnInvHomeSelected se usó «pos», palabra reservada de BrightScript. La consola de Roku mostró «Compilation Failed».
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: variable «pos» renombrada a «celda» en OnInvHomeSelected.
+- AGENTS.md: sección Roku, apartado Estabilidad: revisión de palabras reservadas antes de publicar y prioridad a los errores de compilación.
+- manifest: build_version 425 -> 426.
+Módulos afectados: components/InvidiousYouTube/InvidiousYouTubeScreen.brs, AGENTS.md, manifest, registro_de_cambios.txt.
+Impacto / Notas: Corrige el cierre de la app al compilar. Revisar en dispositivo que Principal de YouTube abre y que la selección de un video reproduce.
+
 Versión: 7.3 build 425
 Fecha: 25/12/2026
 Hora: 06:15 (UTC-6)

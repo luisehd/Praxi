@@ -236,13 +236,13 @@ sub InvScrHandleHomeRow(res as Object)
 end sub
 
 sub OnInvHomeSelected(event as Object)
-    pos = event.GetData()
-    if pos = invalid or pos.Count() < 2 then return
+    celda = event.GetData()
+    if celda = invalid or celda.Count() < 2 then return
     flat = 0
-    for r = 0 to pos[0] - 1
+    for r = 0 to celda[0] - 1
         flat = flat + m.homeData[r].items.Count()
     end for
-    flat = flat + pos[1]
+    flat = flat + celda[1]
     if flat < 0 or flat >= m.homeFlat.Count() then return
     it = m.homeFlat[flat]
     m.menuItems = m.homeFlat
