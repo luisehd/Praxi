@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="InvidiousMenuItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="OnMenuItemContent" />
+        <field id="focusPercent" type="float" onChange="OnMenuItemFocus" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/InvidiousYouTube/InvidiousMenuItem.brs" />
+    <children>
+        <Rectangle id="miBg" translation="[0,0]" width="96" height="72" color="0x2A6A70FF" visible="false" />
+        <Rectangle id="miActive" translation="[0,0]" width="5" height="72" color="0x7FD1C7FF" visible="false" />
+        <Poster id="miIcon" translation="[24,12]" width="48" height="48" loadDisplayMode="scaleToFit" />
+        <Label id="miText" translation="[88,18]" width="184" height="36" color="0xF8F5EEFF" visible="false">
+            <Font role="font" uri="font:BoldSystemFontFile" size="26" />
+        </Label>
+    </children>
+</component>

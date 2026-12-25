@@ -36,16 +36,14 @@ sub init()
     m.cacheVideos = invalid
     m.cachePlaylists = invalid
     m.menuBg = m.top.FindNode("invMenuBg")
-    m.menuHi = m.top.FindNode("invMenuHi")
     m.menuList = m.top.FindNode("invMenuList")
     m.content = m.top.FindNode("invContent")
     m.contentW = 1760
     m.menuContent = CreateObject("roSGNode", "ContentNode")
-    for each entry in [["Inicio", "pkg:/images/yt/icon_inicio.png"], ["Mis listas", "pkg:/images/yt/icon_listas.png"], ["Búsqueda", "pkg:/images/yt/icon_buscar.png"]]
+    for each entry in [["Principal", "pkg:/images/yt/icon_inicio.png"], ["Búsqueda", "pkg:/images/yt/icon_buscar.png"], ["Mis listas", "pkg:/images/yt/icon_listas.png"]]
         it = m.menuContent.CreateChild("ContentNode")
         it.title = entry[0]
-        it.iconUri = entry[1]
-        it.focusedIconUri = entry[1]
+        it.AddFields({ menuIcon: entry[1], expanded: false, selected: false })
     end for
     m.menuList.content = m.menuContent
     m.menuList.ObserveField("itemSelected", "OnInvMenuSelected")
@@ -144,7 +142,7 @@ end sub
 sub InvScrShowMainMenu()
     m.stack = []
     m.mode = "menu"
-    m.title.text = "YouTube"
+    m.title.text = "Mis listas"
     items = []
     if m.profileId = ""
         m.status.text = "No hay perfil activo. Crea o selecciona un perfil en Praxi."
@@ -206,6 +204,7 @@ end sub
 sub InvScrRun(action as String, data as Object)
     if m.apiTask.state = "run"
         if action = "search" then m.status.text = "Espera un momento y vuelve a buscar."
+        if action = "popular" then m.status.text = "Espera un momento y vuelve a entrar en Principal."
         return
     end if
     m.pendingBg = (m.runAsBg = true)
@@ -301,13 +300,15 @@ sub OnInvApiResult()
         InvScrSearchResult(res)
         return
     end if
+    if res.action = "popular"
+        InvScrHandlePopular(res)
+        return
+    end if
     if res.ok <> true
         m.status.text = InvScrStr(res.error)
         return
     end if
-    if res.action = "popular"
-        if m.tab = "home" then InvScrPresent("Recomendados", res.items, "videos")
-    else if res.action = "resolve"
+    if res.action = "resolve"
         InvScrSaveChannel(InvScrStr(res.channelId))
     else if res.action = "dashfiltered"
         InvScrPlayFiltered(res)
@@ -534,6 +535,29 @@ sub OnInvLoadTimer()
     m.runAsBg = false
 end sub
 
+' Principal: videos populares. Si fallan, muestra los videos del canal fijado; si no hay canal, indica el error.
+sub InvScrHandlePopular(res as Object)
+    okText = "no"
+    if res.ok = true then okText = "si"
+    print "[Praxi][YouTube][Inv] populares ok=" + okText + " items=" + res.items.Count().ToStr() + " error=" + InvScrStr(res.error)
+    if m.tab <> "home" then return
+    if res.ok = true
+        if res.items.Count() = 0
+            m.status.text = "Esta instancia no devolvió videos populares."
+            return
+        end if
+        InvScrPresent("Principal", res.items, "videos")
+        return
+    end if
+    if m.channel <> invalid and m.channel.id <> invalid
+        m.status.text = "Recomendados no disponibles (" + InvScrStr(res.error) + "). Mostrando los videos del canal fijado."
+        m.nowTitle = "Principal"
+        InvScrRun("videos", { channelId: InvScrStr(m.channel.id) })
+        return
+    end if
+    m.status.text = "No se pudieron cargar los recomendados: " + InvScrStr(res.error) + " Usa Búsqueda o Mis listas."
+end sub
+
 sub InvScrHandleLoad(res as Object)
     if res.ok <> true
         m.bgLoad = false
@@ -595,8 +619,8 @@ end function
 sub InvScrStartHome()
     m.stack = []
     m.mode = "home"
-    m.nowTitle = "Recomendados"
-    m.title.text = "Recomendados"
+    m.nowTitle = "Principal"
+    m.title.text = "Principal"
     m.status.text = ""
     InvScrSetItems([])
     InvScrRun("popular", {})
@@ -637,35 +661,39 @@ end sub
 
 ' Índice del elemento del menú para cada pestaña: 0 Inicio, 1 Mis listas, 2 Búsqueda.
 function InvScrTabIndex(name as String) as Integer
-    if name = "search" then return 2
-    if name = "lists" then return 1
+    if name = "search" then return 1
+    if name = "lists" then return 2
     return 0
 end function
 sub InvScrSetTabHighlight()
     idx = InvScrTabIndex(m.tab)
-    m.menuHi.translation = [0, 200 + idx * 72]
-    m.menuHi.visible = true
     if m.tabFocus <> true then m.menuList.jumpToItem = idx
     InvScrApplyMenuWidth()
+    InvScrMenuRefresh()
+end sub
+' Estado de cada fila del menú: expandida cuando el menú tiene el foco; seleccionada la pestaña activa.
+sub InvScrMenuRefresh()
+    if m.menuContent = invalid then return
+    idx = InvScrTabIndex(m.tab)
+    n = m.menuContent.getChildCount()
+    for i = 0 to n - 1
+        c = m.menuContent.getChild(i)
+        c.expanded = (m.tabFocus = true)
+        c.selected = (i = idx)
+    end for
 end sub
 ' Menú contraído: 96 px con iconos (texto transparente). Expandido (con foco en el menú): 280 px con texto.
 ' El contenido se desplaza con el menú y su ancho se ajusta. Sin márgenes laterales en YouTube.
 sub InvScrApplyMenuWidth()
     if m.tabFocus = true
         m.menuBg.width = 280
-        m.menuHi.width = 280
         m.menuList.itemSize = [280, 72]
-        m.menuList.color = "0xB8C4C2FF"
-        m.menuList.focusedColor = "0xF8F5EEFF"
         m.content.translation = [304, 220]
         m.contentW = 1576
         recentW = 684
     else
         m.menuBg.width = 96
-        m.menuHi.width = 96
         m.menuList.itemSize = [96, 72]
-        m.menuList.color = "0x00000000"
-        m.menuList.focusedColor = "0x00000000"
         m.content.translation = [120, 220]
         m.contentW = 1760
         recentW = 868
@@ -719,7 +747,7 @@ sub InvScrFocusMenu()
     m.menuList.SetFocus(true)
 end sub
 sub OnInvMenuSelected(event as Object)
-    names = ["home", "lists", "search"]
+    names = ["home", "search", "lists"]
     idx = event.GetData()
     if idx < 0 or idx > 2 then return
     InvScrSwitchTab(names[idx])

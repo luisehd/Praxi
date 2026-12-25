@@ -1,3 +1,17 @@
+Versión: 7.3 build 421
+Fecha: 24/12/2026
+Hora: 22:16 (UTC-6)
+Área / Plataforma: Roku · YouTube · menú lateral con foco y carga de Principal
+Motivo / Contexto: El usuario reportó que Principal se quedaba en «Consultando la instancia…» y que el menú no mostraba iconos ni texto y no se podía navegar.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousMenuItem.xml/.brs: nuevo componente de fila del menú (icono, texto, foco y barra de la pestaña activa).
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml: el menú pasa de LabelList a MarkupList con InvidiousMenuItem; se quita el resaltado manual.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: orden Principal, Búsqueda, Mis listas; InvScrMenuRefresh marca expandida y seleccionada; Principal con estados de carga, vacío y error; respaldo con los videos del canal fijado; registro de diagnóstico «populares ok=…» en el log.
+- reglas_globales_del_proyecto.txt: bullet de build 421.
+- manifest: build_version 420 -> 421.
+Módulos afectados: components/InvidiousYouTube/ (pantalla, menú y fila nueva), manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Validación estática: XML bien formado; sub/function 72 = end 72. No probado en Roku. La causa exacta de la carga vacía no se ha confirmado: el log «populares ok=…» la mostrará. Si la instancia no responde, la petición espera hasta 20 s antes de mostrar el error.
+
 Versión: 7.3 build 420
 Fecha: 24/12/2026
 Hora: 22:05 (UTC-6)

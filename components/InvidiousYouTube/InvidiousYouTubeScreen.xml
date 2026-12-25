@@ -20,10 +20,7 @@
         </Label>
         <!-- Menú lateral pegado al borde izquierdo, bajo la cabecera. Contraído: 96 px con iconos. Expandido: 280 px. -->
         <Rectangle id="invMenuBg" translation="[0,200]" width="96" height="880" color="0x112F35FF" />
-        <Rectangle id="invMenuHi" translation="[0,200]" width="96" height="72" color="0x173F42FF" visible="false" />
-        <LabelList id="invMenuList" translation="[0,200]" itemSize="[96,72]" numRows="3" color="0x00000000" focusedColor="0x00000000">
-            <Font role="font" uri="font:BoldSystemFontFile" size="26" />
-        </LabelList>
+        <MarkupList id="invMenuList" translation="[0,200]" itemSize="[96,72]" numRows="3" itemComponentName="InvidiousMenuItem" />
         <!-- Contenido a ancho completo, desplazado junto con el menú. Coordenadas relativas al grupo. -->
         <Group id="invContent" translation="[120,220]">
             <MarkupList id="invList" translation="[0,0]" width="1760" itemSize="[1760,70]" numRows="11" itemComponentName="InvidiousListItem" />
