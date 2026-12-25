@@ -1,3 +1,14 @@
+Versión: 7.3 build 429
+Fecha: 25/12/2026
+Hora: 06:46 (UTC-6)
+Área / Plataforma: Roku · YouTube (reproductor)
+Motivo / Contexto: La línea de tiempo del reproductor de YouTube quedaba en 00:00 cuando Roku no reportaba duración.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousPlayer.brs: IplDuration() usa la duración del reproductor o, si es menor, la de la API (lengthSeconds); la barra, la vista previa y el salto con flechas la usan.
+- manifest: build_version 428 -> 429.
+Módulos afectados: components/InvidiousYouTube/InvidiousPlayer.brs, manifest, registro_de_cambios.txt.
+Impacto / Notas: No corrige si la posición se queda en 0; falta el log «[Praxi][YouTube][Inv] tiempo pos=». Sin probar en dispositivo.
+
 Versión: 7.3 build 428
 Fecha: 25/12/2026
 Hora: 06:43 (UTC-6)

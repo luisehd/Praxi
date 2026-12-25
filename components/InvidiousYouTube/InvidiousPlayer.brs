@@ -144,6 +144,14 @@ function IplFrac(curPos as Float, dur as Float) as Float
     return frac
 end function
 
+' Duración para la línea de tiempo: la del reproductor o, si aún es 0, la de la API (lengthSeconds).
+function IplDuration() as Float
+    dur = IplNum(m.vid.duration)
+    known = IplNum(m.knownLength)
+    if known > dur then dur = known
+    return dur
+end function
+
 function IplCurrentPos() as Float
     if m.seekTarget >= 0 then return m.seekTarget
     return IplNum(m.vid.position)
@@ -281,7 +289,7 @@ end function
 sub IplSaveNow()
     if m.active <> true then return
     if m.videoId = "" or m.profileId = "" then return
-    dur = IplNum(m.vid.duration)
+    dur = IplDuration()
     curPos = IplNum(m.vid.position)
     if dur <= 0 then return
     if curPos >= dur * 0.95
@@ -627,7 +635,7 @@ end sub
 
 sub IplRenderProgress()
     curPos = IplCurrentPos()
-    dur = IplNum(m.vid.duration)
+    dur = IplDuration()
     w = Int(m.trackWidth * IplFrac(curPos, dur))
     m.fill.width = w
     m.knob.translation = [112 + w, -4]
@@ -652,7 +660,7 @@ end sub
 
 sub IplSeekBy(delta as Integer)
     if m.active <> true then return
-    dur = IplNum(m.vid.duration)
+    dur = IplDuration()
     target = IplCurrentPos() + delta
     if target < 0 then target = 0.0
     if dur > 0 and target > dur - 1 then target = dur - 1
@@ -697,6 +705,7 @@ function PlayStream(args as Object) as Boolean
     content.title = IplStr(args.title)
     content.playStart = IplResumeAt(m.profileId, m.videoId)
     secs = IplNum(args.length)
+    m.knownLength = secs
     if secs > 0 then content.length = secs
     m.vid.enableTrickPlay = false
     m.vid.notificationInterval = 0.5
