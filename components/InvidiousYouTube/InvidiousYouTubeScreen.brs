@@ -7,6 +7,8 @@ sub init()
     m.list = m.top.FindNode("invList")
     m.homeRows = m.top.FindNode("invHomeRows")
     m.menuLogo = m.top.FindNode("invMenuLogo")
+    m.menuAnim = m.top.FindNode("invMenuAnim")
+    m.menuInterp = m.top.FindNode("invMenuInterp")
     m.player = m.top.FindNode("invPlayer")
     m.keyboard = m.top.FindNode("invKeyboard")
     m.apiTask = m.top.FindNode("invApiTask")
@@ -129,8 +131,8 @@ sub InvScrSetItems(items as Object)
         if InvScrStr(it.thumb) <> "" then conMiniatura = true
     end for
     if conMiniatura
-        m.list.itemSize = [m.contentW, 240]
-        m.list.numRows = 3
+        m.list.itemSize = [m.contentW, 340]
+        m.list.numRows = 2
     else if m.tab = "search"
         m.list.itemSize = [m.contentW, 64]
         m.list.numRows = 6
@@ -145,6 +147,7 @@ sub InvScrSetItems(items as Object)
             row.HDPosterUrl = InvScrStr(it.thumb)
             row.title = InvScrStr(it.title)
             row.shortDescriptionLine1 = InvScrStr(it.sub)
+            row.shortDescriptionLine2 = InvScrStr(it.meta)
         else
             row.title = it.label
         end if
@@ -217,7 +220,15 @@ end sub
 sub InvScrHomeStart()
     m.homeData = []
     m.homeFlat = []
-    m.homeQueue = ["Música", "Noticias", "Deportes", "Tecnología"]
+    m.homeQueue = [
+        { label: "Tendencias", q: "", trend: "default" },
+        { label: "Juegos", q: "", trend: "gaming" },
+        { label: "En vivo", q: "", trend: "livestreams" },
+        { label: "Música", q: "música", trend: "" },
+        { label: "Noticias", q: "noticias", trend: "" },
+        { label: "Deportes", q: "deportes", trend: "" },
+        { label: "Tecnología", q: "tecnología", trend: "" }
+    ]
     InvScrHomeRender()
 end sub
 
@@ -238,6 +249,7 @@ sub InvScrHomeRender()
             cn.HDPosterUrl = InvScrStr(it.thumb)
             cn.title = InvScrStr(it.title)
             cn.shortDescriptionLine1 = InvScrStr(it.sub)
+            cn.shortDescriptionLine2 = InvScrStr(it.meta)
             flat.Push(it)
         end for
     end for
@@ -247,15 +259,23 @@ end sub
 
 ' Pide la siguiente categoría de Principal; una consulta a la vez.
 sub InvScrHomeNext()
-    if m.homeQueue.Count() = 0 then return
-    q = m.homeQueue[0]
+    if m.homeQueue.Count() = 0
+        if m.homeData.Count() = 0 and m.tab = "home"
+            m.status.text = "Esta instancia no devolvió categorías. Revisa la instancia en Ajustes de Praxi."
+        end if
+        return
+    end if
+    spec = m.homeQueue[0]
     m.homeQueue.Shift()
-    InvScrRun("homerow", { input: q, id: q })
+    InvScrRun("homerow", { input: spec.q, id: spec.label, channelId: spec.trend })
 end sub
 
 sub InvScrHandleHomeRow(res as Object)
     if m.tab <> "home" then return
-    if res.ok = true then InvScrHomeAddRow(InvScrStr(res.label), res.items)
+    if res.ok = true
+        m.status.text = ""
+        InvScrHomeAddRow(InvScrStr(res.label), res.items)
+    end if
     InvScrHomeNext()
 end sub
 
@@ -734,7 +754,7 @@ sub InvScrStartHome()
     m.status.text = ""
     InvScrShowHomeRows(true)
     InvScrHomeStart()
-    InvScrRun("popular", {})
+    InvScrHomeNext()
 end sub
 
 sub InvScrSaveTab()
@@ -800,14 +820,21 @@ sub InvScrMenuRefresh()
 end sub
 ' Menú contraído: 96 px con iconos (texto transparente). Expandido (con foco en el menú): 280 px con texto.
 ' El contenido se desplaza con el menú y su ancho se ajusta. Sin márgenes laterales en YouTube.
+' Expande o contrae el menú con una animación corta; el contenido no se mueve.
+sub InvScrAnimateMenu(target as Float)
+    from = m.menuBg.width
+    if from = target then return
+    m.menuAnim.control = "stop"
+    m.menuInterp.keyValue = [from, target]
+    m.menuAnim.control = "start"
+end sub
+
 sub InvScrApplyMenuWidth()
     ' El menú no mueve el contenido: al tener foco se expande por encima (280 px) y al perderlo vuelve a 96 px.
     if m.tabFocus = true
-        m.menuBg.width = 280
-        m.menuBg.width = 280
+        InvScrAnimateMenu(280)
     else
-        m.menuBg.width = 96
-        m.menuBg.width = 96
+        InvScrAnimateMenu(96)
     end if
     m.menuLogo.visible = (m.tabFocus = true)
     m.content.translation = [120, 60]

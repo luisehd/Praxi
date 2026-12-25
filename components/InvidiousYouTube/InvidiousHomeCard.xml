@@ -8,8 +8,14 @@
     <children>
         <Poster id="hcPic" width="560" height="315" loadWidth="560" loadHeight="315" loadDisplayMode="scaleToFill" />
         <Poster id="hcMask" uri="pkg:/images/yt/mask_560x315.png" width="560" height="315" />
-        <Label id="hcTitle" translation="[0,326]" width="560" height="56" wrap="true" maxLines="2" ellipsisText="..." color="0xF8F5EEFF">
-            <Font role="font" uri="font:SystemFontFile" size="24" />
+        <Label id="hcTitle" translation="[0,326]" width="560" height="64" wrap="true" maxLines="2" ellipsisText="..." color="0xF8F5EEFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="26" />
+        </Label>
+        <Label id="hcChannel" translation="[0,392]" width="560" height="30" color="0xB8C4C2FF">
+            <Font role="font" uri="font:SystemFontFile" size="22" />
+        </Label>
+        <Label id="hcMeta" translation="[0,424]" width="560" height="28" color="0x9FB6B4FF">
+            <Font role="font" uri="font:SystemFontFile" size="20" />
         </Label>
     </children>
 </component>

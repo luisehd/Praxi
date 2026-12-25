@@ -16,5 +16,8 @@
         <Label id="ilSub" translation="[24,64]" width="1600" color="0xB8C4C2FF">
             <Font role="font" uri="font:SystemFontFile" size="24" />
         </Label>
+        <Label id="ilMeta" translation="[0,312]" width="1760" visible="false" color="0x9FB6B4FF">
+            <Font role="font" uri="font:SystemFontFile" size="22" />
+        </Label>
     </children>
 </component>

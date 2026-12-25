@@ -3,13 +3,14 @@ sub init()
     m.mask = m.top.FindNode("ilMask")
     m.title = m.top.FindNode("ilTitle")
     m.sub = m.top.FindNode("ilSub")
+    m.meta = m.top.FindNode("ilMeta")
     m.rowBg = m.top.FindNode("ilRowBg")
     m.focusRect = m.top.FindNode("ilFocus")
     m.thumbMode = false
     m.focused = false
 end sub
 
-' Pinta el contenido de la fila: con miniatura (400x225 y texto a la derecha) o sólo texto.
+' Con miniatura: imagen con esquinas redondeadas y título, canal y fecha debajo. Sin miniatura: fila de texto.
 sub OnItemContent()
     c = m.top.itemContent
     if c = invalid then return
@@ -20,21 +21,25 @@ sub OnItemContent()
         m.pic.uri = url
         m.pic.visible = true
         m.mask.visible = true
-        m.title.translation = [424, 40]
-        m.sub.translation = [424, 110]
-        m.title.width = 1250
-        m.sub.width = 1250
+        m.title.translation = [0, 240]
+        m.title.width = 1760
+        m.sub.translation = [0, 280]
+        m.sub.width = 1760
     else
         m.pic.visible = false
         m.mask.visible = false
         m.title.translation = [24, 18]
-        m.sub.translation = [24, 64]
         m.title.width = 1600
+        m.sub.translation = [24, 64]
         m.sub.width = 1600
     end if
     m.title.text = c.title
-    m.sub.text = c.shortDescriptionLine1
-    m.sub.visible = (c.shortDescriptionLine1 <> invalid and c.shortDescriptionLine1 <> "")
+    m.sub.text = ""
+    if c.shortDescriptionLine1 <> invalid then m.sub.text = c.shortDescriptionLine1
+    m.sub.visible = (m.sub.text <> "")
+    m.meta.text = ""
+    if c.shortDescriptionLine2 <> invalid then m.meta.text = c.shortDescriptionLine2
+    m.meta.visible = (m.thumbMode and m.meta.text <> "")
     if m.thumbMode = false and m.sub.visible = true
         m.title.translation = [24, 14]
         m.sub.translation = [24, 56]

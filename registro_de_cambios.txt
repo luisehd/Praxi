@@ -1,3 +1,17 @@
+Versión: 7.3 build 431
+Fecha: 25/12/2026
+Hora: 07:02 (UTC-6)
+Área / Plataforma: Roku · YouTube (Principal, Búsqueda, listas, menú lateral)
+Motivo / Contexto: Principal usaba popular, que no admite región y mostraba videos de cualquier país. Las tarjetas debían tener título, canal y fecha debajo, con esquinas redondeadas, y el menú debía expandirse con suavidad.
+Cambio realizado:
+- components/Tasks/InvidiousApiTask.brs: InvApiHomeRow usa /api/v1/trending (default, gaming, livestreams) o búsqueda por vistas del último mes; región = roDeviceInfo.GetCountryCode(); log de fila y región.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml/.brs: Principal con filas Tendencias, Juegos, En vivo, Música, Noticias, Deportes y Tecnología; animación del menú lateral (0.2 s); listas con miniatura de 340 px por fila.
+- components/InvidiousYouTube/InvidiousHomeCard.xml/.brs: tarjeta 560×315 con esquinas redondeadas, título, canal y fecha/vistas debajo.
+- components/InvidiousYouTube/InvidiousListItem.xml/.brs: miniatura 400×225 redondeada con título, canal y fecha debajo.
+- manifest: build_version 430 -> 431.
+Módulos afectados: components/Tasks/InvidiousApiTask.brs, components/InvidiousYouTube/, manifest, registro_de_cambios.txt.
+Impacto / Notas: Sin probar en dispositivo. Verificar en el log «[Praxi][YouTube][Inv] fila=… region=…» que la región sea MX y que las filas carguen en la instancia. Los parámetros salen de la documentación pública de Invidious, no de la instancia real.
+
 Versión: 7.3 build 430
 Fecha: 25/12/2026
 Hora: 06:50 (UTC-6)

@@ -34,6 +34,9 @@
         <Rectangle id="invMenuBg" translation="[0,0]" width="96" height="1080" color="0x112F35FF" />
         <Group id="invMenuList" translation="[0,240]" />
         <Poster id="invMenuLogo" uri="pkg:/images/praxi_logo.png" translation="[36,36]" width="200" height="131" loadDisplayMode="scaleToFit" visible="false" />
+        <Animation id="invMenuAnim" duration="0.2" repeat="false" easeFunction="outCubic">
+            <FloatFieldInterpolator id="invMenuInterp" key="[0.0, 1.0]" keyValue="[96.0, 280.0]" fieldToInterp="invMenuBg.width" />
+        </Animation>
         <InvidiousPlayer id="invPlayer" visible="false" />
         <InvidiousKeyboard id="invKeyboard" visible="false" />
         <InvidiousApiTask id="invApiTask" />

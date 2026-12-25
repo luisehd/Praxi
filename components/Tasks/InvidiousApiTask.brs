@@ -82,14 +82,21 @@ end function
 
 ' Videos populares de la instancia (sin cuenta), para la pestaña Inicio. La respuesta es un arreglo JSON.
 ' Fila de Principal: videos más vistos del último mes para una categoría.
-function InvApiHomeRow(inst as String, q as String, label as String) as Object
-    enc = CreateObject("roUrlTransfer").Escape(q)
+' trend: "default", "gaming" o "livestreams" usa /api/v1/trending; vacío usa búsqueda por vistas.
+' La región viene del país de Roku (roDeviceInfo.GetCountryCode) en ambos casos.
+function InvApiHomeRow(inst as String, q as String, label as String, trend as String) as Object
     reg = ""
     dev = CreateObject("roDeviceInfo")
     if dev <> invalid then reg = InvApiStr(dev.GetCountryCode())
     regParam = ""
     if reg <> "" then regParam = "&region=" + reg
-    res = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=video&sort=views&date=month" + regParam)
+    if trend <> ""
+        url = inst + "/api/v1/trending?type=" + trend + regParam
+    else
+        url = inst + "/api/v1/search?q=" + CreateObject("roUrlTransfer").Escape(q) + "&type=video&sort=views&date=month" + regParam
+    end if
+    print "[Praxi][YouTube][Inv] fila=" + label + " region=" + reg + " tipo=" + trend
+    res = InvApiGet(url)
     if res.code <> 200 then return InvApiFail("homerow", res.code, InvApiErrText(res.code))
     parsed = ParseJson(res.text)
     if type(parsed) <> "roArray" then return InvApiFail("homerow", res.code, "La respuesta de la instancia no es válida.")
@@ -372,7 +379,7 @@ sub runInvApi()
         return
     end if
     if action = "homerow"
-        m.top.result = InvApiHomeRow(inst, InvApiStr(req.input), InvApiStr(req.id))
+        m.top.result = InvApiHomeRow(inst, InvApiStr(req.input), InvApiStr(req.id), InvApiStr(req.channelId))
         return
     end if
     if action = "dash"
