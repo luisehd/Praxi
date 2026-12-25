@@ -1,3 +1,17 @@
+Versión: 7.3 build 428
+Fecha: 25/12/2026
+Hora: 06:43 (UTC-6)
+Área / Plataforma: Roku · YouTube (Búsqueda, miniaturas) · TV en vivo · Perfiles
+Motivo / Contexto: Resultados de búsqueda en una fila horizontal de 300×169; esquinas redondeadas en miniaturas de YouTube; la cabecera de Praxi no se muestra durante la reproducción en TV en vivo; menú lateral de YouTube con filas fijas.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml/.brs: menú con filas fijas (sin desplazamiento); búsqueda en fila horizontal (RowList); filas por pestaña conservadas; canales en resultados abren sus videos.
+- components/InvidiousYouTube/InvidiousHomeCard.xml/.brs y InvidiousListItem.xml/.brs: máscara de esquinas redondeadas (300×169 y 400×225).
+- images/yt/mask_300x169.png y images/yt/mask_400x225.png: nuevas máscaras.
+- components/LiveTvScreen.brs: la cabecera de Praxi se oculta con pantalla completa o reproducción de canal.
+- manifest: build_version 427 -> 428.
+Módulos afectados: components/InvidiousYouTube/, components/LiveTvScreen.brs, images/yt/, manifest, registro_de_cambios.txt.
+Impacto / Notas: Sin probar en dispositivo. Revisar: menú de YouTube con arriba/abajo/OK y derecha al contenido; búsqueda en fila horizontal; esquinas redondeadas; TV en vivo sin cabecera durante la reproducción.
+
 Versión: 7.3 build 427
 Fecha: 25/12/2026
 Hora: 06:32 (UTC-6)

@@ -31,6 +31,7 @@ sub init()
     m.homeData = []
     m.homeFlat = []
     m.homeQueue = []
+    m.rowsByTab = {}
     m.keyboard.ObserveField("result", "OnInvKeyboardResult")
     m.apiTask.ObserveField("result", "OnInvApiResult")
     m.player.ObserveField("state", "OnInvPlayerState")
@@ -51,8 +52,15 @@ sub init()
         it.title = entry[0]
         it.AddFields({ menuIcon: entry[1], expanded: false, selected: false })
     end for
-    m.menuList.content = m.menuContent
-    m.menuList.ObserveField("itemSelected", "OnInvMenuSelected")
+    ' Menú con filas fijas: la lista no se desplaza; solo cambia la fila con foco.
+    m.menuRows = []
+    m.menuIndex = 0
+    for i = 0 to 2
+        row = m.menuList.CreateChild("InvidiousMenuItem")
+        row.translation = [0, i * 72]
+        row.itemContent = m.menuContent.getChild(i)
+        m.menuRows.Push(row)
+    end for
     m.searchKb = m.top.FindNode("invSearchKb")
     m.queryLabel = m.top.FindNode("invQueryLabel")
     m.recentTitle = m.top.FindNode("invRecentTitle")
@@ -191,6 +199,21 @@ sub InvScrShowHomeRows(on as Boolean)
     m.list.visible = not on
 end sub
 
+' Filas de cada pestaña (Principal y Búsqueda) para conservarlas al cambiar de pestaña.
+sub InvScrRowsSave()
+    if m.homeData <> invalid then m.rowsByTab[m.tab] = m.homeData
+end sub
+
+sub InvScrRowsLoad(name as String)
+    saved = m.rowsByTab[name]
+    if saved <> invalid
+        m.homeData = saved
+    else
+        m.homeData = []
+    end if
+    InvScrHomeRender()
+end sub
+
 sub InvScrHomeStart()
     m.homeData = []
     m.homeFlat = []
@@ -246,6 +269,12 @@ sub OnInvHomeSelected(event as Object)
     flat = flat + celda[1]
     if flat < 0 or flat >= m.homeFlat.Count() then return
     it = m.homeFlat[flat]
+    if InvScrStr(it.kind) = "channel"
+        m.nowTitle = InvScrStr(it.title)
+        m.status.text = "Cargando videos del canal..."
+        InvScrRun("videos", { channelId: InvScrStr(it.id) })
+        return
+    end if
     m.menuItems = m.homeFlat
     m.currentIndex = flat
     m.currentVideoId = InvScrStr(it.id)
@@ -716,8 +745,10 @@ end sub
 sub InvScrSwitchTab(name as String)
     if m.tab = name then return
     InvScrSaveTab()
+    InvScrRowsSave()
     m.tab = name
-    InvScrShowHomeRows(name = "home")
+    InvScrRowsLoad(name)
+    InvScrShowHomeRows(name = "home" or name = "search")
     InvScrSetTabHighlight()
     if name = "search"
         InvScrLayoutSearch()
@@ -740,7 +771,7 @@ sub InvScrSwitchTab(name as String)
     m.title.text = st.title
     InvScrSetItems(st.items)
     m.status.text = st.status
-    InvScrShowHomeRows(name = "home")
+    InvScrShowHomeRows(name = "home" or name = "search")
 end sub
 
 ' Índice del elemento del menú para cada pestaña: 0 Inicio, 1 Mis listas, 2 Búsqueda.
@@ -751,9 +782,10 @@ function InvScrTabIndex(name as String) as Integer
 end function
 sub InvScrSetTabHighlight()
     idx = InvScrTabIndex(m.tab)
-    if m.tabFocus <> true then m.menuList.jumpToItem = idx
+    if m.tabFocus <> true then m.menuIndex = idx
     InvScrApplyMenuWidth()
     InvScrMenuRefresh()
+    InvScrMenuFocusRows()
 end sub
 ' Estado de cada fila del menú: expandida cuando el menú tiene el foco; seleccionada la pestaña activa.
 sub InvScrMenuRefresh()
@@ -772,10 +804,10 @@ sub InvScrApplyMenuWidth()
     ' El menú no mueve el contenido: al tener foco se expande por encima (280 px) y al perderlo vuelve a 96 px.
     if m.tabFocus = true
         m.menuBg.width = 280
-        m.menuList.itemSize = [280, 72]
+        m.menuBg.width = 280
     else
         m.menuBg.width = 96
-        m.menuList.itemSize = [96, 72]
+        m.menuBg.width = 96
     end if
     m.menuLogo.visible = (m.tabFocus = true)
     m.content.translation = [120, 60]
@@ -815,7 +847,9 @@ sub InvScrShowSearchStart()
     m.mode = "search"
     m.title.text = "Búsqueda"
     m.status.text = "Escribe lo que buscas y pulsa Buscar."
-    InvScrSetItems([])
+    m.homeData = []
+    InvScrHomeRender()
+    InvScrShowHomeRows(true)
 end sub
 
 sub InvScrFocusTabs()
@@ -824,19 +858,34 @@ end sub
 sub InvScrFocusMenu()
     m.tabFocus = true
     m.searchKb.CallFunc("SetActive", false)
-    m.menuList.jumpToItem = InvScrTabIndex(m.tab)
+    m.menuIndex = InvScrTabIndex(m.tab)
     InvScrSetTabHighlight()
-    m.menuList.SetFocus(true)
+    InvScrMenuFocusRows()
+    m.top.SetFocus(true)
 end sub
-sub OnInvMenuSelected(event as Object)
+
+' Resalta solo la fila con foco del menú (fila fija; el foco no mueve la lista).
+sub InvScrMenuFocusRows()
+    if m.menuRows = invalid then return
+    for i = 0 to m.menuRows.Count() - 1
+        if i = m.menuIndex and m.tabFocus = true
+            m.menuRows[i].focusPercent = 1.0
+        else
+            m.menuRows[i].focusPercent = 0.0
+        end if
+    end for
+end sub
+
+sub InvScrMenuSelect(idx as Integer)
     names = ["home", "search", "lists"]
-    idx = event.GetData()
     if idx < 0 or idx > 2 then return
     InvScrSwitchTab(names[idx])
     m.tabFocus = false
     InvScrSetTabHighlight()
+    InvScrMenuFocusRows()
     InvScrFocusContent()
 end sub
+
 sub InvScrFocusContent()
     if m.tab = "search"
         InvScrFocusKeyboard()
@@ -870,6 +919,20 @@ function InvScrKeyTabs(key as String) as Boolean
         InvScrFocusContent()
         return true
     end if
+    if key = "up"
+        if m.menuIndex > 0 then m.menuIndex = m.menuIndex - 1
+        InvScrMenuFocusRows()
+        return true
+    end if
+    if key = "down"
+        if m.menuIndex < 2 then m.menuIndex = m.menuIndex + 1
+        InvScrMenuFocusRows()
+        return true
+    end if
+    if key = "OK"
+        InvScrMenuSelect(m.menuIndex)
+        return true
+    end if
     if key = "left" then return true
     return false
 end function
@@ -886,9 +949,9 @@ end sub
 sub OnInvSearchFocusResults(event as Object)
     if event.GetData() <> true then return
     m.searchKb.focusResultsRequested = false
-    if m.list.content = invalid or m.list.content.getChildCount() = 0 then return
+    if m.homeFlat = invalid or m.homeFlat.Count() = 0 then return
     m.searchKb.CallFunc("SetActive", false)
-    m.list.SetFocus(true)
+    m.homeRows.SetFocus(true)
 end sub
 
 sub OnInvSearchFocusRecent(event as Object)
@@ -932,6 +995,7 @@ sub InvScrSearchResult(res as Object)
     ' Si el usuario cambió de pestaña durante la consulta, los resultados se guardan para la búsqueda.
     if m.tab <> "search"
         m.tabSaves["search"] = { items: res.items, stack: [], mode: "search", title: InvScrStr(m.nowTitle), status: "" }
+        if res.items.Count() > 0 then m.rowsByTab["search"] = [{ title: "Resultados", items: res.items }]
         return
     end if
     InvScrShowSearch(res.items)
@@ -939,10 +1003,18 @@ end sub
 
 sub InvScrShowSearch(items as Object)
     m.stack = []
-    InvScrPresent(m.nowTitle, items, "search")
+    m.mode = "search"
+    m.title.text = InvScrStr(m.nowTitle)
+    m.homeData = []
     if items.Count() = 0
-        InvScrFocusKeyboard()
+        m.status.text = "No se encontraron videos ni canales."
+    else
+        m.status.text = ""
+        m.homeData = [{ title: "Resultados", items: items }]
     end if
+    InvScrHomeRender()
+    InvScrShowHomeRows(true)
+    if items.Count() = 0 then InvScrFocusKeyboard()
     if m.tabFocus = true then m.top.SetFocus(true)
 end sub
 
@@ -1029,6 +1101,10 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
             return true
         end if
         if m.tab = "search" and m.recentList.hasFocus()
+            InvScrFocusKeyboard()
+            return true
+        end if
+        if m.tab = "search" and m.homeRows.hasFocus()
             InvScrFocusKeyboard()
             return true
         end if

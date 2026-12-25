@@ -7,6 +7,7 @@
     <script type="text/brightscript" uri="pkg:/components/InvidiousYouTube/InvidiousHomeCard.brs" />
     <children>
         <Poster id="hcPic" width="300" height="169" loadWidth="300" loadHeight="169" loadDisplayMode="scaleToFill" />
+        <Poster id="hcMask" uri="pkg:/images/yt/mask_300x169.png" width="300" height="169" />
         <Label id="hcTitle" translation="[0,176]" width="300" height="56" wrap="true" maxLines="2" ellipsisText="..." color="0xF8F5EEFF">
             <Font role="font" uri="font:SystemFontFile" size="20" />
         </Label>

@@ -1,5 +1,6 @@
 sub init()
     m.pic = m.top.FindNode("ilPic")
+    m.mask = m.top.FindNode("ilMask")
     m.title = m.top.FindNode("ilTitle")
     m.sub = m.top.FindNode("ilSub")
     m.rowBg = m.top.FindNode("ilRowBg")
@@ -18,12 +19,14 @@ sub OnItemContent()
     if m.thumbMode
         m.pic.uri = url
         m.pic.visible = true
+        m.mask.visible = true
         m.title.translation = [424, 40]
         m.sub.translation = [424, 110]
         m.title.width = 1250
         m.sub.width = 1250
     else
         m.pic.visible = false
+        m.mask.visible = false
         m.title.translation = [24, 18]
         m.sub.translation = [24, 64]
         m.title.width = 1600

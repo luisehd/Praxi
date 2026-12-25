@@ -32,7 +32,7 @@
         </Group>
         <!-- Menú lateral por encima del contenido: al tener foco se expande sin mover la pantalla. -->
         <Rectangle id="invMenuBg" translation="[0,0]" width="96" height="1080" color="0x112F35FF" />
-        <MarkupList id="invMenuList" translation="[0,240]" itemSize="[96,72]" numRows="3" itemComponentName="InvidiousMenuItem" />
+        <Group id="invMenuList" translation="[0,240]" />
         <Poster id="invMenuLogo" uri="pkg:/images/praxi_logo.png" translation="[36,36]" width="200" height="131" loadDisplayMode="scaleToFit" visible="false" />
         <InvidiousPlayer id="invPlayer" visible="false" />
         <InvidiousKeyboard id="invKeyboard" visible="false" />

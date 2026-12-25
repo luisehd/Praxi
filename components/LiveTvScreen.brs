@@ -20,6 +20,7 @@ sub init()
     m.channelPanel = m.top.FindNode("channelPanel")
     m.channelPanelTitle = m.top.FindNode("channelPanelTitle")
     m.brandLogo = m.top.FindNode("praxiBrandLogo")
+    m.praxiHeader = m.top.FindNode("praxiHeader")
     m.guardTimer = m.top.FindNode("guardTimer")
     m.userIndex = 0
     m.guardActive = false
@@ -93,6 +94,7 @@ end sub
 sub SyncVisiblePlayerState()
     if m.player = invalid then return
     m.top.playerState = SafeLiveTvString(m.player.state)
+    SyncPraxiHeader()
     UpdateNoSignal()
 end sub
 
@@ -106,6 +108,7 @@ sub ResetLiveTvState()
         m.top.statusText = ""
         m.top.channelName = ""
         m.top.playerState = "stopped"
+        SyncPraxiHeader()
         m.top.focusTarget = "list"
         m.top.content = invalid
         m.top.epgRows = []
@@ -169,8 +172,17 @@ sub OnChannelNameChanged(event as Object)
     UpdateLiveBadge()
 end sub
 
+' La cabecera de Praxi no se muestra mientras hay un canal reproduciéndose o en pantalla completa.
+sub SyncPraxiHeader()
+    if m.praxiHeader = invalid then return
+    playerState = SafeLiveTvString(m.top.playerState)
+    playing = (playerState = "playing" or playerState = "buffering")
+    m.praxiHeader.visible = not (m.top.isFullscreen = true or playing)
+end sub
+
 sub OnFullscreenChanged(event as Object)
     fullscreen = (event.GetData() = true)
+    SyncPraxiHeader()
     if m.channelPanel <> invalid then m.channelPanel.visible = not fullscreen
     if m.videoContainer <> invalid then m.videoContainer.visible = not fullscreen
     if m.channelBar <> invalid then m.channelBar.visible = not fullscreen
@@ -255,11 +267,13 @@ sub OnPlayerStateChanged(event as Object)
     state = SafeLiveTvString(event.GetData())
     if state = "error" and m.player <> invalid and m.player.localLiveExhausted = true
         m.top.playerState = "buffering"
+        SyncPraxiHeader()
         if m.top.statusText = "" or m.top.statusText = "Cargando canal..."
             m.top.statusText = "Reconectando..."
         end if
     else
         m.top.playerState = state
+        SyncPraxiHeader()
     end if
     UpdateNoSignal()
 end sub

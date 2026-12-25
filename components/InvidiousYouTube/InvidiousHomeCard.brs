@@ -1,5 +1,6 @@
 sub init()
     m.pic = m.top.FindNode("hcPic")
+    m.mask = m.top.FindNode("hcMask")
     m.title = m.top.FindNode("hcTitle")
 end sub
 
