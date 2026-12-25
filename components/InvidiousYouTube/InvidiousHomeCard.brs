@@ -4,6 +4,8 @@ sub init()
     m.title = m.top.FindNode("hcTitle")
     m.channel = m.top.FindNode("hcChannel")
     m.meta = m.top.FindNode("hcMeta")
+    m.durationBg = m.top.FindNode("hcDurationBg")
+    m.duration = m.top.FindNode("hcDuration")
 end sub
 
 ' Tarjeta de video: miniatura con esquinas redondeadas; título, canal y fecha/vistas debajo.
@@ -16,4 +18,8 @@ sub OnCardContent()
     if c.shortDescriptionLine1 <> invalid then m.channel.text = c.shortDescriptionLine1
     m.meta.text = ""
     if c.shortDescriptionLine2 <> invalid then m.meta.text = c.shortDescriptionLine2
+    m.duration.text = ""
+    if c.durationText <> invalid then m.duration.text = c.durationText
+    m.durationBg.visible = (m.duration.text <> "")
+    m.duration.visible = (m.duration.text <> "")
 end sub

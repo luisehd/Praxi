@@ -1,3 +1,18 @@
+Versión: 7.3 build 435
+Fecha: 25/12/2026
+Hora: 13:53 (UTC-6)
+Área / Plataforma: Roku · YouTube con Invidious · menú lateral y tarjetas
+Motivo / Contexto: El menú lateral solo ofrecía Principal, Búsqueda y Mis listas. El usuario solicitó las secciones de YouTube, etiquetas visibles al expandir cada icono y un estado explícito para las secciones aún no implementadas. Las miniaturas no mostraban la duración recibida por la API.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs/.xml: menú compacto con seis accesos y menú expandido con diez etiquetas (incluida Cuenta); las secciones sin pantalla funcional muestran «Mantenimiento». Buscar e Inicio conservan sus pantallas y comportamiento actuales.
+- components/InvidiousYouTube/InvidiousMenuItem.brs/.xml: etiquetas visibles en el menú expandido; ancho ampliado para «Películas y programas».
+- components/Tasks/InvidiousApiTask.brs: propaga lengthSeconds como duración formateada mm:ss o h:mm:ss en búsquedas, filas de Principal y listas de video.
+- components/InvidiousYouTube/InvidiousHomeCard.brs/.xml e InvidiousListItem.brs/.xml: insignia de duración en la esquina inferior derecha, oculta si no hay duración válida.
+- reglas_globales_del_proyecto.txt: excepción documentada para miniaturas 16:9 de Invidious y descripción del nuevo menú.
+- manifest: build_version 434 -> 435.
+Módulos afectados: components/InvidiousYouTube/, components/Tasks/InvidiousApiTask.brs, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: Música, Películas y programas, Noticias, Videojuegos, Suscripciones, Biblioteca, Cuenta y Ajustes son marcadores «Mantenimiento»; no se implementan feeds ni inicio de sesión Google. Validación estática pendiente. No comprobado en Roku: disposición del menú, expansión/contracción, navegación, duración en tarjetas y ausencia de insignia cuando la API no entrega lengthSeconds.
+
 Versión: 7.3 build 434
 Fecha: 25/12/2026
 Hora: 07:29 (UTC-6)

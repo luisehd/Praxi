@@ -112,7 +112,7 @@ function InvApiHomeRow(inst as String, q as String, label as String, trend as St
     items = []
     for each v in parsed
         if type(v) = "roAssociativeArray" and v.videoId <> invalid
-            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v) })
+            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
         end if
         if items.Count() >= 20 then exit for
     end for
@@ -133,7 +133,7 @@ function InvApiVideoItems(list as Dynamic, inst as String) as Object
     if type(list) <> "roArray" then return items
     for each v in list
         if type(v) = "roAssociativeArray" and v.videoId <> invalid
-            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v) })
+            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
         end if
     end for
     return items
@@ -182,7 +182,7 @@ function InvApiSearch(inst as String, input as String, region as String) as Obje
     if type(vparsed) <> "roArray" then return InvApiFail("search", vres.code, "La respuesta de la instancia no es válida.")
     for each v in vparsed
         if type(v) = "roAssociativeArray" and v.videoId <> invalid
-            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v) })
+            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
         end if
     end for
     cres = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=channel" + regParam)
@@ -285,8 +285,26 @@ end function
 ' Duración del video en segundos (lengthSeconds de la API); 0 si no viene.
 function InvApiSecs(val as Dynamic) as Integer
     s = InvApiStr(val)
+    if s = "" and GetInterface(val, "ifInt") <> invalid then s = val.ToStr()
     if s = "" then return 0
     return Int(Val(s))
+end function
+
+' Duración en mm:ss o h:mm:ss; omite valores ausentes o no válidos.
+function InvApiDurationText(val as Dynamic) as String
+    secs = InvApiSecs(val)
+    if secs <= 0 then return ""
+    hours = Int(secs / 3600)
+    mins = Int((secs mod 3600) / 60)
+    seconds = secs mod 60
+    secText = seconds.ToStr()
+    if seconds < 10 then secText = "0" + secText
+    if hours > 0
+        minText = mins.ToStr()
+        if mins < 10 then minText = "0" + minText
+        return hours.ToStr() + ":" + minText + ":" + secText
+    end if
+    return mins.ToStr() + ":" + secText
 end function
 
 ' Si el MPD no declara la duración, se añade mediaPresentationDuration (como hace Playlet) para que el Roku tenga línea de tiempo.

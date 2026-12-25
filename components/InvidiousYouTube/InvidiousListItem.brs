@@ -4,6 +4,8 @@ sub init()
     m.title = m.top.FindNode("ilTitle")
     m.sub = m.top.FindNode("ilSub")
     m.meta = m.top.FindNode("ilMeta")
+    m.durationBg = m.top.FindNode("ilDurationBg")
+    m.duration = m.top.FindNode("ilDuration")
     m.rowBg = m.top.FindNode("ilRowBg")
     m.focusRect = m.top.FindNode("ilFocus")
     m.thumbMode = false
@@ -40,6 +42,10 @@ sub OnItemContent()
     m.meta.text = ""
     if c.shortDescriptionLine2 <> invalid then m.meta.text = c.shortDescriptionLine2
     m.meta.visible = (m.thumbMode and m.meta.text <> "")
+    m.duration.text = ""
+    if c.durationText <> invalid then m.duration.text = c.durationText
+    m.durationBg.visible = (m.thumbMode and m.duration.text <> "")
+    m.duration.visible = (m.thumbMode and m.duration.text <> "")
     if m.thumbMode = false and m.sub.visible = true
         m.title.translation = [24, 14]
         m.sub.translation = [24, 56]

@@ -10,6 +10,10 @@
         <Rectangle id="ilFocus" translation="[-6,-6]" width="412" height="237" color="0x4FE0F0FF" visible="false" />
         <Poster id="ilPic" width="400" height="225" loadDisplayMode="scaleToFill" visible="false" />
         <Poster id="ilMask" uri="pkg:/images/yt/mask_400x225.png" width="400" height="225" visible="false" />
+        <Rectangle id="ilDurationBg" translation="[310,184]" width="84" height="30" color="0x000000D9" visible="false" />
+        <Label id="ilDuration" translation="[314,184]" width="76" height="30" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" visible="false">
+            <Font role="font" uri="font:BoldSystemFontFile" size="18" />
+        </Label>
         <Label id="ilTitle" translation="[24,18]" width="1600" color="0xF8F5EEFF">
             <Font role="font" uri="font:BoldSystemFontFile" size="30" />
         </Label>

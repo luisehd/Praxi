@@ -29,6 +29,11 @@
                 <Font role="font" uri="font:BoldSystemFontFile" size="26" />
             </Label>
             <LabelList id="invRecentList" translation="[892,126]" itemSize="[868,50]" numRows="6" visible="false" />
+            <Group id="invMaintenanceGroup" translation="[0,0]" width="1760" height="960" focusable="true" visible="false">
+                <Label id="invMaintenance" translation="[0,390]" width="1760" height="100" text="Mantenimiento" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="48" />
+                </Label>
+            </Group>
         </Group>
         <!-- Menú lateral por encima del contenido: al tener foco se expande sin mover la pantalla. -->
         <Rectangle id="invMenuBg" translation="[0,0]" width="96" height="1080" color="0x112F35FF" />
@@ -40,7 +45,7 @@
         <!-- Destino de foco del menú: al enfocarlo, las filas y listas dejan de recibir las flechas. -->
         <Group id="invFocusSink" focusable="true" />
         <Animation id="invMenuAnim" duration="0.2" repeat="false" easeFunction="outCubic">
-            <FloatFieldInterpolator id="invMenuInterp" key="[0.0, 1.0]" keyValue="[96.0, 280.0]" fieldToInterp="invMenuBg.width" />
+            <FloatFieldInterpolator id="invMenuInterp" key="[0.0, 1.0]" keyValue="[96.0, 360.0]" fieldToInterp="invMenuBg.width" />
         </Animation>
         <InvidiousPlayer id="invPlayer" visible="false" />
         <InvidiousKeyboard id="invKeyboard" visible="false" />

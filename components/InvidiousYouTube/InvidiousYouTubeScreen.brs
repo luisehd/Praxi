@@ -49,27 +49,44 @@ sub init()
     m.menuBg = m.top.FindNode("invMenuBg")
     m.menuList = m.top.FindNode("invMenuList")
     m.content = m.top.FindNode("invContent")
-    m.contentW = 1760
-    m.menuContent = CreateObject("roSGNode", "ContentNode")
-    for each entry in [["Principal", "pkg:/images/yt/icon_inicio.png"], ["Búsqueda", "pkg:/images/yt/icon_buscar.png"], ["Mis listas", "pkg:/images/yt/icon_listas.png"]]
-        it = m.menuContent.CreateChild("ContentNode")
-        it.title = entry[0]
-        it.AddFields({ menuIcon: entry[1], expanded: false, selected: false })
+    m.maintenanceGroup = m.top.FindNode("invMaintenanceGroup")
+    m.maintenance = m.top.FindNode("invMaintenance")
+    m.menuCatalog = {}
+    menuEntries = [
+        { key: "search", title: "Buscar", icon: "pkg:/images/nav/search.png" },
+        { key: "home", title: "Inicio", icon: "pkg:/images/nav/home.png" },
+        { key: "music", title: "Música", icon: "pkg:/images/nav/live.png" },
+        { key: "movies", title: "Películas y programas", icon: "pkg:/images/nav/movies.png" },
+        { key: "news", title: "Noticias", icon: "pkg:/images/nav/history.png" },
+        { key: "gaming", title: "Videojuegos", icon: "pkg:/images/nav/anime.png" },
+        { key: "subscriptions", title: "Suscripciones", icon: "pkg:/images/nav/series.png" },
+        { key: "library", title: "Biblioteca", icon: "pkg:/images/nav/history.png" },
+        { key: "account", title: "Cuenta", icon: "pkg:/images/nav/kids.png" },
+        { key: "settings", title: "Ajustes", icon: "pkg:/images/nav/live.png" }
+    ]
+    for each entry in menuEntries
+        it = CreateObject("roSGNode", "ContentNode")
+        it.title = entry.title
+        it.AddFields({ menuKey: entry.key, menuIcon: entry.icon, expanded: false, selected: false })
+        m.menuCatalog[entry.key] = it
     end for
-    ' Menú con filas fijas: la lista no se desplaza; solo cambia la fila con foco.
+    ' Diez filas se crean una sola vez; el menú alterna entre seis accesos compactos y diez expandidos.
     m.menuRows = []
     m.menuIndex = 0
-    for i = 0 to 2
+    for i = 0 to 9
         row = m.menuList.CreateChild("InvidiousMenuItem")
         row.translation = [0, i * 72]
-        row.itemContent = m.menuContent.getChild(i)
+        row.visible = false
         m.menuRows.Push(row)
     end for
+    m.contentW = 1760
     m.searchKb = m.top.FindNode("invSearchKb")
     m.queryLabel = m.top.FindNode("invQueryLabel")
     m.recentTitle = m.top.FindNode("invRecentTitle")
     m.recentList = m.top.FindNode("invRecentList")
     m.tab = ""
+    m.tabFocus = false
+    InvScrMenuRefresh()
     m.tabSaves = {}
     m.tabFocus = false
     m.recents = []
@@ -153,6 +170,7 @@ sub InvScrSetItems(items as Object)
         else
             row.title = it.label
         end if
+        row.AddFields({ durationText: InvScrStr(it.duration) })
     end for
     m.list.content = content
     m.list.SetFocus(true)
@@ -259,6 +277,7 @@ sub InvScrHomeRender()
             cn.title = InvScrStr(it.title)
             cn.shortDescriptionLine1 = InvScrStr(it.sub)
             cn.shortDescriptionLine2 = InvScrStr(it.meta)
+            cn.AddFields({ durationText: InvScrStr(it.duration) })
             flat.Push(it)
         end for
     end for
@@ -321,7 +340,7 @@ sub InvScrPresent(title as String, results as Object, mode as String)
     for each r in results
         label = InvScrStr(r.title)
         if InvScrStr(r.sub) <> "" then label = label + "  ·  " + InvScrStr(r.sub)
-        items.Push({ kind: InvScrStr(r.kind), label: label, id: InvScrStr(r.id), thumb: InvScrStr(r.thumb), title: InvScrStr(r.title), sub: InvScrStr(r.sub), meta: InvScrStr(r.meta) })
+        items.Push({ kind: InvScrStr(r.kind), label: label, id: InvScrStr(r.id), thumb: InvScrStr(r.thumb), title: InvScrStr(r.title), sub: InvScrStr(r.sub), meta: InvScrStr(r.meta), duration: InvScrStr(r.duration) })
     end for
     if items.Count() = 0
         if mode = "search"
@@ -780,6 +799,8 @@ end function
 
 ' Inicio: videos populares de la instancia, a ancho completo.
 sub InvScrStartHome()
+    m.title.visible = false
+    m.maintenanceGroup.visible = false
     m.stack = []
     m.mode = "home"
     m.nowTitle = "Principal"
@@ -803,21 +824,22 @@ sub InvScrSwitchTab(name as String)
     InvScrRowsSave()
     m.tab = name
     InvScrRowsLoad(name)
-    InvScrShowHomeRows(name = "home" or name = "search")
     InvScrSetTabHighlight()
     if name = "search"
         InvScrLayoutSearch()
     else
         InvScrLayoutLists()
     end if
+    if name <> "search" and name <> "home"
+        InvScrShowMaintenance(name)
+        return
+    end if
     st = m.tabSaves[name]
     if st = invalid
         if name = "search"
             InvScrShowSearchStart()
-        else if name = "home"
-            InvScrStartHome()
         else
-            InvScrShowMainMenu()
+            InvScrStartHome()
         end if
         return
     end if
@@ -829,29 +851,84 @@ sub InvScrSwitchTab(name as String)
     InvScrShowHomeRows(name = "home" or name = "search")
 end sub
 
-' Índice del elemento del menú para cada pestaña: 0 Inicio, 1 Mis listas, 2 Búsqueda.
+function InvScrMenuKeys() as Object
+    if m.tabFocus = true
+        return ["search", "home", "music", "movies", "news", "gaming", "subscriptions", "library", "account", "settings"]
+    end if
+    return ["search", "home", "subscriptions", "library", "account", "settings"]
+end function
+
 function InvScrTabIndex(name as String) as Integer
-    if name = "search" then return 1
-    if name = "lists" then return 2
+    keys = InvScrMenuKeys()
+    for i = 0 to keys.Count() - 1
+        if keys[i] = name then return i
+    end for
+    for i = 0 to keys.Count() - 1
+        if keys[i] = "home" then return i
+    end for
     return 0
 end function
+
 sub InvScrSetTabHighlight()
-    idx = InvScrTabIndex(m.tab)
-    if m.tabFocus <> true then m.menuIndex = idx
+    m.menuIndex = InvScrTabIndex(m.tab)
     InvScrApplyMenuWidth()
     InvScrMenuRefresh()
     InvScrMenuFocusRows()
 end sub
-' Estado de cada fila del menú: expandida cuando el menú tiene el foco; seleccionada la pestaña activa.
+
+' Cada fila muestra icono y etiqueta. En compacto se muestran seis accesos; expandido, todas las secciones.
 sub InvScrMenuRefresh()
-    if m.menuContent = invalid then return
-    idx = InvScrTabIndex(m.tab)
-    n = m.menuContent.getChildCount()
-    for i = 0 to n - 1
-        c = m.menuContent.getChild(i)
-        c.expanded = (m.tabFocus = true)
-        c.selected = (i = idx)
+    if m.menuCatalog = invalid or m.menuRows = invalid then return
+    keys = InvScrMenuKeys()
+    m.menuVisibleKeys = keys
+    selectedKey = m.tab
+    found = false
+    for each key in keys
+        if key = selectedKey then found = true
     end for
+    if not found then selectedKey = "home"
+    for i = 0 to m.menuRows.Count() - 1
+        row = m.menuRows[i]
+        if i < keys.Count()
+            key = keys[i]
+            item = m.menuCatalog[key]
+            item.expanded = (m.tabFocus = true)
+            item.selected = (key = selectedKey)
+            row.itemContent = item
+            row.translation = [0, i * 72]
+            row.visible = true
+        else
+            row.visible = false
+        end if
+    end for
+end sub
+
+sub InvScrShowMaintenance(name as String)
+    titles = {
+        music: "Música",
+        movies: "Películas y programas",
+        news: "Noticias",
+        gaming: "Videojuegos",
+        subscriptions: "Suscripciones",
+        library: "Biblioteca",
+        account: "Cuenta",
+        settings: "Ajustes"
+    }
+    pageTitle = "Mantenimiento"
+    if titles.DoesExist(name) then pageTitle = titles[name]
+    m.stack = []
+    m.mode = "maintenance"
+    m.title.text = pageTitle
+    m.title.visible = true
+    m.status.text = ""
+    InvScrShowHomeRows(false)
+    m.list.visible = false
+    m.searchKb.visible = false
+    m.queryLabel.visible = false
+    m.recentTitle.visible = false
+    m.recentList.visible = false
+    m.maintenance.text = "Mantenimiento"
+    m.maintenanceGroup.visible = true
 end sub
 ' Menú contraído: 96 px con iconos (texto transparente). Expandido (con foco en el menú): 280 px con texto.
 ' El contenido se desplaza con el menú y su ancho se ajusta. Sin márgenes laterales en YouTube.
@@ -865,9 +942,9 @@ sub InvScrAnimateMenu(target as Float)
 end sub
 
 sub InvScrApplyMenuWidth()
-    ' El menú no mueve el contenido: al tener foco se expande por encima (280 px) y al perderlo vuelve a 96 px.
+    ' El menú no mueve el contenido: al tener foco se expande por encima (360 px) y al perderlo vuelve a 96 px.
     if m.tabFocus = true
-        InvScrAnimateMenu(280)
+        InvScrAnimateMenu(360)
     else
         InvScrAnimateMenu(96)
     end if
@@ -882,6 +959,9 @@ sub InvScrApplyMenuWidth()
     m.list.itemSize = [m.contentW, 70]
 end sub
 sub InvScrLayoutLists()
+    m.title.visible = false
+    m.maintenanceGroup.visible = false
+    m.list.visible = true
     m.homeRows.translation = [0, 0]
     m.searchKb.CallFunc("SetActive", false)
     m.searchKb.visible = false
@@ -892,6 +972,9 @@ sub InvScrLayoutLists()
 end sub
 
 sub InvScrLayoutSearch()
+    m.title.visible = false
+    m.maintenanceGroup.visible = false
+    m.list.visible = true
     m.list.translation = [0, 450]
     m.homeRows.translation = [0, 450]
     m.searchKb.visible = true
@@ -908,6 +991,9 @@ function InvScrQueryText(q as String) as String
 end function
 
 sub InvScrShowSearchStart()
+    m.title.visible = false
+    m.maintenanceGroup.visible = false
+    m.list.visible = true
     m.stack = []
     m.mode = "search"
     m.title.text = "Búsqueda"
@@ -933,7 +1019,7 @@ end sub
 sub InvScrMenuFocusRows()
     if m.menuRows = invalid then return
     for i = 0 to m.menuRows.Count() - 1
-        if i = m.menuIndex and m.tabFocus = true
+        if m.menuRows[i].visible = true and i = m.menuIndex and m.tabFocus = true
             m.menuRows[i].focusPercent = 1.0
         else
             m.menuRows[i].focusPercent = 0.0
@@ -942,8 +1028,8 @@ sub InvScrMenuFocusRows()
 end sub
 
 sub InvScrMenuSelect(idx as Integer)
-    names = ["home", "search", "lists"]
-    if idx < 0 or idx > 2 then return
+    names = InvScrMenuKeys()
+    if idx < 0 or idx >= names.Count() then return
     InvScrSwitchTab(names[idx])
     m.tabFocus = false
     InvScrSetTabHighlight()
@@ -952,7 +1038,9 @@ sub InvScrMenuSelect(idx as Integer)
 end sub
 
 sub InvScrFocusContent()
-    if m.tab = "search"
+    if m.maintenanceGroup.visible = true
+        m.maintenanceGroup.SetFocus(true)
+    else if m.tab = "search"
         InvScrFocusKeyboard()
     else if m.homeRows.visible = true
         m.homeRows.SetFocus(true)
@@ -990,7 +1078,7 @@ function InvScrKeyTabs(key as String) as Boolean
         return true
     end if
     if key = "down"
-        if m.menuIndex < 2 then m.menuIndex = m.menuIndex + 1
+        if m.menuIndex < m.menuVisibleKeys.Count() - 1 then m.menuIndex = m.menuIndex + 1
         InvScrMenuFocusRows()
         return true
     end if
@@ -1178,7 +1266,7 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
         InvScrFocusKeyboard()
         return true
     end if
-    if key = "left" and (m.list.hasFocus() or m.recentList.hasFocus() or m.homeRows.hasFocus())
+    if key = "left" and (m.list.hasFocus() or m.recentList.hasFocus() or m.homeRows.hasFocus() or m.maintenanceGroup.hasFocus())
         InvScrFocusMenu()
         return true
     end if

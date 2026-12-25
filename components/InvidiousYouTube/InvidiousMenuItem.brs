@@ -31,7 +31,7 @@ sub OnMenuItemState()
     expanded = (c.expanded = true)
     selected = (c.selected = true)
     w = 96
-    if expanded then w = 280
+    if expanded then w = 360
     m.bg.width = w
     m.bg.visible = m.focused
     m.active.visible = selected

@@ -9,8 +9,8 @@
         <Rectangle id="miBg" translation="[0,0]" width="96" height="72" color="0x2A6A70FF" visible="false" />
         <Rectangle id="miActive" translation="[0,0]" width="5" height="72" color="0x7FD1C7FF" visible="false" />
         <Poster id="miIcon" translation="[24,12]" width="48" height="48" loadDisplayMode="scaleToFit" />
-        <Label id="miText" translation="[88,14]" width="180" height="44" color="0xF8F5EEFF" visible="false">
-            <Font role="font" uri="font:BoldSystemFontFile" size="30" />
+        <Label id="miText" translation="[88,14]" width="260" height="44" color="0xF8F5EEFF" visible="false">
+            <Font role="font" uri="font:BoldSystemFontFile" size="23" />
         </Label>
     </children>
 </component>
