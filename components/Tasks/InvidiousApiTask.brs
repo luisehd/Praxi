@@ -134,17 +134,23 @@ function InvApiSearch(inst as String, input as String) as Object
     q = input.Trim()
     if q = "" then return InvApiFail("search", -3, "Escribe algo para buscar.")
     enc = CreateObject("roUrlTransfer").Escape(q)
+    ' Región del dispositivo (país de Roku), por ejemplo MX; si no existe, la búsqueda no se filtra.
+    reg = ""
+    dev = CreateObject("roDeviceInfo")
+    if dev <> invalid then reg = InvApiStr(dev.GetCountryCode())
+    regParam = ""
+    if reg <> "" then regParam = "&region=" + reg
     items = []
-    vres = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=video")
+    vres = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=video" + regParam)
     if vres.code <> 200 then return InvApiFail("search", vres.code, InvApiErrText(vres.code))
     vparsed = ParseJson(vres.text)
     if type(vparsed) <> "roArray" then return InvApiFail("search", vres.code, "La respuesta de la instancia no es válida.")
     for each v in vparsed
         if type(v) = "roAssociativeArray" and v.videoId <> invalid
-            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: "", meta: InvApiMeta(v) })
+            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v) })
         end if
     end for
-    cres = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=channel")
+    cres = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=channel" + regParam)
     if cres.code = 200
         cparsed = ParseJson(cres.text)
         if type(cparsed) = "roArray"

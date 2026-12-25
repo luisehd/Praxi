@@ -685,22 +685,19 @@ end sub
 ' Menú contraído: 96 px con iconos (texto transparente). Expandido (con foco en el menú): 280 px con texto.
 ' El contenido se desplaza con el menú y su ancho se ajusta. Sin márgenes laterales en YouTube.
 sub InvScrApplyMenuWidth()
+    ' El menú no mueve el contenido: al tener foco se expande por encima (280 px) y al perderlo vuelve a 96 px.
     if m.tabFocus = true
         m.menuBg.width = 280
         m.menuList.itemSize = [280, 72]
-        m.content.translation = [304, 220]
-        m.contentW = 1576
-        recentW = 684
     else
         m.menuBg.width = 96
         m.menuList.itemSize = [96, 72]
-        m.content.translation = [120, 220]
-        m.contentW = 1760
-        recentW = 868
     end if
-    m.queryLabel.width = recentW
-    m.recentTitle.width = recentW
-    m.recentList.itemSize = [recentW, 50]
+    m.content.translation = [120, 220]
+    m.contentW = 1760
+    m.queryLabel.width = 868
+    m.recentTitle.width = 868
+    m.recentList.itemSize = [868, 50]
     if m.tab = "search" then return
     m.list.itemSize = [m.contentW, 70]
 end sub

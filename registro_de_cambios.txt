@@ -1,3 +1,17 @@
+Versión: 7.3 build 423
+Fecha: 24/12/2026
+Hora: 22:36 (UTC-6)
+Área / Plataforma: Roku · YouTube · menú superpuesto, región y miniaturas de búsqueda
+Motivo / Contexto: El usuario pidió que el menú no mueva la pantalla, búsqueda en el idioma y país del dispositivo, y miniaturas en los resultados.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml: menú lateral dibujado encima del contenido.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs: el contenido no se mueve; el menú se expande a 280 px al tener foco.
+- components/Tasks/InvidiousApiTask.brs: parámetro region del país del dispositivo en la búsqueda; miniaturas en los videos de búsqueda.
+- reglas_globales_del_proyecto.txt: bullet de build 423.
+- manifest: build_version 422 -> 423.
+Módulos afectados: components/InvidiousYouTube/, components/Tasks/InvidiousApiTask.brs, manifest, reglas_globales_del_proyecto.txt, registro_de_cambios.txt.
+Impacto / Notas: Validación estática: XML bien formado; sub/function 72 = end 72 (pantalla) y 27 = 27 (tarea). No probado en Roku. Pendiente: cuadrícula con la fila en foco arriba y quitar emojis de los títulos.
+
 Versión: 7.3 build 422
 Fecha: 24/12/2026
 Hora: 22:28 (UTC-6)
