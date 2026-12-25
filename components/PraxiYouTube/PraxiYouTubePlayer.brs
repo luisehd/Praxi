@@ -147,15 +147,23 @@ end function
 ' Duración para la línea de tiempo: la del reproductor o, si aún es 0, la de la API (lengthSeconds).
 function IplDuration() as Float
     dur = IplNum(m.vid.duration)
-    known = IplNum(m.knownLength)
-    if known > dur then dur = known
-    return dur
+    if dur > 0 then return dur
+    return IplNum(m.knownLength)
 end function
 
 function IplCurrentPos() as Float
     if m.seekTarget >= 0 then return m.seekTarget
     return IplNum(m.vid.position)
 end function
+
+' Mantiene el destino visual del seek hasta que Video confirme una posición cercana.
+sub IplConfirmSeek()
+    if m.seekTarget < 0 then return
+    actual = IplNum(m.vid.position)
+    delta = actual - m.seekTarget
+    if delta < 0 then delta = 0 - delta
+    if delta <= 2.0 and (actual > 0 or m.seekTarget = 0) then m.seekTarget = -1.0
+end sub
 
 ' ---------- Degradado de lectura ----------
 
@@ -290,7 +298,7 @@ sub IplSaveNow()
     if m.active <> true then return
     if m.videoId = "" or m.profileId = "" then return
     dur = IplDuration()
-    curPos = IplNum(m.vid.position)
+    curPos = IplCurrentPos()
     if dur <= 0 then return
     if curPos >= dur * 0.95
         IplForget()
@@ -829,7 +837,7 @@ end sub
 
 sub OnIplPosition()
     if m.active <> true then return
-    m.seekTarget = -1.0
+    IplConfirmSeek()
     IplRenderProgress()
 end sub
 
@@ -842,7 +850,7 @@ end sub
 ' y luego cada 10 s, para diagnóstico en el log.
 sub OnIplTick()
     if m.active <> true then return
-    m.seekTarget = -1.0
+    IplConfirmSeek()
     IplRenderProgress()
     m.tickCount = m.tickCount + 1
     if (m.tickCount <= 20 and m.tickCount mod 4 = 0) or m.tickCount mod 20 = 0

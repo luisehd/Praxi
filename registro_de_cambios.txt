@@ -1,3 +1,17 @@
+Versión: 7.3 build 446
+Fecha: 25/12/2026
+Hora: 16:17 (UTC-6)
+Área / Plataforma: Roku · YouTube · correlación de solicitudes, flujos y línea de tiempo
+Motivo / Contexto: Los registros mostraron un caso de HLS que entraba en playing con posición y duración en cero, además de una selección DASH fallida. La pantalla no correlacionaba la respuesta de la API con el video seleccionado y descartaba nuevas solicitudes mientras la Task estaba ocupada.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubeScreen.brs: cada respuesta dashfiltered se valida contra el video seleccionado; las respuestas obsoletas se descartan y se conserva la última selección como solicitud pendiente hasta que la Task termina. Las alternativas de reproducción se deduplican y los reintentos recorren una cola finita sin recursión.
+- components/PraxiYouTube/PraxiYouTubeApiTask.brs: las respuestas dashfiltered incluyen el videoId solicitado, también en errores; HLS y DASH se normalizan y validan como URLs HTTP(S) absolutas o rutas relativas a la instancia.
+- components/PraxiYouTube/PraxiYouTubePlayer.brs: la duración del nodo Video prevalece y lengthSeconds queda como respaldo; la posición objetivo del seek permanece hasta que Video confirma una posición cercana; el progreso persistido usa la posición efectiva.
+- reglas_globales_del_proyecto.txt: actualiza §22 con la correlación de solicitudes, validación de flujos, deduplicación y sincronización de la línea de tiempo.
+- manifest: build_version 445 -> 446.
+Módulos afectados: PraxiYouTube API Task, pantalla, reproductor y reglas globales.
+Impacto / Notas: No se cambian preferencias, claves de registro, perfiles, historial ni progreso ya guardado. Validación estática de estructura y revisión de cambios; no se dispone de compilador Roku en este entorno y no se ejecuta en dispositivo.
+
 Versión: 7.3 build 445
 Fecha: 25/12/2026
 Hora: 16:10 (UTC-6)

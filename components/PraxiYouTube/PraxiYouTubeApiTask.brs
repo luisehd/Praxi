@@ -57,6 +57,27 @@ function InvApiFail(action as String, code as Integer, message as String) as Obj
     return { action: action, ok: false, items: [], url: "", channelId: "", error: message, code: code }
 end function
 
+' Acepta únicamente URLs HTTP(S) absolutas o rutas de la instancia; descarta esquemas y hosts inválidos.
+function InvApiStreamUrl(inst as String, value as String) as String
+    u = value.Trim()
+    if u = "" then return ""
+    if Instr(1, u, " ") > 0 or Instr(1, u, Chr(9)) > 0 or Instr(1, u, Chr(10)) > 0 or Instr(1, u, Chr(13)) > 0 then return ""
+    lower = LCase(u)
+    if Left(lower, 7) = "http://"
+        host = Mid(u, 8)
+        if host = "" or Left(host, 1) = "/" or Left(host, 1) = "?" then return ""
+        return u
+    end if
+    if Left(lower, 8) = "https://"
+        host = Mid(u, 9)
+        if host = "" or Left(host, 1) = "/" or Left(host, 1) = "?" then return ""
+        return u
+    end if
+    if Instr(1, u, ":") > 0 or Left(u, 2) = "//" then return ""
+    if Left(u, 1) <> "/" then u = "/" + u
+    return inst + u
+end function
+
 ' Separador de miles para el número de vistas (1234567 -> 1,234,567).
 function InvApiThousands(n as Integer) as String
     s = n.ToStr()
@@ -246,11 +267,9 @@ function InvApiDash(inst as String, vid as String) as Object
     if res.code <> 200 then return InvApiFail("dash", res.code, InvApiErrText(res.code))
     parsed = ParseJson(res.text)
     if type(parsed) <> "roAssociativeArray" then return InvApiFail("dash", res.code, "La respuesta de la instancia no es válida.")
-    dash = InvApiStr(parsed.dashUrl)
-    hls = InvApiStr(parsed.hlsUrl)
-    if dash = "" and hls = "" then return InvApiFail("dash", res.code, "Este video no tiene un flujo HLS o DASH disponible.")
-    if Left(dash, 1) = "/" then dash = inst + dash
-    if Left(hls, 1) = "/" then hls = inst + hls
+    dash = InvApiStreamUrl(inst, InvApiStr(parsed.dashUrl))
+    hls = InvApiStreamUrl(inst, InvApiStr(parsed.hlsUrl))
+    if dash = "" and hls = "" then return InvApiFail("dash", res.code, "Este video no tiene un flujo HLS o DASH válido disponible.")
     info = InvApiInfo(inst, parsed)
     return { action: "dash", ok: true, items: [], url: dash, hlsUrl: hls, channelId: "", error: "", code: 200, title: info.title, description: info.description, related: info.related, length: info.length }
 end function
@@ -422,7 +441,10 @@ sub runInvApi()
         return
     end if
     if action = "dashfiltered"
-        m.top.result = InvApiDashWithBackup(InvApiStr(req.id), req.wantXml = true)
+        videoId = InvApiStr(req.id)
+        result = InvApiDashWithBackup(videoId, req.wantXml = true)
+        result.videoId = videoId
+        m.top.result = result
         return
     end if
     ch = InvApiStr(req.channelId)

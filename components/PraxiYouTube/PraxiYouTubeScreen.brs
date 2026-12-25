@@ -33,6 +33,7 @@ sub init()
     m.currentIndex = -1
     m.currentVideoId = ""
     m.currentInfo = invalid
+    m.pendingDashId = ""
     m.list.ObserveField("itemSelected", "OnInvListSelected")
     m.homeRows.ObserveField("rowItemSelected", "OnInvHomeSelected")
     m.homeData = []
@@ -41,6 +42,7 @@ sub init()
     m.rowsByTab = {}
     m.keyboard.ObserveField("result", "OnInvKeyboardResult")
     m.apiTask.ObserveField("result", "OnInvApiResult")
+    m.apiTask.ObserveField("state", "OnInvApiTaskState")
     m.player.ObserveField("state", "OnInvPlayerState")
     m.player.ObserveField("pickVideo", "OnInvPickVideo")
     m.memTimer.ObserveField("fire", "OnInvMemTimer")
@@ -450,10 +452,24 @@ end function
 
 sub InvScrRun(action as String, data as Object)
     if m.apiTask.state = "run"
-        if action = "search" then m.status.text = "Espera un momento y vuelve a buscar."
-        if action = "popular" then m.status.text = "Espera un momento y vuelve a entrar en Principal."
+        if action = "dashfiltered" and data.id <> invalid
+            requestedId = InvScrStr(data.id)
+            activeId = ""
+            activeReq = m.apiTask.request
+            if type(activeReq) = "roAssociativeArray" then activeId = InvScrStr(activeReq.id)
+            if requestedId = activeId
+                m.pendingDashId = ""
+            else
+                m.pendingDashId = requestedId
+            end if
+        else if action = "search"
+            m.status.text = "Espera un momento y vuelve a buscar."
+        else if action = "popular"
+            m.status.text = "Espera un momento y vuelve a entrar en Principal."
+        end if
         return
     end if
+    if action = "dashfiltered" then m.pendingDashId = ""
     m.pendingBg = (m.runAsBg = true)
     m.pendingAction = action
     req = { action: action, channelId: "", id: "", input: "", wantXml: false, region: "", lang: "" }
@@ -469,6 +485,19 @@ sub InvScrRun(action as String, data as Object)
     if action <> "homerow" or m.tab = "home" then m.status.text = "Consultando la instancia..."
     m.apiTask.request = req
     m.apiTask.control = "RUN"
+end sub
+
+sub InvScrRunPendingDash()
+    if m.pendingDashId = "" or m.apiTask.state = "run" then return
+    requestedId = m.pendingDashId
+    m.pendingDashId = ""
+    if requestedId <> m.currentVideoId then return
+    print "[Praxi][YouTube][Inv] consulta diferida id=" + requestedId
+    InvScrRun("dashfiltered", { id: requestedId })
+end sub
+
+sub OnInvApiTaskState()
+    if m.apiTask.state <> "run" then InvScrRunPendingDash()
 end sub
 
 sub OnInvListSelected(event as Object)
@@ -543,24 +572,34 @@ end sub
 sub OnInvApiResult()
     res = m.apiTask.result
     if res = invalid then return
+    if InvScrStr(res.action) = "dashfiltered" and InvScrStr(res.videoId) <> m.currentVideoId
+        print "[Praxi][YouTube][Inv] respuesta obsoleta descartada solicitado=" + InvScrStr(res.videoId) + " actual=" + m.currentVideoId
+        InvScrRunPendingDash()
+        return
+    end if
     if m.pendingBg = true
         InvScrHandleLoad(res)
+        InvScrRunPendingDash()
         return
     end if
     if res.action = "search"
         InvScrSearchResult(res)
+        InvScrRunPendingDash()
         return
     end if
     if res.action = "popular"
         InvScrHandlePopular(res)
+        InvScrRunPendingDash()
         return
     end if
     if res.action = "homerow"
         InvScrHandleHomeRow(res)
+        InvScrRunPendingDash()
         return
     end if
     if res.ok <> true
         m.status.text = InvScrStr(res.error)
+        InvScrRunPendingDash()
         return
     end if
     if res.action = "resolve"
@@ -574,6 +613,7 @@ sub OnInvApiResult()
     else if res.action = "playlist"
         InvScrShowList(m.nowTitle, res.items, "playlist")
     end if
+    InvScrRunPendingDash()
 end sub
 
 sub InvScrSaveChannel(channelId as String)
@@ -622,6 +662,7 @@ end function
 
 sub InvScrStopPlayer()
     m.memTimer.control = "stop"
+    m.pendingDashId = ""
     m.retryQueue = []
     m.retryIndex = 0
     m.player.CallFunc("HaltStream")
@@ -659,10 +700,20 @@ sub OnInvServerState(event as Object)
     end if
 end sub
 
+' Añade alternativas distintas; evita repetir la fuente principal o una URL ya en la cola.
+sub InvScrRetryAdd(url as String, streamFormat as String, primaryUrl as String)
+    if url = "" or url = primaryUrl then return
+    for each existing in m.retryQueue
+        if type(existing) = "roAssociativeArray" and InvScrStr(existing.url) = url then return
+    end for
+    m.retryQueue.Push({ url: url, format: streamFormat })
+end sub
+
 ' Prioridad de reproducción: HLS de Invidious; DASH directo y manifiesto local como alternativas.
 sub InvScrPlayFiltered(res as Object)
     m.retryQueue = []
     m.retryIndex = 0
+    if InvScrStr(m.nowTitle) = "" then m.nowTitle = InvScrStr(res.title)
     m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related, queue: InvScrQueue(), length: res.length }
     xmlText = InvScrStr(res.xml)
     hls = InvScrStr(res.hlsUrl)
@@ -670,26 +721,27 @@ sub InvScrPlayFiltered(res as Object)
     localUrl = InvScrStr(res.localUrl)
     if direct = "" then direct = InvScrStr(res.url)
     localReady = (InvScrLocalServerOn() and xmlText <> "" and m.server.listening = true)
+    localManifest = "http://127.0.0.1:8899/dash.mpd"
     if localReady then m.server.manifestText = xmlText
 
     if hls <> ""
-        if direct <> "" then m.retryQueue.Push({ url: direct, format: "dash" })
+        InvScrRetryAdd(direct, "dash", hls)
         if localReady
-            m.retryQueue.Push({ url: "http://127.0.0.1:8899/dash.mpd", format: "dash" })
-        else if localUrl <> "" and localUrl <> direct
-            m.retryQueue.Push({ url: localUrl, format: "dash" })
+            InvScrRetryAdd(localManifest, "dash", hls)
+        else
+            InvScrRetryAdd(localUrl, "dash", hls)
         end if
         InvScrPlay(hls, "hls")
         return
     end if
 
     if localReady
-        InvScrPlay("http://127.0.0.1:8899/dash.mpd", "dash")
-        if direct <> "" then m.retryQueue.Push({ url: direct, format: "dash" })
-        if localUrl <> "" and localUrl <> direct then m.retryQueue.Push({ url: localUrl, format: "dash" })
+        InvScrRetryAdd(direct, "dash", localManifest)
+        InvScrRetryAdd(localUrl, "dash", localManifest)
+        InvScrPlay(localManifest, "dash")
     else
+        InvScrRetryAdd(localUrl, "dash", direct)
         InvScrPlay(direct, "dash")
-        if localUrl <> "" and localUrl <> direct then m.retryQueue.Push({ url: localUrl, format: "dash" })
     end if
 end sub
 
@@ -880,15 +932,17 @@ end sub
 
 function InvScrRetryNext() as Boolean
     if m.retryIndex < 0 then m.retryIndex = 0
-    if m.retryIndex >= m.retryQueue.Count() then return false
-    alt = m.retryQueue[m.retryIndex]
-    m.retryIndex = m.retryIndex + 1
-    if type(alt) <> "roAssociativeArray" then return InvScrRetryNext()
-    if InvScrStr(alt.url) = "" then return InvScrRetryNext()
-    print "[Praxi][YouTube][Inv] fallo de flujo; se prueba alternativa formato=" + UCase(InvScrStr(alt.format))
-    m.status.text = "Reintentando con un formato alternativo..."
-    InvScrPlay(InvScrStr(alt.url), InvScrStr(alt.format))
-    return true
+    while m.retryIndex < m.retryQueue.Count()
+        alt = m.retryQueue[m.retryIndex]
+        m.retryIndex = m.retryIndex + 1
+        if type(alt) = "roAssociativeArray" and InvScrStr(alt.url) <> ""
+            print "[Praxi][YouTube][Inv] fallo de flujo; se prueba alternativa formato=" + UCase(InvScrStr(alt.format))
+            m.status.text = "Reintentando con un formato alternativo..."
+            InvScrPlay(InvScrStr(alt.url), InvScrStr(alt.format))
+            return true
+        end if
+    end while
+    return false
 end function
 
 sub OnInvMemTimer()
