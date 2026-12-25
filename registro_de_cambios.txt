@@ -1,3 +1,16 @@
+Versión: 7.3 build 447
+Fecha: 25/12/2026
+Hora: 16:31 (UTC-6)
+Área / Plataforma: Roku · YouTube · recuperación de flujos y finalización prematura
+Motivo / Contexto: Los logs mostraron estados finished antes de playing, errores de flujo y ausencia de una nueva consulta a la instancia alternativa cuando la API principal entregaba URLs que Roku no podía reproducir.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubeScreen.brs: solo una reproducción que llegó a playing puede finalizar normalmente y activar autoplay. Los finished prematuros se tratan como fallos; se recorren las alternativas y, al agotarlas, se consulta una sola vez la instancia alternativa. Se conserva el videoId y el título durante los reintentos y se correlacionan también las respuestas dashbackup.
+- components/PraxiYouTube/PraxiYouTubeApiTask.brs: añade la acción dashbackup para consultar directamente la instancia alternativa. Las respuestas identifican la instancia y si ya se intentó el respaldo; la consulta automática existente cuando falla la API principal no se duplica.
+- reglas_globales_del_proyecto.txt: actualiza §22 con la confirmación obligatoria de playing, la gestión de finished prematuro y el respaldo explícito por video.
+- manifest: build_version 446 -> 447.
+Módulos afectados: PraxiYouTube Screen, API Task y reglas de reproducción.
+Impacto / Notas: No se modifican el reproductor visual, preferencias, claves de registro, perfiles, historial ni progreso persistido. Validación estática y revisión estructural; compilación Roku y ejecución en dispositivo no disponibles en este entorno.
+
 Versión: 7.3 build 446
 Fecha: 25/12/2026
 Hora: 16:17 (UTC-6)

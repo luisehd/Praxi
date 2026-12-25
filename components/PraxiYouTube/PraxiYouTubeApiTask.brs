@@ -379,7 +379,10 @@ end function
 
 function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) as Object
     res = InvApiDash(inst, vid)
-    if res.ok <> true then return res
+    if res.ok <> true
+        res.action = "dashfiltered"
+        return res
+    end if
     res.action = "dashfiltered"
     res.xml = ""
     res.directUrl = InvApiStr(res.url)
@@ -405,14 +408,28 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
     return res
 end function
 
-' Reproducción con respaldo: primero la instancia principal; si la API o el manifiesto fallan, la de respaldo.
+' Reproducción: consulta principal y, si la API no entrega flujos, prueba la instancia alternativa.
+' La pantalla puede solicitar después un segundo intento explícito si los flujos válidos no reproducen.
 function InvApiDashWithBackup(vid as String, wantXml as Boolean) as Object
     principal = InvApiDashFiltered(InvApiBase(), vid, wantXml)
+    principal.instance = InvApiBase()
+    principal.backupAttempted = false
     if principal.ok = true then return principal
-    print "[Praxi][YouTube][Inv] instancia principal sin flujos; se consulta la instancia de respaldo."
+    print "[Praxi][YouTube][Inv] API principal sin flujos; se consulta la instancia de respaldo."
     respaldo = InvApiDashFiltered(InvApiBackup(), vid, wantXml)
+    respaldo.instance = InvApiBackup()
+    respaldo.backupAttempted = true
     if respaldo.ok = true then return respaldo
+    principal.backupAttempted = true
     return principal
+end function
+
+' Consulta directamente la instancia alternativa cuando los flujos de la principal no pudieron reproducirse.
+function InvApiDashBackup(vid as String, wantXml as Boolean) as Object
+    result = InvApiDashFiltered(InvApiBackup(), vid, wantXml)
+    result.instance = InvApiBackup()
+    result.backupAttempted = true
+    return result
 end function
 
 sub runInvApi()
@@ -443,6 +460,14 @@ sub runInvApi()
     if action = "dashfiltered"
         videoId = InvApiStr(req.id)
         result = InvApiDashWithBackup(videoId, req.wantXml = true)
+        result.videoId = videoId
+        m.top.result = result
+        return
+    end if
+    if action = "dashbackup"
+        videoId = InvApiStr(req.id)
+        result = InvApiDashBackup(videoId, req.wantXml = true)
+        result.action = "dashbackup"
         result.videoId = videoId
         m.top.result = result
         return

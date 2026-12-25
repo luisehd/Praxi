@@ -21,6 +21,9 @@ sub init()
     m.invLoadTimer = m.top.FindNode("invLoadTimer")
     m.retryQueue = []
     m.retryIndex = 0
+    m.streamReachedPlaying = false
+    m.backupAttempted = false
+    m.pendingDashAction = "dashfiltered"
     m.sessionActive = false
     m.stack = []
     m.menuItems = []
@@ -213,6 +216,9 @@ sub InvScrStopAll()
     m.nowTitle = ""
     m.retryQueue = []
     m.retryIndex = 0
+    m.streamReachedPlaying = false
+    m.backupAttempted = false
+    m.pendingDashAction = "dashfiltered"
     m.pendingAction = ""
     m.pendingHandle = ""
     m.cacheVideos = invalid
@@ -452,15 +458,16 @@ end function
 
 sub InvScrRun(action as String, data as Object)
     if m.apiTask.state = "run"
-        if action = "dashfiltered" and data.id <> invalid
+        if (action = "dashfiltered" or action = "dashbackup") and data.id <> invalid
             requestedId = InvScrStr(data.id)
             activeId = ""
             activeReq = m.apiTask.request
             if type(activeReq) = "roAssociativeArray" then activeId = InvScrStr(activeReq.id)
-            if requestedId = activeId
+            if action = "dashfiltered" and requestedId = activeId
                 m.pendingDashId = ""
             else
                 m.pendingDashId = requestedId
+                m.pendingDashAction = action
             end if
         else if action = "search"
             m.status.text = "Espera un momento y vuelve a buscar."
@@ -469,7 +476,12 @@ sub InvScrRun(action as String, data as Object)
         end if
         return
     end if
-    if action = "dashfiltered" then m.pendingDashId = ""
+    if action = "dashfiltered" or action = "dashbackup" then m.pendingDashId = ""
+    if action = "dashfiltered"
+        m.backupAttempted = false
+        m.streamReachedPlaying = false
+        m.pendingDashAction = "dashfiltered"
+    end if
     m.pendingBg = (m.runAsBg = true)
     m.pendingAction = action
     req = { action: action, channelId: "", id: "", input: "", wantXml: false, region: "", lang: "" }
@@ -478,7 +490,7 @@ sub InvScrRun(action as String, data as Object)
         req.lang = InvScrContentLang()
     end if
     ' El manifiesto del servidor local sólo se pide cuando la opción de depuración está activa.
-    if action = "dashfiltered" then req.wantXml = InvScrLocalServerOn()
+    if action = "dashfiltered" or action = "dashbackup" then req.wantXml = InvScrLocalServerOn()
     if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)
     if data.id <> invalid then req.id = InvScrStr(data.id)
     if data.input <> invalid then req.input = InvScrStr(data.input)
@@ -493,7 +505,9 @@ sub InvScrRunPendingDash()
     m.pendingDashId = ""
     if requestedId <> m.currentVideoId then return
     print "[Praxi][YouTube][Inv] consulta diferida id=" + requestedId
-    InvScrRun("dashfiltered", { id: requestedId })
+    pendingAction = m.pendingDashAction
+    if pendingAction <> "dashbackup" then pendingAction = "dashfiltered"
+    InvScrRun(pendingAction, { id: requestedId })
 end sub
 
 sub OnInvApiTaskState()
@@ -572,7 +586,7 @@ end sub
 sub OnInvApiResult()
     res = m.apiTask.result
     if res = invalid then return
-    if InvScrStr(res.action) = "dashfiltered" and InvScrStr(res.videoId) <> m.currentVideoId
+    if (InvScrStr(res.action) = "dashfiltered" or InvScrStr(res.action) = "dashbackup") and InvScrStr(res.videoId) <> m.currentVideoId
         print "[Praxi][YouTube][Inv] respuesta obsoleta descartada solicitado=" + InvScrStr(res.videoId) + " actual=" + m.currentVideoId
         InvScrRunPendingDash()
         return
@@ -597,14 +611,20 @@ sub OnInvApiResult()
         InvScrRunPendingDash()
         return
     end if
+    if res.action = "dashfiltered" or res.action = "dashbackup"
+        if res.backupAttempted = true or InvScrStr(res.instance) = "https://invidious.nerdvpn.de" then m.backupAttempted = true
+    end if
     if res.ok <> true
         m.status.text = InvScrStr(res.error)
+        if res.action = "dashbackup" or (res.action = "dashfiltered" and res.backupAttempted = true)
+            InvScrStopPlayer()
+        end if
         InvScrRunPendingDash()
         return
     end if
     if res.action = "resolve"
         InvScrSaveChannel(InvScrStr(res.channelId))
-    else if res.action = "dashfiltered"
+    else if res.action = "dashfiltered" or res.action = "dashbackup"
         InvScrPlayFiltered(res)
     else if res.action = "videos"
         InvScrShowList(m.nowTitle, res.items, "videos")
@@ -632,6 +652,7 @@ sub InvScrSaveChannel(channelId as String)
 end sub
 
 sub InvScrPlay(url as String, streamFormat as String)
+    m.streamReachedPlaying = false
     if url = ""
         m.status.text = "No hay URL de reproducción."
         return
@@ -713,6 +734,7 @@ end sub
 sub InvScrPlayFiltered(res as Object)
     m.retryQueue = []
     m.retryIndex = 0
+    if res.backupAttempted = true or InvScrStr(res.instance) = "https://invidious.nerdvpn.de" then m.backupAttempted = true
     if InvScrStr(m.nowTitle) = "" then m.nowTitle = InvScrStr(res.title)
     m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related, queue: InvScrQueue(), length: res.length }
     xmlText = InvScrStr(res.xml)
@@ -930,6 +952,15 @@ sub InvScrHandleLoad(res as Object)
     end if
 end sub
 
+function InvScrTryBackup() as Boolean
+    if m.backupAttempted = true or m.currentVideoId = "" then return false
+    m.backupAttempted = true
+    print "[Praxi][YouTube][Inv] alternativas agotadas; se consulta instancia de respaldo id=" + m.currentVideoId
+    m.status.text = "Probando otra instancia de reproducción..."
+    InvScrRun("dashbackup", { id: m.currentVideoId })
+    return true
+end function
+
 function InvScrRetryNext() as Boolean
     if m.retryIndex < 0 then m.retryIndex = 0
     while m.retryIndex < m.retryQueue.Count()
@@ -952,15 +983,27 @@ end sub
 sub OnInvPlayerState()
     st = InvScrStr(m.player.state)
     print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.errorCode.ToStr() + " mensaje=" + InvScrStr(m.player.errorMessage)
+    if st = "playing"
+        m.streamReachedPlaying = true
+        print "[Praxi][YouTube][Inv] reproduccion confirmada id=" + m.currentVideoId
+        return
+    end if
+    if st = "finished" and m.streamReachedPlaying <> true
+        print "[Praxi][YouTube][Inv] finalizacion prematura; el flujo nunca llego a playing id=" + m.currentVideoId
+        if InvScrRetryNext() then return
+        if InvScrTryBackup() then return
+        m.status.text = "El flujo terminó antes de iniciar la reproducción."
+        InvScrStopPlayer()
+        return
+    end if
     if st = "error"
         if InvScrRetryNext() then return
-    end if
-    if st = "finished"
-        InvScrAfterFinished()
-    else if st = "error"
+        if InvScrTryBackup() then return
         m.status.text = "No se pudo reproducir el video (código " + m.player.errorCode.ToStr() + ")."
         InvScrStopPlayer()
+        return
     end if
+    if st = "finished" then InvScrAfterFinished()
 end sub
 
 ' ---------- Pestañas: Mis listas y Búsqueda ----------
