@@ -1,3 +1,23 @@
+Versión: 7.3 build 417
+Fecha: 24/12/2026
+Hora: 21:12 (UTC-6)
+Área / Plataforma: Roku · Márgenes globales · cabeceras fijas y composición de pantallas
+Motivo / Contexto: El usuario precisó que los márgenes son límites de seguridad para todos los bordes y que el contenido de cada página debe ajustarse dentro de ellos; la cabecera de cada módulo debe permanecer fija.
+Cambio realizado:
+- components/SearchScreen.brs: separa la cabecera de marca del contenido desplazable; logotipo y título permanecen fijos. Campo, recientes, teclado, resultados, leyenda y carátulas se ajustan al área útil. Las carátulas pasan a 335 × 415 px con marco de foco de 347 × 427 px para conservar cinco elementos dentro de los márgenes.
+- components/SearchKeyboard.brs: panel de 868 × 428 px y teclas reajustadas a 108 × 64 px; conserva siete columnas y la proporción de las acciones.
+- components/HomeScreen.xml y components/17c82.brs: cabecera separada del contenido, cuadrícula de seis columnas con celdas de 275 px y marco de foco dentro del área útil; las secciones VOD muestran una fila por ventana y desplazan verticalmente. Se ajustan el panel de TV en vivo y su composición editorial sin alterar el orden.
+- components/SettingsScreen.xml: paneles y encabezado ajustados a X=80–1840; se conserva el espacio de marca.
+- components/InvidiousYouTube/InvidiousYouTubeScreen.xml/.brs e InvidiousPlayer.xml: cabeceras con logotipo fijo y listas/controles dentro del área útil. El video continúa a pantalla completa.
+- components/LiveTvScreen.xml/.brs y components/5ac93.brs: pantalla dividida ajustada a reproductor 1056 × 440, panel lateral 704 × 972 y leyenda inferior dentro del área útil. La vista previa editorial queda en 966 × 703; el video a pantalla completa no se recorta.
+- reglas_globales_del_proyecto.txt: se actualizan §§8, 13.4, 13.5, 13.6 y 16 con la nueva geometría y el comportamiento sticky.
+- manifest: build_version 416 -> 417.
+Validación estática:
+- XML: 5 archivos con etiquetas balanceadas.
+- BrightScript: SearchScreen.brs 53 Sub/21 Function; SearchKeyboard.brs 24 Sub/4 Function; 17c82.brs 262 Sub/109 Function; InvidiousYouTubeScreen.brs 26 Sub/12 Function; LiveTvScreen.brs 29 Sub/1 Function; 5ac93.brs 75 Sub/20 Function; bloques Sub/Function balanceados.
+- Geometría: 11 comprobaciones de área útil superadas (búsqueda, teclado, cuadrícula, panel TV, paneles de Ajustes y lista Invidious).
+- No hay compilador BrightScript ni dispositivo Roku en este entorno; no se declara compilación, prueba visual ni prueba de reproducción en dispositivo.
+
 Versión: 7.3 build 416
 Fecha: 24/12/2026
 Hora: 20:30 (UTC-6)

@@ -299,9 +299,9 @@ sub UpdateStatusLayer(playerVisible as Boolean, playing as Boolean, text as Stri
             m.statusScrim.width = 1920
             m.statusScrim.height = 1080
         else
-            m.statusScrim.translation = [0, 216]
-            m.statusScrim.width = 1152
-            m.statusScrim.height = 480
+            m.statusScrim.translation = [80, 216]
+            m.statusScrim.width = 1056
+            m.statusScrim.height = 440
         end if
     end if
     if m.statusLabel <> invalid
@@ -309,7 +309,7 @@ sub UpdateStatusLayer(playerVisible as Boolean, playing as Boolean, text as Stri
             m.statusLabel.translation = [160, 440]
             m.statusLabel.width = 1600
         else
-            m.statusLabel.translation = [96, 356]
+            m.statusLabel.translation = [128, 336]
             m.statusLabel.width = 960
         end if
     end if

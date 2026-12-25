@@ -19,6 +19,12 @@ sub init()
     m.tvControlLegendRow = m.top.FindNode("tvControlLegendRow")
     m.tvControlLegendEnter = m.top.FindNode("tvControlLegendEnter")
     m.tvControlLegendExit = m.top.FindNode("tvControlLegendExit")
+    if m.tvControlLegendEnter <> invalid and m.tvControlLegendEnter.GetChildCount() > 0
+        m.tvControlLegendEnter.GetChild(0).keyValue = [[0, 1080], [0, 942]]
+    end if
+    if m.tvControlLegendExit <> invalid and m.tvControlLegendExit.GetChildCount() > 0
+        m.tvControlLegendExit.GetChild(0).keyValue = [[0, 942], [0, 1080]]
+    end if
     m.tvControlLegendTimer = CreateObject("roSGNode", "Timer")
     if m.tvControlLegendTimer <> invalid
         m.tvControlLegendTimer.repeat = false
@@ -222,7 +228,7 @@ sub OnTvControlLegendTimer(event as Object)
         m.tvControlLegendTimer.control = "start"
     else if m.tvControlLegendPhase = "enter"
         m.tvControlLegend.opacity = 1.0
-        m.tvControlLegend.translation = [0, 1000]
+        m.tvControlLegend.translation = [0, 942]
         m.tvControlLegendPhase = "hold"
         m.tvControlLegendTimer.duration = 8
         m.tvControlLegendTimer.control = "start"
@@ -304,32 +310,44 @@ sub OnDisplayMode(event as Object)
     m.top.scaleRotateCenter = [0, 0]
     m.top.scale = [1.0, 1.0]
     if mode = "preview"
-        ' Panel del menú de TV en vivo: 1015x703 px en [33,236], sin escala.
-        m.top.translation = [33, 236]
+        ' Panel de vista previa dentro del área segura: 966x703 px en [80,216].
+        m.top.translation = [80, 216]
         m.playerBg.translation = [0, 0]
-        m.playerBg.width = 1015
+        m.playerBg.width = 966
         m.playerBg.height = 703
         m.video.translation = [0, 0]
-        m.video.width = 1015
+        m.video.width = 966
         m.video.height = 703
+        previewMask = m.top.FindNode("previewCornerMask")
+        if previewMask <> invalid then previewMask.width = 966
+        previewBg = m.top.FindNode("previewCategoryBg")
+        if previewBg <> invalid then previewBg.width = 966
+        for each nodeId in ["previewEyebrow", "previewCategoryLabel", "previewInfoLabel", "previewSourceLabel"]
+            node = m.top.FindNode(nodeId)
+            if node <> invalid then node.width = 902
+        end for
+        previewCountBg = m.top.FindNode("previewCountBg")
+        if previewCountBg <> invalid then previewCountBg.translation = [772, 24]
+        previewCountLabel = m.top.FindNode("previewCountLabel")
+        if previewCountLabel <> invalid then previewCountLabel.translation = [772, 24]
         m.osd.visible = false
         m.liveStatus.translation = [0, 250]
         m.liveStatusLabel.translation = [0, 250]
-        m.spinner.translation = [380, 215]
+        m.spinner.translation = [355, 224]
     else if mode = "embedded"
         m.top.translation = [0, 0]
         ' Vista embebida: cuadro de 1152x480 en [0,216], con programación debajo.
-        m.playerBg.translation = [0, 216]
-        m.playerBg.width = 1152
-        m.playerBg.height = 480
-        m.video.translation = [0, 216]
-        m.video.width = 1152
-        m.video.height = 480
+        m.playerBg.translation = [80, 216]
+        m.playerBg.width = 1056
+        m.playerBg.height = 440
+        m.video.translation = [80, 216]
+        m.video.width = 1056
+        m.video.height = 440
         m.osd.visible = false
         ' Los indicadores permanecen dentro del cuadro de reproducción reducido.
-        m.liveStatus.translation = [196, 614]
-        m.liveStatusLabel.translation = [220, 614]
-        m.spinner.translation = [536, 406]
+        m.liveStatus.translation = [228, 594]
+        m.liveStatusLabel.translation = [252, 594]
+        m.spinner.translation = [568, 386]
     else
         m.top.translation = [0, 0]
         m.playerBg.translation = [0, 0]

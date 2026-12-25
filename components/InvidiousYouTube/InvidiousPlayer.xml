@@ -13,7 +13,8 @@
         <Video id="ipVideo" translation="[0,0]" width="1920" height="1080" enableUI="false" />
         <Group id="ipControls" visible="false">
             <Group id="ipShade" />
-            <Label id="ipTitle" translation="[80,54]" width="1760" color="0xF8F5EEFF">
+            <Poster id="ipLogo" uri="pkg:/images/praxi_logo.png" translation="[80,54]" width="209" height="137" loadDisplayMode="scaleToFit" />
+            <Label id="ipTitle" translation="[320,96]" width="1520" height="56" color="0xF8F5EEFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="40" />
             </Label>
             <Group id="ipBar" translation="[0,764]">

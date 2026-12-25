@@ -80,10 +80,10 @@ sub InvScrSetItems(items as Object)
         if InvScrStr(it.thumb) <> "" then conMiniatura = true
     end for
     if conMiniatura
-        m.list.itemSize = [1680, 240]
+        m.list.itemSize = [1760, 240]
         m.list.numRows = 3
     else
-        m.list.itemSize = [1680, 70]
+        m.list.itemSize = [1760, 70]
         m.list.numRows = 10
     end if
     content = CreateObject("roSGNode", "ContentNode")

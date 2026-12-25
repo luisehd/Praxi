@@ -67,7 +67,7 @@ sub SearchKeyboardBuild()
     m.buttonNodes = []
 
     panel = m.uiGroup.CreateChild("Poster")
-    panel.width = 900
+    panel.width = 868
     panel.height = 428
     panel.uri = "pkg:/images/search/keyboard_panel.png"
     panel.blendColor = "0x173F42FF"
@@ -81,7 +81,7 @@ sub SearchKeyboardBuild()
     m.focusHalo.visible = false
     m.focusHalo.loadDisplayMode = "scaleToFill"
 
-    keyW = 112.5714
+    keyW = 108
     keyH = 64
     gapX = 12
     gapY = 12
@@ -127,7 +127,7 @@ sub SearchKeyboardBuild()
     labels = ["123", "Espacio", "Limpiar", "Buscar"]
     actions = ["mode", "space", "clear", "search"]
     ratios = [1.0, 3.0, 1.5, 1.5]
-    unit = 824.0 / 7.0
+    unit = 792.0 / 7.0
     x = 20
     for i = 0 to 3
         w = unit * ratios[i]

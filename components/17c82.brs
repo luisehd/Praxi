@@ -724,12 +724,16 @@ sub LoadItemsForCurrentCategory()
     RenderGrid()
     MaybeEnterPending()
 end sub
+function PraxiSafeTileWidth() as Integer
+    return 275
+end function
+
 function VisRows() as Integer
     if m.NAV = invalid then return 0
     if m.navIdx < 0 then return 0
     if m.navIdx >= m.NAV.Count() then return 0
     id = m.NAV[m.navIdx].id
-    if IsVodSection(id) or id = "search" or id = "history" then return 2
+    if IsVodSection(id) or id = "search" or id = "history" then return 1
     return VISIBLE_ROWS()
 end function
 sub EnsureRowVisible()
@@ -845,8 +849,8 @@ sub RenderHeader()
     m.titleAccent.visible = true
     m.sectionSub.visible = true
     m.sectionSub.translation = [0, 98]
-    m.catRow.translation = [60, 160]
-    m.gridArea.translation = [60, 250]
+    m.catRow.translation = [80, 188]
+    m.gridArea.translation = [80, 278]
     if nav.id = "framextv"
         ' Películas: hero y filas en coordenadas absolutas; logo y título en la cabecera.
         m.gridArea.translation = [0, 0]
@@ -857,7 +861,7 @@ sub RenderHeader()
         if m.fxLogo <> invalid then m.fxLogo.visible = true
         if m.fxTitle <> invalid then m.fxTitle.visible = true
     else
-        m.gridArea.translation = [60, 250]
+        m.gridArea.translation = [80, 278]
         m.eyebrow.visible = true
         if m.fxLogo <> invalid then m.fxLogo.visible = false
         if m.fxTitle <> invalid then m.fxTitle.visible = false
@@ -868,14 +872,14 @@ sub RenderHeader()
         m.sectionTitle.visible = true
         m.titleAccent.visible = true
         m.sectionSub.translation = [0, 98]
-        m.gridArea.translation = [60, 142]
+        m.gridArea.translation = [80, 196]
     else if IsLiveSection(nav.id)
         m.eyebrow.text = "PRAXI · EN VIVO"
         m.sectionTitle.visible = false
         m.titleAccent.visible = false
-        m.sectionSub.translation = [0, 40]
-        m.catRow.translation = [20, 110]
-        m.gridArea.translation = [0, 0]
+        m.sectionSub.translation = [0, 20]
+        m.catRow.translation = [80, 116]
+        m.gridArea.translation = [80, 220]
     else if nav.id = "history"
         m.sectionTitle.text = "Visto recientemente"
     else if nav.id = "settings"
@@ -1122,11 +1126,11 @@ sub RenderFullLivePanel()
         return
     end if
     m.liveCatOverlay.visible = true
-    PANEL_X = 24
-    PANEL_Y = 74
+    PANEL_X = 80
+    PANEL_Y = 54
     PANEL_W = m.fullPanelWidth
-    PANEL_H = 932
-    ROW_X = 44
+    PANEL_H = 972
+    ROW_X = 100
     ROW_W = PANEL_W - 40
     shade = m.liveCatOverlay.CreateChild("Rectangle")
     shade.width = 1920 : shade.height = 1080 : shade.color = "0x00000066"
@@ -1379,7 +1383,7 @@ sub MakeLivePreview()
     preview = m.gridArea.CreateChild("Group")
     preview.translation = [40, 80]
     panel = preview.CreateChild("Rectangle")
-    panel.width = 1044 : panel.height = 796
+    panel.width = 1044 : panel.height = 726
     panel.color = "0x0D242AFF"
     edge = preview.CreateChild("Rectangle")
     edge.width = 1044 : edge.height = 4
@@ -1441,14 +1445,15 @@ sub MakeStatusLabel(msg as String)
     if m.navIdx >= m.NAV.Count() then return
     id = m.NAV[m.navIdx].id
     tileH = Tern(IsVodSection(id) or id = "search" or id = "history", POSTER_TILE_H(), CH_TILE_H())
-    stepX = TILE_W() + GRID_GAP()
+    stepX = PraxiSafeTileWidth() + 19.6
+    startX = 86
     stepY = tileH + TILE_LABEL_H() + GRID_GAP()
     for row = 0 to VisRows() - 1
         for col = 0 to GRID_COLS() - 1
             sk = m.gridArea.CreateChild("Poster")
-            sk.width  = TILE_W()
+            sk.width  = PraxiSafeTileWidth()
             sk.height = tileH + TILE_LABEL_H()
-            sk.translation = [col * stepX, row * stepY]
+            sk.translation = [startX + col * stepX, row * stepY]
             sk.loadDisplayMode = "scaleToFill"
             sk.uri = Tern(IsVodSection(id) or id = "search", "pkg:/images/ui/glass_tile_poster.png", "pkg:/images/ui/glass_tile_land.png")
             sk.opacity = 0.65
@@ -1655,7 +1660,8 @@ sub MakeTileGrid(isPoster as Boolean)
     if m.navIdx >= m.NAV.Count() then return
     tileH   = Tern(isPoster, POSTER_TILE_H(), CH_TILE_H())
     labelH  = TILE_LABEL_H()
-    stepX   = TILE_W() + GRID_GAP()
+    stepX   = PraxiSafeTileWidth() + 19.6
+    startX = 86
     stepY   = tileH + labelH + GRID_GAP()
     cols    = GRID_COLS()
     isMovies = FxIsMovies()
@@ -1668,14 +1674,14 @@ sub MakeTileGrid(isPoster as Boolean)
         row = Int(i / cols) - m.rowOffset
         focused = (m.region = "grid") and (i = m.gridIdx)
         tile = m.gridArea.CreateChild("Group")
-        tile.translation = [col * stepX, row * stepY]
-        tile.scaleRotateCenter = [TILE_W() / 2.0, (tileH + labelH) / 2.0]
+        tile.translation = [startX + col * stepX, row * stepY]
+        tile.scaleRotateCenter = [PraxiSafeTileWidth() / 2.0, (tileH + labelH) / 2.0]
         if isMovies and focused
             tile.scale = [FxFocusScale(), FxFocusScale()]
         end if
         if focused or isMovies
             ring = tile.CreateChild("Rectangle")
-            ring.width  = TILE_W() + 12
+            ring.width  = PraxiSafeTileWidth() + 12
             ring.height = tileH + labelH + 12
             ring.translation = [-6, -6]
             ring.color = THEME_ACCENT()
@@ -1685,20 +1691,20 @@ sub MakeTileGrid(isPoster as Boolean)
             end if
         end if
         wrap = tile.CreateChild("Poster")
-        wrap.width = TILE_W()
+        wrap.width = PraxiSafeTileWidth()
         wrap.height = tileH + labelH
         wrap.loadDisplayMode = "scaleToFill"
         wrap.uri = Tern(isPoster, "pkg:/images/ui/glass_tile_poster.png", "pkg:/images/ui/glass_tile_land.png")
         posterUri = SafeStr(it._historyPoster)
-        if posterUri = "" then posterUri = PosterImageUrl(it, TILE_W())
+        if posterUri = "" then posterUri = PosterImageUrl(it, PraxiSafeTileWidth())
         if m.NAV[m.navIdx].id = "history"
             titleCard = tile.CreateChild("Rectangle")
-            titleCard.width = TILE_W()
+            titleCard.width = PraxiSafeTileWidth()
             titleCard.height = tileH
             titleCard.color = "0x173F42FF"
             titleLbl = tile.CreateChild("Label")
             titleLbl.translation = [12, 12]
-            titleLbl.width = TILE_W() - 24
+            titleLbl.width = PraxiSafeTileWidth() - 24
             titleLbl.height = tileH - 24
             titleLbl.wrap = true
             titleLbl.maxLines = 4
@@ -1709,7 +1715,7 @@ sub MakeTileGrid(isPoster as Boolean)
             titleLbl.text = SafeStr(it.name)
         end if
         img = tile.CreateChild("Poster")
-        SetRemotePoster(img, TILE_W(), tileH, posterUri)
+        SetRemotePoster(img, PraxiSafeTileWidth(), tileH, posterUri)
         if isPoster and SafeStr(it.audioLanguage) <> ""
             audioBg = tile.CreateChild("Rectangle")
             audioBg.width = 122 : audioBg.height = 30 : audioBg.translation = [8, 8]
@@ -1726,13 +1732,13 @@ sub MakeTileGrid(isPoster as Boolean)
                 codecBg = tile.CreateChild("Rectangle")
                 codecBg.width = 120
                 codecBg.height = 30
-                codecBg.translation = [TILE_W() - 128, 8]
+                codecBg.translation = [PraxiSafeTileWidth() - 128, 8]
                 codecBg.color = "0x3B2A27E8"
                 codecLbl = tile.CreateChild("Label")
                 codecLbl.text = codecText.Replace("H.264/", "").Replace("H.265/", "")
                 codecLbl.font = ThemeFont(15, true)
                 codecLbl.color = "0xE9E4D6FF"
-                codecLbl.translation = [TILE_W() - 128, 8]
+                codecLbl.translation = [PraxiSafeTileWidth() - 128, 8]
                 codecLbl.width = 120
                 codecLbl.height = 30
                 codecLbl.horizAlign = "center"
@@ -1758,13 +1764,13 @@ sub MakeTileGrid(isPoster as Boolean)
                 lockBg = tile.CreateChild("Rectangle")
                 lockBg.width = 34
                 lockBg.height = 22
-                lockBg.translation = [TILE_W() - 42, 6]
+                lockBg.translation = [PraxiSafeTileWidth() - 42, 6]
                 lockBg.color = "0x3B2A27CC"
                 lockLbl = tile.CreateChild("Label")
                 lockLbl.text = "+18"
                 lockLbl.font = ThemeFont(13, true)
                 lockLbl.color = THEME_GOLD()
-                lockLbl.translation = [TILE_W() - 42, 6]
+                lockLbl.translation = [PraxiSafeTileWidth() - 42, 6]
                 lockLbl.width = 34
                 lockLbl.height = 22
                 lockLbl.horizAlign = "center"
@@ -1776,7 +1782,7 @@ sub MakeTileGrid(isPoster as Boolean)
         name.font = ThemeFont(26, true)
         name.color = THEME_TEXT()
         name.translation = [11, tileH]
-        name.width  = TILE_W() - 22
+        name.width  = PraxiSafeTileWidth() - 22
         name.height = labelH
         name.vertAlign = "center"
         name.ellipsisText = "..."
@@ -5125,12 +5131,12 @@ sub RenderLiveGuideCategories()
     RenderLiveGuideLegend(inCarousel, hasButtons)
 end sub
 
-' Menú de TV en vivo (build 320): panel de vista previa a la izquierda y seis tarjetas verticales a la derecha.
-' Panel: [33,236] 1015x703. Tarjetas: x = 1066 + (j-1)*138, y = 236, 125x703 (misma altura que el panel). j = 0 es la categoría enfocada.
+' Menú de TV en vivo: composición dentro del área segura; conserva el orden editorial.
+' Panel [80,216] 966x703; seis tarjetas 119x703 desde x=1066, con paso horizontal de 131 px.
 function LiveRingRect(j as Integer) as Object
-    if j = 0 then return [33, 236, 1015, 703, 1.0]
-    if j >= 1 and j <= 6 then return [1066 + (j - 1) * 138, 236, 125, 703, 1.0]
-    return [-400, 236, 125, 703, 1.0]
+    if j = 0 then return [80, 216, 966, 703, 1.0]
+    if j >= 1 and j <= 6 then return [1066 + (j - 1) * 131, 216, 119, 703, 1.0]
+    return [-400, 216, 119, 703, 1.0]
 end function
 
 sub HideLiveRing()

@@ -174,7 +174,7 @@ sub Close()
         m.resultsVeil.opacity = 0.0
     end if
     if m.content <> invalid then m.content.translation = [0, 0]
-    if m.resultViewport <> invalid then m.resultViewport.translation = [0, 48]
+    if m.resultViewport <> invalid then m.resultViewport.translation = [0, 198]
     if m.headerView <> invalid
         m.headerView.visible = true
         m.headerView.opacity = 1.0
@@ -182,7 +182,7 @@ sub Close()
     if m.keyboard <> invalid
         m.keyboard.CallFunc("SetActive", false)
         m.keyboard.opacity = 1.0
-        m.keyboard.translation = [972, 212]
+        m.keyboard.translation = [972, 312]
         m.keyboard.visible = false
     end if
     m.top.backPressed = false
@@ -202,62 +202,42 @@ sub SearchBuildStage()
     m.content.id = "searchContent"
     m.headerView = m.content.CreateChild("Group")
     m.headerView.id = "searchHeader"
-    logo = m.headerView.CreateChild("Poster")
-    logo.translation = [48, 0]
-    logo.width = 160
-    logo.height = 105
-    logo.uri = "pkg:/images/praxi_logo.png"
-    logo.loadDisplayMode = "scaleToFit"
-
-    separator = m.headerView.CreateChild("Rectangle")
-    separator.translation = [224, 28]
-    separator.width = 2
-    separator.height = 48
-    separator.color = "0x7FD1C766"
-
-    title = m.headerView.CreateChild("Label")
-    title.translation = [246, 22]
-    title.width = 600
-    title.height = 56
-    title.text = "Búsqueda"
-    title.font = SearchFont(36, true)
-    title.color = "0xF8F5EEFF"
-    title.vertAlign = "center"
+    m.headerView.translation = [0, 100]
 
     fieldRing = m.headerView.CreateChild("Rectangle")
-    fieldRing.translation = [48, 112]
-    fieldRing.width = 1824
+    fieldRing.translation = [80, 112]
+    fieldRing.width = 1760
     fieldRing.height = 76
     fieldRing.color = "0x7FD1C766"
     fieldBg = m.headerView.CreateChild("Rectangle")
-    fieldBg.translation = [54, 118]
-    fieldBg.width = 1812
+    fieldBg.translation = [86, 118]
+    fieldBg.width = 1748
     fieldBg.height = 64
     fieldBg.color = "0x173F42FF"
 
     searchIcon = m.headerView.CreateChild("Poster")
-    searchIcon.translation = [76, 133]
+    searchIcon.translation = [108, 133]
     searchIcon.width = 34
     searchIcon.height = 34
     searchIcon.uri = "pkg:/images/ui/search_icon.png"
     searchIcon.loadDisplayMode = "scaleToFit"
     m.searchText = m.headerView.CreateChild("Label")
-    m.searchText.translation = [132, 112]
-    m.searchText.width = 1640
+    m.searchText.translation = [164, 112]
+    m.searchText.width = 1600
     m.searchText.height = 76
     m.searchText.font = SearchFont(34, false)
     m.searchText.color = "0xF8F5EEFF"
     m.searchText.vertAlign = "center"
     m.searchPlaceholder = m.headerView.CreateChild("Label")
-    m.searchPlaceholder.translation = [132, 112]
-    m.searchPlaceholder.width = 1640
+    m.searchPlaceholder.translation = [164, 112]
+    m.searchPlaceholder.width = 1600
     m.searchPlaceholder.height = 76
     m.searchPlaceholder.text = "Buscar películas, series o canales"
     m.searchPlaceholder.font = SearchFont(34, false)
     m.searchPlaceholder.color = "0x8FB0ABFF"
     m.searchPlaceholder.vertAlign = "center"
     m.searchClearIcon = m.headerView.CreateChild("Poster")
-    m.searchClearIcon.translation = [1818, 130]
+    m.searchClearIcon.translation = [1798, 130]
     m.searchClearIcon.width = 40
     m.searchClearIcon.height = 40
     m.searchClearIcon.uri = "pkg:/images/search/clear_icon.png"
@@ -265,15 +245,15 @@ sub SearchBuildStage()
     m.searchClearIcon.visible = false
 
     recentPanel = m.headerView.CreateChild("Poster")
-    recentPanel.translation = [48, 212]
-    recentPanel.width = 900
+    recentPanel.translation = [80, 212]
+    recentPanel.width = 860
     recentPanel.height = 428
     recentPanel.uri = "pkg:/images/search/keyboard_panel.png"
     recentPanel.blendColor = "0x173F42FF"
     recentPanel.opacity = 0.98
     recentPanel.loadDisplayMode = "scaleToFill"
     recentTitle = m.headerView.CreateChild("Label")
-    recentTitle.translation = [68, 232]
+    recentTitle.translation = [100, 232]
     recentTitle.width = 500
     recentTitle.height = 36
     recentTitle.text = "Búsquedas recientes"
@@ -281,15 +261,15 @@ sub SearchBuildStage()
     recentTitle.color = "0xF8F5EEFF"
 
     m.liveToggle = m.headerView.CreateChild("Group")
-    m.liveToggle.translation = [590, 224]
+    m.liveToggle.translation = [620, 224]
     m.liveToggleBg = m.liveToggle.CreateChild("Poster")
-    m.liveToggleBg.width = 338
+    m.liveToggleBg.width = 240
     m.liveToggleBg.height = 48
     m.liveToggleBg.uri = "pkg:/images/ui/praxi_pill_idle.png"
     m.liveToggleBg.loadDisplayMode = "scaleToFill"
     m.liveToggleLabel = m.liveToggle.CreateChild("Label")
     m.liveToggleLabel.translation = [10, 0]
-    m.liveToggleLabel.width = 318
+    m.liveToggleLabel.width = 220
     m.liveToggleLabel.height = 48
     m.liveToggleLabel.font = SearchFont(20, true)
     m.liveToggleLabel.color = "0xF8F5EEFF"
@@ -301,9 +281,9 @@ sub SearchBuildStage()
         row = Int(i / 2)
         col = i mod 2
         g = m.headerView.CreateChild("Group")
-        g.translation = [68 + col * 438, 284 + row * 70]
+        g.translation = [100 + col * 418, 284 + row * 70]
         bg = g.CreateChild("Poster")
-        bg.width = 422
+        bg.width = 402
         bg.height = 58
         bg.uri = "pkg:/images/ui/praxi_pill_idle.png"
         bg.loadDisplayMode = "scaleToFill"
@@ -316,7 +296,7 @@ sub SearchBuildStage()
         clock.loadDisplayMode = "scaleToFit"
         label = g.CreateChild("Label")
         label.translation = [54, 0]
-        label.width = 354
+        label.width = 334
         label.height = 58
         label.font = SearchFont(28, false)
         label.color = "0xF8F5EEFF"
@@ -328,8 +308,8 @@ sub SearchBuildStage()
     end for
 
     m.recentEmpty = m.headerView.CreateChild("Label")
-    m.recentEmpty.translation = [68, 360]
-    m.recentEmpty.width = 860
+    m.recentEmpty.translation = [100, 360]
+    m.recentEmpty.width = 820
     m.recentEmpty.height = 80
     m.recentEmpty.text = "Sin búsquedas recientes"
     m.recentEmpty.font = SearchFont(28, false)
@@ -339,21 +319,21 @@ sub SearchBuildStage()
     m.recentEmpty.visible = false
 
     m.recentClear = m.headerView.CreateChild("Group")
-    m.recentClear.translation = [68, 568]
+    m.recentClear.translation = [100, 568]
     clearBg = m.recentClear.CreateChild("Poster")
-    clearBg.width = 860
+    clearBg.width = 820
     clearBg.height = 54
     clearBg.uri = "pkg:/images/ui/praxi_pill_idle.png"
     clearBg.loadDisplayMode = "scaleToFill"
     clearBg.visible = true
     clearIcon = m.recentClear.CreateChild("Poster")
-    clearIcon.translation = [298, 13]
+    clearIcon.translation = [278, 13]
     clearIcon.width = 28
     clearIcon.height = 28
     clearIcon.uri = "pkg:/images/search/trash_icon.png"
     clearIcon.loadDisplayMode = "scaleToFit"
     clearLabel = m.recentClear.CreateChild("Label")
-    clearLabel.translation = [338, 0]
+    clearLabel.translation = [318, 0]
     clearLabel.width = 360
     clearLabel.height = 54
     clearLabel.text = "Borrar búsquedas recientes"
@@ -366,7 +346,7 @@ sub SearchBuildStage()
 
     m.resultViewport = m.content.CreateChild("Group")
     m.resultViewport.id = "searchResultViewport"
-    m.resultViewport.translation = [0, 48]
+    m.resultViewport.translation = [0, 198]
     m.resultScrollAnimation = m.view.CreateChild("Animation")
     m.resultScrollAnimation.duration = 0.55
     m.resultScrollAnimation.repeat = false
@@ -374,7 +354,7 @@ sub SearchBuildStage()
     m.resultScrollInterpolator = m.resultScrollAnimation.CreateChild("Vector2DFieldInterpolator")
     m.resultScrollInterpolator.key = [0.0, 1.0]
     m.resultScrollInterpolator.fieldToInterp = "searchContent.translation"
-    m.resultScrollInterpolator.keyValue = [[0.0, 0.0], [0.0, -533.0]]
+    m.resultScrollInterpolator.keyValue = [[0.0, 0.0], [0.0, -460.0]]
 
     m.resultFocusAnimation = m.view.CreateChild("Animation")
     m.resultFocusAnimation.duration = 0.18
@@ -383,11 +363,11 @@ sub SearchBuildStage()
     m.resultFocusInterpolator = m.resultFocusAnimation.CreateChild("Vector2DFieldInterpolator")
     m.resultFocusInterpolator.key = [0.0, 1.0]
     m.resultFocusInterpolator.fieldToInterp = "searchResultFocusRing.translation"
-    m.resultFocusInterpolator.keyValue = [[42.0, 596.0], [42.0, 596.0]]
+    m.resultFocusInterpolator.keyValue = [[80.0, 602.0], [80.0, 602.0]]
 
     m.resultTitle = m.resultViewport.CreateChild("Label")
-    m.resultTitle.translation = [48, 562]
-    m.resultTitle.width = 1824
+    m.resultTitle.translation = [80, 562]
+    m.resultTitle.width = 1760
     m.resultTitle.height = 38
     m.resultTitle.text = ""
     m.resultTitle.visible = false
@@ -395,8 +375,8 @@ sub SearchBuildStage()
     m.resultTitle.color = "0xF8F5EEFF"
 
     m.resultStatus = m.resultViewport.CreateChild("Label")
-    m.resultStatus.translation = [48, 620]
-    m.resultStatus.width = 1824
+    m.resultStatus.translation = [80, 620]
+    m.resultStatus.width = 1760
     m.resultStatus.height = 70
     m.resultStatus.font = SearchFont(24, false)
     m.resultStatus.color = "0xB9D3CEFF"
@@ -406,21 +386,21 @@ sub SearchBuildStage()
 
     m.resultFocusRing = m.resultViewport.CreateChild("Rectangle")
     m.resultFocusRing.id = "searchResultFocusRing"
-    m.resultFocusRing.translation = [42, 596]
-    m.resultFocusRing.width = 359
-    m.resultFocusRing.height = 442
+    m.resultFocusRing.translation = [80, 602]
+    m.resultFocusRing.width = 347
+    m.resultFocusRing.height = 427
     m.resultFocusRing.color = "0xA6FFF2FF"
     m.resultFocusRing.visible = false
-    m.resultFocusTarget = [42, 596]
+    m.resultFocusTarget = [80, 602]
 
     m.resultRowNodes = []
     m.resultRowTitles = []
-    posterGap = (1824 - (5 * 347)) / 4.0
+    posterGap = (1760 - (5 * 347)) / 4.0
     for categoryIndex = 0 to 4
         rowY = 602 + categoryIndex * 470
         rowTitle = m.resultViewport.CreateChild("Label")
-        rowTitle.translation = [48, 562 + categoryIndex * 470]
-        rowTitle.width = 1824
+        rowTitle.translation = [80, 562 + categoryIndex * 470]
+        rowTitle.width = 1760
         rowTitle.height = 38
         rowTitle.text = m.categoryNames[categoryIndex]
         rowTitle.visible = false
@@ -429,36 +409,38 @@ sub SearchBuildStage()
         m.resultRowTitles.Push(rowTitle)
         rowNodes = []
         for i = 0 to 4
-            x = 48 + i * (347 + posterGap)
+            x = 80 + i * (347 + posterGap)
             g = m.resultViewport.CreateChild("Group")
             g.translation = [x, rowY]
             ring = g.CreateChild("Rectangle")
-            ring.translation = [-6, -6]
-            ring.width = 359
-            ring.height = 442
+            ring.translation = [0, 0]
+            ring.width = 347
+            ring.height = 427
             ring.color = "0xA6FFF2FF"
             ring.visible = false
             posterBg = g.CreateChild("Rectangle")
-            posterBg.width = 347
-            posterBg.height = 430
+            posterBg.translation = [6, 6]
+            posterBg.width = 335
+            posterBg.height = 415
             posterBg.color = "0x25595DFF"
             poster = g.CreateChild("Poster")
-            poster.width = 347
-            poster.height = 430
-            poster.loadWidth = 347
-            poster.loadHeight = 430
+            poster.translation = [6, 6]
+            poster.width = 335
+            poster.height = 415
+            poster.loadWidth = 335
+            poster.loadHeight = 415
             poster.loadDisplayMode = "limitSize"
             gradientColors = ["0x0D242A18", "0x0D242A2E", "0x0D242A48", "0x0D242A68", "0x0D242A92", "0x0D242AC8"]
             for band = 0 to 5
                 shade = g.CreateChild("Rectangle")
-                shade.translation = [0, 340 + band * 15]
-                shade.width = 347
+                shade.translation = [6, 330 + band * 15]
+                shade.width = 335
                 shade.height = 15
                 shade.color = gradientColors[band]
             end for
             name = g.CreateChild("Label")
-            name.translation = [14, 365]
-            name.width = 319
+            name.translation = [20, 358]
+            name.width = 307
             name.height = 34
             name.font = SearchFont(26, true)
             name.color = "0xF8F5EEFF"
@@ -467,13 +449,13 @@ sub SearchBuildStage()
             name.ellipsisText = "…"
             name.horizAlign = "left"
             typeLabel = g.CreateChild("Label")
-            typeLabel.translation = [14, 401]
-            typeLabel.width = 220
+            typeLabel.translation = [20, 394]
+            typeLabel.width = 205
             typeLabel.height = 22
             typeLabel.font = SearchFont(20, false)
             typeLabel.color = "0xB9D3CEFF"
             liveLabel = g.CreateChild("Label")
-            liveLabel.translation = [235, 401]
+            liveLabel.translation = [233, 394]
             liveLabel.width = 98
             liveLabel.height = 22
             liveLabel.font = SearchFont(16, true)
@@ -488,7 +470,7 @@ sub SearchBuildStage()
     end for
 
     m.leftArrow = m.resultViewport.CreateChild("Label")
-    m.leftArrow.translation = [0, 770]
+    m.leftArrow.translation = [80, 770]
     m.leftArrow.width = 48
     m.leftArrow.height = 90
     m.leftArrow.text = "‹"
@@ -499,7 +481,7 @@ sub SearchBuildStage()
     m.leftArrow.visible = false
 
     m.rightArrow = m.resultViewport.CreateChild("Label")
-    m.rightArrow.translation = [1872, 770]
+    m.rightArrow.translation = [1792, 770]
     m.rightArrow.width = 48
     m.rightArrow.height = 90
     m.rightArrow.text = "›"
@@ -511,8 +493,8 @@ sub SearchBuildStage()
 
     m.resultsVeil = m.resultViewport.CreateChild("Rectangle")
     m.resultsVeil.id = "searchResultsVeil"
-    m.resultsVeil.translation = [0, 590]
-    m.resultsVeil.width = 1920
+    m.resultsVeil.translation = [80, 590]
+    m.resultsVeil.width = 1760
     m.resultsVeil.height = 490
     m.resultsVeil.color = "0x0D242AFF"
     m.resultsVeil.opacity = 0.0
@@ -526,8 +508,9 @@ sub SearchBuildStage()
     m.resultsVeilInterpolator.fieldToInterp = "searchResultsVeil.opacity"
     m.resultsVeilInterpolator.keyValue = [1.0, 0.0]
 
-    help = m.content.CreateChild("Label")
-    help.translation = [420, 1032]
+    footer = m.view.CreateChild("Group")
+    help = footer.CreateChild("Label")
+    help.translation = [420, 990]
     help.width = 1050
     help.height = 36
     help.text = ">> : Resultados       << : Teclado       Atrás : Salir"
@@ -536,13 +519,13 @@ sub SearchBuildStage()
     help.color = "0x8FB0ABFF"
     help.horizAlign = "center"
     help.vertAlign = "center"
-    star = m.content.CreateChild("Poster")
-    star.translation = [1490, 1037]
+    star = footer.CreateChild("Poster")
+    star.translation = [1490, 995]
     star.width = 26
     star.height = 26
     star.uri = "pkg:/images/profiles/legend_asterisk.png"
-    deleteHint = m.content.CreateChild("Label")
-    deleteHint.translation = [1522, 1032]
+    deleteHint = footer.CreateChild("Label")
+    deleteHint.translation = [1522, 990]
     deleteHint.width = 300
     deleteHint.height = 36
     deleteHint.text = ": Borrar"
@@ -553,7 +536,7 @@ sub SearchBuildStage()
     m.keyboard = CreateObject("roSGNode", "SearchKeyboard")
     if m.keyboard <> invalid
         m.keyboard.id = "searchKeyboard"
-        m.keyboard.translation = [972, 212]
+        m.keyboard.translation = [972, 312]
         m.keyboard.visible = true
         m.content.AppendChild(m.keyboard)
         m.keyboard.ObserveField("query", "OnSearchKeyboardQuery")
@@ -564,6 +547,26 @@ sub SearchBuildStage()
     end if
     m.content.RemoveChild(m.headerView)
     m.content.AppendChild(m.headerView)
+    brandHeader = m.view.CreateChild("Group")
+    brandBg = brandHeader.CreateChild("Rectangle")
+    brandBg.translation = [80, 54]
+    brandBg.width = 1760
+    brandBg.height = 137
+    brandBg.color = "0x0F2B2EFF"
+    logo = brandHeader.CreateChild("Poster")
+    logo.translation = [80, 54]
+    logo.width = 209
+    logo.height = 137
+    logo.uri = "pkg:/images/praxi_logo.png"
+    logo.loadDisplayMode = "scaleToFit"
+    title = brandHeader.CreateChild("Label")
+    title.translation = [320, 96]
+    title.width = 600
+    title.height = 56
+    title.text = "Búsqueda"
+    title.font = SearchFont(36, true)
+    title.color = "0xF8F5EEFF"
+    title.vertAlign = "center"
     m.built = true
 end sub
 sub SearchLog(message as String)
@@ -731,8 +734,8 @@ sub SearchUpdateResultArrows()
     visibleSlot = SearchVisibleCategorySlot(m.activeCategory)
     if visibleSlot >= 0
         arrowY = 770 + visibleSlot * 470
-        m.leftArrow.translation = [0, arrowY]
-        m.rightArrow.translation = [1872, arrowY]
+        m.leftArrow.translation = [80, arrowY]
+        m.rightArrow.translation = [1792, arrowY]
     end if
 end sub
 
@@ -822,7 +825,7 @@ sub SearchUpdateResultsLayout()
     if m.resultsVeil <> invalid and m.resultsVeil.visible then return
     visibleSlot = SearchVisibleCategorySlot(m.activeCategory)
     if visibleSlot < 0 then visibleSlot = 0
-    targetY = -533.0 - (visibleSlot * 470.0)
+    targetY = -460.0 - (visibleSlot * 470.0)
     SearchAnimateContent(targetY)
 end sub
 
@@ -1702,7 +1705,7 @@ sub SearchRenderResultWindow()
         titleNode.text = m.categoryNames[categoryIndex]
         if rowItems.Count() > 0
             rowY = 602 + visibleSlot * 470
-            titleNode.translation = [48, 562 + visibleSlot * 470]
+            titleNode.translation = [80, 562 + visibleSlot * 470]
             titleNode.visible = m.resultsFocused
             for slot = 0 to 4
                 idx = savedStart + slot
@@ -1756,7 +1759,7 @@ sub SearchUpdateResultFocus()
             cell.ring.visible = false
             cell.group.scale = [1.0, 1.0]
             cell.group.translation = [cell.baseX, cell.baseY]
-            if focused then focusedTarget = [cell.baseX - 6, cell.baseY - 6]
+            if focused then focusedTarget = [cell.baseX, cell.baseY]
         end for
     end for
     if m.resultFocusRing = invalid then return

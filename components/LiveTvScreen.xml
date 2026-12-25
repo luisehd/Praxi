@@ -23,25 +23,25 @@
   <script type="text/brightscript" uri="pkg:/source/praxi_legend.brs" />
   <children>
     <Timer id="guardTimer" duration="0.4" repeat="false" />
-    <Group id="videoContainer" translation="[0,216]" focusable="true">
-      <Rectangle id="noSignalScrim" width="1152" height="480" color="0x0D242AFF" />
-      <Poster id="noSignalPoster" uri="pkg:/images/praxi_logo.png" width="250" height="164" translation="[451,158]" loadDisplayMode="scaleToFit" />
-      <Label id="noSignalLabel" text="Selecciona un canal para comenzar" translation="[96,140]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
+    <Group id="videoContainer" translation="[80,216]" focusable="true">
+      <Rectangle id="noSignalScrim" width="1056" height="440" color="0x0D242AFF" />
+      <Poster id="noSignalPoster" uri="pkg:/images/praxi_logo.png" width="250" height="164" translation="[403,138]" loadDisplayMode="scaleToFit" />
+      <Label id="noSignalLabel" text="Selecciona un canal para comenzar" translation="[48,120]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="26" />
       </Label>
       <Group id="focusRing" visible="false">
-        <Rectangle width="1152" height="6" color="0x7FD1C7FF" />
-        <Rectangle translation="[0,474]" width="1152" height="6" color="0x7FD1C7FF" />
-        <Rectangle width="6" height="480" color="0x7FD1C7FF" />
-        <Rectangle translation="[1146,0]" width="6" height="480" color="0x7FD1C7FF" />
+        <Rectangle width="1056" height="6" color="0x7FD1C7FF" />
+        <Rectangle translation="[0,434]" width="1056" height="6" color="0x7FD1C7FF" />
+        <Rectangle width="6" height="440" color="0x7FD1C7FF" />
+        <Rectangle translation="[1050,0]" width="6" height="440" color="0x7FD1C7FF" />
       </Group>
     </Group>
     <Poster id="praxiBrandLogo" uri="pkg:/images/praxi_logo.png" translation="[80,54]" width="209" height="137" loadDisplayMode="scaleToFit" />
-    <Group id="liveEpgPanel" translation="[0,704]" visible="false">
-      <Label text="PROGRAMACIÓN" translation="[80,0]" width="992" height="26" color="0x7FD1C7FF">
+    <Group id="liveEpgPanel" translation="[0,676]" visible="false">
+      <Label text="PROGRAMACIÓN" translation="[80,0]" width="976" height="26" color="0x7FD1C7FF">
         <Font role="font" uri="font:BoldSystemFontFile" size="20" />
       </Label>
-      <Group translation="[80,30]">
+      <Group translation="[80,28]">
         <Label id="epgTime1" text="" width="150" height="38" color="0xB9D3CEFF">
           <Font role="font" uri="font:BoldSystemFontFile" size="20" />
         </Label>
@@ -49,7 +49,7 @@
           <Font role="font" uri="font:SystemFontFile" size="21" />
         </Label>
       </Group>
-      <Group translation="[80,70]">
+      <Group translation="[80,66]">
         <Label id="epgTime2" text="" width="150" height="38" color="0xB9D3CEFF">
           <Font role="font" uri="font:BoldSystemFontFile" size="20" />
         </Label>
@@ -57,7 +57,7 @@
           <Font role="font" uri="font:SystemFontFile" size="21" />
         </Label>
       </Group>
-      <Group translation="[80,110]">
+      <Group translation="[80,104]">
         <Label id="epgTime3" text="" width="150" height="38" color="0xB9D3CEFF">
           <Font role="font" uri="font:BoldSystemFontFile" size="20" />
         </Label>
@@ -66,43 +66,43 @@
         </Label>
       </Group>
     </Group>
-    <Group id="channelBar" translation="[0,880]">
-      <Rectangle id="channelBarBg" width="1152" height="120" color="0x173F42E6" />
+    <Group id="channelBar" translation="[80,820]">
+      <Rectangle id="channelBarBg" width="1056" height="120" color="0x173F42E6" />
       <Rectangle id="channelBarAccent" width="6" height="120" color="0x3E9C93FF" />
-      <Label id="channelNameLabel" text="TV EN VIVO" translation="[80,22]" width="818" height="40" color="0xF8F5EEFF" ellipsisText="...">
+      <Label id="channelNameLabel" text="TV EN VIVO" translation="[0,22]" width="818" height="40" color="0xF8F5EEFF" ellipsisText="...">
         <Font role="font" uri="font:BoldSystemFontFile" size="26" />
       </Label>
-      <Label id="altLabel" text="" translation="[80,66]" width="818" height="36" color="0xB9D3CEFF">
+      <Label id="altLabel" text="" translation="[0,66]" width="818" height="36" color="0xB9D3CEFF">
         <Font role="font" uri="font:SystemFontFile" size="24" />
       </Label>
-      <Group id="liveBadge" translation="[922,40]" visible="false">
+      <Group id="liveBadge" translation="[826,40]" visible="false">
         <Rectangle width="150" height="40" color="0xF2A38CFF" />
         <Label id="liveBadgeLabel" text="EN VIVO" width="150" height="40" horizAlign="center" vertAlign="center" color="0x0D242AFF">
           <Font role="font" uri="font:BoldSystemFontFile" size="22" />
         </Label>
       </Group>
     </Group>
-    <Group id="channelPanel" translation="[1152,0]">
-      <Rectangle width="768" height="1080" color="0x0D242AFF" />
-      <Rectangle width="2" height="1080" color="0x7FD1C799" />
-      <Label id="channelPanelTitle" text="CANALES" translation="[40,44]" width="648" height="56" color="0xF8F5EEFF">
+    <Group id="channelPanel" translation="[1136,54]">
+      <Rectangle width="704" height="972" color="0x0D242AFF" />
+      <Rectangle width="2" height="972" color="0x7FD1C799" />
+      <Label id="channelPanelTitle" text="CANALES" translation="[36,44]" width="596" height="56" color="0xF8F5EEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="26" />
       </Label>
-      <Rectangle width="56" height="4" translation="[40,112]" color="0x3E9C93FF" />
-      <MarkupList id="channelList" translation="[40,140]" itemComponentName="ChannelItem"
-        itemSize="[648,100]" itemSpacing="[0,10]" numRows="6"
+      <Rectangle width="56" height="4" translation="[36,112]" color="0x3E9C93FF" />
+      <MarkupList id="channelList" translation="[36,140]" itemComponentName="ChannelItem"
+        itemSize="[596,100]" itemSpacing="[0,10]" numRows="6"
         drawFocusFeedback="false" focusable="true" />
-      <Label id="channelHelpLabel" text="" translation="[40,820]" width="648" height="104" wrap="true" color="0xB9D3CEFF">
+      <Label id="channelHelpLabel" text="" translation="[36,820]" width="596" height="104" wrap="true" color="0xB9D3CEFF">
         <Font role="font" uri="font:SystemFontFile" size="24" />
       </Label>
     </Group>
-    <Group id="legendStrip" translation="[0,1000]">
+    <Group id="legendStrip" translation="[0,946]">
       <Rectangle width="1920" height="80" color="0x0D242AFF" />
       <Group id="legendRow" translation="[80,0]" />
     </Group>
     <Group id="statusLayer" visible="false">
-      <Rectangle id="statusScrim" translation="[0,216]" width="1152" height="480" color="0x0D242AFF" />
-      <Label id="statusLabel" text="" translation="[96,356]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
+      <Rectangle id="statusScrim" translation="[80,216]" width="1056" height="440" color="0x0D242AFF" />
+      <Label id="statusLabel" text="" translation="[128,336]" width="960" height="200" wrap="true" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
         <Font role="font" uri="font:BoldSystemFontFile" size="26" />
       </Label>
     </Group>
@@ -129,7 +129,7 @@
       <MarkupList id="favoritesEditorList" translation="[636,250]" itemComponentName="ChannelItem"
         itemSize="[648,100]" itemSpacing="[0,10]" numRows="6"
         drawFocusFeedback="false" focusable="true" />
-      <Group id="editorLegendRow" translation="[80,1000]" />
+      <Group id="editorLegendRow" translation="[80,946]" />
     </Group>
   </children>
 </component>
