@@ -1,5 +1,18 @@
 Versión: 7.3 build 449 (sin cambio de versión)
 Fecha: 25/12/2026
+Hora: 17:18 (UTC-6)
+Área / Plataforma: Repositorio · AGENTS.md · formato obligatorio de entrega IA Asistente → IA Ejecutora
+Motivo / Contexto: La IA Asistente seguía presentando las instrucciones en varios bloques y añadía explicaciones fuera del bloque, dificultando copiarlas de una sola vez.
+Cambio realizado:
+- AGENTS.md §0.1: establece que la respuesta completa con instrucciones para la IA Ejecutora debe consistir exclusivamente en un único bloque de código Markdown, sin texto exterior, bloques adicionales, anidamiento ni continuaciones en otros mensajes.
+- Añade una comprobación previa obligatoria para verificar que el bloque sea único, autocontenido y contenga todas las instrucciones técnicas.
+- Se mantienen las restricciones de contenido técnico y de no duplicar procedimientos que ya están documentados.
+- No se modifican código fuente ni recursos ejecutables; build_version permanece en 449 (sin cambio de versión).
+Módulos afectados: AGENTS.md, registro_de_cambios.txt.
+Impacto / Notas: Cambio exclusivamente documental. Se refuerza el formato de entrega para que las instrucciones puedan copiarse y pegarse de una sola vez.
+
+Versión: 7.3 build 449 (sin cambio de versión)
+Fecha: 25/12/2026
 Hora: 16:59 (UTC-6)
 Área / Plataforma: Repositorio · AGENTS.md · formato de instrucciones IA Asistente → IA Ejecutora
 Motivo / Contexto: Se requería evitar instrucciones fragmentadas y la repetición de procedimientos operativos que ya están definidos en el repositorio.

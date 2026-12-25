@@ -17,13 +17,17 @@ Identifica tu entorno y opera según tus permisos reales:
 - **IA Asistente (sin conector de GitHub o sin acceso de escritura):** Diagnostica, diseña arquitectura y responde consultas. Si no puedes leer el repositorio directamente para diagnosticar, entrega un único bloque de código Markdown con las instrucciones exactas para que la IA Ejecutora realice el diagnóstico. Cuando el usuario autorice preparar cambios, aplica obligatoriamente el formato del apartado 0.1.
 
 
-### 0.1. Formato de entrega de instrucciones de modificación
+### 0.1. Formato obligatorio de entrega de instrucciones de modificación
 
-Cuando la IA Asistente prepare instrucciones de modificación destinadas a la IA Ejecutora, deberá cumplir obligatoriamente estas reglas:
+Cuando la IA Asistente prepare instrucciones de modificación destinadas a la IA Ejecutora, deberá cumplir obligatoriamente todas estas reglas:
 
-1. Entregar todas las instrucciones en un único bloque de código Markdown (```markdown ... ```). No dividirlas en varios bloques ni distribuirlas en mensajes separados.
+1. **La respuesta completa debe consistir exclusivamente en un único bloque de código Markdown**, delimitado por una sola apertura ```markdown y un solo cierre ```. No debe existir ningún contenido antes ni después del bloque.
 
-2. El bloque debe contener exclusivamente las instrucciones técnicas necesarias para implementar los cambios:
+2. Está prohibido añadir fuera del bloque cualquier encabezado, título, introducción, saludo, explicación, resumen, advertencia, pregunta, conclusión, nota o comentario. Todo el contenido dirigido a la IA Ejecutora debe estar dentro del mismo bloque.
+
+3. Está prohibido dividir las instrucciones en dos o más bloques, utilizar bloques de código anidados, enviar continuaciones en mensajes posteriores o dejar partes de las instrucciones fuera del bloque. Debe haber un solo bloque y un solo mensaje de entrega.
+
+4. El único bloque debe contener todas las instrucciones técnicas necesarias para implementar los cambios:
    - Objetivo técnico.
    - Archivos y módulos afectados.
    - Funciones, componentes o secciones que deben modificarse.
@@ -31,7 +35,9 @@ Cuando la IA Asistente prepare instrucciones de modificación destinadas a la IA
    - Código nuevo, sustituido o eliminado, cuando corresponda.
    - Comportamiento esperado y restricciones técnicas específicas.
 
-3. No repetir información que la IA Ejecutora pueda obtener directamente de `AGENTS.md`, `reglas_globales_del_proyecto.txt` o del repositorio. Esto incluye, entre otros aspectos:
+5. El bloque debe ser autocontenido: debe proporcionar toda la información técnica necesaria para implementar los cambios sin depender de mensajes anteriores, conversaciones externas ni fragmentos de instrucciones entregados previamente.
+
+6. No repetir información que la IA Ejecutora pueda obtener directamente de `AGENTS.md`, `reglas_globales_del_proyecto.txt` o del repositorio. Esto incluye, entre otros aspectos:
    - Procedimiento de inspección y autorización.
    - Formato de commits y publicación.
    - Incremento de versiones y actualización del registro de cambios.
@@ -40,11 +46,18 @@ Cuando la IA Asistente prepare instrucciones de modificación destinadas a la IA
    - Generación, publicación y entrega del ZIP.
    - Formato del reporte final.
 
-4. No incluir instrucciones de publicación, creación de commits ni pasos de verificación del workflow. La IA Ejecutora debe aplicar directamente los procedimientos establecidos en este documento.
+7. No incluir instrucciones de publicación, creación de commits ni pasos de verificación del workflow. La IA Ejecutora debe aplicar directamente los procedimientos establecidos en este documento.
 
-5. El bloque debe ser autocontenido: debe proporcionar toda la información técnica necesaria para implementar los cambios sin depender de mensajes anteriores, conversaciones externas ni fragmentos de instrucciones entregados previamente.
+8. Antes de enviar la respuesta, la IA Asistente debe comprobar que:
+   - Existe exactamente un bloque Markdown.
+   - No hay ningún carácter ni texto explicativo fuera de ese bloque.
+   - El bloque contiene todas las instrucciones técnicas necesarias y no depende de mensajes anteriores.
+   - No hay bloques anidados ni fragmentos pendientes de entregar.
+   Si alguna comprobación falla, debe reorganizar la respuesta antes de enviarla.
 
-6. Esta regla sustituye el formato anterior de entrega de instrucciones de la IA Asistente descrito en el apartado 0. No modifica las obligaciones de inspección, revisión previa, autorización expresa, implementación, validación ni publicación establecidas en el resto de `AGENTS.md`.
+9. Si las instrucciones son extensas, debe condensar únicamente las repeticiones y conservar todos los requisitos técnicos. La extensión nunca justifica dividir el contenido en varios bloques o mensajes.
+
+10. Esta regla sustituye el formato anterior de entrega de instrucciones de la IA Asistente descrito en el apartado 0. No modifica las obligaciones de inspección, revisión previa, autorización expresa, implementación, validación ni publicación establecidas en el resto de `AGENTS.md`.
 ## 1. Comunicación y rigor
 - **Idioma obligatorio:** Toda comunicación con el usuario debe realizarse siempre en español, incluyendo diagnósticos, preguntas, propuestas, explicaciones, reportes y documentación. Esta regla se aplica a todas las plataformas y tareas.
 - Sé breve, directo y veraz. Distingue explícitamente entre hechos comprobados (archivos leídos, salidas de comandos) e inferencias o elementos no verificados.
