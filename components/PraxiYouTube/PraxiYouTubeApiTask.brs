@@ -399,9 +399,16 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
         res.url = res.localUrl
         man = InvApiGet(InvApiStr(res.localUrl))
         if man.code <> 200 or man.text = "" or Instr(1, man.text, "<MPD") = 0
-            print "[Praxi][YouTube][Inv] manifiesto DASH: no válido o bloqueado en instancia principal. Activando respaldo."
+            if InvApiStr(res.hlsUrl) <> ""
+                print "[Praxi][YouTube][Inv] manifiesto DASH no válido; se conserva HLS y se omiten alternativas DASH."
+                res.directUrl = ""
+                res.localUrl = ""
+                res.url = ""
+                return res
+            end if
+            print "[Praxi][YouTube][Inv] manifiesto DASH: no válido o bloqueado y no hay HLS. Activando respaldo."
             res.ok = false
-            res.error = "Manifiesto no válido en instancia principal."
+            res.error = "Manifiesto no válido y sin flujo HLS en instancia principal."
             return res
         end if
         filtered = InvApiStripWebm(man.text)

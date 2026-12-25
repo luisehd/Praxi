@@ -480,8 +480,8 @@ Actualización build 344 (20/12/2026). La asociación de programación debe ser 
 - Cierre: al salir se detienen temporizadores, tareas, observadores y el servidor local, y se liberan los nodos creados (sección 29).
 - Build 440: retirada completa de Playlet y reorganización del módulo en components/PraxiYouTube/. Pendiente de validación en dispositivo (no comprobado): que Inicio y Música reciban resultados con region y hl, que los títulos aparezcan en el idioma del Roku y que la apertura de YouTube funcione sin Playlet.
 
-### 22.X Validación de manifiesto DASH
-InvApiDashFiltered debe validar que el manifiesto DASH descargado contenga "<MPD". Si la instancia devuelve HTML (típico de bloqueos HTTP 403), la función establece res.ok = false, activando automáticamente el fallback a la instancia de respaldo (InvApiBackup). Esta validación previene errores de reproducción "malformed data" y "no valid bitrates" cuando la instancia principal está bloqueada.
+### 22.X Validación independiente de HLS y DASH (actualización build 449)
+InvApiDashFiltered valida que el manifiesto DASH descargado contenga "<MPD". La validez del manifiesto DASH no determina por sí sola la validez de toda la respuesta: si el manifiesto falta, devuelve HTML o falla la descarga, pero la API entregó una URL HLS válida, se conserva res.ok = true y se mantienen los metadatos y el HLS. En ese caso se vacían directUrl, localUrl y url para que la pantalla no agregue fuentes DASH inválidas a la cola de reintentos; el reproductor inicia HLS. Solo se establece res.ok = false y se activa el fallback a InvApiBackup cuando no existe HLS utilizable y el DASH tampoco es válido. Las alternativas DASH solo se conservan cuando el manifiesto pasa la validación. Esta regla evita que un fallo DASH descarte un HLS funcional.
 
 ### 22.Y Protección de contexto durante reintentos
 OnInvPlayerState debe ignorar eventos de error si m.nowTitle está vacío, evitando reintentos fantasma con contexto perdido. InvScrRun limpia el estado del reproductor solo cuando m.apiTask.state <> "run", previniendo la interrupción de reproducciones en curso mientras existe una solicitud pendiente.

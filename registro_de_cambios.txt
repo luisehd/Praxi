@@ -1,3 +1,15 @@
+Versión: 7.3 build 449
+Fecha: 25/12/2026
+Hora: 16:55 (UTC-6)
+Área / Plataforma: Roku · YouTube (módulo PraxiYouTube) · independencia de validación HLS/DASH
+Motivo / Contexto: Los registros del dispositivo muestran reproducciones HLS correctas junto con fallos de validación del manifiesto DASH. La API trataba el fallo DASH como fallo total y activaba el respaldo de instancia aunque existiera un HLS válido.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubeApiTask.brs: InvApiDashFiltered conserva res.ok y hlsUrl cuando el manifiesto DASH no es válido, pero existe HLS. Vacía directUrl, localUrl y url para excluir alternativas DASH no verificadas. Si tampoco hay HLS, mantiene el error para activar el respaldo de instancia.
+- reglas_globales_del_proyecto.txt: §22.X documenta la validación independiente de HLS y DASH y cuándo corresponde activar el respaldo.
+- manifest: build_version 448 -> 449.
+Módulos afectados: PraxiYouTube API Task, reglas de reproducción y versión.
+Impacto / Notas: La pantalla ya descarta URLs vacías al construir la cola de reintentos, por lo que no requiere cambios: reproduce el HLS y omite DASH inválido. Se conservan los mecanismos de recuperación y correlación de build 447/448. Validación estática pendiente de ejecutar tras integrar. No compilado con el compilador Roku ni ejecutado en dispositivo.
+
 Versión: 7.3 build 448
 Fecha: 25/12/2026
 Hora: 16:48 (UTC-6)
