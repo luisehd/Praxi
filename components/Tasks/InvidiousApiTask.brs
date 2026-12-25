@@ -242,8 +242,7 @@ end function
 function InvApiThumb(inst as String, v as Object) as String
     thumbs = v.videoThumbnails
     if type(thumbs) <> "roArray" then return ""
-    ' Prefiere 640x480 (sddefault) o 480x360 (high) para que se vea nítida en recuadros de 540 px.
-    ' Prefiere 16:9 (maxresdefault, con medium 320x180 de respaldo): las versiones 4:3 traen franjas negras.
+    ' Solo maxresdefault y medium son variantes 16:9 aceptadas. No usar sddefault/high ni otras calidades 4:3.
     for each pref in ["maxresdefault", "medium"]
         for each t in thumbs
             if type(t) = "roAssociativeArray" and InvApiStr(t.quality) = pref and InvApiStr(t.url) <> ""
@@ -253,15 +252,7 @@ function InvApiThumb(inst as String, v as Object) as String
             end if
         end for
     end for
-    for each t in thumbs
-        if type(t) = "roAssociativeArray"
-            u = InvApiStr(t.url)
-            if u <> ""
-                if Left(u, 1) = "/" then u = inst + u
-                return u
-            end if
-        end if
-    end for
+    ' No usar una calidad arbitraria: puede ser 4:3. Si no existe variante 16:9, se muestra el espacio de miniatura vacío.
     return ""
 end function
 

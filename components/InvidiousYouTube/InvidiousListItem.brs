@@ -1,5 +1,6 @@
 sub init()
     m.pic = m.top.FindNode("ilPic")
+    m.placeholder = m.top.FindNode("ilPlaceholder")
     m.mask = m.top.FindNode("ilMask")
     m.title = m.top.FindNode("ilTitle")
     m.sub = m.top.FindNode("ilSub")
@@ -18,10 +19,13 @@ sub OnItemContent()
     if c = invalid then return
     url = ""
     if c.HDPosterUrl <> invalid then url = c.HDPosterUrl
-    m.thumbMode = (url <> "")
+    itemKind = ""
+    if c.itemKind <> invalid then itemKind = c.itemKind
+    m.thumbMode = (url <> "" or itemKind = "video")
     if m.thumbMode
         m.pic.uri = url
-        m.pic.visible = true
+        m.pic.visible = (url <> "")
+        m.placeholder.visible = (url = "")
         m.mask.visible = true
         m.title.translation = [0, 240]
         m.title.width = 1760
@@ -29,6 +33,7 @@ sub OnItemContent()
         m.sub.width = 1760
     else
         m.pic.visible = false
+        m.placeholder.visible = false
         m.mask.visible = false
         m.title.translation = [24, 18]
         m.title.width = 1600

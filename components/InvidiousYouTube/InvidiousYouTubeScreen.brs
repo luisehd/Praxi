@@ -49,6 +49,7 @@ sub init()
     m.menuBg = m.top.FindNode("invMenuBg")
     m.menuList = m.top.FindNode("invMenuList")
     m.content = m.top.FindNode("invContent")
+    m.content.clippingRect = [0, -60, 1760, 1080]
     m.contentAnim = m.top.FindNode("invContentAnim")
     m.contentInterp = m.top.FindNode("invContentInterp")
     m.maintenanceGroup = m.top.FindNode("invMaintenanceGroup")
@@ -149,7 +150,7 @@ sub InvScrSetItems(items as Object)
     ' Si alguna fila trae miniatura, la lista usa filas altas (400x225); si no, filas de texto como antes.
     conMiniatura = false
     for each it in items
-        if InvScrStr(it.thumb) <> "" then conMiniatura = true
+        if InvScrStr(it.thumb) <> "" or InvScrStr(it.kind) = "video" then conMiniatura = true
     end for
     if conMiniatura
         m.list.itemSize = [m.contentW, 340]
@@ -172,7 +173,7 @@ sub InvScrSetItems(items as Object)
         else
             row.title = it.label
         end if
-        row.AddFields({ durationText: InvScrStr(it.duration) })
+        row.AddFields({ durationText: InvScrStr(it.duration), itemKind: InvScrStr(it.kind) })
     end for
     m.list.content = content
     m.list.SetFocus(true)
@@ -952,33 +953,15 @@ sub InvScrApplyMenuWidth()
     if expanded
         InvScrAnimateMenu(360)
         InvScrAnimateContent([384, 60])
-        m.contentW = 1496
-        ' Teclado (868 px) + separación (24 px) + panel derecho (604 px).
-        m.queryLabel.width = 604
-        m.recentTitle.width = 604
-        m.recentList.itemSize = [604, 50]
+        ' Recorta el viewport; no cambia tamaños, itemSize, contenido ni URL de las tarjetas.
+        m.content.clippingRect = [0, -60, 1496, 1080]
     else
         InvScrAnimateMenu(96)
         InvScrAnimateContent([120, 60])
-        m.contentW = 1760
-        m.queryLabel.width = 868
-        m.recentTitle.width = 868
-        m.recentList.itemSize = [868, 50]
+        m.content.clippingRect = [0, -60, 1760, 1080]
     end if
     m.menuLogo.visible = expanded
     m.menuTitle.visible = expanded
-
-    ' Ajusta el área útil sin cambiar el tamaño nativo 16:9 de las miniaturas.
-    m.list.width = m.contentW
-    listSize = m.list.itemSize
-    m.list.itemSize = [m.contentW, listSize[1]]
-    m.homeRows.width = m.contentW
-    m.homeRows.itemSize = [m.contentW, 470]
-    m.maintenanceGroup.width = m.contentW
-    m.maintenance.width = m.contentW
-    m.title.width = m.contentW
-    m.status.width = m.contentW
-    ' El panel derecho conserva 24 px de separación respecto al teclado en ambos estados.
 end sub
 sub InvScrLayoutLists()
     m.title.visible = false

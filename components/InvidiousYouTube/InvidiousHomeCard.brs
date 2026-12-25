@@ -1,5 +1,6 @@
 sub init()
     m.pic = m.top.FindNode("hcPic")
+    m.placeholder = m.top.FindNode("hcPlaceholder")
     m.mask = m.top.FindNode("hcMask")
     m.title = m.top.FindNode("hcTitle")
     m.channel = m.top.FindNode("hcChannel")
@@ -12,7 +13,11 @@ end sub
 sub OnCardContent()
     c = m.top.itemContent
     if c = invalid then return
-    m.pic.uri = c.HDPosterUrl
+    url = ""
+    if c.HDPosterUrl <> invalid then url = c.HDPosterUrl
+    m.pic.uri = url
+    m.pic.visible = (url <> "")
+    m.placeholder.visible = (url = "")
     m.title.text = c.title
     m.channel.text = ""
     if c.shortDescriptionLine1 <> invalid then m.channel.text = c.shortDescriptionLine1

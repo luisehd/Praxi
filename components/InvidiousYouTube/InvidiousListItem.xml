@@ -6,6 +6,7 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/InvidiousYouTube/InvidiousListItem.brs" />
     <children>
+        <Rectangle id="ilPlaceholder" width="400" height="225" color="0x173F42FF" visible="false" />
         <Rectangle id="ilRowBg" width="1680" height="70" color="0x1A3A42FF" visible="false" />
         <Rectangle id="ilFocus" translation="[-6,-6]" width="412" height="237" color="0x4FE0F0FF" visible="false" />
         <Poster id="ilPic" width="400" height="225" loadWidth="400" loadHeight="225" loadDisplayMode="scaleToZoom" visible="false" />

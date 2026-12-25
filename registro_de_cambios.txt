@@ -1,3 +1,17 @@
+Versión: 7.3 build 438
+Fecha: 25/12/2026
+Hora: 14:30 (UTC-6)
+Área / Plataforma: Roku · YouTube con Invidious · estabilidad de listas y proporción de miniaturas
+Motivo / Contexto: El usuario reportó que al enfocar el menú se reconstruían visualmente las listas y que algunas carátulas seguían mostrando proporciones incorrectas.
+Cambio realizado:
+- components/InvidiousYouTube/InvidiousYouTubeScreen.brs/.xml: el cambio de foco solo anima el menú y la traslación de invContent; el área visible se limita con clippingRect. Se eliminan las modificaciones repetidas de width e itemSize que provocaban el re-enlace/recomposición de filas. El ancho de RowList queda fijo en 1760 px.
+- components/Tasks/InvidiousApiTask.brs: InvApiThumb solo acepta maxresdefault o medium, las variantes previstas 16:9. Se elimina el fallback que devolvía cualquier calidad (incluidas variantes 4:3).
+- components/InvidiousYouTube/InvidiousHomeCard.brs/.xml e InvidiousListItem.brs/.xml: si un video no tiene una miniatura 16:9 válida, conserva un espacio de imagen con dimensiones fijas 560×315 o 400×225 y máscara redondeada, en vez de cambiar a una fila sin imagen.
+- reglas_globales_del_proyecto.txt: se documentan la selección estricta de miniaturas y la prohibición de reconstruir listas al enfocar el menú.
+- manifest: build_version 437 -> 438.
+Módulos afectados: components/InvidiousYouTube/InvidiousYouTubeScreen.brs/.xml, components/Tasks/InvidiousApiTask.brs, components/InvidiousYouTube/InvidiousHomeCard.brs/.xml, components/InvidiousYouTube/InvidiousListItem.brs/.xml, reglas_globales_del_proyecto.txt, manifest, registro_de_cambios.txt.
+Impacto / Notas: no se cambian los datos ya cargados ni se repiten consultas por mover el foco. Las miniaturas sin variante 16:9 quedan como espacios vacíos con proporción correcta. No comprobado en dispositivo Roku: que el clippingRect no provoque recarga visual, que se mantengan foco y navegación, que las imágenes visibles se recorten correctamente y que las esquinas se rendericen en todas las vistas.
+
 Versión: 7.3 build 437
 Fecha: 25/12/2026
 Hora: 14:21 (UTC-6)

@@ -6,6 +6,7 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/InvidiousYouTube/InvidiousHomeCard.brs" />
     <children>
+        <Rectangle id="hcPlaceholder" width="560" height="315" color="0x173F42FF" visible="true" />
         <Poster id="hcPic" width="560" height="315" loadWidth="560" loadHeight="315" loadDisplayMode="scaleToZoom" />
         <Poster id="hcMask" uri="pkg:/images/yt/mask_560x315.png" width="560" height="315" />
         <Rectangle id="hcDurationBg" translation="[454,276]" width="94" height="31" color="0x000000D9" visible="false" />
