@@ -1,3 +1,15 @@
+Versión: 7.3 build 441
+Fecha: 25/12/2026
+Hora: 15:14 (UTC-6)
+Área / Plataforma: Roku · arranque de la app · corrección de regresión de build 440
+Motivo / Contexto: La build 440 fallaba al abrir en dispositivo. source/main.brs llamaba a InvTestIsLaunch, función que quedó en components/PraxiYouTube/ al mover el arnés de prueba. Las funciones de components/ no son visibles desde source/, así que la llamada fallaba en cada arranque («Function Call Operator ( ) attempted on non-function», main.brs línea 9).
+Cambio realizado:
+- source/main.brs: la comprobación contentId = "invtest" y el bucle de la escena de prueba se hacen en línea dentro de Main(). Solo crea PraxiYouTubeTestScene cuando ese contentId está presente; el flujo normal no cambia.
+- components/PraxiYouTube/PraxiYouTubeTestHarness.brs: sin cambios. Sus funciones InvTestIsLaunch e InvTestRun quedan sin uso y se conservan hasta decidir si se eliminan.
+- manifest: build_version 440 -> 441.
+Módulos afectados: source/main.brs, components/PraxiYouTube/PraxiYouTubeTestHarness.brs (sin cambios de código), manifest, registro_de_cambios.txt.
+Impacto / Notas: Validación estática: balance de Sub/End Sub y Function/End Function en main.brs y en el arnés; sin llamadas de source/ a funciones definidas en components/. No compilado con el compilador de Roku ni ejecutado en dispositivo. No comprobado en Roku: que la app arranque, que contentId = "invtest" abra la escena de prueba y que el flujo normal entre al selector de perfiles. La build 440 no debe usarse: fallaba al arrancar.
+
 Versión: 7.3 build 440
 Fecha: 25/12/2026
 Hora: 15:06 (UTC-6)

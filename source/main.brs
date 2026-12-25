@@ -5,9 +5,22 @@ sub Main(args as Dynamic)
         return
     end if
 
-    ' Build 350: prueba de fase 0 de Invidious, solo con contentId = "invtest" (ver components/PraxiYouTube/PraxiYouTubeTestHarness.brs).
-    if InvTestIsLaunch(args)
-        InvTestRun(screen)
+    ' Build 350: prueba de fase 0 de Invidious, solo con contentId = "invtest".
+    ' Las funciones de components/ no son visibles desde source/, por eso la comprobación va aquí.
+    if type(args) = "roAssociativeArray" and args.contentId = "invtest"
+        testPort = CreateObject("roMessagePort")
+        screen.setMessagePort(testPort)
+        testScene = screen.CreateScene("PraxiYouTubeTestScene")
+        if testScene = invalid
+            print "[Praxi][InvTest] No se pudo crear PraxiYouTubeTestScene"
+            return
+        end if
+        screen.show()
+        while true
+            testMsg = wait(250, testPort)
+            if type(testMsg) = "roSGScreenEvent" and testMsg.isScreenClosed() then exit while
+            if testScene.exitApp = true then exit while
+        end while
         return
     end if
 
