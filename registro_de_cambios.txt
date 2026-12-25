@@ -1,3 +1,17 @@
+Versión: 7.3 build 454
+Fecha: 25/12/2026
+Hora: 18:35 (UTC-6)
+Área / Plataforma: Roku · selección de perfiles · pantalla principal · navegación y logs
+Motivo / Contexto: Tras seleccionar un perfil, HomeScreen interpretaba navIdx=0 como una orden para cargar TV en vivo. Esto ocultaba el menú principal y arrancaba la guía, las fuentes de canales y la vista previa sin una selección explícita.
+Cambio realizado:
+- components/17c82.brs: OnStart inicia en estado neutral, muestra MenuScreen con foco y no llama a LoadCategoriesForSection/StartLiveGuide. Añade logs de entrada a la pantalla principal y a cada módulo elegido.
+- components/ProfileScreen.brs: CompleteProfileEntry registra nombre, tipo Adulto/Infantil y existencia de PIN después de validar el PIN y activar correctamente el perfil. Nunca registra el PIN.
+- components/29bd4.brs: registra la transición del selector de perfil a la pantalla principal.
+- reglas_globales_del_proyecto.txt: §33 establece el comportamiento de inicio y el formato/condiciones de los logs.
+- manifest: build_version 453 -> 454.
+Módulos afectados: ProfileScreen, MainScene, HomeScreen, MenuScreen y navegación de módulos.
+Impacto / Notas: No se modifican perfiles ni datos persistentes. Validación estática y workflow de empaquetado; pendiente confirmar en dispositivo que la cuadrícula principal aparece y que TV en vivo solo inicia al seleccionarlo.
+
 Versión: 7.3 build 453
 Fecha: 25/12/2026
 Hora: 18:10 (UTC-6)

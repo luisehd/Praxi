@@ -303,6 +303,7 @@ sub OnProfileChosen(event as Object)
     DestroyDebugScreen()
     m.profileChosen = true
     m.profileScreen.visible = false
+    print "[Praxi][Navegación] Transición | selector=Perfil | destino=Principal"
     m.homeScreen.profile = profileId
     m.homeScreen.halt = false
     m.homeScreen.start = true

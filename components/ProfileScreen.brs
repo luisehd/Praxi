@@ -916,10 +916,15 @@ sub EnterProfile(id as String)
 end sub
 
 sub CompleteProfileEntry(id as String)
+    profile = PraxiProfileRead(id)
+    if profile = invalid then return
     if not PraxiProfileSetActive(id)
         SetProfileStatus("No se pudo activar el perfil.")
         return
     end if
+    profileType = Tern(profile.type = "kids", "Infantil", "Adulto")
+    pinStatus = Tern(profile.hasPin = true, "Sí", "No")
+    print "[Praxi][Perfil] Seleccionado | nombre=" + SafeProfileText(profile.name) + " | tipo=" + profileType + " | pin=" + pinStatus
     m.top.choice = id
 end sub
 

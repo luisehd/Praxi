@@ -415,21 +415,27 @@ sub OnStart(event as Object)
     m.started = true
     if m.hardwareDetectTimer <> invalid and m.top.hardwareInfo = invalid then m.hardwareDetectTimer.control = "start"
     m.top.SetFocus(true)
+    ' La entrada después de elegir perfil siempre abre el menú principal de Praxi.
+    ' Ningún módulo se carga hasta que el usuario seleccione una tarjeta.
+    m.section = ""
+    m.navIdx = 0
+    m.navCursor = 0
+    m.pendingEnter = false
     m.region = "nav"
+    m.categories = []
+    m.items = []
+    m.gridState = "ready"
     m.menuVisible = false
     SyncMenuVisibility()
-    ' Al reanudar tras elegir o cambiar de perfil, reconstruye la sección inicial.
-    ' OnHalt limpia el estado de sesión; OnStart debe volver a solicitar el contenido.
-    if m.section = "" and m.NAV <> invalid and m.navIdx >= 0 and m.navIdx < m.NAV.Count()
-        m.section = m.NAV[m.navIdx].id
-        m.navCursor = m.navIdx
-        m.gridState = "loading"
-        LoadCategoriesForSection()
-    else
-        RenderHeader()
-        RenderCategories()
-        RenderGrid()
-    end if
+    RenderHeader()
+    RenderCategories()
+    RenderGrid()
+    activeId = PraxiProfileActiveId()
+    activeProfile = invalid
+    if activeId <> "" then activeProfile = PraxiProfileRead(activeId)
+    activeName = "desconocido"
+    if activeProfile <> invalid then activeName = SafeStr(activeProfile.name)
+    print "[Praxi][Navegación] Entrada | pantalla=Principal | perfil=" + activeName
 end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
@@ -4750,6 +4756,20 @@ sub RefocusMenu()
     if m.menuVisible = true then m.menu.SetFocus(true)
 end sub
 
+sub LogPraxiModuleEntry(id as String)
+    label = id
+    if id = "vivo" then label = "TV en vivo"
+    if id = "framextv" then label = "Películas"
+    if id = "fxseries" then label = "Series"
+    if id = "anime" then label = "Anime"
+    if id = "lacartoons" then label = "Infantil"
+    if id = "search" then label = "Búsqueda"
+    if id = "history" then label = "Historial"
+    if id = "settings" then label = "Ajustes"
+    if id = "youtube" then label = "YouTube Premium"
+    print "[Praxi][Navegación] Entrada | modulo=" + label
+end sub
+
 sub OnProfileSwitchFired(event as Object)
     m.top.showProfile = true
 end sub
@@ -4764,6 +4784,7 @@ sub OnMenuPick(event as Object)
     id = SafeStr(event.GetData())
     if id = "" then return
     if id = "youtube"
+        LogPraxiModuleEntry(id)
         OpenYouTubeModule()
         return
     end if
@@ -4781,6 +4802,7 @@ sub OnMenuPick(event as Object)
     end if
     idx = NavIndexOf(id)
     if idx < 0 then return
+    LogPraxiModuleEntry(id)
     if id = "search"
         LeaveCurrentModuleForOverlay()
         StopLivePreview()
