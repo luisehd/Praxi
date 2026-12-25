@@ -1,3 +1,16 @@
+Versión: 7.3 build 453
+Fecha: 25/12/2026
+Hora: 18:10 (UTC-6)
+Área / Plataforma: Roku · Inicio · selección de perfiles y cabecera de TV en vivo
+Motivo / Contexto: Después de seleccionar un perfil, HomeScreen reaparecía sin contenido porque OnHalt limpiaba la sección y OnStart restauraba únicamente el foco y el menú. La cabecera de TV en vivo también superponía el resumen del dispositivo con el modo demo.
+Cambio realizado:
+- components/17c82.brs: OnStart reconstruye la sección inicial cuando el estado fue limpiado por OnHalt; solicita nuevamente categorías/contenido y renderiza la pantalla. RenderHeader coloca el resumen del dispositivo en una segunda línea solo para TV en vivo y restaura la posición anterior en las demás secciones.
+- components/HomeScreen.xml: ajusta la posición inicial del grupo de compatibilidad para coincidir con la segunda línea.
+- reglas_globales_del_proyecto.txt: §29 documenta la recarga de la sección al reanudar HomeScreen y la separación de la cabecera de TV en vivo.
+- manifest: build_version 452 -> 453.
+Módulos afectados: HomeScreen, cabecera de TV en vivo, ciclo de vida de perfiles y versión.
+Impacto / Notas: No se modifican perfiles, PIN, preferencias, favoritos, historial ni datos persistidos. Validación estática y workflow de empaquetado; pendiente confirmar en dispositivo Roku que el contenido aparece tras seleccionar el perfil y que la cabecera queda legible.
+
 Versión: 7.3 build 452
 Fecha: 25/12/2026
 Hora: 17:45 (UTC-6)

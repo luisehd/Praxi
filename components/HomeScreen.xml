@@ -67,7 +67,7 @@
           <Font role="font" uri="font:SystemFontFile" size="18" />
         </Label>
 
-        <Group id="hardwareSummary" translation="[420,2]" visible="false">
+        <Group id="hardwareSummary" translation="[80,112]" visible="false">
           <Label id="hardwareModel" width="560" height="28" horizAlign="right" vertAlign="center" color="0xB9D3CECC">
             <Font role="font" uri="font:SystemFontFile" size="18" />
           </Label>

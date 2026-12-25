@@ -418,6 +418,18 @@ sub OnStart(event as Object)
     m.region = "nav"
     m.menuVisible = false
     SyncMenuVisibility()
+    ' Al reanudar tras elegir o cambiar de perfil, reconstruye la sección inicial.
+    ' OnHalt limpia el estado de sesión; OnStart debe volver a solicitar el contenido.
+    if m.section = "" and m.NAV <> invalid and m.navIdx >= 0 and m.navIdx < m.NAV.Count()
+        m.section = m.NAV[m.navIdx].id
+        m.navCursor = m.navIdx
+        m.gridState = "loading"
+        LoadCategoriesForSection()
+    else
+        RenderHeader()
+        RenderCategories()
+        RenderGrid()
+    end if
 end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
@@ -853,6 +865,12 @@ sub RenderHeader()
         if liveBackground <> invalid then liveBackground.visible = false
     end if
     m.hardwareSummary.visible = IsLiveSection(nav.id)
+    if IsLiveSection(nav.id)
+        ' El estado del dispositivo ocupa una segunda línea para no invadir el título ni los accesos.
+        m.hardwareSummary.translation = [80, 112]
+    else
+        m.hardwareSummary.translation = [420, 2]
+    end if
     if m.fxSearchField <> invalid
         m.fxSearchField.visible = (nav.id = "framextv")
         if nav.id = "framextv"
