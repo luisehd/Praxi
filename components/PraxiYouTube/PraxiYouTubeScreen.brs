@@ -765,6 +765,11 @@ sub InvScrPlayFiltered(res as Object)
     if m.currentIsLive
         if hls <> ""
             InvScrPlay(hls, "hls")
+        else if localUrl <> ""
+            ' Directo sin HLS: primero local=true (Invidious sirve los segmentos); luego el enlace directo original.
+            print "[Praxi][YouTube][Inv] emisión DASH: primer intento con local=true."
+            InvScrRetryAdd(direct, "dash", localUrl)
+            InvScrPlay(localUrl, "dash")
         else if direct <> ""
             InvScrPlay(direct, "dash")
         else

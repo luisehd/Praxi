@@ -1,5 +1,17 @@
 Versión: 7.3 build 459
 
+Versión: 7.3 build 464
+Fecha: 25/12/2026
+Hora: 20:18 (UTC-6)
+Área / Plataforma: Roku · YouTube · emisiones en directo sin HLS
+Motivo / Contexto: Build 463: la barra de tiempo funciona según la prueba del usuario. Un directo sin HLS falló con error HTTP -1 en DASH directo antes de reproducir y pasó a la instancia de respaldo. En directo el código no pedía el manifiesto con local=true.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubeScreen.brs: InvScrPlayFiltered, rama de directo sin HLS: primer intento con localUrl (Invidious con local=true); si falla, el enlace directo original y después el respaldo. El log nuevo no incluye URLs.
+- reglas_globales_del_proyecto.txt: §22.Z sustituye la prohibición de build 456 sobre URL local en directo por el primer intento con localUrl y añade una nota de historial.
+- manifest: build_version 463 -> 464.
+Módulos afectados: PraxiYouTubeScreen, reglas de YouTube (§22.Z) y versión de la aplicación.
+Impacto / Notas: Solo afecta a directos sin HLS. VOD, HLS y la barra de tiempo no cambian. Validación estática; la reproducción de directos con local=true no se ha probado en Roku (no comprobada). Si falla, el flujo es el anterior con un intento más.
+
 Versión: 7.3 build 463
 Fecha: 25/12/2026
 Hora: 20:01 (UTC-6)
