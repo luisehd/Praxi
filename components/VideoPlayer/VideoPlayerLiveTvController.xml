@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="VideoPlayerLiveTvController" extends="Group">
+  <interface>
+    <field id="lifecycleRequest" type="assocarray" alwaysNotify="true" />
+    <field id="watchdogCommand" type="assocarray" alwaysNotify="true" />
+    <field id="generation" type="integer" value="0" alwaysNotify="true" />
+    <field id="sessionState" type="string" value="IDLE" alwaysNotify="true" />
+    <field id="prebufferSequence" type="integer" value="0" alwaysNotify="true" />
+    <field id="stallSequence" type="integer" value="0" alwaysNotify="true" />
+    <field id="timeout" type="assocarray" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/VideoPlayer/VideoPlayerLiveTvController.brs" />
+</component>

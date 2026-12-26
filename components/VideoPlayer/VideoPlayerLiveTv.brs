@@ -22,16 +22,8 @@ sub InitializeVideoPlayerLiveTv()
         m.localLiveStartTimer.repeat = false
         m.localLiveStartTimer.ObserveField("fire", "OnLocalLiveStartTimer")
     end if
-    m.localLiveTimer = CreateObject("roSGNode", "Timer")
-    m.localLiveTimer.duration = 15
-    m.localLiveTimer.repeat = false
-    m.localLiveTimer.ObserveField("fire", "OnLocalLiveTimeout")
     m.livePrebufferPending = false
     m.livePrebufferGeneration = -1
-    m.livePrebufferTimer = CreateObject("roSGNode", "Timer")
-    m.livePrebufferTimer.duration = 6
-    m.livePrebufferTimer.repeat = false
-    m.livePrebufferTimer.ObserveField("fire", "OnLivePrebufferTimeout")
     m.video.ObserveField("bufferingStatus", "OnLiveBufferingStatusChanged")
     m.video.ObserveField("streamInfo", "OnLocalLiveStreamInfoChanged")
     m.video.ObserveField("streamingSegment", "OnLocalLiveStreamingSegmentChanged")
@@ -109,10 +101,10 @@ sub OnChannelCodeSet(event as Object)
     m.top.localLiveAlternativeCount = 0
     m.top.localLiveSelectAlternative = -1
     m.livePrebufferPending = false
-    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
     if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
     m.localLiveStartGeneration = -1
     StopVodStartupWatchdog()
+    LiveTvControllerLifecycle("begin", m.top.requestGeneration)
     m.liveGen = m.top.requestGeneration
     m.vodGen = m.vodGen + 1
     m.acceptLiveVideoEvents = false
@@ -197,10 +189,10 @@ sub StartPrebuffer(isLive as Boolean)
     m.livePrebufferIsLive = isLive
     m.livePrebufferLimit = limite
     m.livePrebufferGeneration = PrebufferGeneration()
-    if m.livePrebufferTimer <> invalid
-        m.livePrebufferTimer.control = "stop"
-        m.livePrebufferTimer.duration = limite
-        m.livePrebufferTimer.control = "start"
+    if isLive
+        LiveTvControllerWatchdog("start", "prebuffer", limite, m.livePrebufferGeneration, "precarga")
+    else
+        StartVodPrebufferWatchdog(limite)
     end if
     modo = "VOD"
     if isLive then modo = "TV"
@@ -212,7 +204,7 @@ end sub
 sub StartLiveOrPrebuffer(isLive as Boolean)
     if isLive and SafeStr(m.top.displayMode) = "preview"
         m.livePrebufferPending = false
-        if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+        LiveTvControllerWatchdog("stop", "prebuffer", 0, m.livePrebufferGeneration, "")
         m.video.control = "play"
         return
     end if
@@ -220,7 +212,10 @@ sub StartLiveOrPrebuffer(isLive as Boolean)
 end sub
 
 function PrebufferGeneration()
-    if m.livePrebufferIsLive <> true then return m.vodGen
+    if m.livePrebufferIsLive <> true
+        if m.vodLifecycleSequence <> invalid then return m.vodLifecycleSequence
+        return m.vodGen
+    end if
     return m.liveGen
 end function
 
@@ -278,9 +273,10 @@ sub OnLiveBufferingStatusChanged(event as Object)
 end sub
 
 sub OnLivePrebufferTimeout(event as Object)
-    timer = event.GetRoSGNode()
-    if timer = invalid or m.livePrebufferTimer = invalid then return
-    if not timer.isSameNode(m.livePrebufferTimer) then return
+    data = event.GetData()
+    if data = invalid or SafeStr(data.kind) <> "prebuffer" then return
+    if data.generation <> m.livePrebufferGeneration then return
+    if m.liveTvController <> invalid and data.sequence <> m.liveTvController.prebufferSequence then return
     if not m.livePrebufferPending then return
     if m.livePrebufferGeneration <> PrebufferGeneration() then return
     print "[Praxi] Precarga excedió " + SafeStr(m.livePrebufferLimit) + " s; inicio de respaldo para evitar espera indefinida"
@@ -291,7 +287,11 @@ sub StartLivePlayback()
     if not m.livePrebufferPending then return
     if m.livePrebufferGeneration <> PrebufferGeneration() then return
     m.livePrebufferPending = false
-    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    if m.osdMode = "live"
+        LiveTvControllerWatchdog("stop", "prebuffer", 0, m.livePrebufferGeneration, "")
+    else
+        StopVodPrebufferWatchdog()
+    end if
     if m.osdMode = "live"
         PraxiAppendTvLogEntry("PLAY: orden enviado · generación=" + m.liveGen.ToStr() + " · intento=" + m.localLiveAttempt.ToStr() + " · estado previo=" + SafeStr(m.video.state))
     end if
@@ -346,21 +346,9 @@ sub PlayLocalLiveUrlAt(index as Integer)
     url = SafeStr(m.localLiveUrls[index]).Trim()
     if not (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://") then return
     LiveStallDisarm()
-    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
-    m.localLiveTimer = CreateObject("roSGNode", "Timer")
-    if m.localLiveTimer <> invalid
-        m.localLiveTimer.duration = 10
-        m.localLiveTimer.repeat = false
-        m.localLiveTimer.ObserveField("fire", "OnLocalLiveTimeout")
-    end if
+    LiveTvControllerWatchdog("stop", "stall", 0, m.liveGen, "")
     m.livePrebufferPending = false
-    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
-    m.livePrebufferTimer = CreateObject("roSGNode", "Timer")
-    if m.livePrebufferTimer <> invalid
-        m.livePrebufferTimer.duration = 6
-        m.livePrebufferTimer.repeat = false
-        m.livePrebufferTimer.ObserveField("fire", "OnLivePrebufferTimeout")
-    end if
+    LiveTvControllerWatchdog("stop", "prebuffer", 0, m.liveGen, "")
     m.spinner.visible = true
     m.top.statusMessage = ""
     m.top.vodHeaders = invalid
@@ -442,17 +430,14 @@ sub LiveStallArm()
 end sub
 
 sub LiveStallRestart()
-    if m.localLiveTimer = invalid then return
     m.liveStallClock = CreateObject("roTimespan")
     m.liveStallClock.Mark()
-    m.localLiveTimer.control = "stop"
-    m.localLiveTimer.duration = 10
-    m.localLiveTimer.control = "start"
+    LiveTvControllerWatchdog("start", "stall", 10, m.liveGen, "sin progreso")
 end sub
 
 sub LiveStallDisarm()
     m.liveStallWatching = false
-    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+    LiveTvControllerWatchdog("stop", "stall", 0, m.liveGen, "")
 end sub
 
 sub LiveStallProgress(status as Dynamic)
@@ -556,9 +541,10 @@ sub LocalLivePublishMetrics()
 end sub
 
 sub OnLocalLiveTimeout(event as Object)
-    timer = event.GetRoSGNode()
-    if timer = invalid or m.localLiveTimer = invalid then return
-    if not timer.isSameNode(m.localLiveTimer) then return
+    data = event.GetData()
+    if data = invalid or SafeStr(data.kind) <> "stall" then return
+    if data.generation <> m.liveGen then return
+    if m.liveTvController <> invalid and data.sequence <> m.liveTvController.stallSequence then return
     if m.liveStallWatching <> true then return
     ' Un disparo que ya estaba en cola antes de un reinicio por progreso se ignora.
     if m.liveStallClock <> invalid and m.liveStallClock.TotalMilliseconds() < 9500 then return

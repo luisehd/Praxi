@@ -5,6 +5,9 @@ sub init()
     m.liveTvView = m.top.FindNode("liveTvView")
     m.vodView = m.top.FindNode("vodView")
     m.vodController = m.top.FindNode("vodController")
+    m.liveTvController = m.top.FindNode("liveTvController")
+    m.vodPrebufferTimer = invalid
+    m.vodPrebufferGeneration = -1
     m.vodLifecycleSequence = 0
     m.liveTvViewModel = {
         displayMode: SafeStr(m.top.displayMode), statusMessage: SafeStr(m.top.statusMessage),
@@ -54,10 +57,77 @@ sub init()
     m.praxiMemSampleTimer = m.top.FindNode("praxiMemSampleTimer")
     if m.praxiMemSampleTimer <> invalid then m.praxiMemSampleTimer.ObserveField("fire", "OnPraxiMemSampleTimer")
     InitializeVideoPlayerSubtitles()
+    InitializeVideoPlayerLiveTvController()
     InitializeVideoPlayerLiveTv()
     InitializeVideoPlayerVod()
 end sub
 
+
+sub InitializeVideoPlayerLiveTvController()
+    if m.liveTvController = invalid then return
+    m.liveTvController.ObserveField("timeout", "OnLiveTvControllerTimeout")
+    m.liveTvController.ObserveField("generation", "OnLiveTvControllerGeneration")
+end sub
+
+sub OnLiveTvControllerGeneration(event as Object)
+    generation = event.GetData()
+    if generation = invalid then return
+    m.liveGen = generation
+end sub
+
+sub LiveTvControllerLifecycle(action as String, generation as Dynamic)
+    if m.liveTvController = invalid then return
+    request = { action: action }
+    if generation <> invalid then request.generation = generation
+    if generation <> invalid then m.liveGen = generation
+    m.liveTvController.lifecycleRequest = request
+end sub
+
+sub LiveTvControllerWatchdog(action as String, kind as String, duration as Dynamic, generation as Integer, stage as String)
+    if m.liveTvController = invalid then return
+    m.liveTvController.watchdogCommand = {
+        action: action, kind: kind, duration: duration,
+        generation: generation, stage: stage
+    }
+end sub
+
+sub OnLiveTvControllerTimeout(event as Object)
+    data = event.GetData()
+    if data = invalid then return
+    if SafeStr(data.kind) = "prebuffer"
+        OnLivePrebufferTimeout(event)
+    else if SafeStr(data.kind) = "stall"
+        OnLocalLiveTimeout(event)
+    end if
+end sub
+
+sub StartVodPrebufferWatchdog(seconds as Integer)
+    StopVodPrebufferWatchdog()
+    m.vodPrebufferGeneration = m.vodLifecycleSequence
+    m.vodPrebufferTimer = CreateObject("roSGNode", "Timer")
+    if m.vodPrebufferTimer = invalid then return
+    m.vodPrebufferTimer.duration = seconds
+    m.vodPrebufferTimer.repeat = false
+    m.vodPrebufferTimer.ObserveField("fire", "OnVodPrebufferTimeout")
+    m.vodPrebufferTimer.control = "start"
+end sub
+
+sub StopVodPrebufferWatchdog()
+    if m.vodPrebufferTimer <> invalid then m.vodPrebufferTimer.control = "stop"
+    m.vodPrebufferTimer = invalid
+    m.vodPrebufferGeneration = -1
+end sub
+
+sub OnVodPrebufferTimeout(event as Object)
+    timer = event.GetRoSGNode()
+    if timer = invalid or m.vodPrebufferTimer = invalid then return
+    if not timer.isSameNode(m.vodPrebufferTimer) then return
+    if m.vodPrebufferGeneration <> m.vodLifecycleSequence then return
+    if m.osdMode <> "vod" or m.livePrebufferPending <> true then return
+    m.vodPrebufferTimer = invalid
+    m.vodPrebufferGeneration = -1
+    StartLivePlayback()
+end sub
 
 sub InitializeVideoPlayerVod()
     m.vodDuration = 0
@@ -243,7 +313,8 @@ sub FailVodStartup(reason as String)
     StopVodStartupWatchdog()
     PraxiAudioTrackLog("Fallo controlado: " + reason, "VOD")
     VodControllerRequest("fail")
-    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    StopVodPrebufferWatchdog()
+    LiveTvControllerWatchdog("stop", "prebuffer", 0, m.liveGen, "")
     m.livePrebufferPending = false
     m.playingVod = false
     m.top.lastErrorMessage = reason
@@ -413,8 +484,10 @@ end sub
 sub StopLivePlaybackForVod()
     m.localLiveActive = false
     m.livePrebufferPending = false
-    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
-    if m.localLiveTimer <> invalid then m.localLiveTimer.control = "stop"
+    StopVodPrebufferWatchdog()
+    LiveTvControllerLifecycle("cancel", m.liveGen + 1)
+    LiveTvControllerWatchdog("stop", "prebuffer", 0, m.liveGen, "")
+    LiveTvControllerWatchdog("stop", "stall", 0, m.liveGen, "")
 end sub
 
 
@@ -858,7 +931,8 @@ sub OnVideoState(event as Object)
     if m.osdMode = "vod" and state = "playing" then StopVodStartupWatchdog()
     if state = "error" or state = "finished" or state = "closed"
         m.livePrebufferPending = false
-        if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+        LiveTvControllerWatchdog("stop", "prebuffer", 0, m.liveGen, "")
+        StopVodPrebufferWatchdog()
         LiveStallDisarm()
     end if
     if m.osdMode = "live"
@@ -969,9 +1043,10 @@ sub OnControlChanged(event as Object)
         end if
         VodViewSet("osdVisible", false)
         VodViewSet("avInfoVisible", false)
-        m.liveGen = m.liveGen + 1
+        LiveTvControllerLifecycle("cancel", m.liveGen + 1)
+        StopVodPrebufferWatchdog()
         m.acceptLiveVideoEvents = false
-        if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+        LiveTvControllerWatchdog("stop", "prebuffer", 0, m.liveGen, "")
         m.livePrebufferPending = false
         SetBrandLoading(false)
         m.video.control = "stop"

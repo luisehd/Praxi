@@ -1,3 +1,16 @@
+Versión: 7.3 build 483
+Fecha: 26/12/2026
+Hora: 00:21 (UTC-6)
+Área / Plataforma: Roku · VideoPlayer · TV en vivo · arquitectura · aislamiento SceneGraph
+Motivo / Contexto: Los watchdogs y la generación de sesión de TV en vivo compartían el contexto del reproductor. Se extrae su propiedad a un controlador autónomo sin transferirle el nodo Video.
+Cambio realizado:
+- Se crea VideoPlayerLiveTvController, propietario de la generación de sesión y de los watchdogs de precarga y falta de progreso; los contratos lifecycleRequest, watchdogCommand y timeout transportan generación y secuencia.
+- VideoPlayerCore conserva la propiedad exclusiva de Video y adapta los eventos del controlador a los manejadores existentes. VideoPlayerLiveTv mantiene la selección de fuentes, alternativas, métricas y diagnósticos, delegando los watchdogs de TV en vivo; el fallback de precarga VOD permanece en Core y no depende del controlador Live TV.
+- Se corrige AGENTS.md §6 y §A.5 para exigir workflow exacto (head_sha y evento push) completed/success y asset exacto uploaded. Se documenta §34.5.
+- manifest: build_version 482 -> 483.
+Módulos afectados: VideoPlayer · TV en vivo · temporizadores · ciclo de vida · arquitectura modular · documentación operativa.
+Impacto / Notas: La separación no transfiere el nodo Video ni sus comandos al controlador. Validaciones estáticas pendientes de ejecutar antes de publicar; compilación Roku y prueba física no realizadas en este entorno.
+
 Versión: 7.3 build 482
 Fecha: 25/12/2026
 Hora: 23:55 (UTC-6)
