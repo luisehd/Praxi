@@ -25,10 +25,13 @@
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/HomeScreen.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLivePlayback.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuide.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveEpg.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveState.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveChannels.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveProbe.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveFavorites.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/Vod/HomeScreenVod.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/Vod/HomeScreenVodProviders.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/Movies/HomeScreenMovies.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/Movies/FxMovieRows.brs" />
   <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveChannelLangFilter.brs" />

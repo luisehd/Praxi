@@ -1,3 +1,17 @@
+Versión: 7.3 build 471
+Fecha: 25/12/2026
+Hora: 03:39 UTC
+Área / Plataforma: Roku · arquitectura · modularización interna de HomeScreen
+Motivo / Contexto: La auditoría de cohesión detectó responsabilidades de proveedores VOD, EPG y sondeo de canales concentradas en archivos de presentación y coordinación.
+Cambio realizado:
+- Se extraen catálogos, adaptadores de proveedores, opciones y resolución VOD a HomeScreenVodProviders.brs.
+- Se extrae el ciclo de vida y actualización EPG a HomeScreenLiveEpg.brs.
+- Se extrae el motor de sondeo, métricas, caché, reintentos y tareas locales de canales a HomeScreenLiveProbe.brs.
+- Se registran los tres scripts en HomeScreen.xml y se documentan sus límites de responsabilidad en la sección 34.
+- manifest: build_version 470 -> 471.
+Módulos afectados: HomeScreen, VOD y TV en vivo.
+Impacto / Notas: Refactor estructural. Se conservan nombres y firmas de funciones, contexto m compartido, campos, observadores y comportamiento previsto. No se introducen componentes SceneGraph nuevos.
+
 Versión: 7.3 build 470
 Fecha: 25/12/2026
 Hora: 21:20 (UTC-6)
