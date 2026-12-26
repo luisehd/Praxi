@@ -62,6 +62,9 @@ sub init()
     m.videoId = ""
     m.profileId = ""
     m.seekTarget = -1.0
+    m.seekPendingTicks = 0
+    m.resumeTarget = 0.0
+    m.resumePending = false
     m.zone = ""
     m.descOpen = false
     m.busyHiding = false
@@ -162,18 +165,26 @@ function IplDuration() as Float
     return IplNum(m.knownLength)
 end function
 
-function IplCurrentPos() as Float
-    if m.seekTarget >= 0 then return m.seekTarget
+function IplActualPos() as Float
     return IplNum(m.vid.position)
 end function
 
-' Mantiene el destino visual del seek hasta que Video confirme una posición cercana.
+function IplCurrentPos() as Float
+    if m.seekTarget >= 0 then return m.seekTarget
+    return IplActualPos()
+end function
+
+' Mantiene el destino visual sólo mientras Roku confirma la posición solicitada.
 sub IplConfirmSeek()
     if m.seekTarget < 0 then return
-    actual = IplNum(m.vid.position)
+    actual = IplActualPos()
     delta = actual - m.seekTarget
     if delta < 0 then delta = 0 - delta
-    if delta <= 2.0 and (actual > 0 or m.seekTarget = 0) then m.seekTarget = -1.0
+    if delta <= 3.0 and (actual > 0 or m.seekTarget = 0)
+        print "[Praxi][YouTube][Inv][TL] seek confirmado objetivo=" + m.seekTarget.ToStr() + " posicion=" + actual.ToStr()
+        m.seekTarget = -1.0
+        m.seekPendingTicks = 0
+    end if
 end sub
 
 ' ---------- Degradado de lectura ----------
@@ -309,7 +320,8 @@ sub IplSaveNow()
     if m.active <> true or m.isLive = true then return
     if m.videoId = "" or m.profileId = "" then return
     dur = IplDuration()
-    curPos = IplCurrentPos()
+    ' Persistir sólo la posición real reportada por Roku, nunca un destino pendiente de seek.
+    curPos = IplActualPos()
     if dur <= 0 then return
     if curPos >= dur * 0.95
         IplForget()
@@ -696,8 +708,11 @@ sub IplSeekBy(delta as Integer)
     target = IplCurrentPos() + delta
     if target < 0 then target = 0.0
     if dur > 0 and target > dur - 1 then target = dur - 1
+    m.resumePending = false
     m.seekTarget = target
+    m.seekPendingTicks = 0
     m.vid.seek = target
+    print "[Praxi][YouTube][Inv][TL] seek solicitado objetivo=" + target.ToStr() + " posicionActual=" + IplActualPos().ToStr()
     m.preview.text = IplClock(target)
     m.preview.visible = true
     IplPlacePreview(target, dur)
@@ -711,6 +726,9 @@ function PlayStream(args as Object) as Boolean
     m.active = true
     m.vid.control = "stop"
     m.seekTarget = -1.0
+    m.seekPendingTicks = 0
+    m.resumeTarget = 0.0
+    m.resumePending = false
     m.tickCount = 0
     m.positionEventCount = 0
     m.positionInfoEventCount = 0
@@ -747,10 +765,14 @@ function PlayStream(args as Object) as Boolean
     if m.isLive
         m.knownLength = 0.0
     else
-        content.playStart = IplResumeAt(m.profileId, m.videoId)
+        ' No usar PlayStart: fija el límite inicial de la sesión y puede impedir retroceder.
+        ' La reanudación se solicita con Video.seek después de confirmar playing.
+        m.resumeTarget = IplResumeAt(m.profileId, m.videoId)
+        m.resumePending = (m.resumeTarget > 0.0)
         m.knownLength = secs
         if secs > 0 then content.length = secs
     end if
+    m.vid.seekMode = "accurate"
     m.vid.enableTrickPlay = false
     m.vid.notificationInterval = 0.5
     m.vid.content = content
@@ -830,6 +852,9 @@ function HaltStream() as Boolean
     m.knownLength = 0.0
     m.isLive = false
     m.seekTarget = -1.0
+    m.seekPendingTicks = 0
+    m.resumeTarget = 0.0
+    m.resumePending = false
     m.zone = ""
     m.stage = 1
     m.descOpen = false
@@ -852,6 +877,14 @@ sub OnIplState()
     if st = "buffering" then IplBusyShow()
     if st = "playing"
         print "[Praxi][YouTube][Inv][TL] playing videoFormat=" + IplStr(m.vid.videoFormat) + " timeToStartStreaming=" + IplNum(m.vid.timeToStartStreaming).ToStr()
+        if m.resumePending = true
+            resumeAt = m.resumeTarget
+            m.resumePending = false
+            m.seekTarget = resumeAt
+            m.seekPendingTicks = 0
+            m.vid.seek = resumeAt
+            print "[Praxi][YouTube][Inv][TL] reanudacion solicitada tras playing objetivo=" + resumeAt.ToStr()
+        end if
     end if
     if st = "playing" or st = "paused" then IplBusyHide()
     if st = "error"
@@ -956,6 +989,16 @@ sub OnIplTick()
     if m.active <> true then return
     if m.isLive = true then return
     IplConfirmSeek()
+    if m.seekTarget >= 0
+        m.seekPendingTicks = m.seekPendingTicks + 1
+        if m.seekPendingTicks >= 16
+            print "[Praxi][YouTube][Inv][TL] seek sin confirmar objetivo=" + m.seekTarget.ToStr() + " posicionActual=" + IplActualPos().ToStr() + " estado=" + IplStr(m.vid.state)
+            m.seekTarget = -1.0
+            m.seekPendingTicks = 0
+            m.resumeTarget = 0.0
+            IplRenderProgress()
+        end if
+    end if
     IplRenderProgress()
     m.tickCount = m.tickCount + 1
     if m.tickCount <= 20 or m.tickCount mod 20 = 0

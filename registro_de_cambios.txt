@@ -1,4 +1,17 @@
 Versión: 7.3 build 459
+
+Versión: 7.3 build 460
+Fecha: 25/12/2026
+Hora: 19:06 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor Invidious · reanudación y búsqueda temporal VOD
+Motivo / Contexto: Los registros del build 459 mostraron Video.position sin avanzar y el código asignaba ContentNode.playStart al reanudar. Ese campo fija el inicio de reproducción y puede interferir con el retroceso; además, la interfaz podía conservar indefinidamente un destino no confirmado.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubePlayer.brs: elimina la asignación de playStart; solicita la reanudación mediante Video.seek solo después de confirmar playing. Configura seekMode=accurate; mantiene el destino visual mientras Video.position confirma el salto y lo descarta tras 8 segundos sin confirmación. IplSaveNow persiste únicamente Video.position real, no el destino pendiente.
+- reglas_globales_del_proyecto.txt: actualiza §22 con el flujo de reanudación, confirmación y persistencia.
+- manifest: build_version 459 -> 460.
+Módulos afectados: PraxiYouTubePlayer, reglas de YouTube y versión de la aplicación.
+Impacto / Notas: No se altera el tratamiento de emisiones en directo, la prioridad HLS/DASH, la cola de reintentos ni las claves de persistencia. El manifiesto DASH de la instancia principal no pudo recuperarse tras tres intentos; no se modificó. La compilación Roku y la prueba en dispositivo no se han ejecutado.
+
 Fecha: 25/12/2026
 Hora: 18:55 (UTC-6)
 Área / Plataforma: Roku · YouTube · reproductor Invidious · diagnóstico de fuentes temporales de la línea de tiempo
