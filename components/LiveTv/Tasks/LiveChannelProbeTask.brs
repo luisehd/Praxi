@@ -1,4 +1,4 @@
-' Compara alternativas por español declarado, banda de latencia, altura, calidad por nombre y orden de cola.
+' Compara alternativas por idioma propio, prioridad de fuente, latencia exacta, resolución y calidad.
 ' Tras el primer veredicto válido espera 1 s por las demás alternativas; sin válidas, el límite es 5 s.
 ' Las URLs no HLS y fallidas se conservan como respaldo.
 sub init()
@@ -38,7 +38,8 @@ sub runLiveChannelProbe()
     firstReason = ""
     sources = m.top.candidateSources
     if sources = invalid then sources = []
-    sourceSpanish = (m.top.spanishTag = true)
+    declaredSpanish = m.top.candidateDeclaredSpanish
+    declaredDual = m.top.candidateDeclaredDual
     diagItems = []
     for diagIndex = 0 to urls.Count() - 1
         diagItems.Push("")
@@ -120,7 +121,11 @@ sub runLiveChannelProbe()
                 code = msg.GetResponseCode()
                 if code = 200 or code = 206 or code = 301 or code = 302
                     body = msg.GetString()
-                    verdict = LiveProbeVerdict(body, sourceSpanish)
+                    sourceSpanish = (m.top.spanishTag = true)
+                    if declaredSpanish <> invalid and index < declaredSpanish.Count() then sourceSpanish = (declaredSpanish[index] = true)
+                    sourceDual = false
+                    if declaredDual <> invalid and index < declaredDual.Count() then sourceDual = (declaredDual[index] = true)
+                    verdict = LiveProbeVerdict(body, sourceSpanish, sourceDual)
                     outcome = "ok"
                     if not verdict.show then outcome = verdict.reason
                     readCut = LiveProbeReadWasTruncated(msg, body)
@@ -128,7 +133,7 @@ sub runLiveChannelProbe()
                     if verdict.show
                         elapsedMs = timer.TotalMilliseconds()
                         if firstValidAt < 0 then firstValidAt = elapsedMs
-                        successful.Push({ index: index, elapsed: elapsedMs, band: LiveProbeLatencyBand(elapsedMs), quality: LiveProbeQualityRank(qualities, index), spanish: (sourceSpanish or LiveProbeAudioHasSpanish(body)), height: LiveProbeMaxHeight(body) })
+                        successful.Push({ index: index, elapsed: elapsedMs, band: LiveProbeLatencyBand(elapsedMs), quality: LiveProbeQualityRank(qualities, index), spanish: (verdict.spanishConfirmed = true), height: LiveProbeMaxHeight(body) })
                     else
                         failedIndexes.Push(index)
                         if firstReason = "" then firstReason = verdict.reason
@@ -157,6 +162,17 @@ sub runLiveChannelProbe()
             result.timedOutIndexes.Push(pendingIndex)
             if firstReason = "" then firstReason = "tiempo"
         end if
+    end for
+    bestElapsed = -1.0
+    bestHeight = 0
+    for each measured in successful
+        if measured.elapsed >= 0 and (bestElapsed < 0 or measured.elapsed < bestElapsed) then bestElapsed = measured.elapsed
+        if measured.height > bestHeight then bestHeight = measured.height
+    end for
+    for each measured in successful
+        sourceCode = "--"
+        if measured.index >= 0 and measured.index < sources.Count() then sourceCode = SafeProbeString(sources[measured.index])
+        measured.priority = LiveProbePriorityTier(measured.spanish, sourceCode, measured.elapsed, measured.height, bestElapsed, bestHeight)
     end for
     for i = 0 to successful.Count() - 1
         for j = i + 1 to successful.Count() - 1
@@ -220,11 +236,27 @@ function LiveProbeQualityRank(qualities as Object, index as Integer) as Integer
     return 2
 end function
 
-' Orden: español confirmado, menor latencia, mayor altura declarada, HD sobre SD y orden de origen.
+' Prioridad lexicográfica de las diez reglas de alternativas.
+function LiveProbePriorityTier(spanish as Boolean, source as String, elapsed as Float, height as Integer, bestElapsed as Float, bestHeight as Integer) as Integer
+    bestLatency = (bestElapsed >= 0 and elapsed >= 0 and elapsed = bestElapsed)
+    bestResolution = (bestHeight > 0 and height > 0 and height = bestHeight)
+    if spanish and bestLatency and bestResolution then return 1
+    if spanish and bestLatency then return 2
+    if spanish and bestResolution then return 3
+    if spanish then return 4
+    if source = "S2" then return 5
+    if source = "S4" then return 6
+    if bestLatency and bestResolution then return 7
+    if bestLatency then return 8
+    if bestResolution then return 9
+    return 10
+end function
+
 function LiveProbeRankBetter(a as Object, b as Object) as Boolean
-    if a.spanish <> b.spanish then return a.spanish = true
-    if a.band <> b.band then return a.band < b.band
-    if a.elapsed <> b.elapsed then return a.elapsed < b.elapsed
+    if a.priority <> b.priority then return a.priority < b.priority
+    if a.elapsed >= 0 and b.elapsed < 0 then return true
+    if a.elapsed < 0 and b.elapsed >= 0 then return false
+    if a.elapsed >= 0 and b.elapsed >= 0 and a.elapsed <> b.elapsed then return a.elapsed < b.elapsed
     if a.height <> b.height then return a.height > b.height
     if a.quality <> b.quality then return a.quality < b.quality
     return a.index < b.index
@@ -251,14 +283,19 @@ function LiveProbeMaxHeight(body as String) as Integer
     return maxHeight
 end function
 
-function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean) as Object
-    verdict = { show: true, reason: "" }
+function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sourceDual = false as Boolean) as Object
+    verdict = { show: true, reason: "", spanishConfirmed: sourceSpanish }
     if Instr(1, body, "#EXT-X-STREAM-INF") = 0 then return verdict
-    if LiveProbeAudioIsEnglishOnly(body) and not sourceSpanish
+    audioTrackCount = LiveProbeAudioTrackCount(body)
+    audioHasSpanish = LiveProbeAudioHasSpanish(body)
+    effectiveSourceSpanish = sourceSpanish
+    if sourceDual and audioTrackCount > 0 and not audioHasSpanish then effectiveSourceSpanish = false
+    if LiveProbeAudioIsEnglishOnly(body) and not effectiveSourceSpanish and not sourceDual
         verdict.show = false
         verdict.reason = "audio-ingles"
         return verdict
     end if
+    verdict.spanishConfirmed = (effectiveSourceSpanish or audioHasSpanish)
     codecRegex = CreateObject("roRegex", "CODECS=""([^""]+)""", "i")
     variants = 0
     declared = 0
@@ -318,8 +355,17 @@ function LiveProbeResolutionRatio(line as String) as Float
     return (resWidth * 1.0) / resHeight
 end function
 
-' Oculta un manifiesto maestro cuyas pistas de audio declaradas están todas en inglés.
-' Si alguna pista no declara idioma o no es inglesa, el canal se conserva.
+function LiveProbeAudioTrackCount(body as String) as Integer
+    count = 0
+    for each rawLine in body.Split(chr(10))
+        line = rawLine.Trim()
+        if Instr(1, UCase(line), "#EXT-X-MEDIA:") = 1 and Instr(1, UCase(line), "TYPE=AUDIO") > 0 then count = count + 1
+    end for
+    return count
+end function
+
+' Oculta un manifiesto maestro cuyas pistas declaradas son todas inglesas.
+' Una etiqueta dual ambigua no se considera una pista española.
 function LiveProbeAudioIsEnglishOnly(body as String) as Boolean
     audioTracks = 0
     englishTracks = 0
@@ -375,7 +421,7 @@ end function
 
 function LiveProbeNamePrimaryLang(name as String) as String
     value = LCase(name)
-    if LiveProbeSpanishEnglishComposite(value) then return "es"
+    if LiveProbeSpanishEnglishComposite(value) then return "dual"
     if Instr(1,value,"latino")>0 or Instr(1,value,"latam")>0 or Instr(1,value,"español")>0 or Instr(1,value,"espanol")>0 or Instr(1,value,"castellano")>0 or Instr(1,value,"spanish")>0 then return "es"
     if Instr(1,value,"english")>0 or Instr(1,value,"inglés")>0 or Instr(1,value,"ingles")>0 then return "en"
     return ""
@@ -387,12 +433,12 @@ function LiveProbeLanguageFamily(code as String) as String
     return value
 end function
 function LiveProbeAudioEffectiveLang(language as String, name as String) as String
-    if LiveProbeSpanishEnglishComposite(language) or LiveProbeSpanishEnglishComposite(name) then return "es"
+    if LiveProbeSpanishEnglishComposite(language) then return "dual"
     code=LiveProbePrimaryLang(language)
     nameCode=LiveProbeNamePrimaryLang(name)
     family=LiveProbeLanguageFamily(code)
     if code<>"sin-idioma"
-        if nameCode<>"" and nameCode<>family then return family+"/name-"+nameCode
+        if nameCode<>"" and nameCode<>family and nameCode<>"dual" then return family+"/name-"+nameCode
         return code
     end if
     if nameCode<>"" then return nameCode

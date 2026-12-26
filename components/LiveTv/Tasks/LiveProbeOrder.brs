@@ -1,5 +1,5 @@
-' Orden de alternativas de TV: español declarado, banda de latencia, altura, calidad por nombre y desempates.
-' Lo usan 17c82.brs para ordenar cada lote, la caché de sesión y las alternativas de reproducción.
+' Orden de alternativas de TV: diez niveles explícitos, disponibilidad y desempates.
+' Lo usan 17c82.brs para la caché de sesión y las alternativas de reproducción.
 ' Las bandas de latencia usan los mismos umbrales que LiveChannelProbeTask.brs: 800 y 2000 ms.
 
 function LiveBandFromMs(elapsedMs as Float) as Integer
@@ -42,7 +42,22 @@ function LiveProbeItemFromCache(cache as Object, index as Integer) as Object
     if cache.originalSpanish <> invalid and index >= 0 and index < cache.originalSpanish.Count() then spanish = (cache.originalSpanish[index] = true)
     quality = 2
     if cache.originalQualities <> invalid and index >= 0 and index < cache.originalQualities.Count() then quality = LiveQualityRankOf(SafeStr(cache.originalQualities[index]))
-    return { index: index, seq: index, band: LiveBandOfIndex(cache, index), elapsed: LiveElapsedOfIndex(cache, index), spanish: spanish, height: LiveHeightOfIndex(cache, index), quality: quality }
+    bestElapsed = -1.0
+    bestHeight = 0
+    if cache.successfulIndexes <> invalid
+        for each candidateIndex in cache.successfulIndexes
+            candidateElapsed = LiveElapsedOfIndex(cache, candidateIndex)
+            if candidateElapsed >= 0 and (bestElapsed < 0 or candidateElapsed < bestElapsed) then bestElapsed = candidateElapsed
+            candidateHeight = LiveHeightOfIndex(cache, candidateIndex)
+            if candidateHeight > bestHeight then bestHeight = candidateHeight
+        end for
+    end if
+    source = "--"
+    if cache.originalSources <> invalid and index >= 0 and index < cache.originalSources.Count() then source = SafeStr(cache.originalSources[index])
+    elapsed = LiveElapsedOfIndex(cache, index)
+    height = LiveHeightOfIndex(cache, index)
+    priority = LiveAlternativePriorityTier(spanish, source, elapsed, height, bestElapsed, bestHeight)
+    return { index: index, seq: index, band: LiveBandOfIndex(cache, index), elapsed: elapsed, spanish: spanish, height: height, quality: quality, priority: priority }
 end function
 
 ' Fija banda, español, altura y calidad de un canal según su mejor alternativa válida.
@@ -75,10 +90,24 @@ function LiveBatchItem(channel as Object, seq as Integer) as Object
     return { channel: channel, seq: seq, band: band, elapsed: elapsed, spanish: (channel.probeSpanish = true), height: height, quality: quality }
 end function
 
-' Orden de alternativas tras un reintento: español, latencia, altura, HD/SD y orden de cola.
+' Orden tras reintento: jerarquía explícita, métricas exactas, calidad y orden de cola.
+function LiveAlternativePriorityTier(spanish as Boolean, source as String, elapsed as Float, height as Integer, bestElapsed as Float, bestHeight as Integer) as Integer
+    bestLatency = (bestElapsed >= 0 and elapsed >= 0 and elapsed = bestElapsed)
+    bestResolution = (bestHeight > 0 and height > 0 and height = bestHeight)
+    if spanish and bestLatency and bestResolution then return 1
+    if spanish and bestLatency then return 2
+    if spanish and bestResolution then return 3
+    if spanish then return 4
+    if source = "S2" then return 5
+    if source = "S4" then return 6
+    if bestLatency and bestResolution then return 7
+    if bestLatency then return 8
+    if bestResolution then return 9
+    return 10
+end function
+
 function LiveRankBetter(a as Object, b as Object) as Boolean
-    if a.spanish <> b.spanish then return a.spanish = true
-    if a.band <> b.band then return a.band < b.band
+    if a.priority <> b.priority then return a.priority < b.priority
     if a.elapsed >= 0 and b.elapsed < 0 then return true
     if a.elapsed < 0 and b.elapsed >= 0 then return false
     if a.elapsed >= 0 and b.elapsed >= 0 and a.elapsed <> b.elapsed then return a.elapsed < b.elapsed
@@ -100,12 +129,10 @@ function LiveRankSort(items as Object) as Object
     return items
 end function
 
-' Reproducción: español, latencia, altura declarada, HD/SD; el rendimiento aprendido solo desempata.
-' El rendimiento aprendido solo cuenta si ambas alternativas lo tienen (learned >= 0).
+' Reproducción: prioridad explícita, métricas exactas y calidad; el aprendizaje solo desempata al final.
 function LiveAltBetter(a as Object, b as Object) as Boolean
     if a.available <> b.available then return a.available = true
-    if a.spanish <> b.spanish then return a.spanish = true
-    if a.band <> b.band then return a.band < b.band
+    if a.priority <> b.priority then return a.priority < b.priority
     if a.elapsed >= 0 and b.elapsed < 0 then return true
     if a.elapsed < 0 and b.elapsed >= 0 then return false
     if a.elapsed >= 0 and b.elapsed >= 0 and a.elapsed <> b.elapsed then return a.elapsed < b.elapsed

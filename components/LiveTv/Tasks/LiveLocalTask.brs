@@ -206,6 +206,11 @@ function LiveLocalSpanishTag(language as String) as Boolean
     return PraxiLiveNameHasWord(language, ["ES", "ESP", "SPA", "LATINO", "ESPANOL", "SPANISH"])
 end function
 
+function LiveLocalSpanishEnglishComposite(value as String) as Boolean
+    normalized = LCase(value).Replace(" ", "").Replace("_", "/").Replace("-", "/")
+    return Instr(1, normalized, "esp/ingles") > 0 or Instr(1, normalized, "esp/eng") > 0 or Instr(1, normalized, "es/ingles") > 0 or Instr(1, normalized, "es/eng") > 0 or Instr(1, normalized, "spanish/english") > 0 or Instr(1, normalized, "espanol/ingles") > 0 or Instr(1, normalized, "español/ingles") > 0 or Instr(1, normalized, "spa/eng") > 0
+end function
+
 function LiveLocalM3uAttribute(line as String, attribute as String) as String
     token = LCase(attribute) + "="
     startPos = Instr(1, LCase(line), token)
@@ -572,6 +577,10 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                             existingChannel.candidateQualities.Push(quality)
                             if existingChannel.candidateSources = invalid then existingChannel.candidateSources = []
                             existingChannel.candidateSources.Push(sourceCode)
+                            if existingChannel.candidateDeclaredSpanish = invalid then existingChannel.candidateDeclaredSpanish = []
+                            existingChannel.candidateDeclaredSpanish.Push(LiveLocalSpanishTag(LiveLocalText(item.tvgLanguage)) or LiveLocalSpanishEnglishComposite(LiveLocalText(item.tvgLanguage)))
+                            if existingChannel.candidateDeclaredDual = invalid then existingChannel.candidateDeclaredDual = []
+                            existingChannel.candidateDeclaredDual.Push(LiveLocalSpanishEnglishComposite(LiveLocalText(item.tvgLanguage)))
                         end if
                         seenIds[idKey] = existingIndex
                         if nameKey <> "name:" then seenIds[nameKey] = existingIndex
@@ -596,6 +605,8 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                             candidateHeaders: [headers],
                             candidateQualities: [quality],
                             candidateSources: [sourceCode],
+                            candidateDeclaredSpanish: [LiveLocalSpanishTag(LiveLocalText(item.tvgLanguage)) or LiveLocalSpanishEnglishComposite(LiveLocalText(item.tvgLanguage))],
+                            candidateDeclaredDual: [LiveLocalSpanishEnglishComposite(LiveLocalText(item.tvgLanguage))],
                             channelCode: "DIRECT_MULTI:" + url,
                             countryCode: countryCode,
                             sourceName: sourceName,

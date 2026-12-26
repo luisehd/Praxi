@@ -1,3 +1,18 @@
+Versión: 7.3 build 486
+Fecha: 26/12/2026
+Hora: 02:30 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · jerarquía de alternativas · selección de audio español
+Motivo / Contexto: Se precisa la prioridad de fuentes y el tratamiento de etiquetas duales ESP/INGLES. El idioma declarado debe pertenecer a cada URL alternativa y no heredarse de otra fuente del mismo canal.
+Cambio realizado:
+- LiveLocalTask conserva por alternativa la declaración de español y la etiqueta dual; el merge de canales mantiene esos metadatos alineados con URL, encabezados, calidad y fuente.
+- LiveChannelProbeTask evalúa el idioma por alternativa. Si ESP/INGLES contradice el manifiesto (sin ninguna pista española), la alternativa queda como idioma no confirmado y continúa en la jerarquía normal.
+- La ordenación aplica los diez niveles aprobados: español y métricas, S2, S4, métricas generales y HD/SD; las alternativas no disponibles quedan detrás de las verificadas.
+- VideoPlayerCore prioriza pistas españolas reales; LANGUAGE inglés prevalece sobre etiquetas duales ambiguas y una única pista dual sin idioma español no se marca como española.
+- reglas_globales_del_proyecto.txt actualiza §13.1, §13.2, §13.3 y §20 con la política y los metadatos por alternativa.
+- manifest: build_version 485 -> 486.
+Módulos afectados: LiveTv · catálogo M3U · sondeo · caché de sesión · alternativas de reproducción · VideoPlayer.
+Impacto / Notas: No se altera el orden editorial de canales ni el comportamiento de las listas fijas. Sin compilación Roku ni prueba física en dispositivo en este entorno.
+
 Versión: 7.3 build 485
 Fecha: 26/12/2026
 Hora: 02:10 (UTC-6)

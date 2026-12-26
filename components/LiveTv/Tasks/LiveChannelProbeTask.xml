@@ -6,6 +6,8 @@
         <field id="candidateHeaders" type="array" />
         <field id="candidateQualities" type="array" />
         <field id="candidateSources" type="array" />
+        <field id="candidateDeclaredSpanish" type="array" />
+        <field id="candidateDeclaredDual" type="array" />
         <field id="spanishTag" type="boolean" value="false" />
         <field id="candidateRetryIndexes" type="array" />
         <field id="seq" type="string" value="" />

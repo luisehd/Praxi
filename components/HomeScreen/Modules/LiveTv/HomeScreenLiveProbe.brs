@@ -255,6 +255,8 @@ sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
     if ch.candidateHeaders <> invalid then task.candidateHeaders = ch.candidateHeaders
     if ch.candidateQualities <> invalid then task.candidateQualities = ch.candidateQualities
     if ch.candidateSources <> invalid then task.candidateSources = ch.candidateSources
+    if ch.candidateDeclaredSpanish <> invalid then task.candidateDeclaredSpanish = ch.candidateDeclaredSpanish
+    if ch.candidateDeclaredDual <> invalid then task.candidateDeclaredDual = ch.candidateDeclaredDual
     task.spanishTag = (ch.spanishTag = true)
     task.seq = seq.ToStr()
     task.generation = m.liveProbeGen
@@ -277,12 +279,23 @@ sub OnLiveProbeTaskResult(event as Object)
         headers=[]
         qualities=[]
         sources=[]
+        declaredSpanish=[]
+        declaredDual=[]
         allIndexes=[]
         originalSpanish=[]
         for i=0 to urls.Count()-1
             allIndexes.Push(i)
-            declaredSpanish = (entry.channel.spanishTag = true)
-            originalSpanish.Push(declaredSpanish)
+            originalSpanish.Push(false)
+            isDeclaredSpanish = false
+            if entry.channel.candidateDeclaredSpanish <> invalid
+                if i < entry.channel.candidateDeclaredSpanish.Count() then isDeclaredSpanish = (entry.channel.candidateDeclaredSpanish[i] = true)
+            end if
+            declaredSpanish.Push(isDeclaredSpanish)
+            isDeclaredDual = false
+            if entry.channel.candidateDeclaredDual <> invalid
+                if i < entry.channel.candidateDeclaredDual.Count() then isDeclaredDual = (entry.channel.candidateDeclaredDual[i] = true)
+            end if
+            declaredDual.Push(isDeclaredDual)
             if entry.channel.candidateHeaders<>invalid and i<entry.channel.candidateHeaders.Count() then headers.Push(entry.channel.candidateHeaders[i]) else headers.Push({})
             if entry.channel.candidateQualities<>invalid and i<entry.channel.candidateQualities.Count() then qualities.Push(entry.channel.candidateQualities[i]) else qualities.Push("other")
             if entry.channel.candidateSources<>invalid and i<entry.channel.candidateSources.Count() then sources.Push(entry.channel.candidateSources[i]) else sources.Push("--")
@@ -302,7 +315,7 @@ sub OnLiveProbeTaskResult(event as Object)
         for each spanishIndex in spanish
             if spanishIndex >= 0 and spanishIndex < originalSpanish.Count() then originalSpanish[spanishIndex] = true
         end for
-        cache={show:(res.show=true),channelKey:LiveProbeKeyOf(entry.channel),originalUrls:urls,originalHeaders:headers,originalQualities:qualities,originalSources:sources,originalSpanish:originalSpanish,allIndexes:allIndexes,successfulIndexes:successes,spanishIndexes:spanish,elapsedByIndex:elapsed,heightByIndex:heights,retryDone:false}
+        cache={show:(res.show=true),channelKey:LiveProbeKeyOf(entry.channel),originalUrls:urls,originalHeaders:headers,originalQualities:qualities,originalSources:sources,originalDeclaredSpanish:declaredSpanish,originalDeclaredDual:declaredDual,originalSpanish:originalSpanish,allIndexes:allIndexes,successfulIndexes:successes,spanishIndexes:spanish,elapsedByIndex:elapsed,heightByIndex:heights,retryDone:false}
         LiveProbeCacheSetOrder(cache,order)
         LiveProbeApplySessionCache(entry.channel,cache)
         if entry.fixedList=true then m.liveProbeResultCache[LiveProbeKeyOf(entry.channel)]=cache
@@ -445,7 +458,7 @@ function LivePlaybackLearnedScore(channelKey as String, url as String) as Float
     return learned.score
 end function
 
-' Campos de orden de una alternativa: banda, español, rendimiento aprendido, altura, calidad y orden de cola.
+' Campos de orden de una alternativa: nivel jerárquico, disponibilidad, métricas, calidad y aprendizaje final.
 function LiveAltItem(channel as Object, channelKey as String, index as Integer) as Object
     band = 3
     if channel.candidateBands <> invalid and index < channel.candidateBands.Count() then band = channel.candidateBands[index]
@@ -459,7 +472,22 @@ function LiveAltItem(channel as Object, channelKey as String, index as Integer) 
     quality = 2
     if channel.candidateQualities <> invalid and index < channel.candidateQualities.Count() then quality = LiveQualityRankOf(SafeStr(channel.candidateQualities[index]))
     learned = LivePlaybackLearnedScore(channelKey, SafeStr(channel.candidateUrls[index]))
-    return { index: index, seq: index, band: band, elapsed: elapsed, available: available, spanish: spanish, learned: learned, height: height, quality: quality }
+    bestElapsed = -1.0
+    bestHeight = 0
+    for candidateIndex = 0 to channel.candidateUrls.Count() - 1
+        candidateBand = 3
+        if channel.candidateBands <> invalid and candidateIndex < channel.candidateBands.Count() then candidateBand = channel.candidateBands[candidateIndex]
+        candidateElapsed = -1.0
+        if channel.candidateElapsed <> invalid and candidateIndex < channel.candidateElapsed.Count() then candidateElapsed = channel.candidateElapsed[candidateIndex]
+        candidateHeight = 0
+        if channel.candidateHeights <> invalid and candidateIndex < channel.candidateHeights.Count() then candidateHeight = channel.candidateHeights[candidateIndex]
+        if candidateBand < 3 and candidateElapsed >= 0 and (bestElapsed < 0 or candidateElapsed < bestElapsed) then bestElapsed = candidateElapsed
+        if candidateBand < 3 and candidateHeight > bestHeight then bestHeight = candidateHeight
+    end for
+    source = "--"
+    if channel.candidateSources <> invalid and index < channel.candidateSources.Count() then source = SafeStr(channel.candidateSources[index])
+    priority = LiveAlternativePriorityTier(spanish, source, elapsed, height, bestElapsed, bestHeight)
+    return { index: index, seq: index, band: band, elapsed: elapsed, available: available, spanish: spanish, learned: learned, height: height, quality: quality, priority: priority }
 end function
 
 ' Reordena las alternativas de un canal para reproducir: la primera es la que se abre.
@@ -471,13 +499,19 @@ sub LiveApplyPlaybackScoreOrder(channel as Object)
         items.Push(LiveAltItem(channel, channelKey, i))
     end for
     LiveAltSort(items)
-    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]:bands=[]:heights=[]:elapsed=[]
+    urls=[]:headers=[]:qualities=[]:sources=[]:declaredSpanish=[]:declaredDual=[]:spanish=[]:bands=[]:heights=[]:elapsed=[]
     for each item in items
         index = item.index
         urls.Push(channel.candidateUrls[index])
         if channel.candidateHeaders <> invalid and index < channel.candidateHeaders.Count() then headers.Push(channel.candidateHeaders[index]) else headers.Push({})
         if channel.candidateQualities <> invalid and index < channel.candidateQualities.Count() then qualities.Push(channel.candidateQualities[index]) else qualities.Push("other")
         if channel.candidateSources <> invalid and index < channel.candidateSources.Count() then sources.Push(channel.candidateSources[index]) else sources.Push("--")
+        isDeclaredSpanish = false
+        if channel.candidateDeclaredSpanish <> invalid and index < channel.candidateDeclaredSpanish.Count() then isDeclaredSpanish = channel.candidateDeclaredSpanish[index]
+        declaredSpanish.Push(isDeclaredSpanish)
+        isDeclaredDual = false
+        if channel.candidateDeclaredDual <> invalid and index < channel.candidateDeclaredDual.Count() then isDeclaredDual = channel.candidateDeclaredDual[index]
+        declaredDual.Push(isDeclaredDual)
         isSpanish = false
         if channel.candidateSpanish <> invalid and index < channel.candidateSpanish.Count() then isSpanish = channel.candidateSpanish[index]
         spanish.Push(isSpanish)
@@ -491,7 +525,7 @@ sub LiveApplyPlaybackScoreOrder(channel as Object)
         if channel.candidateElapsed <> invalid and index < channel.candidateElapsed.Count() then elapsedMs = channel.candidateElapsed[index]
         elapsed.Push(elapsedMs)
     end for
-    channel.candidateUrls=urls:channel.candidateHeaders=headers:channel.candidateQualities=qualities:channel.candidateSources=sources:channel.candidateSpanish=spanish:channel.candidateBands=bands:channel.candidateHeights=heights:channel.candidateElapsed=elapsed
+    channel.candidateUrls=urls:channel.candidateHeaders=headers:channel.candidateQualities=qualities:channel.candidateSources=sources:channel.candidateDeclaredSpanish=declaredSpanish:channel.candidateDeclaredDual=declaredDual:channel.candidateSpanish=spanish:channel.candidateBands=bands:channel.candidateHeights=heights:channel.candidateElapsed=elapsed
     channel.channelCode="DIRECT_MULTI:"+SafeStr(urls[0])
 end sub
 
@@ -515,10 +549,16 @@ function LiveProbeCacheMatches(channel as Object,cache as Object) as Boolean
     return true
 end function
 sub LiveProbeCacheSetOrder(cache as Object,order as Object)
-    urls=[]:headers=[]:qualities=[]:sources=[]:spanish=[]:bands=[]:heights=[]:elapsed=[]
+    urls=[]:headers=[]:qualities=[]:sources=[]:declaredSpanish=[]:declaredDual=[]:spanish=[]:bands=[]:heights=[]:elapsed=[]
     for each index in order
         if index>=0 and index<cache.originalUrls.Count()
             urls.Push(cache.originalUrls[index]):headers.Push(cache.originalHeaders[index]):qualities.Push(cache.originalQualities[index]):sources.Push(cache.originalSources[index])
+            isDeclaredSpanish = false
+            if cache.originalDeclaredSpanish <> invalid and index < cache.originalDeclaredSpanish.Count() then isDeclaredSpanish = cache.originalDeclaredSpanish[index]
+            declaredSpanish.Push(isDeclaredSpanish)
+            isDeclaredDual = false
+            if cache.originalDeclaredDual <> invalid and index < cache.originalDeclaredDual.Count() then isDeclaredDual = cache.originalDeclaredDual[index]
+            declaredDual.Push(isDeclaredDual)
             isSpanish=false
             if cache.originalSpanish<>invalid and index<cache.originalSpanish.Count() then isSpanish=cache.originalSpanish[index]
             spanish.Push(isSpanish)
@@ -527,11 +567,11 @@ sub LiveProbeCacheSetOrder(cache as Object,order as Object)
             elapsed.Push(LiveElapsedOfIndex(cache,index))
         end if
     end for
-    cache.urls=urls:cache.headers=headers:cache.qualities=qualities:cache.sources=sources:cache.spanish=spanish:cache.bands=bands:cache.heights=heights:cache.elapsed=elapsed:cache.orderedIndexes=order
+    cache.urls=urls:cache.headers=headers:cache.qualities=qualities:cache.sources=sources:cache.declaredSpanish=declaredSpanish:cache.declaredDual=declaredDual:cache.spanish=spanish:cache.bands=bands:cache.heights=heights:cache.elapsed=elapsed:cache.orderedIndexes=order
 end sub
 sub LiveProbeApplySessionCache(channel as Object,cache as Object)
     if channel=invalid or cache=invalid or cache.urls=invalid or cache.urls.Count()=0 then return
-    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources:channel.candidateSpanish=cache.spanish:channel.candidateBands=cache.bands:channel.candidateHeights=cache.heights:channel.candidateElapsed=cache.elapsed
+    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources:channel.candidateDeclaredSpanish=cache.declaredSpanish:channel.candidateDeclaredDual=cache.declaredDual:channel.candidateSpanish=cache.spanish:channel.candidateBands=cache.bands:channel.candidateHeights=cache.heights:channel.candidateElapsed=cache.elapsed
     channel.channelCode="DIRECT_MULTI:"+SafeStr(cache.urls[0])
     LiveProbeSetChannelRank(channel,cache)
 end sub
@@ -586,6 +626,7 @@ sub LiveProbeRetryPump()
             task=CreateObject("roSGNode","LiveChannelProbeTask")
             if task<>invalid
                 task.url=SafeStr(cache.originalUrls[0]):task.candidateUrls=cache.originalUrls:task.candidateHeaders=cache.originalHeaders:task.candidateQualities=cache.originalQualities:task.candidateSources=cache.originalSources
+                task.candidateDeclaredSpanish=cache.originalDeclaredSpanish:task.candidateDeclaredDual=cache.originalDeclaredDual
                 task.spanishTag = (item.channel.spanishTag = true)
                 task.candidateRetryIndexes=item.indexes
                 m.liveProbeRetrySeq=m.liveProbeRetrySeq+1:seq="retry-"+m.liveProbeRetrySeq.ToStr()
@@ -621,7 +662,6 @@ sub OnLiveProbeRetryTaskResult(event as Object)
                 cache.heightByIndex[heightKey]=res.heightByIndex[heightKey]
             end for
         end if
-        order=LiveProbeRetryMergedOrder(cache,res)
         cache.successfulIndexes=LiveProbeMergeIndexes(cache.successfulIndexes,res.successfulIndexes)
         cache.spanishIndexes=LiveProbeMergeIndexes(cache.spanishIndexes,res.spanishIndexes)
         if cache.originalSpanish = invalid then cache.originalSpanish = []
@@ -631,6 +671,7 @@ sub OnLiveProbeRetryTaskResult(event as Object)
         for each spanishIndex in cache.spanishIndexes
             if spanishIndex >= 0 and spanishIndex < cache.originalSpanish.Count() then cache.originalSpanish[spanishIndex] = true
         end for
+        order=LiveProbeRetryMergedOrder(cache,res)
         cache.show=true
         LiveProbeCacheSetOrder(cache,order)
         m.liveProbeResultCache[entry.key]=cache

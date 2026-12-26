@@ -212,21 +212,19 @@ function VodSpanishEnglishComposite(value as String) as Boolean
     return Instr(1, normalized, "esp/ingles") > 0 or Instr(1, normalized, "esp/eng") > 0 or Instr(1, normalized, "es/ingles") > 0 or Instr(1, normalized, "es/eng") > 0 or Instr(1, normalized, "spanish/english") > 0 or Instr(1, normalized, "espanol/ingles") > 0 or Instr(1, normalized, "español/ingles") > 0 or Instr(1, normalized, "spa/eng") > 0
 end function
 
-function VodSpanishTrackRank(track as Object) as Integer
+function VodSpanishTrackRank(track as Object, allowComposite = true as Boolean) as Integer
     lang=LCase(SafeStr(track.Language)).Replace("_","-")
     name=LCase(SafeStr(track.Name))
-    if VodSpanishEnglishComposite(lang) or VodSpanishEnglishComposite(name)
-        if lang="es-419" or Instr(1,name,"latino")>0 or Instr(1,name,"latam")>0 then return 2
-        return 1
-    end if
+    if lang="en" or lang="eng" or Left(lang,3)="en-" or lang="english" or lang="inglés" or lang="ingles" then return 0
     if lang="spanish" or lang="español" or lang="espanol" or lang="castellano" then lang="es"
     if lang="latino" or lang="latam" then lang="es-419"
-    if lang="english" or lang="inglés" or lang="ingles" then lang="en"
-    if lang<>"" and lang<>"und" and lang<>"unknown"
-        if lang="es-419" or ((lang="es" or lang="spa" or Left(lang,3)="es-") and (Instr(1,name,"latino")>0 or Instr(1,name,"latam")>0)) then return 2
-        if lang="es" or lang="spa" or Left(lang,3)="es-" then return 1
+    if lang="es-419" or ((lang="es" or lang="spa" or Left(lang,3)="es-") and (Instr(1,name,"latino")>0 or Instr(1,name,"latam")>0)) then return 2
+    if lang="es" or lang="spa" or Left(lang,3)="es-" then return 1
+    if VodSpanishEnglishComposite(lang) or VodSpanishEnglishComposite(name)
+        if allowComposite then return 1
         return 0
     end if
+    if lang<>"" and lang<>"und" and lang<>"unknown" then return 0
     if Instr(1,name,"latino")>0 or Instr(1,name,"latam")>0 then return 2
     if Instr(1,name,"español")>0 or Instr(1,name,"espanol")>0 or Instr(1,name,"castellano")>0 or Instr(1,name,"spanish")>0 then return 1
     return 0
@@ -237,8 +235,9 @@ sub PreferSpanishAudio()
     if tracks=invalid or tracks.Count()=0 then return
     bestIdx=-1
     bestRank=0
+    allowComposite = (tracks.Count() > 1)
     for i=0 to tracks.Count()-1
-        rank=VodSpanishTrackRank(tracks[i])
+        rank=VodSpanishTrackRank(tracks[i], allowComposite)
         if rank>bestRank and SafeStr(tracks[i].Track)<>""
             bestRank=rank
             bestIdx=i
@@ -247,7 +246,7 @@ sub PreferSpanishAudio()
     if bestIdx<0 then return
     current=SafeStr(m.video.currentAudioTrack)
     for i=0 to tracks.Count()-1
-        if SafeStr(tracks[i].Track)=current and VodSpanishTrackRank(tracks[i])>=bestRank
+        if SafeStr(tracks[i].Track)=current and VodSpanishTrackRank(tracks[i], allowComposite)>=bestRank
             m.audioAutoDone=true
             return
         end if
@@ -790,6 +789,7 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     agent = CreateObject("roHttpAgent")
     if headers <> invalid then agent.SetHeaders(headers)
     m.video.SetHttpAgent(agent)
+    m.video.audioSelectionPreferences = { values: [{ language: ["es-419", "es", "spa", "es-*"] }], overrideSystem: true }
     if isLive
         m.liveAudioDiagPending = true
         m.audioAutoDone = false
@@ -799,7 +799,6 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
         m.top.lastErrorDetail = ""
     else
         PraxiAudioTrackLog("URL entregada al reproductor · formato=" + fmt + " · duración=" + SafeStr(m.vodDuration), "VOD")
-        m.video.audioSelectionPreferences = { values: [{ language: ["es-419", "es", "spa", "es-*"] }], overrideSystem: true }
         m.video.seamlessAudioTrackSelection = (fmt = "hls")
         m.audioAutoDone = false
         m.audioTrackIdx = -1
