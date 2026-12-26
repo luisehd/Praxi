@@ -1,3 +1,16 @@
+Versión: 7.3 build 465
+Fecha: 25/12/2026
+Hora: 20:41 (UTC-6)
+Área / Plataforma: Roku · arquitectura de componentes · separación de servicios comunes y HomeScreen
+Motivo / Contexto: La lógica compartida y las responsabilidades propias de HomeScreen estaban repartidas entre source/ y components/, lo que dificultaba identificar límites entre módulos y reutilizar servicios.
+Cambio realizado:
+- Se crea components/Common/ para tema y utilidades compartidas, capacidades del dispositivo, PIN, leyendas, persistencia de perfiles, insignias de proveedor y conversión numérica/cadenas.
+- Se crea components/HomeScreen/ para la implementación de HomeScreen, ayudas, utilidades VOD y auxiliares de filas/guía; sus cuatro tareas específicas pasan a components/HomeScreen/Tasks/.
+- Se actualizan las referencias de los XML consumidores, incluido VideoPlayer, SettingsScreen, ProfileScreen y SearchScreen. CanPlayVod se separa de PraxiStringUtils y queda en HomeScreenVodUtils.
+- manifest: build_version 464 -> 465.
+Módulos afectados: Common, HomeScreen, MainScene, MenuScreen, DebugScreen, LiveTvScreen, ProfileScreen, SettingsScreen, SearchScreen, AvatarCell, PraxiKeyboard y VideoPlayer.
+Impacto / Notas: Se conservan nombres de funciones, campos, claves de registro y comportamiento; los scripts se reubican y las referencias se actualizan. La separación física no divide todavía el monolito funcional de HomeScreen; esa modularización por dominios queda para una etapa posterior. Validación estructural estática; compilación Roku y prueba física no realizadas.
+
 Versión: 7.3 build 459
 
 Versión: 7.3 build 464

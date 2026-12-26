@@ -5,10 +5,10 @@
     <field id="action" type="string" alwaysNotify="true" />
     <field id="allowBack" type="boolean" value="false" />
   </interface>
-  <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
-  <script type="text/brightscript" uri="pkg:/source/praxi_legend.brs" />
-  <script type="text/brightscript" uri="pkg:/source/e4b72.brs" />
-  <script type="text/brightscript" uri="pkg:/components/ProfileStore.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiTheme.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiLegend.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/SecurityPin.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/ProfileStore.brs" />
   <script type="text/brightscript" uri="pkg:/components/ProfileScreen.brs" />
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />

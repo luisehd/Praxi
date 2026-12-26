@@ -12,7 +12,7 @@
         <field id="close" type="boolean" value="false" />
         <function name="Open" />
     </interface>
-    <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiTheme.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiKeyboard.brs" />
     <children>
         <Rectangle id="scrim" width="1920" height="1080" color="0x0D242AFF" />

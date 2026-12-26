@@ -5,7 +5,7 @@
     <field id="itemHasFocus" type="boolean" />
     <field id="focusPercent" type="float" />
   </interface>
-  <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiTheme.brs" />
   <script type="text/brightscript" uri="pkg:/components/AvatarCell.brs" />
   <children>
     <Rectangle id="ring" translation="[-10,-10]" width="320" height="320" color="0x7FD1C7FF" visible="false" />

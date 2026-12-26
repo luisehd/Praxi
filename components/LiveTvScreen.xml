@@ -19,8 +19,8 @@
     <field id="epgRows" type="array" alwaysNotify="true" />
   </interface>
   <script type="text/brightscript" uri="pkg:/components/LiveTvScreen.brs" />
-  <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
-  <script type="text/brightscript" uri="pkg:/source/praxi_legend.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiTheme.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiLegend.brs" />
   <children>
     <Timer id="guardTimer" duration="0.4" repeat="false" />
     <Group id="videoContainer" translation="[80,265]" focusable="true">

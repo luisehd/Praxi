@@ -12,22 +12,23 @@
     <field id="screenFlip" type="integer" value="0" alwaysNotify="true" />
     <function name="RefocusMenu" />
   </interface>
-  <script type="text/brightscript" uri="pkg:/source/d29a3.brs" />
-  <script type="text/brightscript" uri="pkg:/source/ProviderBadge.brs" />
-  <script type="text/brightscript" uri="pkg:/source/19d6e.brs" />
-  <script type="text/brightscript" uri="pkg:/source/f08ac.brs" />
-  <script type="text/brightscript" uri="pkg:/source/b540f.brs" />
-  <script type="text/brightscript" uri="pkg:/source/praxi_legend.brs" />
-  <script type="text/brightscript" uri="pkg:/source/e4b72.brs" />
-  <script type="text/brightscript" uri="pkg:/components/ProfileStore.brs" />
-  <script type="text/brightscript" uri="pkg:/source/a7f19.brs" />
-  <script type="text/brightscript" uri="pkg:/components/17c82.brs" />
-  <script type="text/brightscript" uri="pkg:/components/FxMovieRows.brs" />
-  <script type="text/brightscript" uri="pkg:/components/Tasks/LiveChannelLangFilter.brs" />
-  <script type="text/brightscript" uri="pkg:/components/Tasks/LiveProbeOrder.brs" />
-  <script type="text/brightscript" uri="pkg:/components/Tasks/LiveProbeRegistry.brs" />
-  <script type="text/brightscript" uri="pkg:/components/Tasks/LiveCountryCatalog.brs" />
-  <script type="text/brightscript" uri="pkg:/components/LiveGuideBatch.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/ProviderBadge.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/DeviceCapabilities.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/HomeScreenHelp.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiTheme.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiLegend.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/SecurityPin.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/ProfileStore.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/NumericUtils.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/HomeScreenVodUtils.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/HomeScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/FxMovieRows.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Tasks/LiveChannelLangFilter.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Tasks/LiveProbeOrder.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Tasks/LiveProbeRegistry.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Tasks/LiveCountryCatalog.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/LiveGuideBatch.brs" />
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
     <Timer id="hardwareDetectTimer" duration="0.05" repeat="false" />

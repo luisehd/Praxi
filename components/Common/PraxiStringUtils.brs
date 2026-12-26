@@ -10,7 +10,3 @@ function SafeStr(val as Dynamic) as String
     if GetInterface(val, "ifToStr") <> invalid then return val.ToStr()
     return ""
 end function
-function CanPlayVod() as Boolean
-    m.hevcOk = true
-    return true
-end function
