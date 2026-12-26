@@ -1,3 +1,16 @@
+Versión: 7.3 build 475
+Fecha: 25/12/2026
+Hora: 22:06 (UTC-6)
+Área / Plataforma: Roku · HomeScreen · arquitectura · modularización
+Motivo / Contexto: La revisión de cohesión detectó que el coordinador HomeScreen aún concentraba presentación de cuadrícula, cabecera/categorías, control parental y utilidades de diagnóstico.
+Cambio realizado:
+- Se extraen 11 funciones de cuadrícula y estados visuales a HomeScreenGrid.brs; RenderGrid permanece como coordinador.
+- Se extraen cabecera, categorías e indicadores de hardware a HomeScreenPresentation.brs.
+- Se extraen 16 funciones de control parental a HomeScreenParental.brs y 9 funciones/callbacks de diagnóstico a HomeScreenDiagnostics.brs.
+- Se registran los cuatro scripts en HomeScreen.xml y se documenta su responsabilidad y contexto compartido en la sección 34 de reglas_globales_del_proyecto.txt.
+- manifest: build_version 474 -> 475.
+Módulos afectados: HomeScreen · cuadrícula · presentación · control parental · diagnóstico.
+Impacto / Notas: Extracción estructural de 40 funciones. Se conservan nombres, firmas, callbacks, contexto m, campos SceneGraph, claves de registro, navegación y contratos. Sin cambios intencionales de interfaz o comportamiento.
 Versión: 7.3 build 474
 Fecha: 25/12/2026
 Hora: 04:00 UTC
