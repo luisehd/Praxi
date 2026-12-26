@@ -1,3 +1,14 @@
+Versión: 7.3 build 458
+Fecha: 25/12/2026
+Hora: 18:46 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor Invidious · diagnóstico de línea de tiempo
+Motivo / Contexto: La línea de tiempo continúa sin avanzar después del ajuste de conversión de duración del build 457. Se necesita separar un posible fallo de lectura de Video.position, ausencia de notificaciones, duración no válida o cálculo/renderizado de la barra.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubePlayer.brs: añade diagnóstico temporal del tipo y valor originales de position, duration y content.length; registra eventos de los observadores, estado de reproducción, duración de respaldo, destino de seek, fracción calculada y ancho dibujado. Sondea cada 0,5 s durante los primeros 10 s y después cada 10 s. No altera la lógica de reproducción ni el cálculo de progreso.
+- manifest: build_version 457 -> 458.
+Módulos afectados: PraxiYouTubePlayer y versión de la aplicación.
+Impacto / Notas: Cambio exclusivamente diagnóstico en ejecución; no modifica seek, reproducción, reanudación, persistencia ni emisiones en directo. Requiere reproducir un VOD en Roku y revisar los registros [Praxi][YouTube][Inv][TL] para identificar el punto exacto del bloqueo. No se ejecutó compilación Roku ni prueba en dispositivo.
+ 
 Versión: 7.3 build 457
 Fecha: 25/12/2026
 Área / Plataforma: Roku · YouTube · reproductor Invidious · línea de tiempo

@@ -77,6 +77,7 @@ sub init()
     m.sugIndex = 0
     m.sugStart = 0
     m.tickCount = 0
+    m.positionEventCount = 0
     m.vid.ObserveField("state", "OnIplState")
     m.vid.ObserveField("position", "OnIplPosition")
     m.vid.ObserveField("duration", "OnIplDuration")
@@ -705,6 +706,7 @@ function PlayStream(args as Object) as Boolean
     m.vid.control = "stop"
     m.seekTarget = -1.0
     m.tickCount = 0
+    m.positionEventCount = 0
     m.videoId = IplStr(args.videoId)
     m.profileId = IplStr(args.profileId)
     m.top.errorCode = 0
@@ -855,25 +857,38 @@ end sub
 
 sub OnIplPosition()
     if m.active <> true then return
+    m.positionEventCount = m.positionEventCount + 1
+    if m.tickCount <= 20
+        rawPosition = m.vid.position
+        print "[Praxi][YouTube][Inv][TL] evento position #" + m.positionEventCount.ToStr() + " tipo=" + Type(rawPosition) + " valor=" + IplNum(rawPosition).ToStr() + " estado=" + IplStr(m.vid.state)
+    end if
     IplConfirmSeek()
     IplRenderProgress()
 end sub
 
 sub OnIplDuration()
     if m.active <> true then return
+    if m.tickCount <= 20
+        rawDuration = m.vid.duration
+        print "[Praxi][YouTube][Inv][TL] evento duration tipo=" + Type(rawDuration) + " valor=" + IplNum(rawDuration).ToStr() + " api=" + IplNum(m.knownLength).ToStr()
+    end if
     IplRenderProgress()
 end sub
 
-' Actualiza la línea de tiempo cada 0,5 s. Imprime posición, duración y estado al inicio (cada 2 s)
-' y luego cada 10 s, para diagnóstico en el log.
+' Diagnóstico temporal: sondea cada 0,5 s durante los primeros 10 s y después cada 10 s.
+' Registra la posición/duración originales, sus tipos, eventos, fracción y ancho realmente dibujado.
 sub OnIplTick()
     if m.active <> true then return
     if m.isLive = true then return
     IplConfirmSeek()
     IplRenderProgress()
     m.tickCount = m.tickCount + 1
-    if (m.tickCount <= 20 and m.tickCount mod 4 = 0) or m.tickCount mod 20 = 0
-        print "[Praxi][YouTube][Inv] tiempo pos=" + IplNum(m.vid.position).ToStr() + " dur=" + IplNum(m.vid.duration).ToStr() + " estado=" + IplStr(m.vid.state)
+    if m.tickCount <= 20 or m.tickCount mod 20 = 0
+        rawPosition = m.vid.position
+        rawDuration = m.vid.duration
+        rawLength = invalid
+        if m.vid.content <> invalid then rawLength = m.vid.content.length
+        print "[Praxi][YouTube][Inv][TL] tick=" + m.tickCount.ToStr() + " estado=" + IplStr(m.vid.state) + " posTipo=" + Type(rawPosition) + " pos=" + IplNum(rawPosition).ToStr() + " durTipo=" + Type(rawDuration) + " dur=" + IplNum(rawDuration).ToStr() + " lengthTipo=" + Type(rawLength) + " length=" + IplNum(rawLength).ToStr() + " api=" + IplNum(m.knownLength).ToStr() + " seek=" + m.seekTarget.ToStr() + " eventosPos=" + m.positionEventCount.ToStr() + " frac=" + IplFrac(IplCurrentPos(), IplDuration()).ToStr() + " fill=" + m.fill.width.ToStr()
     end if
 end sub
 
