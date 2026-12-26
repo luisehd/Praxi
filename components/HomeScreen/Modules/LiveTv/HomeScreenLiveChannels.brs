@@ -1506,3 +1506,112 @@ sub RunLiveChannelSearch(term as String)
     ShowLiveEntryOverlay()
     OpenLiveChannelList("Resultados: " + term, m.liveGuideSelectedIndex)
 end sub
+
+sub MakeLiveBrowser()
+    if m.region = "preview"
+        MakeLivePreview()
+        return
+    end if
+    if m.items.Count() = 0 then return
+    if m.gridIdx < 0 then m.gridIdx = 0
+    maxLiveIndex = m.items.Count() - 1
+    if LiveProbeHasLoadMore() then maxLiveIndex = m.items.Count()
+    if m.gridIdx > maxLiveIndex then m.gridIdx = maxLiveIndex
+    firstRow = Int(m.rowOffset / 3)
+    currentRow = Int(m.gridIdx / 3)
+    if currentRow < firstRow then firstRow = currentRow
+    if currentRow >= firstRow + 3 then firstRow = currentRow - 2
+    if firstRow < 0 then firstRow = 0
+    m.rowOffset = firstRow * 3
+    last = m.rowOffset + 8
+    if last > m.items.Count() - 1 then last = m.items.Count() - 1
+    m.liveListGroup = m.gridArea
+    for i = m.rowOffset to last
+        AppendLiveChannelRow(m.gridArea, m.items[i], i, Int((i - m.rowOffset) / 3) * Tern(m.liveGuideActive = true, 260, 228))
+    end for
+    AddLiveLoadingTile()
+end sub
+
+sub MakeLivePreview()
+    if m.items.Count() = 0 then return
+    if m.gridIdx < 0 then m.gridIdx = 0
+    if m.gridIdx > m.items.Count() - 1 then m.gridIdx = m.items.Count() - 1
+    it = m.items[m.gridIdx]
+    playingCode = SafeStr(m.player.channelCode)
+    isSelectedPlaying = (m.player.visible and playingCode <> "" and SafeStr(it.channelCode) = playingCode)
+    preview = m.gridArea.CreateChild("Group")
+    preview.translation = [40, 80]
+    panel = preview.CreateChild("Rectangle")
+    panel.width = 1044 : panel.height = 726
+    panel.color = "0x0D242AFF"
+    edge = preview.CreateChild("Rectangle")
+    edge.width = 1044 : edge.height = 4
+    edge.color = "0x7FD1C7FF"
+    art = preview.CreateChild("Poster")
+    art.uri = FirstImageUrl(it)
+    art.width = 430 : art.height = 290
+    art.translation = [307, 110]
+    art.loadDisplayMode = "scaleToFit"
+    state = preview.CreateChild("Label")
+    state.text = Tern(isSelectedPlaying, "EN VIVO", "CANAL " + (m.gridIdx + 1).ToStr())
+    state.font = ThemeFont(26, true)
+    state.color = "0x7FD1C7FF"
+    state.translation = [28, 440]
+    state.width = 300 : state.height = 42
+    name = preview.CreateChild("Label")
+    name.text = SafeStr(it.name)
+    name.font = ThemeFont(40, true)
+    name.color = "0xF8F5EEFF"
+    name.translation = [28, 500]
+    name.width = 988 : name.height = 58
+    name.ellipsisText = "..."
+    actions = ["Ver canal"]
+    widths = [300]
+    x = 28
+    for i = 0 to actions.Count() - 1
+        focused = (m.region = "preview" and m.previewBtnIdx = i)
+        btn = preview.CreateChild("Rectangle")
+        btn.translation = [x, 650]
+        btn.width = widths[i] : btn.height = 64
+        btn.color = Tern(focused, "0x3E9C93FF", "0x173F42FF")
+        label = preview.CreateChild("Label")
+        label.text = actions[i]
+        label.font = ThemeFont(26, true)
+        label.color = "0xF8F5EEFF"
+        label.translation = [x, 650]
+        label.width = widths[i] : label.height = 64
+        label.horizAlign = "center" : label.vertAlign = "center"
+        x = x + widths[i] + 24
+    end for
+    m.liveListGroup = invalid
+end sub
+
+sub EnsureLiveChannelVisible()
+    currentRow = Int(m.gridIdx / 3)
+    firstRow = Int(m.rowOffset / 3)
+    if currentRow < firstRow
+        firstRow = currentRow
+    else if currentRow >= firstRow + 3
+        firstRow = currentRow - 2
+    end if
+    if firstRow < 0 then firstRow = 0
+    m.rowOffset = firstRow * 3
+end sub
+
+function LiveStableId(it as Object) as String
+    if it = invalid then return ""
+    if IsValidStr(SafeStr(it.id)) then return SafeStr(it.id)
+    if IsValidStr(SafeStr(it.channelCode)) then return SafeStr(it.channelCode)
+    return ""
+end function
+
+sub ClearLiveSessionLists()
+    ' Al salir del módulo de TV se descartan las listas de sesión; las fuentes en caché conservan 6 horas mientras la app esté abierta.
+    CancelLiveLocalRefresh()
+    m.allPortalLiveChannels = invalid
+    m.liveChannelsByCategory = {}
+    m.liveChannelsById = {}
+    m.liveGuideCategoryData = []
+    m.liveLocalLoaded = false
+    m.livePendingSource = ""
+end sub

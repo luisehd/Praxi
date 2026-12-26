@@ -1,3 +1,15 @@
+Versión: 7.3 build 468
+Fecha: 25/12/2026
+Hora: 21:04 (UTC-6)
+Área / Plataforma: Roku · arquitectura · cierre de modularización funcional de HomeScreen y TV en vivo
+Motivo / Contexto: La revisión de build 467 detectó que HomeScreen.brs aún implementaba presentación, paneles y utilidades específicas de TV en vivo, aunque los módulos de dominio ya existían.
+Cambio realizado:
+- Se trasladan RenderLiveCategories, CalculateFullPanelWidth, RenderFullLivePanel, OpenFullLivePanel, CloseFullLivePanel y FullCategoryLoaded a HomeScreenLiveGuide.brs.
+- Se trasladan MakeLiveBrowser, MakeLivePreview, EnsureLiveChannelVisible, LiveStableId y ClearLiveSessionLists a HomeScreenLiveChannels.brs. HomeScreen.brs conserva coordinación, navegación y ciclo de vida; las llamadas existentes mantienen sus nombres y contexto compartido.
+- manifest: build_version 467 -> 468. No se modifican interfaces XML ni contratos SceneGraph.
+Módulos afectados: HomeScreen, TV en vivo y registro de cambios.
+Impacto / Notas: Extracción estructural sin cambios intencionales de comportamiento, persistencia, navegación ni reproducción. Validación estática de estructura y referencias; compilación automatizada y prueba física se reportarán según su resultado real.
+
 Versión: 7.3 build 467
 Fecha: 25/12/2026
 Hora: 20:53 (UTC-6)
