@@ -1,3 +1,17 @@
+Versión: 7.3 build 474
+Fecha: 25/12/2026
+Hora: 04:00 UTC
+Área / Plataforma: Roku · Búsqueda · arquitectura · modularización
+Motivo / Contexto: La auditoría de cohesión detectó que SearchScreen.brs concentraba coordinación de consultas, comparación de resultados y persistencia del historial junto con presentación y navegación.
+Cambio realizado:
+- Se extrae la coordinación de fuentes, creación/cancelación de tareas, recepción de resultados y watchdog a SearchScreenSources.brs.
+- Se extraen normalización, coincidencia aproximada, clasificación y deduplicación de resultados a SearchScreenMatching.brs.
+- Se extrae la persistencia de preferencias de TV en vivo y búsquedas recientes a SearchScreenRecents.brs; los manejadores de interfaz, diálogos, foco y selección permanecen en SearchScreen.brs.
+- Se registran los tres scripts en SearchScreen.xml y se documenta la distribución por responsabilidades en la sección 34 de reglas_globales_del_proyecto.txt.
+- manifest: build_version 473 -> 474.
+Módulos afectados: SearchScreen · Búsqueda.
+Impacto / Notas: Extracción estructural. Los scripts comparten el contexto m; se conservan nombres y firmas de funciones, claves de registro, campos SceneGraph, categorías, orden y contratos de resultados. Sin cambios intencionales de interfaz o comportamiento.
+
 Versión: 7.3 build 473
 Fecha: 25/12/2026
 Hora: 21:53 (UTC-6)
