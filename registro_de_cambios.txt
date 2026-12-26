@@ -1,3 +1,14 @@
+Versión: 7.3 build 459
+Fecha: 25/12/2026
+Hora: 18:55 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor Invidious · diagnóstico de fuentes temporales de la línea de tiempo
+Motivo / Contexto: En build 458, durante un VOD confirmado como playing, Video.position, Video.duration y ContentNode.length permanecieron en cero aunque la API proporcionó duración. Los eventos position sí se recibieron, por lo que se amplía la observación a los campos nativos de posición renderizada y segmentos DASH/HLS.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubePlayer.brs: añade observadores y registros de Video.positionInfo (video, audio, epoch y clip_id), streamingSegment (segStart, secuencia, tipo y resolución) y downloadedSegment (estado, secuencia, inicio/duración y tiempo de descarga). Los registros también incluyen videoFormat y timeToStartStreaming. No registran URLs, rutas ni datos de proveedores.
+- manifest: build_version 458 -> 459.
+Módulos afectados: PraxiYouTubePlayer y versión de la aplicación.
+Impacto / Notas: Diagnóstico exclusivamente; no modifica el origen del progreso, seek, reproducción, reanudación, persistencia, selección de formatos ni emisiones en directo. Se requiere reproducir un VOD en Roku y compartir los registros [Praxi][YouTube][Inv][TL]. No se ejecutó compilación Roku ni prueba en dispositivo.
+
 Versión: 7.3 build 458
 Fecha: 25/12/2026
 Hora: 18:46 (UTC-6)

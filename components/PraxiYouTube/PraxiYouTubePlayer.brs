@@ -78,9 +78,15 @@ sub init()
     m.sugStart = 0
     m.tickCount = 0
     m.positionEventCount = 0
+    m.positionInfoEventCount = 0
+    m.streamingSegmentEventCount = 0
+    m.downloadedSegmentEventCount = 0
     m.vid.ObserveField("state", "OnIplState")
     m.vid.ObserveField("position", "OnIplPosition")
     m.vid.ObserveField("duration", "OnIplDuration")
+    m.vid.ObserveField("positionInfo", "OnIplPositionInfo")
+    m.vid.ObserveField("streamingSegment", "OnIplStreamingSegment")
+    m.vid.ObserveField("downloadedSegment", "OnIplDownloadedSegment")
     m.hideTimer.ObserveField("fire", "OnIplHideTimer")
     m.saveTimer.ObserveField("fire", "OnIplSaveTimer")
     m.tickTimer.ObserveField("fire", "OnIplTick")
@@ -707,6 +713,9 @@ function PlayStream(args as Object) as Boolean
     m.seekTarget = -1.0
     m.tickCount = 0
     m.positionEventCount = 0
+    m.positionInfoEventCount = 0
+    m.streamingSegmentEventCount = 0
+    m.downloadedSegmentEventCount = 0
     m.videoId = IplStr(args.videoId)
     m.profileId = IplStr(args.profileId)
     m.top.errorCode = 0
@@ -841,6 +850,9 @@ sub OnIplState()
     st = IplStr(m.vid.state)
     print "[Praxi][YouTube][Inv] reproductor estado=" + st
     if st = "buffering" then IplBusyShow()
+    if st = "playing"
+        print "[Praxi][YouTube][Inv][TL] playing videoFormat=" + IplStr(m.vid.videoFormat) + " timeToStartStreaming=" + IplNum(m.vid.timeToStartStreaming).ToStr()
+    end if
     if st = "playing" or st = "paused" then IplBusyHide()
     if st = "error"
         IplBusyHide()
@@ -877,6 +889,69 @@ end sub
 
 ' Diagnóstico temporal: sondea cada 0,5 s durante los primeros 10 s y después cada 10 s.
 ' Registra la posición/duración originales, sus tipos, eventos, fracción y ancho realmente dibujado.
+sub OnIplPositionInfo()
+    if m.active <> true then return
+    m.positionInfoEventCount = m.positionInfoEventCount + 1
+    if m.tickCount <= 20 or m.tickCount mod 20 = 0
+        info = m.vid.positionInfo
+        infoVideo = 0.0
+        infoAudio = 0.0
+        infoEpoch = -1
+        infoClip = -1
+        if type(info) = "roAssociativeArray"
+            infoVideo = IplNum(info.video)
+            infoAudio = IplNum(info.audio)
+            infoEpoch = IplInt(info.epoch)
+            infoClip = IplInt(info.clip_id)
+        end if
+        print "[Praxi][YouTube][Inv][TL] evento positionInfo #" + m.positionInfoEventCount.ToStr() + " tipo=" + Type(info) + " video=" + infoVideo.ToStr() + " audio=" + infoAudio.ToStr() + " epoch=" + infoEpoch.ToStr() + " clip=" + infoClip.ToStr()
+    end if
+end sub
+
+sub OnIplStreamingSegment()
+    if m.active <> true or m.isLive = true then return
+    m.streamingSegmentEventCount = m.streamingSegmentEventCount + 1
+    if m.tickCount <= 20 or m.tickCount mod 20 = 0
+        seg = m.vid.streamingSegment
+        segStart = 0.0
+        segSequence = -1
+        segType = ""
+        segWidth = 0
+        segHeight = 0
+        if type(seg) = "roAssociativeArray"
+            segStart = IplNum(seg.segStart)
+            segSequence = IplInt(seg.segSequence)
+            segType = IplStr(seg.segTypeStr)
+            segWidth = IplInt(seg.width)
+            segHeight = IplInt(seg.height)
+        end if
+        print "[Praxi][YouTube][Inv][TL] evento streamingSegment #" + m.streamingSegmentEventCount.ToStr() + " tipo=" + Type(seg) + " segStart=" + segStart.ToStr() + " secuencia=" + segSequence.ToStr() + " segType=" + segType + " resolucion=" + segWidth.ToStr() + "x" + segHeight.ToStr()
+    end if
+end sub
+
+sub OnIplDownloadedSegment()
+    if m.active <> true or m.isLive = true then return
+    m.downloadedSegmentEventCount = m.downloadedSegmentEventCount + 1
+    if m.tickCount <= 20 or m.tickCount mod 20 = 0
+        seg = m.vid.downloadedSegment
+        segStatus = -1
+        segSequence = -1
+        segStart = 0.0
+        segDuration = ""
+        downloadDuration = -1
+        segType = -1
+        if type(seg) = "roAssociativeArray"
+            segStatus = IplInt(seg.Status)
+            segSequence = IplInt(seg.SegSequence)
+            segStart = IplNum(seg.SegStart)
+            segDuration = IplStr(seg.SegDuration)
+            downloadDuration = IplInt(seg.DownloadDuration)
+            segType = IplInt(seg.SegType)
+        end if
+        print "[Praxi][YouTube][Inv][TL] evento downloadedSegment #" + m.downloadedSegmentEventCount.ToStr() + " tipo=" + Type(seg) + " status=" + segStatus.ToStr() + " secuencia=" + segSequence.ToStr() + " segStart=" + segStart.ToStr() + " duracionMs=" + segDuration + " descargaMs=" + downloadDuration.ToStr() + " segType=" + segType.ToStr()
+    end if
+end sub
+
 sub OnIplTick()
     if m.active <> true then return
     if m.isLive = true then return
@@ -888,7 +963,23 @@ sub OnIplTick()
         rawDuration = m.vid.duration
         rawLength = invalid
         if m.vid.content <> invalid then rawLength = m.vid.content.length
-        print "[Praxi][YouTube][Inv][TL] tick=" + m.tickCount.ToStr() + " estado=" + IplStr(m.vid.state) + " posTipo=" + Type(rawPosition) + " pos=" + IplNum(rawPosition).ToStr() + " durTipo=" + Type(rawDuration) + " dur=" + IplNum(rawDuration).ToStr() + " lengthTipo=" + Type(rawLength) + " length=" + IplNum(rawLength).ToStr() + " api=" + IplNum(m.knownLength).ToStr() + " seek=" + m.seekTarget.ToStr() + " eventosPos=" + m.positionEventCount.ToStr() + " frac=" + IplFrac(IplCurrentPos(), IplDuration()).ToStr() + " fill=" + m.fill.width.ToStr()
+        rawInfo = m.vid.positionInfo
+        infoVideo = 0.0
+        infoEpoch = -1
+        if type(rawInfo) = "roAssociativeArray"
+            infoVideo = IplNum(rawInfo.video)
+            infoEpoch = IplInt(rawInfo.epoch)
+        end if
+        rawSegment = m.vid.streamingSegment
+        segStart = 0.0
+        segSequence = -1
+        segType = ""
+        if type(rawSegment) = "roAssociativeArray"
+            segStart = IplNum(rawSegment.segStart)
+            segSequence = IplInt(rawSegment.segSequence)
+            segType = IplStr(rawSegment.segTypeStr)
+        end if
+        print "[Praxi][YouTube][Inv][TL] tick=" + m.tickCount.ToStr() + " estado=" + IplStr(m.vid.state) + " posTipo=" + Type(rawPosition) + " pos=" + IplNum(rawPosition).ToStr() + " durTipo=" + Type(rawDuration) + " dur=" + IplNum(rawDuration).ToStr() + " lengthTipo=" + Type(rawLength) + " length=" + IplNum(rawLength).ToStr() + " api=" + IplNum(m.knownLength).ToStr() + " seek=" + m.seekTarget.ToStr() + " eventosPos=" + m.positionEventCount.ToStr() + " infoTipo=" + Type(rawInfo) + " infoVideo=" + infoVideo.ToStr() + " epoch=" + infoEpoch.ToStr() + " eventosInfo=" + m.positionInfoEventCount.ToStr() + " segStart=" + segStart.ToStr() + " segSecuencia=" + segSequence.ToStr() + " segType=" + segType + " eventosSeg=" + m.streamingSegmentEventCount.ToStr() + " eventosDescarga=" + m.downloadedSegmentEventCount.ToStr() + " videoFormat=" + IplStr(m.vid.videoFormat) + " inicioStream=" + IplNum(m.vid.timeToStartStreaming).ToStr() + " frac=" + IplFrac(IplCurrentPos(), IplDuration()).ToStr() + " fill=" + m.fill.width.ToStr()
     end if
 end sub
 
