@@ -2,6 +2,22 @@ sub init()
     m.video       = m.top.FindNode("video")
     m.playerBg    = m.top.FindNode("playerBg")
     m.spinner     = m.top.FindNode("spinner")
+    m.liveTvView = m.top.FindNode("liveTvView")
+    m.vodView = m.top.FindNode("vodView")
+    m.liveTvViewModel = {
+        displayMode: SafeStr(m.top.displayMode), statusMessage: SafeStr(m.top.statusMessage),
+        previewCategory: SafeStr(m.top.previewCategory), previewInfo: "", previewTime: "",
+        previewProgress: 0, previewSource: "", previewCount: ""
+    }
+    m.vodViewModel = {
+        osdVisible: false, title: "", program: "", logoUri: "", category: "",
+        channelNumber: "", liveBadgeVisible: false, directoBadgeVisible: false,
+        progressVisible: false, progressWidth: 10, elapsedText: "0:00", totalText: "0:00",
+        avInfoText: "", avInfoVisible: false, providerBadgeText: "",
+        providerBadgeColor: "0x8FB0ABFF", providerBadgeVisible: false
+    }
+    if m.liveTvView <> invalid then m.liveTvView.viewModel = m.liveTvViewModel
+    if m.vodView <> invalid then m.vodView.viewModel = m.vodViewModel
     m.brandLoading = m.top.FindNode("brandLoading")
     m.brandLoadingAnimations = [
         m.top.FindNode("brandParticleAnim0"), m.top.FindNode("brandParticleAnim1"),
@@ -10,18 +26,6 @@ sub init()
         m.top.FindNode("brandParticleAnim6"), m.top.FindNode("brandParticleAnim7")
     ]
     m.brandMessageAnimation = m.top.FindNode("brandMessageAnimation")
-    m.osd         = m.top.FindNode("osd")
-    m.osdTitle    = m.top.FindNode("osdTitle")
-    m.osdProgram  = m.top.FindNode("osdProgram")
-    m.osdLogo     = m.top.FindNode("osdLogo")
-    m.osdCategory = m.top.FindNode("osdCategory")
-    m.osdChNumber = m.top.FindNode("osdChNumber")
-    m.liveBadge   = m.top.FindNode("liveBadge")
-    m.liveBadgeLbl= m.top.FindNode("liveBadgeLbl")
-    m.directoBadge= m.top.FindNode("directoBadge")
-    m.directoLbl  = m.top.FindNode("directoLbl")
-    m.progressFill= m.top.FindNode("progressFill")
-    m.avInfo      = m.top.FindNode("avInfo")
     m.audioTrackIdx = -1
     m.subtitleTrackIdx = -1
     m.audioTracksLoggedGeneration = -1
@@ -51,21 +55,34 @@ sub init()
     InitializeVideoPlayerLiveTv()
     InitializeVideoPlayerVod()
 end sub
+
+sub LiveTvViewSet(fieldName as String, fieldValue as Dynamic)
+    if m.liveTvView = invalid then return
+    if m.liveTvViewModel = invalid then m.liveTvViewModel = {}
+    m.liveTvViewModel[fieldName] = fieldValue
+    m.liveTvView.viewModel = m.liveTvViewModel
+end sub
+
+sub VodViewSet(fieldName as String, fieldValue as Dynamic)
+    if m.vodView = invalid then return
+    if m.vodViewModel = invalid then m.vodViewModel = {}
+    m.vodViewModel[fieldName] = fieldValue
+    m.vodView.viewModel = m.vodViewModel
+end sub
+
 sub OnStatusMessage(event as Object)
     msg = SafeStr(event.GetData())
     if msg = "Tú solo disfruta. Nosotros nos encargamos de todo."
-        m.liveStatus.visible = false
+        LiveTvViewSet("statusMessage", "")
         SetBrandLoading(true)
         return
     end if
     if m.osdMode = "vod"
-        m.liveStatus.visible = false
+        LiveTvViewSet("statusMessage", "")
         if msg <> "" then SetBrandLoading(true)
         return
     end if
-    m.liveStatusLabel.text = msg
-    ' Igual en vista pequeña y pantalla completa: la barra muestra el mismo mensaje.
-    m.liveStatus.visible = (msg <> "")
+    LiveTvViewSet("statusMessage", msg)
 end sub
 sub SetBrandLoading(show as Boolean)
     if m.brandLoading = invalid then return
@@ -103,32 +120,13 @@ sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
     if mode = "preview" then PraxiMemLog("vista previa: entrada en modo preview")
     if m.video <> invalid then m.video.mute = (mode = "preview")
-    capsule = m.top.FindNode("previewLiveCapsule")
-    previewTitleGroup = m.top.FindNode("previewCategoryGroup")
-    previewLabel = m.top.FindNode("previewCategoryLabel")
-    if capsule <> invalid then capsule.visible = (mode = "preview")
-    if previewTitleGroup <> invalid then previewTitleGroup.visible = (mode = "preview")
-    if previewLabel <> invalid then previewLabel.text = SafeStr(m.top.previewCategory)
-    if m.previewLivePulse <> invalid
-        if mode = "preview"
-            m.previewLivePulse.control = "start"
-        else
-            m.previewLivePulse.control = "stop"
-            if capsule <> invalid then capsule.opacity = 1.0
-        end if
-    end if
-    if m.previewLiveHaloAnim <> invalid
-        if mode = "preview"
-            m.previewLiveHaloAnim.control = "start"
-        else
-            m.previewLiveHaloAnim.control = "stop"
-        end if
-    end if
+    LiveTvViewSet("displayMode", mode)
+    LiveTvViewSet("previewCategory", SafeStr(m.top.previewCategory))
+    LiveTvViewSet("statusMessage", SafeStr(m.top.statusMessage))
     if mode = "preview" then m.spinner.visible = (SafeStr(m.video.state) <> "playing")
     m.top.scaleRotateCenter = [0, 0]
     m.top.scale = [1.0, 1.0]
     if mode = "preview"
-        ' Panel de vista previa dentro del área segura: 966x703 px en [80,216].
         m.top.translation = [80, 216]
         m.playerBg.translation = [0, 0]
         m.playerBg.width = 966
@@ -136,36 +134,18 @@ sub OnDisplayMode(event as Object)
         m.video.translation = [0, 0]
         m.video.width = 966
         m.video.height = 703
-        previewMask = m.top.FindNode("previewCornerMask")
-        if previewMask <> invalid then previewMask.width = 966
-        previewBg = m.top.FindNode("previewCategoryBg")
-        if previewBg <> invalid then previewBg.width = 966
-        for each nodeId in ["previewEyebrow", "previewCategoryLabel", "previewInfoLabel", "previewSourceLabel"]
-            node = m.top.FindNode(nodeId)
-            if node <> invalid then node.width = 902
-        end for
-        previewCountBg = m.top.FindNode("previewCountBg")
-        if previewCountBg <> invalid then previewCountBg.translation = [772, 24]
-        previewCountLabel = m.top.FindNode("previewCountLabel")
-        if previewCountLabel <> invalid then previewCountLabel.translation = [772, 24]
-        m.osd.visible = false
-        m.liveStatus.translation = [0, 250]
-        m.liveStatusLabel.translation = [0, 250]
         m.spinner.translation = [355, 224]
+        VodViewSet("osdVisible", false)
     else if mode = "embedded"
         m.top.translation = [0, 0]
-        ' Vista embebida: cuadro de 1152x480 en [0,216], con programación debajo.
         m.playerBg.translation = [80, 216]
         m.playerBg.width = 1056
         m.playerBg.height = 440
         m.video.translation = [80, 216]
         m.video.width = 1056
         m.video.height = 440
-        m.osd.visible = false
-        ' Los indicadores permanecen dentro del cuadro de reproducción reducido.
-        m.liveStatus.translation = [228, 594]
-        m.liveStatusLabel.translation = [252, 594]
         m.spinner.translation = [568, 386]
+        VodViewSet("osdVisible", false)
     else
         m.top.translation = [0, 0]
         m.playerBg.translation = [0, 0]
@@ -174,15 +154,14 @@ sub OnDisplayMode(event as Object)
         m.video.translation = [0, 0]
         m.video.width = 1920
         m.video.height = 1080
-        m.liveStatus.translation = [580, 820]
-        m.liveStatusLabel.translation = [604, 820]
         m.spinner.translation = [920, 490]
     end if
-    m.liveStatus.visible = (SafeStr(m.top.statusMessage) <> "")
-    if mode = "embedded"
+    if mode <> "fullscreen"
         CancelTvControlLegend()
     else if m.osdMode = "live" and m.video.state = "playing"
         StartTvControlLegend()
+    else
+        CancelTvControlLegend()
     end if
 end sub
 sub OnTransport(event as Object)
@@ -570,12 +549,12 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     m.subLangIdx = -1      ' -1 = subtítulos apagados
     m.audioIdx = 0
     if not isLive and m.vodDuration > 0
-        m.progressFill.width = 0
-        m.progressFill.visible = true
+        VodViewSet("progressWidth", 0)
+        VodViewSet("progressVisible", true)
     end if
     if isLive then m.acceptLiveVideoEvents = true
     m.top.statusMessage = ""
-    m.liveStatus.visible = false
+    LiveTvViewSet("statusMessage", "")
     m.video.visible = true
     m.video.content = content
     if not isLive then StartVodStartupWatchdog(30, "inicio de reproducción")
@@ -583,8 +562,8 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     ShowOSD()
 end sub
 sub FlashAV(msg as String)
-    m.avInfo.text = msg
-    m.avInfo.visible = true
+    VodViewSet("avInfoText", msg)
+    VodViewSet("avInfoVisible", true)
     ShowOSD()
     m.avTimer = CreateObject("roSGNode", "Timer")
     m.avTimer.duration = 3
@@ -593,11 +572,11 @@ sub FlashAV(msg as String)
     m.avTimer.control = "start"
 end sub
 sub HideAV(event as Object)
-    m.avInfo.visible = false
+    VodViewSet("avInfoVisible", false)
 end sub
 sub ShowOSD()
     if m.osdMode = "live"
-        m.osd.visible = false
+        VodViewSet("osdVisible", false)
         if m.osdTimer <> invalid
             m.osdTimer.control = "stop"
             m.osdTimer = invalid
@@ -605,10 +584,10 @@ sub ShowOSD()
         return
     end if
     if m.top.displayMode = "embedded"
-        m.osd.visible = false
+        VodViewSet("osdVisible", false)
         return
     end if
-    m.osd.visible = true
+    VodViewSet("osdVisible", true)
     if m.osdTimer <> invalid then m.osdTimer.control = "stop"
     m.osdTimer = CreateObject("roSGNode", "Timer")
     m.osdTimer.duration = 4
@@ -617,7 +596,7 @@ sub ShowOSD()
     m.osdTimer.control  = "start"
 end sub
 sub HideOSD(event as Object)
-    m.osd.visible = false
+    VodViewSet("osdVisible", false)
 end sub
 sub OnVideoState(event as Object)
     state = event.GetData()
@@ -752,12 +731,12 @@ sub OnPosition(event as Object)
     if posn = invalid then posn = 0
     RenderSubAt(posn)
     if m.vodDuration = invalid or m.vodDuration <= 0 then return
-    if not m.osd.visible then return
+    if m.vodViewModel.osdVisible <> true then return
     frac = posn / m.vodDuration
     if frac < 0 then frac = 0
     if frac > 1 then frac = 1
-    m.progressFill.width = Int(1500 * frac)
-    m.osdProgram.text = FmtTime(posn) + " / " + FmtTime(m.vodDuration)
+    VodViewSet("progressWidth", Int(1500 * frac))
+    VodViewSet("program", FmtTime(posn) + " / " + FmtTime(m.vodDuration))
 end sub
 function FmtTime(s as Integer) as String
     if s < 0 then s = 0
@@ -790,8 +769,8 @@ sub OnControlChanged(event as Object)
             m.avTimer.control = "stop"
             m.avTimer = invalid
         end if
-        m.osd.visible = false
-        m.avInfo.visible = false
+        VodViewSet("osdVisible", false)
+        VodViewSet("avInfoVisible", false)
         m.vodGen = m.vodGen + 1
         m.liveGen = m.liveGen + 1
         m.acceptLiveVideoEvents = false

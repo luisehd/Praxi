@@ -1,3 +1,17 @@
+Versión: 7.3 build 481
+Fecha: 25/12/2026
+Hora: 23:33 (UTC-6)
+Área / Plataforma: Roku · VideoPlayer · TV en vivo · VOD · arquitectura · aislamiento SceneGraph
+Motivo / Contexto: La presentación de TV en vivo y el OSD compartido seguían dentro del árbol visual del reproductor y sus scripts coordinadores accedían directamente a nodos internos.
+Cambio realizado:
+- Se crea VideoPlayerLiveTvView, propietario del panel de vista previa, cápsula EN VIVO, estado contextual y leyenda animada; recibe un snapshot viewModel y administra su temporizador y animaciones.
+- Se crea VideoPlayerVodView, propietario del OSD compartido de TV/VOD, insignias, progreso, indicador AV y distintivo del proveedor; recibe un snapshot viewModel.
+- VideoPlayerCore, VideoPlayerLiveTv y VideoPlayerVod conservan la reproducción, el estado de dominio, las tareas y métricas, y actualizan las vistas exclusivamente mediante LiveTvViewSet/VodViewSet.
+- Se actualizan VideoPlayer.xml, la documentación de arquitectura (§34.3) y el manifest.
+- manifest: build_version 480 -> 481.
+Módulos afectados: VideoPlayer · TV en vivo · VOD · presentación · arquitectura modular.
+Impacto / Notas: La extracción conserva el árbol visual y los valores de presentación existentes. Validación estática de estructura, contratos y referencias realizada antes de publicar; compilación Roku y prueba física no ejecutadas en este entorno.
+
 Versión: 7.3 build 480
 Fecha: 25/12/2026
 Hora: 23:23 (UTC-6)

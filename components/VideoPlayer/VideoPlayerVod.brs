@@ -1,5 +1,4 @@
 sub InitializeVideoPlayerVod()
-    m.vodProviderBadge = m.top.FindNode("vodProviderBadge")
     m.vodGen = 0
     m.vodPlaybackState = "PLAYBACK_CANCELLED"
     m.top.vodPlaybackState = m.vodPlaybackState
@@ -19,13 +18,13 @@ end sub
 sub OnVodProviderId(event as Object)
     providerId = SafeStr(event.GetData())
     if providerId = ""
-        m.vodProviderBadge.text = ""
-        m.vodProviderBadge.visible = false
+        VodViewSet("providerBadgeText", "")
+        VodViewSet("providerBadgeVisible", false)
         return
     end if
-    m.vodProviderBadge.text = PraxiProviderCode(providerId)
-    m.vodProviderBadge.color = PraxiProviderColor(providerId)
-    m.vodProviderBadge.visible = true
+    VodViewSet("providerBadgeText", PraxiProviderCode(providerId))
+    VodViewSet("providerBadgeColor", PraxiProviderColor(providerId))
+    VodViewSet("providerBadgeVisible", true)
 end sub
 
 sub OnVodContentSet(event as Object)
@@ -136,14 +135,12 @@ sub OnVodUrlSet(event as Object)
     m.osdMode = "vod"
     SetBrandLoading(true)
     m.spinner.visible = false
-    m.osdTitle.text = m.top.vodTitle
-    m.osdCategory.text = SafeStr(m.top.channelCategory)
-    m.osdChNumber.text = ""
-    m.osdLogo.uri = SafeStr(m.top.channelLogo)
-    m.liveBadge.visible = false
-    m.liveBadgeLbl.visible = false
-    m.directoBadge.visible = false
-    m.directoLbl.visible = false
+    VodViewSet("title", SafeStr(m.top.vodTitle))
+    VodViewSet("category", SafeStr(m.top.channelCategory))
+    VodViewSet("channelNumber", "")
+    VodViewSet("logoUri", SafeStr(m.top.channelLogo))
+    VodViewSet("liveBadgeVisible", false)
+    VodViewSet("directoBadgeVisible", false)
     fmt = SafeStr(m.top.streamFormat)
     if fmt = "" then fmt = StreamFormatForUrl(url)
     if fmt = "" then fmt = "hls"

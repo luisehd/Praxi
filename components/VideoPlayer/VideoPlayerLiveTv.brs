@@ -1,30 +1,4 @@
 sub InitializeVideoPlayerLiveTv()
-    m.liveStatus = m.top.FindNode("liveStatus")
-    m.previewLivePulse = m.top.FindNode("previewLivePulse")
-    m.previewLiveHaloAnim = m.top.FindNode("previewLiveHaloAnim")
-    m.liveStatusLabel = m.top.FindNode("liveStatusLabel")
-    m.tvControlLegend = m.top.FindNode("tvControlLegend")
-    m.tvControlLegendRow = m.top.FindNode("tvControlLegendRow")
-    m.tvControlLegendEnter = m.top.FindNode("tvControlLegendEnter")
-    m.tvControlLegendExit = m.top.FindNode("tvControlLegendExit")
-    if m.tvControlLegendEnter <> invalid and m.tvControlLegendEnter.GetChildCount() > 0
-        m.tvControlLegendEnter.GetChild(0).keyValue = [[0, 1080], [0, 942]]
-    end if
-    if m.tvControlLegendExit <> invalid and m.tvControlLegendExit.GetChildCount() > 0
-        m.tvControlLegendExit.GetChild(0).keyValue = [[0, 942], [0, 1080]]
-    end if
-    m.tvControlLegendTimer = CreateObject("roSGNode", "Timer")
-    if m.tvControlLegendTimer <> invalid
-        m.tvControlLegendTimer.repeat = false
-        m.tvControlLegendTimer.ObserveField("fire", "OnTvControlLegendTimer")
-    end if
-    m.tvControlLegendPhase = "idle"
-    m.tvControlLegendGeneration = -1
-    legendActions = []
-    legendActions = AppendProfileHint(legendActions, "Atrás : Salir de pantalla completa")
-    legendActions = AppendProfileHint(legendActions, "↑↓ : Cambiar de canal")
-    legendActions = AppendProfileHint(legendActions, "asterisco : Brillo e idioma del audio")
-    RenderProfileHint(m.tvControlLegendRow, legendActions, 1760, 80, 48, 30)
     m.liveGen = 0
     m.acceptLiveVideoEvents = true
     m.liveAudioDiagPending = false
@@ -64,6 +38,7 @@ sub InitializeVideoPlayerLiveTv()
     m.video.ObserveField("downloadedSegment", "OnLocalLiveDownloadedSegment")
     m.top.ObserveField("channelCode", "OnChannelCodeSet")
     m.top.ObserveField("localLiveSelectAlternative", "OnLocalLiveSelectAlternative")
+    m.top.ObserveField("previewCategory", "OnPreviewCategory")
     m.top.ObserveField("previewInfo", "OnPreviewInfo")
     m.top.ObserveField("previewTime", "OnPreviewTime")
     m.top.ObserveField("previewProgress", "OnPreviewProgress")
@@ -72,103 +47,40 @@ sub InitializeVideoPlayerLiveTv()
 end sub
 
 function CanShowTvControlLegend() as Boolean
-    if m.tvControlLegend = invalid or m.tvControlLegendTimer = invalid then return false
+    if m.liveTvView = invalid then return false
     if m.osdMode <> "live" or m.top.displayMode <> "fullscreen" then return false
     if m.video.state <> "playing" or m.acceptLiveVideoEvents <> true then return false
     return true
 end function
 
 sub CancelTvControlLegend()
-    if m.tvControlLegendTimer <> invalid then m.tvControlLegendTimer.control = "stop"
-    if m.tvControlLegendEnter <> invalid then m.tvControlLegendEnter.control = "stop"
-    if m.tvControlLegendExit <> invalid then m.tvControlLegendExit.control = "stop"
-    if m.tvControlLegend <> invalid
-        m.tvControlLegend.opacity = 0.0
-        m.tvControlLegend.translation = [0, 1080]
-        m.tvControlLegend.visible = false
-    end if
-    m.tvControlLegendPhase = "idle"
-    m.tvControlLegendGeneration = -1
+    if m.liveTvView <> invalid then m.liveTvView.legendAllowed = false
 end sub
 
 sub StartTvControlLegend()
-    if not CanShowTvControlLegend() then return
-    CancelTvControlLegend()
-    m.tvControlLegendGeneration = m.liveGen
-    m.tvControlLegendPhase = "delay"
-    m.tvControlLegendTimer.duration = 2
-    m.tvControlLegendTimer.repeat = false
-    m.tvControlLegendTimer.control = "start"
+    if not CanShowTvControlLegend() or m.liveTvView = invalid then return
+    m.liveTvView.legendAllowed = true
+    m.liveTvView.legendRequest = m.liveTvView.legendRequest + 1
 end sub
 
-sub OnTvControlLegendTimer(event as Object)
-    if not CanShowTvControlLegend() or m.tvControlLegendGeneration <> m.liveGen
-        CancelTvControlLegend()
-        return
-    end if
-
-    if m.tvControlLegendPhase = "delay"
-        m.tvControlLegend.visible = true
-        m.tvControlLegend.opacity = 0.0
-        m.tvControlLegend.translation = [0, 1080]
-        m.tvControlLegendEnter.control = "start"
-        m.tvControlLegendPhase = "enter"
-        m.tvControlLegendTimer.duration = 0.5
-        m.tvControlLegendTimer.control = "start"
-    else if m.tvControlLegendPhase = "enter"
-        m.tvControlLegend.opacity = 1.0
-        m.tvControlLegend.translation = [0, 942]
-        m.tvControlLegendPhase = "hold"
-        m.tvControlLegendTimer.duration = 8
-        m.tvControlLegendTimer.control = "start"
-    else if m.tvControlLegendPhase = "hold"
-        m.tvControlLegendExit.control = "start"
-        m.tvControlLegendPhase = "exit"
-        m.tvControlLegendTimer.duration = 0.5
-        m.tvControlLegendTimer.control = "start"
-    else if m.tvControlLegendPhase = "exit"
-        CancelTvControlLegend()
-    else
-        CancelTvControlLegend()
-    end if
+sub OnPreviewCategory(event as Object)
+    LiveTvViewSet("previewCategory", SafeStr(event.GetData()))
 end sub
-
 sub OnPreviewInfo(event as Object)
-    infoLabel = m.top.FindNode("previewInfoLabel")
-    if infoLabel <> invalid then infoLabel.text = SafeStr(event.GetData())
+    LiveTvViewSet("previewInfo", SafeStr(event.GetData()))
 end sub
-
 sub OnPreviewTime(event as Object)
-    text = SafeStr(event.GetData())
-    label = m.top.FindNode("previewTimeLabel")
-    if label <> invalid then label.text = text
-    ' La barra de progreso solo aparece cuando hay un programa en curso.
-    hasProgram = (text <> "")
-    bar = m.top.FindNode("previewProgressBg")
-    if bar <> invalid then bar.visible = hasProgram
-    fill = m.top.FindNode("previewProgressFill")
-    if fill <> invalid then fill.visible = hasProgram
+    LiveTvViewSet("previewTime", SafeStr(event.GetData()))
 end sub
-
 sub OnPreviewProgress(event as Object)
-    fill = m.top.FindNode("previewProgressFill")
-    if fill = invalid then return
-    p = event.GetData()
-    if p < 0 then p = 0
-    if p > 1 then p = 1
-    fill.width = Int(p * 260)
+    LiveTvViewSet("previewProgress", event.GetData())
 end sub
-
 sub OnPreviewSource(event as Object)
-    label = m.top.FindNode("previewSourceLabel")
-    if label <> invalid then label.text = SafeStr(event.GetData())
+    LiveTvViewSet("previewSource", SafeStr(event.GetData()))
 end sub
-
 sub OnPreviewCount(event as Object)
-    label = m.top.FindNode("previewCountLabel")
-    if label <> invalid then label.text = SafeStr(event.GetData())
+    LiveTvViewSet("previewCount", SafeStr(event.GetData()))
 end sub
-
 sub LogLiveAudioLanguages(reason as String)
     tracks = m.video.availableAudioTracks
     count = 0
@@ -213,17 +125,15 @@ sub OnChannelCodeSet(event as Object)
     m.osdMode = "live"
     SetBrandLoading(false)
     m.top.statusMessage = ""
-    m.osd.visible = false
+    VodViewSet("osdVisible", false)
     m.spinner.visible = true
-    m.osdTitle.text    = m.top.channelName
-    m.osdCategory.text = SafeStr(m.top.channelCategory)
-    m.osdChNumber.text = "Canal " + SafeStr(m.top.channelNumber)
-    m.osdLogo.uri       = SafeStr(m.top.channelLogo)
-    m.liveBadge.visible = true
-    m.liveBadgeLbl.visible = true
-    m.directoBadge.visible = true
-    m.directoLbl.visible = true
-    m.progressFill.visible = true
+    VodViewSet("title", SafeStr(m.top.channelName))
+    VodViewSet("category", SafeStr(m.top.channelCategory))
+    VodViewSet("channelNumber", "Canal " + SafeStr(m.top.channelNumber))
+    VodViewSet("logoUri", SafeStr(m.top.channelLogo))
+    VodViewSet("liveBadgeVisible", true)
+    VodViewSet("directoBadgeVisible", true)
+    VodViewSet("progressVisible", true)
     m.localLiveActive = false
     m.localLiveUrls = []
     m.localLiveHeaders = []
