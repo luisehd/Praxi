@@ -1,5 +1,16 @@
 Versión: 7.3 build 459
 
+Versión: 7.3 build 463
+Fecha: 25/12/2026
+Hora: 20:01 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor Invidious · línea de tiempo
+Motivo / Contexto: Video.position, Video.duration y ContentNode.length llegaban como Double y IplNum solo aceptaba ifFloat, por lo que devolvía 0 sin error. Los ceros de los builds 429 y 458–462 se atribuyeron a Roku o al MPD; la causa estaba en la lectura del reproductor. Esto explica que la barra no avance y que el guardado y la reanudación usen 0.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubePlayer.brs: IplNum acepta valores Double (ifDouble) y los convierte a Float. OnIplDownloadedSegment lee SegDuration con IplNum en lugar de IplStr, que descartaba los números (solo diagnóstico; la unidad del campo no está verificada, por eso la etiqueta duracionMs se mantiene).
+- manifest: build_version 462 -> 463.
+Módulos afectados: PraxiYouTubePlayer y versión de la aplicación.
+Impacto / Notas: Activa por primera vez el avance de la barra, la confirmación de saltos (3 s), el guardado de posición y la reanudación de VOD según §22. Validación estática: balance de Function/Sub, palabras reservadas y manifest. No se ejecutó compilación Roku ni prueba física; la prueba en dispositivo queda pendiente y no está comprobada.
+
 Versión: 7.3 build 462
 Fecha: 25/12/2026
 Hora: 19:29 (UTC-6)

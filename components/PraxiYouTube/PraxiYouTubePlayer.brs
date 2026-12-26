@@ -122,6 +122,11 @@ end function
 function IplNum(val as Dynamic) as Float
     if val = invalid then return 0.0
     if GetInterface(val, "ifFloat") <> invalid then return val
+    ' Roku entrega position, duration y length como Double; ifFloat no los admite (solo Float).
+    if GetInterface(val, "ifDouble") <> invalid
+        convertido! = val
+        return convertido!
+    end if
     if GetInterface(val, "ifInt") <> invalid then return val + 0.0
     if GetInterface(val, "ifStringToInt") <> invalid or GetInterface(val, "ifString") <> invalid
         return Val(IplStr(val))
@@ -1011,7 +1016,7 @@ sub OnIplDownloadedSegment()
             segStatus = IplInt(seg.Status)
             segSequence = IplInt(seg.SegSequence)
             segStart = IplNum(seg.SegStart)
-            segDuration = IplStr(seg.SegDuration)
+            segDuration = IplNum(seg.SegDuration).ToStr()
             downloadDuration = IplInt(seg.DownloadDuration)
             segType = IplInt(seg.SegType)
         end if
