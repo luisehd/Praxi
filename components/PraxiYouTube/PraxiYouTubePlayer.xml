@@ -9,6 +9,7 @@
         <function name="HaltStream" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubePlayer.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubePlayerTimeline.brs" />
     <children>
         <Video id="ipVideo" translation="[0,0]" width="1920" height="1080" enableUI="false" />
         <Group id="ipControls" visible="false">

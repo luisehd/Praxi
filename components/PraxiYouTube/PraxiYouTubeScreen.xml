@@ -7,6 +7,7 @@
         <function name="Shutdown" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeScreen.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubePlayback.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeProfiles.brs" />
     <children>
         <Rectangle id="invBackground" width="1920" height="1080" color="0x0D242AFF" />

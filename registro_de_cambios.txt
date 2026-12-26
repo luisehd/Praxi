@@ -1,3 +1,17 @@
+Versión: 7.3 build 472
+Fecha: 26/12/2026
+Hora: 03:47 UTC
+Área / Plataforma: Roku · YouTube · arquitectura · modularización
+Motivo / Contexto: La auditoría de cohesión detectó que la pantalla de YouTube mezclaba navegación con coordinación de reproducción y que el reproductor agrupaba interfaz con persistencia y lógica temporal.
+Cambio realizado:
+- Se extrae la coordinación de reproducción, servidor local, alternativas, autoplay, cola y estados a PraxiYouTubePlayback.brs.
+- Se extrae progreso, persistencia, reanudación, seek, eventos de posición/duración y telemetría de segmentos a PraxiYouTubePlayerTimeline.brs.
+- Se encapsulan las inicializaciones y observadores de cada dominio en InvScrPlaybackInitialize() e IplInitializeTimeline().
+- Se registran los nuevos scripts en PraxiYouTubeScreen.xml y PraxiYouTubePlayer.xml y se documenta la arquitectura en la sección 34.
+- manifest: build_version 471 -> 472.
+Módulos afectados: PraxiYouTubeScreen y PraxiYouTubePlayer.
+Impacto / Notas: Refactor estructural; se conservan nombres y firmas de funciones, contexto m, campos SceneGraph, observadores, contratos XML y claves de persistencia. Sin cambios intencionales en navegación, reproducción ni controles.
+
 Versión: 7.3 build 471
 Fecha: 25/12/2026
 Hora: 03:39 UTC
