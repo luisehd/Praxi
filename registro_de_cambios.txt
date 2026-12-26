@@ -1,3 +1,17 @@
+Versión: 7.3 build 479
+Fecha: 25/12/2026
+Área / Plataforma: Roku · HomeScreen · VOD · arquitectura · aislamiento SceneGraph
+Motivo / Contexto: La auditoría determinó que el detalle VOD compartía el árbol visual y el contexto m de HomeScreen, y que la presentación de películas dependía de un helper alojado en Movies.
+Cambio realizado:
+- Se crea el componente SceneGraph autónomo VodDetailView con el contrato público viewModel (assocarray) y propiedad exclusiva de su árbol visual.
+- HomeScreen/VOD conserva estado de dominio, navegación, proveedores, tareas y reproducción; prepara un snapshot de presentación y lo entrega a la vista.
+- Se traslada la presentación de películas, series, episodios, fuentes, carga y errores al componente hijo; se elimina la dependencia de presentación VOD desde Movies.
+- HomeScreen deja de limpiar nodos internos del detalle y solo actualiza el modelo y la visibilidad.
+- Se añade §34.1 a reglas_globales_del_proyecto.txt para establecer el aislamiento real entre componentes SceneGraph.
+- manifest: build_version 478 -> 479.
+Módulos afectados: HomeScreen · VOD · Movies · arquitectura modular.
+Impacto / Notas: Se conserva la coordinación de selección, navegación, fuentes, temporadas, episodios, errores y reproducción en HomeScreen/VOD. Validación estática: balance de funciones/subs, campos del modelo de vista, referencias del componente y ausencia de acceso al estado del padre verificados. No se ha ejecutado compilación Roku ni prueba física en dispositivo.
+
 Versión: 7.3 build 478
 Fecha: 25/12/2026
 Hora: 22:59 (UTC-6)

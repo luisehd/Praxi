@@ -159,16 +159,6 @@ sub FxRestoreMoviesAfterSearch()
     end if
 end sub
 
-sub FxRenderMovieBackdrop(g as Object)
-    backdrop = g.CreateChild("Poster")
-    SetRemotePoster(backdrop, 1920, 1080, PosterImageUrl(m.vodDetailItem, 360))
-    backdrop.loadDisplayMode = "scaleToZoom"
-    backdrop.opacity = 0.35
-    shade = g.CreateChild("Rectangle")
-    shade.width = 1920 : shade.height = 1080
-    shade.color = "0x0D242AE0"
-end sub
-
 sub InitializeHomeScreenMoviesState()
     m.fxTiles = {}
     m.fxTweens = []

@@ -191,7 +191,7 @@
       <Vector2DFieldInterpolator key="[0.0,1.0]" keyValue="[[-52.0,0.0],[0.0,0.0]]"
         fieldToInterp="liveCatOverlay.translation" />
     </Animation>
-    <Group id="vodDetailOverlay" visible="false" />
+    <VodDetailView id="vodDetailOverlay" visible="false" />
 
     <MenuScreen id="menu" visible="false" focusable="true" />
     <Group id="liveEntryOverlay" visible="false" focusable="true" translation="[0,0]">

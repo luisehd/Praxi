@@ -209,8 +209,8 @@ sub StopSectionTasks()
     m.seriesMode = false
     m.seriesContentId = ""
     if m.vodDetailOverlay <> invalid
+        m.vodDetailOverlay.viewModel = invalid
         m.vodDetailOverlay.visible = false
-        m.vodDetailOverlay.RemoveChildren(m.vodDetailOverlay.GetChildren(-1, 0))
     end if
 end sub
 

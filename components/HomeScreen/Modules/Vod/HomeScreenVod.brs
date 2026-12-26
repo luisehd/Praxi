@@ -182,37 +182,36 @@ function VodSecondaryLine(item as Object, data as Dynamic) as String
     end for
     return out
 end function
-function AddVodTag(root as Object, text as String, x as Integer, y as Integer) as Integer
-    if text = "" then return x
+sub AddVodDetailTagModel(tags as Object, text as String)
+    if text = "" then return
     width = TextW(text, 21) + 38
     if width < 104 then width = 104
-    bg = root.CreateChild("Rectangle")
-    bg.translation = [x, y] : bg.width = width : bg.height = 44 : bg.color = "0x0D242AEE"
-    label = root.CreateChild("Label")
-    label.translation = [x, y] : label.width = width : label.height = 44
-    label.text = text : label.font = ThemeFont(21, true) : label.color = "0xE9E4D6FF"
-    label.horizAlign = "center" : label.vertAlign = "center"
-    return x + width + 12
-end function
-sub AddVodTechnicalTags(root as Object, item as Object, data as Dynamic, x as Integer, y as Integer)
-    codec = Hardware_CodecFromMetadata(data)
-    if codec = "" then codec = VodCodecForItem(item)
-    resolution = VodTextValue(data, item, ["resolution", "videoResolution", "definition", "quality"])
-    audio = VodAudioForItem(item, data)
-    audioLanguage = VodTextValue(data, item, ["audioLanguage", "audioLanguages", "audio_language", "audio_languages", "dubbedLanguage", "dubbed_language"])
-    duration = VodTextValue(data, item, ["duration", "timeLen", "totalTime", "playTime", "length"])
-    x = AddVodTag(root, codec, x, y)
-    x = AddVodTag(root, resolution, x, y)
-    if audioLanguage <> "" then x = AddVodTag(root, "AUDIO: " + audioLanguage, x, y)
-    x = AddVodTag(root, audio, x, y)
-    x = AddVodTag(root, duration, x, y)
+    tags.Push({ text: text, width: width })
 end sub
+
 function EpisodeSeasonKey(ep as Object) as String
     return VodTextValue(ep, invalid, ["seasonNumber", "season", "seasonNum", "seasonNo", "seriesNo"])
 end function
 function EpisodeNumberText(ep as Object) as String
     return VodTextValue(ep, invalid, ["episodeNumber", "episode", "episodeNum", "episodeNo", "seriesEpisode"])
 end function
+
+function BuildVodDetailTags(item as Object, data as Dynamic) as Object
+    tags = []
+    codec = Hardware_CodecFromMetadata(data)
+    if codec = "" then codec = VodCodecForItem(item)
+    resolution = VodTextValue(data, item, ["resolution", "videoResolution", "definition", "quality"])
+    audio = VodAudioForItem(item, data)
+    audioLanguage = VodTextValue(data, item, ["audioLanguage", "audioLanguages", "audio_language", "audio_languages", "dubbedLanguage", "dubbed_language"])
+    duration = VodTextValue(data, item, ["duration", "timeLen", "totalTime", "playTime", "length"])
+    AddVodDetailTagModel(tags, codec)
+    AddVodDetailTagModel(tags, resolution)
+    if audioLanguage <> "" then AddVodDetailTagModel(tags, "AUDIO: " + audioLanguage)
+    AddVodDetailTagModel(tags, audio)
+    AddVodDetailTagModel(tags, duration)
+    return tags
+end function
+
 sub OpenVodDetail(item as Object)
     m.vodDetailSources = []
     m.vodDetailSourceIdx = 0
@@ -349,7 +348,7 @@ sub CloseVodDetail()
     m.vodDetailSources = []
     m.vodDetailSourceIdx = 0
     m.vodDetailOverlay.visible = false
-    m.vodDetailOverlay.RemoveChildren(m.vodDetailOverlay.GetChildren(-1, 0))
+    m.vodDetailOverlay.viewModel = invalid
     m.seriesMode = false
     m.seriesContentId = ""
     m.content.visible = true
@@ -361,362 +360,140 @@ sub CloseVodDetail()
         m.top.SetFocus(true)
     end if
 end sub
-sub RenderVodDetail()
-    g = m.vodDetailOverlay
-    g.RemoveChildren(g.GetChildren(-1, 0))
-    if m.vodDetailMode = "" and not m.vodErrorActive then g.visible = false : return
-    g.visible = true
-    if m.vodDetailMode = "movie" and m.vodDetailItem <> invalid
-        FxRenderMovieBackdrop(g)
-    else
-        bg = g.CreateChild("Rectangle")
-        bg.width = 1920 : bg.height = 1080 : bg.color = "0x0D242AFF"
-        card = g.CreateChild("Rectangle")
-        card.translation = [64, 54] : card.width = 1792 : card.height = 972 : card.color = "0x0D242AFF"
-    end if
-    if m.vodDetailMode = "series"
-        RenderVodSeriesDetail(g)
-    else if m.vodDetailMode <> ""
-        RenderVodPlayableDetail(g)
-    end if
-    ' Popup superpuesto: spinner animado y mensaje mientras queden proveedores pendientes.
-    if m.vodDetailMode = "movie" and m.hdOptionTasks <> invalid and m.hdOptionTasks.Count() > 0
-        searchShade = g.CreateChild("Rectangle")
-        searchShade.width = 1920 : searchShade.height = 1080
-        searchShade.color = "0x0D242A88"
-        searchPanel = g.CreateChild("Rectangle")
-        searchPanel.translation = [500, 398] : searchPanel.width = 920 : searchPanel.height = 252
-        searchPanel.color = "0x173F42FF"
-        searchAccent = g.CreateChild("Rectangle")
-        searchAccent.translation = [500, 398] : searchAccent.width = 8 : searchAccent.height = 252
-        searchAccent.color = THEME_ACCENT()
-        searchSpinner = g.CreateChild("BusySpinner")
-        searchSpinner.translation = [918, 426]
-        searchSpinner.uri = "theme:ActionHudSpinner"
-        searchSpinner.spinInterval = 1.4
-        searchSpinner.control = "start"
-        searching = g.CreateChild("Label")
-        searching.translation = [550, 548] : searching.width = 820 : searching.height = 54
-        searching.text = "Estamos buscando en múltiples fuentes..."
-        searching.font = ThemeFont(27, true) : searching.color = THEME_TEXT()
-        searching.horizAlign = "center" : searching.vertAlign = "center"
-    end if
-    if m.vodErrorActive then RenderVodErrorPanel(g)
-end sub
-sub RenderVodErrorPanel(g as Object)
-    help = Help_Get(m.vodErrorCode)
-
-    ' Pantalla editorial de error: composición asimétrica, sin imágenes heredadas.
-    bg = g.CreateChild("Rectangle")
-    bg.width = 1920 : bg.height = 1080
-    bg.color = "0x07111CFF"
-
-    leftPanel = g.CreateChild("Rectangle")
-    leftPanel.width = 610 : leftPanel.height = 1080
-    leftPanel.color = "0x102433FF"
-
-    topRule = g.CreateChild("Rectangle")
-    topRule.translation = [700, 86] : topRule.width = 1110 : topRule.height = 3
-    topRule.color = "0x36515EFF"
-
-    brand = g.CreateChild("Label")
-    brand.translation = [72, 72] : brand.width = 450 : brand.height = 48
-    brand.text = "PRAXI  /  REPRODUCTOR"
-    brand.font = ThemeFont(25, true) : brand.color = "0xB8D0D7FF"
-    brand.vertAlign = "center"
-
-    ' Ilustración de falta de conexión con el servidor: nube blanca con ojos en X.
-    cloudArt = g.CreateChild("Poster")
-    cloudArt.uri = "pkg:/images/ui/error_cloud.png"
-    cloudArt.translation = [92, 196] : cloudArt.width = 430 : cloudArt.height = 350
-    cloudArt.loadDisplayMode = "scaleToFit"
-
-    leftEyebrow = g.CreateChild("Label")
-    leftEyebrow.translation = [76, 690] : leftEyebrow.width = 470 : leftEyebrow.height = 42
-    leftEyebrow.text = "ESTADO DE REPRODUCCIÓN"
-    leftEyebrow.font = ThemeFont(23, true) : leftEyebrow.color = "0x9BB7C1FF"
-
-    leftStatus = g.CreateChild("Label")
-    leftStatus.translation = [72, 738] : leftStatus.width = 470 : leftStatus.height = 92
-    leftStatus.text = "No disponible"
-    leftStatus.font = ThemeFont(54, true) : leftStatus.color = "0xFFFFFFFF"
-    leftStatus.vertAlign = "center"
-
-    leftDivider = g.CreateChild("Rectangle")
-    leftDivider.translation = [76, 874] : leftDivider.width = 450 : leftDivider.height = 2
-    leftDivider.color = "0x45606CFF"
-
-    codeLabel = g.CreateChild("Label")
-    codeLabel.translation = [76, 904] : codeLabel.width = 450 : codeLabel.height = 44
-    codeLabel.text = "CÓDIGO  " + SafeStr(help.code)
-    codeLabel.font = ThemeFont(24, true) : codeLabel.color = "0xB8D0D7FF"
-    codeLabel.vertAlign = "center"
-
-    eyebrow = g.CreateChild("Label")
-    eyebrow.translation = [700, 122] : eyebrow.width = 1100 : eyebrow.height = 42
-    eyebrow.text = "NO SE PUDO COMPLETAR LA REPRODUCCIÓN"
-    eyebrow.font = ThemeFont(25, true) : eyebrow.color = THEME_ACCENT()
-    eyebrow.vertAlign = "center"
-
-    title = g.CreateChild("Label")
-    title.translation = [696, 192] : title.width = 1120 : title.height = 112
-    title.text = "No se pudo reproducir"
-    title.font = ThemeFont(68, true) : title.color = "0xFFFFFFFF"
-    title.vertAlign = "center"
-
-    message = g.CreateChild("Label")
-    message.translation = [700, 326] : message.width = 1080 : message.height = 112
-    message.text = SafeStr(help.description)
-    if message.text = "" then message.text = "Esta película no pudo iniciar."
-    message.font = ThemeFont(36, false) : message.color = "0xD5E0E5FF"
-    message.wrap = true : message.maxLines = 2
-
-    separator = g.CreateChild("Rectangle")
-    separator.translation = [700, 476] : separator.width = 1110 : separator.height = 2
-    separator.color = "0x36515EFF"
-
-    causeTitle = g.CreateChild("Label")
-    causeTitle.translation = [700, 516] : causeTitle.width = 1060 : causeTitle.height = 40
-    causeTitle.text = "QUÉ OCURRIÓ"
-    causeTitle.font = ThemeFont(24, true) : causeTitle.color = THEME_ACCENT()
-    causeTitle.vertAlign = "center"
-
-    causeText = g.CreateChild("Label")
-    causeText.translation = [700, 562] : causeText.width = 1080 : causeText.height = 84
-    causeText.text = SafeStr(help.cause)
-    causeText.font = ThemeFont(31, false) : causeText.color = "0xF0F4F5FF"
-    causeText.wrap = true : causeText.maxLines = 2
-
-    actionTitle = g.CreateChild("Label")
-    actionTitle.translation = [700, 666] : actionTitle.width = 1060 : actionTitle.height = 40
-    actionTitle.text = "QUÉ PUEDES HACER"
-    actionTitle.font = ThemeFont(24, true) : actionTitle.color = THEME_ACCENT()
-    actionTitle.vertAlign = "center"
-
-    actionText = g.CreateChild("Label")
-    actionText.translation = [700, 712] : actionText.width = 1080 : actionText.height = 90
-    actionText.text = SafeStr(help.action)
-    actionText.font = ThemeFont(30, false) : actionText.color = "0xD5E0E5FF"
-    actionText.wrap = true : actionText.maxLines = 2
-
-    retryBg = g.CreateChild("Rectangle")
-    retryBg.translation = [700, 858] : retryBg.width = 510 : retryBg.height = 86
-    retryBg.color = Tern(m.vodErrorChoice = 0, THEME_ACCENT(), "0x203946FF")
-    retry = g.CreateChild("Label")
-    retry.translation = [700, 858] : retry.width = 510 : retry.height = 86
-    retry.text = "REINTENTAR"
-    retry.font = ThemeFont(30, true) : retry.color = "0xFFFFFFFF"
-    retry.horizAlign = "center" : retry.vertAlign = "center"
-
-    backBg = g.CreateChild("Rectangle")
-    backBg.translation = [1230, 858] : backBg.width = 510 : backBg.height = 86
-    backBg.color = Tern(m.vodErrorChoice = 1, THEME_ACCENT(), "0x203946FF")
-    back = g.CreateChild("Label")
-    back.translation = [1230, 858] : back.width = 510 : back.height = 86
-    back.text = "VOLVER AL CATÁLOGO"
-    back.font = ThemeFont(28, true) : back.color = "0xFFFFFFFF"
-    back.horizAlign = "center" : back.vertAlign = "center"
-
-    hint = g.CreateChild("Label")
-    hint.translation = [700, 974] : hint.width = 1110 : hint.height = 42
-    hint.text = "◀ / ▶ Cambiar opción     ·     OK Seleccionar     ·     Atrás Regresar"
-    hint.font = ThemeFont(23, false) : hint.color = "0x9BB0B9FF"
-    hint.horizAlign = "center" : hint.vertAlign = "center"
-end sub
-sub RenderVodPlayableDetail(g as Object)
+function BuildVodDetailViewModel() as Dynamic
+    if m.vodDetailMode = "" and not m.vodErrorActive then return invalid
     item = m.vodDetailItem
+    if m.vodDetailMode = "series" then item = m.vodDetailSeries
+    if item = invalid and not m.vodErrorActive then return invalid
     data = m.vodDetailData
-    poster = g.CreateChild("Poster")
-    poster.translation = [100, 112]
-    SetRemotePoster(poster, 420, 630, PosterImageUrl(item, 420))
-    title = g.CreateChild("Label")
-    title.translation = [570, 100] : title.width = 1190 : title.height = 112
-    title.text = SafeStr(item.name) : title.font = ThemeFont(60, true) : title.color = THEME_TEXT()
-    title.ellipsisText = "..."
-    meta = g.CreateChild("Label")
-    meta.translation = [570, 220] : meta.width = 1190 : meta.height = 54
-    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(32, true) : meta.color = THEME_MUTED()
-    synopsis = g.CreateChild("Label")
-    synopsis.translation = [570, 296] : synopsis.width = 1190 : synopsis.height = 220
-    synopsis.text = VodSynopsis(item, data)
-    if synopsis.text = "" then synopsis.text = "Sinopsis no disponible."
-    synopsis.font = ThemeFont(33, false) : synopsis.color = "0xF8F5EEFF"
-    synopsis.wrap = true : synopsis.maxLines = 5
-    AddVodTechnicalTags(g, item, data, 570, 540)
-    if m.vodDetailMode = "movie" and m.vodDetailSources.Count() > 0
-        sourceTitle = g.CreateChild("Label")
-        sourceTitle.translation = [570, 610] : sourceTitle.width = 560 : sourceTitle.height = 48
-        sourceTitle.text = "OPCIONES DE REPRODUCCIÓN"
-        sourceTitle.font = ThemeFont(29, true) : sourceTitle.color = THEME_TEXT()
-        sourceHint = g.CreateChild("Label")
-        sourceHint.translation = [1160, 614] : sourceHint.width = 600 : sourceHint.height = 42
-        sourceHint.text = Tern(m.vodDetailSources.Count() > 1, "↑ / ↓  ELEGIR  ·  "+m.vodDetailSources.Count().ToStr()+" OPCIONES", "1 FUENTE DISPONIBLE")
-        sourceHint.font = ThemeFont(22, true) : sourceHint.color = THEME_MUTED()
-        firstSource = 0
-        if m.vodDetailSources.Count() > 3
-            firstSource = m.vodDetailSourceIdx-1
-            if firstSource < 0 then firstSource = 0
-            if firstSource > m.vodDetailSources.Count()-3 then firstSource = m.vodDetailSources.Count()-3
-        end if
-        lastSource = firstSource+2
-        if lastSource >= m.vodDetailSources.Count() then lastSource = m.vodDetailSources.Count()-1
-        for sourceIndex = firstSource to lastSource
-            cardX = 570+(sourceIndex-firstSource)*390
-            selectedSource = (sourceIndex = m.vodDetailSourceIdx)
-            sourceBg = g.CreateChild("Rectangle")
-            sourceBg.translation = [cardX, 666] : sourceBg.width = 370 : sourceBg.height = 112
-            badge = PraxiProviderBadge(SafeStr(m.vodDetailSources[sourceIndex].provider))
-            sourceBg.color = badge.tint
-            sourceAccent = g.CreateChild("Rectangle")
-            sourceAccent.translation = [cardX, 666] : sourceAccent.width = 8 : sourceAccent.height = 112
-            sourceAccent.color = badge.color
-            sourceText = g.CreateChild("Label")
-            sourceText.translation = [cardX+18, 672] : sourceText.width = 246 : sourceText.height = 48
-            sourceText.text = "Opción "+(sourceIndex+1).ToStr()
-            sourceText.font = ThemeFont(31, true) : sourceText.color = "0xFFFFFFFF"
-            sourceText.vertAlign = "center"
-            sourceCode = g.CreateChild("Label")
-            sourceCode.translation = [cardX+270, 678] : sourceCode.width = 82 : sourceCode.height = 36
-            sourceCode.text = badge.code : sourceCode.font = ThemeFont(25, true) : sourceCode.color = badge.color
-            sourceCode.horizAlign = "center" : sourceCode.vertAlign = "center"
-            sourceState = g.CreateChild("Label")
-            sourceState.translation = [cardX+18, 724] : sourceState.width = 334 : sourceState.height = 42
-            sourceState.text = Tern(selectedSource, "SELECCIONADA", "PULSA ↑ / ↓ PARA ELEGIR")
-            sourceState.font = ThemeFont(21, true) : sourceState.color = "0xF8F5EEFF"
-            sourceState.vertAlign = "center"
+    posterWidth = 420
+    if m.vodDetailMode = "series" then posterWidth = 300
+    posterUri = ""
+    backdropUri = ""
+    title = ""
+    metadata = ""
+    synopsis = ""
+    tags = []
+    if item <> invalid
+        posterUri = PosterImageUrl(item, posterWidth)
+        title = SafeStr(item.name)
+        metadata = VodSecondaryLine(item, data)
+        synopsis = VodSynopsis(item, data)
+        tags = BuildVodDetailTags(item, data)
+        if m.vodDetailMode = "movie" then backdropUri = PosterImageUrl(item, 360)
+    end if
+
+    sources = []
+    if m.vodDetailSources <> invalid
+        for each source in m.vodDetailSources
+            badge = PraxiProviderBadge(SafeStr(source.provider))
+            sources.Push({ code: badge.code, color: badge.color, tint: badge.tint })
         end for
     end if
-    if m.vodDetailMode = "episode"
-        ep = EpisodeNumberText(item) : season = EpisodeSeasonKey(item)
-        episodeLine = ""
-        if season <> "" then episodeLine = "Temporada " + season
-        if ep <> ""
+
+    seasons = []
+    seasonIndex = m.vodDetailSeasonIdx
+    episodeIndex = m.vodDetailEpisodeIdx
+    if m.vodDetailMode = "series" and m.vodDetailSeasons <> invalid
+        for each season in m.vodDetailSeasons
+            episodes = []
+            if season <> invalid and season.episodes <> invalid
+                for each ep in season.episodes
+                    epNo = EpisodeNumberText(ep)
+                    epName = SafeStr(ep.name)
+                    if epNo <> "" then epName = "E" + epNo + "  ·  " + epName
+                    episodes.Push({
+                        name: epName,
+                        posterUri: PosterImageUrl(ep, 96),
+                        codec: VodCodecForItem(ep)
+                    })
+                end for
+            end if
+            seasonName = ""
+            if season <> invalid then seasonName = SafeStr(season.name)
+            seasons.Push({ name: seasonName, episodes: episodes })
+        end for
+    end if
+    if seasons.Count() > 0
+        if seasonIndex < 0 or seasonIndex >= seasons.Count() then seasonIndex = 0
+        currentEpisodes = seasons[seasonIndex].episodes
+        if currentEpisodes.Count() = 0
+            episodeIndex = 0
+        else if episodeIndex < 0 or episodeIndex >= currentEpisodes.Count()
+            episodeIndex = 0
+        end if
+        m.vodDetailSeasonIdx = seasonIndex
+        m.vodDetailEpisodeIdx = episodeIndex
+    else
+        seasonIndex = 0 : episodeIndex = 0
+    end if
+
+    episodeLine = ""
+    if m.vodDetailMode = "episode" and item <> invalid
+        epNo = EpisodeNumberText(item)
+        seasonNo = EpisodeSeasonKey(item)
+        if seasonNo <> "" then episodeLine = "Temporada " + seasonNo
+        if epNo <> ""
             if episodeLine <> "" then episodeLine = episodeLine + "  ·  "
-            episodeLine = episodeLine + "Episodio " + ep
+            episodeLine = episodeLine + "Episodio " + epNo
         end if
-        info = g.CreateChild("Label")
-        info.translation = [550, 650] : info.width = 1210 : info.height = 46
-        info.text = episodeLine : info.font = ThemeFont(27, true) : info.color = THEME_MUTED()
     end if
-    playFocused = (m.vodDetailRegion = "play")
-    playGroup = g.CreateChild("Group")
-    playGroup.translation = [570, 824]
-    playGroup.scaleRotateCenter = [250, 48]
-    if playFocused
-        playGroup.scale = [FxFocusScale(), FxFocusScale()]
-    end if
-    playBg = playGroup.CreateChild("Poster")
-    playBg.width = 500 : playBg.height = 96
-    playBg.loadDisplayMode = "scaleToFill"
-    playBg.uri = Tern(playFocused, "pkg:/images/ui/praxi_pill_focus.png", "pkg:/images/ui/praxi_pill_idle.png")
-    play = playGroup.CreateChild("Label")
-    play.translation = [0, 0] : play.width = 500 : play.height = 96
-    play.text = ">  REPRODUCIR" : play.font = ThemeFont(35, true) : play.color = "0xFFFFFFFF"
-    play.horizAlign = "center" : play.vertAlign = "center"
-    if m.vodDetailMode = "movie"
-        audioHint = g.CreateChild("Label")
-        audioHint.translation = [570, 782] : audioHint.width = 1190 : audioHint.height = 34
-        audioHint.text = "↑ CAMBIAR AUDIO  ·  ↓ CAMBIAR SUBTÍTULOS"
-        audioHint.font = ThemeFont(22, true) : audioHint.color = THEME_ACCENT()
-    end if
-    hint = g.CreateChild("Label")
-    hint.translation = [570, 950] : hint.width = 1190 : hint.height = 42
-    hint.text = Tern(m.vodDetailMode = "movie" and m.vodDetailSources.Count() > 1, "↑ / ↓  ELEGIR OPCIÓN     ·     OK  REPRODUCIR     ·     ATRÁS  VOLVER", "OK  REPRODUCIR     ·     ATRÁS  VOLVER")
-    hint.font = ThemeFont(23, true) : hint.color = THEME_MUTED()
-end sub
-sub RenderVodSeriesDetail(g as Object)
-    item = m.vodDetailSeries
-    data = m.vodDetailData
-    poster = g.CreateChild("Poster")
-    poster.translation = [104, 92]
-    SetRemotePoster(poster, 300, 450, PosterImageUrl(item, 300))
-    title = g.CreateChild("Label")
-    title.translation = [440, 96] : title.width = 1310 : title.height = 78
-    title.text = SafeStr(item.name) : title.font = ThemeFont(44, true) : title.color = THEME_TEXT()
-    meta = g.CreateChild("Label")
-    meta.translation = [440, 176] : meta.width = 1310 : meta.height = 44
-    meta.text = VodSecondaryLine(item, data) : meta.font = ThemeFont(24, false) : meta.color = THEME_MUTED()
-    synopsis = g.CreateChild("Label")
-    synopsis.translation = [440, 228] : synopsis.width = 1310 : synopsis.height = 184
-    synopsis.text = VodSynopsis(item, data)
-    if synopsis.text = "" then synopsis.text = "Sinopsis no disponible."
-    synopsis.font = ThemeFont(24, false) : synopsis.color = "0xF8F5EEFF"
-    synopsis.wrap = true : synopsis.maxLines = 6
-    AddVodTechnicalTags(g, item, data, 440, 420)
-    if m.vodDetailSources.Count() > 1
-        sourceLabel = g.CreateChild("Label")
-        sourceLabel.translation = [104, 462] : sourceLabel.width = 1580 : sourceLabel.height = 30
-        sourceLabel.text = "FUENTE: OPCIÓN "+(m.vodDetailSourceIdx+1).ToStr()+" DE "+m.vodDetailSources.Count().ToStr()+"  ·  ↑/↓ CAMBIAR  ·  OK CONTINUAR"
-        sourceLabel.font = ThemeFont(19, true) : sourceLabel.color = Tern(m.vodDetailRegion = "sources", THEME_ACCENT(), THEME_MUTED())
-        seriesProviderBadge = g.CreateChild("Label")
-        seriesProviderBadge.translation = [1500, 462] : seriesProviderBadge.width = 150 : seriesProviderBadge.height = 30
-        seriesProviderBadge.text = PraxiProviderCode(SafeStr(m.vodDetailSeries.provider))
-        seriesProviderBadge.font = ThemeFont(22, true) : seriesProviderBadge.color = PraxiProviderColor(SafeStr(m.vodDetailSeries.provider))
-    end if
-    seasonsTitle = g.CreateChild("Label")
-    seasonsTitle.translation = [104, 500] : seasonsTitle.width = 330 : seasonsTitle.height = 46
-    seasonsTitle.text = "TEMPORADAS" : seasonsTitle.font = ThemeFont(24, true) : seasonsTitle.color = THEME_TEXT()
-    episodesTitle = g.CreateChild("Label")
-    episodesTitle.translation = [470, 500] : episodesTitle.width = 1240 : episodesTitle.height = 46
-    episodesTitle.text = "EPISODIOS" : episodesTitle.font = ThemeFont(24, true) : episodesTitle.color = THEME_TEXT()
-    if m.vodDetailLoading
-        loading = g.CreateChild("Label")
-        loading.translation = [104, 590] : loading.width = 900 : loading.height = 48
-        loading.text = "Cargando detalles…" : loading.font = ThemeFont(24, false) : loading.color = THEME_MUTED()
-        return
-    end if
-    if m.vodDetailSeasons.Count() = 0
-        empty = g.CreateChild("Label")
-        empty.translation = [104, 590] : empty.width = 1100 : empty.height = 48
-        empty.text = "No hay episodios disponibles." : empty.font = ThemeFont(24, false) : empty.color = THEME_MUTED()
-        return
-    end if
-    firstSeason = m.vodDetailSeasonIdx - 3
-    if firstSeason < 0 then firstSeason = 0
-    lastSeason = firstSeason + 6
-    if lastSeason >= m.vodDetailSeasons.Count() then lastSeason = m.vodDetailSeasons.Count() - 1
-    for i = firstSeason to lastSeason
-        row = g.CreateChild("Rectangle")
-        row.translation = [104, 550 + (i - firstSeason) * 60] : row.width = 320 : row.height = 54
-        focused = (m.vodDetailRegion = "seasons" and i = m.vodDetailSeasonIdx)
-        row.color = Tern(focused, THEME_ACCENT(), Tern(i = m.vodDetailSeasonIdx, "0x3B2A27FF", "0x3B2A27FF"))
-        label = g.CreateChild("Label")
-        label.translation = [122, 550 + (i - firstSeason) * 60] : label.width = 282 : label.height = 54
-        label.text = SafeStr(m.vodDetailSeasons[i].name) : label.font = ThemeFont(23, focused) : label.color = "0xFFFFFFFF"
-        label.vertAlign = "center" : label.ellipsisText = "..."
-    end for
-    eps = m.vodDetailSeasons[m.vodDetailSeasonIdx].episodes
-    if m.vodDetailEpisodeIdx >= eps.Count() then m.vodDetailEpisodeIdx = 0
-    firstEp = m.vodDetailEpisodeIdx - 3
-    if firstEp < 0 then firstEp = 0
-    lastEp = firstEp + 5
-    if lastEp >= eps.Count() then lastEp = eps.Count() - 1
-    for i = firstEp to lastEp
-        ep = eps[i]
-        y = 550 + (i - firstEp) * 76
-        row = g.CreateChild("Rectangle")
-        row.translation = [470, y] : row.width = 1240 : row.height = 68
-        focused = (m.vodDetailRegion = "episodes" and i = m.vodDetailEpisodeIdx)
-        row.color = Tern(focused, THEME_ACCENT(), "0x3B2A27FF")
-        thumb = g.CreateChild("Poster")
-        thumb.translation = [482, y + 8]
-        SetRemotePoster(thumb, 96, 52, PosterImageUrl(ep, 96))
-        epNo = EpisodeNumberText(ep)
-        epName = SafeStr(ep.name)
-        if epNo <> "" then epName = "E" + epNo + "  ·  " + epName
-        label = g.CreateChild("Label")
-        label.translation = [600, y] : label.width = 810 : label.height = 68
-        label.text = epName : label.font = ThemeFont(23, focused) : label.color = "0xFFFFFFFF"
-        label.vertAlign = "center" : label.ellipsisText = "..."
-        codec = VodCodecForItem(ep)
-        if codec <> ""
-            tag = g.CreateChild("Label")
-            tag.translation = [1430, y] : tag.width = 250 : tag.height = 62
-            tag.text = codec : tag.font = ThemeFont(17, true) : tag.color = "0xE9E4D6FF"
-            tag.horizAlign = "right" : tag.vertAlign = "center"
+
+    errorCode = "" : errorDescription = "" : errorCause = "" : errorAction = ""
+    if m.vodErrorActive
+        help = Help_Get(m.vodErrorCode)
+        if help <> invalid
+            errorCode = SafeStr(help.code)
+            errorDescription = SafeStr(help.description)
+            errorCause = SafeStr(help.cause)
+            errorAction = SafeStr(help.action)
         end if
-    end for
+    end if
+
+    seriesProviderCode = "" : seriesProviderColor = ""
+    if m.vodDetailSeries <> invalid
+        providerId = SafeStr(m.vodDetailSeries.provider)
+        seriesProviderCode = PraxiProviderCode(providerId)
+        seriesProviderColor = PraxiProviderColor(providerId)
+    end if
+
+    pendingOptions = false
+    if m.vodDetailMode = "movie" and m.hdOptionTasks <> invalid then pendingOptions = (m.hdOptionTasks.Count() > 0)
+    return {
+        mode: m.vodDetailMode,
+        title: title,
+        posterUri: posterUri,
+        backdropUri: backdropUri,
+        metadata: metadata,
+        synopsis: synopsis,
+        tags: tags,
+        sources: sources,
+        sourceIndex: m.vodDetailSourceIdx,
+        region: m.vodDetailRegion,
+        episodeLine: episodeLine,
+        seriesProviderCode: seriesProviderCode,
+        seriesProviderColor: seriesProviderColor,
+        loading: m.vodDetailLoading,
+        seasons: seasons,
+        seasonIndex: seasonIndex,
+        episodeIndex: episodeIndex,
+        pendingOptions: pendingOptions,
+        errorActive: m.vodErrorActive,
+        errorCode: errorCode,
+        errorDescription: errorDescription,
+        errorCause: errorCause,
+        errorAction: errorAction,
+        errorChoice: m.vodErrorChoice
+    }
+end function
+
+sub RenderVodDetail()
+    if m.vodDetailOverlay = invalid then return
+    model = BuildVodDetailViewModel()
+    m.vodDetailOverlay.viewModel = model
+    m.vodDetailOverlay.visible = (model <> invalid)
 end sub
+
 sub OpenVodEpisodeDetail(ep as Object)
     m.vodDetailSeriesData = m.vodDetailData
     m.vodDetailItem = ep
@@ -822,7 +599,7 @@ function HandleVodErrorKey(key as String) as Boolean
                 CloseVodDetail()
             else
                 m.vodDetailOverlay.visible = false
-                m.vodDetailOverlay.RemoveChildren(m.vodDetailOverlay.GetChildren(-1, 0))
+                m.vodDetailOverlay.viewModel = invalid
                 m.content.visible = true
 
                 RenderGrid()
@@ -834,7 +611,7 @@ function HandleVodErrorKey(key as String) as Boolean
             RenderVodDetail()
         else
             m.vodDetailOverlay.visible = false
-            m.vodDetailOverlay.RemoveChildren(m.vodDetailOverlay.GetChildren(-1, 0))
+            m.vodDetailOverlay.viewModel = invalid
             m.content.visible = true
 
             RenderGrid()
