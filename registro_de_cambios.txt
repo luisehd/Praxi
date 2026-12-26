@@ -1,3 +1,16 @@
+Versión: 7.3 build 487
+Fecha: 26/12/2026
+Hora: 03:23 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · catálogo editorial de Películas
+Motivo / Contexto: Se amplía temporalmente la lista preestablecida de Películas para probar señales de cine adicionales. Al concluir las pruebas se restaurará la lista de 40 canales.
+Cambio realizado:
+- LivePopularChannels.brs sustituye las 40 entradas editoriales de Películas por los 80 canales indicados por el usuario, en el mismo orden y conservando los alias existentes de los nombres que ya estaban registrados.
+- HomeScreenLiveProbe.brs establece el objetivo de Películas en 80 canales válidos durante esta prueba; el resto de categorías mantiene sus límites actuales.
+- reglas_globales_del_proyecto.txt documenta la lista temporal de 80 canales y la restauración posterior a 40.
+- manifest: build_version 486 -> 487.
+Módulos afectados: TV en vivo · catálogo editorial · ordenación de canales · sondeo de disponibilidad.
+Impacto / Notas: Solo aparecen canales que estén publicados en las fuentes y superen la sonda; no se inventan URLs ni se garantiza disponibilidad. Prueba de reproducción pendiente en dispositivo Roku.
+
 Versión: 7.3 build 486
 Fecha: 26/12/2026
 Hora: 02:30 (UTC-6)

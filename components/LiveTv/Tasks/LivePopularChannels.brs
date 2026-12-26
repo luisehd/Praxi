@@ -2,14 +2,12 @@
 ' Matching exacto tras normalizar calidad y región; una señal puede pertenecer a varias categorías.
 function LivePopularCatalog() as Object
     return [
-        { name: "HBO", category: "peliculas", aliases: ["hbo latino"] }
-        { name: "HBO 2", category: "peliculas", aliases: ["hbo2"] }
+        { name: "HBO Xtreme", category: "peliculas", aliases: ["hbo xtreme latino"] }
         { name: "HBO Plus", category: "peliculas", aliases: [] }
         { name: "HBO Family", category: "peliculas", aliases: [] }
-        { name: "HBO Signature", category: "peliculas", aliases: [] }
-        { name: "HBO Mundi", category: "peliculas", aliases: [] }
         { name: "HBO Pop", category: "peliculas", aliases: ["hbo pop latino"] }
-        { name: "HBO Xtreme", category: "peliculas", aliases: ["hbo xtreme latino"] }
+        { name: "HBO 2", category: "peliculas", aliases: ["hbo2"] }
+        { name: "HBO", category: "peliculas", aliases: ["hbo latino"] }
         { name: "Universal Premiere", category: "peliculas", aliases: ["universal premiere hd"] }
         { name: "Universal Cinema", category: "peliculas", aliases: ["universal cinema hd"] }
         { name: "Universal Crime", category: "peliculas", aliases: ["universal crime hd"] }
@@ -21,6 +19,48 @@ function LivePopularCatalog() as Object
         { name: "ENT Classic", category: "peliculas", aliases: [] }
         { name: "ENT Drama", category: "peliculas", aliases: [] }
         { name: "ENT Life", category: "peliculas", aliases: [] }
+        { name: "Star Hits", category: "peliculas", aliases: [] }
+        { name: "Showtime", category: "peliculas", aliases: [] }
+        { name: "Starz", category: "peliculas", aliases: [] }
+        { name: "Star Action", category: "peliculas", aliases: [] }
+        { name: "MGM+", category: "peliculas", aliases: [] }
+        { name: "Star Cinema", category: "peliculas", aliases: [] }
+        { name: "The Movie Channel", category: "peliculas", aliases: [] }
+        { name: "Star Comedy", category: "peliculas", aliases: [] }
+        { name: "Star Fun", category: "peliculas", aliases: [] }
+        { name: "Star Classics", category: "peliculas", aliases: [] }
+        { name: "Estrenos por M+", category: "peliculas", aliases: [] }
+        { name: "Sky Cinema Premiere", category: "peliculas", aliases: [] }
+        { name: "Showtime 2", category: "peliculas", aliases: [] }
+        { name: "Starz Edge", category: "peliculas", aliases: [] }
+        { name: "Starz Cinema", category: "peliculas", aliases: [] }
+        { name: "Showtime Showcase", category: "peliculas", aliases: [] }
+        { name: "Hits por M+", category: "peliculas", aliases: [] }
+        { name: "Sky Cinema Hits", category: "peliculas", aliases: [] }
+        { name: "Starz Comedy", category: "peliculas", aliases: [] }
+        { name: "Showtime Extreme", category: "peliculas", aliases: [] }
+        { name: "HBO Movies", category: "peliculas", aliases: [] }
+        { name: "Cinemax Action", category: "peliculas", aliases: [] }
+        { name: "Starz Kids & Family", category: "peliculas", aliases: [] }
+        { name: "Flix", category: "peliculas", aliases: [] }
+        { name: "The Movie Channel Xtra", category: "peliculas", aliases: [] }
+        { name: "Starz Encore", category: "peliculas", aliases: [] }
+        { name: "Acción por M+", category: "peliculas", aliases: [] }
+        { name: "Sky Cinema Greats", category: "peliculas", aliases: [] }
+        { name: "Golden Multiplex", category: "peliculas", aliases: [] }
+        { name: "Starz In Black", category: "peliculas", aliases: [] }
+        { name: "HBO Latino", category: "peliculas", aliases: [] }
+        { name: "Cinemax Classics", category: "peliculas", aliases: [] }
+        { name: "Clásicos por M+", category: "peliculas", aliases: [] }
+        { name: "Sky Cinema Action", category: "peliculas", aliases: [] }
+        { name: "Starz Encore Action", category: "peliculas", aliases: [] }
+        { name: "Indie por M+", category: "peliculas", aliases: [] }
+        { name: "Sky Cinema Family", category: "peliculas", aliases: [] }
+        { name: "Starz Encore Westerns", category: "peliculas", aliases: [] }
+        { name: "Comedia por M+", category: "peliculas", aliases: [] }
+        { name: "Sky Cinema Comedy", category: "peliculas", aliases: [] }
+        { name: "Starz Encore Classic", category: "peliculas", aliases: [] }
+        { name: "Starz Encore Suspense", category: "peliculas", aliases: [] }
         { name: "Golden Premier", category: "peliculas", aliases: [] }
         { name: "Golden", category: "peliculas", aliases: ["golden latino"] }
         { name: "Golden Edge", category: "peliculas", aliases: [] }
@@ -35,11 +75,11 @@ function LivePopularCatalog() as Object
         { name: "Universal TV", category: "peliculas", aliases: ["universal channel", "universal tv latino"] }
         { name: "MegaHits", category: "peliculas", aliases: ["megahits hd", "mega hits", "mega hits hd"] }
         { name: "Sony Movies", category: "peliculas", aliases: ["sony movies hd", "sony movie"] }
-        { name: "Sony One Hits Acción", category: "peliculas", aliases: ["sony one hits accion", "sony one action hits", "sony one accion"] }
         { name: "Paramount Network", category: "peliculas", aliases: ["paramount channel"] }
         { name: "Studio Universal", category: "peliculas", aliases: [] }
         { name: "AMC", category: "peliculas", aliases: [] }
         { name: "Cinemax", category: "peliculas", aliases: [] }
+        { name: "Cinemax Hits", category: "peliculas", aliases: [] }
         { name: "De Película", category: "peliculas", aliases: ["de pelicula"] }
         { name: "Fox Premium Action", category: "peliculas", aliases: ["fox premium action hd"] }
         { name: "TNT Series", category: "series", aliases: ["tnt series latino"] }
