@@ -306,9 +306,12 @@ sub OnProfileChosen(event as Object)
     print "[Praxi][Navegación] Transición | selector=Perfil | destino=Principal"
     m.homeScreen.profile = profileId
     m.homeScreen.halt = false
-    m.homeScreen.start = true
+    ' Hacer visible HomeScreen antes de emitir start: OnStart evalúa top.visible
+    ' al sincronizar MenuScreen y, si aún es false, deja el menú oculto.
     m.homeScreen.visible = true
+    print "[Praxi][Navegación] HomeScreen visible"
     m.homeScreen.SetFocus(true)
+    m.homeScreen.start = true
 end sub
 
 sub OnProfileAction(event as Object)

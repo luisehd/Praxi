@@ -1,3 +1,16 @@
+Versión: 7.3 build 455
+Fecha: 25/12/2026
+Hora: 18:50 (UTC-6)
+Área / Plataforma: Roku · selección de perfiles · pantalla principal · visibilidad y foco del menú
+Motivo / Contexto: La entrada de HomeScreen ejecutaba OnStart mientras el nodo todavía estaba oculto. MenuShouldShow rechazaba mostrar MenuScreen cuando HomeScreen.visible era false, y no había una sincronización posterior.
+Cambio realizado:
+- components/29bd4.brs: OnProfileChosen ahora hace visible HomeScreen antes de emitir start; añade registro de visibilidad.
+- components/17c82.brs: SyncMenuVisibility registra la aparición de MenuScreen y la solicitud de foco.
+- reglas_globales_del_proyecto.txt: §33 documenta el orden obligatorio visible → start y la diferencia entre solicitar y confirmar el foco.
+- manifest: build_version 454 -> 455.
+Módulos afectados: MainScene, HomeScreen, MenuScreen y navegación de perfiles.
+Impacto / Notas: No se modifican perfiles, PIN, datos persistentes, módulos ni contenido. La ejecución real en Roku debe confirmar la presentación y el foco del menú.
+
 Versión: 7.3 build 454
 Fecha: 25/12/2026
 Hora: 18:35 (UTC-6)

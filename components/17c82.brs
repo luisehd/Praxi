@@ -4744,7 +4744,9 @@ sub SyncMenuVisibility()
         m.menu.items = PraxiMenuItems()
         m.menu.cursorId = m.NAV[m.navIdx].id
         m.menu.visible = true
+        print "[Praxi][Navegación] MenuScreen visible"
         m.menu.SetFocus(true)
+        print "[Praxi][Navegación] MenuScreen solicitud de foco"
     else if m.menuVisible = true
         m.menuVisible = false
         m.menu.visible = false
