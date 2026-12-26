@@ -1,3 +1,17 @@
+Versión: 7.3 build 476
+Fecha: 25/12/2026
+Hora: 22:17 (UTC-6)
+Área / Plataforma: Roku · Perfiles · Ajustes · catálogo VOD · arquitectura · modularización
+Motivo / Contexto: La auditoría detectó responsabilidades de presentación y flujos de perfil, administración de PIN y registros, y operaciones de catálogo/resolución HD concentradas en tres coordinadores extensos.
+Cambio realizado:
+- ProfileScreen: se separan presentación/animaciones, flujos de creación/edición/eliminación/PIN y selector de avatares en tres scripts.
+- SettingsScreen: se separan administración de PIN de perfiles adultos y visor/gestión de registros en dos scripts.
+- HdCatalogTask: se separan catálogo/episodios, metadatos, resolución de fuentes, JKAnime y transporte HTTP en cinco scripts.
+- Se registran los diez scripts nuevos en sus XML consumidores y se documenta la arquitectura en la sección 34 de reglas_globales_del_proyecto.txt.
+- manifest: build_version 475 -> 476.
+Módulos afectados: ProfileScreen · SettingsScreen · HdCatalogTask · VOD.
+Impacto / Notas: Extracción estructural. Se conservan firmas, contexto m, callbacks, campos, contratos públicos, claves, operaciones, cancelación y comportamiento previsto. Sin cambios intencionales de interfaz ni funcionalidad. Validaciones y pruebas de dispositivo se reportan por separado.
+
 Versión: 7.3 build 475
 Fecha: 25/12/2026
 Hora: 22:06 (UTC-6)

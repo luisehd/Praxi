@@ -23,5 +23,10 @@
     <script type="text/brightscript" uri="pkg:/components/Vod/Tasks/HdCinehaxTask.brs" />
     <script type="text/brightscript" uri="pkg:/components/Vod/Tasks/HdSeriesmetroTask.brs" />
     <script type="text/brightscript" uri="pkg:/components/Vod/Tasks/HdCinecalidadTask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Vod/Tasks/HdCatalogTaskHttp.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Vod/Tasks/HdCatalogTaskCatalog.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Vod/Tasks/HdCatalogTaskMetadata.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Vod/Tasks/HdCatalogTaskSources.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Vod/Tasks/HdCatalogTaskJkAnime.brs" />
     <script type="text/brightscript" uri="pkg:/components/Vod/Tasks/HdCatalogTask.brs" />
 </component>

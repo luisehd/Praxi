@@ -9,6 +9,9 @@
   <script type="text/brightscript" uri="pkg:/components/Common/PraxiLegend.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/SecurityPin.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/ProfileStore.brs" />
+  <script type="text/brightscript" uri="pkg:/components/ProfileScreenPresentation.brs" />
+  <script type="text/brightscript" uri="pkg:/components/ProfileScreenWorkflow.brs" />
+  <script type="text/brightscript" uri="pkg:/components/ProfileScreenAvatarPicker.brs" />
   <script type="text/brightscript" uri="pkg:/components/ProfileScreen.brs" />
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />

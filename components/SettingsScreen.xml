@@ -10,6 +10,8 @@
   <script type="text/brightscript" uri="pkg:/components/Common/SecurityPin.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/ProfileStore.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/PraxiTheme.brs" />
+  <script type="text/brightscript" uri="pkg:/components/SettingsScreenProfilePins.brs" />
+  <script type="text/brightscript" uri="pkg:/components/SettingsScreenLogs.brs" />
   <script type="text/brightscript" uri="pkg:/components/SettingsScreen.brs" />
   <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeSettings.brs" />
   <children>
