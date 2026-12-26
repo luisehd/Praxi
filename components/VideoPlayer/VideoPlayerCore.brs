@@ -22,20 +22,9 @@ sub init()
     m.directoLbl  = m.top.FindNode("directoLbl")
     m.progressFill= m.top.FindNode("progressFill")
     m.avInfo      = m.top.FindNode("avInfo")
-    m.subGroup    = m.top.FindNode("subGroup")
-    m.subLabel    = m.top.FindNode("subLabel")
-    m.subShadow   = m.top.FindNode("subShadow")
-    m.vodSubs     = []
-    m.subTracks   = []
-    m.subCues     = []
-    m.subCache    = {}
-    m.subLangIdx  = -1        ' -1 = apagado
     m.audioTrackIdx = -1
     m.subtitleTrackIdx = -1
     m.audioTracksLoggedGeneration = -1
-    m.subCueIdx   = 0         ' cursor: última cue mostrada
-    m.subOffset   = 2.0
-    m.srtTask     = invalid
     m.osdMode = "live"
     m.playGeneration = 0
     m.playStartedAt = 0

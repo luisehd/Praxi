@@ -1,3 +1,14 @@
+Versión: 7.3 build 470
+Fecha: 25/12/2026
+Hora: 21:20 (UTC-6)
+Área / Plataforma: Roku · arquitectura · inicialización del reproductor
+Motivo / Contexto: La revisión posterior a la separación del reproductor detectó que el núcleo aún conservaba asignaciones iniciales duplicadas del estado de subtítulos.
+Cambio realizado:
+- Se elimina del inicializador común la asignación repetida de nodos y estado de subtítulos; VideoPlayerSubtitles.brs queda como único responsable de inicializarlos.
+- manifest: build_version 469 -> 470.
+Módulos afectados: VideoPlayer y subtítulos.
+Impacto / Notas: Corrección estructural sin cambios intencionales de comportamiento ni de contratos públicos.
+
 Versión: 7.3 build 469
 Fecha: 25/12/2026
 Hora: 21:19 (UTC-6)
