@@ -1,3 +1,17 @@
+Versión: 7.3 build 480
+Fecha: 25/12/2026
+Hora: 23:23 (UTC-6)
+Área / Plataforma: Roku · VideoPlayer · subtítulos · arquitectura · aislamiento SceneGraph
+Motivo / Contexto: La presentación de subtítulos estaba integrada en el árbol visual del reproductor y sus scripts manipulaban directamente sus nodos internos.
+Cambio realizado:
+- Se crea VideoPlayerSubtitleView como componente SceneGraph autónomo, propietario de las etiquetas y del grupo visual de subtítulos.
+- Se define el contrato público subtitleText (string) y subtitleVisible (boolean); VideoPlayerSubtitles entrega los valores sin acceder a nodos visuales internos.
+- Se conserva en el coordinador la carga SRT, caché, selección de pista, sincronización temporal y cálculo de cues.
+- Se sustituye el grupo visual inline de VideoPlayer.xml por el nuevo componente y se documenta la frontera de aislamiento en §34.2 de reglas_globales_del_proyecto.txt.
+- manifest: build_version 479 -> 480.
+Módulos afectados: VideoPlayer · subtítulos · arquitectura modular.
+Impacto / Notas: Se conservan posición, dimensiones, tipografía, colores, sombra, orden visual y lógica de sincronización. Validación estática pendiente de ejecutar; compilación Roku y prueba física no realizadas.
+
 Versión: 7.3 build 479
 Fecha: 25/12/2026
 Área / Plataforma: Roku · HomeScreen · VOD · arquitectura · aislamiento SceneGraph

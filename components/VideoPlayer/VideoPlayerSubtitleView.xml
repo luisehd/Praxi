@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="VideoPlayerSubtitleView" extends="Group">
+  <interface>
+    <field id="subtitleText" type="string" value="" alwaysNotify="true" />
+    <field id="subtitleVisible" type="boolean" value="false" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/VideoPlayer/VideoPlayerSubtitleView.brs" />
+  <children>
+    <Group id="subtitleContent" visible="false">
+      <Label id="subtitleShadow" translation="[162,832]" width="1596" height="140"
+        horizAlign="center" vertAlign="bottom" wrap="true" color="0x000000E6"
+        font="font:LargeBoldSystemFont" />
+      <Label id="subtitleLabel" translation="[160,830]" width="1600" height="140"
+        horizAlign="center" vertAlign="bottom" wrap="true" color="0xFFFFFFFF"
+        font="font:LargeBoldSystemFont" />
+    </Group>
+  </children>
+</component>

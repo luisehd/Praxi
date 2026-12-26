@@ -1,7 +1,5 @@
 sub InitializeVideoPlayerSubtitles()
-    m.subGroup = m.top.FindNode("subGroup")
-    m.subLabel = m.top.FindNode("subLabel")
-    m.subShadow = m.top.FindNode("subShadow")
+    m.subtitleView = m.top.FindNode("subtitleView")
     m.vodSubs = []
     m.subTracks = []
     m.subCues = []
@@ -43,20 +41,18 @@ end sub
 sub SubOff()
     m.subCues = []
     m.subCueIdx = 0
-    m.subLabel.text = ""
-    m.subShadow.text = ""
-    m.subGroup.visible = false
+    m.subtitleView.subtitleText = ""
+    m.subtitleView.subtitleVisible = false
 end sub
 
 sub LoadSub(url as String)
     if url = "" then return
     m.subCueIdx = 0
-    m.subLabel.text = ""
-    m.subShadow.text = ""
+    m.subtitleView.subtitleText = ""
     cached = m.subCache[url]
     if cached <> invalid
         m.subCues = cached
-        m.subGroup.visible = true
+        m.subtitleView.subtitleVisible = true
         RenderSubAt(CurPos())
         return
     end if
@@ -75,10 +71,10 @@ sub OnSrtParsed(event as Object)
     m.subCueIdx = 0
     if cues.Count() = 0
         FlashAV("Subtítulo vacío")
-        m.subGroup.visible = false
+        m.subtitleView.subtitleVisible = false
         return
     end if
-    m.subGroup.visible = true
+    m.subtitleView.subtitleVisible = true
     RenderSubAt(CurPos())
 end sub
 
@@ -107,8 +103,7 @@ sub RenderSubAt(posn as Integer)
         end if
         i = i + 1
     end while
-    if m.subLabel.text <> txt
-        m.subLabel.text = txt
-        m.subShadow.text = txt
+    if m.subtitleView.subtitleText <> txt
+        m.subtitleView.subtitleText = txt
     end if
 end sub
