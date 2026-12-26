@@ -112,6 +112,9 @@ function IplNum(val as Dynamic) as Float
     if val = invalid then return 0.0
     if GetInterface(val, "ifFloat") <> invalid then return val
     if GetInterface(val, "ifInt") <> invalid then return val + 0.0
+    if GetInterface(val, "ifStringToInt") <> invalid or GetInterface(val, "ifString") <> invalid
+        return Val(IplStr(val))
+    end if
     return 0.0
 end function
 
