@@ -1,3 +1,16 @@
+Versión: 7.3 build 484
+Fecha: 26/12/2026
+Hora: 01:08 (UTC-6)
+Área / Plataforma: Roku · VideoPlayer · transición VOD → TV en vivo · estabilidad
+Motivo / Contexto: La entrada a TV ejecutaba una referencia obsoleta a m.vodGen, retirada al extraer el ciclo de vida VOD a VideoPlayerVodController en build 482. BrightScript detenía la ejecución al sumar un entero a Invalid.
+Cambio realizado:
+- components/VideoPlayer/VideoPlayerLiveTv.brs: OnChannelCodeSet invalida el ciclo VOD anterior mediante VodControllerRequest("cancel") antes de iniciar la sesión Live TV; elimina el incremento obsoleto de m.vodGen.
+- components/VideoPlayer/VideoPlayerLiveTv.brs: PrebufferGeneration usa exclusivamente m.vodLifecycleSequence para identificar la precarga VOD y elimina el fallback a m.vodGen.
+- reglas_globales_del_proyecto.txt: §34.4 documenta la cancelación explícita VOD → TV y la propiedad única de la generación VOD.
+- manifest: build_version 483 -> 484.
+Módulos afectados: VideoPlayer · TV en vivo · VOD · ciclo de vida · arquitectura modular.
+Impacto / Notas: La corrección elimina el Type Mismatch observado en VideoPlayerLiveTv.brs y mantiene el controlador VOD como propietario de su generación. Validación estática pendiente de ejecutar; no se ha realizado compilación Roku ni prueba física en dispositivo.
+
 Versión: 7.3 build 483
 Fecha: 26/12/2026
 Hora: 00:21 (UTC-6)

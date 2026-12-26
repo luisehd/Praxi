@@ -104,9 +104,9 @@ sub OnChannelCodeSet(event as Object)
     if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
     m.localLiveStartGeneration = -1
     StopVodStartupWatchdog()
+    VodControllerRequest("cancel")
     LiveTvControllerLifecycle("begin", m.top.requestGeneration)
     m.liveGen = m.top.requestGeneration
-    m.vodGen = m.vodGen + 1
     m.acceptLiveVideoEvents = false
     m.video.control = "stop"
     m.video.content = invalid
@@ -213,8 +213,7 @@ end sub
 
 function PrebufferGeneration()
     if m.livePrebufferIsLive <> true
-        if m.vodLifecycleSequence <> invalid then return m.vodLifecycleSequence
-        return m.vodGen
+        return m.vodLifecycleSequence
     end if
     return m.liveGen
 end function

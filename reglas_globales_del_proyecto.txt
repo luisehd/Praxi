@@ -809,6 +809,7 @@ Esta subsección describe el módulo anterior, que ya no existe en el código. N
 - El watchdog se inicia únicamente cuando el coordinador confirma una carga VOD y se detiene al cancelar, cambiar de generación, comenzar reproducción o alcanzar un estado terminal. El cierre del reproductor invalida la generación y detiene el temporizador.
 - La política de selección automática de audio español/latino permanece en `VideoPlayerCore.brs`, porque se comparte con TV en vivo. El controlador VOD no manipula pistas ni accede al nodo Video.
 - En build 482, `VideoPlayerVod.brs` se retira después de trasladar sus callbacks y helpers al coordinador y de extraer el estado/watchdog a `VideoPlayerVodController`. El motor TV en vivo permanece en `VideoPlayerLiveTv.brs` para una fase independiente; las vistas `VideoPlayerLiveTvView`, `VideoPlayerVodView` y `VideoPlayerSubtitleView` no cambian.
+- Al cambiar de VOD a TV en vivo, `VideoPlayerLiveTv.brs` invalida primero cualquier ciclo VOD pendiente mediante `VodControllerRequest("cancel")`, antes de iniciar la nueva sesión Live TV. Esta solicitud incrementa `m.vodLifecycleSequence` y cancela la generación anterior en `VideoPlayerVodController`; no se mantiene una generación paralela `m.vodGen`. La precarga VOD identifica su watchdog exclusivamente con `m.vodLifecycleSequence`, inicializada por `VideoPlayerCore.brs`.
 
 
 34.5 CONTROLADOR AUTÓNOMO DE TEMPORIZADORES Y GENERACIÓN DE TV EN VIVO DEL REPRODUCTOR (build 483)
