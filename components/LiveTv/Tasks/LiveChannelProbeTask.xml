@@ -12,5 +12,5 @@
         <field id="generation" type="integer" value="0" />
         <field id="result" type="assocarray" alwaysNotify="true" />
     </interface>
-    <script type="text/brightscript" uri="pkg:/components/Tasks/LiveChannelProbeTask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveChannelProbeTask.brs" />
 </component>

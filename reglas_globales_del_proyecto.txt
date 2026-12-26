@@ -745,3 +745,11 @@ Esta subsección describe el módulo anterior, que ya no existe en el código. N
 - MainScene registra la transición del selector de perfil a la pantalla principal. Los registros se emiten una vez por entrada real, no por cada renderizado, y no deben iniciar tareas, consultas ni reproducción.
 - En la transición desde el selector, MainScene debe establecer `HomeScreen.visible = true` antes de emitir `start`. `OnStart` consulta la visibilidad de `HomeScreen` al ejecutar `SyncMenuVisibility`; emitir `start` antes de hacer visible el nodo puede impedir que MenuScreen aparezca. Después de la solicitud de foco se registra la visibilidad del menú y la solicitud de foco, sin afirmar que el foco real fue confirmado.
 - Los registros de diagnóstico no deben cambiar el flujo de navegación, el orden de tarjetas, permisos por perfil, filtros infantiles ni persistencia.
+
+34. ARQUITECTURA MODULAR POR DOMINIO (build 467)
+- `components/Common/` contiene exclusivamente servicios transversales utilizados por más de un módulo. Las utilidades que conocen proveedores, catálogos o flujos de un dominio pertenecen al módulo de ese dominio, no a Common.
+- `components/HomeScreen/Modules/<Dominio>/` contiene la implementación funcional de cada dominio de HomeScreen (LiveTv, Vod y Movies). `HomeScreen.brs` conserva el arranque, el ciclo de vida, la navegación general y la coordinación entre dominios.
+- Los scripts de `HomeScreen/Modules/` se cargan en el mismo componente SceneGraph HomeScreen y comparten su contexto `m`; su separación en archivos no los convierte en componentes SceneGraph autónomos ni cambia sus contratos.
+- Los componentes y tareas reutilizables exclusivos de TV en vivo pertenecen a `components/LiveTv/`, con tareas en `components/LiveTv/Tasks/`. Las tareas compartidas por HomeScreen y otras pantallas deben residir en el dominio que las implementa, no en HomeScreen.
+- Los servicios y tareas de catálogo, fuentes y resolución VOD pertenecen a `components/Vod/`; las tareas de catálogo de películas y géneros pertenecen a `components/HomeScreen/Modules/Movies/`.
+- Al reubicar scripts o componentes, se actualizan todas las URI `pkg:/` de los XML consumidores. Se conservan los nombres de componente SceneGraph, funciones, campos públicos, claves de registro, interfaces y comportamiento, salvo autorización expresa para modificarlos.

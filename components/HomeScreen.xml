@@ -13,7 +13,7 @@
     <function name="RefocusMenu" />
   </interface>
   <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
-  <script type="text/brightscript" uri="pkg:/components/Common/ProviderBadge.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Vod/ProviderBadge.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/DeviceCapabilities.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/HomeScreenHelp.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/PraxiTheme.brs" />
@@ -21,14 +21,20 @@
   <script type="text/brightscript" uri="pkg:/components/Common/SecurityPin.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/ProfileStore.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/NumericUtils.brs" />
-  <script type="text/brightscript" uri="pkg:/components/HomeScreen/HomeScreenVodUtils.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/Vod/HomeScreenVodUtils.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/HomeScreen.brs" />
-  <script type="text/brightscript" uri="pkg:/components/HomeScreen/FxMovieRows.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLivePlayback.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuide.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveChannels.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveFavorites.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/Vod/HomeScreenVod.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/Movies/HomeScreenMovies.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/Movies/FxMovieRows.brs" />
   <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveChannelLangFilter.brs" />
-  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Tasks/LiveProbeOrder.brs" />
-  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Tasks/LiveProbeRegistry.brs" />
+  <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveProbeOrder.brs" />
+  <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveProbeRegistry.brs" />
   <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveCountryCatalog.brs" />
-  <script type="text/brightscript" uri="pkg:/components/HomeScreen/LiveGuideBatch.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuideBatch.brs" />
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
     <Timer id="hardwareDetectTimer" duration="0.05" repeat="false" />

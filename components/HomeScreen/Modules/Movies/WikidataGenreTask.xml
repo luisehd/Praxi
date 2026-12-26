@@ -4,5 +4,5 @@
         <field id="qid" type="string" value="" />
         <field id="result" type="assocarray" alwaysNotify="true" />
     </interface>
-    <script type="text/brightscript" uri="pkg:/components/Tasks/WikidataGenreTask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/Movies/WikidataGenreTask.brs" />
 </component>

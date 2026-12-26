@@ -6,5 +6,5 @@
         <field id="cancelRequested" type="boolean" value="false" />
         <field id="result" type="assocarray" alwaysNotify="true" />
     </interface>
-    <script type="text/brightscript" uri="pkg:/components/Tasks/LiveEpgTask.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveEpgTask.brs" />
 </component>

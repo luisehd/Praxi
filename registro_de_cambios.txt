@@ -1,3 +1,16 @@
+Versión: 7.3 build 467
+Fecha: 25/12/2026
+Hora: 20:53 (UTC-6)
+Área / Plataforma: Roku · arquitectura · modularización funcional de HomeScreen, TV en vivo, VOD y Películas
+Motivo / Contexto: HomeScreen.brs concentraba la lógica de seis dominios y los componentes de TV/VOD estaban distribuidos entre Common, HomeScreen y Tasks. Se completa la segunda etapa de separación por responsabilidades.
+Cambio realizado:
+- Se extraen de HomeScreen.brs los dominios de reproducción TV, guía/EPG, canales/sondeos/búsqueda, favoritos, VOD y Películas en seis scripts bajo components/HomeScreen/Modules/. HomeScreen.brs conserva coordinación, navegación y ciclo de vida.
+- Se reorganizan LiveTvScreen y las tareas compartidas de TV en components/LiveTv/; las tareas y el distintivo de proveedor VOD en components/Vod/; WikidataGenreTask y FxMovieRows en HomeScreen/Modules/Movies/.
+- Se trasladan HomeScreenVodUtils y LiveGuideBatch a sus dominios. Se actualizan las URI de HomeScreen.xml, LiveTvScreen.xml, HdCatalogTask.xml, LacartoonsTask.xml, LiveChannelProbeTask.xml, LiveEpgTask.xml, LiveLocalTask.xml, WikidataGenreTask.xml, SettingsScreen.xml y VideoPlayer.xml. Los nombres de tareas y contratos permanecen iguales.
+- manifest: build_version 466 -> 467. reglas_globales_del_proyecto.txt: nueva sección 34 sobre arquitectura modular por dominio.
+Módulos afectados: HomeScreen, LiveTv, VOD, Películas, Búsqueda, Ajustes y VideoPlayer.
+Impacto / Notas: Se conserva el contexto m de HomeScreen y no se crean componentes SceneGraph autónomos. Se mantiene la lógica funcional; la extracción es estructural. Validación estática XML/BrightScript y referencias; compilación Roku y prueba física deben reportarse según el resultado real.
+
 Versión: 7.3 build 466
 Fecha: 25/12/2026
 Hora: 20:43 (UTC-6)

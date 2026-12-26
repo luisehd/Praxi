@@ -5,7 +5,7 @@
     <function name="Shutdown" />
   </interface>
   <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
-  <script type="text/brightscript" uri="pkg:/components/Common/ProviderBadge.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Vod/ProviderBadge.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/DeviceCapabilities.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/SecurityPin.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/ProfileStore.brs" />

@@ -18,7 +18,7 @@
     <field id="helpText" type="string" value="" alwaysNotify="true" />
     <field id="epgRows" type="array" alwaysNotify="true" />
   </interface>
-  <script type="text/brightscript" uri="pkg:/components/LiveTvScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/LiveTv/LiveTvScreen.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/PraxiTheme.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/PraxiLegend.brs" />
   <children>
