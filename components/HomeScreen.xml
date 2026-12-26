@@ -24,10 +24,10 @@
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/HomeScreenVodUtils.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/HomeScreen.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/FxMovieRows.brs" />
-  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Tasks/LiveChannelLangFilter.brs" />
+  <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveChannelLangFilter.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Tasks/LiveProbeOrder.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Tasks/LiveProbeRegistry.brs" />
-  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Tasks/LiveCountryCatalog.brs" />
+  <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveCountryCatalog.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/LiveGuideBatch.brs" />
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />

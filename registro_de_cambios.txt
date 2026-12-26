@@ -1,3 +1,15 @@
+Versión: 7.3 build 466
+Fecha: 25/12/2026
+Hora: 20:43 (UTC-6)
+Área / Plataforma: Roku · arquitectura · tareas compartidas de TV en vivo
+Motivo / Contexto: La revisión de referencias tras la migración de build 465 detectó que LiveLocalTask.xml también consume el filtro de idioma y el catálogo de países. Esas tareas no pertenecen exclusivamente a HomeScreen.
+Cambio realizado:
+- Se trasladan LiveChannelLangFilter.brs y LiveCountryCatalog.brs a components/LiveTv/Tasks/, como servicios propios del dominio TV en vivo compartidos por HomeScreen y LiveLocalTask.
+- Se actualizan HomeScreen.xml y components/Tasks/LiveLocalTask.xml para consumir las nuevas rutas.
+- manifest: build_version 465 -> 466.
+Módulos afectados: HomeScreen, LiveLocalTask y tareas compartidas de TV en vivo.
+Impacto / Notas: Corrige las referencias de ambos consumidores y mantiene intacta la lógica de filtrado y catálogo. No cambia datos, contratos ni comportamiento. Validación XML y referencias; compilación Roku y prueba física no realizadas.
+
 Versión: 7.3 build 465
 Fecha: 25/12/2026
 Hora: 20:41 (UTC-6)
