@@ -39,12 +39,6 @@ sub init()
     m.fxTitle = m.top.FindNode("fxTitle")
     m.fxScaleTimer = m.top.FindNode("fxScaleTimer")
     if m.fxScaleTimer <> invalid then m.fxScaleTimer.ObserveField("fire", "OnFxScaleTick")
-    m.fxTiles = {}
-    m.fxTweens = []
-    m.fxClock = invalid
-    m.fxSnap = invalid
-    m.fxReturnToMovies = false
-    m.hdOptionCache = {}
     m.player = invalid
     m.liveTvScreen = invalid
     m.searchScreen = invalid
@@ -55,14 +49,6 @@ sub init()
             return
         end if
     end for
-    m.seekHoldTimer5 = invalid
-    m.seekHoldTimer10 = invalid
-    m.seekHoldKey = ""
-    m.seekHoldTier = 0
-    m.seekBurstKey = ""
-    m.seekBurstCount = 0
-    m.seekBurstTimer = invalid
-    m.framextvMovieProviderStartIndex = 0
     m.NAV = [
         { id: "vivo",       label: "TV en vivo",      rootCol: 76175, vodCol: 0 }
         { id: "youtube",    label: "Youtube Premium", rootCol: 0,     vodCol: 0 }
@@ -74,34 +60,6 @@ sub init()
         { id: "history",    label: "Historial",       rootCol: 0,     vodCol: 0 }
         { id: "settings",   label: "Ajustes",         rootCol: 0,     vodCol: 0 }
     ]
-    m.VOD_GENRES = [
-        { name: "Catálogo completo", tag: "" }
-    ]
-    m.MOVIES_GENRES = [
-        { name: "Catálogo completo", tag: "" }
-    ]
-    m.SERIES_GENRES = [
-        { name: "Catálogo completo", tag: "" }
-    ]
-    m.ANIME_GENRES = [
-        { name: "Catálogo de JKAnime", tag: "__AN_JK__",       isTmdbDiscover: true, tmdbMode: "anime_jkanime", tmdbGenre: "", forceKind: "series" }
-    ]
-    m.LACARTOONS_GENRES = [
-        { name: "Todas las caricaturas",   tag: "__LAC_ALL__",    isLacartoons: true, lacCat: "all" }
-        { name: "Cartoon Network",              tag: "__LAC_CN__",     isLacartoons: true, lacCat: "cn" }
-        { name: "Nickelodeon",                  tag: "__LAC_NICK__",   isLacartoons: true, lacCat: "nick" }
-        { name: "Fox Kids y Jetix",             tag: "__LAC_FOX__",    isLacartoons: true, lacCat: "fox" }
-        { name: "Hanna-Barbera",                tag: "__LAC_HB__",     isLacartoons: true, lacCat: "hb" }
-        { name: "Disney Clásico",               tag: "__LAC_DISNEY__", isLacartoons: true, lacCat: "disney" }
-        { name: "Warner",               tag: "__LAC_WARNER__", isLacartoons: true, lacCat: "warner" }
-        { name: "Marvel y DC",                  tag: "__LAC_MARVEL__", isLacartoons: true, lacCat: "marvel" }
-    ]
-    m.FRAMEXTV_MOVIES = [
-        { name: "Películas", tag: "__FX_MOV__", isTmdbDiscover: true, tmdbMode: "framextv_movies", tmdbGenre: "", forceKind: "movie" }
-    ]
-    m.FRAMEXTV_SERIES = [
-        { name: "Series", tag: "__FX_SER__", isTmdbDiscover: true, tmdbMode: "framextv_series", tmdbGenre: "", forceKind: "series" }
-    ]
     m.section     = ""
     m.navIdx      = 0
     m.navCursor   = 0
@@ -109,8 +67,6 @@ sub init()
     m.region      = "nav"
     m.categories  = []
     m.catIdx      = 0
-    m.liveCatCursor = 0
-    m.savedLiveCatIdx = 1
     m.items       = []
     m.gridIdx     = 0
     m.rowOffset   = 0
@@ -118,72 +74,8 @@ sub init()
     m.previewBtnIdx = 0
     m.uiNotice      = ""
     m.uiNoticeTimer = invalid
-    m.vodCodecCache = {}
-    m.vodAudioCache = {}
-    m.activeVodCodecKey = ""
-    m.codecWarningDlg = invalid
-    m.codecPendingIdx = -1
-    m.codecPendingKey = ""
-    m.codecWarningAcceptedKey = ""
     m.exitConfirmDlg = invalid
     m.errorDetail = ""
-    m.liveLocalTask = invalid
-    m.liveLocalRefreshTask = invalid
-    m.liveLocalRefreshGeneration = 0
-    m.liveLocalWatchdog = invalid
-    m.liveEntryOverlay = invalid
-    m.liveEntrySpinner = invalid
-    m.liveGuideLoadFailed = false
-    m.liveGuideCategoryData = []
-    m.liveGuideLastCategoryIndex = 0
-    m.livePreviewActive = false
-    m.livePreviewStartPending = false
-    m.livePreviewHandoff = false
-    m.livePreviewPreserveOnProbe = false
-    m.livePreviewAwaitingList = false
-    m.livePreviewChannelKey = ""
-    m.livePreviewItem = invalid
-    m.liveEpgPreviewDiagKey = ""
-    m.livePreviewCandidateIndexes = []
-    m.livePreviewNextCandidate = 0
-    m.livePreviewCategoryId = ""
-    m.livePreviewKeepCandidates = false
-    m.liveLocalLoaded = false
-    m.liveLocalError = ""
-    m.liveSourceCache = {}
-    m.livePendingSource = ""
-    m.livePendingKind = ""
-    m.livePendingIdx = 0
-    m.livePendingPopularCategory = ""
-    m.liveActivePopularCategory = ""
-    m.liveGuideMode = "popular"
-    m.liveProbeActive = false
-    m.liveProbeBatchActive = false
-    m.liveProbeGen = 0
-    m.liveProbeQueue = []
-    m.liveProbeNext = 0
-    m.liveProbeBatchStarted = 0
-    m.liveProbeOk = {}
-    m.liveProbeOkCount = 0
-    m.liveProbeInFlight = {}
-    m.liveProbeOrphans = []
-    m.liveProbeShownTotal = 0
-    m.liveProbeUnchecked = 0
-    m.liveProbeReasons = {}
-    m.liveProbeLoadedKeys = {}
-    m.liveProbeResultCache = {}
-    m.livePlaybackScores = {}
-    m.liveProbeRetryInFlight = {}
-    m.liveProbeRetryQueue = []
-    m.liveProbeRetryQueueNext = 0
-    m.liveProbeRetrySeq = 0
-    m.liveProbeRetryGeneration = 0
-    m.liveGuideLoadMoreNode = invalid
-    m.liveSearchProbeMode = false
-    m.allPortalLiveChannels = invalid
-    m.liveChannelsByCategory = {}
-    m.liveChannelsById = {}
-    m.liveGuideChannelKeys = {}
     m.started = false
     m.searchReturnToScreen = false
     m.adultPin        = PinLoad()
@@ -198,56 +90,11 @@ sub init()
     m.pinResetTimer   = invalid
     m.pinResetDlg     = invalid
     m.pinResetMessage = ""
-    m.seriesMode      = false
-    m.seriesContentId = ""
-    m.seriesPoster    = ""
-    m.shuffleVodInitialPage = false
     m.savedGrid       = invalid
-    m.liveListGroup = invalid
-    m.liveListTitle = invalid
-    m.liveLoadingTileNode = invalid
-    m.liveCardNodes = {}
-    m.liveReconnectCount = 0
-    m.liveReconnectIdx = -1
-    m.liveReconnectFullscreen = false
-    m.liveReconnectPending = false
-    m.liveReconnecting = false
-    m.liveReconnectTimer = invalid
-    m.closingPlayer = false
-    m.liveFullscreen = false
-    m.fullPanelMode = ""
-    m.fullPanelCursor = 0
-    m.fullPanelWaiting = false
-    m.fullPanelPositions = {}
-    m.fullPanelWidth = 500
-    m.fullPanelWidthKey = ""
-    m.vodDetailMode = ""
-    m.vodDetailItem = invalid
-    m.vodDetailData = invalid
-    m.vodDetailSeries = invalid
-    m.vodDetailSeriesData = invalid
-    m.vodDetailEpisodes = []
-    m.vodDetailSeasons = []
-    m.vodDetailSeasonIdx = 0
-    m.vodDetailEpisodeIdx = 0
-    m.vodDetailRegion = "play"
-    m.vodDetailSources = []
-    m.vodDetailSourceIdx = 0
-    m.vodDetailLoading = false
-    m.detailTask = invalid
-    m.vodErrorActive = false
-    m.vodErrorFormat = false
-    m.vodErrorChoice = 0
-    m.vodErrorCode = "VOD-002"
-    m.lastVodPlaybackItem = invalid
-    m.lastVodPlaybackSeriesMode = false
-    m.lastVodPlaybackSeriesId = ""
     m.pinContext = ""
-    m.switchingLive = false
-    m.recoveryState = "IDLE"
-    m.recoveryGeneration = 0
-    m.liveGuidePending = []
-    m.liveGuidePendingOwner = invalid
+    InitializeHomeScreenMoviesState()
+    InitializeHomeScreenVodState()
+    InitializeHomeScreenLiveTvState()
     m.top.ObserveField("start", "OnStart")
     m.top.ObserveField("halt",  "OnHalt")
     m.profileSwitchTimer = m.top.FindNode("profileSwitchTimer")

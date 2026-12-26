@@ -168,3 +168,21 @@ sub FxRenderMovieBackdrop(g as Object)
     shade.width = 1920 : shade.height = 1080
     shade.color = "0x0D242AE0"
 end sub
+
+sub InitializeHomeScreenMoviesState()
+    m.fxTiles = {}
+    m.fxTweens = []
+    m.fxClock = invalid
+    m.fxSnap = invalid
+    m.fxReturnToMovies = false
+    m.framextvMovieProviderStartIndex = 0
+    m.MOVIES_GENRES = [
+        { name: "Catálogo completo", tag: "" }
+    ]
+    m.FRAMEXTV_MOVIES = [
+        { name: "Películas", tag: "__FX_MOV__", isTmdbDiscover: true, tmdbMode: "framextv_movies", tmdbGenre: "", forceKind: "movie" }
+    ]
+    m.FRAMEXTV_SERIES = [
+        { name: "Series", tag: "__FX_SER__", isTmdbDiscover: true, tmdbMode: "framextv_series", tmdbGenre: "", forceKind: "series" }
+    ]
+end sub

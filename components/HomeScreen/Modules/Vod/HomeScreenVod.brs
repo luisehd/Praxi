@@ -1782,3 +1782,65 @@ sub OnHdResolveResp(event as Object)
     m.player.vodTitle = SafeStr(m.player.channelName)
     m.player.vodUrl = SafeStr(res.url)
 end sub
+
+sub InitializeHomeScreenVodState()
+    m.hdOptionCache = {}
+    m.seekHoldTimer5 = invalid
+    m.seekHoldTimer10 = invalid
+    m.seekHoldKey = ""
+    m.seekHoldTier = 0
+    m.seekBurstKey = ""
+    m.seekBurstCount = 0
+    m.seekBurstTimer = invalid
+    m.VOD_GENRES = [
+        { name: "Catálogo completo", tag: "" }
+    ]
+    m.SERIES_GENRES = [
+        { name: "Catálogo completo", tag: "" }
+    ]
+    m.ANIME_GENRES = [
+        { name: "Catálogo de JKAnime", tag: "__AN_JK__",       isTmdbDiscover: true, tmdbMode: "anime_jkanime", tmdbGenre: "", forceKind: "series" }
+    ]
+    m.LACARTOONS_GENRES = [
+        { name: "Todas las caricaturas",   tag: "__LAC_ALL__",    isLacartoons: true, lacCat: "all" }
+        { name: "Cartoon Network",              tag: "__LAC_CN__",     isLacartoons: true, lacCat: "cn" }
+        { name: "Nickelodeon",                  tag: "__LAC_NICK__",   isLacartoons: true, lacCat: "nick" }
+        { name: "Fox Kids y Jetix",             tag: "__LAC_FOX__",    isLacartoons: true, lacCat: "fox" }
+        { name: "Hanna-Barbera",                tag: "__LAC_HB__",     isLacartoons: true, lacCat: "hb" }
+        { name: "Disney Clásico",               tag: "__LAC_DISNEY__", isLacartoons: true, lacCat: "disney" }
+        { name: "Warner",               tag: "__LAC_WARNER__", isLacartoons: true, lacCat: "warner" }
+        { name: "Marvel y DC",                  tag: "__LAC_MARVEL__", isLacartoons: true, lacCat: "marvel" }
+    ]
+    m.vodCodecCache = {}
+    m.vodAudioCache = {}
+    m.activeVodCodecKey = ""
+    m.codecWarningDlg = invalid
+    m.codecPendingIdx = -1
+    m.codecPendingKey = ""
+    m.codecWarningAcceptedKey = ""
+    m.seriesMode      = false
+    m.seriesContentId = ""
+    m.seriesPoster    = ""
+    m.shuffleVodInitialPage = false
+    m.vodDetailMode = ""
+    m.vodDetailItem = invalid
+    m.vodDetailData = invalid
+    m.vodDetailSeries = invalid
+    m.vodDetailSeriesData = invalid
+    m.vodDetailEpisodes = []
+    m.vodDetailSeasons = []
+    m.vodDetailSeasonIdx = 0
+    m.vodDetailEpisodeIdx = 0
+    m.vodDetailRegion = "play"
+    m.vodDetailSources = []
+    m.vodDetailSourceIdx = 0
+    m.vodDetailLoading = false
+    m.detailTask = invalid
+    m.vodErrorActive = false
+    m.vodErrorFormat = false
+    m.vodErrorChoice = 0
+    m.vodErrorCode = "VOD-002"
+    m.lastVodPlaybackItem = invalid
+    m.lastVodPlaybackSeriesMode = false
+    m.lastVodPlaybackSeriesId = ""
+end sub

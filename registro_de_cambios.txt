@@ -1,3 +1,16 @@
+Versión: 7.3 build 469
+Fecha: 25/12/2026
+Hora: 21:19 (UTC-6)
+Área / Plataforma: Roku · arquitectura · separación del reproductor y estado por dominio
+Motivo / Contexto: La auditoría de build 468 detectó que VideoPlayer mezclaba TV en vivo y VOD, y que HomeScreen aún inicializaba en su función principal grandes bloques de estado específicos de cada dominio.
+Cambio realizado:
+- Se separa VideoPlayer en scripts de coordinación, TV en vivo, VOD y subtítulos; cada dominio inicializa su propio estado y mantiene el contexto compartido del componente.
+- SrtTask se reubica en VideoPlayer/Tasks. Se extraen los inicializadores de TV en vivo, VOD y Películas de HomeScreen hacia sus módulos.
+- Se renombran los scripts opacos de MainScene, SettingsScreen y DebugScreen, actualizando sus referencias XML.
+- manifest: build_version 468 -> 469. Se amplía la sección 34 de reglas_globales_del_proyecto.txt.
+Módulos afectados: VideoPlayer, subtítulos, HomeScreen, TV en vivo, VOD, Películas, MainScene, Ajustes y Diagnóstico.
+Impacto / Notas: Refactor estructural; se conservan nombres de funciones, campos SceneGraph, claves de registro y contratos públicos. Sin cambios intencionales de reproducción, navegación ni persistencia.
+
 Versión: 7.3 build 468
 Fecha: 25/12/2026
 Hora: 21:04 (UTC-6)
