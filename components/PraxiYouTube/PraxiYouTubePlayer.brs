@@ -58,6 +58,7 @@ sub init()
     m.rowsAnim = m.top.FindNode("ipRowsAnim")
     m.rowsInterp = m.top.FindNode("ipRowsInterp")
     m.active = false
+    m.isLive = false
     m.videoId = ""
     m.profileId = ""
     m.seekTarget = -1.0
@@ -295,7 +296,7 @@ function IplResumeAt(profileId as String, videoId as String) as Float
 end function
 
 sub IplSaveNow()
-    if m.active <> true then return
+    if m.active <> true or m.isLive = true then return
     if m.videoId = "" or m.profileId = "" then return
     dur = IplDuration()
     curPos = IplCurrentPos()
@@ -481,7 +482,7 @@ sub IplRenderFocus()
     barY = 764
     if m.descOpen = true then barY = 280
     m.bar.translation = [0, barY]
-    m.bar.visible = (m.stage = 1)
+    m.bar.visible = (m.stage = 1 and m.isLive <> true)
     sugTop = 0
     if showSug and showQueue then sugTop = m.blockH + m.blockGap
     ' La última fila visible se pega al margen inferior (54 px): su texto termina en rowBottomY.
@@ -647,6 +648,14 @@ end sub
 ' ---------- Barra de progreso y tiempo ----------
 
 sub IplRenderProgress()
+    if m.isLive = true
+        m.fill.width = 0
+        m.knob.visible = false
+        m.elapsed.text = "EN VIVO"
+        m.total.text = ""
+        return
+    end if
+    m.knob.visible = true
     curPos = IplCurrentPos()
     dur = IplDuration()
     w = Int(m.trackWidth * IplFrac(curPos, dur))
@@ -672,7 +681,7 @@ sub IplTogglePause()
 end sub
 
 sub IplSeekBy(delta as Integer)
-    if m.active <> true then return
+    if m.active <> true or m.isLive = true then return
     dur = IplDuration()
     target = IplCurrentPos() + delta
     if target < 0 then target = 0.0
@@ -719,10 +728,15 @@ function PlayStream(args as Object) as Boolean
     content.streamformat = streamFormat
     print "[Praxi][YouTube][Inv] fuente configurada formato=" + UCase(streamFormat)
     content.title = IplStr(args.title)
-    content.playStart = IplResumeAt(m.profileId, m.videoId)
+    m.isLive = (args.isLive = true)
     secs = IplNum(args.length)
-    m.knownLength = secs
-    if secs > 0 then content.length = secs
+    if m.isLive
+        m.knownLength = 0.0
+    else
+        content.playStart = IplResumeAt(m.profileId, m.videoId)
+        m.knownLength = secs
+        if secs > 0 then content.length = secs
+    end if
     m.vid.enableTrickPlay = false
     m.vid.notificationInterval = 0.5
     m.vid.content = content
@@ -736,7 +750,7 @@ function PlayStream(args as Object) as Boolean
 end function
 
 function HaltStream() as Boolean
-    if m.active = true then IplSaveNow()
+    if m.active = true and m.isLive <> true then IplSaveNow()
     m.active = false
 
     ' Detener toda la actividad antes de limpiar los nodos dinámicos.
@@ -800,6 +814,7 @@ function HaltStream() as Boolean
     m.videoId = ""
     m.profileId = ""
     m.knownLength = 0.0
+    m.isLive = false
     m.seekTarget = -1.0
     m.zone = ""
     m.stage = 1
@@ -830,7 +845,7 @@ sub OnIplState()
     if st = "finished"
         m.saveTimer.control = "stop"
         m.tickTimer.control = "stop"
-        IplForget()
+        if m.isLive <> true then IplForget()
     end if
     m.top.state = st
 end sub
@@ -850,6 +865,7 @@ end sub
 ' y luego cada 10 s, para diagnóstico en el log.
 sub OnIplTick()
     if m.active <> true then return
+    if m.isLive = true then return
     IplConfirmSeek()
     IplRenderProgress()
     m.tickCount = m.tickCount + 1

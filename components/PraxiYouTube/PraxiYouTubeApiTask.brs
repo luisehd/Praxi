@@ -271,7 +271,7 @@ function InvApiDash(inst as String, vid as String) as Object
     hls = InvApiStreamUrl(inst, InvApiStr(parsed.hlsUrl))
     if dash = "" and hls = "" then return InvApiFail("dash", res.code, "Este video no tiene un flujo HLS o DASH válido disponible.")
     info = InvApiInfo(inst, parsed)
-    return { action: "dash", ok: true, items: [], url: dash, hlsUrl: hls, channelId: "", error: "", code: 200, title: info.title, description: info.description, related: info.related, length: info.length }
+    return { action: "dash", ok: true, items: [], url: dash, hlsUrl: hls, channelId: "", error: "", code: 200, title: info.title, description: info.description, related: info.related, length: info.length, isLive: (parsed.liveNow = true) }
 end function
 
 ' Miniatura del video sugerido: primera URL disponible; las rutas relativas se completan con la instancia.
@@ -396,6 +396,7 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
     
     if res.directUrl <> ""
         res.localUrl = InvApiLocalUrl(res.directUrl)
+        if res.isLive = true then return res
         res.url = res.localUrl
         man = InvApiGet(InvApiStr(res.localUrl))
         if man.code <> 200 or man.text = "" or Instr(1, man.text, "<MPD") = 0

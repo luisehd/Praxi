@@ -487,6 +487,12 @@ InvApiDashFiltered valida que el manifiesto DASH descargado contenga "<MPD". La 
 ### 22.Y Protección de contexto durante reintentos
 OnInvPlayerState debe ignorar eventos de error si m.nowTitle está vacío, evitando reintentos fantasma con contexto perdido. InvScrRun limpia el estado del reproductor solo cuando m.apiTask.state <> "run", previniendo la interrupción de reproducciones en curso mientras existe una solicitud pendiente.
 
+### 22.Z. EMISIONES EN DIRECTO — PRAXIYOUTUBE (build 456)
+- La respuesta de `/api/v1/videos/:id` identifica una emisión actualmente en directo mediante `liveNow = true`. `isUpcoming` no se interpreta como una emisión activa.
+- La pantalla conserva el indicador `isLive` desde la respuesta de la API hasta `PraxiYouTubePlayer`. En emisiones activas se prioriza HLS; si no existe una URL HLS válida, se usa la URL DASH directa. No se procesa el manifiesto DASH mediante el filtro VOD ni se crea una URL de manifiesto local para una emisión en directo.
+- El reproductor en modo directo no asigna `playStart`, no establece `ContentNode.length`, no usa una duración artificial de `lengthSeconds`, no consulta ni escribe `inv_positions`, no muestra una barra de progreso VOD y no permite seek. Al terminar o perderse el flujo, la pantalla intenta la alternativa de la instancia de respaldo y no ejecuta la finalización/autoplay de VOD.
+- Los videos que no declaran `liveNow = true` mantienen el flujo VOD existente, incluida reanudación, duración, posiciones, controles y autoplay.
+
 22.H. HISTORIAL — MÓDULO PLAYLET (builds 301 a 317; RETIRADO en build 440)
 Esta subsección describe el módulo anterior, que ya no existe en el código. No aplicar sus reglas al código actual.
 - La opción YouTube del menú principal abre Playlet dentro de Praxi como módulo SceneGraph; no se inicia una segunda aplicación ni se reemplaza la pantalla principal.

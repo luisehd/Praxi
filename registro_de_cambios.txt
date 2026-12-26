@@ -1,3 +1,17 @@
+Versión: 7.3 build 456
+Fecha: 25/12/2026
+Hora: 18:23 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproducción de emisiones en directo
+Motivo / Contexto: El usuario seleccionó una emisión en directo, pero no se mostró el video. El flujo existente trataba todas las respuestas de /api/v1/videos como VOD y podía filtrar/alterar el manifiesto DASH y aplicar duración y reanudación de VOD.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubeApiTask.brs: conserva el indicador liveNow de Invidious y evita modificar el manifiesto DASH de una emisión activa.
+- components/PraxiYouTube/PraxiYouTubeScreen.brs: propaga isLive al reproductor; prioriza HLS y usa DASH directo solo como alternativa, sin manifiesto local ni cola DASH VOD. Si la emisión termina o falla, intenta la instancia de respaldo.
+- components/PraxiYouTube/PraxiYouTubePlayer.brs: modo directo sin reanudación, duración artificial, persistencia de posición, barra/seek VOD ni borrado de historial al finalizar.
+- reglas_globales_del_proyecto.txt: documenta la separación entre emisiones activas y VOD en §22.Z.
+- manifest: build_version 455 -> 456.
+Módulos afectados: PraxiYouTubeApiTask, PraxiYouTubeScreen, PraxiYouTubePlayer y reglas de YouTube.
+Impacto / Notas: Se conserva el comportamiento VOD. Validación estática; no se ejecutó compilación Roku ni prueba en dispositivo. Pendiente de comprobar en Roku que una emisión activa reproduzca por HLS o DASH directo y que los VOD conserven reanudación y progreso.
+
 Versión: 7.3 build 455
 Fecha: 25/12/2026
 Hora: 18:50 (UTC-6)

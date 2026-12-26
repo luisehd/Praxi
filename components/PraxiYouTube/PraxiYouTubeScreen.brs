@@ -35,6 +35,7 @@ sub init()
     m.nowTitle = ""
     m.currentIndex = -1
     m.currentVideoId = ""
+    m.currentIsLive = false
     m.currentInfo = invalid
     m.pendingDashId = ""
     m.list.ObserveField("itemSelected", "OnInvListSelected")
@@ -212,6 +213,7 @@ sub InvScrStopAll()
     m.mode = ""
     m.currentIndex = -1
     m.currentVideoId = ""
+    m.currentIsLive = false
     m.currentInfo = invalid
     m.nowTitle = ""
     m.retryQueue = []
@@ -487,6 +489,7 @@ sub InvScrRun(action as String, data as Object)
     end if
     if action = "dashfiltered" or action = "dashbackup" then m.pendingDashId = ""
     if action = "dashfiltered"
+        m.currentIsLive = false
         m.backupAttempted = false
         m.streamReachedPlaying = false
         m.pendingDashAction = "dashfiltered"
@@ -678,7 +681,7 @@ sub InvScrPlay(url as String, streamFormat as String)
         if type(m.currentInfo.related) = "roArray" then related = m.currentInfo.related
         if type(m.currentInfo.queue) = "roArray" then queue = m.currentInfo.queue
     end if
-    args = { url: url, streamFormat: streamFormat, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId), description: desc, related: related, queue: queue, length: secs }
+    args = { url: url, streamFormat: streamFormat, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId), description: desc, related: related, queue: queue, length: secs, isLive: m.currentIsLive }
     m.player.visible = true
     m.memTimer.control = "start"
     m.player.CallFunc("PlayStream", args)
@@ -695,6 +698,7 @@ sub InvScrStopPlayer()
     m.pendingDashId = ""
     m.retryQueue = []
     m.retryIndex = 0
+    m.currentIsLive = false
     m.player.CallFunc("HaltStream")
     m.player.visible = false
     InvScrRestoreFocus()
@@ -745,15 +749,29 @@ sub InvScrPlayFiltered(res as Object)
     m.retryIndex = 0
     if res.backupAttempted = true or InvScrStr(res.instance) = "https://invidious.nerdvpn.de" then m.backupAttempted = true
     if InvScrStr(m.nowTitle) = "" then m.nowTitle = InvScrStr(res.title)
-    m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related, queue: InvScrQueue(), length: res.length }
+    m.currentIsLive = (res.isLive = true)
+    liveLength = res.length
+    if m.currentIsLive then liveLength = 0
+    m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related, queue: InvScrQueue(), length: liveLength }
     xmlText = InvScrStr(res.xml)
     hls = InvScrStr(res.hlsUrl)
     direct = InvScrStr(res.directUrl)
     localUrl = InvScrStr(res.localUrl)
     if direct = "" then direct = InvScrStr(res.url)
-    localReady = (InvScrLocalServerOn() and xmlText <> "" and m.server.listening = true)
+    localReady = (not m.currentIsLive and InvScrLocalServerOn() and xmlText <> "" and m.server.listening = true)
     localManifest = "http://127.0.0.1:8899/dash.mpd"
     if localReady then m.server.manifestText = xmlText
+
+    if m.currentIsLive
+        if hls <> ""
+            InvScrPlay(hls, "hls")
+        else if direct <> ""
+            InvScrPlay(direct, "dash")
+        else
+            m.status.text = "La emisión no tiene un flujo HLS o DASH válido."
+        end if
+        return
+    end if
 
     if hls <> ""
         InvScrRetryAdd(direct, "dash", hls)
@@ -1017,7 +1035,16 @@ sub OnInvPlayerState()
         InvScrStopPlayer()
         return
     end if
-    if st = "finished" then InvScrAfterFinished()
+    if st = "finished"
+        if m.currentIsLive
+            if InvScrRetryNext() then return
+            if InvScrTryBackup() then return
+            m.status.text = "La emisión terminó o dejó de estar disponible."
+            InvScrStopPlayer()
+            return
+        end if
+        InvScrAfterFinished()
+    end if
 end sub
 
 ' ---------- Pestañas: Mis listas y Búsqueda ----------
