@@ -1,3 +1,16 @@
+Versión: 7.3 build 477
+Fecha: 25/12/2026
+Hora: 22:29 (UTC-6)
+Área / Plataforma: Roku · HomeScreen · SearchScreen · arquitectura · modularización
+Motivo / Contexto: La auditoría de cohesión detectó que navegación general de HomeScreen y construcción/presentación de SearchScreen seguían concentradas en sus coordinadores principales.
+Cambio realizado:
+- Se extraen 15 funciones de navegación, movimiento, selección, menú, foco y enrutamiento a HomeScreenNavigation.brs.
+- Se extraen 18 funciones de construcción de escena, presentación, disposición, velo/animaciones y renderizado a SearchScreenPresentation.brs.
+- Se registran ambos scripts en sus XML consumidores y se actualiza la sección 34 de reglas_globales_del_proyecto.txt.
+- manifest: build_version 476 -> 477.
+Módulos afectados: HomeScreen · SearchScreen · navegación · presentación de búsqueda.
+Impacto / Notas: Extracción estructural. Se conservan bloques de funciones, nombres, firmas, contexto m, callbacks y contratos; no se introducen cambios funcionales intencionales.
+
 Versión: 7.3 build 476
 Fecha: 25/12/2026
 Hora: 22:17 (UTC-6)

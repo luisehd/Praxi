@@ -23,6 +23,7 @@
   <script type="text/brightscript" uri="pkg:/components/Common/NumericUtils.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/Vod/HomeScreenVodUtils.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/HomeScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/HomeScreenNavigation.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/HomeScreenGrid.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/HomeScreenPresentation.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/HomeScreenParental.brs" />
