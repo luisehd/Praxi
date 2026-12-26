@@ -141,6 +141,23 @@ function IplSourceClass(url as String, streamFormat as String) as String
     return "DASH_DIRECT"
 end function
 
+' Registra la existencia, tipo declarado y valor real del campo length sin modificarlo.
+sub IplLogContentLength(stage as String, node as Dynamic)
+    if node = invalid
+        print "[Praxi][YouTube][Inv][TL] contentLength etapa=" + stage + " nodo=invalid"
+        return
+    end if
+    hasLength = node.hasField("length")
+    nodeType = node.subtype()
+    if hasLength
+        fieldType = node.getFieldType("length")
+        rawLength = node.getField("length")
+        print "[Praxi][YouTube][Inv][TL] contentLength etapa=" + stage + " subtype=" + nodeType + " hasField=true fieldType=" + fieldType + " valueType=" + Type(rawLength) + " value=" + IplNum(rawLength).ToStr()
+    else
+        print "[Praxi][YouTube][Inv][TL] contentLength etapa=" + stage + " subtype=" + nodeType + " hasField=false"
+    end if
+end sub
+
 function IplPad(n as Integer) as String
     if n < 10 then return "0" + n.ToStr()
     return n.ToStr()
@@ -784,14 +801,12 @@ function PlayStream(args as Object) as Boolean
     m.vid.seekMode = "accurate"
     m.vid.enableTrickPlay = false
     m.vid.notificationInterval = 0.5
-    newContentLength = content.length
-    previousVideoLength = invalid
-    if m.vid.content <> invalid then previousVideoLength = m.vid.content.length
-    print "[Praxi][YouTube][Inv][TL] content previo a asignación fuente=" + m.sourceClass + " api=" + secs.ToStr() + " nuevoLengthTipo=" + Type(newContentLength) + " nuevoLength=" + IplNum(newContentLength).ToStr() + " videoLengthPrevioTipo=" + Type(previousVideoLength) + " videoLengthPrevio=" + IplNum(previousVideoLength).ToStr() + " videoDurationPrevio=" + IplNum(m.vid.duration).ToStr()
+    IplLogContentLength("nuevo antes de asignar Video.content", content)
+    IplLogContentLength("anterior antes de asignar Video.content", m.vid.content)
+    print "[Praxi][YouTube][Inv][TL] asignacion previa fuente=" + m.sourceClass + " api=" + secs.ToStr() + " videoDurationPrevio=" + IplNum(m.vid.duration).ToStr()
     m.vid.content = content
-    assignedVideoLength = invalid
-    if m.vid.content <> invalid then assignedVideoLength = m.vid.content.length
-    print "[Praxi][YouTube][Inv][TL] content asignado fuente=" + m.sourceClass + " videoContentLengthTipo=" + Type(assignedVideoLength) + " videoContentLength=" + IplNum(assignedVideoLength).ToStr() + " videoDuration=" + IplNum(m.vid.duration).ToStr()
+    IplLogContentLength("Video.content después de asignar", m.vid.content)
+    print "[Praxi][YouTube][Inv][TL] asignacion completada fuente=" + m.sourceClass + " videoDuration=" + IplNum(m.vid.duration).ToStr()
     m.vid.control = "play"
     m.saveTimer.control = "stop"
     m.saveTimer.control = "start"

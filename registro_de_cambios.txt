@@ -1,5 +1,17 @@
 Versión: 7.3 build 459
 
+Versión: 7.3 build 462
+Fecha: 25/12/2026
+Hora: 19:29 (UTC-6)
+Área / Plataforma: Roku · YouTube · reproductor Invidious · diagnóstico de ContentNode.length
+Motivo / Contexto: En build 461 la duración de la API y del MPD es válida, pero ContentNode.length y Video.duration permanecen en cero. La lectura existente no distingue si el campo existe, qué tipo declara SceneGraph ni qué valor contiene realmente antes y después de transferirlo al nodo Video.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubePlayer.brs: añade IplLogContentLength, que registra subtype, existencia de length, tipo declarado, tipo del valor y valor leído mediante hasField, getFieldType y getField. Se ejecuta sobre el ContentNode nuevo, el contenido anterior y el contenido ya asignado a Video.content. No modifica campos ni valores.
+- reglas_globales_del_proyecto.txt: amplía §22.AA para documentar el diagnóstico de solo lectura.
+- manifest: build_version 461 -> 462.
+Módulos afectados: PraxiYouTubePlayer, diagnóstico de línea de tiempo y versión de la aplicación.
+Impacto / Notas: No convierte la duración, no simula avance y no altera reproducción, seek, reanudación, persistencia, prioridad de formatos ni emisiones en directo. Validación estática; la lectura real de campos y la línea de tiempo requieren logs en Roku. No se ejecutó compilación Roku ni prueba física.
+
 Versión: 7.3 build 461
 Fecha: 25/12/2026
 Hora: 19:15 (UTC-6)
