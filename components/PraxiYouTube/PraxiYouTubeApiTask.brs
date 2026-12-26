@@ -377,6 +377,53 @@ function InvApiLocalUrl(u as String) as String
     return u + "?local=true"
 end function
 
+' Diagnóstico seguro del manifiesto: registra metadatos DASH, nunca URLs ni datos de origen.
+function InvApiMpdOpenTag(xml as String, tagName as String) as String
+    tagStart = Instr(1, xml, "<" + tagName)
+    if tagStart = 0 then return ""
+    tagEnd = Instr(tagStart, xml, ">")
+    if tagEnd = 0 then return ""
+    return Mid(xml, tagStart, tagEnd - tagStart + 1)
+end function
+
+function InvApiMpdAttr(tag as String, attrName as String) as String
+    needle = LCase(attrName) + "=" + Chr(34)
+    attrStart = Instr(1, LCase(tag), needle)
+    if attrStart = 0 then return ""
+    valueStart = attrStart + Len(needle)
+    valueEnd = Instr(valueStart, tag, Chr(34))
+    if valueEnd = 0 then return ""
+    return Mid(tag, valueStart, valueEnd - valueStart)
+end function
+
+function InvApiMpdCount(xml as String, needle as String) as Integer
+    sourceText = LCase(xml)
+    targetText = LCase(needle)
+    if targetText = "" then return 0
+    total = 0
+    scanFrom = 1
+    while true
+        foundAt = Instr(scanFrom, sourceText, targetText)
+        if foundAt = 0 then exit while
+        total = total + 1
+        scanFrom = foundAt + Len(targetText)
+    end while
+    return total
+end function
+
+sub InvApiLogMpd(stage as String, xml as String, apiSecs as Integer)
+    if xml = "" then
+        print "[Praxi][YouTube][Inv][MPD] fase=" + stage + " manifiesto=vacío api=" + apiSecs.ToStr()
+        return
+    end if
+    mpdTag = InvApiMpdOpenTag(xml, "MPD")
+    periodTag = InvApiMpdOpenTag(xml, "Period")
+    adaptationTag = InvApiMpdOpenTag(xml, "AdaptationSet")
+    representationTag = InvApiMpdOpenTag(xml, "Representation")
+    print "[Praxi][YouTube][Inv][MPD] fase=" + stage + " bytes=" + Len(xml).ToStr() + " api=" + apiSecs.ToStr() + " mpdDuration=" + InvApiMpdAttr(mpdTag, "mediaPresentationDuration") + " mpdType=" + InvApiMpdAttr(mpdTag, "type") + " profiles=" + InvApiMpdAttr(mpdTag, "profiles") + " minBuffer=" + InvApiMpdAttr(mpdTag, "minBufferTime") + " periodDuration=" + InvApiMpdAttr(periodTag, "duration")
+    print "[Praxi][YouTube][Inv][MPD] fase=" + stage + " adaptationMime=" + InvApiMpdAttr(adaptationTag, "mimeType") + " adaptationCodecs=" + InvApiMpdAttr(adaptationTag, "codecs") + " representationMime=" + InvApiMpdAttr(representationTag, "mimeType") + " representationCodecs=" + InvApiMpdAttr(representationTag, "codecs") + " representationSize=" + InvApiMpdAttr(representationTag, "width") + "x" + InvApiMpdAttr(representationTag, "height") + " bandwidth=" + InvApiMpdAttr(representationTag, "bandwidth") + " videoMp4=" + InvApiMpdCount(xml, "mimeType=" + Chr(34) + "video/mp4").ToStr() + " audioMp4=" + InvApiMpdCount(xml, "mimeType=" + Chr(34) + "audio/mp4").ToStr() + " av01=" + InvApiMpdCount(xml, "av01").ToStr() + " avc1=" + InvApiMpdCount(xml, "avc1").ToStr() + " vp09=" + InvApiMpdCount(xml, "vp09").ToStr() + " mp4a=" + InvApiMpdCount(xml, "mp4a").ToStr() + " SegmentBase=" + InvApiMpdCount(xml, "<SegmentBase").ToStr() + " SegmentTemplate=" + InvApiMpdCount(xml, "<SegmentTemplate").ToStr() + " SegmentList=" + InvApiMpdCount(xml, "<SegmentList").ToStr() + " BaseURL=" + InvApiMpdCount(xml, "<BaseURL").ToStr() + " Initialization=" + InvApiMpdCount(xml, "<Initialization").ToStr() + " SegmentURL=" + InvApiMpdCount(xml, "<SegmentURL").ToStr()
+end sub
+
 function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) as Object
     res = InvApiDash(inst, vid)
     if res.ok <> true
@@ -412,13 +459,16 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
             res.error = "Manifiesto no válido y sin flujo HLS en instancia principal."
             return res
         end if
+        InvApiLogMpd("recibido", man.text, res.length)
         filtered = InvApiStripWebm(man.text)
+        InvApiLogMpd("post-filtro", filtered.xml, res.length)
         if filtered.removed = 0 or Instr(1, filtered.xml, "video/mp4") = 0 or Instr(1, filtered.xml, "<BaseURL>http") = 0
             print "[Praxi][YouTube][Inv] manifiesto DASH: sin cambios aplicables; se conserva el original."
             return res
         end if
         print "[Praxi][YouTube][Inv] manifiesto DASH: representaciones WebM descartadas; se prepara la alternativa local."
         res.xml = InvApiSetDuration(filtered.xml, res.length)
+        InvApiLogMpd("entregado-local", res.xml, res.length)
     end if
     return res
 end function

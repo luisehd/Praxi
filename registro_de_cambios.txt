@@ -1,5 +1,19 @@
 Versión: 7.3 build 459
 
+Versión: 7.3 build 461
+Fecha: 25/12/2026
+Hora: 19:15 (UTC-6)
+Área / Plataforma: Roku · YouTube · Invidious · diagnóstico de manifiesto DASH y línea de tiempo
+Motivo / Contexto: En build 460 el video llega a playing y descarga segmentos, pero Video.position, Video.duration y ContentNode.length permanecen en cero. Se necesita correlacionar la estructura temporal del MPD con la asignación del contenido y distinguir la fuente activa.
+Cambio realizado:
+- components/PraxiYouTube/PraxiYouTubeApiTask.brs: registra metadatos no sensibles del MPD recibido, filtrado y entregado al servidor local: duración, perfiles, códecs, MIME y estructuras de segmentos. No registra XML completo ni URLs.
+- components/PraxiYouTube/PraxiYouTubePlayer.brs: identifica la fuente como HLS, DASH directo o DASH local; registra ContentNode.length y Video.duration antes/después de asignar Video.content y al confirmar playing.
+- reglas_globales_del_proyecto.txt: añade §22.AA con el alcance y la interpretación de los diagnósticos.
+- manifest: build_version 460 -> 461.
+Módulos afectados: PraxiYouTubeApiTask, PraxiYouTubePlayer y reglas de YouTube.
+Impacto / Notas: Diagnóstico exclusivamente. No simula progreso ni altera reproducción, seek, reanudación, persistencia, prioridad de formatos o emisiones en directo. La validación de duración/posición requiere logs del Roku; no se ejecutó compilación Roku ni prueba física.
+
+
 Versión: 7.3 build 460
 Fecha: 25/12/2026
 Hora: 19:06 (UTC-6)

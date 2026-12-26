@@ -61,6 +61,7 @@ sub init()
     m.isLive = false
     m.videoId = ""
     m.profileId = ""
+    m.sourceClass = ""
     m.seekTarget = -1.0
     m.seekPendingTicks = 0
     m.resumeTarget = 0.0
@@ -132,6 +133,12 @@ function IplInt(val as Dynamic) as Integer
     if val = invalid then return 0
     if GetInterface(val, "ifInt") <> invalid then return val
     return 0
+end function
+
+function IplSourceClass(url as String, streamFormat as String) as String
+    if LCase(streamFormat) = "hls" then return "HLS"
+    if Instr(1, LCase(url), "127.0.0.1:8899/dash.mpd") > 0 then return "DASH_LOCAL"
+    return "DASH_DIRECT"
 end function
 
 function IplPad(n as Integer) as String
@@ -754,11 +761,13 @@ function PlayStream(args as Object) as Boolean
     end if
     m.vid.SetHttpAgent(agent)
     content = CreateObject("roSGNode", "ContentNode")
-    content.url = IplStr(args.url)
+    streamUrl = IplStr(args.url)
     streamFormat = LCase(IplStr(args.streamFormat))
     if streamFormat <> "hls" then streamFormat = "dash"
+    m.sourceClass = IplSourceClass(streamUrl, streamFormat)
+    content.url = streamUrl
     content.streamformat = streamFormat
-    print "[Praxi][YouTube][Inv] fuente configurada formato=" + UCase(streamFormat)
+    print "[Praxi][YouTube][Inv] fuente configurada tipo=" + m.sourceClass + " formato=" + UCase(streamFormat)
     content.title = IplStr(args.title)
     m.isLive = (args.isLive = true)
     secs = IplNum(args.length)
@@ -775,7 +784,14 @@ function PlayStream(args as Object) as Boolean
     m.vid.seekMode = "accurate"
     m.vid.enableTrickPlay = false
     m.vid.notificationInterval = 0.5
+    newContentLength = content.length
+    previousVideoLength = invalid
+    if m.vid.content <> invalid then previousVideoLength = m.vid.content.length
+    print "[Praxi][YouTube][Inv][TL] content previo a asignación fuente=" + m.sourceClass + " api=" + secs.ToStr() + " nuevoLengthTipo=" + Type(newContentLength) + " nuevoLength=" + IplNum(newContentLength).ToStr() + " videoLengthPrevioTipo=" + Type(previousVideoLength) + " videoLengthPrevio=" + IplNum(previousVideoLength).ToStr() + " videoDurationPrevio=" + IplNum(m.vid.duration).ToStr()
     m.vid.content = content
+    assignedVideoLength = invalid
+    if m.vid.content <> invalid then assignedVideoLength = m.vid.content.length
+    print "[Praxi][YouTube][Inv][TL] content asignado fuente=" + m.sourceClass + " videoContentLengthTipo=" + Type(assignedVideoLength) + " videoContentLength=" + IplNum(assignedVideoLength).ToStr() + " videoDuration=" + IplNum(m.vid.duration).ToStr()
     m.vid.control = "play"
     m.saveTimer.control = "stop"
     m.saveTimer.control = "start"
@@ -849,6 +865,7 @@ function HaltStream() as Boolean
     m.sugStart = 0
     m.videoId = ""
     m.profileId = ""
+    m.sourceClass = ""
     m.knownLength = 0.0
     m.isLive = false
     m.seekTarget = -1.0
@@ -876,7 +893,9 @@ sub OnIplState()
     print "[Praxi][YouTube][Inv] reproductor estado=" + st
     if st = "buffering" then IplBusyShow()
     if st = "playing"
-        print "[Praxi][YouTube][Inv][TL] playing videoFormat=" + IplStr(m.vid.videoFormat) + " timeToStartStreaming=" + IplNum(m.vid.timeToStartStreaming).ToStr()
+        playingContentLength = invalid
+        if m.vid.content <> invalid then playingContentLength = m.vid.content.length
+        print "[Praxi][YouTube][Inv][TL] playing fuente=" + m.sourceClass + " videoFormat=" + IplStr(m.vid.videoFormat) + " duration=" + IplNum(m.vid.duration).ToStr() + " contentLengthTipo=" + Type(playingContentLength) + " contentLength=" + IplNum(playingContentLength).ToStr() + " api=" + IplNum(m.knownLength).ToStr() + " timeToStartStreaming=" + IplNum(m.vid.timeToStartStreaming).ToStr()
         if m.resumePending = true
             resumeAt = m.resumeTarget
             m.resumePending = false

@@ -493,6 +493,12 @@ OnInvPlayerState debe ignorar eventos de error si m.nowTitle está vacío, evita
 - El reproductor en modo directo no asigna `playStart`, no establece `ContentNode.length`, no usa una duración artificial de `lengthSeconds`, no consulta ni escribe `inv_positions`, no muestra una barra de progreso VOD y no permite seek. Al terminar o perderse el flujo, la pantalla intenta la alternativa de la instancia de respaldo y no ejecuta la finalización/autoplay de VOD.
 - Los videos que no declaran `liveNow = true` mantienen el flujo VOD existente, incluida reanudación, duración, posiciones, controles y autoplay.
 
+### 22.AA Diagnóstico de manifiesto DASH y asignación de duración (build 461)
+- `PraxiYouTubeApiTask.brs` registra el MPD recibido, el resultado del filtrado WebM y el XML entregado al servidor local: tamaño, duración declarada, tipo/perfiles, duración del Period, MIME/códecs de las primeras representaciones y conteos de estructuras de segmentos (SegmentBase, SegmentTemplate, SegmentList, BaseURL, Initialization y SegmentURL). No registra XML completo, URLs, rutas, títulos ni identificadores de proveedor.
+- `PraxiYouTubePlayer.brs` clasifica cada reproducción únicamente como HLS, DASH directo o DASH local (servidor 127.0.0.1 de Praxi). Registra ContentNode.length y Video.duration antes y después de asignar Video.content, y de nuevo al confirmar playing. El sondeo temporal conserva el diagnóstico de posición/duración ya existente.
+- Estos registros permiten correlacionar la duración de Invidious, los metadatos del MPD, el ContentNode asignado y los campos nativos del Video node. No convierten segmentos descargados en posición, no simulan avance y no modifican el flujo de reproducción, seek, reanudación, persistencia ni tratamiento de emisiones en directo.
+- Validación en Roku: comprobar si la duración del MPD y ContentNode.length llegan a Video.duration y si Video.position empieza a avanzar en HLS, DASH directo y DASH local. Los logs no deben incluir URLs ni nombres/datos de proveedores (sección 20).
+
 22.H. HISTORIAL — MÓDULO PLAYLET (builds 301 a 317; RETIRADO en build 440)
 Esta subsección describe el módulo anterior, que ya no existe en el código. No aplicar sus reglas al código actual.
 - La opción YouTube del menú principal abre Playlet dentro de Praxi como módulo SceneGraph; no se inicia una segunda aplicación ni se reemplaza la pantalla principal.
