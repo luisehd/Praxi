@@ -1,3 +1,16 @@
+Versión: 7.3 build 478
+Fecha: 25/12/2026
+Hora: 22:59 (UTC-6)
+Área / Plataforma: Roku · PraxiYouTube · SearchScreen · arquitectura · modularización
+Motivo / Contexto: La revisión de cohesión detectó que navegación, presentación y búsqueda de YouTube seguían concentradas en su coordinador, y que SearchScreen mantenía la construcción de escena dentro del módulo de presentación.
+Cambio realizado:
+- Se extraen navegación/foco, presentación de listas y pestañas, búsqueda e historial de YouTube a cuatro scripts de responsabilidad específica.
+- Se descompone la construcción de SearchScreen en ocho constructores; SearchBuildStage permanece como coordinador y SearchFont pasa al módulo de construcción.
+- Se actualizan los XML consumidores y la sección 34 de reglas globales.
+- manifest: build_version 477 -> 478.
+Módulos afectados: PraxiYouTube · SearchScreen · arquitectura modular.
+Impacto / Notas: Extracción estructural; se conservan firmas, nombres de funciones, contexto m, callbacks, campos, contratos y estado persistente. Sin cambios funcionales intencionales. La compilación Roku y la prueba física no se han ejecutado en este entorno.
+
 Versión: 7.3 build 477
 Fecha: 25/12/2026
 Hora: 22:29 (UTC-6)

@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/components/SearchScreen/Modules/SearchScreenSources.brs" />
     <script type="text/brightscript" uri="pkg:/components/SearchScreen/Modules/SearchScreenMatching.brs" />
     <script type="text/brightscript" uri="pkg:/components/SearchScreen/Modules/SearchScreenRecents.brs" />
+    <script type="text/brightscript" uri="pkg:/components/SearchScreen/Modules/SearchScreenConstruction.brs" />
     <script type="text/brightscript" uri="pkg:/components/SearchScreen/Modules/SearchScreenPresentation.brs" />
     <script type="text/brightscript" uri="pkg:/components/SearchScreen.brs" />
 </component>
