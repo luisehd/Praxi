@@ -49,6 +49,12 @@ function LiveSourceList(sourceKey as String) as Object
             url: "https://nexonic-technologies.github.io/nexonic-iptv/playlists/languages/es.m3u",
             filterCountry: false
         })
+        sources.Push({
+            code: "S4",
+            name: "TecnoTV Master",
+            url: "https://tecnotv.club/489m/listamaster.m3u",
+            filterCountry: false
+        })
     else if LiveCountryIsKnown(sourceKey)
         sources.Push({
             code: "C-" + UCase(sourceKey),

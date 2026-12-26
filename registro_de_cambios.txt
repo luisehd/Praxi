@@ -1,3 +1,15 @@
+Versión: 7.3 build 485
+Fecha: 26/12/2026
+Hora: 02:10 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · catálogo de fuentes M3U
+Motivo / Contexto: Se incorpora una cuarta lista general a la consulta combinada de TV en vivo, Búsqueda, Favoritos y Todos los canales.
+Cambio realizado:
+- components/LiveTv/Tasks/LiveCountryCatalog.brs: agrega S4, TecnoTV Master, con la URL https://tecnotv.club/489m/listamaster.m3u y sin filtro de país.
+- reglas_globales_del_proyecto.txt: actualiza la consulta inicial, Todos los canales y los códigos de diagnóstico para documentar las cuatro fuentes generales.
+- manifest: build_version 484 -> 485.
+Módulos afectados: LiveTv · catálogo M3U · agregación de canales · diagnóstico por fuente.
+Impacto / Notas: La lista se consulta después de S1-S3 y sus señales se combinan mediante el flujo genérico existente. El parser, la agregación y la sonda recorren las fuentes/candidatos dinámicamente. Disponibilidad, estabilidad, contenido y autorización de la lista TecnoTV no comprobados.
+ 
 Versión: 7.3 build 484
 Fecha: 26/12/2026
 Hora: 01:08 (UTC-6)
