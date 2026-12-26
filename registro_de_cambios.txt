@@ -1,3 +1,16 @@
+Versión: 7.3 build 482
+Fecha: 25/12/2026
+Hora: 23:55 (UTC-6)
+Área / Plataforma: Roku · VideoPlayer · VOD · arquitectura · aislamiento SceneGraph
+Motivo / Contexto: El ciclo de vida VOD, las generaciones y el watchdog de arranque compartían el contexto privado del reproductor. Se separa esa responsabilidad sin transferir el control del nodo Video.
+Cambio realizado:
+- Se incorpora VideoPlayerVodController como componente SceneGraph autónomo, propietario de su generación, estado VOD y temporizador de arranque; expone lifecycleRequest, playbackUpdate, watchdogCommand y resultados identificados por generación.
+- VideoPlayerCore conserva el nodo Video y ejecuta reproducción, detención, errores, audio/subtítulos y controles; adapta los eventos VOD al contrato público y refleja vodPlaybackState.
+- Los callbacks y helpers de VideoPlayerVod.brs se integran en VideoPlayerCore; se retira el script anterior y se registra el nuevo componente en VideoPlayer.xml.
+- Se documenta la frontera de dominio en §34.4; manifest: build_version 481 -> 482.
+Módulos afectados: VideoPlayer · VOD · ciclo de vida · arquitectura modular.
+Impacto / Notas: TV en vivo y las tres vistas existentes permanecen sin cambios. Validación estática realizada; compilación Roku y prueba física no ejecutadas en este entorno.
+
 Versión: 7.3 build 481
 Fecha: 25/12/2026
 Hora: 23:33 (UTC-6)

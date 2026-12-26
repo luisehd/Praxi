@@ -4,6 +4,8 @@ sub init()
     m.spinner     = m.top.FindNode("spinner")
     m.liveTvView = m.top.FindNode("liveTvView")
     m.vodView = m.top.FindNode("vodView")
+    m.vodController = m.top.FindNode("vodController")
+    m.vodLifecycleSequence = 0
     m.liveTvViewModel = {
         displayMode: SafeStr(m.top.displayMode), statusMessage: SafeStr(m.top.statusMessage),
         previewCategory: SafeStr(m.top.previewCategory), previewInfo: "", previewTime: "",
@@ -54,6 +56,203 @@ sub init()
     InitializeVideoPlayerSubtitles()
     InitializeVideoPlayerLiveTv()
     InitializeVideoPlayerVod()
+end sub
+
+
+sub InitializeVideoPlayerVod()
+    m.vodDuration = 0
+    m.lastLoggedVodErrorKey = ""
+    if m.vodController = invalid then return
+    m.top.vodPlaybackState = m.vodController.playbackState
+    m.vodController.ObserveField("playbackState", "OnVodControllerPlaybackState")
+    m.vodController.ObserveField("timeout", "OnVodStartupTimeout")
+    m.top.ObserveField("vodContentId", "OnVodContentSet")
+    m.top.ObserveField("vodProviderId", "OnVodProviderId")
+    m.top.ObserveField("vodUrl", "OnVodUrlSet")
+end sub
+
+sub OnVodControllerPlaybackState(event as Object)
+    m.top.vodPlaybackState = SafeStr(event.GetData())
+end sub
+
+sub VodControllerRequest(action as String, watchdogSeconds = 0 as Integer, watchdogStage = "" as String)
+    if m.vodController = invalid then return
+    m.vodLifecycleSequence = m.vodLifecycleSequence + 1
+    m.vodController.lifecycleRequest = {
+        action: action, sequence: m.vodLifecycleSequence,
+        watchdogSeconds: watchdogSeconds, watchdogStage: watchdogStage
+    }
+end sub
+
+sub VodControllerPlaybackUpdate(value as String)
+    if m.vodController = invalid then return
+    m.vodController.playbackUpdate = { state: value, generation: m.vodController.generation }
+end sub
+
+sub OnVodProviderId(event as Object)
+    providerId = SafeStr(event.GetData())
+    if providerId = ""
+        VodViewSet("providerBadgeText", "")
+        VodViewSet("providerBadgeVisible", false)
+        return
+    end if
+    VodViewSet("providerBadgeText", PraxiProviderCode(providerId))
+    VodViewSet("providerBadgeColor", PraxiProviderColor(providerId))
+    VodViewSet("providerBadgeVisible", true)
+end sub
+
+sub OnVodContentSet(event as Object)
+    contentId = event.GetData()
+    CancelTvControlLegend()
+    if contentId = "" then return
+    m.previousVideoState = "none"
+    StopLivePlaybackForVod()
+    StopVodStartupWatchdog()
+    VodControllerRequest("begin")
+    m.acceptLiveVideoEvents = false
+    m.osdMode = "vod"
+    ClearPlaybackError()
+    FailVodStartup("La reproducción por catálogo requiere un resolvedor CDN, retirado del reproductor")
+end sub
+
+function StreamFormatForUrl(url as String) as String
+    path = LCase(url)
+    queryPos = Instr(1, path, "?")
+    if queryPos > 0 then path = Left(path, queryPos - 1)
+    if Right(path, 5) = ".m3u8" then return "hls"
+    if Right(path, 4) = ".mp4" then return "mp4"
+    if Right(path, 4) = ".mkv" then return "mkv"
+    if Right(path, 4) = ".mpd" then return "dash"
+    if Right(path, 3) = ".ts" then return "ts"
+    return ""
+end function
+
+function LangName(code as String) as String
+    c = LCase(code)
+    if c = "es" or c = "spa" or Left(c, 3) = "es-" then return "Español"
+    if c = "en" or c = "eng" then return "English"
+    if c = "pt" or c = "por" then return "Português"
+    if c = "fr" or c = "fra" then return "Français"
+    if c = "" then return "Idioma"
+    return UCase(code)
+end function
+
+function VodSpanishEnglishComposite(value as String) as Boolean
+    normalized = LCase(value).Replace(" ", "").Replace("_", "/").Replace("-", "/")
+    return Instr(1, normalized, "esp/ingles") > 0 or Instr(1, normalized, "esp/eng") > 0 or Instr(1, normalized, "es/ingles") > 0 or Instr(1, normalized, "es/eng") > 0 or Instr(1, normalized, "spanish/english") > 0 or Instr(1, normalized, "espanol/ingles") > 0 or Instr(1, normalized, "español/ingles") > 0 or Instr(1, normalized, "spa/eng") > 0
+end function
+
+function VodSpanishTrackRank(track as Object) as Integer
+    lang=LCase(SafeStr(track.Language)).Replace("_","-")
+    name=LCase(SafeStr(track.Name))
+    if VodSpanishEnglishComposite(lang) or VodSpanishEnglishComposite(name)
+        if lang="es-419" or Instr(1,name,"latino")>0 or Instr(1,name,"latam")>0 then return 2
+        return 1
+    end if
+    if lang="spanish" or lang="español" or lang="espanol" or lang="castellano" then lang="es"
+    if lang="latino" or lang="latam" then lang="es-419"
+    if lang="english" or lang="inglés" or lang="ingles" then lang="en"
+    if lang<>"" and lang<>"und" and lang<>"unknown"
+        if lang="es-419" or ((lang="es" or lang="spa" or Left(lang,3)="es-") and (Instr(1,name,"latino")>0 or Instr(1,name,"latam")>0)) then return 2
+        if lang="es" or lang="spa" or Left(lang,3)="es-" then return 1
+        return 0
+    end if
+    if Instr(1,name,"latino")>0 or Instr(1,name,"latam")>0 then return 2
+    if Instr(1,name,"español")>0 or Instr(1,name,"espanol")>0 or Instr(1,name,"castellano")>0 or Instr(1,name,"spanish")>0 then return 1
+    return 0
+end function
+
+sub PreferSpanishAudio()
+    tracks=m.video.availableAudioTracks
+    if tracks=invalid or tracks.Count()=0 then return
+    bestIdx=-1
+    bestRank=0
+    for i=0 to tracks.Count()-1
+        rank=VodSpanishTrackRank(tracks[i])
+        if rank>bestRank and SafeStr(tracks[i].Track)<>""
+            bestRank=rank
+            bestIdx=i
+        end if
+    end for
+    if bestIdx<0 then return
+    current=SafeStr(m.video.currentAudioTrack)
+    for i=0 to tracks.Count()-1
+        if SafeStr(tracks[i].Track)=current and VodSpanishTrackRank(tracks[i])>=bestRank
+            m.audioAutoDone=true
+            return
+        end if
+    end for
+    m.video.audioTrack=tracks[bestIdx].Track
+    m.audioTrackIdx=bestIdx
+    m.audioAutoDone=true
+    logScope="VOD/Audio"
+    if m.osdMode="live" then logScope="TV/Audio"
+    PraxiAudioTrackLog("Pista en español elegida: "+SafeStr(tracks[bestIdx].Language),logScope)
+end sub
+
+sub OnVodUrlSet(event as Object)
+    url = event.GetData()
+    CancelTvControlLegend()
+    if url = "" or url = invalid
+        FailVodStartup("La opción seleccionada no contiene una URL de reproducción")
+        return
+    end if
+    PraxiAudioTrackLog("Fuente directa recibida · iniciando carga", "VOD")
+    m.previousVideoState = "none"
+    StopLivePlaybackForVod()
+    StopVodStartupWatchdog()
+    VodControllerRequest("begin", 30, "inicio de reproducción")
+    m.acceptLiveVideoEvents = false
+    m.playingVod = true
+    m.osdMode = "vod"
+    ClearPlaybackError()
+    SetBrandLoading(true)
+    m.spinner.visible = false
+    VodViewSet("title", SafeStr(m.top.vodTitle))
+    VodViewSet("category", SafeStr(m.top.channelCategory))
+    VodViewSet("channelNumber", "")
+    VodViewSet("logoUri", SafeStr(m.top.channelLogo))
+    VodViewSet("liveBadgeVisible", false)
+    VodViewSet("directoBadgeVisible", false)
+    fmt = SafeStr(m.top.streamFormat)
+    if fmt = "" then fmt = StreamFormatForUrl(url)
+    if fmt = "" then fmt = "hls"
+    PlayUrl(url, m.top.vodHeaders, false, fmt)
+end sub
+
+sub SetVodPlaybackState(value as String)
+    VodControllerPlaybackUpdate(value)
+end sub
+
+sub StopVodStartupWatchdog()
+    if m.vodController = invalid then return
+    m.vodController.watchdogCommand = { action: "stop", generation: m.vodController.generation }
+end sub
+
+sub OnVodStartupTimeout(event as Object)
+    data = event.GetData()
+    if data = invalid or m.vodController = invalid then return
+    if data.generation <> m.vodController.generation then return
+    if m.osdMode <> "vod" or m.vodController.playbackState <> "PLAYBACK_LOADING" then return
+    stage = SafeStr(data.stage)
+    if stage = "" then stage = "inicio de reproducción"
+    FailVodStartup("Tiempo agotado durante " + stage)
+end sub
+
+sub FailVodStartup(reason as String)
+    StopVodStartupWatchdog()
+    PraxiAudioTrackLog("Fallo controlado: " + reason, "VOD")
+    VodControllerRequest("fail")
+    if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
+    m.livePrebufferPending = false
+    m.playingVod = false
+    m.top.lastErrorMessage = reason
+    m.top.lastErrorDetail = reason
+    m.video.control = "stop"
+    m.video.content = invalid
+    m.spinner.visible = false
+    SetBrandLoading(false)
+    m.top.state = "error"
 end sub
 
 sub LiveTvViewSet(fieldName as String, fieldValue as Dynamic)
@@ -557,7 +756,6 @@ sub PlayUrl(url as String, headers = invalid as Dynamic, isLive = true as Boolea
     LiveTvViewSet("statusMessage", "")
     m.video.visible = true
     m.video.content = content
-    if not isLive then StartVodStartupWatchdog(30, "inicio de reproducción")
     StartLiveOrPrebuffer(isLive)
     ShowOSD()
 end sub
@@ -616,7 +814,7 @@ sub OnVideoState(event as Object)
     opGen = m.liveGen
     if m.osdMode = "vod"
         opLabel = "VOD"
-        opGen = m.vodGen
+        opGen = m.vodController.generation
     end if
     previousState = m.previousVideoState
     m.previousVideoState = state
@@ -680,7 +878,7 @@ sub OnVideoState(event as Object)
             return
         end if
     end if
-    if m.osdMode = "vod" and m.vodPlaybackState = "PLAYBACK_FAILED"
+    if m.osdMode = "vod" and m.vodController.playbackState = "PLAYBACK_FAILED"
         if state = "finished" or state = "stopped" or state = "closed"
             return
         end if
@@ -699,8 +897,8 @@ sub OnVideoState(event as Object)
             StopVodStartupWatchdog()
         end if
     end if
-    if state = "playing" and m.osdMode = "vod" and m.audioTracksLoggedGeneration <> m.vodGen
-        m.audioTracksLoggedGeneration = m.vodGen
+    if state = "playing" and m.osdMode = "vod" and m.audioTracksLoggedGeneration <> m.vodController.generation
+        m.audioTracksLoggedGeneration = m.vodController.generation
         LogAvailableAudioTracks()
     end if
     if state = "playing" and m.osdMode = "live" and m.liveAudioDiagPending = true then LogLiveAudioLanguages("playing")
@@ -756,7 +954,7 @@ sub OnControlChanged(event as Object)
             m.top.vodHandoff = false
             return
         end if
-        StopVodStartupWatchdog()
+        VodControllerRequest("cancel")
         if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
         m.localLiveStartGeneration = -1
         LiveStallDisarm()
@@ -771,10 +969,8 @@ sub OnControlChanged(event as Object)
         end if
         VodViewSet("osdVisible", false)
         VodViewSet("avInfoVisible", false)
-        m.vodGen = m.vodGen + 1
         m.liveGen = m.liveGen + 1
         m.acceptLiveVideoEvents = false
-        if m.vodPlaybackState <> "PLAYBACK_FAILED" then SetVodPlaybackState("PLAYBACK_CANCELLED")
         if m.livePrebufferTimer <> invalid then m.livePrebufferTimer.control = "stop"
         m.livePrebufferPending = false
         SetBrandLoading(false)
@@ -826,10 +1022,10 @@ sub CapturePlaybackError()
     m.top.lastErrorMessage = message
     m.top.lastErrorDetail = detail
 
-    errorKey = m.vodGen.ToStr() + ":" + errorCode.ToStr() + ":" + message
+    errorKey = m.vodController.generation.ToStr() + ":" + errorCode.ToStr() + ":" + message
     if errorKey <> m.lastLoggedVodErrorKey
         m.lastLoggedVodErrorKey = errorKey
-        stage = SafeStr(m.vodStartupStage)
+        stage = SafeStr(m.vodController.startupStage)
         if stage = "" then stage = "reproducción"
         logMessage = "ERROR del reproductor · código=" + errorCode.ToStr() + " · etapa=" + stage
         if message <> "" then logMessage = logMessage + " · mensaje=" + message
