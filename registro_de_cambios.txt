@@ -1,3 +1,17 @@
+Versión: 7.3 build 506
+Fecha: 27/12/2026
+Hora: 15:36 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · recuperación de fuentes M3U y EPG
+Motivo / Contexto: Las descargas M3U populares agotaban una ventana concurrente de 12 segundos y el EPG MX actual devolvía un XMLTV superior al límite de 16 MB; se incorpora una fuente gzip de México con validación y respaldo.
+Cambio realizado:
+- LiveLocalTask.brs amplía a 30 segundos la ventana global de las cinco fuentes M3U populares en paralelo; conserva snapshots parciales y registra el tiempo de las fuentes que quedan pendientes. Las descargas secuenciales pasan de 6 a 12 segundos por fuente.
+- HomeScreenLiveEpg.brs prioriza EPGShare01 México y mantiene iptv-epg.org como respaldo.
+- LiveEpgTask.brs descarga la fuente .xml.gz como cuerpo completo con negociación HTTP gzip, valida que Roku entregue XMLTV decodificado y completo dentro del límite de 16 MB, y descarta archivos gzip estáticos o inválidos. Si falla, intenta la fuente XML de respaldo; cada intento usa estado independiente. Las solicitudes Range de XML mantienen la representación sin codificación para preservar Content-Range.
+- reglas_globales_del_proyecto.txt actualiza los contratos de descarga M3U y EPG.
+- manifest: build_version 505 -> 506.
+Módulos afectados: LiveTv · tareas M3U/EPG · HomeScreen TV en vivo · documentación global · distribución Roku.
+Impacto / Notas: Se mantienen filtros, normalización, deduplicación, jerarquía de alternativas, asociación inequívoca de canales, vista previa, overlay y categorías. Compilación Roku y prueba en dispositivo no realizadas.
+
 Versión: 7.3 build 505
 Fecha: 27/12/2026
 Hora: 15:01 (UTC-6)
