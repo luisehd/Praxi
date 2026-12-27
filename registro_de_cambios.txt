@@ -1,3 +1,14 @@
+Versión: 7.3 build 487 (sin cambio de versión)
+Fecha: 26/12/2026
+Hora: 18:09 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · fuentes M3U · distribución ZIP
+Motivo / Contexto: Las listas administradas por el usuario deben permanecer versionadas en GitHub y actualizarse de forma independiente al paquete instalable de Praxi.
+Cambio realizado:
+- Se trasladan sin modificar sus contenidos las cinco listas M3U de IPTV Cat desde la raíz del repositorio a `Cat/`.
+- `.github/workflows/roku-package.yml` excluye `Cat/` y todos sus archivos/subdirectorios del ZIP; añade una comprobación que hace fallar el empaquetado si alguna ruta `Cat/` aparece en el listado.
+- `reglas_globales_del_proyecto.txt` incorpora §35: las listas Cat se consumen por URL pública GitHub Raw y no se empaquetan; su actualización en `main` no requiere nueva versión.
+Módulos afectados: TV en vivo · fuentes M3U · distribución Roku · documentación global.
+Impacto / Notas: `manifest` permanece en 7.3 build 487; sin cambio de versión porque no se modifican recursos ejecutables incluidos en el ZIP. Las listas quedan alojadas en GitHub fuera del paquete. No se alteran las fuentes actualmente activas ni el motor de reproducción.
 Versión: 7.3 build 487
 Fecha: 26/12/2026
 Hora: 03:23 (UTC-6)
