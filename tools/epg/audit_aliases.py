@@ -91,10 +91,10 @@ def parse_xml(xml):
  except ET.ParseError as e:raise RuntimeError(f"XMLTV inválido/incompleto: {e}") from e
  return ch,pr,nc,np
 def metrics(intervals,now):
- lo,hi=now-BEFORE,now+AFTER;parts=[];n=0;current=False
+ lo,hi=now-BEFORE,now+AFTER;parts=[];selected=[];n=0;current=False
  for a,b in intervals:
   if b<=lo or a>=hi:continue
-  n+=1;current=current or a<=now<b;parts.append((max(a,lo),min(b,hi)))
+  n+=1;current=current or a<=now<b;selected.append((a,b));parts.append((max(a,lo),min(b,hi)))
  if not parts:return n,0.0,current,"","",0
  parts.sort();merged=[]
  for a,b in parts:
@@ -102,12 +102,18 @@ def metrics(intervals,now):
   elif b>merged[-1][1]:merged[-1][1]=b
  hours=sum((b-a).total_seconds() for a,b in merged)/3600
  gaps=sum(1 for x,y in zip(merged,merged[1:]) if (y[0]-x[1]).total_seconds()>MAX_GAP)
- first=min(a for a,_ in parts).strftime("%Y-%m-%dT%H:%M:%SZ");last=max(b for _,b in parts).strftime("%Y-%m-%dT%H:%M:%SZ")
+ first=min(a for a,_ in selected).strftime("%Y-%m-%dT%H:%M:%SZ");last=max(b for _,b in selected).strftime("%Y-%m-%dT%H:%M:%SZ")
  return n,hours,current,first,last,gaps
 def excluded(xid,ds,name):
- if any(norm(v)==norm(xid) for v in NO_PROGRAM):return "ID conocido sin programas"
+ xid_tokens=set(toks(xid));display_tokens=[set(toks(v)) for v in ds]
+ for known in NO_PROGRAM:
+  kt=set(toks(known))
+  if kt and (kt==xid_tokens or any(kt==dt for dt in display_tokens)):
+   return "ID conocido sin programas"
  joined=" ".join([xid]+ds)
- if norm(name)=="canal_5" and re.search(r"\b(?:xhgc|xhpn[h]?)\b",joined,re.I):return "Canal 5 ambiguo: XHGC/XHPNH"
+ name_tokens=set(toks(name))
+ if {"canal","5"}<=name_tokens and re.search(r"\b(?:xhgc|xhpn[h]?)\b",joined,re.I):
+  return "Canal 5 ambiguo: XHGC/XHPNH"
  if OFFSET.search(joined):return "desplazamiento horario (+1/+2/delay/timeshift)"
  return ""
 def cross(items,channels,programs,now):
@@ -129,8 +135,12 @@ def cross(items,channels,programs,now):
  return rows,groups,matched,xm
 def main():
  root=Path(os.environ.get("GITHUB_WORKSPACE",Path(__file__).resolve().parents[2]));out=root/"audit-output";out.mkdir(parents=True,exist_ok=True)
- now=datetime.now(timezone.utc);items,counts=editorials(root)
- log(f"nombres_unicos_mexico={counts['mexico']} nombres_unicos_all_latin_america={counts['all_latin_america']} nombres_unicos_combinados={len(items)}")
+ now=datetime.now(timezone.utc);base_items,counts=editorials(root);items=list(base_items)
+ control_names={"praxi:espn_2":"ESPN 2","praxi:espn_3":"ESPN 3","praxi:fox_sports_premium":"FOX SPORTS PREMIUM"}
+ for pid,display in control_names.items():
+  if not any(x["id"]==pid for x in items):
+   items.append({"id":pid,"name":display,"raw":[display],"lists":["control_previo"]})
+ log(f"nombres_unicos_mexico={counts['mexico']} nombres_unicos_all_latin_america={counts['all_latin_america']} nombres_unicos_combinados={len(base_items)}")
  xml,scheme,ct,ce,compressed=download();channels,programs,nc,np=parse_xml(xml);log(f"XMLTV_validado=si canales_xmltv={nc} programas_totales={np}")
  rows,groups,matched,xm=cross(items,channels,programs,now)
  with (out/"aliases_candidates.csv").open("w",encoding="utf-8-sig",newline="") as f:w=csv.DictWriter(f,fieldnames=FIELDS);w.writeheader();w.writerows(rows)
@@ -139,7 +149,7 @@ def main():
   m=xm.get(xid,(0,0,False,"","",0))
   if xid not in matched and m[0]>0:unmatched.append(dict(zip(UFIELDS,[xid,ds[0] if ds else "",m[0],f"{m[1]:.2f}"])))
  with (out/"unmatched_xmltv.csv").open("w",encoding="utf-8-sig",newline="") as f:w=csv.DictWriter(f,fieldnames=UFIELDS);w.writeheader();w.writerows(sorted(unmatched,key=lambda x:x["xmltv_id"].casefold()))
- best=[groups[x["id"]][0] if groups[x["id"]] else None for x in items]
+ best=[groups[x["id"]][0] if groups[x["id"]] else None for x in base_items]
  bands=[sum(1 for c in best if c and lo<=c["score"]<=hi) for lo,hi in ((100,100),(95,99),(90,94),(80,89),(60,79))]
  no=sum(c is None for c in best);amb=sum(bool(c and c["reason"].startswith("Canal 5 ambiguo")) for c in best);exc=sum(bool(c and c["reason"]) for c in best)
  controls=[];fail=[]

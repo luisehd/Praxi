@@ -1,5 +1,16 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
+Hora: 17:59 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · corrección del cruce
+Motivo / Contexto: La primera auditoría generó los CSV, pero los controles exactos fallaron y los sufijos .mx impedían reconocer algunas exclusiones conocidas.
+Cambio realizado:
+- La auditoría incorpora los tres pares de control como identidades canónicas independientes de los nombres crudos M3U, sin alterar los denominadores de las listas.
+- La exclusión de IDs sin programas compara tokens normalizados sin sufijos de país; Canal 5 detecta las variantes XHGC/XHPNH; las fechas primera/última conservan los tiempos reales de programa, no los límites recortados de la ventana.
+Módulos afectados: Herramientas EPG · GitHub Actions · registro de cambios.
+Impacto / Notas: Sin cambios en la app ni en build 507. Se vuelve a ejecutar la auditoría y se conserva la revisión manual antes de fijar aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
 Hora: 17:57 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · GitHub Actions
 Motivo / Contexto: La tabla previa de candidatos no está disponible para revisión; se reconstruye el cruce desde las listas Cat vigentes y la guía MX1 sin fijar aliases automáticamente.
