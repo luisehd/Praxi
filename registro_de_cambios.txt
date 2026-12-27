@@ -1,3 +1,18 @@
+Versión: 7.3 build 504
+Fecha: 27/12/2026
+Hora: 07:49 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · límite visual del overlay de entrada
+Motivo / Contexto: En build 503, si la vista previa permanecía en buffering, la pantalla de carga seguía cubriendo el menú sin límite aunque las fuentes M3U continuaran trabajando.
+Cambio realizado:
+- HomeScreenLiveGuide.brs agrega un temporizador independiente de 30 segundos para retirar exclusivamente el overlay de entrada y devolver el foco al menú de categorías.
+- Se conserva el cierre anticipado tras 3 segundos continuos en playing. El límite de 30 segundos no cancela descargas, tareas M3U, procesamiento, sondeos, snapshots ni reproducción de vista previa.
+- El temporizador se cancela cuando el overlay se oculta por otra causa, cuando se abre una lista y al salir del módulo.
+- HomeScreenLiveState.brs inicializa el nuevo temporizador.
+- reglas_globales_del_proyecto.txt actualiza §13.2 con el límite visual y la continuidad de la carga en segundo plano.
+- manifest: build_version 503 -> 504.
+Módulos afectados: HomeScreen · TV en vivo · guía · estado del módulo · documentación global · distribución Roku.
+Impacto / Notas: Las categorías quedan accesibles como máximo 30 segundos después de entrar, aunque la vista previa o las fuentes no hayan terminado. No se modifica la duración de las tareas ni la jerarquía de alternativas. Compilación Roku y prueba en dispositivo no realizadas.
+
 Versión: 7.3 build 503
 Fecha: 27/12/2026
 Hora: 07:29 (UTC-6)

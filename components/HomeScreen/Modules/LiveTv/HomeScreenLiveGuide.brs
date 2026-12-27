@@ -85,9 +85,59 @@ function StartLiveGuide() as Boolean
     EnsureLivePreviewOverlayTimer()
     ShowLiveEntryOverlay()
     ShowLivePopularTiles()
+    StartLiveEntryOverlayTimeout()
     if not LiveSourceCacheFresh("popular") then RequestLiveSelection("popular", "popular", 0)
     return true
 end function
+
+sub EnsureLiveEntryOverlayTimeoutTimer()
+    if m.liveEntryOverlayTimeoutTimer <> invalid then return
+    m.liveEntryOverlayTimeoutTimer = m.top.CreateChild("Timer")
+    if m.liveEntryOverlayTimeoutTimer = invalid then return
+    m.liveEntryOverlayTimeoutTimer.duration = 30.0
+    m.liveEntryOverlayTimeoutTimer.repeat = false
+    m.liveEntryOverlayTimeoutTimer.ObserveField("fire", "OnLiveEntryOverlayTimeout")
+end sub
+
+sub StartLiveEntryOverlayTimeout()
+    if m.liveGuideActive <> true then return
+    if m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true then return
+    EnsureLiveEntryOverlayTimeoutTimer()
+    if m.liveEntryOverlayTimeoutTimer = invalid then return
+    m.liveEntryOverlayTimeoutTimer.control = "stop"
+    m.liveEntryOverlayTimeoutTimer.duration = 30.0
+    m.liveEntryOverlayTimeoutTimer.repeat = false
+    m.liveEntryOverlayTimeoutTimer.control = "start"
+    PraxiProviderLog("TV", "TV ENTER: límite visual de carga iniciado · máximo=30 s")
+end sub
+
+sub CancelLiveEntryOverlayTimeout()
+    if m.liveEntryOverlayTimeoutTimer <> invalid then m.liveEntryOverlayTimeoutTimer.control = "stop"
+end sub
+
+sub ReleaseLiveEntryOverlayTimeout()
+    CancelLiveEntryOverlayTimeout()
+    if m.liveEntryOverlayTimeoutTimer <> invalid
+        m.top.RemoveChild(m.liveEntryOverlayTimeoutTimer)
+        m.liveEntryOverlayTimeoutTimer = invalid
+    end if
+end sub
+
+sub OnLiveEntryOverlayTimeout(event as Object)
+    firedTimer = event.GetRoSGNode()
+    if firedTimer = invalid or m.liveEntryOverlayTimeoutTimer = invalid then return
+    if not firedTimer.isSameNode(m.liveEntryOverlayTimeoutTimer) then return
+    CancelLiveEntryOverlayTimeout()
+    if m.liveGuideActive <> true then return
+    if m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true then return
+    HideLiveEntryOverlay("límite visual de 30 s")
+    if m.liveGuideRoot <> invalid then m.liveGuideRoot.visible = true
+    if m.liveGuideGrid <> invalid
+        m.liveGuideGrid.visible = true
+        m.liveGuideGrid.SetFocus(true)
+    end if
+    PraxiProviderLog("TV", "TV CARGA: 30 s alcanzados · overlay retirado · descargas y procesamiento continúan en segundo plano")
+end sub
 
 sub EnsureLivePreviewOverlayTimer()
     if m.livePreviewOverlayTimer <> invalid then return
@@ -222,6 +272,7 @@ sub ShowLiveEntryOverlay()
 end sub
 
 sub HideLiveEntryOverlay(reason as String)
+    CancelLiveEntryOverlayTimeout()
     LivePreviewOverlayCancelTimer()
     if m.liveEntrySpinner <> invalid then m.liveEntrySpinner.control = "stop"
     if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible
@@ -825,7 +876,10 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
     end if
     ' El menú de categorías populares permanece visible durante su actualización en segundo plano.
     ' Las listas seleccionadas conservan su aviso de carga habitual.
-    if kind <> "popular" then ShowLiveEntryOverlay()
+    if kind <> "popular"
+        CancelLiveEntryOverlayTimeout()
+        ShowLiveEntryOverlay()
+    end if
     if LiveSourceCacheFresh(sourceKey)
         OpenLivePendingSelection()
         return
@@ -1124,6 +1178,7 @@ sub ExitLiveGuideToMenu()
     end if
     StopLivePreview()
     ReleaseLivePreviewOverlayTimer()
+    ReleaseLiveEntryOverlayTimeout()
     StopLiveChannelProbe()
     CancelLiveGuideLocalTask()
     HideLiveEntryOverlay("back")
