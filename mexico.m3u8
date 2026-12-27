@@ -1,0 +1,299 @@
+#EXTM3U
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",8NTV (1080p)
+https://60417ddeaf0d9.streamlock.net/ntv/videontv/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",AMX Noticias (720p) [Not 24/7]
+https://5e50264bd6766.streamlock.net/mexiquense2/videomexiquense2/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/5nYjRlb.png" group-title="",Alcance TV (720p)
+https://5bf8041cb3fed.streamlock.net/AlcanceTV/AlcanceTV/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX;ES" tvg-logo="https://i.imgur.com/9Xn7ZEZ.jpg" group-title="",Alcarria TV
+http://217.182.77.27/live/alcarriatv-livestream.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Antena TV (1080p)
+https://5ca9af4645e15.streamlock.net/grd/videogrd/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Azteca 7 (1080p)
+http://187.245.231.226:8000/play/a0uz/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Azteca 7 (720p) [Geo-blocked]
+https://mdstrm.com/live-stream-playlist/609ad46a7a441137107d7a81.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="Sport",Azteca Deportes Network (576p)
+http://186.33.57.100:8000/play/a1x4/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/e/eb/Azteca_Internacional_logo_2023.png" group-title="",Azteca Internacional
+https://azt-mun.otteravision.com/azt/mun/mun.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Azteca Uno (720p) [Geo-blocked]
+https://mdstrm.com/live-stream-playlist/609b243156cca108312822a6.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",B15 Fresnillo (1080p)
+https://s5.mexside.net:1936/lsac/lsac/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",B15 Zacatecas (1080p)
+https://s5.mexside.net:1936/envio2/envio2/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Bandamax (1080p)
+http://181.78.106.127:5000/play/ca064/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Bandamax (1080p)
+https://streaming.onnethn.com/Bandamax/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",CB TV Michoacan (720p)
+https://5ca3e84a76d30.streamlock.net/cbtv/videoc3b3t3v3/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/IDvpRNI.png" group-title="",California Medios TV (720p)
+https://s5.mexside.net:1936/medios/medios/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Canal 10 Chiapas (720p)
+https://5ca9af4645e15.streamlock.net/chiapas/videochiapas/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Canal 10 Durango
+https://5e50264bd6766.streamlock.net/canal10durango/videocanal10durango/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://raw.githubusercontent.com/LITUATUI/M3UPT/main/logos/Canal22.mx.png" group-title="",Canal 22
+https://5fc584f3f19c9.streamlock.net/canal22/videocanal22/chunklist_w770096741.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://raw.githubusercontent.com/LITUATUI/M3UPT/main/logos/Canal22.mx.png" group-title="",Canal 22
+https://5fc584f3f19c9.streamlock.net/canal22/videocanal22/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Canal 22 Nacional (720p) [Geo-blocked]
+https://5fc584f3f19c9.streamlock.net/canal22/smil:canal22.smil/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Canal 26 (1080p)
+https://5fe2654d6127d.streamlock.net/telemetrika3/_definst_/videotelemetrika3/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Canal 33 Tijuana (720p)
+https://5f2c1b0d880e5.streamlock.net/canal33tijuana/videocanal33tijuana/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Canal 44 Chihuahua (720p) [Not 24/7]
+https://5e50264bd6766.streamlock.net/canal442/videocanal442/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Canal 44 Ciudad Juárez (720p) [Geo-blocked]
+https://5e50264bd6766.streamlock.net/canal44/videocanal44/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Canal 5 (720p) [Geo-blocked]
+http://45.5.119.43:4000/play/a05o/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Canal 5 TV Cozumel (1080p)
+https://video0.rogohosting.com:19360/tvcozumel/tvcozumel.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Canal 5 XET-TDT (1080p)
+http://45.5.118.152:8000/play/a03i/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/AWLWu91.png" group-title="",Canal Catorce
+https://s5.mexside.net:1936/canal14/canal14/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="BB;BR;CA;CL;CO;MX;PA;PE" tvg-logo="https://caribbeanadvantage.com/images/CAtv-logo-512.png" group-title="",Caribbean Advantage TV (1080p)
+https://video2.getstreamhosting.com:19360/8216/8216.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Cartoonito_-_Logo_2021.svg/960px-Cartoonito_-_Logo_2021.svg.png" group-title="",Cartoonito Latin America Mexico (720p)
+https://streaming.onnethn.com/CARTOONITO/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/I5XxyLI.png" group-title="",Cine Terror LATAM [Geo-blocked]
+https://service-stitcher.clusters.pluto.tv/v1/stitch/embed/hls/channel/5dcddf1ed95e740009fef7ab/master.m3u8?advertisingId=channel&appName=rokuchannel&appVersion=1.0&bmodel=bm1&channel_id=channel&content=channel&content_rating=ROKU_ADS_CONTENT_RATING&content_type=livefeed&coppa=false&deviceDNT=1&deviceId=channel&deviceMake=rokuChannel&deviceModel=web&deviceType=rokuChannel&deviceVersion=1.0&embedPartner=rokuChannel&genre=ROKU_ADS_CONTENT_GENRE&is_lat=1&platform=web&rdid=channel&studio_id=viacom&tags=ROKU_CONTENT_TAGS&checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",CineLatino (576p)
+http://200.115.96.61:9090/play/a0i5/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",CineLatino (720p)
+http://168.196.127.137:6001/play/a08o/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",CineLatino (720p)
+https://streaming.onnethn.com/CINE_LATINO/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Claro Cinema (1080p)
+http://45.171.64.30:6060/play/a039/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Claro Cinema (1080p)
+http://158.172.217.18:8000/play/a00d/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://logo.m3uassets.com/clarosports.png" group-title="Sport",Claro Sports
+http://45.167.1.136:8000/play/a00d?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://logo.m3uassets.com/clarosports.png" group-title="Sport",Claro Sports
+http://201.216.147.90:8729/play/a0oh?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="Sport",Claro Sports (1080p)
+http://45.171.64.30:6060/play/a00w/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="Sport",Claro Sports (1080p)
+http://168.196.127.137:6001/play/a08r/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/qEk0QGa.png" group-title="",Conecta TV
+https://stream8.mexiserver.com:19360/conectatvx/conectatvx.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",CreaLaTV (1080p)
+https://stream.crealatv.com/live.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",De Pelicula Latin America (1080p)
+http://38.19.41.46:8081/DEPELICULA/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",De Pelicula Latin America (720p)
+http://181.224.200.5:2277/play/a0d1/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Distrito Comedia (1080p)
+http://138.121.15.230:9002/DISTRITO-COMEDIA/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Distrito Comedia (720p)
+https://streaming.onnethn.com/DISTRITO_COMEDIA_HD/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/ESPN_wordmark.svg/960px-ESPN_wordmark.svg.png" group-title="Sport",ESPN Latin America Mexico (1080p)
+http://168.228.44.241:9997/play/a06p/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://gia.tv/streams/pptv/211465.png" group-title="",El Chavo TV (720p)
+https://183.giatvcdn.com/giatvplayout7/giatv-211465/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Estrella News (1080p)
+https://estrella-news-oando.amagi.tv/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://graph.facebook.com/EstrellaTV/picture?width=200&height=200" group-title="",Estrella TV
+https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg00567-estrellamedia-estrellatv-estrellamedia/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Estrella TV (1080p)
+https://estrellatv-oando.amagi.tv/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Expresa TV (720p)
+https://5ca9af4645e15.streamlock.net/teleradio/smil:teleradio.smil/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/FOX_wordmark.svg/960px-FOX_wordmark.svg.png?utm_source=es.wikipedia.org&utm_campaign=index&utm_content=thumbnail" group-title="Sport",FOX (1080p)
+http://186.33.57.100:8000/play/a1t9/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",FOX Central (1080p)
+http://186.33.57.100:8000/play/a2om/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="SV;MX" tvg-logo="https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/FOX_wordmark.svg/960px-FOX_wordmark.svg.png?utm_source=es.wikipedia.org&utm_campaign=index&utm_content=thumbnail" group-title="",FOX Central ElSalvador (1080p)
+http://186.33.57.100:8000/play/a2po/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",FOX Central Guatemala (1080p)
+http://186.33.57.100:8000/play/a2on/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX;NI" tvg-logo="https://thumb.wikimedia.org/wikipedia/commons/thumb/2/25/FOX_wordmark.svg/960px-FOX_wordmark.svg.png?utm_source=es.wikipedia.org&utm_campaign=index&utm_content=thumbnail" group-title="",FOX Central Nicaragua (1080p)
+http://186.33.57.100:8000/play/a2r5/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Filmex (Xumo) (1080p) [Geo-blocked]
+https://filmex-filmex-xumo.amagi.tv/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Filmex Clásico (1080p) [Geo-blocked]
+https://filmex-filmexclasico-xumo.amagi.tv/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Golden (1080p)
+http://15.204.196.147:22880/RECEPCION-GOLDEN_LAT-FHD/video.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Golden (1080p)
+http://168.196.127.137:6001/play/a06y/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Golden (1080p)
+http://181.224.200.5:2277/play/a0do/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Golden (720p)
+http://138.121.15.230:9002/GOLDEN/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Golden (720p)
+https://streaming.onnethn.com/GOLDEN_HD/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Golden Edge (1080p)
+http://138.121.15.230:9002/GOLDEN-EDGE/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Golden Edge (1080p)
+http://168.196.127.137:6001/play/a09p/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Golden Edge (1080p)
+http://181.224.200.5:2277/play/a0bd/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Golden Plus (1080p)
+http://45.5.118.152:8000/play/a03p/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="CL;CO;MX" tvg-logo="https://i.imgur.com/NNd1lYl.png" group-title="",Golden TV (240p) [Not 24/7]
+https://bozztv.com/gusa/gusa-goldentv/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/History_%282021%29.svg/500px-History_%282021%29.svg.png" group-title="",History (720p),History (Mexico) (720p)
+https://streaming.onnethn.com/HISTORY_HD/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",IERTBCS Canal 8 La Paz (1080p) [Not 24/7]
+https://s5.mexside.net:1936/xhbzc81/xhbzc81/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",IERTBCS Canal 8.2 La Paz (1080p) [Not 24/7]
+https://s5.mexside.net:1936/xhbzc82/xhbzc82/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://iili.io/J1kV1Bn.png" group-title="Sport",ITV Deportes
+https://thm-it-roku.otteravision.com/thm/it/it.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Imagen TV (1080p)
+https://igd-it-runtime.otteravision.com/igd/it/it.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Jalisco TV (720p)
+https://video0.rogohosting.com:19360/sisjalisciense/sisjalisciense.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Las Estrellas Latin America (1080p)
+http://190.93.224.42/CANAL-LAS-ESTRELLAS/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Las Estrellas Latin America (1080p)
+https://streaming.onnethn.com/LAS_ESTRELLAS_HD/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_Lifetime_2020.svg/960px-Logo_Lifetime_2020.svg.png" group-title="",Lifetime Latin America Mexico (1080p)
+https://streaming.onnethn.com/LIFETIME/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Lobo TV (720p)
+https://5ca3e84a76d30.streamlock.net/tvlobo/videotvlobo/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",MC (1080p)
+http://168.196.127.137:6001/play/a070/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",MC (720p)
+http://45.5.118.152:8000/play/a03r/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",MVS TV [Geo-blocked]
+https://dish.akamaized.net/Content/HLS_HLS_CLR/Live/channel(mvs)/variant.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",María Visión Mexico (360p) [Not 24/7]
+https://1601580044.rsc.cdn77.org/live/_jcn_/amlst:Mariavision/master.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Mexiquense TV (720p)
+https://5e50264bd6766.streamlock.net/mexiquense/videomexiquense/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Milenio Televisión (720p) [Not 24/7]
+https://mdstrm.com/live-stream-playlist/610178c7db32a4112d994650.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Monte Maria (1080p)
+https://5ca9af4645e15.streamlock.net/montemaria/videomontemaria/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",MultiPremier (1080p)
+http://168.196.127.137:6001/play/a08n/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Multimedios Bajío (720p) [Not 24/7]
+https://mdstrm.com/live-stream-playlist/5d4b0fec848918070128c8cb.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Multimedios CDMX (720p) [Not 24/7]
+https://mdstrm.com/live-stream-playlist/5f2d9d6ff17144074bd8a284.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Multimedios Ciudad Juárez (720p) [Not 24/7]
+https://mdstrm.com/live-stream-playlist/5d9e440d675235586a92be7f.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Multimedios Puebla (720p) [Not 24/7]
+https://mdstrm.com/live-stream-playlist/5d56ed29c92dd106ff01543b.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Multimedios Saltillo (720p) [Not 24/7]
+https://mdstrm.com/live-stream-playlist/5d5d51a4e9a40e25f4a0332c.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://graph.facebook.com/MexicoTravelChannelTV/picture?width=200&height=200" group-title="",México Travel TV
+https://5ca9af4645e15.streamlock.net/mexicotravel/videomexicotravel/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",National Geographic (1080p)
+http://138.121.15.230:9002/NAT-GEO/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Nueve TV San Luís Potosí (720p)
+https://5ca9af4645e15.streamlock.net/nuevetv/videonuevetv/.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/7i7GkSL.png" group-title="",PSN
+https://srspsn.live/live/livestream.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",PSN Canal 45.2 (288p)
+https://srspsn2.live/live/livestream.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Panico (576p)
+http://181.78.8.199:8000/play/a0bt/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/OSet4en.png" group-title="",Plous TV (1080p)
+https://vcp.myplaytv.com/glowtv/glowtv/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://graph.facebook.com/quierotvGDL/picture?width=200&height=200" group-title="",Quiero TV
+https://stream.ontvmx.com/ontv/ghxTYEQmKkB2UJyVuW/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",RTG (720p)
+https://5e50264bd6766.streamlock.net/radtvguerrero/videoradtvguerrero/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/RRckCvf.png" group-title="",RTQ Queretaro
+https://59d39900ebfb8.streamlock.net/rytqrolive/rytqrolive/chunklist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",SET Televisión Canal 26.1 (720p) [Not 24/7]
+https://5d0d1d7a6be9e.streamlock.net/sicom/canal1/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",SET Televisión Canal 26.2 (720p) [Not 24/7]
+https://5d0d1d7a6be9e.streamlock.net/sicom/canal2/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/123P7dV.png" group-title="",SIPSE TV 8.1 (1080p) [Not 24/7]
+https://webprod.sipse.com.mx:8080/show/merida.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Sistema Michoacano de TV (1080p) [Not 24/7]
+https://s5.mexside.net:1936/enlinea/enlinea/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Sony_Channel_Logo.png/960px-Sony_Channel_Logo.png" group-title="",Sony Channel (720p),Sony Channel (Mexico) (720p)
+https://streaming.onnethn.com/SONY_HD/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/TLC_Logo.svg/960px-TLC_Logo.svg.png" group-title="",TLC Latin America Mexico (720p)
+https://streaming.onnethn.com/TLC/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TRC Televisión (720p)
+https://5fe2654d6127d.streamlock.net/trc/videotrc/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TV BUAP (1080p)
+https://tvenvivo.buap.mx/livestream/stream/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/Of044Jx.png" group-title="",TV Cuatro 4.1
+https://5f1af61612fb5.streamlock.net/tv4/videotv4/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TV Cuatro 4.1 (1080p)
+https://5f1af61612fb5.streamlock.net/tv4/tv4.smil/.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TV Lobo Durango (720p)
+https://5ca9af4645e15.streamlock.net/lobodurango/videolobodurango/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TV Mar La Paz (1080p)
+https://5fc584f3f19c9.streamlock.net/tvmarlapaz/smil:tvmarlapaz.smil/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TV Mar Los Cabos (1080p)
+https://5fc584f3f19c9.streamlock.net/tvmarloscabos/smil:tvmarloscabos.smil/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TV Mar Puerto Vallarta (1080p)
+https://5ca9af4645e15.streamlock.net/tvmarvallarta/videotvmarvallarta/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TV Migrante (720p)
+https://s5.mexside.net:1936/tvmigrante/tvmigrante/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/9qL4LJF.png" group-title="",TV Nuevo León Canal 28 (XHMNL-TDT) (720p)
+https://s5.mexside.net:1936/canal28/canal28/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TV UG (1080p) [Not 24/7]
+https://5ca3e84a76d30.streamlock.net/universidadgto/videouniversidadgto/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/ayg5kRM.png" group-title="",TV UNAM
+https://5fc584f3f19c9.streamlock.net/tvunam/videotvunam/chunklist_w372205069_DVR.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TVMÁS (XHGV-TDT) (360p) [Not 24/7]
+https://5ca9af4645e15.streamlock.net/rtv/videortv/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TVP Culiacán (720p) [Not 24/7]
+https://5ca3e84a76d30.streamlock.net/gpacifico1/smil:gpculiacan.smil/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TVP Mazatlán (720p) [Not 24/7]
+https://5ca3e84a76d30.streamlock.net/gpacifico4/smil:mazatlan.smil/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/XkpDSmO.png" group-title="",Tele Yucatan [Geo-blocked]
+https://5ca3e84a76d30.streamlock.net/teleyucatan/videoteleyucatan/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TeleFórmula (720p) [Geo-blocked]
+https://mdstrm.com/live-stream-playlist/62f2c855f7981b5a5a2d8763.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",TeleHit (1080p)
+http://186.148.196.100:8000/play/a01s?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/bjGgLrA.jpg" group-title="",Telemax
+http://s5.mexside.net:1935/telemax/telemax/.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Telemax (XEWH-TDT) (1080p)
+https://s5.mexside.net:1936/telemax/telemax/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Teleplay Sureste (360p)
+https://player.tvstream.mx/livestream/teleplay/livesd/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Teleplay Sureste (720p)
+https://player.tvstream.mx/livestream/teleplay/livehd/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Teleritmo (720p) [Not 24/7]
+https://mdstrm.com/live-stream-playlist/57b4dc126338448314449d0c.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Tlnovelas Latin America (1080p)
+http://138.121.15.230:9002/TELENOVELAS/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Tlnovelas Latin America (720p)
+http://181.78.211.244:8005/play/a09n?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Tlnovelas Latin America (720p)
+https://streaming.onnethn.com/TELENOVELAS/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Transmedia Televisión Morelia (614p) [Geo-blocked]
+http://streamingcws20.com:1935/tmtv/videotmtv/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Transmedia Televisión Morelia (614p) [Geo-blocked]
+https://5ca3e84a76d30.streamlock.net/tmtv/videotmtv/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",UAA TV (1080p)
+https://5fe2654d6127d.streamlock.net/uaa2/videouaa2/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",UMTV (1080p) [Not 24/7]
+https://60417ddeaf0d9.streamlock.net/montemorelos/videomontemorelos/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Ultra TV Puebla (720p) [Not 24/7]
+https://5e50264bd6766.streamlock.net/telemetrika2/smil:telemetrika2.smil/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/7ixWRId.png" group-title="",Unison TV (1080p)
+https://stream.unison.mx/hls/unisontvatem.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Universal_TV_logo.svg/960px-Universal_TV_logo.svg.png" group-title="",Universal TV Latin America Mexico (720p)
+https://streaming.onnethn.com/UNIVERSAL_HD/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Univision Latin America (1080p)
+http://138.121.15.230:9002/UNIVISION/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",Univision Latin America (1080p)
+http://190.93.224.42/UNIVISION/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/0W8kHxt.png" group-title="",VB Media TV (1080p)
+https://capomo01-enitv.eninetworks.com/locales_vbmedia_publico/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Warner_TV_logo.svg/960px-Warner_TV_logo.svg.png" group-title="",Warner Channel Mexico (1080p) [Geo-blocked]
+http://15.204.246.24:8080/WarnerChannelHD/index.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="https://i.imgur.com/K0351vF.png" group-title="",XEIPN-TDT
+https://vivo.canaloncelive.tv/secureoncedos/oncedigital/chunklist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",XHFGL-TDT
+https://stream.ontvmx.com/ontv/Wn3jgo4UYNSmwRDIev/playlist.m3u8?checkedby:iptvcat.net
+#EXTINF:0 tvg-country="MX" tvg-logo="" group-title="",bitMe Latin America (720p)
+https://streaming.onnethn.com/BITME/playlist.m3u8?checkedby:iptvcat.net
