@@ -46,10 +46,17 @@ jobs:
             -x "HTML catalogo peliculas.txt" \
             -x "HTML catalogo series" \
             -x "HTML de una serie" \
-            -x "html serie 1x1"
+            -x "html serie 1x1" \
+            -x "Cat/" \
+            -x "Cat/*" \
+            -x "Cat/**"
           test -f manifest
           LISTING=$(unzip -Z1 "$ZIP_NAME")
           grep -Fxq "manifest" <<< "$LISTING"
+          if grep -Eq '^(\./)?Cat(/|$)' <<< "$LISTING"; then
+            echo "ERROR: la carpeta Cat/ no debe incluirse en el ZIP instalable." >&2
+            exit 1
+          fi
           echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Publicar en Release "latest" para descarga directa
