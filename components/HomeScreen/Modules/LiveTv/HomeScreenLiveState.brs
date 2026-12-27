@@ -24,6 +24,8 @@ sub InitializeHomeScreenLiveTvState()
     m.livePreviewChannelKey = ""
     m.livePreviewItem = invalid
     m.liveEpgPreviewDiagKey = ""
+    m.liveEpg = invalid
+    m.liveEpgTask = invalid
     m.livePreviewCandidateIndexes = []
     m.livePreviewNextCandidate = 0
     m.livePreviewCategoryId = ""

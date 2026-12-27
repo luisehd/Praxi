@@ -1,3 +1,18 @@
+Versión: 7.3 build 505
+Fecha: 27/12/2026
+Hora: 15:01 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · diagnóstico M3U y recuperación EPG
+Motivo / Contexto: Los logs no distinguían descarga correcta, M3U válida y aporte real por fuente. El EPG podía aceptar fragmentos parciales y detenerse ante una respuesta 206 menor al tamaño solicitado.
+Cambio realizado:
+- LiveLocalTask.brs valida la estructura M3U y registra por código S1–S5 el resultado de descarga, HTTP, validez, tiempo, candidatos, aceptados, canales únicos nuevos y URLs alternativas; añade resumen final de fuentes y canales únicos. No registra URLs ni nombres de proveedores.
+- LiveEpgTask.brs valida Content-Range y el tamaño de cada fragmento, continúa desde el byte realmente recibido y solo marca la guía como correcta al completar XMLTV. Conserva los límites de 16 MB y 150 segundos.
+- HomeScreenLiveEpg.brs alinea la caché con la actualización cada seis horas y el reintento de cinco minutos tras fallo; al llegar el resultado refresca el canal activo sin vaciar filas por falta de índice de reconexión.
+- HomeScreenLiveState.brs inicializa el estado y la tarea EPG.
+- reglas_globales_del_proyecto.txt documenta el diagnóstico M3U y el contrato de descarga/cache EPG.
+- manifest: build_version 504 -> 505.
+Módulos afectados: LiveTv · tareas M3U/EPG · HomeScreen TV en vivo · documentación global · distribución Roku.
+Impacto / Notas: Se mantienen filtros, deduplicación, jerarquía de alternativas, asociación inequívoca de canales, presentación EPG y límites de red/memoria. Compilación Roku y prueba en dispositivo no realizadas.
+
 Versión: 7.3 build 504
 Fecha: 27/12/2026
 Hora: 07:49 (UTC-6)

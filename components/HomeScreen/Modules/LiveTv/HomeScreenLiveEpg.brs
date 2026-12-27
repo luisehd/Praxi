@@ -9,7 +9,7 @@ sub StartLiveEpgIfNeeded()
     if LiveEpgEnabled() <> true then return
     nowSec = CreateObject("roDateTime").AsSeconds()
     if m.liveEpg <> invalid
-        ttl = 7200
+        ttl = 21600
         if m.liveEpg.ok <> true then ttl = 300
         if nowSec - m.liveEpg.fetchedAt < ttl then return
     end if
@@ -68,10 +68,23 @@ sub OnLiveEpgResult()
     PraxiProviderLog("TV", "EPG: ok=" + epgOkText + " · fragmentos=" + fragmentsText + " · canales guía=" + guideText + " · coincidencias únicas=" + uniqueText + " · canales ambiguos=" + ambiguousApps.ToStr() + " · IDs ambiguos=" + ambiguousIdsText + " · canales con programación=" + matchedText)
     m.liveEpg = { programs: res.programs, ambiguousChannels: res.ambiguousChannels, fetchedAt: res.fetchedAt, ok: (res.ok = true) }
     UpdateLivePreviewInfo()
-    if m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
-        UpdateLiveTvEpgForItem(m.items[m.liveReconnectIdx], m.liveFullscreen, false)
-    else if m.liveTvScreen <> invalid
-        m.liveTvScreen.epgRows = []
+    if m.liveTvScreen <> invalid and m.liveTvScreen.visible = true
+        currentIndex = m.liveReconnectIdx
+        if currentIndex < 0 or currentIndex >= m.items.Count()
+            currentName = ""
+            if m.player <> invalid then currentName = LCase(SafeStr(m.player.channelName).Trim())
+            if currentName <> ""
+                for itemIndex = 0 to m.items.Count() - 1
+                    if LCase(SafeStr(m.items[itemIndex].name).Trim()) = currentName
+                        currentIndex = itemIndex
+                        exit for
+                    end if
+                end for
+            end if
+        end if
+        if currentIndex >= 0 and currentIndex < m.items.Count()
+            UpdateLiveTvEpgForItem(m.items[currentIndex], m.liveFullscreen, false)
+        end if
     end if
 end sub
 

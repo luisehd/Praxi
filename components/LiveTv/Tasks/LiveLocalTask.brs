@@ -23,6 +23,21 @@ function LiveLocalIsHttp(url as String) as Boolean
     return Left(low, 7) = "http://" or Left(low, 8) = "https://"
 end function
 
+function LiveLocalIsM3uContent(content as String) as Boolean
+    if content.Trim() = "" then return false
+    waitingForUrl = false
+    for each rawLine in content.Replace(Chr(13), "").Split(Chr(10))
+        line = rawLine.Trim()
+        if Left(UCase(line), 8) = "#EXTINF:"
+            waitingForUrl = true
+        else if waitingForUrl and line <> "" and Left(line, 1) <> "#"
+            if LiveLocalIsHttp(line) then return true
+            waitingForUrl = false
+        end if
+    end for
+    return false
+end function
+
 function LiveLocalCategoryLabel(bucket as String) as String
     if bucket = "cine" then return "Cine y series"
     if bucket = "sports" then return "Deportes"
@@ -740,13 +755,16 @@ end function
 ' Cada fuente se procesa al terminar su transferencia; la tarea publica snapshots parciales.
 function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex as Object, channels as Object, seenIds as Object, downloadedSources as Object, sourceDiagnostics as Object, countryCode as String) as Object
     port = CreateObject("roMessagePort")
-    if port = invalid then return { successfulSources: 0, failedSources: sources.Count(), started: 0 }
-
+    if port = invalid
+        for each source in sources
+            print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=ERROR | http=-2 | m3u=no_validada | motivo=puerto"
+        end for
+        return { successfulSources: 0, failedSources: sources.Count(), started: 0 }
+    end if
     pending = {}
     startedCount = 0
     failedCount = 0
     successfulCount = 0
-
     for sourceIndex = 0 to sources.Count() - 1
         if m.top.cancelRequested then exit for
         source = sources[sourceIndex]
@@ -764,17 +782,19 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex a
                 identity = transfer.GetIdentity().ToStr()
                 pending[identity] = { index: sourceIndex, path: tempFile, transfer: transfer }
                 startedCount = startedCount + 1
-                print "[Praxi][TV Popular] DESCARGA iniciada | fuente="; LiveLocalText(source.code)
+                print "[Praxi][TV] DESCARGA iniciada | fuente="; LiveLocalText(source.code)
             else
                 failedCount = failedCount + 1
                 DeleteFile(tempFile)
-                print "[Praxi][TV Popular] DESCARGA no iniciada | fuente="; LiveLocalText(source.code)
+                sourceDiagnostics.Push({ code: LiveLocalText(source.code), downloadStatus: "ERROR", httpCode: -2, m3uValid: false, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
+                print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=ERROR | http=-2 | m3u=no_validada | motivo=no_iniciada"
             end if
         else
             failedCount = failedCount + 1
+            sourceDiagnostics.Push({ code: LiveLocalText(source.code), downloadStatus: "ERROR", httpCode: -2, m3uValid: false, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
+            print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=ERROR | http=-2 | m3u=no_validada | motivo=transfer_invalido"
         end if
     end for
-
     timer = CreateObject("roTimespan")
     timer.Mark()
     remaining = pending.Count()
@@ -788,23 +808,27 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex a
                 transferInfo = pending[identity]
                 sourceIndex = transferInfo.index
                 responseCode = msg.GetResponseCode()
-                print "[Praxi][TV Popular] DESCARGA terminada | fuente="; LiveLocalText(sources[sourceIndex].code); " | http="; responseCode; " | msDesdeInicio="; timer.TotalMilliseconds()
-                if responseCode = 200 and not m.top.cancelRequested
-                    m3uContent = ReadAsciiFile(transferInfo.path)
-                    if m3uContent <> "" and not m.top.cancelRequested
-                        print "[Praxi][TV Popular] PROCESAMIENTO iniciado | fuente="; LiveLocalText(sources[sourceIndex].code); " | bytes="; Len(m3uContent)
-                        successfulCount = successfulCount + 1
-                        downloadedSources.Push(LiveLocalText(sources[sourceIndex].name))
-                        buildResult = BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, sources[sourceIndex].filterCountry = true, LiveLocalText(sources[sourceIndex].name), popularIndex, LiveLocalText(sources[sourceIndex].code), sourceIndex)
-                        stats = buildResult.stats
-                        sourceDiagnostics.Push({ name: LiveLocalText(sources[sourceIndex].name), candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls })
-                        print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | candidatos="; stats.candidates; " | portugues="; stats.excludedPortuguese; " | otrosFiltros="; stats.excludedOther; " | aceptados="; stats.accepted; " | nuevos="; stats.newChannels; " | urlsAlternativas="; stats.alternateUrls
-                        LiveLocalPublishPopularPartial(channels, successfulCount, failedCount, sourceDiagnostics)
-                    else
-                        failedCount = failedCount + 1
-                    end if
+                elapsedMs = timer.TotalMilliseconds()
+                m3uContent = ""
+                if responseCode = 200 then m3uContent = ReadAsciiFile(transferInfo.path)
+                if responseCode = 200 and LiveLocalIsM3uContent(m3uContent) and not m.top.cancelRequested
+                    print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | descarga=OK | http=200 | m3u=valida | msDesdeInicio="; elapsedMs
+                    successfulCount = successfulCount + 1
+                    downloadedSources.Push(LiveLocalText(sources[sourceIndex].name))
+                    buildResult = BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, sources[sourceIndex].filterCountry = true, LiveLocalText(sources[sourceIndex].name), popularIndex, LiveLocalText(sources[sourceIndex].code), sourceIndex)
+                    stats = buildResult.stats
+                    sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "OK", httpCode: 200, m3uValid: true, candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls })
+                    print "[Praxi][TV] APORTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | candidatos="; stats.candidates; " | aceptados="; stats.accepted; " | canalesNuevos="; stats.newChannels; " | urlsAlternativas="; stats.alternateUrls
+                    LiveLocalPublishPopularPartial(channels, successfulCount, failedCount, sourceDiagnostics)
                 else
                     failedCount = failedCount + 1
+                    if responseCode = 200
+                        sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "OK", httpCode: 200, m3uValid: false, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
+                        print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | descarga=OK | http=200 | m3u=INVALIDA | motivo=vacia_o_sin_entradas | msDesdeInicio="; elapsedMs
+                    else
+                        sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "ERROR", httpCode: responseCode, m3uValid: false, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
+                        print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | descarga=ERROR | http="; responseCode; " | m3u=no_validada | msDesdeInicio="; elapsedMs
+                    end if
                 end if
                 DeleteFile(transferInfo.path)
                 pending.Delete(identity)
@@ -812,40 +836,53 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex a
             end if
         end if
     end while
-
-    ' Cancelar únicamente las transferencias pendientes y borrar sus archivos parciales.
     for each identity in pending
         pending[identity].transfer.asyncCancel()
-        print "[Praxi][TV Popular] DESCARGA timeout/cancelada | fuente="; LiveLocalText(sources[pending[identity].index].code)
+        sourceIndex = pending[identity].index
+        print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | descarga=ERROR | http=-1 | m3u=no_validada | motivo=timeout_o_cancelacion"
+        sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "ERROR", httpCode: -1, m3uValid: false, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
         DeleteFile(pending[identity].path)
         failedCount = failedCount + 1
     end for
     return { successfulSources: successfulCount, failedSources: failedCount, started: startedCount }
 end function
 
-function DownloadLiveLocalM3u(m3uUrl as String, sourceIndex as Integer) as String
-    if m3uUrl = "" then return ""
+function DownloadLiveLocalM3u(m3uUrl as String, sourceIndex as Integer) as Object
+    result = { content: "", code: -2, elapsedMs: 0, status: "no_iniciada" }
+    if m3uUrl = "" then return result
     tempFile = "tmp:/iptv_source_" + sourceIndex.ToStr() + ".m3u"
+    DeleteFile(tempFile)
     port = CreateObject("roMessagePort")
     transfer = CreateObject("roUrlTransfer")
-    if port = invalid or transfer = invalid then return ""
+    if port = invalid or transfer = invalid then return result
     transfer.setUrl(m3uUrl)
     transfer.setMessagePort(port)
     transfer.addHeader("User-Agent", "Praxi/6.0")
     transfer.enableEncodings(true)
     transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.initClientCertificates()
-    m3uContent = ""
+    timer = CreateObject("roTimespan")
+    timer.Mark()
     if transfer.asyncGetToFile(tempFile)
         msg = wait(6000, port)
-        if type(msg) = "roUrlEvent" and msg.getResponseCode() = 200
-            m3uContent = ReadAsciiFile(tempFile)
+        if type(msg) = "roUrlEvent"
+            result.code = msg.GetResponseCode()
+            if result.code = 200
+                result.content = ReadAsciiFile(tempFile)
+                if result.content <> "" then result.status = "descargada"
+                if result.content = "" then result.status = "vacia"
+            else
+                result.status = "http_error"
+            end if
         else
             transfer.asyncCancel()
+            result.code = -1
+            result.status = "timeout"
         end if
     end if
+    result.elapsedMs = timer.TotalMilliseconds()
     DeleteFile(tempFile)
-    return m3uContent
+    return result
 end function
 
 sub runLiveLocalRequest()
@@ -884,21 +921,30 @@ sub runLiveLocalRequest()
         for sourceIndex = 0 to sources.Count() - 1
             if m.top.cancelRequested then return
             source = sources[sourceIndex]
-            m3uContent = DownloadLiveLocalM3u(LiveLocalText(source.url), sourceIndex)
+            downloadResult = DownloadLiveLocalM3u(LiveLocalText(source.url), sourceIndex)
             if m.top.cancelRequested then return
-            if m3uContent <> ""
+            m3uContent = downloadResult.content
+            if downloadResult.code = 200 and LiveLocalIsM3uContent(m3uContent)
                 successfulSources = successfulSources + 1
                 downloadedSources.Push(LiveLocalText(source.name))
                 buildResult = BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, source.filterCountry = true, LiveLocalText(source.name), {}, LiveLocalText(source.code), sourceIndex)
                 stats = buildResult.stats
-                sourceDiagnostics.Push({ name: LiveLocalText(source.name), candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls })
-                print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | candidatos="; stats.candidates; " | portugues="; stats.excludedPortuguese; " | otrosFiltros="; stats.excludedOther; " | aceptados="; stats.accepted; " | nuevos="; stats.newChannels; " | urlsAlternativas="; stats.alternateUrls
+                sourceDiagnostics.Push({ code: LiveLocalText(source.code), name: LiveLocalText(source.name), downloadStatus: "OK", httpCode: 200, m3uValid: true, candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls })
+                print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=OK | http=200 | m3u=valida | ms="; downloadResult.elapsedMs
+                print "[Praxi][TV] APORTE | fuente="; LiveLocalText(source.code); " | candidatos="; stats.candidates; " | aceptados="; stats.accepted; " | canalesNuevos="; stats.newChannels; " | urlsAlternativas="; stats.alternateUrls
             else
                 failedSources = failedSources + 1
+                sourceDiagnostics.Push({ code: LiveLocalText(source.code), name: LiveLocalText(source.name), downloadStatus: downloadResult.status, httpCode: downloadResult.code, m3uValid: false, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
+                if downloadResult.code = 200
+                    print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=OK | http=200 | m3u=INVALIDA | motivo=vacia_o_sin_entradas | ms="; downloadResult.elapsedMs
+                else
+                    print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=ERROR | http="; downloadResult.code; " | m3u=no_validada | motivo="; downloadResult.status; " | ms="; downloadResult.elapsedMs
+                end if
             end if
         end for
     end if
     if m.top.cancelRequested then return
+    print "[Praxi][TV] RESUMEN | fuentesOk="; successfulSources; "/"; sources.Count(); " | fuentesFallidas="; failedSources; " | canalesUnicos="; channels.Count()
     if successfulSources > 0
         if sourceKey = "popular"
             sortTimer = CreateObject("roTimespan")
@@ -935,36 +981,10 @@ sub runLiveLocalRequest()
             print "[Praxi][TV Popular] INDICES de canales terminados | ms="; indexTimer.TotalMilliseconds()
             print "[Praxi][TV Popular] TAREA completa | ms="; totalTimer.TotalMilliseconds(); " | canales="; channels.Count(); " | fuentesOk="; successfulSources; " | fuentesFallidas="; failedSources
         end if
-        m.top.result = {
-            ok: true,
-            sourceKey: sourceKey,
-            message: "Catálogo combinado. Fuentes disponibles: " + successfulSources.ToStr() + "; fallidas: " + failedSources.ToStr(),
-            channels: channels,
-            categories: categories,
-            channelIndexes: channelIndexes,
-            source: "combined",
-            successfulSources: successfulSources,
-            failedSources: failedSources,
-            downloadedSources: downloadedSources,
-            sourceDiagnostics: sourceDiagnostics,
-            refreshGeneration: m.top.refreshGeneration,
-            refreshChannelId: m.top.refreshChannelId
-        }
+        m.top.result = { ok: true, sourceKey: sourceKey, message: "Catálogo combinado. Fuentes disponibles: " + successfulSources.ToStr() + "; fallidas: " + failedSources.ToStr(), channels: channels, categories: categories, channelIndexes: channelIndexes, source: "combined", successfulSources: successfulSources, failedSources: failedSources, downloadedSources: downloadedSources, sourceDiagnostics: sourceDiagnostics, refreshGeneration: m.top.refreshGeneration, refreshChannelId: m.top.refreshChannelId }
         return
     end if
     if m.top.cancelRequested then return
-    m.top.result = {
-        ok: false,
-        sourceKey: sourceKey,
-        message: "No se pudo descargar ninguna de las fuentes de TV.",
-        channels: [],
-        categories: [],
-        channelIndexes: {},
-        source: "combined",
-        successfulSources: 0,
-        failedSources: failedSources,
-        sourceDiagnostics: sourceDiagnostics,
-        refreshGeneration: m.top.refreshGeneration,
-        refreshChannelId: m.top.refreshChannelId
-    }
+    m.top.result = { ok: false, sourceKey: sourceKey, message: "No se pudo descargar ninguna de las fuentes de TV.", channels: [], categories: [], channelIndexes: {}, source: "combined", successfulSources: 0, failedSources: failedSources, sourceDiagnostics: sourceDiagnostics, refreshGeneration: m.top.refreshGeneration, refreshChannelId: m.top.refreshChannelId }
 end sub
+

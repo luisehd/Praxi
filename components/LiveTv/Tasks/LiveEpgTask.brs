@@ -96,6 +96,19 @@ function EpgTitle(block as String) as String
     return EpgUnescape(Mid(block, gt + 1, closeTag - gt - 1))
 end function
 
+function EpgParseContentRange(value as String) as Object
+    raw = LCase(value.Trim())
+    if Left(raw, 6) <> "bytes " then return { valid: false }
+    slashAt = Instr(1, raw, "/")
+    dashAt = Instr(1, raw, "-")
+    if dashAt <= 6 or slashAt <= dashAt then return { valid: false }
+    rangeStart = Val(Mid(raw, 7, dashAt - 7))
+    rangeEnd = Val(Mid(raw, dashAt + 1, slashAt - dashAt - 1))
+    totalBytes = Val(Mid(raw, slashAt + 1))
+    if totalBytes <= 0 or rangeEnd < rangeStart or rangeEnd >= totalBytes then return { valid: false }
+    return { valid: true, rangeStart: rangeStart, rangeEnd: rangeEnd, totalBytes: totalBytes }
+end function
+
 ' Pide un fragmento Range y escribe la respuesta en tmp:/ para no retener cuerpos grandes en una cadena.
 ' Con 206 devuelve solo el fragmento (máximo 256 KB); con 200 conserva la ruta para lectura incremental.
 function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer) as Object
@@ -104,36 +117,50 @@ function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer)
     fs.Delete(path)
     transfer = CreateObject("roUrlTransfer")
     port = CreateObject("roMessagePort")
+    if transfer = invalid or port = invalid then return { code: -2, text: "", size: 0, path: "", rangeValid: false }
     transfer.setMessagePort(port)
     transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.initClientCertificates()
     transfer.addHeader("User-Agent", "PraxiRoku/1.0 (app de Roku; github.com/luisehd/Praxi)")
     transfer.addHeader("Range", "bytes=" + fromByte.ToStr() + "-" + toByte.ToStr())
     transfer.SetUrl(url)
-    if transfer.AsyncGetToFile(path) <> true then return { code: -2, text: "", size: 0, path: "" }
+    if transfer.AsyncGetToFile(path) <> true then return { code: -2, text: "", size: 0, path: "", rangeValid: false }
     msg = wait(20000, port)
     if type(msg) <> "roUrlEvent"
         transfer.AsyncCancel()
         fs.Delete(path)
-        return { code: -1, text: "", size: 0, path: "" }
+        return { code: -1, text: "", size: 0, path: "", rangeValid: false }
     end if
     code = msg.GetResponseCode()
     stat = fs.Stat(path)
     size = 0
     if stat <> invalid and stat.type = "file" then size = stat.size
     if code = 206
-        if size <= 0 or size > EpgChunkBytes()
+        headers = msg.GetResponseHeaders()
+        rangeHeader = ""
+        if headers <> invalid
+            for each headerName in headers
+                if LCase(headerName) = "content-range" then rangeHeader = SafeText(headers[headerName])
+            end for
+        end if
+        rangeInfo = EpgParseContentRange(rangeHeader)
+        if rangeInfo.valid <> true or rangeInfo.rangeStart <> fromByte or rangeInfo.rangeEnd > toByte
             fs.Delete(path)
-            return { code: code, text: "", size: size, path: "" }
+            return { code: code, text: "", size: size, path: "", rangeValid: false }
+        end if
+        expectedBytes = rangeInfo.rangeEnd - rangeInfo.rangeStart + 1
+        if size <> expectedBytes or size <= 0 or size > EpgChunkBytes()
+            fs.Delete(path)
+            return { code: code, text: "", size: size, path: "", rangeValid: false }
         end if
         partText = ReadAsciiFile(path)
         fs.Delete(path)
-        if partText = "" then return { code: code, text: "", size: size, path: "" }
-        return { code: code, text: partText, size: size, path: "" }
+        if partText = "" then return { code: code, text: "", size: size, path: "", rangeValid: false }
+        return { code: code, text: partText, size: size, path: "", rangeValid: true, rangeStart: rangeInfo.rangeStart, rangeEnd: rangeInfo.rangeEnd, totalBytes: rangeInfo.totalBytes, complete: (rangeInfo.rangeEnd + 1 >= rangeInfo.totalBytes) }
     end if
-    if code = 200 and size > 0 then return { code: code, text: "", size: size, path: path }
+    if code = 200 and size > 0 then return { code: code, text: "", size: size, path: path, rangeValid: true, totalBytes: size, complete: true }
     fs.Delete(path)
-    return { code: code, text: "", size: size, path: "" }
+    return { code: code, text: "", size: size, path: "", rangeValid: false }
 end function
 
 ' Indica si una palabra está en una lista.
@@ -339,6 +366,8 @@ end function
 function EpgConsumeFile(path as String, st as Object) as Boolean
     data = ReadAsciiFile(path)
     if data = "" then return false
+    lowData = LCase(data)
+    if Instr(1, lowData, "<tv") = 0 or Instr(1, lowData, "</tv>") = 0 then return false
     parsed = EpgConsumeText(data, st, "")
     data = invalid
     return parsed.ok
@@ -359,32 +388,56 @@ sub runLiveEpg()
             end if
         end for
     end if
-    ok = false
+    downloadComplete = false
     fragments = 0
+    totalBytes = 0
     urls = m.top.urls
     if urls <> invalid and st.wanted.Count() > 0
         for each url in urls
             carry = ""
             fromByte = 0
+            expectedTotal = 0
+            documentStarted = false
+            documentTail = ""
             while fromByte < EpgMaxBytes()
                 if m.top.cancelRequested = true then exit while
                 if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit while
                 part = EpgDownloadRange(SafeText(url), fromByte, fromByte + EpgChunkBytes() - 1)
-                print "[Praxi][EPG] respuesta | desde=" + fromByte.ToStr() + " | código=" + part.code.ToStr() + " | bytes=" + part.size.ToStr()
+                print "[Praxi][EPG] respuesta | desde=" + fromByte.ToStr() + " | codigo=" + part.code.ToStr() + " | bytes=" + part.size.ToStr()
                 if part.code = 206
+                    if part.rangeValid <> true
+                        print "[Praxi][EPG] fragmento rechazado | Content-Range ausente/inconsistente o tamaño distinto"
+                        exit while
+                    end if
+                    if expectedTotal = 0 then expectedTotal = part.totalBytes
+                    if part.totalBytes <> expectedTotal or expectedTotal > EpgMaxBytes()
+                        print "[Praxi][EPG] descarga detenida | tamaño total inválido o superior al límite"
+                        exit while
+                    end if
+                    if part.rangeStart <> fromByte or part.rangeEnd < fromByte then exit while
                     if part.text = "" then exit while
-                    ok = true
-                    fragments = fragments + 1
                     parsed = EpgConsumeText(part.text, st, carry)
                     carry = parsed.carry
                     if parsed.ok <> true then exit while
-                    fromByte = fromByte + part.size
-                    if part.size < EpgChunkBytes() then exit while
+                    if Instr(1, LCase(part.text), "<tv") > 0 then documentStarted = true
+                    documentTail = Right(documentTail + part.text, 512)
+                    fragments = fragments + 1
+                    fromByte = part.rangeEnd + 1
+                    totalBytes = fromByte
+                    if part.complete = true
+                        if documentStarted and Instr(1, LCase(documentTail), "</tv>") > 0
+                            downloadComplete = true
+                        else
+                            print "[Praxi][EPG] documento XMLTV incompleto: falta la etiqueta de cierre"
+                        end if
+                        exit while
+                    end if
                 else if part.code = 200
                     print "[Praxi][EPG] servidor ignora Range | lectura completa limitada a " + EpgMaxBytes().ToStr() + " bytes"
                     if part.size <= EpgMaxBytes() and part.path <> ""
-                        ok = EpgConsumeFile(part.path, st)
-                        if ok then fragments = fragments + 1
+                        downloadComplete = EpgConsumeFile(part.path, st)
+                        totalBytes = part.size
+                        if downloadComplete then fragments = fragments + 1
                     else
                         print "[Praxi][EPG] respuesta completa descartada | excede límite o está vacía"
                     end if
@@ -395,12 +448,19 @@ sub runLiveEpg()
                     exit while
                 end if
             end while
+            if not downloadComplete and totalBytes >= EpgMaxBytes()
+                print "[Praxi][EPG] descarga detenida | alcanzó el límite sin completar XMLTV"
+            end if
+            exit for
         end for
     end if
     if st.channelsDone <> true then EpgFinalizeChannelMatches(st)
     matched = st.programs.Count()
     guideChannels = st.guideChannelCount
     ambiguousApps = st.ambiguousApps.Count()
-    print "[Praxi][EPG] fin | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | coincidenciasUnicas=" + st.uniqueMatches.ToStr() + " | canalesAmbiguos=" + ambiguousApps.ToStr() + " | idsAmbiguos=" + st.ambiguousGuideIds.ToStr() + " | canalesConProgramacion=" + matched.ToStr()
-    m.top.result = { ok: ok, programs: st.programs, ambiguousChannels: st.ambiguousApps, uniqueMatches: st.uniqueMatches, ambiguousGuideIds: st.ambiguousGuideIds, matched: matched, guideChannels: guideChannels, fragments: fragments, fetchedAt: nowSec }
+    completeText = "no"
+    if downloadComplete then completeText = "si"
+    print "[Praxi][EPG] fin | completa=" + completeText + " | bytes=" + totalBytes.ToStr() + " | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | coincidenciasUnicas=" + st.uniqueMatches.ToStr() + " | canalesAmbiguos=" + ambiguousApps.ToStr() + " | idsAmbiguos=" + st.ambiguousGuideIds.ToStr() + " | canalesConProgramacion=" + matched.ToStr()
+    m.top.result = { ok: downloadComplete, complete: downloadComplete, programs: st.programs, ambiguousChannels: st.ambiguousApps, uniqueMatches: st.uniqueMatches, ambiguousGuideIds: st.ambiguousGuideIds, matched: matched, guideChannels: guideChannels, fragments: fragments, totalBytes: totalBytes, fetchedAt: nowSec }
 end sub
+
