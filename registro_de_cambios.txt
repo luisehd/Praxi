@@ -1,3 +1,15 @@
+Versión: 7.3 build 497
+Fecha: 26/12/2026
+Área / Plataforma: Roku · TV en vivo · validación panorámica y recuperación de alternativas
+Motivo / Contexto: Aceptar únicamente señales panorámicas 16:9 y cinematográficas, y recuperar otra alternativa cuando el formato real de reproducción no cumple el intervalo permitido.
+Cambio realizado:
+- LiveChannelProbeTask.brs: la sonda HLS considera válidas las variantes declaradas entre 1.7777:1 y 2.40:1; rechaza manifiestos cuyas variantes con RESOLUTION son todas inválidas y conserva los que no declaran resolución como aspecto desconocido.
+- VideoPlayerLiveTv.brs: durante la reproducción, tres segmentos consecutivos fuera del intervalo válido provocan el cambio automático a la siguiente alternativa. Si no hay más, se conserva la señal actual y aparece un banner pequeño y temporal informando que no hay más señales en formato válido.
+- reglas_globales_del_proyecto.txt: documenta los formatos admitidos, la detección durante la reproducción y el comportamiento al agotar alternativas.
+- manifest: build_version 496 -> 497.
+Módulos afectados: TV en vivo · sonda HLS · selección de alternativas · reproductor · documentación global · distribución Roku.
+Impacto / Notas: Se mantienen las prioridades de idioma, fuente, latencia, resolución y calidad; no se altera el orden editorial de canales. La relación de aspecto se obtiene de RESOLUTION en HLS y de las dimensiones reales reportadas por Roku; no detecta barras negras incrustadas dentro del cuadro de video. Validación estática pendiente de ejecutar; compilación Roku y prueba en dispositivo no realizadas.
+
 Versión: 7.3 build 496
 Fecha: 26/12/2026
 Hora: 23:29 (UTC-6)

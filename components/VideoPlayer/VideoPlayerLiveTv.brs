@@ -11,7 +11,7 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveEverPlayed = false
     m.localLivePlayingAt = 0
     m.localLiveSegmentSeen = {}
-    m.localLiveAspectSquareStreak = 0
+    m.localLiveAspectInvalidStreak = 0
     m.localLiveAspectDecision = false
     m.localLiveAspectLastSequence = ""
     m.localLiveLastBufferSignature = ""
@@ -338,7 +338,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.localLivePlayingAt = 0
     m.localLiveLastBufferSignature = ""
     m.localLiveMetricState = { startSeconds: 0, maxWidth: 0, maxHeight: 0, bitrateSum: 0, bitrateSamples: 0, downloadSpeedSum: 0, downloadSpeedSamples: 0, segmentCount: 0, segmentErrors: 0, underruns: 0, rebufferCount: 0, measuredNetworkBitrateBps: 0 }
-    m.localLiveAspectSquareStreak = 0
+    m.localLiveAspectInvalidStreak = 0
     m.localLiveAspectDecision = false
     m.localLiveAspectLastSequence = ""
     m.localLiveMetricsUrl = SafeStr(m.localLiveUrls[index]).Trim()
@@ -496,21 +496,21 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic)
     if sequence <> "" and sequence = m.localLiveAspectLastSequence then return
     if sequence <> "" then m.localLiveAspectLastSequence = sequence
     ratio = width / height
-    if ratio >= 0.95 and ratio <= 1.05
-        m.localLiveAspectSquareStreak = m.localLiveAspectSquareStreak + 1
+    if ratio < 1.7777 or ratio > 2.40
+        m.localLiveAspectInvalidStreak = m.localLiveAspectInvalidStreak + 1
     else
-        m.localLiveAspectSquareStreak = 0
+        m.localLiveAspectInvalidStreak = 0
         return
     end if
-    if m.localLiveAspectSquareStreak < 3 then return
+    if m.localLiveAspectInvalidStreak < 3 then return
     m.localLiveAspectDecision = true
     ratioText = ratio.ToStr()
-    PraxiAppendTvLogEntry("FORMATO ESTRECHO: alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · dimensiones=" + Int(width).ToStr() + "x" + Int(height).ToStr() + " · relación=" + ratioText + " · muestras consecutivas=3")
+    PraxiAppendTvLogEntry("FORMATO NO VÁLIDO: alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · dimensiones=" + Int(width).ToStr() + "x" + Int(height).ToStr() + " · relación=" + ratioText + " · muestras consecutivas=3")
     if TryNextLocalLiveUrl()
-        FlashAV("Imagen casi cuadrada; probando otra señal")
+        FlashAV("Formato no válido; probando otra señal")
     else
-        PraxiAppendTvLogEntry("FORMATO ESTRECHO: no hay más alternativas · se conserva la señal actual")
-        FlashAV("Imagen casi cuadrada; sin más alternativas")
+        PraxiAppendTvLogEntry("FORMATO NO VÁLIDO: no hay más alternativas válidas · se conserva la señal actual")
+        FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
     end if
 end sub
 

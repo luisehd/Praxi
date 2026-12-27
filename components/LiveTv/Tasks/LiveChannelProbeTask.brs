@@ -304,8 +304,7 @@ function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sour
     hasVideo = false
     hasAudio = false
     resolvedVariants = 0
-    squareVariants = 0
-    nonSquareVariants = 0
+    validAspectVariants = 0
     for each rawLine in body.Split(chr(10))
         line = rawLine.Trim()
         if Instr(1, line, "#EXT-X-STREAM-INF") = 1
@@ -313,10 +312,8 @@ function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sour
             ratio = LiveProbeResolutionRatio(line)
             if ratio > 0
                 resolvedVariants = resolvedVariants + 1
-                if ratio >= 0.95 and ratio <= 1.05
-                    squareVariants = squareVariants + 1
-                else
-                    nonSquareVariants = nonSquareVariants + 1
+                if ratio >= 1.7777 and ratio <= 2.40
+                    validAspectVariants = validAspectVariants + 1
                 end if
             end if
             matches = codecRegex.Match(line)
@@ -337,10 +334,10 @@ function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sour
             verdict.reason = "sin-audio"
         end if
     end if
-    if verdict.show and resolvedVariants > 0 and squareVariants = resolvedVariants
+    if verdict.show and resolvedVariants > 0 and validAspectVariants = 0
         verdict.show = false
-        verdict.reason = "formato-cuadrado"
-    else if verdict.show and nonSquareVariants > 0
+        verdict.reason = "formato-no-valido"
+    else if verdict.show and validAspectVariants > 0
         verdict.aspectRank = 0
     end if
     return verdict
