@@ -1,3 +1,17 @@
+Versión: 7.3 build 488
+Fecha: 26/12/2026
+Hora: 18:19 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · catálogo editorial de Películas
+Motivo / Contexto: Restaurar el límite de presentación de Películas a 40 canales válidos y conservar una cola ampliada de alternativas editoriales para cubrir faltantes.
+Cambio realizado:
+- LivePopularChannels.brs reemplaza el catálogo de Películas por los 123 nombres proporcionados por el usuario, conservando su orden exacto y los alias que ya existían para nombres coincidentes.
+- Las primeras 40 entradas quedan como prioridad; las 83 restantes se prueban como respaldo hasta completar 40 canales válidos o agotar candidatos.
+- HomeScreenLiveProbe.brs restaura el objetivo de Películas a 40 y amplía el límite de candidatos de listas fijas a 150 para que las 123 entradas puedan ser evaluadas.
+- reglas_globales_del_proyecto.txt documenta el catálogo de 123 entradas y la jerarquía 40 prioritarios + 83 de respaldo.
+- manifest: build_version 487 -> 488.
+Módulos afectados: TV en vivo · catálogo editorial · sondeo de disponibilidad.
+Impacto / Notas: Solo se muestran señales publicadas en las fuentes que superen filtros y sonda. Se conservan las reglas de idioma, jerarquía de alternativas, caché y orden editorial. Prueba de reproducción pendiente en dispositivo Roku.
+
 Versión: 7.3 build 487 (sin cambio de versión)
 Fecha: 26/12/2026
 Hora: 18:09 (UTC-6)

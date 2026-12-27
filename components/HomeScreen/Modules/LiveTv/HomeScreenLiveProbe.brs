@@ -205,7 +205,7 @@ function LiveFixedListTotal() as Integer
     categoryId = LCase(SafeStr(m.liveActivePopularCategory))
     if categoryId = "musica" then return 10
     if categoryId = "anime_animacion" then return 53
-    if categoryId = "peliculas" then return 80
+    if categoryId = "peliculas" then return 40
     if categoryId = "series" or categoryId = "deportes" or categoryId = "infantil" or categoryId = "documentales" or categoryId = "comedia" or categoryId = "noticias" then return 40
     return 0
 end function
@@ -221,7 +221,7 @@ function LiveFixedFirstMilestone() as Integer
 end function
 
 function LiveProbeCandidateCap() as Integer
-    if LiveFixedListActive() then return 120
+    if LiveFixedListActive() then return 150
     return 60
 end function
 
