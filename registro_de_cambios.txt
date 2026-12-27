@@ -1,3 +1,16 @@
+Versión: 7.3 build 493
+Fecha: 26/12/2026
+Hora: 19:58 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · filtro de listas preestablecidas populares
+Motivo / Contexto: Evitar que el metadato tvg-country descarte señales de las nueve categorías populares preestablecidas, sin cambiar los filtros de las demás listas.
+Cambio realizado:
+- LiveLocalTask.brs omite tvg-country únicamente al ejecutar los filtros de exclusión y el filtro opcional por país para sourceKey=popular. Se mantienen los descartes por nombre y tvg-language.
+- tvg-country sigue disponible como fallback regional para la clave de agrupación y deduplicación; las demás fuentes y listas conservan el filtrado por país existente.
+- reglas_globales_del_proyecto.txt documenta la excepción limitada a las categorías populares.
+- manifest: build_version incrementado de 492 a 493.
+Módulos afectados: TV en vivo · agregación M3U · filtro de idioma/país · documentación global · distribución Roku.
+Impacto / Notas: No se modifica LiveChannelLangFilter.brs ni la jerarquía de alternativas. Revisión estática; compilación y prueba en dispositivo Roku no realizadas.
+
 Versión: 7.3 build 492
 Fecha: 26/12/2026
 Hora: 19:34 (UTC-6)

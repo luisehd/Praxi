@@ -359,9 +359,9 @@ function LiveLocalCountryMatches(code as String, text as String) as Boolean
     return false
 end function
 
-function LiveLocalCountryItemMatches(item as Object, code as String) as Boolean
+function LiveLocalCountryItemMatches(item as Object, code as String, includeTvgCountry as Boolean) as Boolean
     if code = "" then return true
-    if LiveLocalCountryMatches(code, LiveLocalText(item.tvgCountry)) then return true
+    if includeTvgCountry and LiveLocalCountryMatches(code, LiveLocalText(item.tvgCountry)) then return true
     if LiveLocalCountryMatches(code, LiveLocalText(item.groupTitle)) then return true
     if LiveLocalCountryMatches(code, LiveLocalText(item.id)) then return true
     if LiveLocalCountryMatches(code, LiveLocalText(item.name)) then return true
@@ -495,7 +495,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
             matches.Push({ name: LiveLocalStripOptionAndQuality(originalName), category: "" })
         end if
         if matches.Count() = 0 then url = ""
-        if filterCountry and not LiveLocalCountryItemMatches(item, countryCode) then url = ""
+        if filterCountry and not LiveLocalCountryItemMatches(item, countryCode, not isPopular) then url = ""
         exclusionCounted = false
         acceptedCounted = false
         if LiveLocalIsHttp(url)
@@ -520,7 +520,9 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                     channelId = "popular:" + popularCategory + ":" + LiveLocalNormalizeChannelName(channelName) + ":" + regionKey
                     bucket = popularCategory
                 end if
-                exclusionReason = PraxiLiveChannelExclusionReason(channelName, LiveLocalText(item.tvgCountry), LiveLocalText(item.tvgLanguage))
+                countryMetadataForFilter = LiveLocalText(item.tvgCountry)
+                if isPopular then countryMetadataForFilter = ""
+                exclusionReason = PraxiLiveChannelExclusionReason(channelName, countryMetadataForFilter, LiveLocalText(item.tvgLanguage))
                 if exclusionReason <> ""
                     if not exclusionCounted
                         if exclusionReason = "portuguese"
