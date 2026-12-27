@@ -16,7 +16,7 @@ sub runLiveChannelProbe()
         urls = []
         if SafeProbeString(m.top.url) <> "" then urls.Push(SafeProbeString(m.top.url))
     end if
-    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], cancelledIndexes: [], elapsedByIndex: {}, heightByIndex: {}, bestBand: 3, bestSpanish: false, bestHeight: 0, diag: [] }
+    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], cancelledIndexes: [], elapsedByIndex: {}, heightByIndex: {}, aspectRankByIndex: {}, bestBand: 3, bestSpanish: false, bestHeight: 0, diag: [] }
     if urls.Count() = 0
         result.reason = "url"
         m.top.result = result
@@ -133,7 +133,7 @@ sub runLiveChannelProbe()
                     if verdict.show
                         elapsedMs = timer.TotalMilliseconds()
                         if firstValidAt < 0 then firstValidAt = elapsedMs
-                        successful.Push({ index: index, elapsed: elapsedMs, band: LiveProbeLatencyBand(elapsedMs), quality: LiveProbeQualityRank(qualities, index), spanish: (verdict.spanishConfirmed = true), height: LiveProbeMaxHeight(body) })
+                        successful.Push({ index: index, elapsed: elapsedMs, band: LiveProbeLatencyBand(elapsedMs), quality: LiveProbeQualityRank(qualities, index), spanish: (verdict.spanishConfirmed = true), height: LiveProbeMaxHeight(body), aspectRank: verdict.aspectRank })
                     else
                         failedIndexes.Push(index)
                         if firstReason = "" then firstReason = verdict.reason
@@ -189,6 +189,7 @@ sub runLiveChannelProbe()
         if item.spanish then result.spanishIndexes.Push(item.index)
         result.elapsedByIndex[item.index.ToStr()] = item.elapsed
         result.heightByIndex[item.index.ToStr()] = item.height
+        result.aspectRankByIndex[item.index.ToStr()] = item.aspectRank
     end for
     if successful.Count() > 0
         result.bestBand = successful[0].band
@@ -254,6 +255,7 @@ end function
 
 function LiveProbeRankBetter(a as Object, b as Object) as Boolean
     if a.priority <> b.priority then return a.priority < b.priority
+    if a.aspectRank <> b.aspectRank then return a.aspectRank < b.aspectRank
     if a.elapsed >= 0 and b.elapsed < 0 then return true
     if a.elapsed < 0 and b.elapsed >= 0 then return false
     if a.elapsed >= 0 and b.elapsed >= 0 and a.elapsed <> b.elapsed then return a.elapsed < b.elapsed
@@ -284,7 +286,7 @@ function LiveProbeMaxHeight(body as String) as Integer
 end function
 
 function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sourceDual = false as Boolean) as Object
-    verdict = { show: true, reason: "", spanishConfirmed: sourceSpanish }
+    verdict = { show: true, reason: "", spanishConfirmed: sourceSpanish, aspectRank: 1 }
     if Instr(1, body, "#EXT-X-STREAM-INF") = 0 then return verdict
     audioTrackCount = LiveProbeAudioTrackCount(body)
     audioHasSpanish = LiveProbeAudioHasSpanish(body)
@@ -303,6 +305,7 @@ function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sour
     hasAudio = false
     resolvedVariants = 0
     squareVariants = 0
+    nonSquareVariants = 0
     for each rawLine in body.Split(chr(10))
         line = rawLine.Trim()
         if Instr(1, line, "#EXT-X-STREAM-INF") = 1
@@ -310,7 +313,11 @@ function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sour
             ratio = LiveProbeResolutionRatio(line)
             if ratio > 0
                 resolvedVariants = resolvedVariants + 1
-                if ratio >= 0.95 and ratio <= 1.05 then squareVariants = squareVariants + 1
+                if ratio >= 0.95 and ratio <= 1.05
+                    squareVariants = squareVariants + 1
+                else
+                    nonSquareVariants = nonSquareVariants + 1
+                end if
             end if
             matches = codecRegex.Match(line)
             if matches <> invalid and matches.Count() > 1
@@ -333,6 +340,8 @@ function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sour
     if verdict.show and resolvedVariants > 0 and squareVariants = resolvedVariants
         verdict.show = false
         verdict.reason = "formato-cuadrado"
+    else if verdict.show and nonSquareVariants > 0
+        verdict.aspectRank = 0
     end if
     return verdict
 end function

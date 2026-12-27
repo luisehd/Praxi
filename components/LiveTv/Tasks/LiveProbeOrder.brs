@@ -36,6 +36,15 @@ function LiveHeightOfIndex(cache as Object, index as Integer) as Integer
     return cache.heightByIndex[key]
 end function
 
+' Prioriza una alternativa con alguna variante no cuadrada; 1 significa aspecto no declarado.
+function LiveAspectRankOfIndex(cache as Object, index as Integer) as Integer
+    key = index.ToStr()
+    if cache.aspectRankByIndex = invalid or not cache.aspectRankByIndex.DoesExist(key) then return 1
+    rank = cache.aspectRankByIndex[key]
+    if rank = invalid then return 1
+    return rank
+end function
+
 ' Campos de orden de una alternativa de la caché de sondeo.
 function LiveProbeItemFromCache(cache as Object, index as Integer) as Object
     spanish = false
@@ -56,8 +65,9 @@ function LiveProbeItemFromCache(cache as Object, index as Integer) as Object
     if cache.originalSources <> invalid and index >= 0 and index < cache.originalSources.Count() then source = SafeStr(cache.originalSources[index])
     elapsed = LiveElapsedOfIndex(cache, index)
     height = LiveHeightOfIndex(cache, index)
+    aspectRank = LiveAspectRankOfIndex(cache, index)
     priority = LiveAlternativePriorityTier(spanish, source, elapsed, height, bestElapsed, bestHeight)
-    return { index: index, seq: index, band: LiveBandOfIndex(cache, index), elapsed: elapsed, spanish: spanish, height: height, quality: quality, priority: priority }
+    return { index: index, seq: index, band: LiveBandOfIndex(cache, index), elapsed: elapsed, spanish: spanish, height: height, aspectRank: aspectRank, quality: quality, priority: priority }
 end function
 
 ' Fija banda, español, altura y calidad de un canal según su mejor alternativa válida.
@@ -108,6 +118,7 @@ end function
 
 function LiveRankBetter(a as Object, b as Object) as Boolean
     if a.priority <> b.priority then return a.priority < b.priority
+    if a.aspectRank <> b.aspectRank then return a.aspectRank < b.aspectRank
     if a.elapsed >= 0 and b.elapsed < 0 then return true
     if a.elapsed < 0 and b.elapsed >= 0 then return false
     if a.elapsed >= 0 and b.elapsed >= 0 and a.elapsed <> b.elapsed then return a.elapsed < b.elapsed
@@ -133,6 +144,7 @@ end function
 function LiveAltBetter(a as Object, b as Object) as Boolean
     if a.available <> b.available then return a.available = true
     if a.priority <> b.priority then return a.priority < b.priority
+    if a.aspectRank <> b.aspectRank then return a.aspectRank < b.aspectRank
     if a.elapsed >= 0 and b.elapsed < 0 then return true
     if a.elapsed < 0 and b.elapsed >= 0 then return false
     if a.elapsed >= 0 and b.elapsed >= 0 and a.elapsed <> b.elapsed then return a.elapsed < b.elapsed

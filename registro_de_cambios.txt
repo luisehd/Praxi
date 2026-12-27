@@ -1,3 +1,17 @@
+Versión: 7.3 build 496
+Fecha: 26/12/2026
+Hora: 23:29 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · detección y recuperación de formato de imagen
+Motivo / Contexto: Excluir señales identificadas como casi cuadradas y recuperar automáticamente otra alternativa cuando las dimensiones reales del video contradicen o no declaran el manifiesto.
+Cambio realizado:
+- La sonda conserva por URL una clasificación de aspecto: las alternativas con variantes no cuadradas declaradas se prefieren dentro del mismo nivel de idioma/fuente; las señales cuyos manifiestos maestros tienen únicamente variantes casi cuadradas (0.95–1.05) siguen excluidas.
+- Durante la reproducción, tres segmentos consecutivos con relación ancho/alto entre 0.95 y 1.05 provocan el cambio automático a la siguiente URL alternativa. Si no existe otra, se conserva la señal actual y se muestra un aviso temporal.
+- Las señales 4:3 no se consideran cuadradas. Los logs registran dimensiones, relación, alternativa e intentos, sin URLs.
+- reglas_globales_del_proyecto.txt documenta la política y el umbral.
+- manifest: build_version 495 -> 496.
+Módulos afectados: TV en vivo · sonda HLS · jerarquía de alternativas · reproductor · diagnóstico · documentación global.
+Impacto / Notas: No se altera el orden editorial de canales ni las prioridades superiores de idioma/fuente. Revisión estática y validación estructural; compilación Roku y prueba en dispositivo pendientes.
+
 Versión: 7.3 build 495
 Fecha: 26/12/2026
 Hora: 22:16 (UTC-6)

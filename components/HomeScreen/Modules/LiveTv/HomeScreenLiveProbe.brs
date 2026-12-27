@@ -313,10 +313,12 @@ sub OnLiveProbeTaskResult(event as Object)
             if res.elapsedByIndex<>invalid then elapsed=res.elapsedByIndex
             if res.heightByIndex<>invalid then heights=res.heightByIndex
         end if
+        aspectRanks={}
+        if res.show=true and res.aspectRankByIndex<>invalid then aspectRanks=res.aspectRankByIndex
         for each spanishIndex in spanish
             if spanishIndex >= 0 and spanishIndex < originalSpanish.Count() then originalSpanish[spanishIndex] = true
         end for
-        cache={show:(res.show=true),channelKey:LiveProbeKeyOf(entry.channel),originalUrls:urls,originalHeaders:headers,originalQualities:qualities,originalSources:sources,originalDeclaredSpanish:declaredSpanish,originalDeclaredDual:declaredDual,originalSpanish:originalSpanish,allIndexes:allIndexes,successfulIndexes:successes,spanishIndexes:spanish,elapsedByIndex:elapsed,heightByIndex:heights,retryDone:false}
+        cache={show:(res.show=true),channelKey:LiveProbeKeyOf(entry.channel),originalUrls:urls,originalHeaders:headers,originalQualities:qualities,originalSources:sources,originalDeclaredSpanish:declaredSpanish,originalDeclaredDual:declaredDual,originalSpanish:originalSpanish,allIndexes:allIndexes,successfulIndexes:successes,spanishIndexes:spanish,elapsedByIndex:elapsed,heightByIndex:heights,aspectRankByIndex:aspectRanks,retryDone:false}
         LiveProbeCacheSetOrder(cache,order)
         LiveProbeApplySessionCache(entry.channel,cache)
         if entry.fixedList=true then m.liveProbeResultCache[LiveProbeKeyOf(entry.channel)]=cache
@@ -487,8 +489,10 @@ function LiveAltItem(channel as Object, channelKey as String, index as Integer) 
     end for
     source = "--"
     if channel.candidateSources <> invalid and index < channel.candidateSources.Count() then source = SafeStr(channel.candidateSources[index])
+    aspectRank = 1
+    if channel.candidateAspectRanks <> invalid and index < channel.candidateAspectRanks.Count() then aspectRank = channel.candidateAspectRanks[index]
     priority = LiveAlternativePriorityTier(spanish, source, elapsed, height, bestElapsed, bestHeight)
-    return { index: index, seq: index, band: band, elapsed: elapsed, available: available, spanish: spanish, learned: learned, height: height, quality: quality, priority: priority }
+    return { index: index, seq: index, band: band, elapsed: elapsed, available: available, spanish: spanish, learned: learned, height: height, aspectRank: aspectRank, quality: quality, priority: priority }
 end function
 
 ' Reordena las alternativas de un canal para reproducir: la primera es la que se abre.
@@ -500,7 +504,7 @@ sub LiveApplyPlaybackScoreOrder(channel as Object)
         items.Push(LiveAltItem(channel, channelKey, i))
     end for
     LiveAltSort(items)
-    urls=[]:headers=[]:qualities=[]:sources=[]:declaredSpanish=[]:declaredDual=[]:spanish=[]:bands=[]:heights=[]:elapsed=[]
+    urls=[]:headers=[]:qualities=[]:sources=[]:declaredSpanish=[]:declaredDual=[]:spanish=[]:bands=[]:heights=[]:aspectRanks=[]:elapsed=[]
     for each item in items
         index = item.index
         urls.Push(channel.candidateUrls[index])
@@ -522,11 +526,14 @@ sub LiveApplyPlaybackScoreOrder(channel as Object)
         height = 0
         if channel.candidateHeights <> invalid and index < channel.candidateHeights.Count() then height = channel.candidateHeights[index]
         heights.Push(height)
+        aspectRank = 1
+        if channel.candidateAspectRanks <> invalid and index < channel.candidateAspectRanks.Count() then aspectRank = channel.candidateAspectRanks[index]
+        aspectRanks.Push(aspectRank)
         elapsedMs = -1.0
         if channel.candidateElapsed <> invalid and index < channel.candidateElapsed.Count() then elapsedMs = channel.candidateElapsed[index]
         elapsed.Push(elapsedMs)
     end for
-    channel.candidateUrls=urls:channel.candidateHeaders=headers:channel.candidateQualities=qualities:channel.candidateSources=sources:channel.candidateDeclaredSpanish=declaredSpanish:channel.candidateDeclaredDual=declaredDual:channel.candidateSpanish=spanish:channel.candidateBands=bands:channel.candidateHeights=heights:channel.candidateElapsed=elapsed
+    channel.candidateUrls=urls:channel.candidateHeaders=headers:channel.candidateQualities=qualities:channel.candidateSources=sources:channel.candidateDeclaredSpanish=declaredSpanish:channel.candidateDeclaredDual=declaredDual:channel.candidateSpanish=spanish:channel.candidateBands=bands:channel.candidateHeights=heights:channel.candidateAspectRanks=aspectRanks:channel.candidateElapsed=elapsed
     channel.channelCode="DIRECT_MULTI:"+SafeStr(urls[0])
 end sub
 
@@ -550,7 +557,7 @@ function LiveProbeCacheMatches(channel as Object,cache as Object) as Boolean
     return true
 end function
 sub LiveProbeCacheSetOrder(cache as Object,order as Object)
-    urls=[]:headers=[]:qualities=[]:sources=[]:declaredSpanish=[]:declaredDual=[]:spanish=[]:bands=[]:heights=[]:elapsed=[]
+    urls=[]:headers=[]:qualities=[]:sources=[]:declaredSpanish=[]:declaredDual=[]:spanish=[]:bands=[]:heights=[]:aspectRanks=[]:elapsed=[]
     for each index in order
         if index>=0 and index<cache.originalUrls.Count()
             urls.Push(cache.originalUrls[index]):headers.Push(cache.originalHeaders[index]):qualities.Push(cache.originalQualities[index]):sources.Push(cache.originalSources[index])
@@ -565,14 +572,15 @@ sub LiveProbeCacheSetOrder(cache as Object,order as Object)
             spanish.Push(isSpanish)
             bands.Push(LiveBandOfIndex(cache,index))
             heights.Push(LiveHeightOfIndex(cache,index))
+            aspectRanks.Push(LiveAspectRankOfIndex(cache,index))
             elapsed.Push(LiveElapsedOfIndex(cache,index))
         end if
     end for
-    cache.urls=urls:cache.headers=headers:cache.qualities=qualities:cache.sources=sources:cache.declaredSpanish=declaredSpanish:cache.declaredDual=declaredDual:cache.spanish=spanish:cache.bands=bands:cache.heights=heights:cache.elapsed=elapsed:cache.orderedIndexes=order
+    cache.urls=urls:cache.headers=headers:cache.qualities=qualities:cache.sources=sources:cache.declaredSpanish=declaredSpanish:cache.declaredDual=declaredDual:cache.spanish=spanish:cache.bands=bands:cache.heights=heights:cache.aspectRanks=aspectRanks:cache.elapsed=elapsed:cache.orderedIndexes=order
 end sub
 sub LiveProbeApplySessionCache(channel as Object,cache as Object)
     if channel=invalid or cache=invalid or cache.urls=invalid or cache.urls.Count()=0 then return
-    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources:channel.candidateDeclaredSpanish=cache.declaredSpanish:channel.candidateDeclaredDual=cache.declaredDual:channel.candidateSpanish=cache.spanish:channel.candidateBands=cache.bands:channel.candidateHeights=cache.heights:channel.candidateElapsed=cache.elapsed
+    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources:channel.candidateDeclaredSpanish=cache.declaredSpanish:channel.candidateDeclaredDual=cache.declaredDual:channel.candidateSpanish=cache.spanish:channel.candidateBands=cache.bands:channel.candidateHeights=cache.heights:channel.candidateAspectRanks=cache.aspectRanks:channel.candidateElapsed=cache.elapsed
     channel.channelCode="DIRECT_MULTI:"+SafeStr(cache.urls[0])
     LiveProbeSetChannelRank(channel,cache)
 end sub
@@ -661,6 +669,12 @@ sub OnLiveProbeRetryTaskResult(event as Object)
         if res.heightByIndex<>invalid
             for each heightKey in res.heightByIndex
                 cache.heightByIndex[heightKey]=res.heightByIndex[heightKey]
+            end for
+        end if
+        if cache.aspectRankByIndex=invalid then cache.aspectRankByIndex={}
+        if res.aspectRankByIndex<>invalid
+            for each aspectKey in res.aspectRankByIndex
+                cache.aspectRankByIndex[aspectKey]=res.aspectRankByIndex[aspectKey]
             end for
         end if
         cache.successfulIndexes=LiveProbeMergeIndexes(cache.successfulIndexes,res.successfulIndexes)

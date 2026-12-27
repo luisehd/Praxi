@@ -11,6 +11,9 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveEverPlayed = false
     m.localLivePlayingAt = 0
     m.localLiveSegmentSeen = {}
+    m.localLiveAspectSquareStreak = 0
+    m.localLiveAspectDecision = false
+    m.localLiveAspectLastSequence = ""
     m.localLiveLastBufferSignature = ""
     m.localLiveMetricState = {}
     m.localLiveMetricsUrl = ""
@@ -335,6 +338,9 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.localLivePlayingAt = 0
     m.localLiveLastBufferSignature = ""
     m.localLiveMetricState = { startSeconds: 0, maxWidth: 0, maxHeight: 0, bitrateSum: 0, bitrateSamples: 0, downloadSpeedSum: 0, downloadSpeedSamples: 0, segmentCount: 0, segmentErrors: 0, underruns: 0, rebufferCount: 0, measuredNetworkBitrateBps: 0 }
+    m.localLiveAspectSquareStreak = 0
+    m.localLiveAspectDecision = false
+    m.localLiveAspectLastSequence = ""
     m.localLiveMetricsUrl = SafeStr(m.localLiveUrls[index]).Trim()
     m.localLiveUnderrunActive = false
     m.top.localLivePlaybackMetrics = invalid
@@ -472,10 +478,39 @@ sub OnLocalLiveStreamingSegmentChanged(event as Object)
     info = event.GetData()
     width = LocalLiveMetricValue(info, "width", "Width")
     height = LocalLiveMetricValue(info, "height", "Height")
-    if width > 0 and height > 0 and width * height > m.localLiveMetricState.maxWidth * m.localLiveMetricState.maxHeight
-        m.localLiveMetricState.maxWidth = width
-        m.localLiveMetricState.maxHeight = height
-        LocalLivePublishMetrics()
+    if width > 0 and height > 0
+        LocalLiveAspectCheck(width, height, info)
+        if width * height > m.localLiveMetricState.maxWidth * m.localLiveMetricState.maxHeight
+            m.localLiveMetricState.maxWidth = width
+            m.localLiveMetricState.maxHeight = height
+            LocalLivePublishMetrics()
+        end if
+    end if
+end sub
+
+sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic)
+    if m.localLiveAspectDecision = true or not m.localLiveEverPlayed then return
+    if width <= 0 or height <= 0 then return
+    sequence = ""
+    if type(info) = "roAssociativeArray" and info.DoesExist("segSequence") then sequence = SafeStr(info.segSequence)
+    if sequence <> "" and sequence = m.localLiveAspectLastSequence then return
+    if sequence <> "" then m.localLiveAspectLastSequence = sequence
+    ratio = width / height
+    if ratio >= 0.95 and ratio <= 1.05
+        m.localLiveAspectSquareStreak = m.localLiveAspectSquareStreak + 1
+    else
+        m.localLiveAspectSquareStreak = 0
+        return
+    end if
+    if m.localLiveAspectSquareStreak < 3 then return
+    m.localLiveAspectDecision = true
+    ratioText = ratio.ToStr()
+    PraxiAppendTvLogEntry("FORMATO ESTRECHO: alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · dimensiones=" + Int(width).ToStr() + "x" + Int(height).ToStr() + " · relación=" + ratioText + " · muestras consecutivas=3")
+    if TryNextLocalLiveUrl()
+        FlashAV("Imagen casi cuadrada; probando otra señal")
+    else
+        PraxiAppendTvLogEntry("FORMATO ESTRECHO: no hay más alternativas · se conserva la señal actual")
+        FlashAV("Imagen casi cuadrada; sin más alternativas")
     end if
 end sub
 
