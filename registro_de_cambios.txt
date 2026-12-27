@@ -1,3 +1,18 @@
+Versión: 7.3 build 490
+Fecha: 26/12/2026
+Hora: 19:11 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · catálogo editorial de Películas y normalización de alternativas
+Motivo / Contexto: Alinear el catálogo con la lista normalizada confirmada por el usuario y evitar que variantes de formato de una misma señal queden fuera de la agregación.
+Cambio realizado:
+- LivePopularChannels.brs sustituye la lista de Películas por los 122 nombres en el orden confirmado: 40 prioritarios y 82 de respaldo; conserva alias existentes coincidentes y añade alias explícitos para erratas y variantes confirmadas.
+- LivePopularNormalize unifica espacios Unicode, acentos, separadores, puntuación decorativa, etiquetas técnicas y sufijos regionales terminales; compacta números de canal sin eliminar palabras comerciales.
+- LivePopularMatches evalúa tvg-name, nombre e id y elige la coincidencia exacta normalizada más específica, evitando que un identificador corto prevalezca sobre el nombre completo.
+- LiveLocalNormalizeChannelName y LiveLocalRegionSuffix comparten la misma política de normalización y mantienen diferenciadas las claves regionales para no fusionar feeds de países distintos.
+- reglas_globales_del_proyecto.txt actualiza la lista, el reparto 40 + 82 y las reglas de normalización. HomeScreenLiveProbe conserva el límite existente de 40 canales visibles y 150 candidatos.
+- manifest: build_version 489 -> 490.
+Módulos afectados: TV en vivo · catálogo editorial · parser/agregación M3U · normalización y deduplicación de alternativas · documentación global.
+Impacto / Notas: Se conserva la jerarquía de idioma/latencia/resolución, los filtros, la sonda, el orden editorial, la caché y el manejo individual de metadatos/encabezados por URL. Reproducción y cobertura real de fuentes no comprobadas en dispositivo Roku.
+
 Versión: 7.3 build 489
 Fecha: 26/12/2026
 Hora: 18:29 (UTC-6)

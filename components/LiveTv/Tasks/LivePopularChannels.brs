@@ -1,5 +1,5 @@
 ' Catálogo editorial por categoría. No representa estadísticas de audiencia.
-' Matching exacto tras normalizar calidad y región; una señal puede pertenecer a varias categorías.
+' Matching exacto con normalización compartida de nombre, calidad y región; una señal puede pertenecer a varias categorías.
 function LivePopularCatalog() as Object
     return [
         { name: "HBO Xtreme", category: "peliculas", aliases: ["hbo xtreme latino"] }
@@ -8,7 +8,7 @@ function LivePopularCatalog() as Object
         { name: "HBO Pop", category: "peliculas", aliases: ["hbo pop latino"] }
         { name: "HBO Comedy", category: "peliculas", aliases: [] }
         { name: "HBO 2", category: "peliculas", aliases: ["hbo2"] }
-        { name: "HBO", category: "peliculas", aliases: ["hbo latino"] }
+        { name: "HBO", category: "peliculas", aliases: [] }
         { name: "Universal Premiere", category: "peliculas", aliases: ["universal premiere hd"] }
         { name: "Universal Cinema", category: "peliculas", aliases: ["universal cinema hd"] }
         { name: "Universal Crime", category: "peliculas", aliases: ["universal crime hd"] }
@@ -39,17 +39,17 @@ function LivePopularCatalog() as Object
         { name: "De Película", category: "peliculas", aliases: ["de pelicula"] }
         { name: "FMTV", category: "peliculas", aliases: [] }
         { name: "MAXC", category: "peliculas", aliases: [] }
-        { name: "MAXC comedy", category: "peliculas", aliases: [] }
-        { name: "Cine adrernalina.", category: "peliculas", aliases: [] }
+        { name: "MAXC Comedy", category: "peliculas", aliases: [] }
+        { name: "Cine Adrenalina", category: "peliculas", aliases: ["cine adrernalina", "cine adrernalina."] }
         { name: "Cine Amor", category: "peliculas", aliases: [] }
-        { name: "cine premier", category: "peliculas", aliases: [] }
-        { name: "Cine rerror", category: "peliculas", aliases: [] }
-        { name: "Pluto TV cine Accion****", category: "peliculas", aliases: [] }
+        { name: "Cine Premier", category: "peliculas", aliases: ["cine premier"] }
+        { name: "Cine Terror", category: "peliculas", aliases: ["cine rerror", "cine rerror."] }
+        { name: "Pluto TV Cine Acción", category: "peliculas", aliases: ["pluto tv cine accion", "pluto tv cine accion****", "pluto tv cine accion ****"] }
         { name: "Star Hits", category: "peliculas", aliases: [] }
         { name: "Showtime", category: "peliculas", aliases: [] }
         { name: "Starz", category: "peliculas", aliases: [] }
         { name: "Star Action", category: "peliculas", aliases: [] }
-        { name: "MGM+", category: "peliculas", aliases: [] }
+        { name: "MGM+", category: "peliculas", aliases: ["mgm plus", "mgm plus hd"] }
         { name: "Star Cinema", category: "peliculas", aliases: [] }
         { name: "The Movie Channel", category: "peliculas", aliases: [] }
         { name: "Star Comedy", category: "peliculas", aliases: [] }
@@ -89,9 +89,8 @@ function LivePopularCatalog() as Object
         { name: "Starz Encore Suspense", category: "peliculas", aliases: [] }
         { name: "Golden Premier", category: "peliculas", aliases: [] }
         { name: "Paramount Network", category: "peliculas", aliases: ["paramount channel"] }
-        { name: "Fox Premium Action", category: "peliculas", aliases: ["fox premium action hd"] }
         { name: "TCM", category: "peliculas", aliases: [] }
-        { name: "Canal+ Cinéma", category: "peliculas", aliases: [] }
+        { name: "Canal+ Cinéma", category: "peliculas", aliases: ["canal plus cinema", "canal+ cinema"] }
         { name: "Drama por M+", category: "peliculas", aliases: [] }
         { name: "MGM+ Hits", category: "peliculas", aliases: [] }
         { name: "Cinemax Hits", category: "peliculas", aliases: [] }
@@ -99,9 +98,9 @@ function LivePopularCatalog() as Object
         { name: "Golden Premier 2", category: "peliculas", aliases: [] }
         { name: "FX Movie Channel", category: "peliculas", aliases: [] }
         { name: "Sky Cinema Thriller", category: "peliculas", aliases: [] }
-        { name: "Sky Cinema Sci-Fi & Horror", category: "peliculas", aliases: [] }
+        { name: "Sky Cinema Sci-Fi & Horror", category: "peliculas", aliases: ["sky cinema sci fi and horror", "sky cinema sci fi horror"] }
         { name: "Terror por M+", category: "peliculas", aliases: [] }
-        { name: "Ciné+ Frisson", category: "peliculas", aliases: [] }
+        { name: "Ciné+ Frisson", category: "peliculas", aliases: ["cine plus frisson", "cine+ frisson"] }
         { name: "MGM+ Marquee", category: "peliculas", aliases: [] }
         { name: "ScreenPix", category: "peliculas", aliases: [] }
         { name: "MoviePlex", category: "peliculas", aliases: [] }
@@ -375,27 +374,22 @@ function LivePopularCatalog() as Object
 end function
 
 function LivePopularNormalize(value as String) as String
-    cleanValue = LiveLocalStripOptionSuffix(value)
-    low = LCase(cleanValue)
-    low = low.Replace("á", "a")
-    low = low.Replace("é", "e")
-    low = low.Replace("í", "i")
-    low = low.Replace("ó", "o")
-    low = low.Replace("ú", "u")
-    low = low.Replace("ü", "u")
-    low = low.Replace("ñ", "n")
-    separators = ["-", "_", ".", "(", ")", "[", "]", ":", "/", "|", ",", "&"]
+    low = LCase(value)
+    low = low.Replace(Chr(160), " ").Replace(Chr(9), " ").Replace(Chr(10), " ").Replace(Chr(13), " ")
+    low = low.Replace("á", "a").Replace("é", "e").Replace("í", "i").Replace("ó", "o").Replace("ú", "u").Replace("ü", "u").Replace("ñ", "n")
+    low = low.Replace("’", "").Replace("'", "")
+    separators = ["-", "_", ".", "(", ")", "[", "]", "{", "}", ":", "/", "|", ",", "&", "*", "!", "?", ";", "~", "="]
     for each separator in separators
         low = low.Replace(separator, " ")
     end for
     low = " " + low + " "
-    quality = [" hd ", " fhd ", " uhd ", " sd ", " 4k ", " 1080p ", " 2160p ", " 720p ", " hevc ", " h265 "]
+    quality = [" hd ", " fhd ", " uhd ", " sd ", " 4k ", " 8k ", " 1080p ", " 1080 ", " 2160p ", " 720p ", " hevc ", " h265 ", " h 265 ", " h264 ", " h 264 ", " hdr ", " hdr10 ", " full hd ", " fullhd ", " ultra hd "]
     for each suffix in quality
         low = low.Replace(suffix, " ")
     end for
     low = low.Trim()
-    regions = ["latin america", "central america", "latino", "latam", "mexico", "argentina", "colombia", "chile", "peru", "venezuela", "ecuador", "south", "north", "east", "west", "usa", "us", "mx", "ar", "co", "cl", "pe", "ve", "ec"]
-    for pass = 0 to 2
+    regions = ["latin america south", "latin america", "latinamerica", "latino america", "latinoamerica", "central america", "south america", "north america", "latam", "mexico", "mex", "argentina", "arg", "colombia", "col", "chile", "chi", "peru", "per", "venezuela", "ven", "ecuador", "ecu", "guatemala", "gt", "honduras", "hn", "el salvador", "sv", "costa rica", "cr", "panama", "pa", "dominican republic", "republica dominicana", "do", "uruguay", "uy", "paraguay", "py", "bolivia", "bo", "brazil", "brasil", "br", "nicaragua", "ni", "cuba", "cu", "puerto rico", "pr", "spain", "espana", "esp", "usa", "united states", "us", "mx", "ar", "co", "cl", "pe", "ve", "ec"]
+    for pass = 0 to 3
         for each region in regions
             suffix = " " + region
             if Right(low, Len(suffix)) = suffix
@@ -403,7 +397,27 @@ function LivePopularNormalize(value as String) as String
             end if
         end for
     end for
-    return low
+    tokens = low.Tokenize(" ")
+    normalized = ""
+    for each token in tokens
+        cleanToken = token.Trim()
+        if cleanToken <> ""
+            numeric = true
+            for charIndex = 1 to Len(cleanToken)
+                if Instr(1, "0123456789", Mid(cleanToken, charIndex, 1)) = 0
+                    numeric = false
+                    exit for
+                end if
+            end for
+            if numeric and normalized <> ""
+                normalized = normalized + cleanToken
+            else
+                if normalized <> "" then normalized = normalized + " "
+                normalized = normalized + cleanToken
+            end if
+        end if
+    end for
+    return normalized.Trim()
 end function
 
 function LivePopularBuildIndex() as Object
@@ -435,21 +449,29 @@ function LivePopularMatches(item as Object, index as Object) as Object
     matches = []
     if item = invalid or index = invalid then return matches
     values = [LivePopularSafeText(item.tvgName), LivePopularSafeText(item.name), LivePopularSafeText(item.id)]
+    bestLength = 0
+    bestNormalized = ""
     for each value in values
         normalized = LivePopularNormalize(value)
         if normalized <> "" and index.DoesExist(normalized)
-            for each entry in index[normalized]
-                key = entry.category + "|" + LCase(entry.name)
-                found = false
-                for each existing in matches
-                    if existing.category + "|" + LCase(existing.name) = key
-                        found = true
-                        exit for
-                    end if
+            if Len(normalized) > bestLength
+                matches = []
+                bestLength = Len(normalized)
+                bestNormalized = normalized
+            end if
+            if Len(normalized) = bestLength and normalized = bestNormalized
+                for each entry in index[normalized]
+                    key = entry.category + "|" + LCase(entry.name)
+                    found = false
+                    for each existing in matches
+                        if existing.category + "|" + LCase(existing.name) = key
+                            found = true
+                            exit for
+                        end if
+                    end for
+                    if not found then matches.Push(entry)
                 end for
-                if not found then matches.Push(entry)
-            end for
-            if matches.Count() > 0 then return matches
+            end if
         end if
     end for
     return matches

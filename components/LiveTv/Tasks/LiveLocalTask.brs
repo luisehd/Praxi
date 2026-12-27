@@ -383,20 +383,12 @@ function LiveLocalStripOptionAndQuality(value as String) as String
 end function
 
 function LiveLocalNormalizeChannelName(value as String) as String
-    low = LCase(LiveLocalStripOptionAndQuality(value))
-    regionSuffix = LiveLocalRegionSuffix(low)
-    if regionSuffix <> "" then low = Left(low, Len(low) - Len(regionSuffix)).Trim()
-    separators = ["-", "_", ".", "(", ")", "[", "]", ":", "/", "|", ",", "&"]
-    for each separator in separators
-        low = low.Replace(separator, " ")
-    end for
-    low = low.Replace("á", "a").Replace("é", "e").Replace("í", "i").Replace("ó", "o").Replace("ú", "u").Replace("ü", "u").Replace("ñ", "n")
-    return low.Trim()
+    return LivePopularNormalize(value)
 end function
 
 function LiveLocalCanonicalRegion(value as String) as String
     low = LCase(value.Trim())
-    low = low.Replace("á", "a").Replace("é", "e").Replace("í", "i").Replace("ó", "o").Replace("ú", "u").Replace("ñ", "n")
+    low = low.Replace("á", "a").Replace("é", "e").Replace("í", "i").Replace("ó", "o").Replace("ú", "u").Replace("ü", "u").Replace("ñ", "n")
     if low = "mx" or low = "mex" or low = "mexico" then return "mexico"
     if low = "ar" or low = "arg" or low = "argentina" then return "argentina"
     if low = "co" or low = "col" or low = "colombia" then return "colombia"
@@ -406,7 +398,7 @@ function LiveLocalCanonicalRegion(value as String) as String
     if low = "ec" or low = "ecu" or low = "ecuador" then return "ecuador"
     if low = "us" or low = "usa" or low = "united states" then return "usa"
     if low = "es" or low = "esp" or low = "spain" or low = "espana" then return "spain"
-    if low = "do" or low = "dominican republic" then return "dominican_republic"
+    if low = "do" or low = "dominican republic" or low = "republica dominicana" then return "dominican_republic"
     if low = "sv" or low = "el salvador" then return "el_salvador"
     if low = "gt" or low = "guatemala" then return "guatemala"
     if low = "hn" or low = "honduras" then return "honduras"
@@ -419,13 +411,18 @@ function LiveLocalCanonicalRegion(value as String) as String
     if low = "ni" or low = "nicaragua" then return "nicaragua"
     if low = "cu" or low = "cuba" then return "cuba"
     if low = "pr" or low = "puerto rico" then return "puerto_rico"
+    if low = "latam" or low = "latin america" or low = "latinamerica" or low = "latino america" or low = "latinoamerica" then return "latin_america"
+    if low = "central america" then return "central_america"
+    if low = "south america" then return "south_america"
+    if low = "north america" then return "north_america"
     return low.Replace(" ", "_")
 end function
 
 function LiveLocalRegionSuffix(value as String) as String
     clean = LiveLocalStripOptionAndQuality(value)
     low = LCase(clean)
-    regions = ["latin america south", "latin america", "central america", "south america", "north america", "latino", "latam", "mexico", "méxico", "argentina", "colombia", "chile", "peru", "perú", "venezuela", "ecuador", "usa", "spain", "españa", "guatemala", "honduras", "el salvador", "costa rica", "panama", "panamá", "dominican republic", "republica dominicana", "uruguay", "paraguay", "bolivia", "brasil", "brazil", "nicaragua", "cuba", "puerto rico"]
+    low = low.Replace("á", "a").Replace("é", "e").Replace("í", "i").Replace("ó", "o").Replace("ú", "u").Replace("ü", "u").Replace("ñ", "n")
+    regions = ["latin america south", "latin america", "latinamerica", "latino america", "latinoamerica", "central america", "south america", "north america", "latam", "mexico", "mex", "argentina", "arg", "colombia", "col", "chile", "chi", "peru", "per", "venezuela", "ven", "ecuador", "ecu", "guatemala", "gt", "honduras", "hn", "el salvador", "sv", "costa rica", "cr", "panama", "pa", "dominican republic", "republica dominicana", "do", "uruguay", "uy", "paraguay", "py", "bolivia", "bo", "brazil", "brasil", "br", "nicaragua", "ni", "cuba", "cu", "puerto rico", "pr", "spain", "espana", "esp", "usa", "united states", "us", "mx", "ar", "co", "cl", "pe", "ve", "ec"]
     for each region in regions
         suffix = " " + region
         if Right(low, Len(suffix)) = suffix then return Right(clean, Len(region))
