@@ -939,6 +939,24 @@ sub OnLiveLocalTaskResult(event as Object)
         if not task.isSameNode(m.liveLocalTask) then return
     end if
     result = event.GetData()
+    if result <> invalid and result.partial = true
+        if m.liveGuideActive = true and SafeStr(result.sourceKey) = "popular"
+            m.allPortalLiveChannels = result.channels
+            if m.allPortalLiveChannels = invalid then m.allPortalLiveChannels = []
+            m.liveChannelsByCategory = {}
+            m.liveChannelsById = {}
+            if result.channelIndexes <> invalid
+                if result.channelIndexes.byCategory <> invalid then m.liveChannelsByCategory = result.channelIndexes.byCategory
+                if result.channelIndexes.byId <> invalid then m.liveChannelsById = result.channelIndexes.byId
+            end if
+            m.liveLocalLoaded = true
+            if m.liveGuideMode = "popular" and m.livePendingKind = "popular" and (m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true)
+                m.liveGuideSubtitle.text = "Canales disponibles · Actualizando fuentes…"
+                StartLivePreviewForFocusedCategory()
+            end if
+        end if
+        return
+    end if
     elapsedSeconds = 0
     if m.liveLocalTaskClock <> invalid then elapsedSeconds = Int(m.liveLocalTaskClock.TotalMilliseconds() / 1000)
     m.liveLocalTaskClock = invalid

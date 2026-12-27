@@ -697,6 +697,7 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
     m.livePendingIdx = idx
     m.liveGuideLoadFailed = false
     if kind = "popular"
+        m.liveGuideSubtitle.text = "Cargando canales populares…"
         m.liveEntryTitle.text = "Buscando canales populares"
         m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     else if kind = "allChannels"
@@ -712,8 +713,9 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
         m.liveEntryTitle.text = "Cargando canales..."
         m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     end if
-    ' Mostrarlo en cada entrada, también cuando la fuente ya está en caché.
-    ShowLiveEntryOverlay()
+    ' El menú de categorías populares permanece visible durante su actualización en segundo plano.
+    ' Las listas seleccionadas conservan su aviso de carga habitual.
+    if kind <> "popular" then ShowLiveEntryOverlay()
     if LiveSourceCacheFresh(sourceKey)
         OpenLivePendingSelection()
         return

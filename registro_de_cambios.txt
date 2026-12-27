@@ -1,3 +1,17 @@
+Versión: 7.3 build 499
+Fecha: 27/12/2026
+Hora: 06:40 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · carga progresiva de categorías populares
+Motivo / Contexto: El menú de TV esperaba a que terminaran las cinco descargas M3U y el procesamiento combinado antes de mostrar las categorías y disponer de señales para la vista previa.
+Cambio realizado:
+- HomeScreenLiveGuide.brs muestra el menú editorial inmediatamente y deja la actualización de fuentes en segundo plano; la selección de una lista conserva su aviso habitual.
+- LiveLocalTask.brs procesa cada fuente al terminar su descarga concurrente y publica snapshots parciales. Ordena las alternativas por fuente y los canales de relleno por el orden original de fuente/entrada para que la llegada asíncrona no altere la presentación.
+- HomeScreenLiveProbe.brs consume los snapshots parciales para actualizar los índices y activar la vista previa cuando aparece la primera señal. Solo el resultado final se almacena en la caché de seis horas.
+- reglas_globales_del_proyecto.txt: actualiza §13.2 con la carga progresiva, el orden determinista y la política de caché.
+- manifest: build_version 498 -> 499.
+Módulos afectados: TV en vivo · guía · tarea de descarga/agregación M3U · vista previa · documentación global · versión.
+Impacto / Notas: Se conservan las cinco fuentes, filtros, normalización, catálogo editorial, límites de categorías, jerarquía de alternativas y cancelación por navegación. Validación estática pendiente de completar; compilación Roku y prueba en dispositivo no realizadas.
+
 Versión: 7.3 build 498
 Fecha: 27/12/2026
 Hora: 04:42 (UTC-6)
