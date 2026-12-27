@@ -764,14 +764,20 @@ sub DoOpenItem(idx as Integer)
 end sub
 sub OnPlayerState(event as Object)
     state = SafeStr(event.GetData())
-    if m.livePreviewActive = true and m.player <> invalid and SafeStr(m.player.displayMode) = "preview"
-        if state <> SafeStr(m.player.state) then return
+    if m.liveGuideActive = true and m.player <> invalid and SafeStr(m.player.displayMode) = "preview"
+        currentPreviewState = SafeStr(m.player.state)
+        if currentPreviewState <> "" and state <> currentPreviewState
+            PraxiProviderLog("TV", "VISTA PREVIA: estado desfasado · recibido=" + state + " · actual=" + currentPreviewState)
+            state = currentPreviewState
+        else
+            PraxiProviderLog("TV", "VISTA PREVIA: estado observado=" + state + " · activa=" + Tern(m.livePreviewActive = true, "si", "no") + " · inicioPendiente=" + Tern(m.livePreviewStartPending = true, "si", "no"))
+        end if
         if state = "playing"
             StartLivePreviewOverlayDismissTimer()
-        else if state = "error" or state = "finished" or state = "closed" or state = "stalled" or state = "nocodec"
+        else if m.livePreviewActive = true and (state = "error" or state = "finished" or state = "closed" or state = "stalled" or state = "nocodec")
             PraxiProviderLog("TV", "VISTA PREVIA: canal no reproducible; se prueba el siguiente candidato · estado=" + state)
             LivePreviewPlayNextCandidate()
-        else if state = "stopped" and m.player.visible <> true
+        else if m.livePreviewActive = true and state = "stopped" and m.player.visible <> true
             StopLivePreview()
             RenderLiveGuideCategories()
         end if

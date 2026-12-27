@@ -1,3 +1,17 @@
+Versión: 7.3 build 501
+Fecha: 27/12/2026
+Hora: 07:19 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · overlay de entrada y confirmación de vista previa
+Motivo / Contexto: En build 500, el reproductor dinámico quedaba por encima de la pantalla de carga y el callback de estado no siempre alcanzaba la condición que iniciaba el temporizador.
+Cambio realizado:
+- HomeScreenLiveGuide.brs reordena liveEntryOverlay al final de los hijos de HomeScreen cada vez que se muestra, manteniéndolo por encima del VideoPlayer dinámico.
+- HomeScreen.brs procesa el estado actual del reproductor cuando un evento de preview llega desfasado y permite detectar playing aunque livePreviewActive todavía no se haya actualizado.
+- HomeScreenLiveGuide.brs inicia el temporizador de 3 segundos con las comprobaciones de contexto, modo preview y playing; añade trazas del estado observado y conserva la cancelación al detener/cambiar la vista previa.
+- reglas_globales_del_proyecto.txt actualiza §13.2 con el orden de capas y la detección robusta de playing.
+- manifest: build_version 500 -> 501.
+Módulos afectados: HomeScreen · TV en vivo · guía · vista previa · documentación global · distribución Roku.
+Impacto / Notas: La carga debe cubrir el reproductor hasta 3 segundos después de playing. No se modifica la reproducción normal, la pantalla dividida, la pantalla completa, las fuentes M3U, los filtros ni la jerarquía de alternativas. Compilación Roku y prueba en dispositivo no realizadas.
+
 Versión: 7.3 build 500
 Fecha: 27/12/2026
 Hora: 06:55 (UTC-6)

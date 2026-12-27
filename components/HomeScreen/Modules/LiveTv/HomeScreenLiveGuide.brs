@@ -115,7 +115,7 @@ end sub
 sub StartLivePreviewOverlayDismissTimer()
     if m.liveGuideActive <> true then return
     if m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true then return
-    if m.livePreviewActive <> true or m.player = invalid then return
+    if m.player = invalid then return
     if SafeStr(m.player.displayMode) <> "preview" or SafeStr(m.player.state) <> "playing" then return
     if m.livePreviewOverlayTimerArmed = true then return
     EnsureLivePreviewOverlayTimer()
@@ -178,13 +178,16 @@ end function
 sub ShowLiveEntryOverlay()
     if m.liveEntryOverlay = invalid or m.liveEntrySpinner = invalid then return
     LivePreviewOverlayCancelTimer()
+    ' El reproductor se agrega dinámicamente a HomeScreen; reinsertar el overlay al final garantiza que quede por encima.
+    m.top.RemoveChild(m.liveEntryOverlay)
+    m.top.AppendChild(m.liveEntryOverlay)
     m.liveGuideLoadFailed = false
     m.liveGuideGrid.visible = false
     m.liveGuideStatus.visible = false
     m.liveEntryOverlay.visible = true
     m.liveEntrySpinner.control = "start"
     m.liveEntryOverlay.SetFocus(true)
-    PraxiProviderLog("TV", "TV ENTER: overlay mostrado")
+    PraxiProviderLog("TV", "TV ENTER: overlay mostrado al frente")
 end sub
 
 sub HideLiveEntryOverlay(reason as String)
