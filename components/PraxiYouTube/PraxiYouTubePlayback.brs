@@ -11,11 +11,17 @@ sub InvScrPlaybackInitialize()
     m.player.ObserveField("state", "OnInvPlayerState")
     m.player.ObserveField("pickVideo", "OnInvPickVideo")
     m.memTimer.ObserveField("fire", "OnInvMemTimer")
+    m.liveTimer.ObserveField("fire", "OnInvLiveTimer")
+    m.liveManifestUrl = ""
+    m.liveRefreshFailed = false
+    m.liveInstance = ""
+    m.liveApiTask.ObserveField("result", "OnInvLiveResult")
 end sub
 
 
 sub InvScrPlay(url as String, streamFormat as String)
     m.streamReachedPlaying = false
+    m.liveTimer.control = "stop"
     if url = ""
         m.status.text = "No hay URL de reproducción."
         return
@@ -36,10 +42,16 @@ sub InvScrPlay(url as String, streamFormat as String)
     m.player.visible = true
     m.memTimer.control = "start"
     m.player.CallFunc("PlayStream", args)
+    if m.currentIsLive = true and url = InvScrLocalManifestUrl() then m.liveTimer.control = "start"
 end sub
+
+function InvScrLocalManifestUrl() as String
+    return "http://127.0.0.1:8899/dash.mpd"
+end function
 
 sub InvScrStopPlayer()
     m.memTimer.control = "stop"
+    m.liveTimer.control = "stop"
     m.pendingDashId = ""
     m.retryQueue = []
     m.retryIndex = 0
@@ -88,7 +100,7 @@ sub InvScrRetryAdd(url as String, streamFormat as String, primaryUrl as String)
     m.retryQueue.Push({ url: url, format: streamFormat })
 end sub
 
-' Prioridad de reproducción: HLS de Invidious; DASH directo y manifiesto local como alternativas.
+' Prioridad VOD: DASH filtrado en el servidor local si está listo; si no, HLS. Directo: HLS (principal o respaldo) y después DASH.
 sub InvScrPlayFiltered(res as Object)
     m.retryQueue = []
     m.retryIndex = 0
@@ -103,45 +115,68 @@ sub InvScrPlayFiltered(res as Object)
     direct = InvScrStr(res.directUrl)
     localUrl = InvScrStr(res.localUrl)
     if direct = "" then direct = InvScrStr(res.url)
-    localReady = (not m.currentIsLive and InvScrLocalServerOn() and xmlText <> "" and m.server.listening = true)
-    localManifest = "http://127.0.0.1:8899/dash.mpd"
+    localReady = (InvScrLocalServerOn() and xmlText <> "" and m.server.listening = true)
+    localManifest = InvScrLocalManifestUrl()
     if localReady then m.server.manifestText = xmlText
-
-    if m.currentIsLive
-        if hls <> ""
-            InvScrPlay(hls, "hls")
-        else if localUrl <> ""
-            ' Directo sin HLS: primero local=true (Invidious sirve los segmentos); luego el enlace directo original.
-            print "[Praxi][YouTube][Inv] emisión DASH: primer intento con local=true."
-            InvScrRetryAdd(direct, "dash", localUrl)
-            InvScrPlay(localUrl, "dash")
-        else if direct <> ""
-            InvScrPlay(direct, "dash")
-        else
-            m.status.text = "La emisión no tiene un flujo HLS o DASH válido."
-        end if
-        return
+    m.liveManifestUrl = ""
+    m.liveRefreshFailed = false
+    m.liveInstance = ""
+    if localReady and m.currentIsLive
+        m.liveManifestUrl = localUrl
+        m.liveInstance = InvScrStr(res.instance)
     end if
 
-    if hls <> ""
-        InvScrRetryAdd(direct, "dash", hls)
-        if localReady
-            InvScrRetryAdd(localManifest, "dash", hls)
-        else
-            InvScrRetryAdd(localUrl, "dash", hls)
-        end if
-        InvScrPlay(hls, "hls")
+    if m.currentIsLive
+        InvScrPlayLive(hls, direct, localUrl, localReady, localManifest)
         return
     end if
 
     if localReady
+        ' VOD: DASH filtrado (servidor local) primero; HLS, DASH directo y local=true como alternativas.
+        InvScrRetryAdd(hls, "hls", localManifest)
         InvScrRetryAdd(direct, "dash", localManifest)
         InvScrRetryAdd(localUrl, "dash", localManifest)
         InvScrPlay(localManifest, "dash")
-    else
-        InvScrRetryAdd(localUrl, "dash", direct)
-        InvScrPlay(direct, "dash")
+        return
     end if
+    if hls <> ""
+        InvScrRetryAdd(direct, "dash", hls)
+        InvScrRetryAdd(localUrl, "dash", hls)
+        InvScrPlay(hls, "hls")
+        return
+    end if
+
+    InvScrRetryAdd(localUrl, "dash", direct)
+    InvScrPlay(direct, "dash")
+end sub
+
+' Directo: HLS primero (principal o respaldo) y después DASH. Sin HLS: DASH filtrado en 127.0.0.1 si existe, después local=true y el enlace directo.
+sub InvScrPlayLive(hls as String, direct as String, localUrl as String, localReady as Boolean, localManifest as String)
+    if hls <> ""
+        if localReady then InvScrRetryAdd(localManifest, "dash", hls)
+        InvScrRetryAdd(localUrl, "dash", hls)
+        InvScrRetryAdd(direct, "dash", hls)
+        InvScrPlay(hls, "hls")
+        return
+    end if
+    if localReady
+        InvScrRetryAdd(localUrl, "dash", localManifest)
+        InvScrRetryAdd(direct, "dash", localManifest)
+        InvScrPlay(localManifest, "dash")
+        return
+    end if
+    if localUrl <> ""
+        ' Directo sin HLS: primero local=true (Invidious sirve los segmentos); luego el enlace directo original.
+        print "[Praxi][YouTube][Inv] emisión DASH: primer intento con local=true."
+        InvScrRetryAdd(direct, "dash", localUrl)
+        InvScrPlay(localUrl, "dash")
+        return
+    end if
+    if direct <> ""
+        InvScrPlay(direct, "dash")
+        return
+    end if
+    m.status.text = "La emisión no tiene un flujo HLS o DASH válido."
 end sub
 
 sub InvScrMemLog(etapa as String)
@@ -285,6 +320,39 @@ function InvScrRetryNext() as Boolean
     end while
     return false
 end function
+
+' Directo con manifiesto filtrado: pide a la tarea propia de directos (invLiveTask) un manifiesto nuevo para el video actual.
+sub OnInvLiveTimer()
+    if m.currentIsLive <> true or m.player.visible <> true or InvScrStr(m.liveManifestUrl) = "" or InvScrStr(m.currentVideoId) = ""
+        m.liveTimer.control = "stop"
+        return
+    end if
+    if m.liveApiTask.state = "run" then return
+    m.liveApiTask.request = { action: "dashlive", id: m.currentVideoId, url: m.liveManifestUrl, inst: InvScrStr(m.liveInstance) }
+    m.liveApiTask.control = "RUN"
+end sub
+
+' Resultado de la actualización: sustituye el manifiesto del servidor local solo si el video sigue siendo el actual.
+sub InvScrApplyLive(res as Object)
+    if m.currentIsLive <> true or InvScrStr(res.videoId) <> m.currentVideoId then return
+    if res.ok = true and InvScrStr(res.xml) <> ""
+        m.server.manifestText = InvScrStr(res.xml)
+        if InvScrStr(res.localUrl) <> "" then m.liveManifestUrl = InvScrStr(res.localUrl)
+        m.liveRefreshFailed = false
+        return
+    end if
+    if m.liveRefreshFailed <> true
+        print "[Praxi][YouTube][Inv] directo: actualización del manifiesto sin éxito codigo=" + InvScrNumText(res.code)
+        m.liveRefreshFailed = true
+    end if
+end sub
+
+' Resultado de la tarea propia de directos; no pasa por la cola de la pantalla.
+sub OnInvLiveResult()
+    res = m.liveApiTask.result
+    if res = invalid then return
+    InvScrApplyLive(res)
+end sub
 
 sub OnInvMemTimer()
     InvScrMemLog("video")

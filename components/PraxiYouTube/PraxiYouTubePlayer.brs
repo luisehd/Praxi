@@ -128,6 +128,7 @@ end function
 function IplSourceClass(url as String, streamFormat as String) as String
     if LCase(streamFormat) = "hls" then return "HLS"
     if Instr(1, LCase(url), "127.0.0.1:8899/dash.mpd") > 0 then return "DASH_LOCAL"
+    if Instr(1, LCase(url), "local=true") > 0 then return "DASH_INV_LOCAL"
     return "DASH_DIRECT"
 end function
 

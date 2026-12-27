@@ -59,8 +59,10 @@
         <PraxiYouTubePlayer id="invPlayer" visible="false" />
         <PraxiYouTubeKeyboard id="invKeyboard" visible="false" />
         <PraxiYouTubeApiTask id="invApiTask" />
+        <PraxiYouTubeApiTask id="invLiveTask" />
         <PraxiYouTubeLocalServerTask id="invServer" />
         <Timer id="memTimer" repeat="true" duration="5" />
+        <Timer id="liveTimer" repeat="true" duration="5" />
         <Timer id="invLoadTimer" repeat="false" duration="0.2" />
     </children>
 </component>

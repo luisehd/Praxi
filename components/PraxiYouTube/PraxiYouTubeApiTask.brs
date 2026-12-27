@@ -32,6 +32,11 @@ function InvApiStr(val as Dynamic) as String
 end function
 
 function InvApiGet(url as String) as Object
+    return InvApiGetWait(url, 20000)
+end function
+
+' Petición GET con tiempo límite en milisegundos (consultas cortas de directos y respaldo).
+function InvApiGetWait(url as String, ms as Integer) as Object
     transfer = CreateObject("roUrlTransfer")
     port = CreateObject("roMessagePort")
     transfer.setMessagePort(port)
@@ -40,7 +45,7 @@ function InvApiGet(url as String) as Object
     transfer.addHeader("User-Agent", InvApiUa())
     transfer.SetUrl(url)
     transfer.AsyncGetToString()
-    msg = wait(20000, port)
+    msg = wait(ms, port)
     if type(msg) = "roUrlEvent"
         return { code: msg.GetResponseCode(), text: InvApiText(msg.GetString()) }
     end if
@@ -263,7 +268,11 @@ function InvApiResolve(inst as String, input as String) as Object
 end function
 
 function InvApiDash(inst as String, vid as String) as Object
-    res = InvApiGet(inst + "/api/v1/videos/" + vid)
+    return InvApiDashWait(inst, vid, 20000)
+end function
+
+function InvApiDashWait(inst as String, vid as String, ms as Integer) as Object
+    res = InvApiGetWait(inst + "/api/v1/videos/" + vid, ms)
     if res.code <> 200 then return InvApiFail("dash", res.code, InvApiErrText(res.code))
     parsed = ParseJson(res.text)
     if type(parsed) <> "roAssociativeArray" then return InvApiFail("dash", res.code, "La respuesta de la instancia no es válida.")
@@ -424,6 +433,64 @@ sub InvApiLogMpd(stage as String, xml as String, apiSecs as Integer)
     print "[Praxi][YouTube][Inv][MPD] fase=" + stage + " adaptationMime=" + InvApiMpdAttr(adaptationTag, "mimeType") + " adaptationCodecs=" + InvApiMpdAttr(adaptationTag, "codecs") + " representationMime=" + InvApiMpdAttr(representationTag, "mimeType") + " representationCodecs=" + InvApiMpdAttr(representationTag, "codecs") + " representationSize=" + InvApiMpdAttr(representationTag, "width") + "x" + InvApiMpdAttr(representationTag, "height") + " bandwidth=" + InvApiMpdAttr(representationTag, "bandwidth") + " videoMp4=" + InvApiMpdCount(xml, "mimeType=" + Chr(34) + "video/mp4").ToStr() + " audioMp4=" + InvApiMpdCount(xml, "mimeType=" + Chr(34) + "audio/mp4").ToStr() + " av01=" + InvApiMpdCount(xml, "av01").ToStr() + " avc1=" + InvApiMpdCount(xml, "avc1").ToStr() + " vp09=" + InvApiMpdCount(xml, "vp09").ToStr() + " mp4a=" + InvApiMpdCount(xml, "mp4a").ToStr() + " SegmentBase=" + InvApiMpdCount(xml, "<SegmentBase").ToStr() + " SegmentTemplate=" + InvApiMpdCount(xml, "<SegmentTemplate").ToStr() + " SegmentList=" + InvApiMpdCount(xml, "<SegmentList").ToStr() + " BaseURL=" + InvApiMpdCount(xml, "<BaseURL").ToStr() + " Initialization=" + InvApiMpdCount(xml, "<Initialization").ToStr() + " SegmentURL=" + InvApiMpdCount(xml, "<SegmentURL").ToStr()
 end sub
 
+' Texto de diagnóstico para una condición (sin URLs ni nombres de instancia).
+function InvApiSiNo(condicion as Boolean) as String
+    if condicion then return "si"
+    return "no"
+end function
+
+' Directo sin HLS en la instancia principal: se pide solo el HLS de la instancia de respaldo, con tiempo límite corto.
+function InvApiLiveHlsBackup(vid as String) as String
+    print "[Praxi][YouTube][Inv] directo sin HLS en la principal; se consulta HLS en el respaldo."
+    info = InvApiDashWait(InvApiBackup(), vid, 8000)
+    if info.ok <> true
+        print "[Praxi][YouTube][Inv] HLS de respaldo: sin respuesta o sin flujo válido codigo=" + info.code.ToStr()
+        return ""
+    end if
+    hls = InvApiStr(info.hlsUrl)
+    if hls = "" then print "[Praxi][YouTube][Inv] HLS de respaldo: no disponible."
+    return hls
+end function
+
+' Manifiesto DASH de directo: descarta las representaciones WebM como en VOD. ok=false si no hay cambios aplicables.
+function InvApiLiveManifest(u as String, logs as Boolean) as Object
+    man = InvApiGetWait(u, 8000)
+    if man.code <> 200 or man.text = "" or Instr(1, man.text, "<MPD") = 0
+        return { ok: false, xml: "", removed: 0, code: man.code }
+    end if
+    if logs = true then InvApiLogMpd("directo-recibido", man.text, 0)
+    filtered = InvApiStripWebm(man.text)
+    if logs = true then InvApiLogMpd("directo-post-filtro", filtered.xml, 0)
+    if filtered.removed = 0 or Instr(1, filtered.xml, "video/mp4") = 0 or Instr(1, filtered.xml, "<BaseURL>http") = 0
+        if logs = true then print "[Praxi][YouTube][Inv] directo: sin representaciones WebM aplicables; se conserva el flujo anterior."
+        return { ok: false, xml: "", removed: filtered.removed, code: man.code }
+    end if
+    if logs = true then print "[Praxi][YouTube][Inv] directo: manifiesto DASH filtrado; representaciones WebM descartadas=" + filtered.removed.ToStr()
+    return { ok: true, xml: filtered.xml, removed: filtered.removed, code: man.code }
+end function
+
+' Actualiza el manifiesto filtrado de un directo: usa la URL conocida y, si no sirve, la pide de nuevo a la instancia que dio el directo.
+function InvApiLiveRefresh(vid as String, u as String, inst as String) as Object
+    base = inst
+    if base = "" then base = InvApiBase()
+    if u <> ""
+        known = InvApiLiveManifest(u, false)
+        if known.ok = true
+            return { ok: true, xml: known.xml, localUrl: u, code: known.code, error: "" }
+        end if
+    end if
+    info = InvApiDashWait(base, vid, 8000)
+    if info.ok <> true or InvApiStr(info.url) = ""
+        return { ok: false, xml: "", localUrl: "", code: info.code, error: "Sin manifiesto DASH para el directo." }
+    end if
+    fresh = InvApiLocalUrl(InvApiStr(info.url))
+    again = InvApiLiveManifest(fresh, false)
+    if again.ok = true
+        return { ok: true, xml: again.xml, localUrl: fresh, code: again.code, error: "" }
+    end if
+    return { ok: false, xml: "", localUrl: fresh, code: again.code, error: "Manifiesto de directo no válido." }
+end function
+
 function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) as Object
     res = InvApiDash(inst, vid)
     if res.ok <> true
@@ -441,9 +508,20 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
         return res
     end if
     
+    if res.isLive = true and InvApiStr(res.hlsUrl) = "" and inst <> InvApiBackup()
+        res.hlsUrl = InvApiLiveHlsBackup(vid)
+    end if
+    print "[Praxi][YouTube][Inv] flujos: hls=" + InvApiSiNo(InvApiStr(res.hlsUrl) <> "") + " dash=" + InvApiSiNo(res.directUrl <> "") + " directo=" + InvApiSiNo(res.isLive = true) + " respaldo=" + InvApiSiNo(inst = InvApiBackup())
     if res.directUrl <> ""
         res.localUrl = InvApiLocalUrl(res.directUrl)
-        if res.isLive = true then return res
+        if res.isLive = true
+            ' Directo: el manifiesto filtrado solo se usa con el servidor local activo; si no, se conserva el flujo anterior.
+            if wantXml = true
+                live = InvApiLiveManifest(res.localUrl, true)
+                if live.ok = true then res.xml = live.xml
+            end if
+            return res
+        end if
         res.url = res.localUrl
         man = InvApiGet(InvApiStr(res.localUrl))
         if man.code <> 200 or man.text = "" or Instr(1, man.text, "<MPD") = 0
@@ -484,6 +562,7 @@ function InvApiDashWithBackup(vid as String, wantXml as Boolean) as Object
     respaldo = InvApiDashFiltered(InvApiBackup(), vid, wantXml)
     respaldo.instance = InvApiBackup()
     respaldo.backupAttempted = true
+    print "[Praxi][YouTube][Inv] respaldo: ok=" + InvApiSiNo(respaldo.ok = true) + " codigo=" + respaldo.code.ToStr() + " motivo=" + InvApiStr(respaldo.error)
     if respaldo.ok = true then return respaldo
     principal.backupAttempted = true
     return principal
@@ -525,6 +604,14 @@ sub runInvApi()
     if action = "dashfiltered"
         videoId = InvApiStr(req.id)
         result = InvApiDashWithBackup(videoId, req.wantXml = true)
+        result.videoId = videoId
+        m.top.result = result
+        return
+    end if
+    if action = "dashlive"
+        videoId = InvApiStr(req.id)
+        result = InvApiLiveRefresh(videoId, InvApiStr(req.url), InvApiStr(req.inst))
+        result.action = "dashlive"
         result.videoId = videoId
         m.top.result = result
         return

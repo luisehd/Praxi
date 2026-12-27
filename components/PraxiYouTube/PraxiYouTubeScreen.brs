@@ -16,6 +16,8 @@ sub init()
     m.apiTask = m.top.FindNode("invApiTask")
     m.server = m.top.FindNode("invServer")
     m.memTimer = m.top.FindNode("memTimer")
+    m.liveTimer = m.top.FindNode("liveTimer")
+    m.liveApiTask = m.top.FindNode("invLiveTask")
     InvScrPlaybackInitialize()
     m.invLoadTimer = m.top.FindNode("invLoadTimer")
     m.pendingDashAction = "dashfiltered"
@@ -150,7 +152,9 @@ end function
 
 sub InvScrStopAll()
     if m.apiTask <> invalid then m.apiTask.control = "STOP"
+    if m.liveApiTask <> invalid then m.liveApiTask.control = "STOP"
     if m.memTimer <> invalid then m.memTimer.control = "stop"
+    if m.liveTimer <> invalid then m.liveTimer.control = "stop"
     if m.invLoadTimer <> invalid then m.invLoadTimer.control = "stop"
     if m.menuAnim <> invalid then m.menuAnim.control = "stop"
     if m.contentAnim <> invalid then m.contentAnim.control = "stop"
@@ -295,6 +299,19 @@ sub InvScrRun(action as String, data as Object)
             if action = "dashfiltered" and requestedId = activeId
                 m.pendingDashId = ""
             else
+                ' Selección nueva con la tarea ocupada: el video actual se detiene antes de la consulta pendiente.
+                if action = "dashfiltered"
+                    if m.player.visible = true
+                        m.player.CallFunc("HaltStream")
+                        m.player.visible = false
+                    end if
+                    m.retryQueue = []
+                    m.retryIndex = 0
+                    m.currentIsLive = false
+                    m.liveManifestUrl = ""
+                    m.liveTimer.control = "stop"
+                    m.status.text = "Consultando la instancia..."
+                end if
                 m.pendingDashId = requestedId
                 m.pendingDashAction = action
             end if
@@ -308,6 +325,8 @@ sub InvScrRun(action as String, data as Object)
     if action = "dashfiltered" or action = "dashbackup" then m.pendingDashId = ""
     if action = "dashfiltered"
         m.currentIsLive = false
+        m.liveManifestUrl = ""
+        m.liveTimer.control = "stop"
         m.backupAttempted = false
         m.streamReachedPlaying = false
         m.pendingDashAction = "dashfiltered"
@@ -445,6 +464,9 @@ sub OnInvApiResult()
         if res.backupAttempted = true or InvScrStr(res.instance) = "https://invidious.nerdvpn.de" then m.backupAttempted = true
     end if
     if res.ok <> true
+        if res.action = "dashfiltered" or res.action = "dashbackup"
+            print "[Praxi][YouTube][Inv] consulta de reproducción sin flujos válidos codigo=" + InvScrNumText(res.code) + " motivo=" + InvScrStr(res.error)
+        end if
         m.status.text = InvScrStr(res.error)
         if res.action = "dashbackup" or (res.action = "dashfiltered" and res.backupAttempted = true)
             InvScrStopPlayer()
