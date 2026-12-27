@@ -60,6 +60,7 @@
         <PraxiYouTubeKeyboard id="invKeyboard" visible="false" />
         <PraxiYouTubeApiTask id="invApiTask" />
         <PraxiYouTubeApiTask id="invLiveTask" />
+        <PraxiYouTubeApiTask id="invHomeTask" />
         <PraxiYouTubeLocalServerTask id="invServer" />
         <Timer id="memTimer" repeat="true" duration="5" />
         <Timer id="liveTimer" repeat="true" duration="5" />

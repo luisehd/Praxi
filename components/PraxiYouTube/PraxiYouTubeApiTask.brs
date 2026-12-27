@@ -138,6 +138,8 @@ function InvApiLangParam(lang as String) as String
 end function
 
 function InvApiHomeRow(inst as String, q as String, label as String, trend as String, region as String, lang as String) as Object
+    cronometro = CreateObject("roTimespan")
+    cronometro.Mark()
     reg = InvApiRegionCode(region)
     regParam = InvApiRegionParam(reg) + InvApiLangParam(lang)
     if trend <> ""
@@ -145,19 +147,112 @@ function InvApiHomeRow(inst as String, q as String, label as String, trend as St
     else
         url = inst + "/api/v1/search?q=" + CreateObject("roUrlTransfer").Escape(q) + "&type=video&sort=views&date=month" + regParam
     end if
-    print "[Praxi][YouTube][Inv] fila=" + label + " region=" + reg + " hl=" + InvApiLangCode(lang) + " tipo=" + trend
     res = InvApiGet(url)
-    if res.code <> 200 then return InvApiFail("homerow", res.code, InvApiErrText(res.code))
+    if res.code <> 200
+        InvApiLogList("inicio fila=" + label, false, res.code, 0, 0, InvApiMotivo(res.code), cronometro)
+        return InvApiFail("homerow", res.code, InvApiErrText(res.code))
+    end if
     parsed = ParseJson(res.text)
-    if type(parsed) <> "roArray" then return InvApiFail("homerow", res.code, "La respuesta de la instancia no es válida.")
+    if type(parsed) <> "roArray"
+        InvApiLogList("inicio fila=" + label, false, res.code, 0, 0, "respuesta no válida", cronometro)
+        return InvApiFail("homerow", res.code, "La respuesta de la instancia no es válida.")
+    end if
     items = []
+    omitidos = 0
     for each v in parsed
         if type(v) = "roAssociativeArray" and v.videoId <> invalid
-            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
+            ' Los Shorts no se muestran en las filas de Inicio; tienen su propia pestaña.
+            if InvApiIsShort(v)
+                omitidos = omitidos + 1
+            else
+                items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
+            end if
         end if
         if items.Count() >= 20 then exit for
     end for
+    motivo = ""
+    if items.Count() = 0 then motivo = "sin videos"
+    InvApiLogList("inicio fila=" + label, true, res.code, items.Count(), omitidos, motivo, cronometro)
     return { action: "homerow", ok: true, items: items, label: label, url: "", channelId: "", error: "", code: 200 }
+end function
+
+' Motivo breve de una consulta fallida: tiempo agotado o código HTTP.
+function InvApiMotivo(code as Integer) as String
+    if code = -1 then return "tiempo agotado"
+    return "HTTP " + code.ToStr()
+end function
+
+' Short: tipo "shortVideo" de la API o duración de 1 a 60 segundos. Sin duración conocida no se trata como Short.
+function InvApiIsShort(v as Object) as Boolean
+    if InvApiStr(v["type"]) = "shortVideo" then return true
+    secs = InvApiSecs(v["lengthSeconds"])
+    return secs > 0 and secs <= 60
+end function
+
+' Línea de diagnóstico de una consulta de listas: códigos, cantidades y motivo; nunca URLs ni nombres de instancia.
+sub InvApiLogList(etiqueta as String, ok as Boolean, code as Integer, cantidad as Integer, omitidos as Integer, motivo as String, cronometro as Object)
+    print "[Praxi][YouTube][Inv] " + etiqueta + " ok=" + InvApiSiNo(ok) + " codigo=" + code.ToStr() + " items=" + cantidad.ToStr() + " shorts=" + omitidos.ToStr() + " ms=" + cronometro.TotalMilliseconds().ToStr() + " motivo=" + motivo
+end sub
+
+' Añade a items los Shorts de una lista de la API, sin repetir id; devuelve cuántos añadió.
+function InvApiAddShorts(list as Object, inst as String, items as Object, vistos as Object) as Integer
+    agregados = 0
+    for each v in list
+        if type(v) = "roAssociativeArray" and v.videoId <> invalid
+            vid = InvApiStr(v.videoId)
+            if vid <> "" and InvApiIsShort(v)
+                if not vistos.DoesExist(vid)
+                    vistos[vid] = true
+                    items.Push({ kind: "video", id: vid, title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
+                    agregados = agregados + 1
+                end if
+            end if
+        end if
+    end for
+    return agregados
+end function
+
+' Pestaña Shorts: tendencias generales y búsqueda "shorts" del último mes; solo videos de 60 s o menos, sin repetidos.
+function InvApiShorts(inst as String, region as String, lang as String) as Object
+    cronometro = CreateObject("roTimespan")
+    cronometro.Mark()
+    regParam = InvApiRegionParam(region) + InvApiLangParam(lang)
+    fuentes = [
+        { nombre: "tendencias", url: inst + "/api/v1/trending?type=default" + regParam },
+        { nombre: "busqueda", url: inst + "/api/v1/search?q=shorts&type=video&sort=views&date=month" + regParam }
+    ]
+    items = []
+    vistos = {}
+    correctas = 0
+    codigoFallo = 0
+    textoFallo = ""
+    for each fuente in fuentes
+        fuenteTiempo = CreateObject("roTimespan")
+        fuenteTiempo.Mark()
+        res = InvApiGet(fuente.url)
+        parsed = invalid
+        if res.code = 200 then parsed = ParseJson(res.text)
+        codigoFallo = res.code
+        if type(parsed) = "roArray"
+            correctas = correctas + 1
+            agregados = InvApiAddShorts(parsed, inst, items, vistos)
+            InvApiLogList("shorts fuente=" + fuente.nombre, true, res.code, agregados, 0, "", fuenteTiempo)
+        else
+            motivo = "respuesta no válida"
+            textoFallo = "La respuesta de la instancia no es válida."
+            if res.code <> 200
+                motivo = InvApiMotivo(res.code)
+                textoFallo = InvApiErrText(res.code)
+            end if
+            InvApiLogList("shorts fuente=" + fuente.nombre, false, res.code, 0, 0, motivo, fuenteTiempo)
+        end if
+    end for
+    if correctas = 0
+        InvApiLogList("shorts resumen", false, codigoFallo, 0, 0, "sin respuesta válida", cronometro)
+        return InvApiFail("shorts", codigoFallo, textoFallo)
+    end if
+    InvApiLogList("shorts resumen", true, 200, items.Count(), 0, "", cronometro)
+    return { action: "shorts", ok: true, items: items, url: "", channelId: "", error: "", code: 200 }
 end function
 
 function InvApiPopular(inst as String) as Object
@@ -174,7 +269,10 @@ function InvApiVideoItems(list as Dynamic, inst as String) as Object
     if type(list) <> "roArray" then return items
     for each v in list
         if type(v) = "roAssociativeArray" and v.videoId <> invalid
-            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
+            ' Las listas de canal no muestran Shorts; tienen su propia pestaña.
+            if not InvApiIsShort(v)
+                items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
+            end if
         end if
     end for
     return items
@@ -188,10 +286,18 @@ function InvApiOrigin(url as String) as String
 end function
 
 function InvApiList(action as String, url as String) as Object
+    cronometro = CreateObject("roTimespan")
+    cronometro.Mark()
     res = InvApiGet(url)
-    if res.code <> 200 then return InvApiFail(action, res.code, InvApiErrText(res.code))
+    if res.code <> 200
+        InvApiLogList(action + " lista", false, res.code, 0, 0, InvApiMotivo(res.code), cronometro)
+        return InvApiFail(action, res.code, InvApiErrText(res.code))
+    end if
     parsed = ParseJson(res.text)
-    if type(parsed) <> "roAssociativeArray" then return InvApiFail(action, res.code, "La respuesta de la instancia no es válida.")
+    if type(parsed) <> "roAssociativeArray"
+        InvApiLogList(action + " lista", false, res.code, 0, 0, "respuesta no válida", cronometro)
+        return InvApiFail(action, res.code, "La respuesta de la instancia no es válida.")
+    end if
     items = []
     if action = "playlists"
         list = parsed.playlists
@@ -205,6 +311,7 @@ function InvApiList(action as String, url as String) as Object
     else
         items = InvApiVideoItems(parsed.videos, InvApiOrigin(url))
     end if
+    InvApiLogList(action + " lista", true, res.code, items.Count(), 0, "", cronometro)
     return { action: action, ok: true, items: items, url: "", channelId: "", error: "", code: 200 }
 end function
 
@@ -212,20 +319,37 @@ end function
 function InvApiSearch(inst as String, input as String, region as String, lang as String) as Object
     q = input.Trim()
     if q = "" then return InvApiFail("search", -3, "Escribe algo para buscar.")
+    cronometro = CreateObject("roTimespan")
+    cronometro.Mark()
     enc = CreateObject("roUrlTransfer").Escape(q)
     ' Región e idioma del dispositivo Roku; la región queda vacía cuando el Roku no devuelve un país válido.
     reg = InvApiRegionCode(region)
     regParam = InvApiRegionParam(reg) + InvApiLangParam(lang)
     items = []
     vres = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=video" + regParam)
-    if vres.code <> 200 then return InvApiFail("search", vres.code, InvApiErrText(vres.code))
+    if vres.code <> 200
+        InvApiLogList("busqueda videos", false, vres.code, 0, 0, InvApiMotivo(vres.code), cronometro)
+        return InvApiFail("search", vres.code, InvApiErrText(vres.code))
+    end if
     vparsed = ParseJson(vres.text)
-    if type(vparsed) <> "roArray" then return InvApiFail("search", vres.code, "La respuesta de la instancia no es válida.")
+    if type(vparsed) <> "roArray"
+        InvApiLogList("busqueda videos", false, vres.code, 0, 0, "respuesta no válida", cronometro)
+        return InvApiFail("search", vres.code, "La respuesta de la instancia no es válida.")
+    end if
+    omitidos = 0
     for each v in vparsed
         if type(v) = "roAssociativeArray" and v.videoId <> invalid
-            items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
+            ' Los resultados de búsqueda no muestran Shorts; tienen su propia pestaña.
+            if InvApiIsShort(v)
+                omitidos = omitidos + 1
+            else
+                items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
+            end if
         end if
     end for
+    motivoVideos = ""
+    if items.Count() = 0 then motivoVideos = "sin videos"
+    InvApiLogList("busqueda videos", true, vres.code, items.Count(), omitidos, motivoVideos, cronometro)
     cres = InvApiGet(inst + "/api/v1/search?q=" + enc + "&type=channel" + regParam)
     if cres.code = 200
         cparsed = ParseJson(cres.text)
@@ -593,8 +717,17 @@ sub runInvApi()
         m.top.result = InvApiPopular(inst)
         return
     end if
+    ' Listas de Inicio y Shorts: van por invHomeTask; "gen" permite descartar respuestas de una sesión anterior.
     if action = "homerow"
-        m.top.result = InvApiHomeRow(inst, InvApiStr(req.input), InvApiStr(req.id), InvApiStr(req.channelId), InvApiStr(req.region), InvApiStr(req.lang))
+        result = InvApiHomeRow(inst, InvApiStr(req.input), InvApiStr(req.id), InvApiStr(req.channelId), InvApiStr(req.region), InvApiStr(req.lang))
+        result.gen = req.gen
+        m.top.result = result
+        return
+    end if
+    if action = "shorts"
+        result = InvApiShorts(inst, InvApiStr(req.region), InvApiStr(req.lang))
+        result.gen = req.gen
+        m.top.result = result
         return
     end if
     if action = "dash"

@@ -18,6 +18,7 @@ sub init()
     m.memTimer = m.top.FindNode("memTimer")
     m.liveTimer = m.top.FindNode("liveTimer")
     m.liveApiTask = m.top.FindNode("invLiveTask")
+    m.listTask = m.top.FindNode("invHomeTask")
     InvScrPlaybackInitialize()
     m.invLoadTimer = m.top.FindNode("invLoadTimer")
     m.pendingDashAction = "dashfiltered"
@@ -39,11 +40,20 @@ sub init()
     m.homeRows.ObserveField("rowItemSelected", "OnInvHomeSelected")
     m.homeData = []
     m.homeFlat = []
-    m.homeQueue = []
     m.rowsByTab = {}
+    m.listQueue = []
+    m.listBusy = false
+    m.listGen = 0
+    m.shortsPending = false
+    m.homePending = 0
+    m.homeOk = 0
+    m.homeFail = 0
+    m.homeTimer = invalid
     m.keyboard.ObserveField("result", "OnInvKeyboardResult")
     m.apiTask.ObserveField("result", "OnInvApiResult")
     m.apiTask.ObserveField("state", "OnInvApiTaskState")
+    m.listTask.ObserveField("result", "OnInvHomeResult")
+    m.listTask.ObserveField("state", "OnInvHomeTaskState")
     m.invLoadTimer.ObserveField("fire", "OnInvLoadTimer")
     m.bgLoad = false
     m.loadNext = ""
@@ -61,6 +71,7 @@ sub init()
     menuEntries = [
         { key: "search", title: "Buscar", icon: "pkg:/images/nav/search.png" },
         { key: "home", title: "Inicio", icon: "pkg:/images/nav/home.png" },
+        { key: "shorts", title: "Shorts", icon: "pkg:/images/nav/movies.png" },
         { key: "music", title: "Música", icon: "pkg:/images/nav/live.png" },
         { key: "movies", title: "Películas y programas", icon: "pkg:/images/nav/movies.png" },
         { key: "news", title: "Noticias", icon: "pkg:/images/nav/history.png" },
@@ -76,10 +87,10 @@ sub init()
         it.AddFields({ menuKey: entry.key, menuIcon: entry.icon, expanded: false, selected: false })
         m.menuCatalog[entry.key] = it
     end for
-    ' Diez filas se crean una sola vez; compacto y expandido muestran los mismos diez accesos.
+    ' Once filas se crean una sola vez; compacto y expandido muestran los mismos once accesos.
     m.menuRows = []
     m.menuIndex = 0
-    for i = 0 to 9
+    for i = 0 to 10
         row = m.menuList.CreateChild("PraxiYouTubeMenuItem")
         row.translation = [0, i * 72]
         row.visible = false
@@ -153,6 +164,7 @@ end function
 sub InvScrStopAll()
     if m.apiTask <> invalid then m.apiTask.control = "STOP"
     if m.liveApiTask <> invalid then m.liveApiTask.control = "STOP"
+    if m.listTask <> invalid then m.listTask.control = "STOP"
     if m.memTimer <> invalid then m.memTimer.control = "stop"
     if m.liveTimer <> invalid then m.liveTimer.control = "stop"
     if m.invLoadTimer <> invalid then m.invLoadTimer.control = "stop"
@@ -200,7 +212,11 @@ sub InvScrStopAll()
     m.menuItems = []
     m.homeData = []
     m.homeFlat = []
-    m.homeQueue = []
+    m.listQueue = []
+    m.listBusy = false
+    m.listGen = m.listGen + 1
+    m.shortsPending = false
+    m.homePending = 0
     m.rowsByTab = {}
     m.tabSaves = {}
     m.recents = []
@@ -228,15 +244,82 @@ end sub
 
 ' Filas de cada pestaña (Principal y Búsqueda) para conservarlas al cambiar de pestaña.
 
-' Pide la siguiente categoría de Principal; una consulta a la vez.
+' Cola de listas (Inicio y Shorts): una consulta a la vez en invHomeTask. Así no se pierde ninguna fila
+' por coincidir con una reproducción en curso en invApiTask.
+sub InvScrListAdd(action as String, data as Object)
+    req = { action: action, channelId: "", id: "", input: "", region: InvScrContentRegion(), lang: InvScrContentLang(), gen: m.listGen }
+    if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)
+    if data.id <> invalid then req.id = InvScrStr(data.id)
+    if data.input <> invalid then req.input = InvScrStr(data.input)
+    m.listQueue.Push(req)
+end sub
+
+sub InvScrListPump()
+    if m.listBusy = true then return
+    if m.listTask.state = "run" then return
+    if m.listQueue.Count() = 0 then return
+    req = m.listQueue[0]
+    m.listQueue.Shift()
+    m.listBusy = true
+    m.listTask.request = req
+    m.listTask.control = "RUN"
+end sub
+
+' Al terminar la tarea se intenta la siguiente consulta; si el resultado llega antes que el estado, lo hace InvScrListPump desde OnInvHomeResult.
+sub OnInvHomeTaskState()
+    if m.listTask.state = "run" then return
+    InvScrListPump()
+end sub
+
+sub OnInvHomeResult()
+    res = m.listTask.result
+    if res = invalid then return
+    ' Resultado de una sesión anterior (la pantalla se detuvo): se descarta sin tocar la cola actual.
+    if res.gen <> m.listGen then return
+    m.listBusy = false
+    if res.action = "homerow"
+        InvScrHandleHomeRow(res)
+    else if res.action = "shorts"
+        InvScrHandleShorts(res)
+    end if
+    InvScrListPump()
+end sub
 
 sub InvScrHandleHomeRow(res as Object)
     if res.ok = true
         if m.tab = "home" then m.status.text = ""
         InvScrHomeAddRow(InvScrStr(res.label), res.items)
     end if
-    ' La cola continúa aunque el usuario cambie de pestaña durante una petición.
-    InvScrHomeNext()
+    InvScrHomeProgress(res.ok = true)
+end sub
+
+' Cuenta las filas de Inicio que terminan; al final deja un resumen en el log y avisa si ninguna cargó.
+sub InvScrHomeProgress(ok as Boolean)
+    if m.homePending <= 0 then return
+    if ok
+        m.homeOk = m.homeOk + 1
+    else
+        m.homeFail = m.homeFail + 1
+    end if
+    m.homePending = m.homePending - 1
+    if m.homePending > 0 then return
+    print "[Praxi][YouTube][Inv] inicio resumen filas_ok=" + m.homeOk.ToStr() + " filas_fallidas=" + m.homeFail.ToStr() + " ms=" + m.homeTimer.TotalMilliseconds().ToStr()
+    if m.homeOk = 0 and m.tab = "home"
+        m.status.text = "Esta instancia no devolvió categorías. Revisa la instancia en Ajustes de Praxi."
+    end if
+end sub
+
+sub InvScrHandleShorts(res as Object)
+    m.shortsPending = false
+    if res.ok <> true
+        if m.tab = "shorts" then m.status.text = "No se pudieron cargar los Shorts: " + InvScrStr(res.error)
+        return
+    end if
+    if m.tab = "shorts"
+        InvScrShowShorts(res.items)
+    else if res.items.Count() > 0
+        m.rowsByTab["shorts"] = [{ title: "Shorts", items: res.items }]
+    end if
 end sub
 
 sub OnInvHomeSelected(event as Object)
@@ -334,7 +417,7 @@ sub InvScrRun(action as String, data as Object)
     m.pendingBg = (m.runAsBg = true)
     m.pendingAction = action
     req = { action: action, channelId: "", id: "", input: "", wantXml: false, region: "", lang: "" }
-    if action = "homerow" or action = "search"
+    if action = "search"
         req.region = InvScrContentRegion()
         req.lang = InvScrContentLang()
     end if
@@ -343,7 +426,7 @@ sub InvScrRun(action as String, data as Object)
     if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)
     if data.id <> invalid then req.id = InvScrStr(data.id)
     if data.input <> invalid then req.input = InvScrStr(data.input)
-    if action <> "homerow" or m.tab = "home" then m.status.text = "Consultando la instancia..."
+    m.status.text = "Consultando la instancia..."
     m.apiTask.request = req
     m.apiTask.control = "RUN"
 end sub
@@ -455,11 +538,6 @@ sub OnInvApiResult()
         InvScrRunPendingDash()
         return
     end if
-    if res.action = "homerow"
-        InvScrHandleHomeRow(res)
-        InvScrRunPendingDash()
-        return
-    end if
     if res.action = "dashfiltered" or res.action = "dashbackup"
         if res.backupAttempted = true or InvScrStr(res.instance) = "https://invidious.nerdvpn.de" then m.backupAttempted = true
     end if
@@ -541,7 +619,6 @@ sub InvScrHandlePopular(res as Object)
         m.status.text = ""
         InvScrShowHomeRows(true)
         InvScrHomeAddRow("Recomendados", res.items)
-        InvScrHomeNext()
         return
     end if
     if m.channel <> invalid and m.channel.id <> invalid
@@ -584,13 +661,12 @@ sub InvScrStartHome()
     m.mode = "home"
     m.nowTitle = "Principal"
     m.title.text = "Principal"
-    m.status.text = ""
+    m.status.text = "Consultando la instancia..."
     InvScrShowHomeRows(true)
     InvScrHomeStart()
-    InvScrHomeNext()
 end sub
 
-' Las diez filas mantienen los mismos iconos en compacto y expandido; sólo cambia la visibilidad de las etiquetas.
+' Las once filas mantienen los mismos iconos en compacto y expandido; sólo cambia la visibilidad de las etiquetas.
 
 ' El menú y el área de contenido se animan en paralelo: el contenido nunca queda debajo del menú.
 

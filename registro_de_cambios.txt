@@ -1,3 +1,20 @@
+Versión: 7.3 build 498
+Fecha: 27/12/2026
+Hora: 04:42 (UTC-6)
+Área / Plataforma: Roku · YouTube · Inicio, pestaña Shorts y registro de fallos
+Motivo / Contexto: Inicio mostraba una sola fila porque sus consultas compartían la tarea de reproducción y se descartaban si estaba ocupada. Los Shorts aparecían mezclados en las listas generales.
+Cambio realizado:
+- PraxiYouTubeScreen.xml: nuevo nodo invHomeTask (PraxiYouTubeApiTask) solo para las listas de Inicio y Shorts.
+- PraxiYouTubeScreen.brs y PraxiYouTubePresentation.brs: cola de listas con una consulta a la vez; las siete filas de Inicio se piden en orden y se registra un resumen. Las respuestas de una sesión anterior se descartan.
+- PraxiYouTubeNavigation.brs y PraxiYouTubeScreen.brs: nuevo acceso «Shorts» después de Inicio (once accesos). Reutiliza el icono movies.png.
+- PraxiYouTubePresentation.brs: la pestaña Shorts muestra sus resultados en una fila y vuelve a consultar al entrar si no tiene resultados.
+- PraxiYouTubeApiTask.brs: Short = tipo shortVideo o duración de 1 a 60 s. Se excluye de Inicio, búsqueda y listas de canal. Nueva acción shorts (tendencias y búsqueda «shorts», sin repetidos).
+- Logs: una línea por fila, búsqueda, lista y consulta de Shorts con ok, código, cantidades, Shorts omitidos, tiempo y motivo; resumen de Inicio. Sin URLs ni nombres de instancia.
+- reglas_globales_del_proyecto.txt: §22 actualizada y nueva §22.AB.
+- manifest: build_version 497 -> 498.
+Módulos afectados: PraxiYouTube (ApiTask, Screen y su XML, Navigation, Presentation) · reglas_globales (§22, §22.AB) · registro · versión.
+Impacto / Notas: Shorts de más de 60 s no se detectan; YouTube admite Shorts de hasta 3 minutos. Validación estática: balance de Sub/Function, If y For; XML; palabras reservadas en líneas añadidas; alcance de funciones. No comprobada en dispositivo: las siete filas, la pestaña Shorts, el orden del menú, las líneas de log y la reproducción de Shorts.
+
 Versión: 7.3 build 497
 Fecha: 26/12/2026
 Área / Plataforma: Roku · TV en vivo · validación panorámica y recuperación de alternativas

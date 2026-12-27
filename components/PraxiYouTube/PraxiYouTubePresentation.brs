@@ -97,7 +97,7 @@ sub InvScrHomeStart()
     m.homeData = []
     m.homeFlat = []
     m.rowsByTab["home"] = []
-    m.homeQueue = [
+    specs = [
         { label: "Tendencias", q: "", trend: "default" },
         { label: "Videojuegos", q: "", trend: "gaming" },
         { label: "En vivo", q: "", trend: "livestreams" },
@@ -106,7 +106,16 @@ sub InvScrHomeStart()
         { label: "Deportes", q: "deportes", trend: "" },
         { label: "Tecnología", q: "tecnología", trend: "" }
     ]
+    m.homeOk = 0
+    m.homeFail = 0
+    m.homePending = specs.Count()
+    m.homeTimer = CreateObject("roTimespan")
+    m.homeTimer.Mark()
+    for each spec in specs
+        InvScrListAdd("homerow", { input: spec.q, id: spec.label, channelId: spec.trend })
+    end for
     InvScrHomeRender()
+    InvScrListPump()
 end sub
 
 sub InvScrHomeAddRow(label as String, items as Object)
@@ -141,20 +150,6 @@ sub InvScrHomeRender()
     m.homeRows.content = content
 end sub
 
-sub InvScrHomeNext()
-    if m.homeQueue.Count() = 0
-        rows = m.rowsByTab["home"]
-        if type(rows) <> "roArray" then rows = []
-        if rows.Count() = 0 and m.tab = "home"
-            m.status.text = "Esta instancia no devolvió categorías. Revisa la instancia en Ajustes de Praxi."
-        end if
-        return
-    end if
-    spec = m.homeQueue[0]
-    m.homeQueue.Shift()
-    InvScrRun("homerow", { input: spec.q, id: spec.label, channelId: spec.trend })
-end sub
-
 sub InvScrPresent(title as String, results as Object, mode as String)
     InvScrShowHomeRows(false)
     m.mode = mode
@@ -180,7 +175,7 @@ end sub
 sub InvScrSaveTab()
     if m.tab = "" then return
     savedStatus = InvScrStr(m.status.text)
-    if m.tab = "home" and m.apiTask.state = "run" and m.pendingAction = "homerow" then savedStatus = ""
+    if (m.tab = "home" or m.tab = "shorts") and m.listBusy = true then savedStatus = ""
     m.tabSaves[m.tab] = { items: m.menuItems, stack: m.stack, mode: m.mode, title: InvScrStr(m.title.text), status: savedStatus }
 end sub
 
@@ -196,7 +191,7 @@ sub InvScrSwitchTab(name as String)
     else
         InvScrLayoutLists()
     end if
-    if name <> "search" and name <> "home"
+    if name <> "search" and name <> "home" and name <> "shorts"
         InvScrShowMaintenance(name)
         return
     end if
@@ -204,6 +199,8 @@ sub InvScrSwitchTab(name as String)
     if st = invalid
         if name = "search"
             InvScrShowSearchStart()
+        else if name = "shorts"
+            InvScrStartShorts()
         else
             InvScrStartHome()
         end if
@@ -214,7 +211,55 @@ sub InvScrSwitchTab(name as String)
     m.title.text = st.title
     InvScrSetItems(st.items)
     m.status.text = st.status
-    InvScrShowHomeRows(name = "home" or name = "search")
+    InvScrShowHomeRows(name = "home" or name = "search" or name = "shorts")
+    if name = "shorts" then InvScrShortsResume()
+end sub
+
+' Pestaña Shorts: pantalla propia después de Inicio, con las consultas en la cola de listas.
+sub InvScrStartShorts()
+    m.title.visible = false
+    m.maintenanceGroup.visible = false
+    m.stack = []
+    m.mode = "shorts"
+    m.title.text = "Shorts"
+    m.homeData = []
+    InvScrHomeRender()
+    InvScrShowHomeRows(true)
+    InvScrShortsResume()
+end sub
+
+' Muestra los Shorts ya cargados o pide la lista si todavía no hay resultados para esta pestaña.
+sub InvScrShortsResume()
+    if m.homeData.Count() > 0
+        m.status.text = ""
+        return
+    end if
+    m.status.text = "Cargando Shorts..."
+    InvScrShortsRequest()
+end sub
+
+' Encola una sola consulta de Shorts a la vez; una petición ya pendiente no se repite.
+sub InvScrShortsRequest()
+    if m.shortsPending = true then return
+    m.shortsPending = true
+    InvScrListAdd("shorts", {})
+    InvScrListPump()
+end sub
+
+sub InvScrShowShorts(items as Object)
+    m.stack = []
+    m.mode = "shorts"
+    m.title.text = "Shorts"
+    m.homeData = []
+    if items.Count() = 0
+        m.status.text = "No se encontraron Shorts en esta instancia."
+    else
+        m.status.text = ""
+        m.homeData = [{ title: "Shorts", items: items }]
+    end if
+    InvScrHomeRender()
+    InvScrShowHomeRows(true)
+    if m.tabFocus = true then m.focusSink.SetFocus(true)
 end sub
 
 sub InvScrLayoutLists()

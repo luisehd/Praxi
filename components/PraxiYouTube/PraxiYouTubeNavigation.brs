@@ -1,7 +1,7 @@
 ' PraxiYouTubeNavigation — responsabilidad modular de PraxiYouTubeScreen; comparte el contexto m.
 
 function InvScrMenuKeys() as Object
-    return ["search", "home", "music", "movies", "news", "gaming", "subscriptions", "library", "account", "settings"]
+    return ["search", "home", "shorts", "music", "movies", "news", "gaming", "subscriptions", "library", "account", "settings"]
 end function
 
 function InvScrTabIndex(name as String) as Integer
