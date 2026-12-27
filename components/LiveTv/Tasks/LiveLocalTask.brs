@@ -762,6 +762,8 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex a
         return { successfulSources: 0, failedSources: sources.Count(), started: 0 }
     end if
     pending = {}
+    timer = CreateObject("roTimespan")
+    timer.Mark()
     startedCount = 0
     failedCount = 0
     successfulCount = 0
@@ -795,11 +797,9 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex a
             print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=ERROR | http=-2 | m3u=no_validada | motivo=transfer_invalido"
         end if
     end for
-    timer = CreateObject("roTimespan")
-    timer.Mark()
     remaining = pending.Count()
     while remaining > 0 and not m.top.cancelRequested
-        remainingMs = 12000 - timer.TotalMilliseconds()
+        remainingMs = 30000 - timer.TotalMilliseconds()
         if remainingMs <= 0 then exit while
         msg = wait(remainingMs, port)
         if type(msg) = "roUrlEvent"
@@ -839,8 +839,11 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex a
     for each identity in pending
         pending[identity].transfer.asyncCancel()
         sourceIndex = pending[identity].index
-        print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | descarga=ERROR | http=-1 | m3u=no_validada | motivo=timeout_o_cancelacion"
-        sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "ERROR", httpCode: -1, m3uValid: false, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
+        elapsedMs = timer.TotalMilliseconds()
+        failureReason = "timeout"
+        if m.top.cancelRequested then failureReason = "cancelacion"
+        print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | descarga=ERROR | http=-1 | m3u=no_validada | motivo="; failureReason; " | msDesdeInicio="; elapsedMs
+        sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "ERROR", httpCode: -1, m3uValid: false, elapsedMs: elapsedMs, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
         DeleteFile(pending[identity].path)
         failedCount = failedCount + 1
     end for
@@ -864,7 +867,7 @@ function DownloadLiveLocalM3u(m3uUrl as String, sourceIndex as Integer) as Objec
     timer = CreateObject("roTimespan")
     timer.Mark()
     if transfer.asyncGetToFile(tempFile)
-        msg = wait(6000, port)
+        msg = wait(12000, port)
         if type(msg) = "roUrlEvent"
             result.code = msg.GetResponseCode()
             if result.code = 200

@@ -45,6 +45,7 @@ end sub
 ' Guía XMLTV en uso (build 340): epg-mx.xml, leída por fragmentos (Range) desde LiveEpgTask.
 function LiveEpgUrls() as Object
     return [
+        "https://epgshare01.online/epgshare01/epg_ripper_MX1.xml.gz",
         "https://iptv-epg.org/files/epg-mx.xml"
     ]
 end function

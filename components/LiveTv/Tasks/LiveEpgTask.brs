@@ -123,6 +123,7 @@ function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer)
     transfer.initClientCertificates()
     transfer.addHeader("User-Agent", "PraxiRoku/1.0 (app de Roku; github.com/luisehd/Praxi)")
     transfer.addHeader("Range", "bytes=" + fromByte.ToStr() + "-" + toByte.ToStr())
+    transfer.enableEncodings(false)
     transfer.SetUrl(url)
     if transfer.AsyncGetToFile(path) <> true then return { code: -2, text: "", size: 0, path: "", rangeValid: false }
     msg = wait(20000, port)
@@ -161,6 +162,50 @@ function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer)
     if code = 200 and size > 0 then return { code: code, text: "", size: size, path: path, rangeValid: true, totalBytes: size, complete: true }
     fs.Delete(path)
     return { code: code, text: "", size: size, path: "", rangeValid: false }
+end function
+
+' Descarga completa de una fuente XMLTV comprimida por HTTP; no descomprime archivos .gz estáticos.
+' EnableEncodings solo decodifica Content-Encoding HTTP; el cuerpo debe validarse como XMLTV.
+function EpgDownloadFull(url as String) as Object
+    path = "tmp:/praxi_epg_full.xml"
+    fs = CreateObject("roFileSystem")
+    fs.Delete(path)
+    transfer = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    if transfer = invalid or port = invalid then return { code: -2, size: 0, path: "", encoding: "" }
+    transfer.setMessagePort(port)
+    transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.initClientCertificates()
+    transfer.addHeader("User-Agent", "PraxiRoku/1.0 (app de Roku; github.com/luisehd/Praxi)")
+    transfer.enableEncodings(true)
+    transfer.SetUrl(url)
+    timer = CreateObject("roTimespan")
+    timer.Mark()
+    if transfer.AsyncGetToFile(path) <> true
+        fs.Delete(path)
+        return { code: -2, size: 0, path: "", encoding: "", elapsedMs: timer.TotalMilliseconds() }
+    end if
+    msg = wait(20000, port)
+    if type(msg) <> "roUrlEvent"
+        transfer.AsyncCancel()
+        fs.Delete(path)
+        return { code: -1, size: 0, path: "", encoding: "", elapsedMs: timer.TotalMilliseconds() }
+    end if
+    code = msg.GetResponseCode()
+    encoding = ""
+    headers = msg.GetResponseHeaders()
+    if headers <> invalid
+        for each headerName in headers
+            if LCase(headerName) = "content-encoding" then encoding = LCase(SafeText(headers[headerName]).Trim())
+        end for
+    end if
+    stat = fs.Stat(path)
+    size = 0
+    if stat <> invalid and stat.type = "file" then size = stat.size
+    if code <> 200 or size <= 0 then fs.Delete(path)
+    resultPath = ""
+    if code = 200 and size > 0 then resultPath = path
+    return { code: code, size: size, path: resultPath, encoding: encoding, elapsedMs: timer.TotalMilliseconds() }
 end function
 
 ' Indica si una palabra está en una lista.
@@ -373,11 +418,9 @@ function EpgConsumeFile(path as String, st as Object) as Boolean
     return parsed.ok
 end function
 
-sub runLiveEpg()
-    started = CreateObject("roDateTime").AsSeconds()
-    nowSec = started
+' Crea estado independiente para cada fuente: un XMLTV rechazado no contamina el respaldo.
+function EpgCreateState(names as Dynamic, nowSec as Integer) as Object
     st = { nowSec: nowSec, channelsDone: false, matchesFinalized: false, idNames: {}, wanted: {}, programs: {}, guideIdsSeen: {}, guideChannelCount: 0, guideCandidatesById: {}, guideIdsByApp: {}, ambiguousApps: {}, uniqueMatches: 0, ambiguousGuideIds: 0 }
-    names = m.top.channelNames
     if names <> invalid
         for each name in names
             appName = SafeText(name).Trim()
@@ -388,70 +431,98 @@ sub runLiveEpg()
             end if
         end for
     end if
+    return st
+end function
+
+sub runLiveEpg()
+    started = CreateObject("roDateTime").AsSeconds()
+    nowSec = started
+    names = m.top.channelNames
+    st = EpgCreateState(names, nowSec)
     downloadComplete = false
     fragments = 0
     totalBytes = 0
     urls = m.top.urls
     if urls <> invalid and st.wanted.Count() > 0
         for each url in urls
-            carry = ""
-            fromByte = 0
-            expectedTotal = 0
-            documentStarted = false
-            documentTail = ""
-            while fromByte < EpgMaxBytes()
-                if m.top.cancelRequested = true then exit while
-                if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit while
-                part = EpgDownloadRange(SafeText(url), fromByte, fromByte + EpgChunkBytes() - 1)
-                print "[Praxi][EPG] respuesta | desde=" + fromByte.ToStr() + " | codigo=" + part.code.ToStr() + " | bytes=" + part.size.ToStr()
-                if part.code = 206
-                    if part.rangeValid <> true
-                        print "[Praxi][EPG] fragmento rechazado | Content-Range ausente/inconsistente o tamaño distinto"
-                        exit while
-                    end if
-                    if expectedTotal = 0 then expectedTotal = part.totalBytes
-                    if part.totalBytes <> expectedTotal or expectedTotal > EpgMaxBytes()
-                        print "[Praxi][EPG] descarga detenida | tamaño total inválido o superior al límite"
-                        exit while
-                    end if
-                    if part.rangeStart <> fromByte or part.rangeEnd < fromByte then exit while
-                    if part.text = "" then exit while
-                    parsed = EpgConsumeText(part.text, st, carry)
-                    carry = parsed.carry
-                    if parsed.ok <> true then exit while
-                    if Instr(1, LCase(part.text), "<tv") > 0 then documentStarted = true
-                    documentTail = Right(documentTail + part.text, 512)
-                    fragments = fragments + 1
-                    fromByte = part.rangeEnd + 1
-                    totalBytes = fromByte
-                    if part.complete = true
-                        if documentStarted and Instr(1, LCase(documentTail), "</tv>") > 0
-                            downloadComplete = true
-                        else
-                            print "[Praxi][EPG] documento XMLTV incompleto: falta la etiqueta de cierre"
-                        end if
-                        exit while
-                    end if
-                else if part.code = 200
-                    print "[Praxi][EPG] servidor ignora Range | lectura completa limitada a " + EpgMaxBytes().ToStr() + " bytes"
-                    if part.size <= EpgMaxBytes() and part.path <> ""
-                        downloadComplete = EpgConsumeFile(part.path, st)
-                        totalBytes = part.size
-                        if downloadComplete then fragments = fragments + 1
-                    else
-                        print "[Praxi][EPG] respuesta completa descartada | excede límite o está vacía"
-                    end if
-                    if part.path <> "" then CreateObject("roFileSystem").Delete(part.path)
-                    exit while
+            st = EpgCreateState(names, nowSec)
+            fragments = 0
+            totalBytes = 0
+            urlText = SafeText(url)
+            if LCase(Right(urlText, 7)) = ".xml.gz"
+                full = EpgDownloadFull(urlText)
+                print "[Praxi][EPG] respuesta completa | codigo=" + full.code.ToStr() + " | bytes=" + full.size.ToStr() + " | contentEncoding=" + full.encoding + " | ms=" + full.elapsedMs.ToStr()
+                if full.code = 200 and full.size > 0 and full.size <= EpgMaxBytes() and full.path <> ""
+                    downloadComplete = EpgConsumeFile(full.path, st)
+                    totalBytes = full.size
+                    if downloadComplete then fragments = 1
+                    if not downloadComplete then print "[Praxi][EPG] fuente gzip rechazada | el cuerpo recibido no es XMLTV válido y decodificado"
                 else
-                    print "[Praxi][EPG] descarga detenida | respuesta no utilizable"
-                    exit while
+                    print "[Praxi][EPG] fuente gzip rechazada | HTTP fallido, archivo vacío o límite de 16 MB excedido"
                 end if
-            end while
-            if not downloadComplete and totalBytes >= EpgMaxBytes()
-                print "[Praxi][EPG] descarga detenida | alcanzó el límite sin completar XMLTV"
+                if full.path <> "" then CreateObject("roFileSystem").Delete(full.path)
+            else
+                carry = ""
+                fromByte = 0
+                expectedTotal = 0
+                documentStarted = false
+                documentTail = ""
+                while fromByte < EpgMaxBytes()
+                    if m.top.cancelRequested = true then exit while
+                    if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit while
+                    part = EpgDownloadRange(urlText, fromByte, fromByte + EpgChunkBytes() - 1)
+                    print "[Praxi][EPG] respuesta | desde=" + fromByte.ToStr() + " | codigo=" + part.code.ToStr() + " | bytes=" + part.size.ToStr()
+                    if part.code = 206
+                        if part.rangeValid <> true
+                            print "[Praxi][EPG] fragmento rechazado | Content-Range ausente/inconsistente o tamaño distinto"
+                            exit while
+                        end if
+                        if expectedTotal = 0 then expectedTotal = part.totalBytes
+                        if part.totalBytes <> expectedTotal or expectedTotal > EpgMaxBytes()
+                            print "[Praxi][EPG] descarga detenida | tamaño total inválido o superior al límite"
+                            exit while
+                        end if
+                        if part.rangeStart <> fromByte or part.rangeEnd < fromByte then exit while
+                        if part.text = "" then exit while
+                        parsed = EpgConsumeText(part.text, st, carry)
+                        carry = parsed.carry
+                        if parsed.ok <> true then exit while
+                        if Instr(1, LCase(part.text), "<tv") > 0 then documentStarted = true
+                        documentTail = Right(documentTail + part.text, 512)
+                        fragments = fragments + 1
+                        fromByte = part.rangeEnd + 1
+                        totalBytes = fromByte
+                        if part.complete = true
+                            if documentStarted and Instr(1, LCase(documentTail), "</tv>") > 0
+                                downloadComplete = true
+                            else
+                                print "[Praxi][EPG] documento XMLTV incompleto: falta la etiqueta de cierre"
+                            end if
+                            exit while
+                        end if
+                    else if part.code = 200
+                        print "[Praxi][EPG] servidor ignora Range | lectura completa limitada a " + EpgMaxBytes().ToStr() + " bytes"
+                        if part.size <= EpgMaxBytes() and part.path <> ""
+                            downloadComplete = EpgConsumeFile(part.path, st)
+                            totalBytes = part.size
+                            if downloadComplete then fragments = fragments + 1
+                        else
+                            print "[Praxi][EPG] respuesta completa descartada | excede límite o está vacía"
+                        end if
+                        if part.path <> "" then CreateObject("roFileSystem").Delete(part.path)
+                        exit while
+                    else
+                        print "[Praxi][EPG] descarga detenida | respuesta no utilizable"
+                        exit while
+                    end if
+                end while
+                if not downloadComplete and totalBytes >= EpgMaxBytes()
+                    print "[Praxi][EPG] descarga detenida | alcanzó el límite sin completar XMLTV"
+                end if
             end if
-            exit for
+            if downloadComplete then exit for
+            print "[Praxi][EPG] fuente sin datos procesables; se intenta la siguiente fuente"
+            if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit for
         end for
     end if
     if st.channelsDone <> true then EpgFinalizeChannelMatches(st)
