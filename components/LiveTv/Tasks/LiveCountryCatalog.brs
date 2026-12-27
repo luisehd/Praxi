@@ -1,5 +1,5 @@
 ' Catálogo fijo de países de TV en vivo y fuentes M3U autorizadas para Praxi.
-' Las listas generales se combinan entre sí; cada país utiliza exclusivamente su M3U de iptv-org.
+' Las listas generales se combinan entre sí; cuatro países suman su lista Cat a iptv-org.
 
 function LiveCountryCatalog() as Object
     return [
@@ -55,6 +55,12 @@ function LiveSourceList(sourceKey as String) as Object
             url: "https://tecnotv.club/489m/listamaster.m3u",
             filterCountry: false
         })
+        sources.Push({
+            code: "S5",
+            name: "Cat Latinoamérica",
+            url: "https://raw.githubusercontent.com/luisehd/Praxi/main/Cat/all_latin_america.m3u8",
+            filterCountry: false
+        })
     else if LiveCountryIsKnown(sourceKey)
         sources.Push({
             code: "C-" + UCase(sourceKey),
@@ -62,8 +68,33 @@ function LiveSourceList(sourceKey as String) as Object
             url: LiveSourceUrl(sourceKey),
             filterCountry: false
         })
+        countryCatUrl = LiveCountryCatUrl(sourceKey)
+        if countryCatUrl <> ""
+            sources.Push({
+                code: "C-" + UCase(sourceKey) + "-CAT",
+                name: "Cat " + LiveCountryName(sourceKey),
+                url: countryCatUrl,
+                filterCountry: false
+            })
+        end if
     end if
     return sources
+end function
+
+function LiveCountryCatUrl(sourceKey as String) as String
+    if sourceKey = "mx"
+        return "https://raw.githubusercontent.com/luisehd/Praxi/main/Cat/mexico.m3u8"
+    end if
+    if sourceKey = "ar"
+        return "https://raw.githubusercontent.com/luisehd/Praxi/main/Cat/argentina.m3u8"
+    end if
+    if sourceKey = "cl"
+        return "https://raw.githubusercontent.com/luisehd/Praxi/main/Cat/chile.m3u8"
+    end if
+    if sourceKey = "co"
+        return "https://raw.githubusercontent.com/luisehd/Praxi/main/Cat/colombia.m3u8"
+    end if
+    return ""
 end function
 
 function LiveSourceUrl(sourceKey as String) as String

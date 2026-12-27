@@ -1,3 +1,16 @@
+Versión: 7.3 build 489
+Fecha: 26/12/2026
+Hora: 18:29 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · integración de listas IPTV Cat
+Motivo / Contexto: Activar las cinco listas M3U versionadas en Cat/ conforme a §35, manteniendo la agregación y reproducción existentes.
+Cambio realizado:
+- LiveCountryCatalog.brs incorpora Cat Latinoamérica como S5 en las fuentes generales y añade las listas Cat nacionales de México, Argentina, Chile y Colombia a sus respectivas fuentes iptv-org.
+- Las cinco listas se descargan mediante GitHub Raw y entran al flujo M3U existente; conservan filtros, normalización, deduplicación, metadatos, caché, sonda y jerarquía de alternativas.
+- reglas_globales_del_proyecto.txt armoniza §13 y §20 con el catálogo de fuentes y sus códigos de diagnóstico, manteniendo Perú y Venezuela con iptv-org.
+- manifest: build_version 488 -> 489.
+Módulos afectados: TV en vivo · catálogo de fuentes M3U · diagnóstico · distribución Roku.
+Impacto / Notas: No se modifica el descargador, parser ni reproductor; Cat/ continúa excluida del ZIP. Disponibilidad y reproducción de las señales Cat no comprobadas en dispositivo Roku.
+
 Versión: 7.3 build 488
 Fecha: 26/12/2026
 Hora: 18:19 (UTC-6)
