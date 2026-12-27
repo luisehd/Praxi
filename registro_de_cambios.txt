@@ -1,3 +1,17 @@
+Versión: 7.3 build 492
+Fecha: 26/12/2026
+Hora: 19:34 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · filtro global de idioma y país
+Motivo / Contexto: Unificar la exclusión de países no hispanohablantes para todas las listas y evitar que España se descarte por error.
+Cambio realizado:
+- LiveChannelLangFilter.brs amplía el filtro central: interpreta metadatos tvg-country ISO alpha-2/alpha-3, conserva los países hispanohablantes y excluye los demás países declarados; reconoce nombres completos de países no hispanohablantes en el nombre del canal.
+- ESPAÑA/ESPANA deja de ser un indicador de descarte; ATLANTIC se conserva. Una señal declarada de un país no hispanohablante se excluye aunque su nombre incluya Latino o Latin America.
+- Se mantiene la clasificación de portugués y los filtros de idioma, plataformas sociales y etiquetas existentes. El filtro se ejecuta durante la agregación M3U común, por lo que cubre todas las categorías y listas que consumen ese catálogo.
+- reglas_globales_del_proyecto.txt documenta el alcance global y la lista de códigos hispanohablantes.
+- manifest: build_version incrementado de 491 a 492.
+Módulos afectados: TV en vivo · filtro global de idioma y país · documentación global · distribución Roku.
+Impacto / Notas: No se duplican filtros en las categorías ni se altera la jerarquía de alternativas, la normalización, la agrupación, las fuentes M3U o la sonda. Validación estática pendiente de completar; compilación y prueba en dispositivo Roku no realizadas.
+
 Versión: 7.3 build 491
 Fecha: 26/12/2026
 Hora: 19:19 (UTC-6)

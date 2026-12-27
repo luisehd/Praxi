@@ -1,5 +1,5 @@
 ' Filtro de idioma y país para la TV en vivo (módulo independiente).
-' Excluye señales en inglés, portugués, de países angloparlantes, Brasil y plataformas sociales.
+' Excluye señales en inglés, portugués, de países no hispanohablantes y plataformas sociales.
 ' Los metadatos tvg-language aceptan códigos ISO habituales y nombres de idioma.
 ' Las etiquetas de idioma en nombres se comparan por palabra completa para evitar falsos positivos.
 ' Los parámetros de metadatos pueden venir vacíos.
@@ -8,6 +8,38 @@ function PraxiLiveChannelExcluded(name as String, tvgCountry as String, tvgLangu
 end function
 
 ' Devuelve "portuguese", "other" o "" para registrar el motivo del filtro por fuente.
+' Los códigos de país se interpretan desde tvg-country; cualquier país declarado fuera del conjunto hispanohablante se excluye.
+function PraxiLiveCountryMetadataIsNonSpanish(tvgCountry as String) as Boolean
+    if tvgCountry.Trim() = "" then return false
+    normalizedMetadata = UCase(tvgCountry).Replace(",", ";").Replace("|", ";").Replace("/", ";")
+    countryEntries = normalizedMetadata.Split(";")
+    spanishCodes2 = ["AR", "BO", "CL", "CO", "CR", "CU", "DO", "EC", "ES", "GQ", "GT", "HN", "MX", "NI", "PA", "PE", "PR", "PY", "SV", "UY", "VE"]
+    spanishCodes3 = ["ARG", "BOL", "CHL", "COL", "CRI", "CUB", "DOM", "ECU", "ESP", "GNQ", "GTM", "HND", "MEX", "NIC", "PAN", "PER", "PRI", "PRY", "SLV", "URY", "VEN"]
+    for each countryEntry in countryEntries
+        countryCode = PraxiLiveNormalizeName(countryEntry)
+        if countryCode <> ""
+            if Len(countryCode) = 2
+                if not PraxiLiveNameHasWord(countryCode, spanishCodes2) then return true
+            else if Len(countryCode) = 3
+                if not PraxiLiveNameHasWord(countryCode, spanishCodes3) then return true
+            else if PraxiLiveNameHasNonSpanishCountry(countryCode)
+                return true
+            end if
+        end if
+    end for
+    return false
+end function
+
+' En el nombre se usan nombres completos de países, nunca códigos cortos ambiguos.
+function PraxiLiveNameHasNonSpanishCountry(name as String) as Boolean
+    countryNamesA = ["CANADA", "UNITED STATES", "UNITED KINGDOM", "GREAT BRITAIN", "AUSTRALIA", "NEW ZEALAND", "IRELAND", "INDIA", "PORTUGAL", "BRAZIL", "FRANCE", "GERMANY", "ITALY", "JAPAN", "CHINA", "RUSSIA", "SOUTH KOREA", "NORTH KOREA", "KOREA", "SWEDEN", "NORWAY", "DENMARK", "FINLAND", "NETHERLANDS", "BELGIUM", "SWITZERLAND"]
+    countryNamesB = ["AUSTRIA", "POLAND", "UKRAINE", "TURKEY", "GREECE", "ISRAEL", "EGYPT", "SOUTH AFRICA", "NIGERIA", "KENYA", "THAILAND", "VIETNAM", "INDONESIA", "PHILIPPINES", "SINGAPORE", "MALAYSIA", "PAKISTAN", "BANGLADESH", "NEPAL", "SRI LANKA", "SAUDI ARABIA", "UNITED ARAB EMIRATES", "QATAR", "KUWAIT", "IRAQ", "IRAN", "AFGHANISTAN", "MOROCCO", "ALGERIA", "TUNISIA", "LIBYA"]
+    countryNamesC = ["ETHIOPIA", "GHANA", "UGANDA", "TANZANIA", "ZIMBABWE", "ZAMBIA", "ANGOLA", "MOZAMBIQUE", "CAMEROON", "SENEGAL", "IVORY COAST", "COTE D IVOIRE", "CONGO", "CZECH REPUBLIC", "SLOVAKIA", "HUNGARY", "ROMANIA", "BULGARIA", "CROATIA", "SERBIA", "SLOVENIA", "ICELAND", "LUXEMBOURG", "MALTA", "CYPRUS", "ESTONIA", "LATVIA", "LITHUANIA", "BELARUS", "GEORGIA", "ARMENIA", "AZERBAIJAN", "KAZAKHSTAN", "UZBEKISTAN", "MONGOLIA", "TAIWAN", "HONG KONG"]
+    if PraxiLiveNameHasWord(name, countryNamesA) then return true
+    if PraxiLiveNameHasWord(name, countryNamesB) then return true
+    return PraxiLiveNameHasWord(name, countryNamesC)
+end function
+
 function PraxiLiveChannelExclusionReason(name as String, tvgCountry as String, tvgLanguage as String) as String
     if PraxiLiveHasBracketedLanguageTag(name)
         if PraxiLiveHasBracketedPortugueseTag(name) then return "portuguese"
@@ -18,9 +50,10 @@ function PraxiLiveChannelExclusionReason(name as String, tvgCountry as String, t
     if PraxiLiveNameHasWord(tvgCountry, ["BR", "BRA", "BRAZIL", "BRASIL"]) then return "portuguese"
     if PraxiLiveNameHasWord(tvgLanguage, ["PT", "POR", "PORTUGUESE", "PORTUGUES", "PORTUGUESA", "BRAZILIAN"]) then return "portuguese"
 
-    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ATLANTIC", "ENG", "ENGLISH", "INGLES", "ESPANA", "TWITCH", "TWICH", "TTV", "YOUTUBE"]) then return "other"
+    if PraxiLiveNameHasNonSpanishCountry(name) then return "other"
+    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ATLANTIC", "ENG", "ENGLISH", "INGLES", "TWITCH", "TWICH", "TTV", "YOUTUBE"]) then return "other"
     if PraxiLiveNameHasFinalWord(name, ["EN"]) then return "other"
-    if PraxiLiveNameHasWord(tvgCountry, ["US", "USA", "UK", "GB", "AU", "NZ", "IE", "IN"]) then return "other"
+    if PraxiLiveCountryMetadataIsNonSpanish(tvgCountry) then return "other"
     if not PraxiLiveHasSpanishEnglishTag(tvgLanguage) and PraxiLiveNameHasWord(tvgLanguage, ["EN", "ENG", "ENGLISH", "INGLES"]) then return "other"
     return ""
 end function
