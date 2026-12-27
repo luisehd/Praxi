@@ -164,6 +164,7 @@ end sub
 
 sub LiveRingPreviewFailed(categoryId as String)
     StopLivePreview()
+    HideLiveEntryOverlay("vista previa no disponible")
     m.liveGuidePreviewFailedId = categoryId
     RebuildLiveRingOverlay(m.liveRingFocus, true)
 end sub

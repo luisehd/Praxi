@@ -766,7 +766,9 @@ sub OnPlayerState(event as Object)
     state = SafeStr(event.GetData())
     if m.livePreviewActive = true and m.player <> invalid and SafeStr(m.player.displayMode) = "preview"
         if state <> SafeStr(m.player.state) then return
-        if state = "error" or state = "finished" or state = "closed" or state = "stalled" or state = "nocodec"
+        if state = "playing"
+            StartLivePreviewOverlayDismissTimer()
+        else if state = "error" or state = "finished" or state = "closed" or state = "stalled" or state = "nocodec"
             PraxiProviderLog("TV", "VISTA PREVIA: canal no reproducible; se prueba el siguiente candidato · estado=" + state)
             LivePreviewPlayNextCandidate()
         else if state = "stopped" and m.player.visible <> true
@@ -941,6 +943,7 @@ sub ResetLiveScreenForMenu()
     ' Desmontar TV y restaurar la capa de catálogo al volver a navegación.
     StopLiveChannelProbe()
     StopLivePreview()
+    ReleaseLivePreviewOverlayTimer()
     CancelLiveGuideLocalTask()
     RecoveryCancel()
     ClearLiveSessionLists()

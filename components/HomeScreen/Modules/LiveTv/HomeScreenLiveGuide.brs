@@ -42,6 +42,7 @@ function StartLiveGuide() as Boolean
     m.liveSearchProbeMode = false
     m.lastLiveSearch = ""
     m.liveGuideCategories = []
+    m.liveLocalLoaded = false
     m.categories = []
     m.catIdx = 0
     m.liveGuideRoot.visible = true
@@ -74,16 +75,85 @@ function StartLiveGuide() as Boolean
     m.eyebrow.visible = false
     m.sectionTitle.visible = false
     m.sectionSub.visible = false
-    ' Entrar a TV descarga las listas generales, o usa la caché vigente de 6 h, antes de mostrar el menú.
-    ShowLivePopularTiles()
+    ' Preparar la caché antes de construir el menú para que la vista previa pueda arrancar de inmediato.
+    m.livePendingSource = "popular"
+    m.livePendingKind = "popular"
+    m.livePendingIdx = 0
+    m.liveEntryTitle.text = "Buscando canales populares"
+    m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     LiveGuideLoadPopularCache()
-    if LiveSourceCacheFresh("popular")
-        HideLiveEntryOverlay("menú principal de TV")
-    else
-        RequestLiveSelection("popular", "popular", 0)
-    end if
+    EnsureLivePreviewOverlayTimer()
+    ShowLiveEntryOverlay()
+    ShowLivePopularTiles()
+    if not LiveSourceCacheFresh("popular") then RequestLiveSelection("popular", "popular", 0)
     return true
 end function
+
+sub EnsureLivePreviewOverlayTimer()
+    if m.livePreviewOverlayTimer <> invalid then return
+    m.livePreviewOverlayTimer = m.top.CreateChild("Timer")
+    if m.livePreviewOverlayTimer = invalid then return
+    m.livePreviewOverlayTimer.duration = 3.0
+    m.livePreviewOverlayTimer.repeat = false
+    m.livePreviewOverlayTimer.ObserveField("fire", "OnLivePreviewOverlayTimer")
+end sub
+
+sub LivePreviewOverlayCancelTimer()
+    if m.livePreviewOverlayTimer <> invalid then m.livePreviewOverlayTimer.control = "stop"
+    m.livePreviewOverlayTimerArmed = false
+    m.livePreviewOverlayClock = invalid
+end sub
+
+sub ReleaseLivePreviewOverlayTimer()
+    LivePreviewOverlayCancelTimer()
+    if m.livePreviewOverlayTimer <> invalid
+        m.top.RemoveChild(m.livePreviewOverlayTimer)
+        m.livePreviewOverlayTimer = invalid
+    end if
+end sub
+
+sub StartLivePreviewOverlayDismissTimer()
+    if m.liveGuideActive <> true then return
+    if m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true then return
+    if m.livePreviewActive <> true or m.player = invalid then return
+    if SafeStr(m.player.displayMode) <> "preview" or SafeStr(m.player.state) <> "playing" then return
+    if m.livePreviewOverlayTimerArmed = true then return
+    EnsureLivePreviewOverlayTimer()
+    if m.livePreviewOverlayTimer = invalid then return
+    m.livePreviewOverlayClock = CreateObject("roTimespan")
+    if m.livePreviewOverlayClock = invalid then return
+    m.livePreviewOverlayClock.Mark()
+    m.livePreviewOverlayTimer.duration = 3.0
+    m.livePreviewOverlayTimer.repeat = false
+    m.livePreviewOverlayTimerArmed = true
+    m.livePreviewOverlayTimer.control = "start"
+    PraxiProviderLog("TV", "VISTA PREVIA: temporizador de pantalla de carga iniciado · 3 s")
+end sub
+
+sub OnLivePreviewOverlayTimer(event as Object)
+    if m.livePreviewOverlayTimerArmed <> true then return
+    firedTimer = event.GetRoSGNode()
+    if firedTimer = invalid or m.livePreviewOverlayTimer = invalid then return
+    if not firedTimer.isSameNode(m.livePreviewOverlayTimer) then return
+    if m.livePreviewOverlayClock <> invalid
+        elapsedMs = m.livePreviewOverlayClock.TotalMilliseconds()
+        if elapsedMs < 3000
+            remaining = (3000 - elapsedMs) / 1000.0
+            if remaining < 0.05 then remaining = 0.05
+            m.livePreviewOverlayTimer.duration = remaining
+            m.livePreviewOverlayTimer.control = "start"
+            return
+        end if
+    end if
+    m.livePreviewOverlayTimerArmed = false
+    m.livePreviewOverlayClock = invalid
+    if m.liveGuideActive <> true then return
+    if m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true then return
+    if m.livePreviewActive <> true or m.player = invalid then return
+    if SafeStr(m.player.displayMode) <> "preview" or SafeStr(m.player.state) <> "playing" then return
+    HideLiveEntryOverlay("vista previa reproduciendo durante 3 s")
+    if m.liveGuideGrid <> invalid then m.liveGuideGrid.SetFocus(true)
+end sub
 
 function LiveGuideCategoryIcon(bucket as String) as String
     if bucket = "favoritos" then return "pkg:/images/ui/star_gold.png"
@@ -107,6 +177,7 @@ end function
 
 sub ShowLiveEntryOverlay()
     if m.liveEntryOverlay = invalid or m.liveEntrySpinner = invalid then return
+    LivePreviewOverlayCancelTimer()
     m.liveGuideLoadFailed = false
     m.liveGuideGrid.visible = false
     m.liveGuideStatus.visible = false
@@ -117,6 +188,7 @@ sub ShowLiveEntryOverlay()
 end sub
 
 sub HideLiveEntryOverlay(reason as String)
+    LivePreviewOverlayCancelTimer()
     if m.liveEntrySpinner <> invalid then m.liveEntrySpinner.control = "stop"
     if m.liveEntryOverlay <> invalid and m.liveEntryOverlay.visible
         m.liveEntryOverlay.visible = false
@@ -219,12 +291,16 @@ sub LiveGuideLoadPopularCache()
     m.liveGuidePreviewFailedId = ""
     popularCache = LiveSourceCacheGet("popular")
     if popularCache = invalid
+        m.liveLocalLoaded = false
+        m.allPortalLiveChannels = []
         m.liveChannelsByCategory = {}
+        m.liveChannelsById = {}
         return
     end if
     m.allPortalLiveChannels = popularCache.channels
     m.liveChannelsByCategory = popularCache.byCategory
     m.liveChannelsById = popularCache.byId
+    m.liveLocalLoaded = true
 end sub
 
 sub RenderLiveGuideTopButton(entry as Object, x as Integer, focused as Boolean)
@@ -739,7 +815,11 @@ sub OpenLivePendingSelection()
     m.liveLocalLoaded = true
     idx = m.livePendingIdx
     if m.livePendingKind = "popular"
-        HideLiveEntryOverlay("categorias listas")
+        m.liveGuideSubtitle.text = "Canales disponibles · fuentes listas."
+        if m.livePreviewCategoryId <> "" and cache.byCategory <> invalid
+            finalPreviewChannels = cache.byCategory[m.livePreviewCategoryId]
+            if finalPreviewChannels <> invalid then LivePreviewRefreshCandidatePool(finalPreviewChannels)
+        end if
         m.categories = []
         m.catIdx = 0
         ShowLivePopularTiles()
@@ -1009,6 +1089,7 @@ sub ExitLiveGuideToMenu()
         m.liveTvScreen.helpText = ""
     end if
     StopLivePreview()
+    ReleaseLivePreviewOverlayTimer()
     StopLiveChannelProbe()
     CancelLiveGuideLocalTask()
     HideLiveEntryOverlay("back")

@@ -950,7 +950,7 @@ sub OnLiveLocalTaskResult(event as Object)
                 if result.channelIndexes.byId <> invalid then m.liveChannelsById = result.channelIndexes.byId
             end if
             m.liveLocalLoaded = true
-            if m.liveGuideMode = "popular" and m.livePendingKind = "popular" and (m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true)
+            if m.liveGuideMode = "popular" and m.livePendingKind = "popular"
                 m.liveGuideSubtitle.text = "Canales disponibles · Actualizando fuentes…"
                 StartLivePreviewForFocusedCategory()
             end if

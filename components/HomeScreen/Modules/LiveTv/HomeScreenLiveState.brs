@@ -12,6 +12,10 @@ sub InitializeHomeScreenLiveTvState()
     m.liveGuideLastCategoryIndex = 0
     m.livePreviewActive = false
     m.livePreviewStartPending = false
+    m.livePreviewOverlayTimer = invalid
+    m.livePreviewOverlayTimerArmed = false
+    m.livePreviewOverlayClock = invalid
+    m.livePreviewCandidatesFinalized = false
     m.livePreviewHandoff = false
     m.livePreviewPreserveOnProbe = false
     m.livePreviewAwaitingList = false

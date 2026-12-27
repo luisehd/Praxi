@@ -198,6 +198,7 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
 end sub
 
 sub StopLivePreview()
+    LivePreviewOverlayCancelTimer()
     if m.livePreviewPreserveOnProbe = true
         m.livePreviewPreserveOnProbe = false
         m.livePreviewActive = false
@@ -214,11 +215,43 @@ sub StopLivePreview()
     m.livePreviewActive = false
     m.livePreviewStartPending = false
     if m.livePreviewKeepCandidates = true then return
+    m.livePreviewCandidatesFinalized = false
     m.livePreviewChannelKey = ""
     m.livePreviewItem = invalid
     m.livePreviewCandidateIndexes = []
     m.livePreviewNextCandidate = 0
     m.livePreviewCategoryId = ""
+end sub
+
+sub LivePreviewRefreshCandidatePool(channels as Object)
+    if channels = invalid then return
+    currentKey = SafeStr(m.livePreviewChannelKey)
+    candidateIndexes = []
+    currentCandidatePosition = -1
+    for i = 0 to channels.Count() - 1
+        candidate = channels[i]
+        if candidate <> invalid and not IsLocked(candidate) and not PraxiLiveChannelExcluded(SafeStr(candidate.name), "", "")
+            key = LiveProbeKeyOf(candidate)
+            url = LiveProbeUrlOf(candidate)
+            if key <> "" and url <> "" and not LiveNoResponseIsRegistered(candidate)
+                cached = invalid
+                if m.liveProbeResultCache <> invalid then cached = m.liveProbeResultCache[key]
+                knownUnavailable = false
+                if cached <> invalid and LiveProbeCacheMatches(candidate, cached)
+                    knownUnavailable = (cached.show <> true)
+                end if
+                if not knownUnavailable
+                    candidateIndexes.Push(i)
+                    if key = currentKey then currentCandidatePosition = candidateIndexes.Count() - 1
+                end if
+            end if
+        end if
+    end for
+    m.items = channels
+    m.livePreviewCandidateIndexes = candidateIndexes
+    m.livePreviewNextCandidate = 0
+    if currentCandidatePosition >= 0 then m.livePreviewNextCandidate = currentCandidatePosition + 1
+    m.livePreviewCandidatesFinalized = true
 end sub
 
 sub StartLivePreviewForFocusedCategory()
@@ -229,15 +262,30 @@ sub StartLivePreviewForFocusedCategory()
     if categoryIndex < 0 or categoryIndex >= m.liveGuideCategories.Count() then return
     category = m.liveGuideCategories[categoryIndex]
     if category.isPopularCategory <> true then return
+    if m.liveLocalLoaded <> true then return
     categoryId = LCase(SafeStr(category.popularCategory))
-    if m.livePreviewActive = true and m.livePreviewCategoryId = categoryId then return
+    if m.livePreviewCategoryId = categoryId and m.livePreviewCandidatesFinalized = true and m.livePreviewActive <> true and m.livePreviewStartPending <> true
+        m.livePreviewCandidatesFinalized = false
+        m.liveActivePopularCategory = categoryId
+        m.items = m.liveChannelsByCategory[categoryId]
+        LivePreviewPlayNextCandidate()
+        return
+    end if
+    if m.livePreviewCategoryId = categoryId
+        if m.livePreviewActive = true or m.livePreviewStartPending = true then return
+        if m.liveLocalTask <> invalid then return
+    end if
     channels = invalid
     if m.liveChannelsByCategory <> invalid then channels = m.liveChannelsByCategory[categoryId]
     if channels = invalid or channels.Count() = 0
+        if m.liveLocalTask <> invalid then return
         LiveRingPreviewFailed(categoryId)
         return
     end if
-    if not EnsurePlayer() then return
+    if not EnsurePlayer()
+        LiveRingPreviewFailed(categoryId)
+        return
+    end if
     StopLivePreview()
     m.liveGuidePreviewFailedId = ""
     m.liveActivePopularCategory = categoryId
@@ -270,6 +318,7 @@ end sub
 
 sub LivePreviewPlayNextCandidate()
     if m.livePreviewCategoryId = "" or m.livePreviewCandidateIndexes = invalid then return
+    LivePreviewOverlayCancelTimer()
     while m.livePreviewNextCandidate < m.livePreviewCandidateIndexes.Count()
         idx = m.livePreviewCandidateIndexes[m.livePreviewNextCandidate]
         m.livePreviewNextCandidate = m.livePreviewNextCandidate + 1
@@ -291,6 +340,17 @@ sub LivePreviewPlayNextCandidate()
             end if
         end if
     end while
+    if m.liveLocalTask <> invalid
+        m.livePreviewActive = false
+        m.livePreviewStartPending = false
+        if m.player <> invalid and SafeStr(m.player.displayMode) = "preview"
+            m.player.control = "stop"
+            m.player.visible = false
+            m.player.displayMode = "embedded"
+        end if
+        PraxiProviderLog("TV", "VISTA PREVIA: esperando más candidatos de las fuentes")
+        return
+    end if
     categoryId = m.livePreviewCategoryId
     LiveRingPreviewFailed(categoryId)
 end sub

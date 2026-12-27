@@ -1,3 +1,18 @@
+Versión: 7.3 build 500
+Fecha: 27/12/2026
+Hora: 06:55 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · pantalla de carga de entrada y vista previa
+Motivo / Contexto: Restaurar la pantalla de carga al entrar al módulo TV y evitar retirarla antes de que la vista previa esté reproduciéndose de forma confirmada.
+Cambio realizado:
+- HomeScreenLiveGuide.brs muestra el overlay tanto con caché como sin ella; prepara primero la caché y después construye el menú para iniciar la vista previa disponible.
+- HomeScreenLiveProbe.brs permite que los snapshots parciales inicien la vista previa aunque el overlay siga visible. HomeScreenLiveChannels.brs espera al resultado final de las fuentes antes de declarar agotados los candidatos parciales y amplía la cola al catálogo final.
+- HomeScreen.brs inicia el temporizador al confirmar playing en modo preview. HomeScreenLiveState.brs conserva su estado; el temporizador se cancela al cambiar/detener la vista previa y se libera al salir del módulo.
+- HomeScreenLiveGuideRing.brs retira el overlay cuando se agotan los candidatos y presenta «Vista previa no disponible».
+- reglas_globales_del_proyecto.txt: actualiza §13.2 y §13.6 con el nuevo ciclo de carga.
+- manifest: build_version 499 -> 500.
+Módulos afectados: HomeScreen · TV en vivo · guía · vista previa · sondeo de fuentes · documentación global · distribución Roku.
+Impacto / Notas: El overlay se oculta 3 segundos después de que Video confirma playing en preview. No se modifica la descarga M3U, la caché, los filtros, la normalización, el orden editorial ni la jerarquía de alternativas. Compilación Roku y prueba en dispositivo no realizadas.
+
 Versión: 7.3 build 499
 Fecha: 27/12/2026
 Hora: 06:40 (UTC-6)
