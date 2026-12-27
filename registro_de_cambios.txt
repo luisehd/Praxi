@@ -1,3 +1,16 @@
+Versión: 7.3 build 494
+Fecha: 26/12/2026
+Hora: 20:10 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · carga de categorías populares
+Motivo / Contexto: Retirar el límite global de 45 segundos que cancelaba la carga combinada de listas al entrar a TV y registrar su duración real al terminar.
+Cambio realizado:
+- HomeScreenLiveProbe.brs elimina el watchdog de 45 segundos y la cancelación por timeout; la tarea continúa hasta devolver resultado y mantiene la cancelación normal al salir o cambiar de contexto.
+- La tarea mide el tiempo transcurrido con roTimespan. El log de finalización incluye los segundos empleados y, tras abrir el menú de categorías populares, se registra que quedó mostrado junto con su duración.
+- reglas_globales_del_proyecto.txt documenta la política de carga sin límite temporal y el registro de duración.
+- manifest: build_version incrementado de 493 a 494.
+Módulos afectados: TV en vivo · carga y agregación de listas · diagnóstico · documentación global · distribución Roku.
+Impacto / Notas: No se modifica la descarga, agregación, filtros, caché, sondeo, jerarquía de alternativas ni cancelación por navegación. Revisión estática; compilación y prueba en dispositivo Roku pendientes.
+
 Versión: 7.3 build 493
 Fecha: 26/12/2026
 Hora: 19:58 (UTC-6)

@@ -879,62 +879,12 @@ sub StopLiveChannelProbe()
 end sub
 
 sub StopLiveLocalWatchdog()
-    if m.liveLocalWatchdog <> invalid
-        m.liveLocalWatchdog.control = "stop"
-        m.liveLocalWatchdog = invalid
-    end if
-end sub
-
-sub StartLiveLocalWatchdog()
-    StopLiveLocalWatchdog()
-    timer = CreateObject("roSGNode", "Timer")
-    if timer = invalid
-        PraxiProviderLog("TV", "GUÍA: no se pudo crear el watchdog de carga local")
-        return
-    end if
-    timer.duration = 45
-    timer.repeat = false
-    timer.ObserveField("fire", "OnLiveLocalWatchdog")
-    m.liveLocalWatchdog = timer
-    timer.control = "start"
-end sub
-
-sub OnLiveLocalWatchdog(event as Object)
-    timer = event.GetRoSGNode()
-    if timer = invalid then return
-    if m.liveLocalWatchdog = invalid then return
-    if not timer.isSameNode(m.liveLocalWatchdog) then return
-    m.liveLocalWatchdog = invalid
-    timer.control = "stop"
-    if m.liveGuideActive <> true then return
-    if m.liveLocalTask <> invalid
-        m.liveGuideCancelledTask = m.liveLocalTask
-        m.liveLocalTask.cancelRequested = true
-        m.liveLocalTask.control = "STOP"
-        m.liveLocalTask = invalid
-    end if
-    m.liveLocalError = "La carga combinada superó 45 segundos."
-    m.liveLocalLoaded = false
-    ShowLiveSourceFailed("timeout")
-    PraxiProviderLog("TV", "TV TASK: timeout de 45 segundos; tarea cancelada")
+    ' Se conserva el punto de entrada de ciclo de vida; la carga local ya no usa watchdog.
 end sub
 
 ' Descarga y combina las fuentes registradas para "spa" o para el código de un país.
 sub StartLiveLocalTask(sourceKey as String)
-    if m.liveLocalTask <> invalid
-        if m.liveGuideActive = true and m.liveLocalWatchdog = invalid
-            StartLiveLocalWatchdog()
-            if m.liveLocalWatchdog = invalid
-                m.liveGuideCancelledTask = m.liveLocalTask
-                m.liveLocalTask.cancelRequested = true
-                m.liveLocalTask.control = "STOP"
-                m.liveLocalTask = invalid
-                ShowLiveSourceFailed("watchdog")
-            end if
-        end if
-        return
-    end if
-    StopLiveLocalWatchdog()
+    if m.liveLocalTask <> invalid then return
     m.liveLocalError = ""
     m.liveLocalTask = CreateObject("roSGNode", "LiveLocalTask")
     if m.liveLocalTask = invalid
@@ -950,14 +900,8 @@ sub StartLiveLocalTask(sourceKey as String)
     m.liveLocalTask.sourceKey = sourceKey
     m.liveLocalTask.cancelRequested = false
     m.liveLocalTask.ObserveField("result", "OnLiveLocalTaskResult")
-    if m.liveGuideActive = true
-        StartLiveLocalWatchdog()
-        if m.liveLocalWatchdog = invalid
-            m.liveLocalTask = invalid
-            ShowLiveSourceFailed("watchdog")
-            return
-        end if
-    end if
+    m.liveLocalTaskClock = CreateObject("roTimespan")
+    if m.liveLocalTaskClock <> invalid then m.liveLocalTaskClock.Mark()
     PraxiProviderLog("TV", "TV TASK: iniciada, fuente=" + sourceKey)
     PraxiMemLog("TV tarea: inicio · fuente=" + sourceKey)
     m.liveLocalTask.control = "RUN"
@@ -980,8 +924,10 @@ sub OnLiveLocalTaskResult(event as Object)
         if task = invalid or m.liveLocalTask = invalid then return
         if not task.isSameNode(m.liveLocalTask) then return
     end if
-    StopLiveLocalWatchdog()
     result = event.GetData()
+    elapsedSeconds = 0
+    if m.liveLocalTaskClock <> invalid then elapsedSeconds = Int(m.liveLocalTaskClock.TotalMilliseconds() / 1000)
+    m.liveLocalTaskClock = invalid
     m.liveLocalTask = invalid
     channelCount = 0
     categoryCount = 0
@@ -996,7 +942,7 @@ sub OnLiveLocalTaskResult(event as Object)
     resultFlag = "false"
     if resultOk then resultFlag = "true"
     PraxiProviderLog("TV", "TV TASK: resultado ok=" + resultFlag + " canales=" + channelCount.ToStr() + " categorias=" + categoryCount.ToStr() + " source=" + sourceName)
-    PraxiMemLog("TV tarea: fin · canales=" + channelCount.ToStr())
+    PraxiMemLog("TV tarea: fin · canales=" + channelCount.ToStr() + " · transcurrido=" + elapsedSeconds.ToStr() + " s")
     if result = invalid or result.ok <> true
         m.liveLocalLoaded = false
         m.liveLocalError = "No se pudo cargar la parrilla local."
@@ -1015,6 +961,9 @@ sub OnLiveLocalTaskResult(event as Object)
         m.liveLocalLoaded = true
         if loadedKey <> "" and loadedKey = SafeStr(m.livePendingSource)
             OpenLivePendingSelection()
+            if loadedKey = "popular" and SafeStr(m.livePendingKind) = "popular"
+                PraxiProviderLog("TV", "TV TASK: categorías populares mostradas · transcurrido=" + elapsedSeconds.ToStr() + " s")
+            end if
         else
             HideLiveEntryOverlay("resultado")
         end if
