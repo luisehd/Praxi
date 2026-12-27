@@ -1,3 +1,17 @@
+Versión: 7.3 build 507
+Fecha: 27/12/2026
+Hora: 16:03 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · descargas M3U · diagnóstico de vista previa
+Motivo / Contexto: Las ventanas de 30 s y 12 s podían descartar fuentes que seguían respondiendo; el estado playing no permitía identificar una vista previa sin avance observable.
+Cambio realizado:
+- LiveLocalTask.brs elimina los límites temporales de las descargas M3U populares concurrentes y de las descargas secuenciales. Las tareas esperan respuesta sin límite y comprueban cancelación en intervalos de 1 s; al salir o cambiar de contexto conservan la cancelación normal.
+- Cada fuente registra su duración real en segundos y milisegundos al terminar, incluyendo descarga y procesamiento cuando la fuente es válida; las fuentes canceladas registran el tiempo transcurrido y el motivo de cancelación. Se mantienen snapshots parciales, filtros, normalización, agregación y orden editorial.
+- VideoPlayerLiveTv.brs y VideoPlayerCore.brs incorporan vigilancia exclusiva de displayMode=preview. Se detecta ausencia de avance de Video.position y de nuevos segmentos durante 15 s aunque Video.state siga en playing; se registran posible congelamiento y recuperación, sin cambiar canal ni reiniciar la reproducción.
+- reglas_globales_del_proyecto.txt actualiza §13.2 y §13.6 con los límites de descarga retirados, la independencia del overlay visual de 30 s y el diagnóstico de progreso de preview.
+- manifest: build_version 506 -> 507.
+Módulos afectados: LiveTv · LiveLocalTask · VideoPlayer · controlador de watchdog TV en vivo (contrato existente) · documentación global · distribución Roku.
+Impacto / Notas: Los límites de descarga EPG y el overlay visual de entrada no cambian. El diagnóstico depende de señales observables del Video node; Roku no confirma cada fotograma renderizado, por lo que no detecta un fotograma congelado si position o los segmentos siguen avanzando. Compilación Roku y prueba física no realizadas.
+
 Versión: 7.3 build 506
 Fecha: 27/12/2026
 Hora: 15:36 (UTC-6)
