@@ -6,6 +6,7 @@ function LivePopularCatalog() as Object
         { name: "HBO Plus", category: "peliculas", aliases: [] }
         { name: "HBO Family", category: "peliculas", aliases: [] }
         { name: "HBO Pop", category: "peliculas", aliases: ["hbo pop latino"] }
+        { name: "HBO Comedy", category: "peliculas", aliases: [] }
         { name: "HBO 2", category: "peliculas", aliases: ["hbo2"] }
         { name: "HBO", category: "peliculas", aliases: ["hbo latino"] }
         { name: "Universal Premiere", category: "peliculas", aliases: ["universal premiere hd"] }
@@ -19,6 +20,31 @@ function LivePopularCatalog() as Object
         { name: "ENT Classic", category: "peliculas", aliases: [] }
         { name: "ENT Drama", category: "peliculas", aliases: [] }
         { name: "ENT Life", category: "peliculas", aliases: [] }
+        { name: "Golden", category: "peliculas", aliases: ["golden latino"] }
+        { name: "Golden Edge", category: "peliculas", aliases: [] }
+        { name: "Cinecanal", category: "peliculas", aliases: [] }
+        { name: "TNT", category: "peliculas", aliases: ["tnt latino", "tnt latam", "tnt mexico"] }
+        { name: "Space", category: "peliculas", aliases: ["space latino", "space latam", "space mexico"] }
+        { name: "FX", category: "peliculas", aliases: ["fx latino"] }
+        { name: "Star Channel", category: "peliculas", aliases: ["fox channel", "fox channel latam"] }
+        { name: "Warner Channel", category: "peliculas", aliases: ["warner"] }
+        { name: "Sony Channel", category: "peliculas", aliases: ["sony"] }
+        { name: "AXN", category: "peliculas", aliases: [] }
+        { name: "Universal TV", category: "peliculas", aliases: ["universal channel", "universal tv latino"] }
+        { name: "MegaHits", category: "peliculas", aliases: ["megahits hd", "mega hits", "mega hits hd"] }
+        { name: "Sony Movies", category: "peliculas", aliases: ["sony movies hd", "sony movie"] }
+        { name: "Studio Universal", category: "peliculas", aliases: [] }
+        { name: "AMC", category: "peliculas", aliases: [] }
+        { name: "Cinemax", category: "peliculas", aliases: [] }
+        { name: "De Película", category: "peliculas", aliases: ["de pelicula"] }
+        { name: "FMTV", category: "peliculas", aliases: [] }
+        { name: "MAXC", category: "peliculas", aliases: [] }
+        { name: "MAXC comedy", category: "peliculas", aliases: [] }
+        { name: "Cine adrernalina.", category: "peliculas", aliases: [] }
+        { name: "Cine Amor", category: "peliculas", aliases: [] }
+        { name: "cine premier", category: "peliculas", aliases: [] }
+        { name: "Cine rerror", category: "peliculas", aliases: [] }
+        { name: "Pluto TV cine Accion****", category: "peliculas", aliases: [] }
         { name: "Star Hits", category: "peliculas", aliases: [] }
         { name: "Showtime", category: "peliculas", aliases: [] }
         { name: "Starz", category: "peliculas", aliases: [] }
@@ -62,26 +88,43 @@ function LivePopularCatalog() as Object
         { name: "Starz Encore Classic", category: "peliculas", aliases: [] }
         { name: "Starz Encore Suspense", category: "peliculas", aliases: [] }
         { name: "Golden Premier", category: "peliculas", aliases: [] }
-        { name: "Golden", category: "peliculas", aliases: ["golden latino"] }
-        { name: "Golden Edge", category: "peliculas", aliases: [] }
-        { name: "Cinecanal", category: "peliculas", aliases: [] }
-        { name: "TNT", category: "peliculas", aliases: ["tnt latino", "tnt latam", "tnt mexico"] }
-        { name: "Space", category: "peliculas", aliases: ["space latino", "space latam", "space mexico"] }
-        { name: "FX", category: "peliculas", aliases: ["fx latino"] }
-        { name: "Star Channel", category: "peliculas", aliases: ["fox channel", "fox channel latam"] }
-        { name: "Warner Channel", category: "peliculas", aliases: ["warner"] }
-        { name: "Sony Channel", category: "peliculas", aliases: ["sony"] }
-        { name: "AXN", category: "peliculas", aliases: [] }
-        { name: "Universal TV", category: "peliculas", aliases: ["universal channel", "universal tv latino"] }
-        { name: "MegaHits", category: "peliculas", aliases: ["megahits hd", "mega hits", "mega hits hd"] }
-        { name: "Sony Movies", category: "peliculas", aliases: ["sony movies hd", "sony movie"] }
         { name: "Paramount Network", category: "peliculas", aliases: ["paramount channel"] }
-        { name: "Studio Universal", category: "peliculas", aliases: [] }
-        { name: "AMC", category: "peliculas", aliases: [] }
-        { name: "Cinemax", category: "peliculas", aliases: [] }
-        { name: "Cinemax Hits", category: "peliculas", aliases: [] }
-        { name: "De Película", category: "peliculas", aliases: ["de pelicula"] }
         { name: "Fox Premium Action", category: "peliculas", aliases: ["fox premium action hd"] }
+        { name: "TCM", category: "peliculas", aliases: [] }
+        { name: "Canal+ Cinéma", category: "peliculas", aliases: [] }
+        { name: "Drama por M+", category: "peliculas", aliases: [] }
+        { name: "MGM+ Hits", category: "peliculas", aliases: [] }
+        { name: "Cinemax Hits", category: "peliculas", aliases: [] }
+        { name: "De Película Plus", category: "peliculas", aliases: [] }
+        { name: "Golden Premier 2", category: "peliculas", aliases: [] }
+        { name: "FX Movie Channel", category: "peliculas", aliases: [] }
+        { name: "Sky Cinema Thriller", category: "peliculas", aliases: [] }
+        { name: "Sky Cinema Sci-Fi & Horror", category: "peliculas", aliases: [] }
+        { name: "Terror por M+", category: "peliculas", aliases: [] }
+        { name: "Ciné+ Frisson", category: "peliculas", aliases: [] }
+        { name: "MGM+ Marquee", category: "peliculas", aliases: [] }
+        { name: "ScreenPix", category: "peliculas", aliases: [] }
+        { name: "MoviePlex", category: "peliculas", aliases: [] }
+        { name: "IndiePlex", category: "peliculas", aliases: [] }
+        { name: "RetroPlex", category: "peliculas", aliases: [] }
+        { name: "Starz Encore Family", category: "peliculas", aliases: [] }
+        { name: "Starz Encore Español", category: "peliculas", aliases: [] }
+        { name: "Cine Español por M+", category: "peliculas", aliases: [] }
+        { name: "Romance por M+", category: "peliculas", aliases: [] }
+        { name: "Thriller por M+", category: "peliculas", aliases: [] }
+        { name: "Sky Cinema Drama", category: "peliculas", aliases: [] }
+        { name: "Sky Cinema Select", category: "peliculas", aliases: [] }
+        { name: "Foxtel Movies Premiere", category: "peliculas", aliases: [] }
+        { name: "Foxtel Movies Action", category: "peliculas", aliases: [] }
+        { name: "Foxtel Movies Greats", category: "peliculas", aliases: [] }
+        { name: "Foxtel Movies Thriller", category: "peliculas", aliases: [] }
+        { name: "ScreenPix Action", category: "peliculas", aliases: [] }
+        { name: "ScreenPix Westerns", category: "peliculas", aliases: [] }
+        { name: "MGM+ Drive-In", category: "peliculas", aliases: [] }
+        { name: "Scream TV", category: "peliculas", aliases: [] }
+        { name: "Legend Xtra", category: "peliculas", aliases: [] }
+        { name: "Dark Matter TV", category: "peliculas", aliases: [] }
+        { name: "Bloody Disgusting TV", category: "peliculas", aliases: [] }
         { name: "TNT Series", category: "series", aliases: ["tnt series latino"] }
         { name: "AMC Series", category: "series", aliases: ["amc series latino","amc series hd"] }
         { name: "ATRES Series", category: "series", aliases: ["atreseries","atres series"] }
