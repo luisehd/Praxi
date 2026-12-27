@@ -1,3 +1,18 @@
+Versión: 7.3 build 503
+Fecha: 27/12/2026
+Hora: 07:29 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · vigilancia independiente de estado de vista previa
+Motivo / Contexto: En build 502, VideoPlayer confirmó playing en sus logs internos, pero HomeScreen no recibió la notificación que debía iniciar el temporizador y la pantalla de carga permaneció visible.
+Cambio realizado:
+- HomeScreenLivePlayback.brs inicia una vigilancia de la vista previa en cuanto solicita reproducir el canal, sin esperar el callback ObserveField(state).
+- HomeScreenLiveGuide.brs convierte el temporizador existente en un sondeo de 250 ms del field público state del VideoPlayer. Al detectar playing inicia un reloj monotónico y oculta el overlay tras 3 segundos continuos; si el estado cambia, reinicia el conteo y continúa vigilando.
+- HomeScreen.brs registra la llegada del callback de estado al coordinador, incluyendo estado recibido, estado actual y vigencia de la guía.
+- HomeScreenLiveState.brs inicializa el último estado observado por el sondeo.
+- reglas_globales_del_proyecto.txt actualiza §13.2: ObserveField queda como ruta adicional de diagnóstico; el cierre del overlay no depende de él.
+- manifest: build_version 502 -> 503.
+Módulos afectados: HomeScreen · TV en vivo · vista previa · guía · documentación global · distribución Roku.
+Impacto / Notas: La vigilancia se limita al overlay de entrada y al reproductor en modo preview. Se cancela al ocultar el overlay, cambiar de modo o salir del módulo. No modifica reproducción normal, alternativas, fuentes, filtros, audio ni EPG. Compilación Roku y prueba en dispositivo no realizadas.
+
 Versión: 7.3 build 502
 Fecha: 27/12/2026
 Hora: 07:21 (UTC-6)

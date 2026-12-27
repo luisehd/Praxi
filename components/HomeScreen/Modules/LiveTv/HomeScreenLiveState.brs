@@ -15,6 +15,7 @@ sub InitializeHomeScreenLiveTvState()
     m.livePreviewOverlayTimer = invalid
     m.livePreviewOverlayTimerArmed = false
     m.livePreviewOverlayClock = invalid
+    m.livePreviewOverlayObservedState = ""
     m.livePreviewCandidatesFinalized = false
     m.livePreviewHandoff = false
     m.livePreviewPreserveOnProbe = false

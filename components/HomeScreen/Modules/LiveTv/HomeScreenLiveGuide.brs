@@ -102,6 +102,7 @@ sub LivePreviewOverlayCancelTimer()
     if m.livePreviewOverlayTimer <> invalid then m.livePreviewOverlayTimer.control = "stop"
     m.livePreviewOverlayTimerArmed = false
     m.livePreviewOverlayClock = invalid
+    m.livePreviewOverlayObservedState = ""
 end sub
 
 sub ReleaseLivePreviewOverlayTimer()
@@ -113,21 +114,19 @@ sub ReleaseLivePreviewOverlayTimer()
 end sub
 
 sub StartLivePreviewOverlayDismissTimer()
-    if m.liveGuideActive <> true then return
     if m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true then return
     if m.player = invalid then return
-    if SafeStr(m.player.displayMode) <> "preview" or SafeStr(m.player.state) <> "playing" then return
+    if SafeStr(m.player.displayMode) <> "preview" then return
     if m.livePreviewOverlayTimerArmed = true then return
     EnsureLivePreviewOverlayTimer()
     if m.livePreviewOverlayTimer = invalid then return
-    m.livePreviewOverlayClock = CreateObject("roTimespan")
-    if m.livePreviewOverlayClock = invalid then return
-    m.livePreviewOverlayClock.Mark()
-    m.livePreviewOverlayTimer.duration = 3.0
+    m.livePreviewOverlayClock = invalid
+    m.livePreviewOverlayObservedState = ""
+    m.livePreviewOverlayTimer.duration = 0.25
     m.livePreviewOverlayTimer.repeat = false
     m.livePreviewOverlayTimerArmed = true
     m.livePreviewOverlayTimer.control = "start"
-    PraxiProviderLog("TV", "VISTA PREVIA: temporizador de pantalla de carga iniciado · 3 s")
+    PraxiProviderLog("TV", "VISTA PREVIA: vigilancia de estado iniciada · sondeo=250 ms")
 end sub
 
 sub OnLivePreviewOverlayTimer(event as Object)
@@ -135,22 +134,54 @@ sub OnLivePreviewOverlayTimer(event as Object)
     firedTimer = event.GetRoSGNode()
     if firedTimer = invalid or m.livePreviewOverlayTimer = invalid then return
     if not firedTimer.isSameNode(m.livePreviewOverlayTimer) then return
-    if m.livePreviewOverlayClock <> invalid
-        elapsedMs = m.livePreviewOverlayClock.TotalMilliseconds()
-        if elapsedMs < 3000
-            remaining = (3000 - elapsedMs) / 1000.0
-            if remaining < 0.05 then remaining = 0.05
-            m.livePreviewOverlayTimer.duration = remaining
+    if m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true
+        LivePreviewOverlayCancelTimer()
+        return
+    end if
+    if m.player = invalid or SafeStr(m.player.displayMode) <> "preview"
+        LivePreviewOverlayCancelTimer()
+        PraxiProviderLog("TV", "VISTA PREVIA: vigilancia cancelada · el reproductor dejó el modo preview")
+        return
+    end if
+    state = SafeStr(m.player.state)
+    if state <> SafeStr(m.livePreviewOverlayObservedState)
+        m.livePreviewOverlayObservedState = state
+        PraxiProviderLog("TV", "VISTA PREVIA: sondeo · estado=" + state)
+    end if
+    if state <> "playing"
+        if m.livePreviewOverlayClock <> invalid
+            m.livePreviewOverlayClock = invalid
+            PraxiProviderLog("TV", "VISTA PREVIA: playing interrumpido · se reiniciará el conteo")
+        end if
+        m.livePreviewOverlayTimer.duration = 0.25
+        m.livePreviewOverlayTimer.control = "start"
+        return
+    end if
+    if m.livePreviewOverlayClock = invalid
+        m.livePreviewOverlayClock = CreateObject("roTimespan")
+        if m.livePreviewOverlayClock = invalid
+            m.livePreviewOverlayTimer.duration = 0.25
             m.livePreviewOverlayTimer.control = "start"
+            PraxiProviderLog("TV", "VISTA PREVIA: no se pudo crear el reloj; se reintentará")
             return
         end if
+        m.livePreviewOverlayClock.Mark()
+        m.livePreviewOverlayTimer.duration = 3.0
+        m.livePreviewOverlayTimer.control = "start"
+        PraxiProviderLog("TV", "VISTA PREVIA: playing confirmado por sondeo · comienza espera de 3 s")
+        return
+    end if
+    elapsedMs = m.livePreviewOverlayClock.TotalMilliseconds()
+    if elapsedMs < 3000
+        remaining = (3000 - elapsedMs) / 1000.0
+        if remaining < 0.05 then remaining = 0.05
+        m.livePreviewOverlayTimer.duration = remaining
+        m.livePreviewOverlayTimer.control = "start"
+        return
     end if
     m.livePreviewOverlayTimerArmed = false
     m.livePreviewOverlayClock = invalid
-    if m.liveGuideActive <> true then return
-    if m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true then return
-    if m.player = invalid then return
-    if SafeStr(m.player.displayMode) <> "preview" or SafeStr(m.player.state) <> "playing" then return
+    PraxiProviderLog("TV", "VISTA PREVIA: 3 s continuos en playing · se retira la pantalla de carga")
     HideLiveEntryOverlay("vista previa reproduciendo durante 3 s")
     if m.liveGuideGrid <> invalid then m.liveGuideGrid.SetFocus(true)
 end sub

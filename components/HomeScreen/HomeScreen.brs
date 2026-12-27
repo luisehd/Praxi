@@ -764,6 +764,9 @@ sub DoOpenItem(idx as Integer)
 end sub
 sub OnPlayerState(event as Object)
     state = SafeStr(event.GetData())
+    if m.player <> invalid and SafeStr(m.player.displayMode) = "preview"
+        PraxiProviderLog("TV", "VISTA PREVIA: callback HomeScreen recibido · estado=" + state + " · actual=" + SafeStr(m.player.state) + " · guía=" + Tern(m.liveGuideActive = true, "activa", "inactiva"))
+    end if
     if m.liveGuideActive = true and m.player <> invalid and SafeStr(m.player.displayMode) = "preview"
         currentPreviewState = SafeStr(m.player.state)
         if currentPreviewState <> "" and state <> currentPreviewState

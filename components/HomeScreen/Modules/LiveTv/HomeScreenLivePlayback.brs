@@ -107,6 +107,8 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
         m.livePreviewChannelKey = LiveProbeKeyOf(it)
         m.livePreviewItem = it
         UpdateLivePreviewInfo()
+        ' Iniciar la vigilancia desde la solicitud de preview; no depender de que ObserveField(state) llegue al padre.
+        StartLivePreviewOverlayDismissTimer()
     end if
 end sub
 
