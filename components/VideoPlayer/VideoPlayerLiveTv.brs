@@ -18,6 +18,13 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveMetricState = {}
     m.localLiveMetricsUrl = ""
     m.localLiveUnderrunActive = false
+    m.livePreviewWatching = false
+    m.livePreviewFrozen = false
+    m.livePreviewLastPosition = -1
+    m.livePreviewLastStreamingSignature = ""
+    m.livePreviewLastDownloadedSignature = ""
+    m.livePreviewLastProgressSource = "--"
+    m.livePreviewFreezeClock = invalid
     m.localLiveStartGeneration = -1
     m.localLiveStartTimer = CreateObject("roSGNode", "Timer")
     if m.localLiveStartTimer <> invalid
@@ -100,6 +107,7 @@ sub OnChannelCodeSet(event as Object)
     channelCode = event.GetData()
     if channelCode = "" then return
     CancelTvControlLegend()
+    LivePreviewProgressStop()
     m.top.localLiveAlternativeIndex = -1
     m.top.localLiveAlternativeCount = 0
     m.top.localLiveSelectAlternative = -1
@@ -329,6 +337,7 @@ end function
 
 sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
+    LivePreviewProgressStop()
     m.localLiveIndex = index
     m.localLiveAttempt = m.localLiveAttempt + 1
     m.previousVideoState = "none"
@@ -414,6 +423,7 @@ sub FinishLocalLiveFailure(errorCode as Integer)
     m.localLiveActive = false
     m.localLiveStartGeneration = -1
     if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
+    LivePreviewProgressStop()
     LiveStallDisarm()
     m.spinner.visible = false
     m.acceptLiveVideoEvents = false
@@ -474,8 +484,9 @@ sub OnLocalLiveStreamInfoChanged(event as Object)
 end sub
 
 sub OnLocalLiveStreamingSegmentChanged(event as Object)
-    if not m.localLiveActive then return
     info = event.GetData()
+    LivePreviewSegmentProgress("streamingSegment", info)
+    if not m.localLiveActive then return
     width = LocalLiveMetricValue(info, "width", "Width")
     height = LocalLiveMetricValue(info, "height", "Height")
     if width > 0 and height > 0
@@ -515,8 +526,9 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic)
 end sub
 
 sub OnLocalLiveDownloadedSegment(event as Object)
-    if not m.localLiveActive then return
     info = event.GetData()
+    LivePreviewSegmentProgress("downloadedSegment", info)
+    if not m.localLiveActive then return
     if info = invalid or type(info) <> "roAssociativeArray" then return
     status = LocalLiveMetricValue(info, "status", "Status")
     if status <> 0
@@ -574,11 +586,114 @@ sub LocalLivePublishMetrics()
     }
 end sub
 
+sub LivePreviewProgressStart()
+    if SafeStr(m.top.displayMode) <> "preview" or m.osdMode <> "live" then return
+    if SafeStr(m.video.state) <> "playing" then return
+    if m.livePreviewWatching = true then return
+    m.livePreviewWatching = true
+    m.livePreviewFrozen = false
+    m.livePreviewLastPosition = Val(SafeStr(m.video.position))
+    m.livePreviewLastStreamingSignature = ""
+    m.livePreviewLastDownloadedSignature = ""
+    m.livePreviewLastProgressSource = "inicio"
+    m.livePreviewFreezeClock = invalid
+    LiveTvControllerWatchdog("start", "stall", 15, m.liveGen, "preview_progreso")
+    PraxiAppendTvLogEntry("VISTA PREVIA: vigilancia iniciada | umbral=15 s | generación=" + m.liveGen.ToStr())
+end sub
+
+sub LivePreviewProgressStop()
+    if m.livePreviewWatching = true
+        LiveTvControllerWatchdog("stop", "stall", 0, m.liveGen, "")
+    end if
+    m.livePreviewWatching = false
+    m.livePreviewFrozen = false
+    m.livePreviewFreezeClock = invalid
+    m.livePreviewLastPosition = -1
+    m.livePreviewLastStreamingSignature = ""
+    m.livePreviewLastDownloadedSignature = ""
+    m.livePreviewLastProgressSource = "--"
+end sub
+
+sub LivePreviewProgressObserved(source as String)
+    if m.livePreviewWatching <> true then return
+    if SafeStr(m.top.displayMode) <> "preview" or m.osdMode <> "live" or SafeStr(m.video.state) <> "playing" then return
+    if m.livePreviewFrozen = true
+        elapsedMs = 0
+        if m.livePreviewFreezeClock <> invalid then elapsedMs = m.livePreviewFreezeClock.TotalMilliseconds()
+        elapsedText = (Int(elapsedMs / 1000)).ToStr() + "." + Right("00" + (elapsedMs mod 1000).ToStr(), 3)
+        PraxiAppendTvLogEntry("VISTA PREVIA: progreso recuperado | segundosSinProgreso=" + elapsedText + " | señal=" + source + " | generación=" + m.liveGen.ToStr())
+        m.livePreviewFrozen = false
+        m.livePreviewFreezeClock = invalid
+    end if
+    m.livePreviewLastProgressSource = source
+    LiveTvControllerWatchdog("start", "stall", 15, m.liveGen, "preview_progreso")
+end sub
+
+sub LivePreviewPositionProgress(position as Dynamic)
+    if m.livePreviewWatching <> true or position = invalid then return
+    currentPosition = Val(SafeStr(position))
+    if m.livePreviewLastPosition < 0
+        m.livePreviewLastPosition = currentPosition
+        return
+    end if
+    if Abs(currentPosition - m.livePreviewLastPosition) >= 0.1
+        m.livePreviewLastPosition = currentPosition
+        LivePreviewProgressObserved("position")
+    end if
+end sub
+
+sub LivePreviewSegmentProgress(kind as String, info as Dynamic)
+    if m.livePreviewWatching <> true or info = invalid or type(info) <> "roAssociativeArray" then return
+    if SafeStr(m.top.displayMode) <> "preview" or m.osdMode <> "live" or SafeStr(m.video.state) <> "playing" then return
+    if kind = "downloadedSegment"
+        if LocalLiveMetricValue(info, "status", "Status") <> 0 then return
+        if LocalLiveMetricValue(info, "width", "Width") <= 0 or LocalLiveMetricValue(info, "height", "Height") <= 0 then return
+    end if
+    signature = LocalLiveInfoFields(info, ["segSequence", "segStart", "segDuration", "segType", "segTypeStr", "status", "width", "height"])
+    if signature = "" then return
+    if kind = "streamingSegment"
+        if signature = m.livePreviewLastStreamingSignature then return
+        m.livePreviewLastStreamingSignature = signature
+    else
+        if signature = m.livePreviewLastDownloadedSignature then return
+        m.livePreviewLastDownloadedSignature = signature
+    end if
+    LivePreviewProgressObserved(kind)
+end sub
+
+sub LivePreviewProgressTimeout(data as Object)
+    if data = invalid or SafeStr(data.stage) <> "preview_progreso" then return
+    if data.generation <> m.liveGen then return
+    if m.liveTvController <> invalid and data.sequence <> m.liveTvController.stallSequence then return
+    if m.livePreviewWatching <> true or m.livePreviewFrozen = true then return
+    if SafeStr(m.top.displayMode) <> "preview" or m.osdMode <> "live" then return
+    if SafeStr(m.video.state) <> "playing"
+        LivePreviewProgressStop()
+        return
+    end if
+    m.livePreviewFrozen = true
+    m.livePreviewFreezeClock = CreateObject("roTimespan")
+    m.livePreviewFreezeClock.Mark()
+    positionText = SafeStr(m.video.position)
+    if positionText = "" then positionText = "no_disponible"
+    streamText = Left(m.livePreviewLastStreamingSignature, 100)
+    downloadText = Left(m.livePreviewLastDownloadedSignature, 100)
+    if streamText = "" then streamText = "sin_datos"
+    if downloadText = "" then downloadText = "sin_datos"
+    line = "VISTA PREVIA: posible congelamiento | estado=playing | sin progreso observable durante 15 s | posicion=" + positionText + " | streamingSegment=" + streamText + " | downloadedSegment=" + downloadText + " | últimaSeñal=" + m.livePreviewLastProgressSource + " | generación=" + m.liveGen.ToStr()
+    print "[Praxi][TV Preview] " + line
+    PraxiAppendTvLogEntry(line)
+end sub
+
 sub OnLocalLiveTimeout(event as Object)
     data = event.GetData()
     if data = invalid or SafeStr(data.kind) <> "stall" then return
     if data.generation <> m.liveGen then return
     if m.liveTvController <> invalid and data.sequence <> m.liveTvController.stallSequence then return
+    if SafeStr(data.stage) = "preview_progreso"
+        LivePreviewProgressTimeout(data)
+        return
+    end if
     if m.liveStallWatching <> true then return
     ' Un disparo que ya estaba en cola antes de un reinicio por progreso se ignora.
     if m.liveStallClock <> invalid and m.liveStallClock.TotalMilliseconds() < 9500 then return

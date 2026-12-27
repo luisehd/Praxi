@@ -388,6 +388,11 @@ end sub
 sub OnDisplayMode(event as Object)
     mode = SafeStr(event.GetData())
     if mode = "preview" then PraxiMemLog("vista previa: entrada en modo preview")
+    if mode = "preview"
+        if m.video <> invalid and SafeStr(m.video.state) = "playing" then LivePreviewProgressStart()
+    else
+        LivePreviewProgressStop()
+    end if
     if m.video <> invalid then m.video.mute = (mode = "preview")
     LiveTvViewSet("displayMode", mode)
     LiveTvViewSet("previewCategory", SafeStr(m.top.previewCategory))
@@ -481,6 +486,7 @@ sub SeekBy(secs as Integer)
 end sub
 
 sub StopLivePlaybackForVod()
+    LivePreviewProgressStop()
     m.localLiveActive = false
     m.livePrebufferPending = false
     StopVodPrebufferWatchdog()
@@ -936,6 +942,11 @@ sub OnVideoState(event as Object)
     end if
     if m.osdMode = "live"
         if state = "playing" then LiveStallDisarm()
+        if SafeStr(m.top.displayMode) = "preview"
+            if state = "playing" then LivePreviewProgressStart() else LivePreviewProgressStop()
+        else
+            LivePreviewProgressStop()
+        end if
         if state = "error" and m.video.state = "error"
             if m.localLiveActive then LocalLivePublishMetrics()
             CaptureLivePlaybackError("error informado por el reproductor", previousState)
@@ -1000,6 +1011,7 @@ end sub
 sub OnPosition(event as Object)
     posn = event.GetData()
     if posn = invalid then posn = 0
+    LivePreviewPositionProgress(posn)
     RenderSubAt(posn)
     if m.vodDuration = invalid or m.vodDuration <= 0 then return
     if m.vodViewModel.osdVisible <> true then return
@@ -1031,6 +1043,7 @@ sub OnControlChanged(event as Object)
         if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
         m.localLiveStartGeneration = -1
         LiveStallDisarm()
+        LivePreviewProgressStop()
         m.localLiveActive = false
         if m.osdTimer <> invalid
             m.osdTimer.control = "stop"
