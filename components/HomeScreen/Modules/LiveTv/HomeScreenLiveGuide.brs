@@ -149,7 +149,7 @@ sub OnLivePreviewOverlayTimer(event as Object)
     m.livePreviewOverlayClock = invalid
     if m.liveGuideActive <> true then return
     if m.liveEntryOverlay = invalid or m.liveEntryOverlay.visible <> true then return
-    if m.livePreviewActive <> true or m.player = invalid then return
+    if m.player = invalid then return
     if SafeStr(m.player.displayMode) <> "preview" or SafeStr(m.player.state) <> "playing" then return
     HideLiveEntryOverlay("vista previa reproduciendo durante 3 s")
     if m.liveGuideGrid <> invalid then m.liveGuideGrid.SetFocus(true)

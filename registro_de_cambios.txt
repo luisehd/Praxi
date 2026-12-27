@@ -1,3 +1,15 @@
+Versión: 7.3 build 502
+Fecha: 27/12/2026
+Hora: 07:21 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · finalización del temporizador del overlay
+Motivo / Contexto: La build 501 ya permitía iniciar el temporizador cuando playing se confirmaba antes de actualizar livePreviewActive, pero la callback del temporizador aún exigía esa bandera al cumplirse los tres segundos.
+Cambio realizado:
+- HomeScreenLiveGuide.brs elimina la dependencia de livePreviewActive al finalizar el temporizador; mantiene las comprobaciones de que la guía siga activa, el overlay visible, el reproductor en modo preview y el estado actual sea playing.
+- reglas_globales_del_proyecto.txt precisa que ni el inicio ni la finalización del temporizador dependen de livePreviewActive.
+- manifest: build_version 501 -> 502.
+Módulos afectados: HomeScreen · TV en vivo · guía · documentación global · distribución Roku.
+Impacto / Notas: La pantalla de carga puede retirarse al completar los tres segundos aunque la bandera de actividad se actualice tarde. Los estados de error siguen usando livePreviewActive para evitar avanzar candidatos fuera de una sesión de vista previa activa. No se modifican la reproducción normal, las fuentes ni otros módulos. Compilación Roku y prueba en dispositivo no realizadas.
+
 Versión: 7.3 build 501
 Fecha: 27/12/2026
 Hora: 07:19 (UTC-6)
