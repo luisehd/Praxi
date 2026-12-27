@@ -1,3 +1,16 @@
+Versión: 7.3 build 491
+Fecha: 26/12/2026
+Hora: 19:19 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · filtro de idioma y país
+Motivo / Contexto: Excluir también los canales identificados por la palabra ATLANTIC, sin descartar nombres que contengan únicamente SOUTH.
+Cambio realizado:
+- LiveChannelLangFilter.brs incorpora ATLANTIC a los indicadores de exclusión por nombre mediante la comparación existente de palabras completas.
+- SOUTH no se añade como indicador independiente; SOUTH ATLANTIC queda excluido por contener ATLANTIC.
+- reglas_globales_del_proyecto.txt documenta el criterio actualizado.
+- manifest: build_version incrementado de 490 a 491.
+Módulos afectados: TV en vivo · filtro de idioma y país · documentación global · distribución Roku.
+Impacto / Notas: No se modifican la normalización, la agrupación, las fuentes M3U ni la jerarquía de alternativas. Validación estática realizada; compilación y reproducción en dispositivo Roku pendientes.
+
 Versión: 7.3 build 490
 Fecha: 26/12/2026
 Hora: 19:11 (UTC-6)

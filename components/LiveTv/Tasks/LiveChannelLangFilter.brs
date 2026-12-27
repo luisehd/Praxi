@@ -18,7 +18,7 @@ function PraxiLiveChannelExclusionReason(name as String, tvgCountry as String, t
     if PraxiLiveNameHasWord(tvgCountry, ["BR", "BRA", "BRAZIL", "BRASIL"]) then return "portuguese"
     if PraxiLiveNameHasWord(tvgLanguage, ["PT", "POR", "PORTUGUESE", "PORTUGUES", "PORTUGUESA", "BRAZILIAN"]) then return "portuguese"
 
-    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ENG", "ENGLISH", "INGLES", "ESPANA", "TWITCH", "TWICH", "TTV", "YOUTUBE"]) then return "other"
+    if PraxiLiveNameHasWord(name, ["UNITED STATES", "US", "USA", "EE UU", "EEUU", "ESTADOS UNIDOS", "UK", "UNITED KINGDOM", "GREAT BRITAIN", "BRITISH", "ATLANTIC", "ENG", "ENGLISH", "INGLES", "ESPANA", "TWITCH", "TWICH", "TTV", "YOUTUBE"]) then return "other"
     if PraxiLiveNameHasFinalWord(name, ["EN"]) then return "other"
     if PraxiLiveNameHasWord(tvgCountry, ["US", "USA", "UK", "GB", "AU", "NZ", "IE", "IN"]) then return "other"
     if not PraxiLiveHasSpanishEnglishTag(tvgLanguage) and PraxiLiveNameHasWord(tvgLanguage, ["EN", "ENG", "ENGLISH", "INGLES"]) then return "other"
