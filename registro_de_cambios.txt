@@ -1,3 +1,15 @@
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 17:57 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · GitHub Actions
+Motivo / Contexto: La tabla previa de candidatos no está disponible para revisión; se reconstruye el cruce desde las listas Cat vigentes y la guía MX1 sin fijar aliases automáticamente.
+Cambio realizado:
+- Se agrega tools/epg/audit_aliases.py, basado exclusivamente en la biblioteca estándar, para descargar y validar XMLTV MX1, cruzar ambas listas Cat, puntuar hasta cinco candidatos por canal y medir cobertura, programa vigente y huecos en la ventana solicitada.
+- Se agrega .github/workflows/epg-audit.yml con ejecución manual y push limitado a los dos archivos de auditoría; genera aliases_candidates.csv y unmatched_xmltv.csv como artifact con retención de 14 días.
+- Se marcan exclusiones conocidas, se verifican los tres controles exactos y no se crea ni modifica aliases_mx.json.
+Módulos afectados: Herramientas EPG · GitHub Actions · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, build 507 ni ZIP de la aplicación. Las asociaciones requieren aprobación del usuario; los resultados reales dependen de la ejecución de la Action.
+
 Versión: 7.3 build 507
 Fecha: 27/12/2026
 Hora: 16:03 (UTC-6)

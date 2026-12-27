@@ -1,0 +1,38 @@
+name: Auditoría temporal de aliases EPG
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/epg/audit_aliases.py"
+      - ".github/workflows/epg-audit.yml"
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validar sintaxis Python
+        run: python -m py_compile tools/epg/audit_aliases.py
+      - name: Descargar y auditar XMLTV
+        run: python tools/epg/audit_aliases.py
+      - name: Publicar CSV de auditoría (14 días)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: epg-mx1-alias-audit
+          path: |
+            audit-output/aliases_candidates.csv
+            audit-output/unmatched_xmltv.csv
+          if-no-files-found: error
+          retention-days: 14
