@@ -1,5 +1,15 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
+Hora: 18:36 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · precisión de la marca Canal 5
+Motivo / Contexto: Ajuste de la expresión de detección de XHGC/XHPNH para que la excepción de ambigüedad se active con esos identificadores reales.
+Cambio realizado:
+- La detección de XHGC/XHPNH utiliza sus identificadores literales; se mantiene la exigencia de palabra semántica compartida para los demás candidatos numéricos.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
 Hora: 18:34 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · validación de identidad numérica
 Motivo / Contexto: La revisión del CSV encontró que un canal con nombre editorial compuesto solo por un número podía coincidir por contención con cualquier canal que incluyera ese mismo número, por ejemplo Canal 5 con ESPN 5.

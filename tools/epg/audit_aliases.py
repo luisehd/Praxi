@@ -377,7 +377,7 @@ def match_channel(item, xmltv_id, displays):
     if not region_compatible(item["region"], candidate_region_value):
         return None
     best = None
-    canal5_ambiguity = item["clean"] == "5" and bool(re.search(r"\\b(?:xhgc|xhpn[h]?)\\b", " ".join([xmltv_id] + displays), re.I))
+    canal5_ambiguity = item["clean"] == "5" and bool(re.search(r"(?:XHGC|XHPNH)", " ".join([xmltv_id] + displays), re.I))
     for index, (display, tokens) in enumerate(display_options):
         if not numeric_compatible(item["tokens"], tokens, exception):
             continue
