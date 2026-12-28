@@ -1,5 +1,16 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
+Hora: 18:23 (UTC-6)
+Área / Plataforma: Distribución Roku · GitHub Actions · empaquetado
+Motivo / Contexto: El workflow reescrito todavía contenía expresiones de versión de GitHub Actions mal escapadas al generarse desde el conector.
+Cambio realizado:
+- La versión del manifest se exporta a GITHUB_ENV y el empaquetador construye el nombre del ZIP con variables de shell; la acción de release consume Praxi-*.zip sin expresiones embebidas.
+- Se mantienen las exclusiones recursivas y las validaciones estrictas de .github/, tools/, Cat/, epg.json y reportes EPG.
+Módulos afectados: .github/workflows/roku-package.yml · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest ni build 507.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
 Hora: 18:22 (UTC-6)
 Área / Plataforma: Distribución Roku · GitHub Actions · empaquetado
 Motivo / Contexto: El primer ajuste de exclusiones dejó el bloque de validación YAML mal formado y GitHub no pudo cargar el workflow.
