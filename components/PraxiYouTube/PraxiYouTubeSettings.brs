@@ -1,6 +1,6 @@
 ' Ajustes del módulo PraxiYouTube.
 ' Las preferencias se guardan por perfil de Praxi en la sección PraxiYouTube_<id>.
-' La región y el idioma del contenido no son ajustes: se toman siempre del dispositivo Roku.
+' Build 514: idioma y ubicación del contenido. Automático (por defecto) usa el idioma y la región del dispositivo Roku.
 
 sub InitYouTubeSettingsUI()
     m.categoryRows = m.top.FindNode("categoryRows")
@@ -79,6 +79,7 @@ function YouTubeDefaultValue(key as String) as Dynamic
     if key = "invidious.proxy_videos" then return "if_needed"
     if key = "invidious.instance" then return ""
     if key = "dev.invidious_local_server" then return true
+    if key = "content.language" or key = "content.location" then return "auto"
     return invalid
 end function
 
@@ -119,10 +120,54 @@ sub SetYouTubePreference(key as String, value as Dynamic)
     RenderSettingsPage()
 end sub
 
+' Build 514: idioma y ubicación del contenido. Automático (por defecto) usa el idioma y la región del dispositivo Roku.
 function BuildYouTubeSettingRows() as Object
+    idiomas = YouTubeLanguageOptions()
+    ubicaciones = YouTubeLocationOptions()
     return [
         { title: "Reproducción automática", key: "playback.autoplay", kind: "boolean", section: "REPRODUCCIÓN" }
+        { title: "Idioma", key: "content.language", kind: "radio", section: "CONTENIDO", options: idiomas }
+        { title: "Ubicación", key: "content.location", kind: "radio", section: "CONTENIDO", options: ubicaciones }
         { title: "Servidor local para Invidious", key: "dev.invidious_local_server", kind: "boolean", section: "DEPURACIÓN" }
+    ]
+end function
+
+' Build 514: idiomas del contenido (parámetro hl del API).
+function YouTubeLanguageOptions() as Object
+    return [
+        { displayText: "Automático", value: "auto" }
+        { displayText: "Español", value: "es" }
+        { displayText: "Portugués", value: "pt" }
+        { displayText: "Inglés", value: "en" }
+    ]
+end function
+
+' Build 514: regiones del contenido (parámetro region del API): América Latina, España y Estados Unidos.
+function YouTubeLocationOptions() as Object
+    return [
+        { displayText: "Automático", value: "auto" }
+        { displayText: "México", value: "MX" }
+        { displayText: "Argentina", value: "AR" }
+        { displayText: "Bolivia", value: "BO" }
+        { displayText: "Brasil", value: "BR" }
+        { displayText: "Chile", value: "CL" }
+        { displayText: "Colombia", value: "CO" }
+        { displayText: "Costa Rica", value: "CR" }
+        { displayText: "Cuba", value: "CU" }
+        { displayText: "Ecuador", value: "EC" }
+        { displayText: "El Salvador", value: "SV" }
+        { displayText: "Guatemala", value: "GT" }
+        { displayText: "Haití", value: "HT" }
+        { displayText: "Honduras", value: "HN" }
+        { displayText: "Nicaragua", value: "NI" }
+        { displayText: "Panamá", value: "PA" }
+        { displayText: "Paraguay", value: "PY" }
+        { displayText: "Perú", value: "PE" }
+        { displayText: "República Dominicana", value: "DO" }
+        { displayText: "Uruguay", value: "UY" }
+        { displayText: "Venezuela", value: "VE" }
+        { displayText: "España", value: "ES" }
+        { displayText: "Estados Unidos", value: "US" }
     ]
 end function
 

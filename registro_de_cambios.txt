@@ -1,3 +1,16 @@
+Versión: 7.3 build 514
+Fecha: 28/12/2026
+Hora: 13:41 (UTC-6)
+Área / Plataforma: Roku · YouTube · Ajustes (Idioma y Ubicación) · prueba de emojis
+Motivo / Contexto: El usuario pidió elegir el idioma y la ubicación del contenido de YouTube desde Ajustes, con Automático por defecto. También pidió medir si Roku cuenta los emojis como caracteres completos antes de cambiar el render de los títulos.
+Cambio realizado:
+- PraxiYouTubeSettings.brs: filas Idioma (content.language: Automático, Español, Portugués e Inglés) y Ubicación (content.location: Automático y 22 países de América Latina, España y Estados Unidos), entre Reproducción automática y Servidor local. Valor por defecto: auto.
+- PraxiYouTubeScreen.brs: InvScrContentRegion e InvScrContentLang leen la preferencia del perfil activo; si no está en Automático, la usan en las consultas nuevas de Inicio, Shorts y búsqueda. Prueba de emojis una vez por entrada a YouTube, solo con conteos en el log.
+- reglas_globales_del_proyecto.txt: §22 (claves nuevas, región e idioma, lista de códigos y estado de la prueba de emojis).
+- manifest: build_version 513 -> 514.
+Módulos afectados: YouTube · Ajustes · Inicio, Shorts y búsqueda (parámetros region y hl) · documentación global · distribución Roku.
+Impacto / Notas: Build 514, sigue a la build 513 (EPG); no se salta ningún número. Con Automático, el comportamiento de YouTube no cambia. Las filas ya cargadas no cambian; las consultas nuevas usan el valor guardado. Los títulos no cambian en esta build. Validación estática local: balance de bloques, diff, palabras reservadas y unicidad de nombres. Sin comprobar en dispositivo: que las filas Idioma y Ubicación se vean y guarden, que Español y México cambien las consultas, y el resultado de la prueba de emojis en el log.
+
 Versión: 7.3 build 513
 Fecha: 28/12/2026
 Área / Plataforma: Roku · TV en vivo · diagnóstico y aplicación de EPG JSON

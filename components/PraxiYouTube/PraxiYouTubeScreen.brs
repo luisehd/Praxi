@@ -132,6 +132,7 @@ function Open() as Boolean
     m.profileId = PraxiYouTubeActiveProfileId()
     m.channel = PraxiInvChannelRead(m.profileId)
     m.sessionActive = true
+    m.emojiProbeDone = false
     InvScrMemLog("entrar")
     InvScrStartServer()
     m.tab = ""
@@ -306,6 +307,8 @@ sub InvScrHandleHomeRow(res as Object)
         m.homeOk = m.homeOk + 1
         if m.tab = "home" then m.status.text = ""
         InvScrHomeAppendRow(res)
+        ' Build 514: prueba de emojis, una sola vez por entrada a YouTube.
+        if type(res.items) = "roArray" and res.items.Count() > 0 then InvScrEmojiProbe(res.items)
     else
         m.homeFail = m.homeFail + 1
     end if
@@ -416,8 +419,27 @@ sub OnInvHomeSelected(event as Object)
     InvScrRun("dashfiltered", { id: it.id })
 end sub
 
-' Región del contenido: siempre la del dispositivo Roku (cuenta Roku). No es ajustable en Praxi.
+' Build 514: lee una preferencia de YouTube del perfil activo en su sección (la que escribe Ajustes).
+' Sin perfil, sin sección, sin valor o con JSON no válido, devuelve "auto".
+function InvScrContentPref(clave as String) as String
+    if m.profileId = "" then return "auto"
+    section = CreateObject("roRegistrySection", "PraxiYouTube_" + m.profileId)
+    if section = invalid then return "auto"
+    raw = section.Read("user_prefs")
+    if raw = invalid or raw = "" then return "auto"
+    parsed = ParseJson(raw)
+    if parsed = invalid or Type(parsed) <> "roAssociativeArray" then return "auto"
+    if parsed.DoesExist(clave) <> true then return "auto"
+    valor = InvScrStr(parsed[clave])
+    if valor = "" then return "auto"
+    return valor
+end function
+
+' Región del contenido. Build 514: si Ajustes → YouTube tiene una ubicación distinta de Automático, se usa esa;
+' si no, la región de la cuenta Roku (roDeviceInfo.GetUserCountryCode).
 function InvScrContentRegion() as String
+    elegida = UCase(InvScrContentPref("content.location"))
+    if InStr(1, "|MX|AR|BO|BR|CL|CO|CR|CU|EC|SV|GT|HT|HN|NI|PA|PY|PE|DO|UY|VE|ES|US|", "|" + elegida + "|") > 0 then return elegida
     region = ""
     dev = CreateObject("roDeviceInfo")
     if dev <> invalid then region = InvScrStr(dev.GetUserCountryCode())
@@ -426,12 +448,45 @@ function InvScrContentRegion() as String
     return region
 end function
 
-' Idioma del contenido: el locale del dispositivo Roku (p. ej. "es_MX"); el API lo usa como hl.
+' Idioma del contenido. Build 514: si Ajustes → YouTube tiene un idioma distinto de Automático (es, pt o en), se usa ese;
+' si no, el locale del dispositivo Roku (p. ej. "es_MX"); el API lo usa como hl.
 function InvScrContentLang() as String
+    elegido = InvScrContentPref("content.language")
+    if elegido = "es" or elegido = "pt" or elegido = "en" then return elegido
     lang = ""
     dev = CreateObject("roDeviceInfo")
     if dev <> invalid then lang = InvScrStr(dev.GetCurrentLocale())
     return lang
+end function
+
+' Build 514: prueba de emojis, una vez por entrada a YouTube. Solo registra conteos (sin títulos ni URLs).
+sub InvScrEmojiProbe(items as Object)
+    if m.emojiProbeDone = true then return
+    m.emojiProbeDone = true
+    s = "a" + Chr(128512) + "b"
+    longitud = Len(s)
+    segundo = Mid(s, 2, 1)
+    igual = "no"
+    if segundo = Chr(128512) then igual = "si"
+    codigo = -1
+    if Len(segundo) > 0 then codigo = Asc(segundo)
+    print "[Praxi][YouTube][Emoji] prueba len=" + longitud.ToStr() + " asc=" + codigo.ToStr() + " igual=" + igual
+    titulos = 0
+    conEmoji = 0
+    for each it in items
+        titulos = titulos + 1
+        if InvScrTieneEmoji(InvScrStr(it.title)) then conEmoji = conEmoji + 1
+    end for
+    print "[Praxi][YouTube][Emoji] titulos=" + titulos.ToStr() + " con_emoji=" + conEmoji.ToStr()
+end sub
+
+' Build 514: indica si el texto contiene caracteres de rangos de emoji (símbolos BMP y planos suplementarios).
+function InvScrTieneEmoji(texto as String) as Boolean
+    for i = 1 to Len(texto)
+        codigo = Asc(Mid(texto, i, 1))
+        if (codigo >= 9728 and codigo <= 10175) or (codigo >= 11008 and codigo <= 11263) or (codigo >= 55296 and codigo <= 57343) or codigo >= 126976 then return true
+    end for
+    return false
 end function
 
 sub InvScrRun(action as String, data as Object)
