@@ -35,5 +35,6 @@ jobs:
             audit-output/aliases_candidates.csv
             audit-output/unmatched_xmltv.csv
             audit-output/xmltv_channels.csv
+            audit-output/unmatched_editorial.csv
           if-no-files-found: error
           retention-days: 14

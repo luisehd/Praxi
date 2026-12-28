@@ -1,5 +1,16 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
+Hora: 18:25 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · grupo C sin asociación
+Motivo / Contexto: El artifact mostraba todos los candidatos y el inventario XMLTV, pero no contenía una lista directa de las editoriales sin ningún candidato puntuado.
+Cambio realizado:
+- Se agrega unmatched_editorial.csv con las 316 editoriales sin candidato, su ID Praxi limpio, región, fuentes y variantes crudas.
+- Se incorpora el archivo al artifact de 14 días; no modifica las asociaciones candidatas ni los denominadores.
+Módulos afectados: tools/epg/audit_aliases.py · .github/workflows/epg-audit.yml · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
 Hora: 18:23 (UTC-6)
 Área / Plataforma: Distribución Roku · GitHub Actions · empaquetado
 Motivo / Contexto: El workflow reescrito todavía contenía expresiones de versión de GitHub Actions mal escapadas al generarse desde el conector.

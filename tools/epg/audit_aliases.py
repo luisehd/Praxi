@@ -58,6 +58,7 @@ FIELDS = (
     "motivo_exclusion",
 )
 UNMATCHED_FIELDS = ("xmltv_id", "display_name", "programas_72h", "horas_cobertura")
+UNMATCHED_EDITORIAL_FIELDS = ("praxi_id", "nombre_editorial", "region", "listas_origen", "variantes_crudas", "categorias_catalogo")
 XMLTV_FIELDS = (
     "xmltv_id", "display_name", "nombre_limpio", "nombre_desde_id",
     "programas_72h", "horas_cobertura", "programa_vigente",
@@ -553,6 +554,18 @@ def main():
     channels, programmes, channel_count, programme_count = parse_xmltv(xml_bytes)
     log(f"XMLTV_valido=si canales_xmltv={channel_count} programas_totales={programme_count}")
     rows, groups, matched_xmltv, all_metrics = cross_catalog(items, channels, programmes, now)
+    unmatched_editorials = []
+    for item in items:
+        if not groups.get((item["clean"], item["region"]), []):
+            unmatched_editorials.append({
+                "praxi_id": item["id"],
+                "nombre_editorial": item["name"],
+                "region": item["region"],
+                "listas_origen": "|".join(item["sources"]),
+                "variantes_crudas": " || ".join(item["raw"]),
+                "categorias_catalogo": "|".join(item["categories"]),
+            })
+    write_csv(output / "unmatched_editorial.csv", UNMATCHED_EDITORIAL_FIELDS, unmatched_editorials)
     known_ids_found, known_ids_excluded, known_names_missing = append_known_exclusion_controls(rows, channels, all_metrics)
     _, m3u_groups, m3u_matched_xmltv, _ = cross_catalog(m3u_items, channels, programmes, now)
     m3u_unmatched_xmltv = sum(1 for xmltv_id in channels if all_metrics[xmltv_id][0] > 0 and xmltv_id not in m3u_matched_xmltv)
@@ -626,6 +639,7 @@ def main():
         f"- Editoriales con candidato 80–89: **{total_summary['bands']['80_89']}**",
         f"- Editoriales con candidato 60–79: **{total_summary['bands']['60_79']}**",
         f"- Editoriales sin candidato: **{total_summary['sin_candidato']}**",
+        f"- Filas unmatched_editorial.csv: **{len(unmatched_editorials)}**",
         f"- Editoriales ambiguas: **{total_summary['ambiguos']}**",
         f"- Editoriales con candidato excluido: **{total_summary['excluidos']}**",
         f"- XMLTV con programas sin candidato editorial: **{len(unmatched)}**",
