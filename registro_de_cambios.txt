@@ -1,3 +1,15 @@
+Versión: 7.3 build 513
+Fecha: 28/12/2026
+Área / Plataforma: Roku · TV en vivo · diagnóstico y aplicación de EPG JSON
+Motivo / Contexto: Build 512 validó y descargó el JSON EPG, pero la tarea cayó al formatear la fecha de generación mediante roDateTime.GetDay(), método inexistente. El error detuvo el hilo antes de completar la guía.
+Cambio realizado:
+- LiveEpgTask elimina EpgFormatGenerated y toda conversión de fecha para diagnóstico. Registra generatedIso o generatedAt como texto ISO cuando alguno exista; en el esquema actual, que entrega generated como epoch Unix, registra ese epoch directamente. antigüedadMin se calcula exclusivamente con el epoch validado.
+- La ruta de caché válida y la remota propagan la misma antigüedad y etiqueta de generación hacia runLiveEpg, por lo que ambas utilizan el mismo bloque de procesamiento y registro.
+- Añade una línea explícita de coincidencias con valores numéricos. JSON válido, respaldo omitido, coincidencias y fin ya no dependen de roDateTime ni de formateadores opcionales. La construcción del resultado y la asignación de m.top.result permanecen después del mapeo.
+- Auditoría de métodos Roku de las modificaciones EPG de builds 511 y 512 contra documentación oficial: roDateTime, roFileSystem, roUrlTransfer/ifHttpAgent/ifSetMessagePort, roUrlEvent, roTimespan y roRegex/ifRegex. GetDay() fue el único método inválido detectado en el alcance y queda eliminado. InitClientCertificates() es válido, pero está marcado deprecated desde Roku OS 16.0; se conserva porque el alcance prohíbe alterar el transporte JSON.
+Módulos afectados: components/LiveTv/Tasks/LiveEpgTask.brs · manifest · registro_de_cambios.txt.
+Impacto / Notas: Build 513. No se modifica el generador ni el esquema actual del JSON (generated continúa siendo epoch numérico), alias, transporte JSON, caché persistente, respaldo XMLTV de 8 MB/HTTP 206, integración de inicio, diseño, workflows ni YouTube. La validación estática y el empaquetado no sustituyen la prueba de reproducción en Roku.
+
 Versión: 7.3 build 512
 Fecha: 28/12/2026
 Hora: 08:22 (UTC-6)

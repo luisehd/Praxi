@@ -529,6 +529,10 @@ function EpgJsonValidateDetailed(data as Dynamic, nowSec as Integer) as Object
     windowEnd = EpgNumber(guide.windowEnd)
     ageMinutes = -1
     if generated > 0 then ageMinutes = Int((nowSec - generated) / 60)
+    generatedText = generated.ToStr()
+    generatedIso = SafeText(guide.generatedIso)
+    if generatedIso = "" then generatedIso = SafeText(guide.generatedAt)
+    if generatedIso <> "" then generatedText = generatedIso
     if generated <= 0 then return { valid: false, reason: "fecha de generación ausente o inválida", ageMinutes: ageMinutes, channels: 0, generated: generated }
     if generated > nowSec + 300 then return { valid: false, reason: "fecha de generación futura", ageMinutes: ageMinutes, channels: 0, generated: generated }
     if nowSec - generated > 21600 then return { valid: false, reason: "JSON vencido | antigüedadMin=" + ageMinutes.ToStr(), ageMinutes: ageMinutes, channels: 0, generated: generated }
@@ -536,7 +540,7 @@ function EpgJsonValidateDetailed(data as Dynamic, nowSec as Integer) as Object
     if guide.channels = invalid or type(guide.channels) <> "roArray" then return { valid: false, reason: "lista de canales ausente o inválida", ageMinutes: ageMinutes, channels: 0, generated: generated }
     channelCount = guide.channels.Count()
     if channelCount < 70 then return { valid: false, reason: "menos de 70 canales | canales=" + channelCount.ToStr(), ageMinutes: ageMinutes, channels: channelCount, generated: generated }
-    return { valid: true, reason: "", guide: guide, ageMinutes: ageMinutes, channels: channelCount, generated: generated }
+    return { valid: true, reason: "", guide: guide, ageMinutes: ageMinutes, channels: channelCount, generated: generated, generatedText: generatedText }
 end function
 
 function EpgJsonValidate(data as Dynamic, nowSec as Integer) as Dynamic
@@ -553,7 +557,7 @@ function EpgJsonReadFile(path as String, nowSec as Integer) as Object
     if data = "" then return { exists: true, valid: false, reason: "lectura local vacía o fallida", ageMinutes: -1, channels: 0 }
     checked = EpgJsonValidateDetailed(data, nowSec)
     data = invalid
-    return { exists: true, valid: checked.valid, reason: checked.reason, guide: checked.guide, ageMinutes: checked.ageMinutes, channels: checked.channels, generated: checked.generated }
+    return { exists: true, valid: checked.valid, reason: checked.reason, guide: checked.guide, ageMinutes: checked.ageMinutes, channels: checked.channels, generated: checked.generated, generatedText: checked.generatedText }
 end function
 
 ' Primero usa una caché persistente válida; solo si no existe o no sirve solicita el JSON remoto.
@@ -568,7 +572,7 @@ function EpgJsonFetch(nowSec as Integer) as Dynamic
         if cache.exists = true
             if cache.valid = true
                 print "[Praxi][EPG] caché existe=si | válida=si | antigüedadMin=" + cache.ageMinutes.ToStr() + " | canales=" + cache.channels.ToStr()
-                return { guide: cache.guide, bytes: 0, fromCache: true, elapsedMs: 0 }
+                return { guide: cache.guide, bytes: 0, fromCache: true, elapsedMs: 0, ageMinutes: cache.ageMinutes, generatedText: cache.generatedText }
             end if
             print "[Praxi][EPG] caché existe=si | válida=no | motivo=" + cache.reason + " | antigüedadMin=" + cache.ageMinutes.ToStr() + " | canales=" + cache.channels.ToStr()
         else
@@ -664,7 +668,7 @@ function EpgJsonFetch(nowSec as Integer) as Dynamic
     guide = checked.guide
     data = invalid
     print "[Praxi][EPG] remoto válido | canales=" + checked.channels.ToStr() + " | antigüedadMin=" + checked.ageMinutes.ToStr() + " | descargaMs=" + elapsedMs.ToStr()
-    return { guide: guide, bytes: size, fromCache: false, elapsedMs: elapsedMs }
+    return { guide: guide, bytes: size, fromCache: false, elapsedMs: elapsedMs, ageMinutes: checked.ageMinutes, generatedText: checked.generatedText }
 end function
 
 function EpgBoolText(value as Boolean) as String
@@ -674,13 +678,6 @@ end function
 
 function EpgLoadJson(nowSec as Integer) as Dynamic
     return EpgJsonFetch(nowSec)
-end function
-
-function EpgFormatGenerated(seconds as Integer) as String
-    dt = CreateObject("roDateTime")
-    dt.FromSeconds(seconds)
-    dt.ToLocalTime()
-    return Right("0000" + dt.GetYear().ToStr(), 4) + "-" + Right("0" + dt.GetMonth().ToStr(), 2) + "-" + Right("0" + dt.GetDay().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
 end function
 
 function EpgJsonChannelPrograms(channel as Object, nowSec as Integer) as Object
@@ -764,9 +761,11 @@ sub runLiveEpg()
         fetchedAt = EpgNumber(guide.generated)
         jsonGuideChannels = guide.channels.Count()
         ageMinutes = Int((nowSec - fetchedAt) / 60)
+        generatedText = SafeText(jsonLoaded.generatedText)
+        if generatedText = "" then generatedText = fetchedAt.ToStr()
         cacheText = "remoto"
         if jsonLoaded.fromCache = true then cacheText = "caché"
-        print "[Praxi][EPG] JSON válido | origen=" + cacheText + " | canales=" + jsonGuideChannels.ToStr() + " | coincidencias=" + jsonMatched.ToStr() + " | generado=" + EpgFormatGenerated(fetchedAt) + " | antigüedadMin=" + ageMinutes.ToStr() + " | descargaMs=" + jsonElapsedMs.ToStr() + " | bytes=" + jsonBytes.ToStr()
+        print "[Praxi][EPG] JSON válido | origen=" + cacheText + " | canales=" + jsonGuideChannels.ToStr() + " | coincidencias=" + jsonMatched.ToStr() + " | generado=" + generatedText + " | antigüedadMin=" + ageMinutes.ToStr() + " | descargaMs=" + jsonElapsedMs.ToStr() + " | bytes=" + jsonBytes.ToStr()
         if jsonGuideChannels >= 70
             fallbackNames = []
             print "[Praxi][EPG] respaldo omitido | motivo=JSON válido"
@@ -856,6 +855,7 @@ sub runLiveEpg()
     ambiguousApps = fallback.ambiguousChannels.Count()
     completeText = "no"
     if complete then completeText = "si"
+    print "[Praxi][EPG] coincidencias | unicas=" + (st.uniqueMatches + jsonMatched).ToStr() + " | canalesConProgramacion=" + matched.ToStr()
     print "[Praxi][EPG] fin | completa=" + completeText + " | bytes=" + totalBytes.ToStr() + " | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | coincidenciasUnicas=" + (st.uniqueMatches + jsonMatched).ToStr() + " | canalesAmbiguos=" + ambiguousApps.ToStr() + " | idsAmbiguos=" + st.ambiguousGuideIds.ToStr() + " | canalesConProgramacion=" + matched.ToStr()
     m.top.result = { ok: complete, complete: complete, programs: jsonPrograms, ambiguousChannels: fallback.ambiguousChannels, uniqueMatches: st.uniqueMatches + jsonMatched, ambiguousGuideIds: st.ambiguousGuideIds, matched: matched, guideChannels: guideChannels, fragments: fragments, totalBytes: totalBytes, fetchedAt: fetchedAt, jsonOnly: jsonOnly }
 end sub
