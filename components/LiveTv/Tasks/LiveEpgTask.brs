@@ -114,6 +114,7 @@ end function
 function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer) as Object
     path = "tmp:/praxi_epg_range.xml"
     fs = CreateObject("roFileSystem")
+    if fs = invalid then return invalid
     fs.Delete(path)
     transfer = CreateObject("roUrlTransfer")
     port = CreateObject("roMessagePort")
@@ -216,9 +217,9 @@ function EpgListHas(list as Object, word as String) as Boolean
     return false
 end function
 
-' Nombre normalizado para comparar canales: minúsculas, sin acentos ni separadores, sin calidad (HD, FHD…)
-' y sin prefijo o sufijo de región (MX, México, Latino). «MX - HBO Plus México» = «HBO Plus» = «hbo plus».
-function EpgNormalizeName(value as String) as String
+' Normalización canónica compartida con tools/epg/audit_aliases.py.
+' Solo elimina México/MX/MEX y Latin America/Latinoamérica; conserva cualquier otra región.
+function EpgCleanPart(value as String) as String
     low = LCase(value)
     low = low.Replace("á", "a")
     low = low.Replace("é", "e")
@@ -227,34 +228,88 @@ function EpgNormalizeName(value as String) as String
     low = low.Replace("ú", "u")
     low = low.Replace("ü", "u")
     low = low.Replace("ñ", "n")
-    for each sep in ["-", "_", ".", "(", ")", "[", "]", ":", "/", "|", ",", "&"]
-        low = low.Replace(sep, " ")
-    end for
+    low = low.Replace("latinoamerica", "latin america")
+    low = CreateObject("roRegex", "\(\s*[0-9]{3,4}\s*p\s*\)", "i").ReplaceAll(low, " ")
+    low = CreateObject("roRegex", "\[[^\]]*\]", "").ReplaceAll(low, " ")
+    low = CreateObject("roRegex", "[^a-z0-9]+", "").ReplaceAll(low, " ")
     words = CreateObject("roRegex", "\s+", "").Split(low.Trim())
-    qualities = ["hd", "fhd", "uhd", "sd", "4k", "1080p", "720p", "2160p", "hevc", "h265"]
-    regions = ["mx", "mexico", "latino", "latam", "latin"]
     clean = []
-    for each w in words
-        if w <> "" and not EpgListHas(qualities, w) then clean.Push(w)
-    end for
-    first = 0
-    if clean.Count() > 0
-        if EpgListHas(regions, clean[0]) then first = 1
-    end if
-    last = clean.Count() - 1
-    while last >= first
-        if not EpgListHas(regions, clean[last]) then exit while
-        last = last - 1
+    index = 0
+    while index < words.Count()
+        word = words[index]
+        if word = "latin" and index + 1 < words.Count() and words[index + 1] = "america"
+            index = index + 2
+        else if EpgListHas(["mexico", "mex", "mx", "hd", "sd", "fhd", "uhd", "4k", "canal", "channel", "de", "la", "el", "los", "las", "y"], word)
+            index = index + 1
+        else
+            clean.Push(word)
+            index = index + 1
+        end if
     end while
+    if clean.Count() = 0 then return ""
+    last = clean.Count() - 1
+    if clean[last] = "tv" and not (clean.Count() >= 2 and clean[clean.Count() - 2] = "mvs")
+        clean.Pop()
+    end if
     out = ""
-    for i = first to last
+    for each word in clean
         if out <> "" then out = out + " "
-        out = out + clean[i]
+        out = out + word
     end for
     return out
 end function
 
-' Registra todos los nombres XMLTV, pero solo conserva candidatos de asociación no ambiguos.
+function EpgCleanName(value as String) as String
+    raw = value
+    parts = CreateObject("roRegex", ",", "").Split(raw)
+    cleanParts = []
+    for each part in parts
+        cleanParts.Push(EpgCleanPart(part))
+    end for
+    if cleanParts.Count() > 1
+        same = true
+        for i = 1 to cleanParts.Count() - 1
+            if cleanParts[i] <> cleanParts[0] then same = false
+        end for
+        if same then return cleanParts[0]
+    end if
+    out = ""
+    for each part in cleanParts
+        if part <> ""
+            if out <> "" then out = out + " "
+            out = out + part
+        end if
+    end for
+    return out
+end function
+
+function EpgCanonicalId(value as String) as String
+    clean = EpgCleanName(value)
+    if clean = "" then return ""
+    return "praxi:" + CreateObject("roRegex", "\s+", "").ReplaceAll(clean, "_")
+end function
+
+function EpgNormalizeName(value as String) as String
+    return EpgCanonicalId(value)
+end function
+
+' Excepciones aprobadas para IDs XMLTV cuyo nombre fuente no expresa el nombre editorial completo.
+' Disney Junior y Disney Jr. son dos IDs editoriales aprobados para la misma señal XMLTV.
+function EpgFallbackAliasIds(sourceId as String) as Object
+    id = LCase(sourceId)
+    if id = "azteca.deportes.mx" then return ["praxi:azteca_deportes_network"]
+    if id = "canal.bbc.world.news.mx" then return ["praxi:bbc_news"]
+    if id = "claro.sports.1.mx" then return ["praxi:claro_sports"]
+    if id = "canal.e!.entertainment.television.(méxico).mx" then return ["praxi:e_entertainment"]
+    if id = "canal.film.and.arts.mx" then return ["praxi:film_arts"]
+    if id = "canal.disney.junior.(méxico).mx" then return ["praxi:disney_junior", "praxi:disney_jr"]
+    if id = "canal.dw.(latinoamérica).mx" then return ["praxi:dw_espanol"]
+    if id = "canal.milenio.tv.mx" then return ["praxi:milenio_television"]
+    if id = "canal.ewtn.en.español.mx" then return ["praxi:ewtn"]
+    return []
+end function
+
+' Registra asociaciones XMLTV por ID canónico. Varios IDs fuente pueden alimentar el mismo canal.
 sub EpgRememberChannel(block as String, st as Object)
     headEnd = Instr(1, block, ">")
     if headEnd = 0 then return
@@ -264,82 +319,66 @@ sub EpgRememberChannel(block as String, st as Object)
         st.guideIdsSeen[id] = true
         st.guideChannelCount = st.guideChannelCount + 1
     end if
-    scanFrom = 1
-    while scanFrom <= Len(block)
-        dn = Instr(scanFrom, block, "<display-name")
-        if dn = 0 then exit while
-        gt = Instr(dn, block, ">")
-        if gt = 0 then exit while
-        closeTag = Instr(gt + 1, block, "</display-name>")
-        if closeTag = 0 then exit while
-        key = EpgNormalizeName(EpgUnescape(Mid(block, gt + 1, closeTag - gt - 1)))
-        if key <> ""
-            appNames = st.wanted[key]
-            if appNames <> invalid
-                if appNames.Count() = 1
-                    appName = appNames[0]
-                    if st.guideCandidatesById[id] = invalid then st.guideCandidatesById[id] = {}
-                    st.guideCandidatesById[id][appName] = true
-                    if st.guideIdsByApp[appName] = invalid then st.guideIdsByApp[appName] = {}
-                    st.guideIdsByApp[appName][id] = true
-                else
-                    for each appName in appNames
-                        st.ambiguousApps[appName] = true
-                    end for
-                end if
-            end if
-        end if
-        scanFrom = closeTag + Len("</display-name>")
-    end while
+    candidateKeys = {}
+    overrides = EpgFallbackAliasIds(id)
+    if overrides.Count() > 0
+        for each canonicalId in overrides
+            if st.wanted[canonicalId] <> invalid then candidateKeys[canonicalId] = true
+        end for
+        if candidateKeys.Count() > 1 then st.allowedMulti[id] = true
+    else
+        idKey = EpgNormalizeName(id)
+        if idKey <> "" and st.wanted[idKey] <> invalid then candidateKeys[idKey] = true
+        scanFrom = 1
+        while scanFrom <= Len(block)
+            dn = Instr(scanFrom, block, "<display-name")
+            if dn = 0 then exit while
+            gt = Instr(dn, block, ">")
+            if gt = 0 then exit while
+            closeTag = Instr(gt + 1, block, "</display-name>")
+            if closeTag = 0 then exit while
+            displayKey = EpgNormalizeName(EpgUnescape(Mid(block, gt + 1, closeTag - gt - 1)))
+            if displayKey <> "" and st.wanted[displayKey] <> invalid then candidateKeys[displayKey] = true
+            scanFrom = closeTag + Len("</display-name>")
+        end while
+    end if
+    if candidateKeys.Count() = 0 then return
+    if st.guideCandidatesById[id] = invalid then st.guideCandidatesById[id] = {}
+    for each canonicalId in candidateKeys
+        st.guideCandidatesById[id][canonicalId] = true
+        if st.guideIdsByApp[canonicalId] = invalid then st.guideIdsByApp[canonicalId] = {}
+        st.guideIdsByApp[canonicalId][id] = true
+    end for
 end sub
 
-' Confirma asociaciones uno a uno: un ID XMLTV por canal de Praxi y un canal de Praxi por ID.
+' Confirma IDs XMLTV únicos por clave canónica. Se permiten varios IDs fuente para un mismo canal.
 sub EpgFinalizeChannelMatches(st as Object)
     if st.matchesFinalized = true then return
     st.matchesFinalized = true
     for each guideId in st.guideCandidatesById
         candidates = st.guideCandidatesById[guideId]
-        if candidates.Count() = 1
-            appName = ""
-            for each candidateName in candidates
-                appName = candidateName
+        if candidates.Count() = 1 or st.allowedMulti[guideId] = true
+            canonicalIds = []
+            for each canonicalId in candidates
+                if st.ambiguousApps[canonicalId] <> true
+                    canonicalIds.Push(canonicalId)
+                    st.uniqueMatches = st.uniqueMatches + 1
+                end if
             end for
-            guideIds = st.guideIdsByApp[appName]
-            if guideIds <> invalid and guideIds.Count() = 1 and st.ambiguousApps[appName] <> true
-                st.idNames[guideId] = appName
-                st.uniqueMatches = st.uniqueMatches + 1
-            else
-                st.ambiguousGuideIds = st.ambiguousGuideIds + 1
-                st.ambiguousApps[appName] = true
-            end if
+            if canonicalIds.Count() > 0 then st.idNames[guideId] = canonicalIds
         else
             st.ambiguousGuideIds = st.ambiguousGuideIds + 1
-            for each candidateName in candidates
-                st.ambiguousApps[candidateName] = true
+            for each canonicalId in candidates
+                st.ambiguousApps[canonicalId] = true
             end for
         end if
     end for
 end sub
 
-' Solo asigna el programa cuando el ID XMLTV ya fue validado como una asociación única.
-sub EpgMatchProgramme(block as String, st as Object)
-    headEnd = Instr(1, block, ">")
-    if headEnd = 0 then return
-    head = Left(block, headEnd)
-    chanId = LCase(EpgAttr(head, "channel").Trim())
-    if chanId = "" then return
-    appName = st.idNames[chanId]
-    if appName = invalid then return
-    if st.ambiguousApps[appName] = true then return
-    startSec = EpgToSeconds(EpgAttr(head, "start"))
-    stopSec = EpgToSeconds(EpgAttr(head, "stop"))
-    ' Conserva el programa actual y los siguientes dentro de una ventana de dos horas.
-    if stopSec <= st.nowSec or startSec > st.nowSec + 7200 then return
-    if stopSec <= startSec then return
-    title = EpgTitle(block)
-    if title = "" then return
-    if st.programs[appName] = invalid then st.programs[appName] = []
-    channelPrograms = st.programs[appName]
+' Agrega un programa a una clave canónica, fusionando IDs XMLTV alternativos.
+sub EpgAddProgramme(canonicalId as String, startSec as Integer, stopSec as Integer, title as String, st as Object)
+    if st.programs[canonicalId] = invalid then st.programs[canonicalId] = []
+    channelPrograms = st.programs[canonicalId]
     for each existing in channelPrograms
         if existing.start = startSec and existing.title = title then return
     end for
@@ -362,6 +401,28 @@ sub EpgMatchProgramme(block as String, st as Object)
                 channelPrograms[j] = swap
             end if
         end for
+    end for
+end sub
+
+' Solo asigna programas a las claves canónicas confirmadas para el ID XMLTV.
+sub EpgMatchProgramme(block as String, st as Object)
+    headEnd = Instr(1, block, ">")
+    if headEnd = 0 then return
+    head = Left(block, headEnd)
+    chanId = LCase(EpgAttr(head, "channel").Trim())
+    if chanId = "" then return
+    canonicalIds = st.idNames[chanId]
+    if canonicalIds = invalid then return
+    startSec = EpgToSeconds(EpgAttr(head, "start"))
+    stopSec = EpgToSeconds(EpgAttr(head, "stop"))
+    if stopSec <= st.nowSec or startSec > st.nowSec + 7200 then return
+    if stopSec <= startSec then return
+    title = EpgTitle(block)
+    if title = "" then return
+    for each canonicalId in canonicalIds
+        if st.ambiguousApps[canonicalId] <> true
+            EpgAddProgramme(canonicalId, startSec, stopSec, title, st)
+        end if
     end for
 end sub
 
@@ -420,45 +481,214 @@ end function
 
 ' Crea estado independiente para cada fuente: un XMLTV rechazado no contamina el respaldo.
 function EpgCreateState(names as Dynamic, nowSec as Integer) as Object
-    st = { nowSec: nowSec, channelsDone: false, matchesFinalized: false, idNames: {}, wanted: {}, programs: {}, guideIdsSeen: {}, guideChannelCount: 0, guideCandidatesById: {}, guideIdsByApp: {}, ambiguousApps: {}, uniqueMatches: 0, ambiguousGuideIds: 0 }
+    st = { nowSec: nowSec, channelsDone: false, matchesFinalized: false, idNames: {}, wanted: {}, programs: {}, guideIdsSeen: {}, guideChannelCount: 0, guideCandidatesById: {}, guideIdsByApp: {}, allowedMulti: {}, ambiguousApps: {}, uniqueMatches: 0, ambiguousGuideIds: 0 }
     if names <> invalid
         for each name in names
             appName = SafeText(name).Trim()
             key = EpgNormalizeName(appName)
             if key <> "" and appName <> ""
                 if st.wanted[key] = invalid then st.wanted[key] = []
-                st.wanted[key].Push(appName)
+                if not EpgListHas(st.wanted[key], appName) then st.wanted[key].Push(appName)
             end if
         end for
     end if
     return st
 end function
 
+' Expande las claves canónicas a los nombres concretos que consume HomeScreen.
+function EpgExpandState(st as Object) as Object
+    programs = {}
+    ambiguous = {}
+    for each canonicalId in st.wanted
+        appNames = st.wanted[canonicalId]
+        if st.ambiguousApps[canonicalId] = true
+            for each appName in appNames
+                ambiguous[appName] = true
+            end for
+        else
+            channelPrograms = st.programs[canonicalId]
+            if channelPrograms <> invalid
+                for each appName in appNames
+                    programs[appName] = channelPrograms
+                end for
+            end if
+        end if
+    end for
+    return { programs: programs, ambiguousChannels: ambiguous }
+end function
+
+function EpgNumber(value as Dynamic) as Integer
+    if value = invalid then return 0
+    return Val(value.ToStr())
+end function
+
+function EpgJsonValidate(data as Dynamic, nowSec as Integer) as Dynamic
+    if data = invalid or type(data) <> "String" then return invalid
+    if data = "" or Len(data) > 1000000 then return invalid
+    guide = ParseJson(data)
+    if guide = invalid or type(guide) <> "roAssociativeArray" then return invalid
+    if EpgNumber(guide.version) <> 1 then return invalid
+    generated = EpgNumber(guide.generated)
+    windowStart = EpgNumber(guide.windowStart)
+    windowEnd = EpgNumber(guide.windowEnd)
+    if generated <= 0 or generated > nowSec + 300 or nowSec - generated > 21600 then return invalid
+    if windowStart > nowSec or windowEnd < nowSec + 7200 then return invalid
+    if guide.channels = invalid then return invalid
+    if type(guide.channels) <> "roArray" then return invalid
+    if guide.channels.Count() = 0 then return invalid
+    return guide
+end function
+
+function EpgJsonReadFile(path as String, nowSec as Integer) as Dynamic
+    data = ReadAsciiFile(path)
+    return EpgJsonValidate(data, nowSec)
+end function
+
+' Descarga el JSON remoto y conserva una copia local solo después de validarlo.
+function EpgJsonFetch(nowSec as Integer) as Dynamic
+    path = "tmp:/praxi_epg_remote.json"
+    cachePath = "cachefs:/praxi_epg_last_valid.json"
+    fs = CreateObject("roFileSystem")
+    fs.Delete(path)
+    transfer = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    if transfer <> invalid and port <> invalid
+        transfer.setMessagePort(port)
+        transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
+        transfer.initClientCertificates()
+        transfer.addHeader("User-Agent", "PraxiRoku/1.0 (app de Roku; github.com/luisehd/Praxi)")
+        transfer.enableEncodings(true)
+        transfer.SetUrl("https://raw.githubusercontent.com/luisehd/Praxi/epg-data/epg.json")
+        if transfer.AsyncGetToFile(path) = true
+            msg = wait(15000, port)
+            if type(msg) = "roUrlEvent"
+                if msg.GetResponseCode() = 200
+                    stat = fs.Stat(path)
+                    size = 0
+                    if stat <> invalid
+                        if stat.type = "file" then size = stat.size
+                    end if
+                    if size > 0 and size < 1000000
+                        data = ReadAsciiFile(path)
+                        guide = EpgJsonValidate(data, nowSec)
+                        if guide <> invalid
+                            WriteAsciiFile(cachePath, data)
+                            fs.Delete(path)
+                            return { guide: guide, bytes: size, fromCache: false }
+                        end if
+                    end if
+                end if
+            else
+                transfer.AsyncCancel()
+            end if
+        end if
+    end if
+    fs.Delete(path)
+    cached = EpgJsonReadFile(cachePath, nowSec)
+    if cached <> invalid
+        return { guide: cached, bytes: 0, fromCache: true }
+    end if
+    return invalid
+end function
+
+' Si la descarga falla, reutiliza la última guía local solo mientras siga fresca.
+function EpgLoadJson(nowSec as Integer) as Dynamic
+    remote = EpgJsonFetch(nowSec)
+    if remote <> invalid then return remote
+    cached = EpgJsonReadFile("cachefs:/praxi_epg_last_valid.json", nowSec)
+    if cached <> invalid then return { guide: cached, bytes: 0, fromCache: true }
+    return invalid
+end function
+
+' Asocia la guía JSON por ID canónico; los canales sin datos pasan al respaldo XMLTV.
+function EpgMapJson(guide as Object, names as Dynamic, nowSec as Integer) as Object
+    byId = {}
+    for each channel in guide.channels
+        channelId = SafeText(channel.id)
+        if channelId <> "" then byId[channelId] = channel
+    end for
+    programs = {}
+    unmatched = []
+    matched = 0
+    if names <> invalid
+        for each appNameValue in names
+            appName = SafeText(appNameValue).Trim()
+            canonicalId = EpgNormalizeName(appName)
+            channel = byId[canonicalId]
+            selected = []
+            if channel <> invalid
+                if channel.programs <> invalid and type(channel.programs) = "roArray"
+                    for each item in channel.programs
+                        startSec = EpgNumber(item.s)
+                        stopSec = EpgNumber(item.e)
+                        title = SafeText(item.t).Trim()
+                        if title <> "" and stopSec > nowSec and startSec <= nowSec + 7200 and stopSec > startSec
+                            selected.Push({ title: title, start: startSec, stop: stopSec })
+                            if selected.Count() >= 3 then exit for
+                        end if
+                    end for
+                end if
+            end if
+            if selected.Count() > 0
+                programs[appName] = selected
+                matched = matched + 1
+            else
+                unmatched.Push(appName)
+            end if
+        end for
+    end if
+    return { programs: programs, unmatchedNames: unmatched, matched: matched }
+end function
+
 sub runLiveEpg()
     started = CreateObject("roDateTime").AsSeconds()
     nowSec = started
-    names = m.top.channelNames
-    st = EpgCreateState(names, nowSec)
+    allNames = m.top.channelNames
+    jsonLoaded = EpgLoadJson(nowSec)
+    jsonValid = false
+    jsonPrograms = {}
+    fallbackNames = allNames
+    jsonMatched = 0
+    jsonBytes = 0
+    fetchedAt = nowSec
+    jsonGuideChannels = 0
+    if jsonLoaded <> invalid
+        jsonValid = true
+        guide = jsonLoaded.guide
+        mapped = EpgMapJson(guide, allNames, nowSec)
+        jsonPrograms = mapped.programs
+        fallbackNames = mapped.unmatchedNames
+        jsonMatched = mapped.matched
+        jsonBytes = jsonLoaded.bytes
+        fetchedAt = EpgNumber(guide.generated)
+        jsonGuideChannels = guide.channels.Count()
+        cacheText = "remoto"
+        if jsonLoaded.fromCache = true then cacheText = "caché"
+        print "[Praxi][EPG] JSON válido | modo=" + cacheText + " | canales=" + jsonGuideChannels.ToStr() + " | coincidencias=" + jsonMatched.ToStr() + " | sin coincidencia=" + fallbackNames.Count().ToStr() + " | bytes=" + jsonBytes.ToStr()
+    else
+        print "[Praxi][EPG] JSON no disponible o vencido | se activa respaldo XMLTV"
+    end if
+
+    st = EpgCreateState(fallbackNames, nowSec)
     downloadComplete = false
     fragments = 0
-    totalBytes = 0
+    totalBytes = jsonBytes
     urls = m.top.urls
-    if urls <> invalid and st.wanted.Count() > 0
+    if fallbackNames <> invalid and fallbackNames.Count() > 0 and urls <> invalid and st.wanted.Count() > 0
         for each url in urls
-            st = EpgCreateState(names, nowSec)
+            st = EpgCreateState(fallbackNames, nowSec)
             fragments = 0
-            totalBytes = 0
             urlText = SafeText(url)
             if LCase(Right(urlText, 7)) = ".xml.gz"
                 full = EpgDownloadFull(urlText)
-                print "[Praxi][EPG] respuesta completa | codigo=" + full.code.ToStr() + " | bytes=" + full.size.ToStr() + " | contentEncoding=" + full.encoding + " | ms=" + full.elapsedMs.ToStr()
+                print "[Praxi][EPG] respaldo completo | codigo=" + full.code.ToStr() + " | bytes=" + full.size.ToStr() + " | ms=" + full.elapsedMs.ToStr()
                 if full.code = 200 and full.size > 0 and full.size <= EpgMaxBytes() and full.path <> ""
                     downloadComplete = EpgConsumeFile(full.path, st)
-                    totalBytes = full.size
+                    totalBytes = totalBytes + full.size
                     if downloadComplete then fragments = 1
-                    if not downloadComplete then print "[Praxi][EPG] fuente gzip rechazada | el cuerpo recibido no es XMLTV válido y decodificado"
+                    if not downloadComplete then print "[Praxi][EPG] respaldo descartado | XMLTV incompleto o no válido"
                 else
-                    print "[Praxi][EPG] fuente gzip rechazada | HTTP fallido, archivo vacío o límite de 16 MB excedido"
+                    print "[Praxi][EPG] respaldo no disponible | respuesta HTTP o tamaño inválido"
                 end if
                 if full.path <> "" then CreateObject("roFileSystem").Delete(full.path)
             else
@@ -471,15 +701,15 @@ sub runLiveEpg()
                     if m.top.cancelRequested = true then exit while
                     if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit while
                     part = EpgDownloadRange(urlText, fromByte, fromByte + EpgChunkBytes() - 1)
-                    print "[Praxi][EPG] respuesta | desde=" + fromByte.ToStr() + " | codigo=" + part.code.ToStr() + " | bytes=" + part.size.ToStr()
+                    print "[Praxi][EPG] respaldo por fragmento | desde=" + fromByte.ToStr() + " | codigo=" + part.code.ToStr() + " | bytes=" + part.size.ToStr()
                     if part.code = 206
                         if part.rangeValid <> true
-                            print "[Praxi][EPG] fragmento rechazado | Content-Range ausente/inconsistente o tamaño distinto"
+                            print "[Praxi][EPG] respaldo rechazado | Content-Range inconsistente"
                             exit while
                         end if
                         if expectedTotal = 0 then expectedTotal = part.totalBytes
                         if part.totalBytes <> expectedTotal or expectedTotal > EpgMaxBytes()
-                            print "[Praxi][EPG] descarga detenida | tamaño total inválido o superior al límite"
+                            print "[Praxi][EPG] respaldo detenido | tamaño total inválido"
                             exit while
                         end if
                         if part.rangeStart <> fromByte or part.rangeEnd < fromByte then exit while
@@ -491,47 +721,53 @@ sub runLiveEpg()
                         documentTail = Right(documentTail + part.text, 512)
                         fragments = fragments + 1
                         fromByte = part.rangeEnd + 1
-                        totalBytes = fromByte
+                        totalBytes = totalBytes + part.size
                         if part.complete = true
                             if documentStarted and Instr(1, LCase(documentTail), "</tv>") > 0
                                 downloadComplete = true
                             else
-                                print "[Praxi][EPG] documento XMLTV incompleto: falta la etiqueta de cierre"
+                                print "[Praxi][EPG] respaldo incompleto | falta cierre XMLTV"
                             end if
                             exit while
                         end if
                     else if part.code = 200
-                        print "[Praxi][EPG] servidor ignora Range | lectura completa limitada a " + EpgMaxBytes().ToStr() + " bytes"
+                        print "[Praxi][EPG] servidor sin Range | lectura completa limitada"
                         if part.size <= EpgMaxBytes() and part.path <> ""
                             downloadComplete = EpgConsumeFile(part.path, st)
-                            totalBytes = part.size
+                            totalBytes = totalBytes + part.size
                             if downloadComplete then fragments = fragments + 1
                         else
-                            print "[Praxi][EPG] respuesta completa descartada | excede límite o está vacía"
+                            print "[Praxi][EPG] respuesta completa descartada | tamaño inválido"
                         end if
                         if part.path <> "" then CreateObject("roFileSystem").Delete(part.path)
                         exit while
                     else
-                        print "[Praxi][EPG] descarga detenida | respuesta no utilizable"
+                        print "[Praxi][EPG] respaldo detenido | respuesta no utilizable"
                         exit while
                     end if
                 end while
                 if not downloadComplete and totalBytes >= EpgMaxBytes()
-                    print "[Praxi][EPG] descarga detenida | alcanzó el límite sin completar XMLTV"
+                    print "[Praxi][EPG] respaldo detenido | alcanzó límite de lectura"
                 end if
             end if
             if downloadComplete then exit for
-            print "[Praxi][EPG] fuente sin datos procesables; se intenta la siguiente fuente"
+            print "[Praxi][EPG] respaldo sin datos procesables | se intenta la siguiente URL configurada"
             if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit for
         end for
     end if
-    if st.channelsDone <> true then EpgFinalizeChannelMatches(st)
-    matched = st.programs.Count()
-    guideChannels = st.guideChannelCount
-    ambiguousApps = st.ambiguousApps.Count()
-    completeText = "no"
-    if downloadComplete then completeText = "si"
-    print "[Praxi][EPG] fin | completa=" + completeText + " | bytes=" + totalBytes.ToStr() + " | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | coincidenciasUnicas=" + st.uniqueMatches.ToStr() + " | canalesAmbiguos=" + ambiguousApps.ToStr() + " | idsAmbiguos=" + st.ambiguousGuideIds.ToStr() + " | canalesConProgramacion=" + matched.ToStr()
-    m.top.result = { ok: downloadComplete, complete: downloadComplete, programs: st.programs, ambiguousChannels: st.ambiguousApps, uniqueMatches: st.uniqueMatches, ambiguousGuideIds: st.ambiguousGuideIds, matched: matched, guideChannels: guideChannels, fragments: fragments, totalBytes: totalBytes, fetchedAt: nowSec }
-end sub
 
+    if st.channelsDone <> true then EpgFinalizeChannelMatches(st)
+    fallback = EpgExpandState(st)
+    for each appName in fallback.programs
+        jsonPrograms[appName] = fallback.programs[appName]
+    end for
+    complete = jsonValid or downloadComplete
+    matched = jsonPrograms.Count()
+    guideChannels = st.guideChannelCount
+    if jsonValid then guideChannels = jsonGuideChannels
+    ambiguousApps = fallback.ambiguousChannels.Count()
+    completeText = "no"
+    if complete then completeText = "si"
+    print "[Praxi][EPG] fin | completa=" + completeText + " | bytes=" + totalBytes.ToStr() + " | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | coincidenciasUnicas=" + (st.uniqueMatches + jsonMatched).ToStr() + " | canalesAmbiguos=" + ambiguousApps.ToStr() + " | idsAmbiguos=" + st.ambiguousGuideIds.ToStr() + " | canalesConProgramacion=" + matched.ToStr()
+    m.top.result = { ok: complete, complete: complete, programs: jsonPrograms, ambiguousChannels: fallback.ambiguousChannels, uniqueMatches: st.uniqueMatches + jsonMatched, ambiguousGuideIds: st.ambiguousGuideIds, matched: matched, guideChannels: guideChannels, fragments: fragments, totalBytes: totalBytes, fetchedAt: fetchedAt }
+end sub

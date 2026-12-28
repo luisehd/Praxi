@@ -1,0 +1,100 @@
+name: Generar snapshot EPG JSON
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "tools/epg/**"
+      - ".github/workflows/epg-json.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: epg-json-snapshot
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Registrar integridad de los archivos
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in tools/epg/build_epg.py tools/epg/aliases_mx.json; do
+            echo "Archivo: $file"
+            sha256sum "$file"
+            printf "Bytes: "
+            wc -c < "$file"
+            printf "Líneas: "
+            wc -l < "$file"
+          done
+      - name: Compilar generador y auditor
+        run: python -m py_compile tools/epg/audit_aliases.py tools/epg/build_epg.py
+      - name: Descargar, generar y validar XMLTV
+        run: python tools/epg/build_epg.py --output-dir epg-output
+      - name: Conservar resultado de la ejecución
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: epg-json-output
+          path: epg-output/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  publish:
+    needs: build
+    if: needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Descargar snapshot validado
+        uses: actions/download-artifact@v4
+        with:
+          name: epg-json-output
+          path: ${{ runner.temp }}/epg-snapshot
+      - name: Publicar únicamente JSON y reporte en epg-data
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/epg-snapshot/epg.json"
+          test -s "$RUNNER_TEMP/epg-snapshot/epg-report.json"
+          git config user.name "luisehd"
+          git config user.email "luisehd@hotmail.com"
+          if git ls-remote --exit-code --heads origin epg-data >/dev/null 2>&1; then
+            git fetch origin epg-data
+            git switch --track -c epg-data origin/epg-data
+          else
+            git switch --orphan epg-data
+          fi
+          cp "$RUNNER_TEMP/epg-snapshot/epg.json" ./epg.json
+          cp "$RUNNER_TEMP/epg-snapshot/epg-report.json" ./epg-report.json
+          git add epg.json epg-report.json
+          if git diff --cached --quiet; then
+            echo "El snapshot no cambió; no se crea un commit."
+            exit 0
+          fi
+          git commit -m "Actualizar snapshot EPG"
+          git push origin epg-data

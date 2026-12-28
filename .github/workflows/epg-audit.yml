@@ -1,11 +1,6 @@
 name: Auditoría temporal de aliases EPG
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "tools/epg/audit_aliases.py"
-      - ".github/workflows/epg-audit.yml"
 permissions:
   contents: read
 jobs:

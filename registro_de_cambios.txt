@@ -1,3 +1,17 @@
+Versión: 7.3 build 508
+Fecha: 27/12/2026
+Hora: 19:46 (UTC-6)
+Área / Plataforma: Roku · EPG XMLTV MX1 · guía JSON
+Motivo / Contexto: Fijar las asociaciones aprobadas en la auditoría corregida y reducir la dependencia de consultas XMLTV por canal.
+Cambio realizado:
+- Se fija tools/epg/aliases_mx.json con 96 asociaciones canónicas únicas: 83 del Grupo A y 13 del Grupo B aceptado; TeleFórmula conserva sus dos IDs fuente.
+- Se incorpora build_epg.py para descargar MX1 por HTTPS, fusionar fuentes, normalizar horarios y validar la ventana de dos horas anteriores y 72 posteriores antes de publicar el JSON.
+- Se añade epg-json.yml: ejecución manual, cada seis horas y por cambios en tools/epg/**; publica epg.json y epg-report.json en epg-data. El token de escritura se limita al job de publicación.
+- LiveEpgTask consulta la guía JSON, conserva una copia local válida y usa el respaldo MX1/iptv-epg.org cuando la guía falla, vence o no contiene el canal.
+- Se sincroniza la normalización de IDs con audit_aliases.py y se deja epg-audit.yml solo manual.
+Módulos afectados: tools/epg/aliases_mx.json · tools/epg/build_epg.py · tools/epg/audit_aliases.py · .github/workflows/epg-json.yml · .github/workflows/epg-audit.yml · components/LiveTv/Tasks/LiveEpgTask.brs · manifest · reglas_globales_del_proyecto.txt · registro_de_cambios.txt.
+Impacto / Notas: Build 508. No se modifican pantallas ni diseño. El empaquetador Roku permanece intacto; la guía y los reportes se publican fuera de main, en epg-data.
+
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
 Hora: 18:25 (UTC-6)

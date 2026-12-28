@@ -46,7 +46,7 @@ COUNTRY_WORDS = {
     "uruguay": "UY", "uy": "UY",
     "brazil": "BR", "brasil": "BR", "br": "BR",
 }
-REGION_WORDS = {"latinoamerica", "centroamerica", "caribe"}
+REGION_WORDS = {"andes", "south", "north", "center", "central", "pacific", "atlantic", "east", "west", "sur", "norte", "centro", "oriente", "occidente", "centroamerica", "caribe", "latam", "latino", "latinos", "iberia", "usa", "uk", "spain", "espana"}
 QUALITY_WORDS = {"hd", "sd", "fhd", "uhd", "4k"}
 GENERIC_WORDS = {"canal", "channel", "de", "la", "el", "los", "las", "y"}
 FIELDS = (
@@ -85,14 +85,10 @@ def country_regions(value):
             found.add(COUNTRY_WORDS[token])
     return found
 
-def clean_tokens(value, from_id=False):
+def _clean_tokens_single(value, from_id=False):
     value = RESOLUTION.sub(" ", value or "")
     value = BRACKET_TAG.sub(" ", value)
     tokens = raw_tokens(value)
-    if from_id:
-        tokens = [token for token in tokens if token not in {"mx", "mex"}]
-    while tokens and tokens[0] in {"canal", "channel"}:
-        tokens.pop(0)
     cleaned = []
     index = 0
     while index < len(tokens):
@@ -100,7 +96,7 @@ def clean_tokens(value, from_id=False):
         if token == "latin" and index + 1 < len(tokens) and tokens[index + 1] == "america":
             index += 2
             continue
-        if token in COUNTRY_WORDS or token in QUALITY_WORDS or token in GENERIC_WORDS or token in REGION_WORDS:
+        if token in {"mexico", "mex", "mx"} or token in QUALITY_WORDS or token in GENERIC_WORDS:
             index += 1
             continue
         cleaned.append(token)
@@ -110,16 +106,43 @@ def clean_tokens(value, from_id=False):
         cleaned.pop()
     return tuple(cleaned)
 
+
+def clean_tokens(value, from_id=False):
+    # Algunas listas agrupan dos etiquetas equivalentes separadas por coma.
+    # Si ambas se normalizan igual, representan una sola identidad editorial.
+    variants = (value or "").split(",") if "," in (value or "") else [value or ""]
+    normalized = [_clean_tokens_single(variant, from_id=from_id) for variant in variants]
+    if normalized and all(tokens == normalized[0] for tokens in normalized):
+        return normalized[0]
+    return tuple(token for tokens in normalized for token in tokens)
+
 def clean_name(value, from_id=False):
     return " ".join(clean_tokens(value, from_id=from_id))
 
 def canonical_id(clean_name_value):
     return "praxi:" + re.sub(r"\s+", "_", clean_name_value.strip())
 
-def region_compatible(editorial_region, candidate_region):
-    if not editorial_region:
-        return True
-    return candidate_region == editorial_region
+def region_markers(value):
+    tokens = raw_tokens(value)
+    country_markers = {
+        token for token, code in COUNTRY_WORDS.items()
+        if code != "MX"
+    }
+    return set(tokens) & (country_markers | REGION_WORDS)
+
+
+def region_compatible(editorial_region, candidate_region, editorial_name="", candidate_name=""):
+    if editorial_region:
+        return candidate_region == editorial_region
+    editorial_markers = region_markers(editorial_name)
+    candidate_markers = region_markers(candidate_name)
+    if editorial_markers:
+        return editorial_markers == candidate_markers
+    if candidate_markers:
+        return False
+    # Un editorial sin región puede usar la señal MX o una señal sin región declarada,
+    # pero nunca una señal identificada como otro país.
+    return not candidate_region or candidate_region == "MX"
 
 def numeric_compatible(editorial_tokens, candidate_tokens, exception):
     editorial_numbers = {token for token in editorial_tokens if token.isdigit()}
@@ -381,7 +404,7 @@ def match_channel(item, xmltv_id, displays):
     exception = manual_exception(item, xmltv_id, id_clean)
     if exception == "espn_latin_america_mexico_a_espn_mx" and candidate_region_value != "MX":
         exception = ""
-    if not region_compatible(item["region"], candidate_region_value):
+    if not region_compatible(item["region"], candidate_region_value, item["clean"], " ".join([xmltv_id] + displays)):
         return None
     joined_identity = " ".join([xmltv_id] + displays)
     offset_variant = bool(OFFSET.search(joined_identity))
