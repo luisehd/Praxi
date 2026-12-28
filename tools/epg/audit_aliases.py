@@ -362,7 +362,8 @@ def exclusion_reason(xmltv_id, displays, editorial_name, id_clean, display_clean
         return "Desplazamiento horario (+1/-1/+2/-2/delay/timeshift)"
     if editorial_name and clean_name(editorial_name) == "azteca 7" and re.search(r"XHLAT", joined, re.I):
         return "Variante regional Azteca 7 XHLAT (Nuevo Laredo); no asociar al canal genérico"
-    if editorial_name and clean_name(editorial_name) == "multimedios" and re.search(r"multimedios.*plus|plus.*multimedios", joined, re.I):
+    editorial_tokens = clean_tokens(editorial_name)
+    if editorial_tokens and editorial_tokens[0] == "multimedios" and "plus" not in editorial_tokens and re.search(r"multimedios.*plus|plus.*multimedios", joined, re.I):
         return "Variante Multimedios Plus; no asociar a Multimedios general"
     return ""
 

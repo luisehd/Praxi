@@ -1,5 +1,15 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
+Hora: 18:18 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · exclusión de variantes Multimedios
+Motivo / Contexto: El CSV aún mostraba variantes editoriales Multimedios CDMX y Puebla asociadas débilmente al ID Multimedios Plus.
+Cambio realizado:
+- Toda variante editorial cuyo nombre base sea Multimedios queda excluida cuando el ID XMLTV identifica Multimedios Plus; una identidad explícita Multimedios Plus no se excluye por esta regla.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
 Hora: 18:17 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · control de exclusiones históricas
 Motivo / Contexto: La auditoría debe mostrar en el CSV los 13 IDs sin programas incluso cuando no existe un nombre editorial equivalente, y conservar las exclusiones de variantes de señal ya identificadas.
