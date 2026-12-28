@@ -64,9 +64,9 @@ function EpgChunkBytes() as Integer
     return 262144
 end function
 
-' Tope de lectura por guía (16 MB), para no seguir descargando si el archivo es muy grande.
+' Tope absoluto de lectura por respaldo XMLTV: 8 MB.
 function EpgMaxBytes() as Integer
-    return 16777216
+    return 8388608
 end function
 
 ' Plazo total de la descarga de la guía. Al cumplirse, la tarea devuelve lo que tenga.
@@ -111,10 +111,10 @@ end function
 
 ' Pide un fragmento Range y escribe la respuesta en tmp:/ para no retener cuerpos grandes en una cadena.
 ' Con 206 devuelve solo el fragmento (máximo 256 KB); con 200 conserva la ruta para lectura incremental.
-function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer) as Object
+function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer, expectedTotal as Integer) as Object
     path = "tmp:/praxi_epg_range.xml"
     fs = CreateObject("roFileSystem")
-    if fs = invalid then return invalid
+    if fs = invalid then return { code: -2, text: "", size: 0, path: "", rangeValid: false }
     fs.Delete(path)
     transfer = CreateObject("roUrlTransfer")
     port = CreateObject("roMessagePort")
@@ -137,76 +137,61 @@ function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer)
     stat = fs.Stat(path)
     size = 0
     if stat <> invalid and stat.type = "file" then size = stat.size
-    if code = 206
-        headers = msg.GetResponseHeaders()
-        rangeHeader = ""
-        if headers <> invalid
-            for each headerName in headers
-                if LCase(headerName) = "content-range" then rangeHeader = SafeText(headers[headerName])
-            end for
-        end if
-        rangeInfo = EpgParseContentRange(rangeHeader)
-        if rangeInfo.valid <> true or rangeInfo.rangeStart <> fromByte or rangeInfo.rangeEnd > toByte
-            fs.Delete(path)
-            return { code: code, text: "", size: size, path: "", rangeValid: false }
-        end if
-        expectedBytes = rangeInfo.rangeEnd - rangeInfo.rangeStart + 1
-        if size <> expectedBytes or size <= 0 or size > EpgChunkBytes()
-            fs.Delete(path)
-            return { code: code, text: "", size: size, path: "", rangeValid: false }
-        end if
-        partText = ReadAsciiFile(path)
+    if code <> 206
         fs.Delete(path)
-        if partText = "" then return { code: code, text: "", size: size, path: "", rangeValid: false }
-        return { code: code, text: partText, size: size, path: "", rangeValid: true, rangeStart: rangeInfo.rangeStart, rangeEnd: rangeInfo.rangeEnd, totalBytes: rangeInfo.totalBytes, complete: (rangeInfo.rangeEnd + 1 >= rangeInfo.totalBytes) }
+        return { code: code, text: "", size: size, path: "", rangeValid: false }
     end if
-    if code = 200 and size > 0 then return { code: code, text: "", size: size, path: path, rangeValid: true, totalBytes: size, complete: true }
+    headers = msg.GetResponseHeaders()
+    rangeHeader = ""
+    if headers <> invalid
+        for each headerName in headers
+            if LCase(headerName) = "content-range" then rangeHeader = SafeText(headers[headerName])
+        end for
+    end if
+    rangeInfo = EpgParseContentRange(rangeHeader)
+    if rangeInfo.valid <> true or rangeInfo.rangeStart <> fromByte or rangeInfo.rangeEnd > toByte or rangeInfo.totalBytes <> expectedTotal
+        fs.Delete(path)
+        return { code: code, text: "", size: size, path: "", rangeValid: false }
+    end if
+    expectedBytes = rangeInfo.rangeEnd - rangeInfo.rangeStart + 1
+    if size <> expectedBytes or size <= 0 or size > EpgChunkBytes()
+        fs.Delete(path)
+        return { code: code, text: "", size: size, path: "", rangeValid: false }
+    end if
+    partText = ReadAsciiFile(path)
     fs.Delete(path)
-    return { code: code, text: "", size: size, path: "", rangeValid: false }
+    if partText = "" then return { code: code, text: "", size: size, path: "", rangeValid: false }
+    return { code: code, text: partText, size: size, path: "", rangeValid: true, rangeStart: rangeInfo.rangeStart, rangeEnd: rangeInfo.rangeEnd, totalBytes: rangeInfo.totalBytes, complete: (rangeInfo.rangeEnd + 1 >= rangeInfo.totalBytes) }
 end function
 
-' Descarga completa de una fuente XMLTV comprimida por HTTP; no descomprime archivos .gz estáticos.
-' EnableEncodings solo decodifica Content-Encoding HTTP; el cuerpo debe validarse como XMLTV.
-function EpgDownloadFull(url as String) as Object
-    path = "tmp:/praxi_epg_full.xml"
-    fs = CreateObject("roFileSystem")
-    fs.Delete(path)
+function EpgHeadSize(url as String) as Object
     transfer = CreateObject("roUrlTransfer")
     port = CreateObject("roMessagePort")
-    if transfer = invalid or port = invalid then return { code: -2, size: 0, path: "", encoding: "" }
+    if transfer = invalid or port = invalid then return { ok: false, code: -2, size: 0 }
     transfer.setMessagePort(port)
     transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.initClientCertificates()
     transfer.addHeader("User-Agent", "PraxiRoku/1.0 (app de Roku; github.com/luisehd/Praxi)")
-    transfer.enableEncodings(true)
     transfer.SetUrl(url)
-    timer = CreateObject("roTimespan")
-    timer.Mark()
-    if transfer.AsyncGetToFile(path) <> true
-        fs.Delete(path)
-        return { code: -2, size: 0, path: "", encoding: "", elapsedMs: timer.TotalMilliseconds() }
-    end if
-    msg = wait(20000, port)
+    if transfer.AsyncHead() <> true then return { ok: false, code: -2, size: 0 }
+    msg = wait(15000, port)
     if type(msg) <> "roUrlEvent"
         transfer.AsyncCancel()
-        fs.Delete(path)
-        return { code: -1, size: 0, path: "", encoding: "", elapsedMs: timer.TotalMilliseconds() }
+        return { ok: false, code: -1, size: 0 }
     end if
     code = msg.GetResponseCode()
-    encoding = ""
     headers = msg.GetResponseHeaders()
+    contentLength = 0
+    rangeSupported = false
     if headers <> invalid
         for each headerName in headers
-            if LCase(headerName) = "content-encoding" then encoding = LCase(SafeText(headers[headerName]).Trim())
+            if LCase(headerName) = "content-length" then contentLength = Val(SafeText(headers[headerName]))
+            if LCase(headerName) = "accept-ranges" and Instr(1, LCase(SafeText(headers[headerName])), "bytes") > 0 then rangeSupported = true
         end for
     end if
-    stat = fs.Stat(path)
-    size = 0
-    if stat <> invalid and stat.type = "file" then size = stat.size
-    if code <> 200 or size <= 0 then fs.Delete(path)
-    resultPath = ""
-    if code = 200 and size > 0 then resultPath = path
-    return { code: code, size: size, path: resultPath, encoding: encoding, elapsedMs: timer.TotalMilliseconds() }
+    if code < 200 or code >= 300 or contentLength <= 0 or rangeSupported <> true then return { ok: false, code: code, size: contentLength }
+    if contentLength > EpgMaxBytes() then return { ok: false, code: code, size: contentLength }
+    return { ok: true, code: code, size: contentLength }
 end function
 
 ' Indica si una palabra está en una lista.
@@ -535,7 +520,7 @@ function EpgJsonValidate(data as Dynamic, nowSec as Integer) as Dynamic
     if windowStart > nowSec or windowEnd < nowSec + 7200 then return invalid
     if guide.channels = invalid then return invalid
     if type(guide.channels) <> "roArray" then return invalid
-    if guide.channels.Count() = 0 then return invalid
+    if guide.channels.Count() < 70 then return invalid
     return guide
 end function
 
@@ -550,6 +535,8 @@ function EpgJsonFetch(nowSec as Integer) as Dynamic
     cachePath = "cachefs:/praxi_epg_last_valid.json"
     fs = CreateObject("roFileSystem")
     fs.Delete(path)
+    timer = CreateObject("roTimespan")
+    timer.Mark()
     transfer = CreateObject("roUrlTransfer")
     port = CreateObject("roMessagePort")
     if transfer <> invalid and port <> invalid
@@ -559,155 +546,172 @@ function EpgJsonFetch(nowSec as Integer) as Dynamic
         transfer.addHeader("User-Agent", "PraxiRoku/1.0 (app de Roku; github.com/luisehd/Praxi)")
         transfer.enableEncodings(true)
         transfer.SetUrl("https://raw.githubusercontent.com/luisehd/Praxi/epg-data/epg.json")
+        timer.Mark()
         if transfer.AsyncGetToFile(path) = true
             msg = wait(15000, port)
-            if type(msg) = "roUrlEvent"
-                if msg.GetResponseCode() = 200
-                    stat = fs.Stat(path)
-                    size = 0
-                    if stat <> invalid
-                        if stat.type = "file" then size = stat.size
+            if type(msg) = "roUrlEvent" and msg.GetResponseCode() = 200
+                stat = fs.Stat(path)
+                size = 0
+                if stat <> invalid
+                    if stat.type = "file" then size = stat.size
+                end if
+                if size > 0 and size < 1000000
+                    data = ReadAsciiFile(path)
+                    guide = EpgJsonValidate(data, nowSec)
+                    if guide <> invalid
+                        WriteAsciiFile(cachePath, data)
+                        data = invalid
+                        fs.Delete(path)
+                        return { guide: guide, bytes: size, fromCache: false, elapsedMs: timer.TotalMilliseconds() }
                     end if
-                    if size > 0 and size < 1000000
-                        data = ReadAsciiFile(path)
-                        guide = EpgJsonValidate(data, nowSec)
-                        if guide <> invalid
-                            WriteAsciiFile(cachePath, data)
-                            fs.Delete(path)
-                            return { guide: guide, bytes: size, fromCache: false }
-                        end if
-                    end if
+                    data = invalid
                 end if
             else
-                transfer.AsyncCancel()
+                if type(msg) <> "roUrlEvent" then transfer.AsyncCancel()
             end if
         end if
     end if
     fs.Delete(path)
     cached = EpgJsonReadFile(cachePath, nowSec)
     if cached <> invalid
-        return { guide: cached, bytes: 0, fromCache: true }
+        return { guide: cached, bytes: 0, fromCache: true, elapsedMs: timer.TotalMilliseconds() }
     end if
     return invalid
 end function
 
-' Si la descarga falla, reutiliza la última guía local solo mientras siga fresca.
 function EpgLoadJson(nowSec as Integer) as Dynamic
-    remote = EpgJsonFetch(nowSec)
-    if remote <> invalid then return remote
-    cached = EpgJsonReadFile("cachefs:/praxi_epg_last_valid.json", nowSec)
-    if cached <> invalid then return { guide: cached, bytes: 0, fromCache: true }
-    return invalid
+    return EpgJsonFetch(nowSec)
 end function
 
-' Asocia la guía JSON por ID canónico; los canales sin datos pasan al respaldo XMLTV.
+function EpgFormatGenerated(seconds as Integer) as String
+    dt = CreateObject("roDateTime")
+    dt.FromSeconds(seconds)
+    dt.ToLocalTime()
+    return Right("0000" + dt.GetYear().ToStr(), 4) + "-" + Right("0" + dt.GetMonth().ToStr(), 2) + "-" + Right("0" + dt.GetDay().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
+end function
+
+function EpgJsonChannelPrograms(channel as Object, nowSec as Integer) as Object
+    selected = []
+    if channel.programs <> invalid and type(channel.programs) = "roArray"
+        for each item in channel.programs
+            startSec = EpgNumber(item.s)
+            stopSec = EpgNumber(item.e)
+            title = SafeText(item.t).Trim()
+            if title <> "" and stopSec > nowSec and startSec <= nowSec + 7200 and stopSec > startSec
+                selected.Push({ title: title, start: startSec, stop: stopSec })
+                if selected.Count() >= 3 then exit for
+            end if
+        end for
+    end if
+    return selected
+end function
+
 function EpgMapJson(guide as Object, names as Dynamic, nowSec as Integer) as Object
-    byId = {}
+    programsById = {}
     for each channel in guide.channels
         channelId = SafeText(channel.id)
-        if channelId <> "" then byId[channelId] = channel
+        if channelId <> ""
+            selected = EpgJsonChannelPrograms(channel, nowSec)
+            if selected.Count() > 0 then programsById[channelId] = selected
+        end if
     end for
     programs = {}
     unmatched = []
     matched = 0
-    if names <> invalid
+    if names <> invalid and names.Count() > 0
         for each appNameValue in names
             appName = SafeText(appNameValue).Trim()
             canonicalId = EpgNormalizeName(appName)
-            channel = byId[canonicalId]
-            selected = []
-            if channel <> invalid
-                if channel.programs <> invalid and type(channel.programs) = "roArray"
-                    for each item in channel.programs
-                        startSec = EpgNumber(item.s)
-                        stopSec = EpgNumber(item.e)
-                        title = SafeText(item.t).Trim()
-                        if title <> "" and stopSec > nowSec and startSec <= nowSec + 7200 and stopSec > startSec
-                            selected.Push({ title: title, start: startSec, stop: stopSec })
-                            if selected.Count() >= 3 then exit for
-                        end if
-                    end for
-                end if
-            end if
-            if selected.Count() > 0
+            selected = programsById[canonicalId]
+            if selected <> invalid
                 programs[appName] = selected
                 matched = matched + 1
             else
                 unmatched.Push(appName)
             end if
         end for
+    else
+        programs = programsById
+        matched = programsById.Count()
     end if
-    return { programs: programs, unmatchedNames: unmatched, matched: matched }
+    return { programs: programs, programsById: programsById, unmatchedNames: unmatched, matched: matched }
 end function
 
 sub runLiveEpg()
     started = CreateObject("roDateTime").AsSeconds()
     nowSec = started
     allNames = m.top.channelNames
+    jsonOnly = (allNames = invalid)
+    if allNames = invalid then allNames = []
+    if allNames.Count() = 0 then jsonOnly = true
     jsonLoaded = EpgLoadJson(nowSec)
     jsonValid = false
     jsonPrograms = {}
     fallbackNames = allNames
     jsonMatched = 0
     jsonBytes = 0
+    jsonElapsedMs = 0
     fetchedAt = nowSec
     jsonGuideChannels = 0
     if jsonLoaded <> invalid
         jsonValid = true
         guide = jsonLoaded.guide
         mapped = EpgMapJson(guide, allNames, nowSec)
-        jsonPrograms = mapped.programs
-        fallbackNames = mapped.unmatchedNames
-        jsonMatched = mapped.matched
+        if jsonOnly
+            jsonPrograms = mapped.programsById
+            jsonMatched = mapped.programsById.Count()
+            fallbackNames = []
+        else
+            jsonPrograms = mapped.programs
+            fallbackNames = mapped.unmatchedNames
+            jsonMatched = mapped.matched
+        end if
         jsonBytes = jsonLoaded.bytes
+        jsonElapsedMs = jsonLoaded.elapsedMs
         fetchedAt = EpgNumber(guide.generated)
         jsonGuideChannels = guide.channels.Count()
+        ageMinutes = Int((nowSec - fetchedAt) / 60)
         cacheText = "remoto"
         if jsonLoaded.fromCache = true then cacheText = "caché"
-        print "[Praxi][EPG] JSON válido | modo=" + cacheText + " | canales=" + jsonGuideChannels.ToStr() + " | coincidencias=" + jsonMatched.ToStr() + " | sin coincidencia=" + fallbackNames.Count().ToStr() + " | bytes=" + jsonBytes.ToStr()
+        print "[Praxi][EPG] JSON válido | origen=" + cacheText + " | canales=" + jsonGuideChannels.ToStr() + " | coincidencias=" + jsonMatched.ToStr() + " | generado=" + EpgFormatGenerated(fetchedAt) + " | antigüedadMin=" + ageMinutes.ToStr() + " | descargaMs=" + jsonElapsedMs.ToStr() + " | bytes=" + jsonBytes.ToStr()
+        if jsonGuideChannels >= 70
+            fallbackNames = []
+            print "[Praxi][EPG] respaldo omitido | motivo=JSON válido"
+        end if
     else
         print "[Praxi][EPG] JSON no disponible o vencido | se activa respaldo XMLTV"
+        if jsonOnly then fallbackNames = []
     end if
-
     st = EpgCreateState(fallbackNames, nowSec)
     downloadComplete = false
     fragments = 0
     totalBytes = jsonBytes
     urls = m.top.urls
-    if fallbackNames <> invalid and fallbackNames.Count() > 0 and urls <> invalid and st.wanted.Count() > 0
+    if not jsonValid and not jsonOnly and fallbackNames <> invalid and fallbackNames.Count() > 0 and urls <> invalid and st.wanted.Count() > 0
         for each url in urls
             st = EpgCreateState(fallbackNames, nowSec)
             fragments = 0
             urlText = SafeText(url)
-            if LCase(Right(urlText, 7)) = ".xml.gz"
-                full = EpgDownloadFull(urlText)
-                print "[Praxi][EPG] respaldo completo | codigo=" + full.code.ToStr() + " | bytes=" + full.size.ToStr() + " | ms=" + full.elapsedMs.ToStr()
-                if full.code = 200 and full.size > 0 and full.size <= EpgMaxBytes() and full.path <> ""
-                    downloadComplete = EpgConsumeFile(full.path, st)
-                    totalBytes = totalBytes + full.size
-                    if downloadComplete then fragments = 1
-                    if not downloadComplete then print "[Praxi][EPG] respaldo descartado | XMLTV incompleto o no válido"
-                else
-                    print "[Praxi][EPG] respaldo no disponible | respuesta HTTP o tamaño inválido"
-                end if
-                if full.path <> "" then CreateObject("roFileSystem").Delete(full.path)
+            head = EpgHeadSize(urlText)
+            print "[Praxi][EPG] respaldo preflight | codigo=" + head.code.ToStr() + " | contentLength=" + head.size.ToStr() + " | limite=" + EpgMaxBytes().ToStr()
+            if head.ok <> true
+                print "[Praxi][EPG] respaldo omitido | motivo=Content-Length ausente, Range no anunciado o superior a 8 MB"
             else
                 carry = ""
                 fromByte = 0
-                expectedTotal = 0
+                expectedTotal = head.size
                 documentStarted = false
                 documentTail = ""
-                while fromByte < EpgMaxBytes()
+                while fromByte < expectedTotal and fromByte < EpgMaxBytes()
                     if m.top.cancelRequested = true then exit while
                     if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit while
-                    part = EpgDownloadRange(urlText, fromByte, fromByte + EpgChunkBytes() - 1)
+                    part = EpgDownloadRange(urlText, fromByte, fromByte + EpgChunkBytes() - 1, expectedTotal)
                     print "[Praxi][EPG] respaldo por fragmento | desde=" + fromByte.ToStr() + " | codigo=" + part.code.ToStr() + " | bytes=" + part.size.ToStr()
                     if part.code = 206
                         if part.rangeValid <> true
                             print "[Praxi][EPG] respaldo rechazado | Content-Range inconsistente"
                             exit while
                         end if
-                        if expectedTotal = 0 then expectedTotal = part.totalBytes
                         if part.totalBytes <> expectedTotal or expectedTotal > EpgMaxBytes()
                             print "[Praxi][EPG] respaldo detenido | tamaño total inválido"
                             exit while
@@ -731,22 +735,14 @@ sub runLiveEpg()
                             exit while
                         end if
                     else if part.code = 200
-                        print "[Praxi][EPG] servidor sin Range | lectura completa limitada"
-                        if part.size <= EpgMaxBytes() and part.path <> ""
-                            downloadComplete = EpgConsumeFile(part.path, st)
-                            totalBytes = totalBytes + part.size
-                            if downloadComplete then fragments = fragments + 1
-                        else
-                            print "[Praxi][EPG] respuesta completa descartada | tamaño inválido"
-                        end if
-                        if part.path <> "" then CreateObject("roFileSystem").Delete(part.path)
+                        print "[Praxi][EPG] respaldo rechazado | HTTP 200 ignoró Range; cuerpo no procesado"
                         exit while
                     else
                         print "[Praxi][EPG] respaldo detenido | respuesta no utilizable"
                         exit while
                     end if
                 end while
-                if not downloadComplete and totalBytes >= EpgMaxBytes()
+                if not downloadComplete and fromByte >= EpgMaxBytes()
                     print "[Praxi][EPG] respaldo detenido | alcanzó límite de lectura"
                 end if
             end if
@@ -755,7 +751,6 @@ sub runLiveEpg()
             if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit for
         end for
     end if
-
     if st.channelsDone <> true then EpgFinalizeChannelMatches(st)
     fallback = EpgExpandState(st)
     for each appName in fallback.programs
@@ -769,5 +764,5 @@ sub runLiveEpg()
     completeText = "no"
     if complete then completeText = "si"
     print "[Praxi][EPG] fin | completa=" + completeText + " | bytes=" + totalBytes.ToStr() + " | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | coincidenciasUnicas=" + (st.uniqueMatches + jsonMatched).ToStr() + " | canalesAmbiguos=" + ambiguousApps.ToStr() + " | idsAmbiguos=" + st.ambiguousGuideIds.ToStr() + " | canalesConProgramacion=" + matched.ToStr()
-    m.top.result = { ok: complete, complete: complete, programs: jsonPrograms, ambiguousChannels: fallback.ambiguousChannels, uniqueMatches: st.uniqueMatches + jsonMatched, ambiguousGuideIds: st.ambiguousGuideIds, matched: matched, guideChannels: guideChannels, fragments: fragments, totalBytes: totalBytes, fetchedAt: fetchedAt }
+    m.top.result = { ok: complete, complete: complete, programs: jsonPrograms, ambiguousChannels: fallback.ambiguousChannels, uniqueMatches: st.uniqueMatches + jsonMatched, ambiguousGuideIds: st.ambiguousGuideIds, matched: matched, guideChannels: guideChannels, fragments: fragments, totalBytes: totalBytes, fetchedAt: fetchedAt, jsonOnly: jsonOnly }
 end sub

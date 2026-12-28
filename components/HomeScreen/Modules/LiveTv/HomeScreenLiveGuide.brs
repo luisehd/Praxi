@@ -82,6 +82,8 @@ function StartLiveGuide() as Boolean
     m.liveEntryTitle.text = "Buscando canales populares"
     m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     LiveGuideLoadPopularCache()
+    m.liveEpgAwaitingChannels = false
+    StartLiveEpgIfNeeded()
     EnsureLivePreviewOverlayTimer()
     ShowLiveEntryOverlay()
     ShowLivePopularTiles()

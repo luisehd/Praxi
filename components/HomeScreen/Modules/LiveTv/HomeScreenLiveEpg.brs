@@ -25,7 +25,8 @@ sub StartLiveEpgIfNeeded()
             end if
         end for
     end if
-    if names.Count() = 0 then return
+    if names.Count() = 0 and m.liveEpgAwaitingChannels = true then return
+    if names.Count() > 0 then m.liveEpgAwaitingChannels = false
     m.liveEpgTask = CreateObject("roSGNode", "LiveEpgTask")
     m.liveEpgTask.ObserveField("result", "OnLiveEpgResult")
     m.liveEpgTask.urls = LiveEpgUrls()
@@ -45,7 +46,6 @@ end sub
 ' Guía XMLTV en uso (build 340): epg-mx.xml, leída por fragmentos (Range) desde LiveEpgTask.
 function LiveEpgUrls() as Object
     return [
-        "https://epgshare01.online/epgshare01/epg_ripper_MX1.xml.gz",
         "https://iptv-epg.org/files/epg-mx.xml"
     ]
 end function
@@ -56,6 +56,15 @@ sub OnLiveEpgResult()
     if task = invalid then return
     res = task.result
     if res = invalid then return
+    if res.jsonOnly = true and res.ok <> true
+        m.liveEpgAwaitingChannels = true
+        PraxiProviderLog("TV", "EPG JSON no disponible; se espera el catálogo de canales para activar el respaldo protegido")
+        if m.allPortalLiveChannels <> invalid and m.allPortalLiveChannels.Count() > 0
+            StartLiveEpgIfNeeded()
+        end if
+        return
+    end if
+    m.liveEpgAwaitingChannels = false
     epgOkText = "no"
     if res.ok = true then epgOkText = "sí"
     PraxiMemLog("EPG recibida · ok=" + epgOkText)
@@ -89,6 +98,93 @@ sub OnLiveEpgResult()
     end if
 end sub
 
+function LiveEpgListHas(list as Object, word as String) as Boolean
+    for each item in list
+        if item = word then return true
+    end for
+    return false
+end function
+
+function LiveEpgCleanPart(value as String) as String
+    low = LCase(value)
+    low = low.Replace("á", "a")
+    low = low.Replace("é", "e")
+    low = low.Replace("í", "i")
+    low = low.Replace("ó", "o")
+    low = low.Replace("ú", "u")
+    low = low.Replace("ü", "u")
+    low = low.Replace("ñ", "n")
+    low = low.Replace("latinoamerica", "latin america")
+    low = CreateObject("roRegex", "\(\s*[0-9]{3,4}\s*p\s*\)", "i").ReplaceAll(low, " ")
+    low = CreateObject("roRegex", "\[[^\]]*\]", "").ReplaceAll(low, " ")
+    low = CreateObject("roRegex", "[^a-z0-9]+", "").ReplaceAll(low, " ")
+    words = CreateObject("roRegex", "\s+", "").Split(low.Trim())
+    clean = []
+    index = 0
+    while index < words.Count()
+        word = words[index]
+        if word = "latin" and index + 1 < words.Count() and words[index + 1] = "america"
+            index = index + 2
+        else if LiveEpgListHas(["mexico", "mex", "mx", "hd", "sd", "fhd", "uhd", "4k", "canal", "channel", "de", "la", "el", "los", "las", "y"], word)
+            index = index + 1
+        else
+            clean.Push(word)
+            index = index + 1
+        end if
+    end while
+    if clean.Count() = 0 then return ""
+    last = clean.Count() - 1
+    if clean[last] = "tv" and not (clean.Count() >= 2 and clean[clean.Count() - 2] = "mvs")
+        clean.Pop()
+    end if
+    out = ""
+    for each word in clean
+        if out <> "" then out = out + " "
+        out = out + word
+    end for
+    return out
+end function
+
+function LiveEpgCleanName(value as String) as String
+    raw = value
+    parts = CreateObject("roRegex", ",", "").Split(raw)
+    cleanParts = []
+    for each part in parts
+        cleanParts.Push(LiveEpgCleanPart(part))
+    end for
+    if cleanParts.Count() > 1
+        same = true
+        for i = 1 to cleanParts.Count() - 1
+            if cleanParts[i] <> cleanParts[0] then same = false
+        end for
+        if same then return cleanParts[0]
+    end if
+    out = ""
+    for each part in cleanParts
+        if part <> ""
+            if out <> "" then out = out + " "
+            out = out + part
+        end if
+    end for
+    return out
+end function
+
+function LiveEpgCanonicalId(value as String) as String
+    clean = LiveEpgCleanName(value)
+    if clean = "" then return ""
+    return "praxi:" + CreateObject("roRegex", "\s+", "").ReplaceAll(clean, "_")
+end function
+
+function LiveEpgProgrammesForName(name as String) as Dynamic
+    if m.liveEpg = invalid or m.liveEpg.programs = invalid then return invalid
+    programmes = m.liveEpg.programs[name.Trim()]
+    if programmes = invalid
+        canonicalId = LiveEpgCanonicalId(name)
+        if canonicalId <> "" then programmes = m.liveEpg.programs[canonicalId]
+    end if
+    return programmes
+end function
+
 ' Muestra el programa actual y los siguientes de la categoría preestablecida activa.
 ' La tarea ya descargó la guía; cambiar de canal solo consulta la caché en memoria.
 sub UpdateLiveTvEpgForItem(item as Object, fullscreen as Boolean, isPreview as Boolean)
@@ -96,7 +192,7 @@ sub UpdateLiveTvEpgForItem(item as Object, fullscreen as Boolean, isPreview as B
     allowed = (item <> invalid and fullscreen <> true and isPreview <> true and m.liveGuideMode = "popular" and m.liveActivePopularCategory <> "" and m.liveFavoritesMode <> true and m.liveSearchProbeMode <> true and m.player <> invalid and m.player.displayMode = "embedded" and m.liveTvScreen <> invalid and m.liveTvScreen.visible = true)
     if allowed and m.liveEpg <> invalid and m.liveEpg.ok = true and m.liveEpg.programs <> invalid
         key = SafeStr(item.name).Trim()
-        programmes = m.liveEpg.programs[key]
+        programmes = LiveEpgProgrammesForName(key)
         nowSec = CreateObject("roDateTime").AsSeconds()
         if type(programmes) = "roArray"
             for each programme in programmes
@@ -126,7 +222,7 @@ sub UpdateLivePreviewInfo()
         info = SafeStr(item.name)
         if LiveEpgEnabled() = true and m.liveEpg <> invalid and m.liveEpg.programs <> invalid and m.liveEpg.ok = true
             key = SafeStr(item.name).Trim()
-            programmeData = m.liveEpg.programs[key]
+            programmeData = LiveEpgProgrammesForName(key)
             prog = invalid
             if type(programmeData) = "roArray"
                 nowSec = CreateObject("roDateTime").AsSeconds()

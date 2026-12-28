@@ -1,3 +1,17 @@
+Versión: 7.3 build 511
+Fecha: 28/12/2026
+Hora: 08:01 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · guía de programación EPG
+Motivo / Contexto: En build 508, una guía JSON válida todavía activaba XMLTV para completar canales sin coincidencia; el respaldo por fragmentos podía aceptar HTTP 200 e iniciar la lectura de un archivo de decenas de MB. Además, EPG comenzaba después de construir el carrusel de categorías.
+Cambio realizado:
+- LiveEpgTask valida que el JSON remoto o la caché tenga al menos 70 canales y siga dentro de la ventana de frescura. Cuando es válido, lo usa como fuente completa y registra «[Praxi][EPG] respaldo omitido | motivo=JSON válido», sin complementar coincidencias faltantes.
+- El JSON EPG se solicita al entrar a TV en vivo, en paralelo con las fuentes de canales. Si llega antes de los canales, conserva los programas por ID canónico y la vista previa los resuelve cuando el canal aparece; si el JSON falla, el respaldo espera a disponer del catálogo de canales.
+- El respaldo XMLTV queda limitado a 8 MB. Se realiza una petición HEAD previa y se omite la fuente si no declara Content-Length, no anuncia Range o supera el límite. Las peticiones Range aceptan únicamente HTTP 206 con Content-Range y tamaño coherentes; HTTP 200 se descarta sin procesar el archivo.
+- Se retira MX1 comprimido como respaldo directo: el índice actual de EPGShare01 publica MX1 como .xml.gz y no se encontró un XML MX1 sin comprimir. Se conserva como única fuente XMLTV de respaldo https://iptv-epg.org/files/epg-mx.xml, sujeta al preflight de 8 MB y a Range 206.
+- El log registra origen remoto/caché, canales JSON, coincidencias, fecha de generación, antigüedad en minutos y tiempo de descarga en ms.
+Módulos afectados: components/LiveTv/Tasks/LiveEpgTask.brs · components/HomeScreen/Modules/LiveTv/HomeScreenLiveEpg.brs · components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuide.brs · manifest · registro_de_cambios.txt.
+Impacto / Notas: Build 511. No se modifican alias, generador, workflows, diseño ni código de YouTube. La API roUrlTransfer entrega el evento normal de finalización después de recibir el cuerpo; por ello el preflight HEAD evita pedir una fuente declarada mayor de 8 MB, y un HTTP 200 inesperado se descarta sin leerlo en memoria ni procesarlo, aunque el SDK no permite cancelar en el instante de recepción de sus encabezados para GET/Range. La validación en dispositivo Roku queda pendiente.
+
 Versión: 7.3 build 510
 Fecha: 28/12/2026
 Hora: 02:35 (UTC-6)
