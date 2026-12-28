@@ -126,6 +126,13 @@ def numeric_compatible(editorial_tokens, candidate_tokens, exception):
         return True
     return bool(exception)
 
+def semantic_overlap(editorial_tokens, candidate_tokens, allow_canal5_ambiguity=False):
+    if tuple(editorial_tokens) == tuple(candidate_tokens):
+        return True
+    editorial_words = {token for token in editorial_tokens if not token.isdigit()}
+    candidate_words = {token for token in candidate_tokens if not token.isdigit()}
+    return bool(editorial_words & candidate_words) or allow_canal5_ambiguity
+
 def manual_exception(item, xid, id_clean):
     if item["clean"] == "claro sports" and id_clean == "claro sports 1":
         return "claro_sports_a_claro_sports_1"
@@ -370,14 +377,17 @@ def match_channel(item, xmltv_id, displays):
     if not region_compatible(item["region"], candidate_region_value):
         return None
     best = None
+    canal5_ambiguity = item["clean"] == "5" and bool(re.search(r"\\b(?:xhgc|xhpn[h]?)\\b", " ".join([xmltv_id] + displays), re.I))
     for index, (display, tokens) in enumerate(display_options):
         if not numeric_compatible(item["tokens"], tokens, exception):
+            continue
+        if not semantic_overlap(item["tokens"], tokens, canal5_ambiguity):
             continue
         score, kind = similarity_score(item["tokens"], tokens)
         candidate = (score, 1, kind, "display_name", display, tokens)
         if best is None or candidate[:2] > best[:2]:
             best = candidate
-    if numeric_compatible(item["tokens"], id_tokens, exception):
+    if numeric_compatible(item["tokens"], id_tokens, exception) and semantic_overlap(item["tokens"], id_tokens, canal5_ambiguity):
         score, kind = similarity_score(item["tokens"], id_tokens)
         candidate = (score, 0, kind, "id_limpio", displays[0] if displays else "", id_tokens)
         if best is None or candidate[:2] > best[:2]:
@@ -590,6 +600,9 @@ def main():
         log(line.replace("- ", "").replace("**", ""))
     log(
         "COMPARACION_CAT "
+        f"anterior_100={previous['100']} actual_100={m3u_summary['bands']['100']} "
+        f"anterior_95_99={previous['95_99']} actual_95_99={m3u_summary['bands']['95_99']} "
+        f"anterior_90_94={previous['90_94']} actual_90_94={m3u_summary['bands']['90_94']} "
         f"anterior_80_89={previous['80_89']} actual_80_89={m3u_summary['bands']['80_89']} "
         f"anterior_60_79={previous['60_79']} actual_60_79={m3u_summary['bands']['60_79']} "
         f"anterior_sin_candidato={previous['sin_candidato']} actual_sin_candidato={m3u_summary['sin_candidato']} "

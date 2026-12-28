@@ -1,5 +1,16 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
+Hora: 18:34 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · validación de identidad numérica
+Motivo / Contexto: La revisión del CSV encontró que un canal con nombre editorial compuesto solo por un número podía coincidir por contención con cualquier canal que incluyera ese mismo número, por ejemplo Canal 5 con ESPN 5.
+Cambio realizado:
+- La contención y la similitud por tokens exigen ahora al menos una palabra semántica compartida; se conserva la excepción de presentación de Canal 5 como ambiguo cuando el ID identifica XHGC o XHPNH.
+- El log comparativo incorpora las cinco bandas de puntuación de la cohorte M3U, además de los conteos de sin candidato y XMLTV sin candidato.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
 Hora: 18:28 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · precisión de regiones y comparación
 Motivo / Contexto: Revisión estática de la auditoría mejorada: se afinó la detección de región desde el ID XMLTV y se hizo comparable la cifra de XMLTV sin candidato con la cohorte Cat anterior.
