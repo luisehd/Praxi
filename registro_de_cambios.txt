@@ -1,3 +1,19 @@
+Versión: 7.3 build 509
+Fecha: 27/12/2026
+Hora: 20:07 (UTC-6)
+Área / Plataforma: Roku · YouTube · Inicio (filas, carga progresiva y tarjetas)
+Motivo / Contexto: Tras build 498, Inicio mostraba solo dos filas durante la carga, dejaba visible «Consultando la instancia...», cortaba los títulos a una línea y las tarjetas quedaban juntas. Esta versión pide más filas y más videos por fila con carga progresiva.
+Cambio realizado:
+- PraxiYouTubeApiTask.brs: InvApiHomeRow recibe la página; page=2 solo se envía en búsquedas. Tendencias admiten hasta 40 videos por respuesta y búsquedas hasta 20 por página. runInvApi devuelve slot y page.
+- PraxiYouTubePresentation.brs: Inicio tiene trece filas. InvScrHomeAppendRow y InvScrHomePageAppend añaden filas y páginas al contenido existente sin reconstruir la lista; InvScrHomeCardFill unifica los campos de tarjeta.
+- PraxiYouTubeScreen.brs: la cola de listas envía slot y page; una fila pendiente a la vez; las filas sin videos no se muestran y se siguen pidiendo hasta tener tres; carga por foco (dos últimas filas y seis videos antes del final); tope de 40 videos por fila sin repetidos; resumen de filas en el log; sin «Consultando la instancia...» en segundo plano ni al entrar en Inicio; registro [MEM] al entrar y salir de Inicio.
+- PraxiYouTubeScreen.xml: invHomeRows con itemSize 1760×540 y rowItemSpacing 40.
+- PraxiYouTubeHomeCard.xml: título de 32 px en negrita sin altura fija (hasta dos líneas); canal en y 410; metadatos en y 442.
+- reglas_globales_del_proyecto.txt: §6 (excepción de YouTube), §22 (filas), §22.AB (build 509) y nota de build 423.
+- manifest: build_version 508 -> 509.
+Módulos afectados: YouTube · Inicio · filas y tarjetas · cola de listas (invHomeTask) · API de listas · documentación global · distribución Roku.
+Impacto / Notas: Build 509 aplicado sobre la build 508 de main. El número 505 ya lo usa una entrada de TV en vivo (diagnóstico M3U y EPG), por eso no se reutiliza. Sin cambios en TV en vivo ni en EPG. Inicio pide las filas de 3 en 3 al entrar y después según el foco; las búsquedas piden una segunda página. Validación estática local: balance de bloques, XML y nombres duplicados correctos. Sin comprobar en dispositivo: recorte inferior de la segunda fila con 540 px, reacción del RowList al añadir contenido, título de 32 px en dos líneas y memoria. Emojis sin cambios. Compilación Roku y prueba en dispositivo no realizadas.
+
 Versión: 7.3 build 508
 Fecha: 27/12/2026
 Hora: 19:46 (UTC-6)

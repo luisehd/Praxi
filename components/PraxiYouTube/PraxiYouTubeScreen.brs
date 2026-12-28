@@ -38,6 +38,7 @@ sub init()
     m.pendingDashId = ""
     m.list.ObserveField("itemSelected", "OnInvListSelected")
     m.homeRows.ObserveField("rowItemSelected", "OnInvHomeSelected")
+    m.homeRows.ObserveField("rowItemFocused", "OnInvHomeFocus")
     m.homeData = []
     m.homeFlat = []
     m.rowsByTab = {}
@@ -45,7 +46,9 @@ sub init()
     m.listBusy = false
     m.listGen = 0
     m.shortsPending = false
-    m.homePending = 0
+    m.homeNext = 0
+    m.homeRowsInFlight = 0
+    m.homeSpecs = []
     m.homeOk = 0
     m.homeFail = 0
     m.homeTimer = invalid
@@ -152,6 +155,7 @@ function Shutdown() as Boolean
         m.top.SetFocus(false)
         return true
     end if
+    if m.tab = "home" then InvScrMemLog("inicio salir")
     InvScrStopAll()
     InvScrStopServer()
     InvScrMemLog("salir")
@@ -216,7 +220,9 @@ sub InvScrStopAll()
     m.listBusy = false
     m.listGen = m.listGen + 1
     m.shortsPending = false
-    m.homePending = 0
+    m.homeNext = 0
+    m.homeRowsInFlight = 0
+    m.homeSpecs = []
     m.rowsByTab = {}
     m.tabSaves = {}
     m.recents = []
@@ -247,10 +253,12 @@ end sub
 ' Cola de listas (Inicio y Shorts): una consulta a la vez en invHomeTask. Así no se pierde ninguna fila
 ' por coincidir con una reproducción en curso en invApiTask.
 sub InvScrListAdd(action as String, data as Object)
-    req = { action: action, channelId: "", id: "", input: "", region: InvScrContentRegion(), lang: InvScrContentLang(), gen: m.listGen }
+    req = { action: action, channelId: "", id: "", input: "", region: InvScrContentRegion(), lang: InvScrContentLang(), gen: m.listGen, slot: -1, page: 1 }
     if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)
     if data.id <> invalid then req.id = InvScrStr(data.id)
     if data.input <> invalid then req.input = InvScrStr(data.input)
+    if data.slot <> invalid then req.slot = data.slot
+    if data.page <> invalid then req.page = data.page
     m.listQueue.Push(req)
 end sub
 
@@ -285,28 +293,89 @@ sub OnInvHomeResult()
     InvScrListPump()
 end sub
 
+' Respuesta de Inicio: una fila nueva o la segunda página de una fila de búsqueda. Nunca reconstruye la lista entera.
 sub InvScrHandleHomeRow(res as Object)
-    if res.ok = true
-        if m.tab = "home" then m.status.text = ""
-        InvScrHomeAddRow(InvScrStr(res.label), res.items)
+    if res.page = 2
+        InvScrHomePageAppend(res)
+        return
     end if
-    InvScrHomeProgress(res.ok = true)
-end sub
-
-' Cuenta las filas de Inicio que terminan; al final deja un resumen en el log y avisa si ninguna cargó.
-sub InvScrHomeProgress(ok as Boolean)
-    if m.homePending <= 0 then return
-    if ok
+    if m.homeRowsInFlight > 0 then m.homeRowsInFlight = m.homeRowsInFlight - 1
+    if res.ok = true
         m.homeOk = m.homeOk + 1
+        if m.tab = "home" then m.status.text = ""
+        InvScrHomeAppendRow(res)
     else
         m.homeFail = m.homeFail + 1
     end if
-    m.homePending = m.homePending - 1
-    if m.homePending > 0 then return
+    ' Hasta tener tres filas con videos, sigue pidiendo filas (las vacías o fallidas no cuentan).
+    if m.homeRowsInFlight <= 0 and InvScrHomeRowCount() < 3 and m.homeNext < m.homeSpecs.Count()
+        InvScrHomeRequestNext()
+        InvScrListPump()
+        return
+    end if
+    if m.homeRowsInFlight <= 0 then InvScrHomeSummary()
+    InvScrHomeFocusLoad()
+end sub
+
+' Filas de Inicio con videos guardadas, tenga o no Inicio el foco.
+function InvScrHomeRowCount() as Integer
+    rows = m.rowsByTab["home"]
+    if type(rows) <> "roArray" then return 0
+    return rows.Count()
+end function
+
+' Resumen en el log cuando no quedan filas en vuelo; avisa si la instancia no devolvió categorías.
+sub InvScrHomeSummary()
+    if m.homeTimer = invalid then return
     print "[Praxi][YouTube][Inv] inicio resumen filas_ok=" + m.homeOk.ToStr() + " filas_fallidas=" + m.homeFail.ToStr() + " ms=" + m.homeTimer.TotalMilliseconds().ToStr()
-    if m.homeOk = 0 and m.tab = "home"
+    if m.homeOk = 0 and m.homeFail >= 3 and m.tab = "home"
         m.status.text = "Esta instancia no devolvió categorías. Revisa la instancia en Ajustes de Praxi."
     end if
+end sub
+
+' Pide la siguiente fila de Inicio, en orden, a la cola de listas. Cada fila pedida cuenta hasta que responde.
+sub InvScrHomeRequestNext()
+    if m.homeNext >= m.homeSpecs.Count() then return
+    slot = m.homeNext
+    spec = m.homeSpecs[slot]
+    m.homeNext = slot + 1
+    m.homeRowsInFlight = m.homeRowsInFlight + 1
+    InvScrListAdd("homerow", { input: spec.q, id: spec.label, channelId: spec.trend, slot: slot, page: 1 })
+end sub
+
+' Pide más filas cuando el foco llega a las dos últimas filas cargadas. Solo hay una fila en vuelo a la vez.
+sub InvScrHomeMoreRows(filaFoco as Integer)
+    if m.homeRowsInFlight > 0 then return
+    if m.homeNext >= m.homeSpecs.Count() then return
+    if filaFoco < m.homeData.Count() - 2 then return
+    InvScrHomeRequestNext()
+    InvScrListPump()
+end sub
+
+' Pide la segunda página de una fila de búsqueda cuando el foco está a seis videos del final. Tope: 40 por fila.
+sub InvScrHomeMorePage(filaFoco as Integer, itemFoco as Integer)
+    if filaFoco < 0 or filaFoco >= m.homeData.Count() then return
+    fila = m.homeData[filaFoco]
+    if fila.paginacion <> "" then return
+    if itemFoco < fila.items.Count() - 6 then return
+    if fila.items.Count() >= 40 then return
+    fila.paginacion = "pedida"
+    InvScrListAdd("homerow", { input: fila.q, id: fila.title, channelId: "", slot: fila.slot, page: 2 })
+    InvScrListPump()
+end sub
+
+' Lee el foco de Inicio y pide lo que haga falta: la siguiente fila o la segunda página de una búsqueda.
+sub InvScrHomeFocusLoad()
+    if m.tab <> "home" then return
+    foco = m.homeRows.rowItemFocused
+    if type(foco) <> "roArray" then return
+    if foco.Count() < 2 then return
+    InvScrHomeMoreRows(foco[0])
+    InvScrHomeMorePage(foco[0], foco[1])
+end sub
+
+sub OnInvHomeFocus()
+    InvScrHomeFocusLoad()
 end sub
 
 sub InvScrHandleShorts(res as Object)
@@ -426,7 +495,7 @@ sub InvScrRun(action as String, data as Object)
     if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)
     if data.id <> invalid then req.id = InvScrStr(data.id)
     if data.input <> invalid then req.input = InvScrStr(data.input)
-    m.status.text = "Consultando la instancia..."
+    if m.runAsBg <> true then m.status.text = "Consultando la instancia..."
     m.apiTask.request = req
     m.apiTask.control = "RUN"
 end sub
@@ -593,7 +662,7 @@ sub InvScrStartLoad()
     if m.channel = invalid then return
     m.bgLoad = true
     m.loadNext = "videos"
-    m.status.text = "Cargando videos y listas del canal..."
+    if m.tab <> "home" then m.status.text = "Cargando videos y listas del canal..."
     m.invLoadTimer.control = "stop"
     m.invLoadTimer.control = "start"
 end sub
@@ -661,7 +730,7 @@ sub InvScrStartHome()
     m.mode = "home"
     m.nowTitle = "Principal"
     m.title.text = "Principal"
-    m.status.text = "Consultando la instancia..."
+    m.status.text = ""
     InvScrShowHomeRows(true)
     InvScrHomeStart()
 end sub

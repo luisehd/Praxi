@@ -1,5 +1,5 @@
 ' Consultas públicas a la instancia de Invidious para el canal fijado (build 353).
-' Solo lectura, sin sesión ni credenciales. Devuelve sólo la primera página de cada consulta.
+' Solo lectura, sin sesión ni credenciales. Devuelve la primera página de cada consulta; las filas de búsqueda de Inicio piden además la segunda (build 509).
 
 sub init()
     m.top.functionName = "runInvApi"
@@ -137,28 +137,35 @@ function InvApiLangParam(lang as String) as String
     return "&hl=" + code
 end function
 
-function InvApiHomeRow(inst as String, q as String, label as String, trend as String, region as String, lang as String) as Object
+' Página 1 o 2 de una fila de búsqueda. Las tendencias no tienen paginación: en ese caso la página se ignora.
+function InvApiHomeRow(inst as String, q as String, label as String, trend as String, region as String, lang as String, pagina as Integer) as Object
     cronometro = CreateObject("roTimespan")
     cronometro.Mark()
     reg = InvApiRegionCode(region)
     regParam = InvApiRegionParam(reg) + InvApiLangParam(lang)
+    etiqueta = "inicio fila=" + label
+    if pagina > 1 then etiqueta = etiqueta + " pagina=" + pagina.ToStr()
     if trend <> ""
         url = inst + "/api/v1/trending?type=" + trend + regParam
     else
         url = inst + "/api/v1/search?q=" + CreateObject("roUrlTransfer").Escape(q) + "&type=video&sort=views&date=month" + regParam
+        if pagina > 1 then url = url + "&page=" + pagina.ToStr()
     end if
     res = InvApiGet(url)
     if res.code <> 200
-        InvApiLogList("inicio fila=" + label, false, res.code, 0, 0, InvApiMotivo(res.code), cronometro)
+        InvApiLogList(etiqueta, false, res.code, 0, 0, InvApiMotivo(res.code), cronometro)
         return InvApiFail("homerow", res.code, InvApiErrText(res.code))
     end if
     parsed = ParseJson(res.text)
     if type(parsed) <> "roArray"
-        InvApiLogList("inicio fila=" + label, false, res.code, 0, 0, "respuesta no válida", cronometro)
+        InvApiLogList(etiqueta, false, res.code, 0, 0, "respuesta no válida", cronometro)
         return InvApiFail("homerow", res.code, "La respuesta de la instancia no es válida.")
     end if
     items = []
     omitidos = 0
+    ' Las tendencias no tienen paginación y admiten hasta 40 videos; cada página de búsqueda aporta hasta 20.
+    limite = 20
+    if trend <> "" then limite = 40
     for each v in parsed
         if type(v) = "roAssociativeArray" and v.videoId <> invalid
             ' Los Shorts no se muestran en las filas de Inicio; tienen su propia pestaña.
@@ -168,11 +175,11 @@ function InvApiHomeRow(inst as String, q as String, label as String, trend as St
                 items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
             end if
         end if
-        if items.Count() >= 20 then exit for
+        if items.Count() >= limite then exit for
     end for
     motivo = ""
     if items.Count() = 0 then motivo = "sin videos"
-    InvApiLogList("inicio fila=" + label, true, res.code, items.Count(), omitidos, motivo, cronometro)
+    InvApiLogList(etiqueta, true, res.code, items.Count(), omitidos, motivo, cronometro)
     return { action: "homerow", ok: true, items: items, label: label, url: "", channelId: "", error: "", code: 200 }
 end function
 
@@ -717,13 +724,18 @@ sub runInvApi()
         m.top.result = InvApiPopular(inst)
         return
     end if
-    ' Listas de Inicio y Shorts: van por invHomeTask; "gen" permite descartar respuestas de una sesión anterior.
+    ' Filas de Inicio: van por invHomeTask; "gen" descarta respuestas de una sesión anterior y "slot" ubica la fila.
     if action = "homerow"
-        result = InvApiHomeRow(inst, InvApiStr(req.input), InvApiStr(req.id), InvApiStr(req.channelId), InvApiStr(req.region), InvApiStr(req.lang))
+        pagina = 1
+        if req.page <> invalid then pagina = req.page
+        result = InvApiHomeRow(inst, InvApiStr(req.input), InvApiStr(req.id), InvApiStr(req.channelId), InvApiStr(req.region), InvApiStr(req.lang), pagina)
         result.gen = req.gen
+        result.slot = req.slot
+        result.page = pagina
         m.top.result = result
         return
     end if
+    ' Listas de Shorts: van por invHomeTask; "gen" permite descartar respuestas de una sesión anterior.
     if action = "shorts"
         result = InvApiShorts(inst, InvApiStr(req.region), InvApiStr(req.lang))
         result.gen = req.gen

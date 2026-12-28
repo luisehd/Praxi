@@ -93,28 +93,36 @@ sub InvScrRowsLoad(name as String)
     InvScrHomeRender()
 end sub
 
+' Inicio: trece filas en orden. Al entrar se piden las tres primeras; las demás se piden cuando el foco se acerca al final.
 sub InvScrHomeStart()
-    m.homeData = []
-    m.homeFlat = []
-    m.rowsByTab["home"] = []
-    specs = [
+    m.homeSpecs = [
         { label: "Tendencias", q: "", trend: "default" },
         { label: "Videojuegos", q: "", trend: "gaming" },
         { label: "En vivo", q: "", trend: "livestreams" },
         { label: "Música", q: "música", trend: "" },
         { label: "Noticias", q: "noticias", trend: "" },
         { label: "Deportes", q: "deportes", trend: "" },
-        { label: "Tecnología", q: "tecnología", trend: "" }
+        { label: "Tecnología", q: "tecnología", trend: "" },
+        { label: "Anime", q: "anime", trend: "" },
+        { label: "Películas", q: "películas", trend: "" },
+        { label: "Humor", q: "humor", trend: "" },
+        { label: "Ciencia", q: "ciencia", trend: "" },
+        { label: "Cocina", q: "recetas", trend: "" },
+        { label: "Documentales", q: "documentales", trend: "" }
     ]
+    m.rowsByTab["home"] = []
+    m.homeData = m.rowsByTab["home"]
+    m.homeFlat = []
+    m.homeNext = 0
+    m.homeRowsInFlight = 0
     m.homeOk = 0
     m.homeFail = 0
-    m.homePending = specs.Count()
     m.homeTimer = CreateObject("roTimespan")
     m.homeTimer.Mark()
-    for each spec in specs
-        InvScrListAdd("homerow", { input: spec.q, id: spec.label, channelId: spec.trend })
-    end for
     InvScrHomeRender()
+    for i = 1 to 3
+        InvScrHomeRequestNext()
+    end for
     InvScrListPump()
 end sub
 
@@ -137,17 +145,101 @@ sub InvScrHomeRender()
         rn = content.CreateChild("ContentNode")
         rn.title = row.title
         for each it in row.items
-            cn = rn.CreateChild("ContentNode")
-            cn.HDPosterUrl = InvScrStr(it.thumb)
-            cn.title = InvScrStr(it.title)
-            cn.shortDescriptionLine1 = InvScrStr(it.sub)
-            cn.shortDescriptionLine2 = InvScrStr(it.meta)
-            cn.AddFields({ durationText: InvScrStr(it.duration) })
+            InvScrHomeCardFill(rn.CreateChild("ContentNode"), it)
             flat.Push(it)
         end for
     end for
     m.homeFlat = flat
     m.homeRows.content = content
+end sub
+
+' Campos de una tarjeta de Inicio: el mismo contenido al pintar la lista completa y al añadir filas.
+sub InvScrHomeCardFill(cn as Object, it as Object)
+    cn.HDPosterUrl = InvScrStr(it.thumb)
+    cn.title = InvScrStr(it.title)
+    cn.shortDescriptionLine1 = InvScrStr(it.sub)
+    cn.shortDescriptionLine2 = InvScrStr(it.meta)
+    cn.AddFields({ durationText: InvScrStr(it.duration) })
+end sub
+
+sub InvScrHomeFlatRebuild()
+    flat = []
+    for each fila in m.homeData
+        for each it in fila.items
+            flat.Push(it)
+        end for
+    end for
+    m.homeFlat = flat
+end sub
+
+' Fila nueva al final de Inicio. Si Inicio no está en pantalla, la fila solo se guarda para cuando vuelva.
+sub InvScrHomeAppendRow(res as Object)
+    slot = res.slot
+    if slot < 0 or slot >= m.homeSpecs.Count() then return
+    ' Como en build 498, una fila sin videos no se muestra.
+    if res.items.Count() = 0 then return
+    spec = m.homeSpecs[slot]
+    fila = { title: InvScrStr(spec.label), q: InvScrStr(spec.q), slot: slot, items: res.items, paginacion: "" }
+    if fila.q = "" then fila.paginacion = "no"
+    rows = m.rowsByTab["home"]
+    if type(rows) <> "roArray" then rows = []
+    rows.Push(fila)
+    m.rowsByTab["home"] = rows
+    if m.tab <> "home" then return
+    m.homeData = rows
+    if m.homeRows.content = invalid
+        InvScrHomeRender()
+        return
+    end if
+    rn = m.homeRows.content.CreateChild("ContentNode")
+    rn.title = fila.title
+    for each it in fila.items
+        InvScrHomeCardFill(rn.CreateChild("ContentNode"), it)
+    end for
+    InvScrHomeFlatRebuild()
+end sub
+
+' Segunda página de una fila de búsqueda: añade al final los videos nuevos, sin ids repetidos y hasta 40 por fila.
+sub InvScrHomePageAppend(res as Object)
+    rows = m.rowsByTab["home"]
+    if type(rows) <> "roArray" then return
+    idx = -1
+    for i = 0 to rows.Count() - 1
+        if rows[i].slot = res.slot then idx = i
+    end for
+    if idx < 0 then return
+    fila = rows[idx]
+    fila.paginacion = "hecha"
+    if res.ok <> true then return
+    vistos = {}
+    for each it in fila.items
+        vistos[InvScrStr(it.id)] = true
+    end for
+    nuevos = []
+    for each it in res.items
+        if fila.items.Count() + nuevos.Count() >= 40 then exit for
+        clave = InvScrStr(it.id)
+        if vistos.DoesExist(clave) then continue for
+        vistos[clave] = true
+        nuevos.Push(it)
+    end for
+    if nuevos.Count() = 0 then return
+    for each it in nuevos
+        fila.items.Push(it)
+    end for
+    if m.tab <> "home" then return
+    m.homeData = rows
+    if m.homeRows.content = invalid
+        InvScrHomeRender()
+        return
+    end if
+    rn = m.homeRows.content.GetChild(idx)
+    if rn <> invalid
+        for each it in nuevos
+            InvScrHomeCardFill(rn.CreateChild("ContentNode"), it)
+        end for
+    end if
+    InvScrHomeFlatRebuild()
 end sub
 
 sub InvScrPresent(title as String, results as Object, mode as String)
@@ -181,9 +273,11 @@ end sub
 
 sub InvScrSwitchTab(name as String)
     if m.tab = name then return
+    if m.tab = "home" then InvScrMemLog("inicio salir")
     InvScrSaveTab()
     InvScrRowsSave()
     m.tab = name
+    if name = "home" then InvScrMemLog("inicio entrar")
     InvScrRowsLoad(name)
     InvScrSetTabHighlight()
     if name = "search"

@@ -15,13 +15,13 @@
         <Label id="hcDuration" translation="[460,276]" width="82" height="31" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" visible="false">
             <Font role="font" uri="font:BoldSystemFontFile" size="20" />
         </Label>
-        <Label id="hcTitle" translation="[0,326]" width="560" height="64" wrap="true" maxLines="2" ellipsisText="..." color="0xF8F5EEFF">
-            <Font role="font" uri="font:BoldSystemFontFile" size="26" />
+        <Label id="hcTitle" translation="[0,326]" width="560" wrap="true" maxLines="2" ellipsisText="..." color="0xF8F5EEFF">
+            <Font role="font" uri="font:BoldSystemFontFile" size="32" />
         </Label>
-        <Label id="hcChannel" translation="[0,392]" width="560" height="30" color="0xB8C4C2FF">
+        <Label id="hcChannel" translation="[0,410]" width="560" height="30" color="0xB8C4C2FF">
             <Font role="font" uri="font:SystemFontFile" size="22" />
         </Label>
-        <Label id="hcMeta" translation="[0,424]" width="560" height="28" color="0x9FB6B4FF">
+        <Label id="hcMeta" translation="[0,442]" width="560" height="28" color="0x9FB6B4FF">
             <Font role="font" uri="font:SystemFontFile" size="20" />
         </Label>
     </children>
