@@ -1,5 +1,16 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
+Hora: 18:22 (UTC-6)
+Área / Plataforma: Distribución Roku · GitHub Actions · empaquetado
+Motivo / Contexto: El primer ajuste de exclusiones dejó el bloque de validación YAML mal formado y GitHub no pudo cargar el workflow.
+Cambio realizado:
+- Se reconstruye íntegramente el workflow de empaquetado con exclusión recursiva explícita de .github/ y tools/.
+- Se conserva la exclusión de Cat/, se mantiene data/ y se validan estrictamente la ausencia de .github/, tools/, epg.json y reportes de cobertura antes de publicar.
+Módulos afectados: .github/workflows/roku-package.yml · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest ni build 507. Este commit solo corrige el empaquetador.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
 Hora: 18:21 (UTC-6)
 Área / Plataforma: Distribución Roku · GitHub Actions · empaquetado
 Motivo / Contexto: La verificación del ZIP 507 detectó que el workflow incluía tools/epg/audit_aliases.py, aunque la herramienta debe permanecer fuera del paquete instalable.

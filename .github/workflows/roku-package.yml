@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_NAME="${GITHUB_REPOSITORY#*/}-${{ steps.version.outputs.app_version }}.zip"
+          ZIP_NAME="Praxi-${ steps.version.outputs.app_version }}.zip"
           zip -r "$ZIP_NAME" . \
             -x ".git/" \
             -x ".git/*" \
@@ -43,6 +43,7 @@ jobs:
             -x "tools/*" \
             -x "tools/**" \
             -x "tools/**/*" \
+            -x "tools/***" \
             -x ".gitattributes" \
             -x "*.DS_Store" \
             -x "registro_de_cambios.txt" \
@@ -69,28 +70,20 @@ jobs:
             echo "ERROR: .github/ y tools/ no deben incluirse en el ZIP instalable." >&2
             exit 1
           fi
-          if grep -Eq '(^|/)epg\.json$|(^|/)(coverage-report|epg-coverage-report)[^/]*\.(md|csv)
-          echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
-
-      - name: Publicar en Release "latest" para descarga directa
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: Última versión instalable (v${{ steps.version.outputs.app_version }})
-          files: ${{ steps.pack.outputs.zip_name }}
-          prerelease: false
-          make_latest: true
- <<< "$LISTING"; then
+          if grep -Eq '(^|/)epg\.json$|(^|/)(coverage-report|epg-coverage-report)[^/]*\.(md|csv)$' <<< "$LISTING"; then
             echo "ERROR: datos y reportes EPG no deben incluirse en el ZIP instalable." >&2
             exit 1
           fi
+          echo "ZIP generado: $ZIP_NAME"
+          echo "Archivos: $(printf '%s\n' "$LISTING" | wc -l)"
+          echo "Bytes: $(stat -c '%s' "$ZIP_NAME")"
           echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Publicar en Release "latest" para descarga directa
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: Última versión instalable (v${{ steps.version.outputs.app_version }})
-          files: ${{ steps.pack.outputs.zip_name }}
+          name: Última versión instalable (v${ steps.version.outputs.app_version }})
+          files: ${ steps.pack.outputs.zip_name }}
           prerelease: false
           make_latest: true
