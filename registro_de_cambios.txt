@@ -1,5 +1,17 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
+Hora: 18:17 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · control de exclusiones históricas
+Motivo / Contexto: La auditoría debe mostrar en el CSV los 13 IDs sin programas incluso cuando no existe un nombre editorial equivalente, y conservar las exclusiones de variantes de señal ya identificadas.
+Cambio realizado:
+- Se agregan filas explícitas de control para los IDs históricos sin programas que no tengan candidato editorial; se reporta el total encontrado y marcado sobre 13.
+- Se amplía el reconocimiento de desplazamientos negativos y se excluyen Azteca 7 XHLAT y Multimedios Plus de sus nombres genéricos; Brasil se distingue como región para impedir cruces con señales MX.
+- Se corrige el patrón de detección de Multimedios Plus para admitir separadores reales del ID y display-name.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
 Hora: 18:15 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · exclusiones y control de variantes regionales
 Motivo / Contexto: La revisión del inventario completo detectó cuatro IDs históricos sin programas que no tenían editorial candidata, además de variantes conocidas que no deben asociarse a canales genéricos.
