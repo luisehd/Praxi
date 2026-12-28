@@ -30,9 +30,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: epg-mx1-alias-audit
+          name: epg-mx1-alias-audit-v2
           path: |
             audit-output/aliases_candidates.csv
             audit-output/unmatched_xmltv.csv
+            audit-output/xmltv_channels.csv
           if-no-files-found: error
           retention-days: 14

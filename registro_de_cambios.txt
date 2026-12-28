@@ -1,5 +1,17 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
+Hora: 18:25 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · normalización y catálogo editorial
+Motivo / Contexto: La primera tabla penalizaba coincidencias obvias por etiquetas regionales/calidad y comparaba solo display-name; además, no mostraba el inventario completo XMLTV ni el catálogo editorial real.
+Cambio realizado:
+- Se aplica una limpieza común a nombres editoriales, display-name e ID XMLTV; el ID se convierte en un segundo nombre comparable. Se conservan números y región para impedir cruces incorrectos, con excepciones manuales explícitas para Claro Sports 1 y ESPN México.
+- Se recalculan puntuación por identidad/conjuntos de tokens/Dice y secuencia de respaldo; se mantienen exclusiones de IDs sin programas, Canal 5 XHGC/XHPNH y desplazamientos horarios.
+- El artifact incluye aliases_candidates.csv, unmatched_xmltv.csv y xmltv_channels.csv; el resumen compara bandas con la corrida anterior y añade LivePopularCatalog como tercer denominador.
+Módulos afectados: tools/epg/audit_aliases.py · .github/workflows/epg-audit.yml · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases; las asociaciones siguen sujetas a aprobación.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
 Hora: 18:00 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · ambigüedad de Canal 5
 Motivo / Contexto: La segunda ejecución verificó los tres controles exactos, pero los canales XHGC/XHPNH no tenían una identidad editorial canónica en las listas M3U y quedaban fuera de las marcas de ambigüedad.

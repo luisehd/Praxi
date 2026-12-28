@@ -1,171 +1,608 @@
 #!/usr/bin/env python3
-"""Auditoría de candidatos XMLTV MX1; no crea aliases."""
-import csv,difflib,gzip,io,os,re,sys,unicodedata,urllib.request
+"""Auditoría reproducible de aliases XMLTV MX1. Nunca fija aliases."""
+import csv
+import difflib
+import gzip
+import io
+import os
+import re
+import sys
+import unicodedata
+import urllib.request
 import xml.etree.ElementTree as ET
-from collections import defaultdict
-from datetime import datetime,timedelta,timezone
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-URL="https://epgshare01.online/epgshare01/epg_ripper_MX1.xml.gz"
-BEFORE=timedelta(hours=2);AFTER=timedelta(hours=72);MIN_SCORE=60;LIMIT=5;MAX_GAP=5400
-REMOVE={"hd","sd","fhd","uhd","4k","mx","mex","mexico"}
-NO_PROGRAM={"Canal El Heraldo TV (México)","Azteca Uno -1 Hora","Aprende","Más Chic Latinoamérica","TeenNick","Paramount Channel (México)","Fox Sports (México)","Fox Sports 2 (México)","Fox Sports 3 (México)","MTV Hits","MTV 80s","MTV 00s","Canal 22 Internacional"}
-CONTROLS=(("praxi:espn_2","ESPN.2.mx"),("praxi:espn_3","ESPN.3.mx"),("praxi:fox_sports_premium","FOX.SPORTS.PREMIUM.mx"))
-FIELDS="praxi_id nombre_editorial listas_origen variantes_crudas rango_candidato xmltv_id display_name puntuacion tipo_coincidencia programas_72h horas_cobertura programa_vigente primer_programa_utc ultimo_programa_utc huecos_mayores_90min ambiguo excluido motivo_exclusion".split()
-UFIELDS="xmltv_id display_name programas_72h horas_cobertura".split()
-ATTR=re.compile(r'([A-Za-z0-9_-]+)\s*=\s*"([^"]*)"')
-OFFSET=re.compile(r"(?:\+\s*[12]\b|\b(?:plus|mas)\s*[12]\b|\bdelay\b|\btimeshift\b|\btime[\s_-]*shift\b)",re.I)
-def log(s):print("[EPG-AUDIT] "+s,flush=True)
-def norm(s):
- s=unicodedata.normalize("NFKD",s or "")
- s="".join(c for c in s if not unicodedata.combining(c)).lower()
- return re.sub(r"_+","_",re.sub(r"[^a-z0-9]+","_",s)).strip("_")
-def toks(s):return tuple(x for x in norm(s).split("_") if x and x not in REMOVE)
-def score(a,b,display):
- x,y=norm(a),norm(b)
- if not x or not y:return 0,"sin_coincidencia"
- if x==y:return (100,"display_exacta") if display else (99,"id_exacta")
- ta,tb=toks(a),toks(b)
- if ta and ta==tb:return 95,"normalizada_sin_calidad_pais"
- sa,sb=set(ta),set(tb)
- if sa and sb and sa==sb:return 90,"mismos_tokens_orden_distinto"
- if sa and sb and (sa<=sb or sb<=sa):return min(89,80+round(9*min(len(sa),len(sb))/max(len(sa),len(sb)))),"contencion_tokens"
- r=difflib.SequenceMatcher(None,x,y).ratio()
- if r>=.75:return min(79,max(60,round(60+(r-.75)*76))),"secuencia_aproximada"
- return 0,"sin_coincidencia"
+
+URL = "https://epgshare01.online/epgshare01/epg_ripper_MX1.xml.gz"
+BEFORE = timedelta(hours=2)
+AFTER = timedelta(hours=72)
+MIN_SCORE = 60
+LIMIT = 5
+MAX_GAP_SECONDS = 90 * 60
+NO_PROGRAM = (
+    "Canal El Heraldo TV (México)", "Azteca Uno -1 Hora", "Aprende",
+    "Más Chic Latinoamérica", "TeenNick", "Paramount Channel (México)",
+    "Fox Sports (México)", "Fox Sports 2 (México)", "Fox Sports 3 (México)",
+    "MTV Hits", "MTV 80s", "MTV 00s", "Canal 22 Internacional",
+)
+OFFSET = re.compile(
+    r"(?:\+\s*[12]\b|\b(?:plus|mas)\s*[12]\b|\bdelay\b|\btimeshift\b|\btime[\s_-]*shift\b)",
+    re.I,
+)
+RESOLUTION = re.compile(r"\(\s*\d{3,4}\s*p\s*\)", re.I)
+BRACKET_TAG = re.compile(r"\[[^\]]*\]")
+ATTR = re.compile(r'([A-Za-z0-9_-]+)\s*=\s*"([^"]*)"')
+COUNTRY_WORDS = {
+    "mexico": "MX", "mex": "MX", "mx": "MX",
+    "colombia": "CO", "co": "CO",
+    "argentina": "AR", "ar": "AR",
+    "chile": "CL", "cl": "CL",
+    "peru": "PE", "pe": "PE",
+    "venezuela": "VE", "ve": "VE",
+    "ecuador": "EC", "ec": "EC",
+    "bolivia": "BO", "bo": "BO",
+    "paraguay": "PY", "py": "PY",
+    "uruguay": "UY", "uy": "UY",
+}
+REGION_WORDS = {
+    "latin", "america", "latinoamerica", "centroamerica", "caribe",
+}
+QUALITY_WORDS = {"hd", "sd", "fhd", "uhd", "4k"}
+GENERIC_WORDS = {"canal", "channel", "de", "la", "el", "los", "las", "y"}
+FIELDS = (
+    "praxi_id", "nombre_editorial", "listas_origen", "variantes_crudas",
+    "rango_candidato", "xmltv_id", "display_name", "puntuacion",
+    "tipo_coincidencia", "excepcion_manual", "programas_72h",
+    "horas_cobertura", "programa_vigente", "primer_programa_utc",
+    "ultimo_programa_utc", "huecos_mayores_90min", "ambiguo", "excluido",
+    "motivo_exclusion",
+)
+UNMATCHED_FIELDS = ("xmltv_id", "display_name", "programas_72h", "horas_cobertura")
+XMLTV_FIELDS = (
+    "xmltv_id", "display_name", "nombre_limpio", "nombre_desde_id",
+    "programas_72h", "horas_cobertura", "programa_vigente",
+)
+
+def log(message):
+    print("[EPG-AUDIT] " + str(message), flush=True)
+
+def strip_accents(value):
+    value = unicodedata.normalize("NFKD", value or "")
+    return "".join(char for char in value if not unicodedata.combining(char))
+
+def raw_tokens(value):
+    value = strip_accents(value).lower()
+    value = value.replace("latinoamerica", "latin america")
+    value = re.sub(r"[^a-z0-9]+", " ", value)
+    return value.split()
+
+def country_regions(value):
+    tokens = raw_tokens(value)
+    found = set()
+    for token in tokens:
+        if token in COUNTRY_WORDS:
+            found.add(COUNTRY_WORDS[token])
+    return found
+
+def clean_tokens(value, from_id=False):
+    value = RESOLUTION.sub(" ", value or "")
+    value = BRACKET_TAG.sub(" ", value)
+    tokens = raw_tokens(value)
+    if from_id:
+        tokens = [token for token in tokens if token not in {"mx", "mex"}]
+    while tokens and tokens[0] in {"canal", "channel"}:
+        tokens.pop(0)
+    cleaned = []
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if token == "latin" and index + 1 < len(tokens) and tokens[index + 1] == "america":
+            index += 2
+            continue
+        if token in COUNTRY_WORDS or token in QUALITY_WORDS or token in GENERIC_WORDS or token in REGION_WORDS:
+            index += 1
+            continue
+        cleaned.append(token)
+        index += 1
+    # TV solo es genérico como sufijo; MVS TV es una marca y se conserva.
+    if cleaned and cleaned[-1] == "tv" and not (len(cleaned) >= 2 and cleaned[-2] == "mvs"):
+        cleaned.pop()
+    return tuple(cleaned)
+
+def clean_name(value, from_id=False):
+    return " ".join(clean_tokens(value, from_id=from_id))
+
+def canonical_id(clean_name_value):
+    return "praxi:" + re.sub(r"\s+", "_", clean_name_value.strip())
+
+def region_compatible(editorial_region, candidate_region):
+    if not editorial_region:
+        return True
+    return candidate_region == editorial_region
+
+def numeric_compatible(editorial_tokens, candidate_tokens, exception):
+    editorial_numbers = {token for token in editorial_tokens if token.isdigit()}
+    candidate_numbers = {token for token in candidate_tokens if token.isdigit()}
+    if editorial_numbers == candidate_numbers:
+        return True
+    return bool(exception)
+
+def manual_exception(item, xid, id_clean):
+    if item["clean"] == "claro sports" and id_clean == "claro sports 1":
+        return "claro_sports_a_claro_sports_1"
+    if item["clean"] == "espn" and item["region"] == "MX" and id_clean == "espn":
+        return "espn_latin_america_mexico_a_espn_mx"
+    return ""
+
+def similarity_score(left_tokens, right_tokens):
+    if not left_tokens or not right_tokens:
+        return 0, "sin_coincidencia"
+    left = " ".join(left_tokens)
+    right = " ".join(right_tokens)
+    if left == right:
+        return 100, "nombre_limpio_exacto"
+    left_set, right_set = set(left_tokens), set(right_tokens)
+    if left_set == right_set:
+        return 95, "mismos_tokens_orden_distinto"
+    if left_set < right_set or right_set < left_set:
+        proportion = min(len(left_set), len(right_set)) / max(len(left_set), len(right_set))
+        return min(94, 85 + round(9 * proportion)), "contencion_de_tokens"
+    dice = (2 * len(left_set & right_set)) / (len(left_set) + len(right_set))
+    if dice >= 0.80:
+        score = 80 + round(4 * ((dice - 0.80) / 0.20))
+        return min(84, max(80, score)), "similitud_dice"
+    ratio = difflib.SequenceMatcher(None, left, right).ratio()
+    if ratio >= 0.75:
+        return min(79, max(60, 60 + round((ratio - 0.75) * 76))), "secuencia_respaldo"
+    return 0, "sin_coincidencia"
+
 def read_m3u(path):
- out=[]
- with path.open(encoding="utf-8-sig",errors="replace") as f:
-  for line in f:
-   if line.startswith("#EXTINF:"):
-    p=line[len("#EXTINF:"):];i=p.find(",");head=p[:i] if i>=0 else p;tail=p[i+1:].strip() if i>=0 else ""
-    a={k.lower():v for k,v in ATTR.findall(head)};name=a.get("tvg-name","").strip() or tail
-    if name:out.append(name)
- return out
-def editorials(root):
- alln={};counts={}
- for label,path in (("mexico",root/"Cat/mexico.m3u8"),("all_latin_america",root/"Cat/all_latin_america.m3u8")):
-  u=defaultdict(set)
-  for raw in read_m3u(path):
-   if norm(raw):u[norm(raw)].add(raw)
-  counts[label]=len(u)
-  for k,v in u.items():
-   e=alln.setdefault(k,{"raw":set(),"lists":set()});e["raw"].update(v);e["lists"].add(label)
- result=[]
- for k,v in sorted(alln.items()):
-  raw=sorted(v["raw"],key=lambda z:(len(z),z.casefold()))
-  result.append({"id":"praxi:"+k,"name":raw[0],"raw":sorted(v["raw"],key=str.casefold),"lists":sorted(v["lists"])})
- return result,counts
-def download():
- error=None
- for url in (URL,URL.replace("https://","http://",1)):
-  scheme="HTTPS" if url.startswith("https:") else "HTTP"
-  try:
-   q=urllib.request.Request(url,headers={"User-Agent":"Praxi-EPG-Alias-Audit/1.0"})
-   with urllib.request.urlopen(q,timeout=120) as r:
-    body=r.read();ct=r.headers.get("Content-Type","");ce=r.headers.get("Content-Encoding","")
-    log(f"descarga={scheme} Content-Type={ct or '(ausente)'} Content-Encoding={ce or '(ausente)'} bytes_comprimidos={len(body)}")
-    xml=gzip.decompress(body);log(f"bytes_descomprimidos={len(xml)}")
-    return xml,scheme,ct,ce,len(body)
-  except Exception as e:error=e;log(f"fallo_descarga={scheme}: {type(e).__name__}: {e}")
- raise RuntimeError(f"fallaron HTTPS y HTTP: {error}")
-def xmltime(s):
- m=re.match(r"^(\d{14})(?:\s*([+-]\d{4}))?",(s or "").strip())
- if not m:return None
- d=datetime.strptime(m.group(1),"%Y%m%d%H%M%S");o=m.group(2)
- if o:
-  sign=1 if o[0]=="+" else -1;tz=timezone(timedelta(minutes=sign*(int(o[1:3])*60+int(o[3:5]))))
- else:tz=timezone.utc
- return d.replace(tzinfo=tz).astimezone(timezone.utc)
-def parse_xml(xml):
- ch={};pr=defaultdict(list);nc=np=0
- try:
-  for _,e in ET.iterparse(io.BytesIO(xml),events=("end",)):
-   if e.tag=="channel":
-    xid=e.attrib.get("id","").strip()
-    if xid:ch[xid]=[(x.text or "").strip() for x in e.findall("display-name") if (x.text or "").strip()];nc+=1
-    e.clear()
-   elif e.tag=="programme":
-    np+=1;xid=e.attrib.get("channel","").strip();a=xmltime(e.attrib.get("start",""));z=xmltime(e.attrib.get("stop",""))
-    if xid and a and z and z>a:pr[xid].append((a,z))
-    e.clear()
- except ET.ParseError as e:raise RuntimeError(f"XMLTV inválido/incompleto: {e}") from e
- return ch,pr,nc,np
-def metrics(intervals,now):
- lo,hi=now-BEFORE,now+AFTER;parts=[];selected=[];n=0;current=False
- for a,b in intervals:
-  if b<=lo or a>=hi:continue
-  n+=1;current=current or a<=now<b;selected.append((a,b));parts.append((max(a,lo),min(b,hi)))
- if not parts:return n,0.0,current,"","",0
- parts.sort();merged=[]
- for a,b in parts:
-  if not merged or a>merged[-1][1]:merged.append([a,b])
-  elif b>merged[-1][1]:merged[-1][1]=b
- hours=sum((b-a).total_seconds() for a,b in merged)/3600
- gaps=sum(1 for x,y in zip(merged,merged[1:]) if (y[0]-x[1]).total_seconds()>MAX_GAP)
- first=min(a for a,_ in selected).strftime("%Y-%m-%dT%H:%M:%SZ");last=max(b for _,b in selected).strftime("%Y-%m-%dT%H:%M:%SZ")
- return n,hours,current,first,last,gaps
-def excluded(xid,ds,name):
- xid_tokens=set(toks(xid));display_tokens=[set(toks(v)) for v in ds]
- for known in NO_PROGRAM:
-  kt=set(toks(known))
-  if kt and (kt==xid_tokens or any(kt==dt for dt in display_tokens)):
-   return "ID conocido sin programas"
- joined=" ".join([xid]+ds)
- name_tokens=set(toks(name))
- if {"canal","5"}<=name_tokens and re.search(r"\b(?:xhgc|xhpn[h]?)\b",joined,re.I):
-  return "Canal 5 ambiguo: XHGC/XHPNH"
- if OFFSET.search(joined):return "desplazamiento horario (+1/+2/delay/timeshift)"
- return ""
-def cross(items,channels,programs,now):
- xm={x:metrics(programs.get(x,[]),now) for x in channels};rows=[];groups={};matched=set()
- for item in items:
-  found=[]
-  for xid,ds in channels.items():
-   best=(0,"sin_coincidencia",ds[0] if ds else xid)
-   for label,disp in [(d,True) for d in ds]+[(xid,False)]:
-    p,k=score(item["name"],label,disp)
-    if p>best[0] or (p==best[0] and disp and best[1].startswith("id_")):best=(p,k,label if disp else (ds[0] if ds else xid))
-   p,k,shown=best
-   if p>=MIN_SCORE:found.append({"xid":xid,"display":shown,"score":p,"kind":k,"m":xm.get(xid,(0,0,False,"","",0)),"reason":excluded(xid,ds,item["name"])})
-  found.sort(key=lambda c:(-c["score"],-c["m"][1],c["xid"].casefold()));found=found[:LIMIT];groups[item["id"]]=found
-  for rank,c in enumerate(found,1):
-   matched.add(c["xid"]);n,h,cur,first,last,gaps=c["m"]
-   vals=[item["id"],item["name"],"|".join(item["lists"])," || ".join(item["raw"]),rank,c["xid"],c["display"],c["score"],c["kind"],n,f"{h:.2f}","si" if cur else "no",first,last,gaps,"si" if c["reason"].startswith("Canal 5 ambiguo") else "no","si" if c["reason"] else "no",c["reason"]]
-   rows.append(dict(zip(FIELDS,vals)))
- return rows,groups,matched,xm
+    names = []
+    with path.open(encoding="utf-8-sig", errors="replace") as stream:
+        for line in stream:
+            if not line.startswith("#EXTINF:"):
+                continue
+            payload = line[len("#EXTINF:"):]
+            comma = payload.find(",")
+            header = payload[:comma] if comma >= 0 else payload
+            tail = payload[comma + 1:].strip() if comma >= 0 else ""
+            attrs = {key.lower(): value for key, value in ATTR.findall(header)}
+            name = attrs.get("tvg-name", "").strip() or tail
+            if name:
+                names.append(name)
+    return names
+
+def read_editorial_catalog(path):
+    content = path.read_text(encoding="utf-8", errors="replace")
+    pattern = re.compile(
+        r'\{\s*name:\s*"([^"]+)"\s*,\s*category:\s*"([^"]+)"',
+        re.S,
+    )
+    return [(match.group(1).strip(), match.group(2).strip()) for match in pattern.finditer(content)]
+
+def editorial_sources(root):
+    source_rows = {
+        "mexico": read_m3u(root / "Cat/mexico.m3u8"),
+        "all_latin_america": read_m3u(root / "Cat/all_latin_america.m3u8"),
+    }
+    catalog_rows = read_editorial_catalog(root / "components/LiveTv/Tasks/LivePopularChannels.brs")
+    grouped = {}
+    counts = {}
+    for source, names in source_rows.items():
+        identities = set()
+        for raw in names:
+            tokens = clean_tokens(raw)
+            if not tokens:
+                continue
+            clean = " ".join(tokens)
+            region_set = country_regions(raw)
+            region = next(iter(region_set)) if len(region_set) == 1 else ""
+            identity = (clean, region)
+            identities.add(identity)
+            entry = grouped.setdefault(identity, {
+                "clean": clean, "region": region, "raw": set(), "sources": set(),
+                "categories": set(),
+            })
+            entry["raw"].add(raw)
+            entry["sources"].add(source)
+        counts[source] = len(identities)
+    catalog_identities = set()
+    for raw, category in catalog_rows:
+        tokens = clean_tokens(raw)
+        if not tokens:
+            continue
+        clean = " ".join(tokens)
+        region_set = country_regions(raw)
+        region = next(iter(region_set)) if len(region_set) == 1 else ""
+        identity = (clean, region)
+        catalog_identities.add(identity)
+        entry = grouped.setdefault(identity, {
+            "clean": clean, "region": region, "raw": set(), "sources": set(),
+            "categories": set(),
+        })
+        entry["raw"].add(raw)
+        entry["sources"].add("catalogo_editorial")
+        entry["categories"].add(category)
+    counts["catalogo_editorial"] = len(catalog_identities)
+    items = []
+    for identity, entry in sorted(grouped.items(), key=lambda pair: (pair[0][0], pair[0][1])):
+        raw_values = sorted(entry["raw"], key=lambda value: (len(value), value.casefold()))
+        catalog_values = [value for value in raw_values if value in {name for name, _ in catalog_rows}]
+        preferred = sorted(catalog_values, key=lambda value: (len(value), value.casefold()))
+        name = preferred[0] if preferred else raw_values[0]
+        items.append({
+            "id": canonical_id(entry["clean"]),
+            "name": name,
+            "clean": entry["clean"],
+            "tokens": tuple(entry["clean"].split()),
+            "region": entry["region"],
+            "raw": sorted(entry["raw"], key=str.casefold),
+            "sources": sorted(entry["sources"]),
+            "categories": sorted(entry["categories"]),
+        })
+    return items, counts, len(catalog_rows), len(catalog_identities)
+
+def download_xmltv():
+    last_error = None
+    for url in (URL, URL.replace("https://", "http://", 1)):
+        scheme = "HTTPS" if url.startswith("https:") else "HTTP"
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "Praxi-EPG-Alias-Audit/2.0"})
+            with urllib.request.urlopen(request, timeout=120) as response:
+                body = response.read()
+                content_type = response.headers.get("Content-Type", "")
+                content_encoding = response.headers.get("Content-Encoding", "")
+                log(
+                    f"descarga={scheme} Content-Type={content_type or '(ausente)'} "
+                    f"Content-Encoding={content_encoding or '(ausente)'} "
+                    f"bytes_comprimidos={len(body)}"
+                )
+                xml_bytes = gzip.decompress(body)
+                log(f"bytes_descomprimidos={len(xml_bytes)}")
+                return xml_bytes, scheme, content_type, content_encoding, len(body)
+        except Exception as error:
+            last_error = error
+            log(f"fallo_descarga={scheme}: {type(error).__name__}: {error}")
+    raise RuntimeError(f"fallaron HTTPS y HTTP: {last_error}")
+
+def parse_xmltv_time(value):
+    match = re.match(r"^(\d{14})(?:\s*([+-]\d{4}))?", (value or "").strip())
+    if not match:
+        return None
+    naive = datetime.strptime(match.group(1), "%Y%m%d%H%M%S")
+    offset = match.group(2)
+    if offset:
+        sign = 1 if offset[0] == "+" else -1
+        zone = timezone(timedelta(minutes=sign * (int(offset[1:3]) * 60 + int(offset[3:5]))))
+    else:
+        zone = timezone.utc
+    return naive.replace(tzinfo=zone).astimezone(timezone.utc)
+
+def parse_xmltv(xml_bytes):
+    channels = {}
+    programmes = defaultdict(list)
+    channel_count = 0
+    programme_count = 0
+    try:
+        for _, element in ET.iterparse(io.BytesIO(xml_bytes), events=("end",)):
+            if element.tag == "channel":
+                xmltv_id = element.attrib.get("id", "").strip()
+                displays = [
+                    (child.text or "").strip()
+                    for child in element.findall("display-name")
+                    if (child.text or "").strip()
+                ]
+                if xmltv_id:
+                    channels[xmltv_id] = displays
+                    channel_count += 1
+                element.clear()
+            elif element.tag == "programme":
+                programme_count += 1
+                xmltv_id = element.attrib.get("channel", "").strip()
+                start = parse_xmltv_time(element.attrib.get("start", ""))
+                stop = parse_xmltv_time(element.attrib.get("stop", ""))
+                if xmltv_id and start and stop and stop > start:
+                    programmes[xmltv_id].append((start, stop))
+                element.clear()
+    except ET.ParseError as error:
+        raise RuntimeError(f"XMLTV inválido/incompleto: {error}") from error
+    return channels, programmes, channel_count, programme_count
+
+def channel_metrics(intervals, now):
+    window_start, window_end = now - BEFORE, now + AFTER
+    clipped = []
+    actual = []
+    count = 0
+    current = False
+    for start, stop in intervals:
+        if stop <= window_start or start >= window_end:
+            continue
+        count += 1
+        current = current or (start <= now < stop)
+        actual.append((start, stop))
+        clipped.append((max(start, window_start), min(stop, window_end)))
+    if not clipped:
+        return count, 0.0, current, "", "", 0
+    clipped.sort()
+    merged = []
+    for start, stop in clipped:
+        if not merged or start > merged[-1][1]:
+            merged.append([start, stop])
+        elif stop > merged[-1][1]:
+            merged[-1][1] = stop
+    coverage = sum((stop - start).total_seconds() for start, stop in merged) / 3600
+    large_gaps = sum(
+        1 for previous, following in zip(merged, merged[1:])
+        if (following[0] - previous[1]).total_seconds() > MAX_GAP_SECONDS
+    )
+    first = min(start for start, _ in actual).strftime("%Y-%m-%dT%H:%M:%SZ")
+    last = max(stop for _, stop in actual).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return count, coverage, current, first, last, large_gaps
+
+def known_without_programmes(xmltv_id, displays, id_clean, display_cleans):
+    known_clean = {clean_name(name) for name in NO_PROGRAM}
+    candidate_names = {id_clean, *display_cleans}
+    return bool(known_clean & candidate_names)
+
+def exclusion_reason(xmltv_id, displays, editorial_name, id_clean, display_cleans):
+    if known_without_programmes(xmltv_id, displays, id_clean, display_cleans):
+        return "ID conocido sin programas (13 exclusiones históricas)"
+    joined = " ".join([xmltv_id] + displays)
+    if editorial_name and set(clean_tokens(editorial_name)) == {"5"}:
+        if re.search(r"\b(?:xhgc|xhpn[h]?)\b", joined, re.I):
+            return "Canal 5 ambiguo: XHGC/XHPNH"
+    if OFFSET.search(joined):
+        return "Desplazamiento horario (+1/+2/delay/timeshift)"
+    return ""
+
+def match_channel(item, xmltv_id, displays):
+    id_tokens = clean_tokens(xmltv_id, from_id=True)
+    id_clean = " ".join(id_tokens)
+    display_options = [(display, clean_tokens(display)) for display in displays]
+    display_cleans = [" ".join(tokens) for _, tokens in display_options]
+    candidate_region = country_regions(" ".join([xmltv_id] + displays))
+    if len(candidate_region) > 1:
+        candidate_region_value = "MULTI"
+    else:
+        candidate_region_value = next(iter(candidate_region)) if candidate_region else ""
+    exception = manual_exception(item, xmltv_id, id_clean)
+    if not region_compatible(item["region"], candidate_region_value):
+        return None
+    best = None
+    for index, (display, tokens) in enumerate(display_options):
+        if not numeric_compatible(item["tokens"], tokens, exception):
+            continue
+        score, kind = similarity_score(item["tokens"], tokens)
+        candidate = (score, 1, kind, "display_name", display, tokens)
+        if best is None or candidate[:2] > best[:2]:
+            best = candidate
+    if numeric_compatible(item["tokens"], id_tokens, exception):
+        score, kind = similarity_score(item["tokens"], id_tokens)
+        candidate = (score, 0, kind, "id_limpio", displays[0] if displays else "", id_tokens)
+        if best is None or candidate[:2] > best[:2]:
+            best = candidate
+    if not best or best[0] < MIN_SCORE:
+        return None
+    score, _, kind, source_name, matched_value, matched_tokens = best
+    if exception:
+        kind += "_excepcion_manual"
+    reason = exclusion_reason(xmltv_id, displays, item["name"], id_clean, display_cleans)
+    return {
+        "xmltv_id": xmltv_id,
+        "display_name": displays[0] if displays else "",
+        "score": score,
+        "kind": f"{source_name}:{kind}",
+        "exception": exception,
+        "reason": reason,
+    }
+
+def cross_catalog(items, channels, programmes, now):
+    metrics = {
+        xmltv_id: channel_metrics(programmes.get(xmltv_id, []), now)
+        for xmltv_id in channels
+    }
+    rows = []
+    groups = {}
+    matched_xmltv = set()
+    for item in items:
+        found = []
+        for xmltv_id, displays in channels.items():
+            match = match_channel(item, xmltv_id, displays)
+            if match:
+                match["metrics"] = metrics[xmltv_id]
+                found.append(match)
+        found.sort(key=lambda candidate: (
+            -candidate["score"], -candidate["metrics"][1],
+            candidate["xmltv_id"].casefold(),
+        ))
+        found = found[:LIMIT]
+        groups[(item["clean"], item["region"])] = found
+        for rank, candidate in enumerate(found, 1):
+            matched_xmltv.add(candidate["xmltv_id"])
+            count, coverage, current, first, last, gaps = candidate["metrics"]
+            rows.append({
+                "praxi_id": item["id"],
+                "nombre_editorial": item["name"],
+                "listas_origen": "|".join(item["sources"]),
+                "variantes_crudas": " || ".join(item["raw"]),
+                "rango_candidato": rank,
+                "xmltv_id": candidate["xmltv_id"],
+                "display_name": candidate["display_name"],
+                "puntuacion": candidate["score"],
+                "tipo_coincidencia": candidate["kind"],
+                "excepcion_manual": candidate["exception"],
+                "programas_72h": count,
+                "horas_cobertura": f"{coverage:.2f}",
+                "programa_vigente": "si" if current else "no",
+                "primer_programa_utc": first,
+                "ultimo_programa_utc": last,
+                "huecos_mayores_90min": gaps,
+                "ambiguo": "si" if "Canal 5 ambiguo" in candidate["reason"] else "no",
+                "excluido": "si" if candidate["reason"] else "no",
+                "motivo_exclusion": candidate["reason"],
+            })
+    return rows, groups, matched_xmltv, metrics
+
+def best_for(item, groups):
+    found = groups.get((item["clean"], item["region"]), [])
+    return found[0] if found else None
+
+def cohort_summary(items, groups):
+    best = [best_for(item, groups) for item in items]
+    bands = {
+        "100": sum(1 for candidate in best if candidate and candidate["score"] == 100),
+        "95_99": sum(1 for candidate in best if candidate and 95 <= candidate["score"] <= 99),
+        "90_94": sum(1 for candidate in best if candidate and 90 <= candidate["score"] <= 94),
+        "80_89": sum(1 for candidate in best if candidate and 80 <= candidate["score"] <= 89),
+        "60_79": sum(1 for candidate in best if candidate and 60 <= candidate["score"] <= 79),
+    }
+    return {
+        "total": len(items),
+        "bands": bands,
+        "sin_candidato": sum(1 for candidate in best if candidate is None),
+        "ambiguos": sum(1 for candidate in best if candidate and "Canal 5 ambiguo" in candidate["reason"]),
+        "excluidos": sum(1 for candidate in best if candidate and candidate["reason"]),
+    }
+
+def write_csv(path, fields, rows):
+    with path.open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
 def main():
- root=Path(os.environ.get("GITHUB_WORKSPACE",Path(__file__).resolve().parents[2]));out=root/"audit-output";out.mkdir(parents=True,exist_ok=True)
- now=datetime.now(timezone.utc);base_items,counts=editorials(root);items=list(base_items)
- control_names={"praxi:espn_2":"ESPN 2","praxi:espn_3":"ESPN 3","praxi:fox_sports_premium":"FOX SPORTS PREMIUM","praxi:canal_5":"Canal 5"}
- for pid,display in control_names.items():
-  if not any(x["id"]==pid for x in items):
-   source="control_ambiguo" if pid=="praxi:canal_5" else "control_previo"
-   items.append({"id":pid,"name":display,"raw":[display],"lists":[source]})
- log(f"nombres_unicos_mexico={counts['mexico']} nombres_unicos_all_latin_america={counts['all_latin_america']} nombres_unicos_combinados={len(base_items)}")
- xml,scheme,ct,ce,compressed=download();channels,programs,nc,np=parse_xml(xml);log(f"XMLTV_validado=si canales_xmltv={nc} programas_totales={np}")
- rows,groups,matched,xm=cross(items,channels,programs,now)
- with (out/"aliases_candidates.csv").open("w",encoding="utf-8-sig",newline="") as f:w=csv.DictWriter(f,fieldnames=FIELDS);w.writeheader();w.writerows(rows)
- unmatched=[]
- for xid,ds in channels.items():
-  m=xm.get(xid,(0,0,False,"","",0))
-  if xid not in matched and m[0]>0:unmatched.append(dict(zip(UFIELDS,[xid,ds[0] if ds else "",m[0],f"{m[1]:.2f}"])))
- with (out/"unmatched_xmltv.csv").open("w",encoding="utf-8-sig",newline="") as f:w=csv.DictWriter(f,fieldnames=UFIELDS);w.writeheader();w.writerows(sorted(unmatched,key=lambda x:x["xmltv_id"].casefold()))
- best=[groups[x["id"]][0] if groups[x["id"]] else None for x in base_items]
- bands=[sum(1 for c in best if c and lo<=c["score"]<=hi) for lo,hi in ((100,100),(95,99),(90,94),(80,89),(60,79))]
- no=sum(c is None for c in best)
- amb=sum(1 for item in items if any(c["reason"].startswith("Canal 5 ambiguo") for c in groups[item["id"]]))
- exc=sum(1 for item in items if any(c["reason"] for c in groups[item["id"]]))
- controls=[];fail=[]
- for pid,xid in CONTROLS:
-  ok=any(r["praxi_id"]==pid and r["xmltv_id"]==xid and int(r["puntuacion"])==100 for r in rows)
-  controls.append(f"{pid} <- {xid}: {'OK' if ok else 'FALLO'}")
-  if not ok:fail.append(pid+" <- "+xid)
- summary=["# Auditoría XMLTV MX1",f"- Editoriales únicas México: **{counts['mexico']}**",f"- Editoriales únicas Latinoamérica: **{counts['all_latin_america']}**",f"- Editoriales únicas combinadas: **{len(base_items)}**",f"- Canales XMLTV: **{nc}**",f"- Programas totales: **{np}**",f"- Candidato 100: **{bands[0]}**",f"- Candidato 95–99: **{bands[1]}**",f"- Candidato 90–94: **{bands[2]}**",f"- Candidato 80–89: **{bands[3]}**",f"- Candidato 60–79: **{bands[4]}**",f"- Sin candidato: **{no}**",f"- Ambiguos Canal 5: **{amb}**",f"- Con candidato excluido: **{exc}**",f"- Filas CSV: **{len(rows)}**",f"- XMLTV con programas sin candidato: **{len(unmatched)}**",f"- Transporte: {scheme}; Content-Type {ct or '(ausente)'}; Content-Encoding {ce or '(ausente)'}; comprimido {compressed} bytes; descomprimido {len(xml)} bytes","","## Controles exactos",*[f"- {x}" for x in controls],"","Candidatos informativos; no se fijan aliases automáticamente."]
- for x in summary[1:17]:log(x.replace("- ","").replace("**",""))
- for x in controls:log("CONTROL "+x)
- dest=os.environ.get("GITHUB_STEP_SUMMARY")
- if dest:
-  with open(dest,"a",encoding="utf-8") as f:f.write("\n".join(summary)+"\n")
- if fail:log("FALLO_CONTROLES="+"; ".join(fail));return 2
- log("AUDITORIA_COMPLETADA=si");return 0
-if __name__=="__main__":sys.exit(main())
+    root = Path(os.environ.get("GITHUB_WORKSPACE", Path(__file__).resolve().parents[2]))
+    output = root / "audit-output"
+    output.mkdir(parents=True, exist_ok=True)
+    now = datetime.now(timezone.utc)
+    items, source_counts, catalog_rows, catalog_unique = editorial_sources(root)
+    m3u_items = [item for item in items if any(source in item["sources"] for source in ("mexico", "all_latin_america"))]
+    catalog_items = [item for item in items if "catalogo_editorial" in item["sources"]]
+    log(
+        "editoriales_unicos_limpios "
+        f"mexico={source_counts['mexico']} "
+        f"all_latin_america={source_counts['all_latin_america']} "
+        f"catalogo_editorial={catalog_unique} "
+        f"combinados_m3u={len(m3u_items)} "
+        f"combinados_tres_fuentes={len(items)} "
+        f"catalogo_registros={catalog_rows}"
+    )
+    xml_bytes, scheme, content_type, content_encoding, compressed_bytes = download_xmltv()
+    channels, programmes, channel_count, programme_count = parse_xmltv(xml_bytes)
+    log(f"XMLTV_valido=si canales_xmltv={channel_count} programas_totales={programme_count}")
+    rows, groups, matched_xmltv, all_metrics = cross_catalog(items, channels, programmes, now)
+    write_csv(output / "aliases_candidates.csv", FIELDS, rows)
+
+    unmatched = []
+    for xmltv_id, displays in channels.items():
+        metric = all_metrics[xmltv_id]
+        if xmltv_id not in matched_xmltv and metric[0] > 0:
+            unmatched.append({
+                "xmltv_id": xmltv_id,
+                "display_name": displays[0] if displays else "",
+                "programas_72h": metric[0],
+                "horas_cobertura": f"{metric[1]:.2f}",
+            })
+    unmatched.sort(key=lambda row: row["xmltv_id"].casefold())
+    write_csv(output / "unmatched_xmltv.csv", UNMATCHED_FIELDS, unmatched)
+
+    xmltv_rows = []
+    for xmltv_id, displays in channels.items():
+        metric = all_metrics[xmltv_id]
+        xmltv_rows.append({
+            "xmltv_id": xmltv_id,
+            "display_name": displays[0] if displays else "",
+            "nombre_limpio": clean_name(displays[0]) if displays else "",
+            "nombre_desde_id": clean_name(xmltv_id, from_id=True),
+            "programas_72h": metric[0],
+            "horas_cobertura": f"{metric[1]:.2f}",
+            "programa_vigente": "si" if metric[2] else "no",
+        })
+    xmltv_rows.sort(key=lambda row: row["xmltv_id"].casefold())
+    write_csv(output / "xmltv_channels.csv", XMLTV_FIELDS, xmltv_rows)
+
+    total_summary = cohort_summary(items, groups)
+    m3u_summary = cohort_summary(m3u_items, groups)
+    catalog_summary = cohort_summary(catalog_items, groups)
+    previous = {
+        "100": 0, "95_99": 0, "90_94": 0, "80_89": 11,
+        "60_79": 7, "sin_candidato": 221, "xmltv_sin_candidato": 142,
+    }
+    controls = (
+        ("praxi:espn_2", "ESPN.2.mx"),
+        ("praxi:espn_3", "ESPN.3.mx"),
+        ("praxi:fox_sports_premium", "FOX.SPORTS.PREMIUM.mx"),
+    )
+    control_results = []
+    control_failures = []
+    for praxi_id, xmltv_id in controls:
+        ok = any(
+            row["praxi_id"] == praxi_id and row["xmltv_id"] == xmltv_id
+            and int(row["puntuacion"]) == 100
+            for row in rows
+        )
+        label = f"{praxi_id} <- {xmltv_id}: {'OK' if ok else 'FALLO'}"
+        control_results.append(label)
+        if not ok:
+            control_failures.append(label)
+
+    summary = [
+        "# Auditoría XMLTV MX1 — normalización editorial",
+        f"- Nombres editoriales únicos México (limpios): **{source_counts['mexico']}**",
+        f"- Nombres editoriales únicos Latinoamérica (limpios): **{source_counts['all_latin_america']}**",
+        f"- Catálogo LivePopularCatalog: **{catalog_unique}** nombres únicos limpios en {catalog_rows} registros",
+        f"- Editoriales únicas combinadas M3U: **{len(m3u_items)}**",
+        f"- Editoriales únicas combinadas M3U + catálogo: **{len(items)}**",
+        f"- Canales XMLTV: **{channel_count}**",
+        f"- Programas XMLTV totales: **{programme_count}**",
+        f"- Editoriales con candidato 100: **{total_summary['bands']['100']}**",
+        f"- Editoriales con candidato 95–99: **{total_summary['bands']['95_99']}**",
+        f"- Editoriales con candidato 90–94: **{total_summary['bands']['90_94']}**",
+        f"- Editoriales con candidato 80–89: **{total_summary['bands']['80_89']}**",
+        f"- Editoriales con candidato 60–79: **{total_summary['bands']['60_79']}**",
+        f"- Editoriales sin candidato: **{total_summary['sin_candidato']}**",
+        f"- Editoriales ambiguas: **{total_summary['ambiguos']}**",
+        f"- Editoriales con candidato excluido: **{total_summary['excluidos']}**",
+        f"- XMLTV con programas sin candidato editorial: **{len(unmatched)}**",
+        f"- Filas aliases_candidates.csv: **{len(rows)}**",
+        f"- Filas xmltv_channels.csv: **{len(xmltv_rows)}**",
+        "",
+        "## Comparación de la cohorte Cat (M3U)",
+        f"- Corrida anterior: bandas 100={previous['100']}, 95–99={previous['95_99']}, 90–94={previous['90_94']}, 80–89={previous['80_89']}, 60–79={previous['60_79']}; sin candidato={previous['sin_candidato']}; XMLTV sin candidato={previous['xmltv_sin_candidato']}.",
+        f"- Corrida actual: bandas 100={m3u_summary['bands']['100']}, 95–99={m3u_summary['bands']['95_99']}, 90–94={m3u_summary['bands']['90_94']}, 80–89={m3u_summary['bands']['80_89']}, 60–79={m3u_summary['bands']['60_79']}; sin candidato={m3u_summary['sin_candidato']}; XMLTV sin candidato global={len(unmatched)}.",
+        "",
+        "## Catálogo editorial de 350 nombres",
+        f"- Fuente encontrada: components/LiveTv/Tasks/LivePopularChannels.brs → LivePopularCatalog(): {catalog_rows} registros y {catalog_unique} nombres únicos tras la limpieza de esta auditoría.",
+        "- No existe un archivo independiente de catálogo de 350 nombres dentro de data/; el catálogo editorial está embebido en LivePopularCatalog.",
+        "",
+        "## Controles exactos",
+        *[f"- {control}" for control in control_results],
+        "",
+        f"- Descarga: {scheme}; Content-Type={content_type or '(ausente)'}; Content-Encoding={content_encoding or '(ausente)'}; comprimido={compressed_bytes} bytes; descomprimido={len(xml_bytes)} bytes.",
+        "- Ventana de métricas: dos horas antes y 72 horas después de la hora UTC de ejecución; cobertura calculada sin traslapes.",
+        "- No se fijan aliases automáticamente.",
+    ]
+    for line in summary[1:19]:
+        log(line.replace("- ", "").replace("**", ""))
+    log(
+        "COMPARACION_CAT "
+        f"anterior_80_89={previous['80_89']} actual_80_89={m3u_summary['bands']['80_89']} "
+        f"anterior_60_79={previous['60_79']} actual_60_79={m3u_summary['bands']['60_79']} "
+        f"anterior_sin_candidato={previous['sin_candidato']} actual_sin_candidato={m3u_summary['sin_candidato']} "
+        f"anterior_xmltv_sin_candidato={previous['xmltv_sin_candidato']} actual_xmltv_sin_candidato={len(unmatched)}"
+    )
+    for control in control_results:
+        log("CONTROL " + control)
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as stream:
+            stream.write("\n".join(summary) + "\n")
+    if control_failures:
+        log("FALLO_CONTROLES=" + " | ".join(control_failures))
+        return 2
+    log("AUDITORIA_COMPLETADA=si")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
