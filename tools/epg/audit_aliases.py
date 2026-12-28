@@ -27,7 +27,7 @@ NO_PROGRAM = (
     "MTV Hits", "MTV 80s", "MTV 00s", "Canal 22 Internacional",
 )
 OFFSET = re.compile(
-    r"(?:\+\s*[12]\b|\b(?:plus|mas)\s*[12]\b|\bdelay\b|\btimeshift\b|\btime[\s_-]*shift\b)",
+    r"(?:[+-]\s*[12]\b|\b(?:plus|mas|minus|menos)\s*[12]\b|\bdelay\b|\btimeshift\b|\btime[\s_-]*shift\b)",
     re.I,
 )
 RESOLUTION = re.compile(r"\(\s*\d{3,4}\s*p\s*\)", re.I)
@@ -44,6 +44,7 @@ COUNTRY_WORDS = {
     "bolivia": "BO", "bo": "BO",
     "paraguay": "PY", "py": "PY",
     "uruguay": "UY", "uy": "UY",
+    "brazil": "BR", "brasil": "BR", "br": "BR",
 }
 REGION_WORDS = {"latinoamerica", "centroamerica", "caribe"}
 QUALITY_WORDS = {"hd", "sd", "fhd", "uhd", "4k"}
@@ -358,7 +359,11 @@ def exclusion_reason(xmltv_id, displays, editorial_name, id_clean, display_clean
         if re.search(r"\b(?:xhgc|xhpn[h]?)\b", joined, re.I):
             return "Canal 5 ambiguo: XHGC/XHPNH"
     if OFFSET.search(joined):
-        return "Desplazamiento horario (+1/+2/delay/timeshift)"
+        return "Desplazamiento horario (+1/-1/+2/-2/delay/timeshift)"
+    if editorial_name and clean_name(editorial_name) == "azteca 7" and re.search(r"XHLAT", joined, re.I):
+        return "Variante regional Azteca 7 XHLAT (Nuevo Laredo); no asociar al canal genérico"
+    if editorial_name and clean_name(editorial_name) == "multimedios" and re.search(r"multimedios[.\\s_-]*plus|plus[.\\s_-]*multimedios", joined, re.I):
+        return "Variante Multimedios Plus; no asociar a Multimedios general"
     return ""
 
 def match_channel(item, xmltv_id, displays):
@@ -376,10 +381,12 @@ def match_channel(item, xmltv_id, displays):
         exception = ""
     if not region_compatible(item["region"], candidate_region_value):
         return None
+    joined_identity = " ".join([xmltv_id] + displays)
+    offset_variant = bool(OFFSET.search(joined_identity))
     best = None
-    canal5_ambiguity = item["clean"] == "5" and bool(re.search(r"(?:XHGC|XHPNH)", " ".join([xmltv_id] + displays), re.I))
+    canal5_ambiguity = item["clean"] == "5" and bool(re.search(r"(?:XHGC|XHPNH)", joined_identity, re.I))
     for index, (display, tokens) in enumerate(display_options):
-        if not numeric_compatible(item["tokens"], tokens, exception):
+        if not numeric_compatible(item["tokens"], tokens, exception or offset_variant):
             continue
         if not semantic_overlap(item["tokens"], tokens, canal5_ambiguity):
             continue
@@ -387,7 +394,7 @@ def match_channel(item, xmltv_id, displays):
         candidate = (score, 1, kind, "display_name", display, tokens)
         if best is None or candidate[:2] > best[:2]:
             best = candidate
-    if numeric_compatible(item["tokens"], id_tokens, exception) and semantic_overlap(item["tokens"], id_tokens, canal5_ambiguity):
+    if numeric_compatible(item["tokens"], id_tokens, exception or offset_variant) and semantic_overlap(item["tokens"], id_tokens, canal5_ambiguity):
         score, kind = similarity_score(item["tokens"], id_tokens)
         candidate = (score, 0, kind, "id_limpio", displays[0] if displays else "", id_tokens)
         if best is None or candidate[:2] > best[:2]:
@@ -406,6 +413,48 @@ def match_channel(item, xmltv_id, displays):
         "exception": exception,
         "reason": reason,
     }
+
+def append_known_exclusion_controls(rows, channels, metrics):
+    existing = {
+        row["xmltv_id"] for row in rows
+        if row["motivo_exclusion"].startswith("ID conocido sin programas")
+    }
+    found = {}
+    known_clean = {clean_name(name): name for name in NO_PROGRAM}
+    for xmltv_id, displays in channels.items():
+        candidate_names = {clean_name(xmltv_id, from_id=True)}
+        candidate_names.update(clean_name(display) for display in displays)
+        for candidate_name in candidate_names:
+            if candidate_name in known_clean:
+                found[xmltv_id] = (known_clean[candidate_name], displays)
+                break
+    for xmltv_id, (known_name, displays) in found.items():
+        if xmltv_id in existing:
+            continue
+        count, coverage, current, first, last, gaps = metrics[xmltv_id]
+        display = displays[0] if displays else ""
+        rows.append({
+            "praxi_id": canonical_id(clean_name(known_name)),
+            "nombre_editorial": known_name,
+            "listas_origen": "control_exclusion",
+            "variantes_crudas": " || ".join(value for value in (known_name, display) if value),
+            "rango_candidato": 1,
+            "xmltv_id": xmltv_id,
+            "display_name": display,
+            "puntuacion": 100,
+            "tipo_coincidencia": "control_exclusion:identidad_historica_sin_programas",
+            "excepcion_manual": "",
+            "programas_72h": count,
+            "horas_cobertura": f"{coverage:.2f}",
+            "programa_vigente": "si" if current else "no",
+            "primer_programa_utc": first,
+            "ultimo_programa_utc": last,
+            "huecos_mayores_90min": gaps,
+            "ambiguo": "no",
+            "excluido": "si",
+            "motivo_exclusion": "ID conocido sin programas (13 exclusiones históricas)",
+        })
+    return len(found), len(existing | set(found)), sorted(set(known_clean.values()) - {value[0] for value in found.values()})
 
 def cross_catalog(items, channels, programmes, now):
     metrics = {
@@ -503,6 +552,7 @@ def main():
     channels, programmes, channel_count, programme_count = parse_xmltv(xml_bytes)
     log(f"XMLTV_valido=si canales_xmltv={channel_count} programas_totales={programme_count}")
     rows, groups, matched_xmltv, all_metrics = cross_catalog(items, channels, programmes, now)
+    known_ids_found, known_ids_excluded, known_names_missing = append_known_exclusion_controls(rows, channels, all_metrics)
     _, m3u_groups, m3u_matched_xmltv, _ = cross_catalog(m3u_items, channels, programmes, now)
     m3u_unmatched_xmltv = sum(1 for xmltv_id in channels if all_metrics[xmltv_id][0] > 0 and xmltv_id not in m3u_matched_xmltv)
     write_csv(output / "aliases_candidates.csv", FIELDS, rows)
@@ -578,6 +628,7 @@ def main():
         f"- Editoriales ambiguas: **{total_summary['ambiguos']}**",
         f"- Editoriales con candidato excluido: **{total_summary['excluidos']}**",
         f"- XMLTV con programas sin candidato editorial: **{len(unmatched)}**",
+        f"- IDs históricos sin programas encontrados/marcados: **{known_ids_found}/{len(NO_PROGRAM)}** ({known_ids_excluded} filas excluidas)",
         f"- Filas aliases_candidates.csv: **{len(rows)}**",
         f"- Filas xmltv_channels.csv: **{len(xmltv_rows)}**",
         "",
@@ -598,6 +649,9 @@ def main():
     ]
     for line in summary[1:19]:
         log(line.replace("- ", "").replace("**", ""))
+    log(f"EXCLUSIONES_HISTORICAS_sin_programas={known_ids_found}/{len(NO_PROGRAM)} filas_excluidas={known_ids_excluded} nombres_sin_id={len(known_names_missing)}")
+    if known_names_missing:
+        log("EXCLUSIONES_NO_ENCONTRADAS=" + " | ".join(known_names_missing))
     log(
         "COMPARACION_CAT "
         f"anterior_100={previous['100']} actual_100={m3u_summary['bands']['100']} "

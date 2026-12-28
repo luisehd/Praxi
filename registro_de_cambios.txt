@@ -1,6 +1,17 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
-Hora: 18:36 (UTC-6)
+Hora: 18:15 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · exclusiones y control de variantes regionales
+Motivo / Contexto: La revisión del inventario completo detectó cuatro IDs históricos sin programas que no tenían editorial candidata, además de variantes conocidas que no deben asociarse a canales genéricos.
+Cambio realizado:
+- El CSV incorpora controles explícitos para los 13 IDs conocidos sin programas, incluidos los que no tienen editorial en las listas; la auditoría reporta cuántos de los 13 encontró y marcó.
+- Se reconocen offsets negativos, se evita asociar Azteca 7 XHLAT y Multimedios Plus a canales genéricos y se valida Brasil como región para no cruzar señales brasileñas con IDs mexicanos.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:14 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · precisión de la marca Canal 5
 Motivo / Contexto: Ajuste de la expresión de detección de XHGC/XHPNH para que la excepción de ambigüedad se active con esos identificadores reales.
 Cambio realizado:
@@ -10,7 +21,7 @@ Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 
 
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
-Hora: 18:34 (UTC-6)
+Hora: 18:14 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · validación de identidad numérica
 Motivo / Contexto: La revisión del CSV encontró que un canal con nombre editorial compuesto solo por un número podía coincidir por contención con cualquier canal que incluyera ese mismo número, por ejemplo Canal 5 con ESPN 5.
 Cambio realizado:
@@ -21,7 +32,7 @@ Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 
 
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
-Hora: 18:28 (UTC-6)
+Hora: 18:12 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · precisión de regiones y comparación
 Motivo / Contexto: Revisión estática de la auditoría mejorada: se afinó la detección de región desde el ID XMLTV y se hizo comparable la cifra de XMLTV sin candidato con la cohorte Cat anterior.
 Cambio realizado:
@@ -32,7 +43,7 @@ Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 
 
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
-Hora: 18:25 (UTC-6)
+Hora: 18:11 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · normalización y catálogo editorial
 Motivo / Contexto: La primera tabla penalizaba coincidencias obvias por etiquetas regionales/calidad y comparaba solo display-name; además, no mostraba el inventario completo XMLTV ni el catálogo editorial real.
 Cambio realizado:
