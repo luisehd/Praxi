@@ -1,5 +1,16 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
+Hora: 18:00 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · ambigüedad de Canal 5
+Motivo / Contexto: La segunda ejecución verificó los tres controles exactos, pero los canales XHGC/XHPNH no tenían una identidad editorial canónica en las listas M3U y quedaban fuera de las marcas de ambigüedad.
+Cambio realizado:
+- Se añade una fila de control editorial Canal 5 para exponer XHGC y XHPNH como candidatos ambiguos y excluidos, sin incorporarlos como asociaciones.
+- Los conteos combinados siguen usando exclusivamente los 239 nombres únicos reales de ambas listas; los conteos de ambigüedad/exclusión consideran también las filas de control.
+Módulos afectados: Herramientas EPG · GitHub Actions · registro de cambios.
+Impacto / Notas: Sin cambios en la app ni en build 507. La Action vuelve a generar los CSV para aprobación manual.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
 Hora: 17:59 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · corrección del cruce
 Motivo / Contexto: La primera auditoría generó los CSV, pero los controles exactos fallaron y los sufijos .mx impedían reconocer algunas exclusiones conocidas.

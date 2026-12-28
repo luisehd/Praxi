@@ -136,10 +136,11 @@ def cross(items,channels,programs,now):
 def main():
  root=Path(os.environ.get("GITHUB_WORKSPACE",Path(__file__).resolve().parents[2]));out=root/"audit-output";out.mkdir(parents=True,exist_ok=True)
  now=datetime.now(timezone.utc);base_items,counts=editorials(root);items=list(base_items)
- control_names={"praxi:espn_2":"ESPN 2","praxi:espn_3":"ESPN 3","praxi:fox_sports_premium":"FOX SPORTS PREMIUM"}
+ control_names={"praxi:espn_2":"ESPN 2","praxi:espn_3":"ESPN 3","praxi:fox_sports_premium":"FOX SPORTS PREMIUM","praxi:canal_5":"Canal 5"}
  for pid,display in control_names.items():
   if not any(x["id"]==pid for x in items):
-   items.append({"id":pid,"name":display,"raw":[display],"lists":["control_previo"]})
+   source="control_ambiguo" if pid=="praxi:canal_5" else "control_previo"
+   items.append({"id":pid,"name":display,"raw":[display],"lists":[source]})
  log(f"nombres_unicos_mexico={counts['mexico']} nombres_unicos_all_latin_america={counts['all_latin_america']} nombres_unicos_combinados={len(base_items)}")
  xml,scheme,ct,ce,compressed=download();channels,programs,nc,np=parse_xml(xml);log(f"XMLTV_validado=si canales_xmltv={nc} programas_totales={np}")
  rows,groups,matched,xm=cross(items,channels,programs,now)
@@ -151,13 +152,15 @@ def main():
  with (out/"unmatched_xmltv.csv").open("w",encoding="utf-8-sig",newline="") as f:w=csv.DictWriter(f,fieldnames=UFIELDS);w.writeheader();w.writerows(sorted(unmatched,key=lambda x:x["xmltv_id"].casefold()))
  best=[groups[x["id"]][0] if groups[x["id"]] else None for x in base_items]
  bands=[sum(1 for c in best if c and lo<=c["score"]<=hi) for lo,hi in ((100,100),(95,99),(90,94),(80,89),(60,79))]
- no=sum(c is None for c in best);amb=sum(bool(c and c["reason"].startswith("Canal 5 ambiguo")) for c in best);exc=sum(bool(c and c["reason"]) for c in best)
+ no=sum(c is None for c in best)
+ amb=sum(1 for item in items if any(c["reason"].startswith("Canal 5 ambiguo") for c in groups[item["id"]]))
+ exc=sum(1 for item in items if any(c["reason"] for c in groups[item["id"]]))
  controls=[];fail=[]
  for pid,xid in CONTROLS:
   ok=any(r["praxi_id"]==pid and r["xmltv_id"]==xid and int(r["puntuacion"])==100 for r in rows)
   controls.append(f"{pid} <- {xid}: {'OK' if ok else 'FALLO'}")
   if not ok:fail.append(pid+" <- "+xid)
- summary=["# Auditoría XMLTV MX1",f"- Editoriales únicas México: **{counts['mexico']}**",f"- Editoriales únicas Latinoamérica: **{counts['all_latin_america']}**",f"- Editoriales únicas combinadas: **{len(items)}**",f"- Canales XMLTV: **{nc}**",f"- Programas totales: **{np}**",f"- Candidato 100: **{bands[0]}**",f"- Candidato 95–99: **{bands[1]}**",f"- Candidato 90–94: **{bands[2]}**",f"- Candidato 80–89: **{bands[3]}**",f"- Candidato 60–79: **{bands[4]}**",f"- Sin candidato: **{no}**",f"- Ambiguos Canal 5: **{amb}**",f"- Con candidato excluido: **{exc}**",f"- Filas CSV: **{len(rows)}**",f"- XMLTV con programas sin candidato: **{len(unmatched)}**",f"- Transporte: {scheme}; Content-Type {ct or '(ausente)'}; Content-Encoding {ce or '(ausente)'}; comprimido {compressed} bytes; descomprimido {len(xml)} bytes","","## Controles exactos",*[f"- {x}" for x in controls],"","Candidatos informativos; no se fijan aliases automáticamente."]
+ summary=["# Auditoría XMLTV MX1",f"- Editoriales únicas México: **{counts['mexico']}**",f"- Editoriales únicas Latinoamérica: **{counts['all_latin_america']}**",f"- Editoriales únicas combinadas: **{len(base_items)}**",f"- Canales XMLTV: **{nc}**",f"- Programas totales: **{np}**",f"- Candidato 100: **{bands[0]}**",f"- Candidato 95–99: **{bands[1]}**",f"- Candidato 90–94: **{bands[2]}**",f"- Candidato 80–89: **{bands[3]}**",f"- Candidato 60–79: **{bands[4]}**",f"- Sin candidato: **{no}**",f"- Ambiguos Canal 5: **{amb}**",f"- Con candidato excluido: **{exc}**",f"- Filas CSV: **{len(rows)}**",f"- XMLTV con programas sin candidato: **{len(unmatched)}**",f"- Transporte: {scheme}; Content-Type {ct or '(ausente)'}; Content-Encoding {ce or '(ausente)'}; comprimido {compressed} bytes; descomprimido {len(xml)} bytes","","## Controles exactos",*[f"- {x}" for x in controls],"","Candidatos informativos; no se fijan aliases automáticamente."]
  for x in summary[1:17]:log(x.replace("- ","").replace("**",""))
  for x in controls:log("CONTROL "+x)
  dest=os.environ.get("GITHUB_STEP_SUMMARY")
