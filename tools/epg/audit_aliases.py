@@ -45,9 +45,7 @@ COUNTRY_WORDS = {
     "paraguay": "PY", "py": "PY",
     "uruguay": "UY", "uy": "UY",
 }
-REGION_WORDS = {
-    "latin", "america", "latinoamerica", "centroamerica", "caribe",
-}
+REGION_WORDS = {"latinoamerica", "centroamerica", "caribe"}
 QUALITY_WORDS = {"hd", "sd", "fhd", "uhd", "4k"}
 GENERIC_WORDS = {"canal", "channel", "de", "la", "el", "los", "las", "y"}
 FIELDS = (
@@ -361,12 +359,14 @@ def match_channel(item, xmltv_id, displays):
     id_clean = " ".join(id_tokens)
     display_options = [(display, clean_tokens(display)) for display in displays]
     display_cleans = [" ".join(tokens) for _, tokens in display_options]
-    candidate_region = country_regions(" ".join([xmltv_id] + displays))
+    candidate_region = country_regions(xmltv_id) or country_regions(" ".join(displays))
     if len(candidate_region) > 1:
         candidate_region_value = "MULTI"
     else:
         candidate_region_value = next(iter(candidate_region)) if candidate_region else ""
     exception = manual_exception(item, xmltv_id, id_clean)
+    if exception == "espn_latin_america_mexico_a_espn_mx" and candidate_region_value != "MX":
+        exception = ""
     if not region_compatible(item["region"], candidate_region_value):
         return None
     best = None
@@ -457,12 +457,13 @@ def cohort_summary(items, groups):
         "80_89": sum(1 for candidate in best if candidate and 80 <= candidate["score"] <= 89),
         "60_79": sum(1 for candidate in best if candidate and 60 <= candidate["score"] <= 79),
     }
+    all_candidates = [groups.get((item["clean"], item["region"]), []) for item in items]
     return {
         "total": len(items),
         "bands": bands,
         "sin_candidato": sum(1 for candidate in best if candidate is None),
-        "ambiguos": sum(1 for candidate in best if candidate and "Canal 5 ambiguo" in candidate["reason"]),
-        "excluidos": sum(1 for candidate in best if candidate and candidate["reason"]),
+        "ambiguos": sum(1 for candidates in all_candidates if any("Canal 5 ambiguo" in candidate["reason"] for candidate in candidates)),
+        "excluidos": sum(1 for candidates in all_candidates if any(candidate["reason"] for candidate in candidates)),
     }
 
 def write_csv(path, fields, rows):
@@ -492,6 +493,8 @@ def main():
     channels, programmes, channel_count, programme_count = parse_xmltv(xml_bytes)
     log(f"XMLTV_valido=si canales_xmltv={channel_count} programas_totales={programme_count}")
     rows, groups, matched_xmltv, all_metrics = cross_catalog(items, channels, programmes, now)
+    _, m3u_groups, m3u_matched_xmltv, _ = cross_catalog(m3u_items, channels, programmes, now)
+    m3u_unmatched_xmltv = sum(1 for xmltv_id in channels if all_metrics[xmltv_id][0] > 0 and xmltv_id not in m3u_matched_xmltv)
     write_csv(output / "aliases_candidates.csv", FIELDS, rows)
 
     unmatched = []
@@ -570,7 +573,7 @@ def main():
         "",
         "## Comparación de la cohorte Cat (M3U)",
         f"- Corrida anterior: bandas 100={previous['100']}, 95–99={previous['95_99']}, 90–94={previous['90_94']}, 80–89={previous['80_89']}, 60–79={previous['60_79']}; sin candidato={previous['sin_candidato']}; XMLTV sin candidato={previous['xmltv_sin_candidato']}.",
-        f"- Corrida actual: bandas 100={m3u_summary['bands']['100']}, 95–99={m3u_summary['bands']['95_99']}, 90–94={m3u_summary['bands']['90_94']}, 80–89={m3u_summary['bands']['80_89']}, 60–79={m3u_summary['bands']['60_79']}; sin candidato={m3u_summary['sin_candidato']}; XMLTV sin candidato global={len(unmatched)}.",
+        f"- Corrida actual: bandas 100={m3u_summary['bands']['100']}, 95–99={m3u_summary['bands']['95_99']}, 90–94={m3u_summary['bands']['90_94']}, 80–89={m3u_summary['bands']['80_89']}, 60–79={m3u_summary['bands']['60_79']}; sin candidato={m3u_summary['sin_candidato']}; XMLTV sin candidato M3U={m3u_unmatched_xmltv}.",
         "",
         "## Catálogo editorial de 350 nombres",
         f"- Fuente encontrada: components/LiveTv/Tasks/LivePopularChannels.brs → LivePopularCatalog(): {catalog_rows} registros y {catalog_unique} nombres únicos tras la limpieza de esta auditoría.",
@@ -590,7 +593,7 @@ def main():
         f"anterior_80_89={previous['80_89']} actual_80_89={m3u_summary['bands']['80_89']} "
         f"anterior_60_79={previous['60_79']} actual_60_79={m3u_summary['bands']['60_79']} "
         f"anterior_sin_candidato={previous['sin_candidato']} actual_sin_candidato={m3u_summary['sin_candidato']} "
-        f"anterior_xmltv_sin_candidato={previous['xmltv_sin_candidato']} actual_xmltv_sin_candidato={len(unmatched)}"
+        f"anterior_xmltv_sin_candidato={previous['xmltv_sin_candidato']} actual_xmltv_sin_candidato_m3u={m3u_unmatched_xmltv}"
     )
     for control in control_results:
         log("CONTROL " + control)

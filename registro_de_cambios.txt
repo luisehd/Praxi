@@ -1,5 +1,16 @@
 Versión: 7.3 build 507 (sin cambio de versión)
 Fecha: 27/12/2026
+Hora: 18:28 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · precisión de regiones y comparación
+Motivo / Contexto: Revisión estática de la auditoría mejorada: se afinó la detección de región desde el ID XMLTV y se hizo comparable la cifra de XMLTV sin candidato con la cohorte Cat anterior.
+Cambio realizado:
+- La región del ID XMLTV prevalece sobre display-name alternativos al validar país; la excepción ESPN México solo se activa para una señal identificada como MX. «America» aislado deja de eliminarse como palabra regional.
+- Los conteos de ambigüedad/exclusión consideran todos los candidatos de cada editorial y la comparación histórica calcula XMLTV sin candidato usando solo la cohorte M3U, además del total combinado del artifact.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
 Hora: 18:25 (UTC-6)
 Área / Plataforma: Herramientas de auditoría · EPG XMLTV · normalización y catálogo editorial
 Motivo / Contexto: La primera tabla penalizaba coincidencias obvias por etiquetas regionales/calidad y comparaba solo display-name; además, no mostraba el inventario completo XMLTV ni el catálogo editorial real.
