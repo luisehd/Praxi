@@ -1,3 +1,16 @@
+Versión: 7.3 build 512
+Fecha: 28/12/2026
+Hora: 08:22 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · recuperación de guía EPG JSON
+Motivo / Contexto: Build 511 reportó ReadAsciiFile fallido al consultar la caché EPG inexistente en una instalación sin caché previa. El flujo no dejó diagnóstico del intento remoto y no alcanzó la guía JSON.
+Cambio realizado:
+- LiveEpgTask consulta primero cachefs:/praxi_epg_last_valid.json y verifica existencia con roFileSystem.Exists antes de cualquier ReadAsciiFile. La caché ausente se registra como tal y no genera error ni interrumpe el flujo.
+- Si la caché falta, está vencida o es inválida, se intenta el JSON remoto de epg-data. El log registra intento, HTTP, existencia del temporal, bytes, tiempo en ms y causa concreta de rechazo; un JSON válido se guarda en cachefs:/ para siguientes sesiones.
+- Se verifican con Exists también los temporales de respaldo XMLTV antes de leerlos. Se conserva el respaldo protegido de build 511: preflight HEAD, máximo 8 MB y únicamente HTTP 206. MX1 comprimido sigue excluido.
+- Se conserva el arranque temprano de EPG. Si el primer intento ocurre antes de que haya canales y falla, la integración espera el catálogo y permite un segundo intento remoto; el control de tarea activa y la caché de resultado evitan duplicar ejecuciones.
+Módulos afectados: components/LiveTv/Tasks/LiveEpgTask.brs · manifest · registro_de_cambios.txt.
+Impacto / Notas: Build 512. No se modifican alias, generador, workflows, diseño, código de YouTube ni la integración de inicio, porque el flujo actual ya reintenta cuando llega el catálogo. La ruta que fallaba era cachefs:/praxi_epg_last_valid.json; no era un recurso pkg:/ y no dependía de que estuviera incluido en el ZIP. La comprobación de existencia evita leer una caché inexistente. La prueba en Roku queda pendiente.
+
 Versión: 7.3 build 511
 Fecha: 28/12/2026
 Hora: 08:01 (UTC-6)

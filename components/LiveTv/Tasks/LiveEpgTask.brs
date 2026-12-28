@@ -134,9 +134,12 @@ function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer,
         return { code: -1, text: "", size: 0, path: "", rangeValid: false }
     end if
     code = msg.GetResponseCode()
-    stat = fs.Stat(path)
+    stat = invalid
     size = 0
-    if stat <> invalid and stat.type = "file" then size = stat.size
+    if fs.Exists(path)
+        stat = fs.Stat(path)
+        if stat <> invalid and stat.type = "file" then size = stat.size
+    end if
     if code <> 206
         fs.Delete(path)
         return { code: code, text: "", size: size, path: "", rangeValid: false }
@@ -155,6 +158,10 @@ function EpgDownloadRange(url as String, fromByte as Integer, toByte as Integer,
     end if
     expectedBytes = rangeInfo.rangeEnd - rangeInfo.rangeStart + 1
     if size <> expectedBytes or size <= 0 or size > EpgChunkBytes()
+        fs.Delete(path)
+        return { code: code, text: "", size: size, path: "", rangeValid: false }
+    end if
+    if fs.Exists(path) <> true
         fs.Delete(path)
         return { code: code, text: "", size: size, path: "", rangeValid: false }
     end if
@@ -455,6 +462,9 @@ end function
 ' Lee la respuesta HTTP 200 desde el temporal y procesa la cadena en bloques lógicos.
 ' El archivo completo queda temporalmente en memoria; EpgMaxBytes limita su tamaño.
 function EpgConsumeFile(path as String, st as Object) as Boolean
+    fs = CreateObject("roFileSystem")
+    if fs = invalid then return false
+    if fs.Exists(path) <> true then return false
     data = ReadAsciiFile(path)
     if data = "" then return false
     lowData = LCase(data)
@@ -507,38 +517,77 @@ function EpgNumber(value as Dynamic) as Integer
     return Val(value.ToStr())
 end function
 
-function EpgJsonValidate(data as Dynamic, nowSec as Integer) as Dynamic
-    if data = invalid or type(data) <> "String" then return invalid
-    if data = "" or Len(data) > 1000000 then return invalid
+function EpgJsonValidateDetailed(data as Dynamic, nowSec as Integer) as Object
+    if data = invalid or type(data) <> "String" then return { valid: false, reason: "archivo vacío o lectura fallida", ageMinutes: -1, channels: 0, generated: 0 }
+    if data = "" then return { valid: false, reason: "archivo vacío", ageMinutes: -1, channels: 0, generated: 0 }
+    if Len(data) > 1000000 then return { valid: false, reason: "JSON supera 1 MB", ageMinutes: -1, channels: 0, generated: 0 }
     guide = ParseJson(data)
-    if guide = invalid or type(guide) <> "roAssociativeArray" then return invalid
-    if EpgNumber(guide.version) <> 1 then return invalid
+    if guide = invalid or type(guide) <> "roAssociativeArray" then return { valid: false, reason: "parseo inválido", ageMinutes: -1, channels: 0, generated: 0 }
+    if EpgNumber(guide.version) <> 1 then return { valid: false, reason: "versión JSON no compatible", ageMinutes: -1, channels: 0, generated: 0 }
     generated = EpgNumber(guide.generated)
     windowStart = EpgNumber(guide.windowStart)
     windowEnd = EpgNumber(guide.windowEnd)
-    if generated <= 0 or generated > nowSec + 300 or nowSec - generated > 21600 then return invalid
-    if windowStart > nowSec or windowEnd < nowSec + 7200 then return invalid
-    if guide.channels = invalid then return invalid
-    if type(guide.channels) <> "roArray" then return invalid
-    if guide.channels.Count() < 70 then return invalid
-    return guide
+    ageMinutes = -1
+    if generated > 0 then ageMinutes = Int((nowSec - generated) / 60)
+    if generated <= 0 then return { valid: false, reason: "fecha de generación ausente o inválida", ageMinutes: ageMinutes, channels: 0, generated: generated }
+    if generated > nowSec + 300 then return { valid: false, reason: "fecha de generación futura", ageMinutes: ageMinutes, channels: 0, generated: generated }
+    if nowSec - generated > 21600 then return { valid: false, reason: "JSON vencido | antigüedadMin=" + ageMinutes.ToStr(), ageMinutes: ageMinutes, channels: 0, generated: generated }
+    if windowStart > nowSec or windowEnd < nowSec + 7200 then return { valid: false, reason: "ventana de programación vencida o insuficiente", ageMinutes: ageMinutes, channels: 0, generated: generated }
+    if guide.channels = invalid or type(guide.channels) <> "roArray" then return { valid: false, reason: "lista de canales ausente o inválida", ageMinutes: ageMinutes, channels: 0, generated: generated }
+    channelCount = guide.channels.Count()
+    if channelCount < 70 then return { valid: false, reason: "menos de 70 canales | canales=" + channelCount.ToStr(), ageMinutes: ageMinutes, channels: channelCount, generated: generated }
+    return { valid: true, reason: "", guide: guide, ageMinutes: ageMinutes, channels: channelCount, generated: generated }
 end function
 
-function EpgJsonReadFile(path as String, nowSec as Integer) as Dynamic
+function EpgJsonValidate(data as Dynamic, nowSec as Integer) as Dynamic
+    checked = EpgJsonValidateDetailed(data, nowSec)
+    if checked.valid = true then return checked.guide
+    return invalid
+end function
+
+function EpgJsonReadFile(path as String, nowSec as Integer) as Object
+    fs = CreateObject("roFileSystem")
+    if fs = invalid then return { exists: false, valid: false, reason: "roFileSystem no disponible", ageMinutes: -1, channels: 0 }
+    if fs.Exists(path) <> true then return { exists: false, valid: false, reason: "caché ausente", ageMinutes: -1, channels: 0 }
     data = ReadAsciiFile(path)
-    return EpgJsonValidate(data, nowSec)
+    if data = "" then return { exists: true, valid: false, reason: "lectura local vacía o fallida", ageMinutes: -1, channels: 0 }
+    checked = EpgJsonValidateDetailed(data, nowSec)
+    data = invalid
+    return { exists: true, valid: checked.valid, reason: checked.reason, guide: checked.guide, ageMinutes: checked.ageMinutes, channels: checked.channels, generated: checked.generated }
 end function
 
-' Descarga el JSON remoto y conserva una copia local solo después de validarlo.
+' Primero usa una caché persistente válida; solo si no existe o no sirve solicita el JSON remoto.
 function EpgJsonFetch(nowSec as Integer) as Dynamic
     path = "tmp:/praxi_epg_remote.json"
     cachePath = "cachefs:/praxi_epg_last_valid.json"
     fs = CreateObject("roFileSystem")
-    fs.Delete(path)
+    if fs = invalid
+        print "[Praxi][EPG] caché no consultable | motivo=roFileSystem no disponible"
+    else
+        cache = EpgJsonReadFile(cachePath, nowSec)
+        if cache.exists = true
+            if cache.valid = true
+                print "[Praxi][EPG] caché existe=si | válida=si | antigüedadMin=" + cache.ageMinutes.ToStr() + " | canales=" + cache.channels.ToStr()
+                return { guide: cache.guide, bytes: 0, fromCache: true, elapsedMs: 0 }
+            end if
+            print "[Praxi][EPG] caché existe=si | válida=no | motivo=" + cache.reason + " | antigüedadMin=" + cache.ageMinutes.ToStr() + " | canales=" + cache.channels.ToStr()
+        else
+            print "[Praxi][EPG] caché existe=no | motivo=" + cache.reason
+        end if
+    end if
+
     timer = CreateObject("roTimespan")
     timer.Mark()
+    if fs <> invalid
+        if fs.Exists(path) then fs.Delete(path)
+    end if
     transfer = CreateObject("roUrlTransfer")
     port = CreateObject("roMessagePort")
+    code = -2
+    size = 0
+    fileCreated = false
+    remoteReason = "no se pudo crear el transporte HTTP"
+    print "[Praxi][EPG] remoto intento | rama=epg-data"
     if transfer <> invalid and port <> invalid
         transfer.setMessagePort(port)
         transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
@@ -546,37 +595,81 @@ function EpgJsonFetch(nowSec as Integer) as Dynamic
         transfer.addHeader("User-Agent", "PraxiRoku/1.0 (app de Roku; github.com/luisehd/Praxi)")
         transfer.enableEncodings(true)
         transfer.SetUrl("https://raw.githubusercontent.com/luisehd/Praxi/epg-data/epg.json")
-        timer.Mark()
         if transfer.AsyncGetToFile(path) = true
             msg = wait(15000, port)
-            if type(msg) = "roUrlEvent" and msg.GetResponseCode() = 200
-                stat = fs.Stat(path)
-                size = 0
-                if stat <> invalid
-                    if stat.type = "file" then size = stat.size
-                end if
-                if size > 0 and size < 1000000
-                    data = ReadAsciiFile(path)
-                    guide = EpgJsonValidate(data, nowSec)
-                    if guide <> invalid
-                        WriteAsciiFile(cachePath, data)
-                        data = invalid
-                        fs.Delete(path)
-                        return { guide: guide, bytes: size, fromCache: false, elapsedMs: timer.TotalMilliseconds() }
-                    end if
-                    data = invalid
-                end if
+            if type(msg) = "roUrlEvent"
+                code = msg.GetResponseCode()
             else
-                if type(msg) <> "roUrlEvent" then transfer.AsyncCancel()
+                transfer.AsyncCancel()
+                code = -1
+                remoteReason = "tiempo agotado o evento HTTP ausente"
             end if
+        else
+            remoteReason = "AsyncGetToFile no pudo iniciar"
         end if
     end if
-    fs.Delete(path)
-    cached = EpgJsonReadFile(cachePath, nowSec)
-    if cached <> invalid
-        return { guide: cached, bytes: 0, fromCache: true, elapsedMs: timer.TotalMilliseconds() }
+    if fs <> invalid
+        if fs.Exists(path)
+            fileCreated = true
+            stat = fs.Stat(path)
+            if stat <> invalid and stat.type = "file" then size = stat.size
+        end if
     end if
-    return invalid
+    elapsedMs = timer.TotalMilliseconds()
+    print "[Praxi][EPG] remoto resultado | codigoHTTP=" + code.ToStr() + " | archivoCreado=" + EpgBoolText(fileCreated) + " | bytes=" + size.ToStr() + " | descargaMs=" + elapsedMs.ToStr()
+    if code <> 200
+        if code <> -1 and code <> -2 then remoteReason = "HTTP distinto de 200"
+        print "[Praxi][EPG] remoto rechazado | motivo=" + remoteReason
+        if fs <> invalid
+            if fs.Exists(path) then fs.Delete(path)
+        end if
+        return invalid
+    end if
+    if fileCreated <> true
+        print "[Praxi][EPG] remoto rechazado | motivo=archivo no creado"
+        return invalid
+    end if
+    if size <= 0
+        print "[Praxi][EPG] remoto rechazado | motivo=archivo vacío"
+        fs.Delete(path)
+        return invalid
+    end if
+    if size >= 1000000
+        print "[Praxi][EPG] remoto rechazado | motivo=JSON supera 1 MB | bytes=" + size.ToStr()
+        fs.Delete(path)
+        return invalid
+    end if
+    data = ReadAsciiFile(path)
+    fs.Delete(path)
+    if data = ""
+        print "[Praxi][EPG] remoto rechazado | motivo=lectura del temporal vacía o fallida"
+        return invalid
+    end if
+    checked = EpgJsonValidateDetailed(data, nowSec)
+    if checked.valid <> true
+        print "[Praxi][EPG] remoto rechazado | motivo=" + checked.reason + " | antigüedadMin=" + checked.ageMinutes.ToStr() + " | canales=" + checked.channels.ToStr()
+        data = invalid
+        return invalid
+    end if
+    saved = WriteAsciiFile(cachePath, data)
+    cacheSaved = false
+    if fs <> invalid
+        if fs.Exists(cachePath) then cacheSaved = true
+    end if
+    if cacheSaved
+        print "[Praxi][EPG] caché guardada | ruta=cachefs:/praxi_epg_last_valid.json | bytes=" + size.ToStr()
+    else
+        print "[Praxi][EPG] caché no guardada | escritura=" + EpgBoolText(saved)
+    end if
+    guide = checked.guide
+    data = invalid
+    print "[Praxi][EPG] remoto válido | canales=" + checked.channels.ToStr() + " | antigüedadMin=" + checked.ageMinutes.ToStr() + " | descargaMs=" + elapsedMs.ToStr()
+    return { guide: guide, bytes: size, fromCache: false, elapsedMs: elapsedMs }
+end function
+
+function EpgBoolText(value as Boolean) as String
+    if value then return "si"
+    return "no"
 end function
 
 function EpgLoadJson(nowSec as Integer) as Dynamic
@@ -679,7 +772,7 @@ sub runLiveEpg()
             print "[Praxi][EPG] respaldo omitido | motivo=JSON válido"
         end if
     else
-        print "[Praxi][EPG] JSON no disponible o vencido | se activa respaldo XMLTV"
+        print "[Praxi][EPG] JSON remoto y caché no válidos | se activa respaldo XMLTV"
         if jsonOnly then fallbackNames = []
     end if
     st = EpgCreateState(fallbackNames, nowSec)
