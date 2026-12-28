@@ -8,10 +8,13 @@ sub InvScrPlaybackInitialize()
     m.retryIndex = 0
     m.streamReachedPlaying = false
     m.backupAttempted = false
+    m.bufferAttemptFormat = ""
+    m.bufferAttemptOrigin = ""
     m.player.ObserveField("state", "OnInvPlayerState")
     m.player.ObserveField("pickVideo", "OnInvPickVideo")
     m.memTimer.ObserveField("fire", "OnInvMemTimer")
     m.liveTimer.ObserveField("fire", "OnInvLiveTimer")
+    m.invBufferTimer.ObserveField("fire", "OnInvBufferTimeout")
     m.liveManifestUrl = ""
     m.liveRefreshFailed = false
     m.liveInstance = ""
@@ -41,6 +44,14 @@ sub InvScrPlay(url as String, streamFormat as String)
     args = { url: url, streamFormat: streamFormat, title: InvScrStr(m.nowTitle), userAgent: ua, videoId: InvScrStr(m.currentVideoId), profileId: InvScrStr(m.profileId), description: desc, related: related, queue: queue, length: secs, isLive: m.currentIsLive }
     m.player.visible = true
     m.memTimer.control = "start"
+    m.bufferAttemptFormat = streamFormat
+    if url = InvScrLocalManifestUrl()
+        m.bufferAttemptOrigin = "local"
+    else
+        m.bufferAttemptOrigin = "instancia"
+    end if
+    m.invBufferTimer.control = "stop"
+    m.invBufferTimer.control = "start"
     m.player.CallFunc("PlayStream", args)
     if m.currentIsLive = true and url = InvScrLocalManifestUrl() then m.liveTimer.control = "start"
 end sub
@@ -52,6 +63,7 @@ end function
 sub InvScrStopPlayer()
     m.memTimer.control = "stop"
     m.liveTimer.control = "stop"
+    m.invBufferTimer.control = "stop"
     m.pendingDashId = ""
     m.retryQueue = []
     m.retryIndex = 0
@@ -361,6 +373,7 @@ end sub
 sub OnInvPlayerState()
     st = InvScrStr(m.player.state)
     print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.errorCode.ToStr() + " mensaje=" + InvScrStr(m.player.errorMessage)
+    if st = "playing" or st = "error" or st = "finished" then m.invBufferTimer.control = "stop"
     if st = "playing"
         m.streamReachedPlaying = true
         print "[Praxi][YouTube][Inv] reproduccion confirmada id=" + m.currentVideoId
@@ -396,6 +409,25 @@ sub OnInvPlayerState()
         end if
         InvScrAfterFinished()
     end if
+end sub
+
+' Vigilancia de inicio (build 510): si una fuente no llega a playing en 20 s, pasa a la siguiente alternativa y después a la instancia de respaldo.
+sub OnInvBufferTimeout()
+    if m.streamReachedPlaying = true then return
+    if m.player.visible <> true then return
+    if InvScrStr(m.player.state) = "playing" then return
+    modelo = ""
+    sistema = ""
+    dev = CreateObject("roDeviceInfo")
+    if dev <> invalid
+        modelo = InvScrStr(dev.GetModel())
+        sistema = InvScrStr(dev.GetVersion())
+    end if
+    print "[Praxi][YouTube][Inv] sin playing tras 20 s; estado=" + InvScrStr(m.player.state) + " origen=" + InvScrStr(m.bufferAttemptOrigin) + " formato=" + UCase(InvScrStr(m.bufferAttemptFormat)) + " modelo=" + modelo + " sistema=" + sistema
+    if InvScrRetryNext() then return
+    if InvScrTryBackup() then return
+    m.status.text = "No se pudo iniciar la reproducción. Intenta de nuevo."
+    InvScrStopPlayer()
 end sub
 
 ' ---------- Pestañas: Mis listas y Búsqueda ----------

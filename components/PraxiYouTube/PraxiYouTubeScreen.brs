@@ -17,6 +17,7 @@ sub init()
     m.server = m.top.FindNode("invServer")
     m.memTimer = m.top.FindNode("memTimer")
     m.liveTimer = m.top.FindNode("liveTimer")
+    m.invBufferTimer = m.top.FindNode("invBufferTimer")
     m.liveApiTask = m.top.FindNode("invLiveTask")
     m.listTask = m.top.FindNode("invHomeTask")
     InvScrPlaybackInitialize()
@@ -172,6 +173,7 @@ sub InvScrStopAll()
     if m.memTimer <> invalid then m.memTimer.control = "stop"
     if m.liveTimer <> invalid then m.liveTimer.control = "stop"
     if m.invLoadTimer <> invalid then m.invLoadTimer.control = "stop"
+    if m.invBufferTimer <> invalid then m.invBufferTimer.control = "stop"
     if m.menuAnim <> invalid then m.menuAnim.control = "stop"
     if m.contentAnim <> invalid then m.contentAnim.control = "stop"
     m.bgLoad = false

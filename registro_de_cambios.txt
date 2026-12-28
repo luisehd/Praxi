@@ -1,3 +1,18 @@
+Versión: 7.3 build 510
+Fecha: 28/12/2026
+Hora: 02:35 (UTC-6)
+Área / Plataforma: Roku · YouTube · Reproducción (vigilancia de inicio de flujos)
+Motivo / Contexto: En dispositivo, al elegir un video aparece pantalla negra con el indicador de carga y no cambia de fuente. El registro de build 509 muestra el manifiesto local servido completo y el reproductor en buffering durante unos 50 s, sin playing ni error.
+Cambio realizado:
+- PraxiYouTubePlayback.brs: al iniciar cada fuente se arma un temporizador de 20 s. Si la fuente no llega a playing, se pasa a la siguiente alternativa de la cola y, al agotarse, a la consulta de respaldo una sola vez. El temporizador se detiene en playing, error o finished y al salir.
+- PraxiYouTubeScreen.xml: nuevo temporizador invBufferTimer de 20 s.
+- PraxiYouTubeScreen.brs: invBufferTimer se asigna en init, antes de InvScrPlaybackInitialize, y se detiene en InvScrStopAll.
+- Registro: «sin playing tras 20 s» con estado, origen (local o instancia), formato, modelo y versión del sistema, sin URLs.
+- reglas_globales_del_proyecto.txt: nota de build 510 en §22.
+- manifest: build_version 509 -> 510.
+Módulos afectados: YouTube · reproducción · temporizadores de YouTube · documentación global · distribución Roku.
+Impacto / Notas: Build 510. El límite de 20 s es fijo y no cubre la consulta de la API ni las pausas de carga durante la reproducción. En el peor caso, cada fuente espera 20 s antes de pasar a la siguiente. Validación estática local: balance de Sub/Function/If, XML y nombres duplicados correctos; no aparecen palabras reservadas nuevas. Sin comprobar en dispositivo: que la fuente siguiente reproduzca, el mensaje final y que 20 s no corte inicios válidos.
+
 Versión: 7.3 build 509
 Fecha: 27/12/2026
 Hora: 20:07 (UTC-6)
