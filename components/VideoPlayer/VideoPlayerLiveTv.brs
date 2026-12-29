@@ -545,7 +545,13 @@ function LocalLiveSegmentIdentity(info as Dynamic, segmentUrl as String, segment
     end if
     label = "secuencia=" + sequence + ",inicio=" + startValue + ",duración=" + duration + ",tipo=" + segmentType
     if sequence = "" and startValue = "" and segmentUrl = "" then return { key: "", label: label }
-    key = sequence + "|" + startValue + "|" + duration + "|" + segmentType + "|" + segmentUrl
+    if sequence <> ""
+        key = "seq|" + sequence + "|" + segmentType
+    else if startValue <> ""
+        key = "start|" + startValue + "|" + duration + "|" + segmentType
+    else
+        key = "url|" + segmentUrl + "|" + segmentType
+    end if
     return { key: key, label: label }
 end function
 
