@@ -1248,13 +1248,15 @@ sub OnLocalLiveStreamingSegmentChanged(event as Object)
     info = event.GetData()
     LivePreviewSegmentProgress("streamingSegment", info)
     if not m.localLiveActive then return
-    if m.localLiveSegmentGeneration <> m.liveGen or m.localLiveSegmentAttempt <> m.localLiveAttempt then return
+    ctx = m.localLiveAttemptContext
+    if not LocalLiveAttemptContextCurrent(ctx) then return
     if info = invalid or type(info) <> "roAssociativeArray" then return
     LocalLiveSegmentDiagRecord("streamingSegment", info)
+    segmentContext = LocalLiveBuildSegmentAspectContext(info, "streamingSegment", ctx)
+    if segmentContext <> invalid then LocalLiveQueueSegmentAspectProbe(segmentContext)
     width = LocalLiveMetricValue(info, "width", "Width")
     height = LocalLiveMetricValue(info, "height", "Height")
     if width > 0 and height > 0
-        LocalLiveAspectCheck(width, height, info, "streamingSegment")
         if width * height > m.localLiveMetricState.maxWidth * m.localLiveMetricState.maxHeight
             m.localLiveMetricState.maxWidth = width
             m.localLiveMetricState.maxHeight = height
@@ -1313,99 +1315,59 @@ function LocalLiveIsAmbiguousSd(width as Integer, height as Integer) as Boolean
     return false
 end function
 
-sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic, origin as String, aspectRatio = 0.0 as Float, sarWidth = 1 as Integer, sarHeight = 1 as Integer)
-    if m.localLiveAspectDecision = true then return
-    if width <= 0 or height <= 0 then return
-    sequence = ""
-    if type(info) = "roAssociativeArray" and info.DoesExist("segSequence") then sequence = SafeStr(info.segSequence)
-    sequenceKey = origin + ":" + sequence
-    if sequence <> "" and sequenceKey = m.localLiveAspectLastSequence then return
-    if sequence <> "" then m.localLiveAspectLastSequence = sequenceKey
+sub LocalLiveAspectCheck(width as Float, height as Float, ratio as Float, sarWidth as Integer, sarHeight as Integer, sarPresent as Boolean, origin as String, ctx as Dynamic)
+    if not LocalLiveAttemptContextCurrent(ctx) or m.localLiveAspectDecision then return
     m.localLiveAspectLastWidth = width
     m.localLiveAspectLastHeight = height
-    if origin = "segmento_sps"
-        m.localLiveAspectLastSarWidth = sarWidth
-        m.localLiveAspectLastSarHeight = sarHeight
-    end if
-    if LocalLiveIsAmbiguousSd(Int(width), Int(height)) and aspectRatio <= 0
+    m.localLiveAspectLastRatio = ratio
+    m.localLiveAspectLastSarWidth = sarWidth
+    m.localLiveAspectLastSarHeight = sarHeight
+    if sarPresent <> true or ratio <= 0
         m.localLiveAspectLastKind = "unknown"
-        m.localLiveAspectLastRatio = 0.0
-        if m.localLiveSegmentAspectTask <> invalid then return
-        if m.localLiveAspectTimedOut
-            if not m.localLiveAspectUnknownLogged
-                LocalLiveAspectLog("desconocida", width, height, 0.0, "SD_anamórfica_sin_relación_de_visualización", -1, origin)
-                m.localLiveAspectUnknownLogged = true
-            end if
-            LocalLiveAspectReveal()
-        end if
         return
     end if
-    ratio = width / height
-    if aspectRatio > 0 then ratio = aspectRatio
-    m.localLiveAspectLastRatio = ratio
-    if ratio < 1.7777
+    if ratio < 1.60
         m.localLiveAspectDecision = true
         m.localLiveAspectLastKind = "narrow"
-        decision = "saltada"
-        if m.localLiveAspectTimedOut or m.localLiveAspectUnknownRevealed then decision = "tardía"
-        LocalLiveAspectLog(decision, width, height, ratio, "relación_menor_que_1.7777", -1, origin, sarWidth, sarHeight)
+        m.localLiveAspectStateByIndex[ctx.optionIndex.ToStr()] = "narrow"
+        LocalLiveAspectLog("estrecha", width, height, ratio, "DAR_confiable_menor_que_1.60", origin, ctx, true, sarWidth, sarHeight)
         StopLocalLiveAspectTimer()
-        if m.localLiveFallbackActive
-            if SafeStr(m.top.displayMode) = "fullscreen"
-                LocalLiveAspectApplyZoom(width, height, ratio)
-                LocalLiveAspectReveal()
-            else
-                LocalLiveAspectReveal()
-                FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
-            end if
-            return
-        end if
-        LocalLiveSegmentDiagLog(m.localLiveIndex)
-        if m.localLiveIndex + 1 < m.localLiveUrls.Count()
-            if not LocalLiveIsPreflightNarrow(m.localLiveIndex) then m.localLiveNarrowIndexes.Push(m.localLiveIndex)
-        end if
-        if TryNextLocalLiveUrl(true)
-            FlashAV("Formato estrecho; probando otra señal")
-            return
-        end if
-        m.localLiveFallbackActive = true
-        if SafeStr(m.top.displayMode) = "fullscreen"
-            LocalLiveAspectApplyZoom(width, height, ratio)
+        if ctx.selectionType = "manual"
+            LocalLiveLogOptionChange(ctx, "manual_respetada")
             LocalLiveAspectReveal()
+            if LocalLiveAllOptionsNarrow() then LocalLiveShowNarrowNotice(ctx)
+            return
+        end if
+        if ctx.optionIndex + 1 < ctx.optionCount
+            LocalLiveLogOptionChange(ctx, ctx.reason)
+            LocalLiveSegmentDiagLog(ctx.optionIndex)
+            LocalLiveAspectReveal()
+            if TryNextLocalLiveUrl("imagen_estrecha") then return
+        end if
+        if LocalLiveAllOptionsNarrow()
+            LocalLiveLogOptionChange(ctx, "fin_opciones_sin_panorama")
+            LocalLiveAspectReveal()
+            LocalLiveShowNarrowNotice(ctx)
         else
+            LocalLiveLogOptionChange(ctx, ctx.reason)
             LocalLiveAspectReveal()
-            FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
         end if
         return
     end if
     if ratio <= 2.40
         m.localLiveAspectDecision = true
         m.localLiveAspectLastKind = "valid"
-        LocalLiveAspectLog("aceptada", width, height, ratio, "panorámica_válida", -1, origin, sarWidth, sarHeight)
+        m.localLiveAspectStateByIndex[ctx.optionIndex.ToStr()] = "panoramic"
+        LocalLiveAspectLog("panoramica", width, height, ratio, "DAR_confiable_entre_1.60_y_2.40", origin, ctx, true, sarWidth, sarHeight)
         StopLocalLiveAspectTimer()
-        RestoreLocalLiveVideoGeometry()
+        LocalLiveLogOptionChange(ctx, ctx.reason)
         LocalLiveAspectReveal()
         return
     end if
-    m.localLiveAspectLastKind = "wide"
-    if m.localLiveSegmentAspectTask <> invalid then return
+    m.localLiveAspectLastKind = "unknown"
     if not m.localLiveAspectUnknownLogged
-        LocalLiveAspectLog("desconocida", width, height, ratio, "demasiado_ancha;_se_conserva_comportamiento_vigente", -1, origin, sarWidth, sarHeight)
+        LocalLiveAspectLog("desconocida", width, height, ratio, "DAR_fuera_del_intervalo_de_clasificacion", origin, ctx, true, sarWidth, sarHeight)
         m.localLiveAspectUnknownLogged = true
-    end if
-    m.localLiveAspectUnknownRevealed = true
-    LocalLiveAspectReveal()
-    if not m.localLiveEverPlayed then return
-    m.localLiveAspectInvalidStreak = m.localLiveAspectInvalidStreak + 1
-    if m.localLiveAspectInvalidStreak < 3 then return
-    m.localLiveAspectDecision = true
-    LocalLiveAspectLog("saltada", width, height, ratio, "demasiado_ancha;_3_muestras_consecutivas", -1, origin, sarWidth, sarHeight)
-    LocalLiveSegmentDiagLog(m.localLiveIndex)
-    if TryNextLocalLiveUrl(false)
-        FlashAV("Formato no válido; probando otra señal")
-    else
-        PraxiAppendTvLogEntry("FORMATO NO VÁLIDO: no hay más alternativas · se conserva la señal actual")
-        FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
     end if
 end sub
 
@@ -1413,32 +1375,21 @@ sub OnLocalLiveDownloadedSegment(event as Object)
     info = event.GetData()
     LivePreviewSegmentProgress("downloadedSegment", info)
     if not m.localLiveActive then return
-    if m.localLiveSegmentGeneration <> m.liveGen or m.localLiveSegmentAttempt <> m.localLiveAttempt then return
+    ctx = m.localLiveAttemptContext
+    if not LocalLiveAttemptContextCurrent(ctx) then return
     if info = invalid or type(info) <> "roAssociativeArray" then return
     LocalLiveSegmentDiagRecord("downloadedSegment", info)
+    segmentContext = LocalLiveBuildSegmentAspectContext(info, "downloadedSegment", ctx)
     status = LocalLiveMetricValue(info, "status", "Status")
     if status <> 0
+        if segmentContext <> invalid then LocalLiveProbeNoStart(segmentContext, "segmento_no_descargado")
         m.localLiveMetricState.segmentErrors = m.localLiveMetricState.segmentErrors + 1
         LocalLivePublishMetrics()
         return
     end if
-    segmentType = LocalLiveMetricValue(info, "segType", "SegType")
-    if segmentType <> 0 and segmentType <> 2 then return
+    if segmentContext <> invalid then LocalLiveQueueSegmentAspectProbe(segmentContext)
     width = LocalLiveMetricValue(info, "width", "Width")
     height = LocalLiveMetricValue(info, "height", "Height")
-    segmentUrl = LocalLiveSegmentAspectUrlValue(info)
-    segmentContext = invalid
-    if segmentUrl <> ""
-        segmentContext = { segmentUrl: segmentUrl, segType: Int(segmentType), generation: m.liveGen, channelCode: SafeStr(m.top.channelCode), alternativeIndex: m.localLiveIndex, attempt: m.localLiveAttempt, channelName: SafeStr(m.top.channelName), sourceCode: LocalLiveSourceCodeAt(m.localLiveSourceCodes, m.localLiveIndex), alternativeUrl: SafeStr(m.localLiveUrls[m.localLiveIndex]), cancelRequested: false }
-        m.localLiveSegmentAspectLast = segmentContext
-    end if
-    shouldProbe = (width <= 0 or height <= 0)
-    if width > 0 and height > 0
-        rawRatio = width / height
-        if LocalLiveIsAmbiguousSd(Int(width), Int(height)) or rawRatio > 2.40 then shouldProbe = true
-    end if
-    if segmentContext <> invalid and shouldProbe and not m.localLiveAspectDecision then LocalLiveQueueSegmentAspectProbe(segmentContext)
-    if width > 0 and height > 0 then LocalLiveAspectCheck(width, height, info, "downloadedSegment")
     if width > 0 and height > 0 and width * height > m.localLiveMetricState.maxWidth * m.localLiveMetricState.maxHeight
         m.localLiveMetricState.maxWidth = width
         m.localLiveMetricState.maxHeight = height
