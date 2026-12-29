@@ -25,15 +25,19 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveSegmentAspectTask = invalid
     m.localLiveSegmentAspectTaskContext = invalid
     m.localLiveSegmentAspectTaskResultHandled = false
-    m.localLiveSegmentAspectPending = invalid
-    m.localLiveSegmentAspectLast = invalid
-    m.localLiveSegmentAspectCache = {}
-    m.localLiveSegmentAspectTriedAttempt = -1
+    m.localLiveSegmentAspectQueue = []
+    m.localLiveSegmentAspectSeen = {}
+    m.localLiveSegmentAspectNoUrlSeen = {}
+    m.localLiveSegmentAspectProbeCount = 0
+    m.localLiveAttemptContext = invalid
+    m.localLiveAspectProbeContext = invalid
+    m.localLiveAspectTimerContext = invalid
+    m.localLiveAspectStateByIndex = {}
+    m.localLiveOptionChangeLogged = {}
+    m.localLiveAspectNoticeShown = false
     m.localLiveAspectTimerExpiredPending = false
     m.localLiveAspectLastSarWidth = 1
     m.localLiveAspectLastSarHeight = 1
-    m.localLiveNarrowIndexes = []
-    m.localLiveFallbackActive = false
     m.localLiveAspectCoverActive = false
     m.localLiveAspectTimer = CreateObject("roSGNode", "Timer")
     m.localLiveAspectTimerStarted = false
@@ -46,10 +50,6 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveAspectLastWidth = 0
     m.localLiveAspectLastHeight = 0
     m.localLiveAspectLastRatio = 0.0
-    m.localLiveAspectZoomApplied = false
-    m.localLiveZoomBaseWidth = 0
-    m.localLiveZoomBaseHeight = 0
-    m.localLiveZoomBaseTranslation = [0, 0]
     if m.localLiveAspectTimer <> invalid
         m.localLiveAspectTimer.duration = 6
         m.localLiveAspectTimer.repeat = false
@@ -151,6 +151,18 @@ sub OnChannelCodeSet(event as Object)
     if channelCode = "" then return
     if m.localLiveActive and m.localLiveIndex >= 0 then LocalLiveSegmentDiagLog(m.localLiveIndex)
     CancelLocalLiveSegmentAspectTask("canal")
+    m.localLiveSegmentAspectQueue = []
+    m.localLiveSegmentAspectSeen = {}
+    m.localLiveSegmentAspectNoUrlSeen = {}
+    m.localLiveSegmentAspectProbeCount = 0
+    m.localLiveAttemptContext = invalid
+    m.localLiveAspectProbeContext = invalid
+    m.localLiveAspectTimerContext = invalid
+    m.localLiveAspectStateByIndex = {}
+    m.localLiveOptionChangeLogged = {}
+    m.localLiveAspectNoticeShown = false
+    LiveTvViewSet("aspectNotice", "")
+    m.localLiveAttempt = 0
     m.localLiveSegmentGeneration = -1
     m.localLiveSegmentAttempt = -1
     CancelLocalLiveAspectProbe()
@@ -200,9 +212,7 @@ sub OnChannelCodeSet(event as Object)
         if m.top.localLiveHeaders <> invalid then m.localLiveHeaders = m.top.localLiveHeaders
         if m.top.localLiveSourceCodes <> invalid then m.localLiveSourceCodes = m.top.localLiveSourceCodes
         m.localLiveActive = true
-        m.localLiveIndex = 0
-        m.localLiveNarrowIndexes = []
-        m.localLiveFallbackActive = false
+        m.localLiveIndex = -1
         m.localLiveAspectCoverActive = true
         m.video.opacity = 0.0
         m.top.localLiveAlternativeCount = m.localLiveUrls.Count()
@@ -378,7 +388,7 @@ sub OnLocalLiveStartTimer(event as Object)
     if m.osdMode <> "live" then return
     m.localLiveStartGeneration = -1
     PraxiAppendTvLogEntry("INICIO: sesión anterior liberada; sondeando aspecto de la primera alternativa")
-    StartLocalLiveAspectProbe(0)
+    StartLocalLiveAspectProbe(0, "inicial", "seleccion_inicial")
 end sub
 
 function LocalLiveBrowserUserAgent() as String
