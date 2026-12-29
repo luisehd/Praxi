@@ -435,11 +435,8 @@ end function
 function LSA_Mpeg2NextStartCode(data as Object, startAt as Integer, count as Integer) as Dynamic
     i = startAt
     while i + 3 < count
-        prefixLength = LSA_StartCodeLen(data, i, count)
-        if prefixLength > 0
-            if i + prefixLength < count
-                return { offset: i, prefixLength: prefixLength, code: data[i + prefixLength] }
-            end if
+        if data[i] = 0 and data[i + 1] = 0 and data[i + 2] = 1
+            return { offset: i, prefixLength: 3, code: data[i + 3] }
         end if
         i = i + 1
     end while
