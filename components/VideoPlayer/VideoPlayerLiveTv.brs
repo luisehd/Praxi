@@ -544,10 +544,22 @@ function LocalLiveSegmentIdentity(info as Dynamic, segmentUrl as String, segment
     return { key: key, label: label }
 end function
 
+function LocalLiveProbePendingFields(ctx as Dynamic) as String
+    if ctx = invalid then return "codecDeclarado=no_declarado | codecDetectado=pendiente | contenedor=desconocido | extensión=-- | segType=desconocido | HTTP=0 | HTTP1=0 | HTTP2=0 | bytes=0 | firma=-- | SPS=false | ancho=0 | alto=0 | SAR=1:1 | SAR_explicito=false | DAR=0"
+    extension = SafeStr(ctx.extension)
+    if extension = "" then extension = "--"
+    return "codecDeclarado=" + SafeStr(ctx.attemptContext.declaredCodec) + " | codecDetectado=pendiente | contenedor=desconocido | extensión=" + extension + " | segType=" + SafeStr(ctx.segmentType) + " | HTTP=0 | HTTP1=0 | HTTP2=0 | bytes=0 | firma=-- | SPS=false | ancho=0 | alto=0 | SAR=1:1 | SAR_explicito=false | DAR=0"
+end function
+
+function LocalLiveProbeResultFields(result as Dynamic) as String
+    if result = invalid then return "codecDeclarado=no_declarado | codecDetectado=desconocido | contenedor=desconocido | extensión=-- | segType=desconocido | HTTP=0 | HTTP1=0 | HTTP2=0 | bytes=0 | firma=-- | SPS=false | ancho=0 | alto=0 | SAR=1:1 | SAR_explicito=false | DAR=0"
+    return "codecDeclarado=" + SafeStr(result.declaredCodec) + " | codecDetectado=" + SafeStr(result.codec) + " | contenedor=" + SafeStr(result.container) + " | extensión=" + SafeStr(result.segmentExtension) + " | segType=" + SafeStr(result.segmentType) + " | HTTP=" + SafeStr(result.httpCode) + " | HTTP1=" + SafeStr(result.httpFirstCode) + " | HTTP2=" + SafeStr(result.httpRetryCode) + " | bytes=" + SafeStr(result.bytesRead) + " | firma=" + SafeStr(result.signature) + " | SPS=" + SafeStr(result.spsFound) + " | ancho=" + SafeStr(result.width) + " | alto=" + SafeStr(result.height) + " | SAR=" + SafeStr(result.sarWidth) + ":" + SafeStr(result.sarHeight) + " | SAR_explicito=" + SafeStr(result.sarPresent) + " | DAR=" + SafeStr(result.dar)
+end function
+
 sub LocalLiveProbeNoStart(segmentContext as Dynamic, reason as String)
     if segmentContext = invalid then return
     attemptContext = segmentContext.attemptContext
-    line = "SONDEO SPS NO INICIADO | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + segmentContext.origin + " | segType=" + segmentContext.segmentType + " | segmento=" + segmentContext.segmentLabel + " | motivo=" + reason
+    line = "SONDEO SPS NO INICIADO | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + segmentContext.origin + " | segmento=" + segmentContext.segmentLabel + " | " + LocalLiveProbePendingFields(segmentContext) + " | motivo=" + reason
     PraxiAppendTvLogEntry(line)
 end sub
 
@@ -557,13 +569,13 @@ sub CancelLocalLiveSegmentAspectTask(reason as String)
         ctx = m.localLiveSegmentAspectTaskContext
         if ctx <> invalid
             ctx.cancelRequested = true
-            PraxiAppendTvLogEntry("SONDEO SPS CANCELACION | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | motivo=" + reason)
+            PraxiAppendTvLogEntry("SONDEO SPS CANCELACION | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | motivo=" + reason)
         end if
         m.localLiveSegmentAspectTask.cancelRequested = true
     end if
     if m.localLiveSegmentAspectQueue <> invalid
         for each queuedContext in m.localLiveSegmentAspectQueue
-            PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(queuedContext.attemptContext) + " | origen=" + queuedContext.origin + " | segmento=" + queuedContext.segmentLabel + " | motivo=" + reason)
+            PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(queuedContext.attemptContext) + " | origen=" + queuedContext.origin + " | segmento=" + queuedContext.segmentLabel + " | " + LocalLiveProbePendingFields(queuedContext) + " | motivo=" + reason)
         end for
     end if
     m.localLiveSegmentAspectQueue = []
@@ -721,7 +733,7 @@ sub LocalLiveStartNextSegmentAspectProbe()
             LocalLiveStartSegmentAspectProbe(ctx)
             return
         end if
-        PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | motivo=cola_obsoleta")
+        PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | motivo=cola_obsoleta)
     end while
 end sub
 
@@ -761,7 +773,7 @@ sub LocalLiveStartSegmentAspectProbe(ctx as Object)
     task.declaredCodec = ctx.declaredCodec
     task.segmentIdentity = ctx.segmentLabel
     task.cancelRequested = false
-    line = "SONDEO SPS INICIO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segType=" + ctx.segmentType + " | segmento=" + ctx.segmentLabel + " | extensión=" + ctx.extension + " | codecDeclarado=" + ctx.declaredCodec + " | número=" + m.localLiveSegmentAspectProbeCount.ToStr() + "/3 | timeout=8000ms"
+    line = "SONDEO SPS INICIO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | número=" + m.localLiveSegmentAspectProbeCount.ToStr() + "/3 | timeout=8000ms
     PraxiAppendTvLogEntry(line)
     task.control = "run"
 end sub
@@ -810,13 +822,13 @@ sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
     line = "SONDEO SPS FIN | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + SafeStr(ctx.origin) + " | segType=" + SafeStr(result.segmentType) + " | segmento=" + SafeStr(result.segmentIdentity) + " | extensión=" + SafeStr(result.segmentExtension) + " | contenedor=" + SafeStr(result.container) + " | codecDeclarado=" + SafeStr(result.declaredCodec) + " | codecDetectado=" + SafeStr(result.codec) + " | HTTP=" + SafeStr(result.httpCode) + " | HTTP1=" + SafeStr(result.httpFirstCode) + " | HTTP2=" + SafeStr(result.httpRetryCode) + " | bytes=" + SafeStr(result.bytesRead) + " | firma=" + SafeStr(result.signature) + " | SPS=" + SafeStr(result.spsFound) + " | ancho=" + SafeStr(result.width) + " | alto=" + SafeStr(result.height) + " | SAR=" + SafeStr(result.sarWidth) + ":" + SafeStr(result.sarHeight) + " | SAR_explicito=" + SafeStr(result.sarPresent) + " | DAR=" + SafeStr(result.dar) + " | clasificación=" + classification + " | ms=" + SafeStr(result.elapsedMs) + " | reintento=" + SafeStr(result.retried) + " | motivo=" + SafeStr(result.reason)
     PraxiAppendTvLogEntry(line)
     if result.cancelled = true or task.cancelRequested = true
-        PraxiAppendTvLogEntry("SONDEO SPS CANCELACION | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + SafeStr(ctx.origin) + " | segmento=" + SafeStr(ctx.segmentLabel) + " | motivo=" + SafeStr(result.reason))
+        PraxiAppendTvLogEntry("SONDEO SPS CANCELACION | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + SafeStr(ctx.origin) + " | segmento=" + SafeStr(ctx.segmentLabel) + " | " + LocalLiveProbeResultFields(result) + " | motivo=" + SafeStr(result.reason))
     end if
     m.localLiveSegmentAspectTask = invalid
     m.localLiveSegmentAspectTaskContext = invalid
     m.localLiveSegmentAspectTaskResultHandled = false
     if not current
-        PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(attemptContext) + " | motivo=contexto_de_reproduccion_no_vigente")
+        PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(attemptContext) + " | " + LocalLiveProbeResultFields(result) + " | motivo=contexto_de_reproduccion_no_vigente")
     else if result.cancelled = true
         if m.localLiveAspectTimerExpiredPending and m.localLiveSegmentAspectQueue.Count() = 0
             m.localLiveAspectTimedOut = true
