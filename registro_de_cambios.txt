@@ -1,3 +1,16 @@
+Versión: 7.3 build 517
+Fecha: 29/12/2026
+Hora: 00:12 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · corrección de ejecución del catálogo popular incremental
+Motivo / Contexto: En build 516, la agregación del catálogo popular se interrumpió en LiveLocalTask.brs porque SafeStr no está definida en el espacio de nombres del componente Task. LiveLocalTask.xml no carga PraxiStringUtils.brs; la tarea ya dispone de LiveLocalText.
+Cambio realizado:
+- components/LiveTv/Tasks/LiveLocalTask.brs: sustituye la única llamada SafeStr(existingChannel._popularEditorialKey) por LiveLocalText(existingChannel._popularEditorialKey). La función local convierte invalid en cadena vacía y conserva la comparación textual requerida; no se añade dependencia al XML ni se modifica la agregación.
+- manifest: build_version 516 -> 517.
+- No se modifican LiveLocalTask.xml, fuentes M3U, filtros, orden, EPG, vista previa, reproductor, diseño ni Tema 2.
+- Validación estática: referencia SafeStr eliminada del archivo y balance Function/End Function y Sub/End Sub revisado. No se dispone de compilador BrightScript en este entorno.
+Módulos afectados: components/LiveTv/Tasks/LiveLocalTask.brs · manifest · registro_de_cambios.txt.
+Impacto / Notas: La corrección elimina la llamada no resuelta que detenía la agregación. La compilación, el arranque y el procesamiento completo de las cinco fuentes deben confirmarse en Roku; el workflow de distribución solo empaqueta el ZIP.
+
 Versión: 7.3 build 516
 Fecha: 29/12/2026
 Hora: 00:00 (UTC-6)

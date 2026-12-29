@@ -704,7 +704,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                             end if
                             if not popularFill
                                 editorialKey = LCase(popularCategory) + "|" + LivePopularNormalize(channelName)
-                                if SafeStr(existingChannel._popularEditorialKey) <> editorialKey
+                                if LiveLocalText(existingChannel._popularEditorialKey) <> editorialKey
                                     existingChannel._popularEditorialKey = editorialKey
                                     channelChanged = true
                                 end if
@@ -1082,4 +1082,3 @@ sub runLiveLocalRequest()
     if sourceKey <> "popular" then print "[Praxi][TV] TAREA completa | segundos="; LiveLocalElapsedText(totalTimer.TotalMilliseconds()); " | ms="; totalTimer.TotalMilliseconds(); " | canales="; channels.Count(); " | fuentesOk="; successfulSources; " | fuentesFallidas="; failedSources
     m.top.result = { ok: false, sourceKey: sourceKey, message: "No se pudo descargar ninguna de las fuentes de TV.", channels: [], categories: [], channelIndexes: {}, source: "combined", successfulSources: 0, failedSources: failedSources, sourceDiagnostics: sourceDiagnostics, refreshGeneration: m.top.refreshGeneration, refreshChannelId: m.top.refreshChannelId }
 end sub
-
