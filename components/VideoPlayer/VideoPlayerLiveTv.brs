@@ -1371,7 +1371,6 @@ sub LocalLiveAspectCheck(width as Float, height as Float, ratio as Float, sarWid
         if ctx.optionIndex + 1 < ctx.optionCount
             LocalLiveLogOptionChange(ctx, ctx.reason)
             LocalLiveSegmentDiagLog(ctx)
-            LocalLiveAspectReveal()
             if TryNextLocalLiveUrl("imagen_estrecha") then return
         end if
         if LocalLiveAllOptionsNarrow()
