@@ -390,7 +390,6 @@ sub OnLocalLiveStartTimer(event as Object)
     if m.localLiveStartGeneration <> m.top.requestGeneration then return
     if m.osdMode <> "live" then return
     m.localLiveStartGeneration = -1
-    PraxiAppendTvLogEntry("INICIO: sesión anterior liberada; sondeando aspecto de la primera alternativa")
     StartLocalLiveAspectProbe(0, "inicial", "seleccion_inicial")
 end sub
 
@@ -1159,29 +1158,27 @@ end function
 
 sub FinishLocalLiveFailure(errorCode as Integer)
     if not m.localLiveActive then return
-    if m.localLiveIndex >= 0 then LocalLiveSegmentDiagLog(m.localLiveIndex)
+    ctx = m.localLiveAttemptContext
+    if ctx <> invalid then LocalLiveSegmentDiagLog(ctx)
+    LocalLiveLogOptionChange(ctx, "error")
     CancelLocalLiveSegmentAspectTask("fallo_local")
     CancelLocalLiveAspectProbe()
     StopLocalLiveAspectTimer()
     m.video.opacity = 1.0
     m.localLiveActive = false
     m.localLiveStartGeneration = -1
-    CancelLocalLiveAspectProbe()
-    StopLocalLiveAspectTimer()
-    m.video.opacity = 1.0
     if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
     LivePreviewProgressStop()
     LiveStallDisarm()
     m.spinner.visible = false
     m.acceptLiveVideoEvents = false
-    PraxiAppendTvLogEntry("FALLO LOCAL: URLs agotadas · generación=" + m.liveGen.ToStr() + " · último intento=" + m.localLiveAttempt.ToStr() + " · código=" + errorCode.ToStr())
-    print "[Praxi][TV Local] Agotadas URLs para: " + SafeStr(m.top.channelName)
+    PraxiAppendTvLogEntry("FALLO LOCAL | " + LocalLiveAttemptContextText(ctx) + " | opciones_agotadas=true | código=" + errorCode.ToStr())
+    print "[Praxi][TV Local] Agotadas opciones para " + SafeStr(ctx.channelName)
     m.video.control = "stop"
     m.video.content = invalid
     m.top.localLiveExhausted = true
-    m.top.stateGeneration = m.liveGen
+    m.top.stateGeneration = ctx.generation
     m.top.state = "error"
-    ' Notifica el fallo aunque state ya tuviera el valor "error".
     m.top.localLiveFailureGeneration = m.top.requestGeneration
 end sub
 
@@ -1426,6 +1423,8 @@ sub LivePreviewProgressStart()
     if SafeStr(m.top.displayMode) <> "preview" or m.osdMode <> "live" then return
     if SafeStr(m.video.state) <> "playing" then return
     if m.livePreviewWatching = true then return
+    ctx = m.localLiveAttemptContext
+    if not LocalLiveAttemptContextCurrent(ctx) then return
     m.livePreviewWatching = true
     m.livePreviewFrozen = false
     m.livePreviewLastPosition = Val(SafeStr(m.video.position))
@@ -1433,8 +1432,8 @@ sub LivePreviewProgressStart()
     m.livePreviewLastDownloadedSignature = ""
     m.livePreviewLastProgressSource = "inicio"
     m.livePreviewFreezeClock = invalid
-    LiveTvControllerWatchdog("start", "stall", 15, m.liveGen, "preview_progreso")
-    PraxiAppendTvLogEntry("VISTA PREVIA: vigilancia iniciada | umbral=15 s | generación=" + m.liveGen.ToStr())
+    LiveTvControllerWatchdog("start", "stall", 15, ctx.generation, "preview_progreso")
+    PraxiAppendTvLogEntry("VISTA PREVIA VIGILANCIA INICIO | " + LocalLiveAttemptContextText(ctx) + " | umbral=15s")
 end sub
 
 sub LivePreviewProgressStop()
@@ -1453,16 +1452,18 @@ end sub
 sub LivePreviewProgressObserved(source as String)
     if m.livePreviewWatching <> true then return
     if SafeStr(m.top.displayMode) <> "preview" or m.osdMode <> "live" or SafeStr(m.video.state) <> "playing" then return
+    ctx = m.localLiveAttemptContext
+    if not LocalLiveAttemptContextCurrent(ctx) then return
     if m.livePreviewFrozen = true
         elapsedMs = 0
         if m.livePreviewFreezeClock <> invalid then elapsedMs = m.livePreviewFreezeClock.TotalMilliseconds()
         elapsedText = (Int(elapsedMs / 1000)).ToStr() + "." + Right("00" + (elapsedMs mod 1000).ToStr(), 3)
-        PraxiAppendTvLogEntry("VISTA PREVIA: progreso recuperado | segundosSinProgreso=" + elapsedText + " | señal=" + source + " | generación=" + m.liveGen.ToStr())
+        PraxiAppendTvLogEntry("VISTA PREVIA PROGRESO RECUPERADO | " + LocalLiveAttemptContextText(ctx) + " | segundos_sin_progreso=" + elapsedText + " | señal=" + source)
         m.livePreviewFrozen = false
         m.livePreviewFreezeClock = invalid
     end if
     m.livePreviewLastProgressSource = source
-    LiveTvControllerWatchdog("start", "stall", 15, m.liveGen, "preview_progreso")
+    LiveTvControllerWatchdog("start", "stall", 15, ctx.generation, "preview_progreso")
 end sub
 
 sub LivePreviewPositionProgress(position as Dynamic)
@@ -1499,7 +1500,9 @@ end sub
 
 sub LivePreviewProgressTimeout(data as Object)
     if data = invalid or SafeStr(data.stage) <> "preview_progreso" then return
-    if data.generation <> m.liveGen then return
+    ctx = m.localLiveAttemptContext
+    if not LocalLiveAttemptContextCurrent(ctx) then return
+    if data.generation <> ctx.generation then return
     if m.liveTvController <> invalid and data.sequence <> m.liveTvController.stallSequence then return
     if m.livePreviewWatching <> true or m.livePreviewFrozen = true then return
     if SafeStr(m.top.displayMode) <> "preview" or m.osdMode <> "live" then return
@@ -1516,7 +1519,7 @@ sub LivePreviewProgressTimeout(data as Object)
     downloadText = Left(m.livePreviewLastDownloadedSignature, 100)
     if streamText = "" then streamText = "sin_datos"
     if downloadText = "" then downloadText = "sin_datos"
-    line = "VISTA PREVIA: posible congelamiento | estado=playing | sin progreso observable durante 15 s | posicion=" + positionText + " | streamingSegment=" + streamText + " | downloadedSegment=" + downloadText + " | últimaSeñal=" + m.livePreviewLastProgressSource + " | generación=" + m.liveGen.ToStr()
+    line = "VISTA PREVIA POSIBLE CONGELAMIENTO | " + LocalLiveAttemptContextText(ctx) + " | estado=playing | sin_progreso=15s | posicion=" + positionText + " | streamingSegment=" + streamText + " | downloadedSegment=" + downloadText + " | últimaSeñal=" + m.livePreviewLastProgressSource
     print "[Praxi][TV Preview] " + line
     PraxiAppendTvLogEntry(line)
 end sub
@@ -1581,7 +1584,7 @@ end function
 function LocalLiveDiagnosticSummary() as String
     summary = ""
     if m.video.HasField("errorInfo")
-        fields = LocalLiveInfoFields(m.video.GetField("errorInfo"), ["category", "errcode", "source", "drmerrcode", "ignored", "clipId", "dbgmsg"])
+        fields = LocalLiveInfoFields(m.video.GetField("errorInfo"), ["category", "errcode", "drmerrcode", "ignored", "clipId"])
         if fields <> "" then summary = "errorInfo{" + fields + "}"
     end if
     if m.video.HasField("completedStreamInfo")
