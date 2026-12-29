@@ -20,11 +20,8 @@ sub init()
     m.liveStatusLabel = m.top.FindNode("liveStatusLabel")
     m.aspectNotice = m.top.FindNode("aspectNotice")
     m.aspectNoticeLabel = m.top.FindNode("aspectNoticeLabel")
-    m.aspectNoticeTimer = CreateObject("roSGNode", "Timer")
-    if m.aspectNoticeTimer <> invalid
-        m.aspectNoticeTimer.repeat = false
-        m.aspectNoticeTimer.ObserveField("fire", "OnAspectNoticeTimer")
-    end if
+    m.aspectNoticeTimer = m.top.FindNode("aspectNoticeTimer")
+    if m.aspectNoticeTimer <> invalid then m.aspectNoticeTimer.ObserveField("fire", "OnAspectNoticeTimer")
     m.lastAspectNotice = ""
     m.tvControlLegend = m.top.FindNode("tvControlLegend")
     m.tvControlLegendRow = m.top.FindNode("tvControlLegendRow")
