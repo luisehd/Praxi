@@ -10,6 +10,8 @@
     </interface>
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubePlayer.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubePlayerTimeline.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeEmojiIndex.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeEmojiTitle.brs" />
     <children>
         <Video id="ipVideo" translation="[0,0]" width="1920" height="1080" enableUI="false" />
         <Group id="ipControls" visible="false">
@@ -18,6 +20,7 @@
             <Label id="ipTitle" translation="[320,96]" width="1520" height="56" color="0xF8F5EEFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="40" />
             </Label>
+            <Group id="ipTitleRich" visible="false" />
             <Group id="ipBar" translation="[0,764]">
                 <Label id="ipDescBtn" translation="[1500,-50]" width="300" horizAlign="right" text="Descripción" visible="false" color="0xB8C4C2FF">
                     <Font role="font" uri="font:BoldSystemFontFile" size="26" />

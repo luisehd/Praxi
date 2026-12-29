@@ -16,6 +16,7 @@ sub init()
     m.controls = m.top.FindNode("ipControls")
     m.shade = m.top.FindNode("ipShade")
     m.title = m.top.FindNode("ipTitle")
+    m.titleRich = m.top.FindNode("ipTitleRich")
     m.descBtn = m.top.FindNode("ipDescBtn")
     m.desc = m.top.FindNode("ipDesc")
     m.queueHeader = m.top.FindNode("ipQueueHeader")
@@ -570,7 +571,7 @@ function PlayStream(args as Object) as Boolean
     m.profileId = IplStr(args.profileId)
     m.top.errorCode = 0
     m.top.errorMessage = ""
-    m.title.text = IplStr(args.title)
+    EmojiTitleShow(m.title, m.titleRich, IplStr(args.title), 40, 1520, 1)
     related = []
     if type(args.related) = "roArray" then related = args.related
     queue = []
@@ -660,7 +661,7 @@ function HaltStream() as Boolean
     m.knob.translation = [112, -4]
     m.elapsed.text = "00:00"
     m.total.text = "00:00"
-    m.title.text = ""
+    EmojiTitleShow(m.title, m.titleRich, "", 40, 1520, 1)
     m.desc.text = ""
     m.desc.visible = false
     m.descBtn.visible = false

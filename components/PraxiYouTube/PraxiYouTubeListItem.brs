@@ -3,6 +3,7 @@ sub init()
     m.placeholder = m.top.FindNode("ilPlaceholder")
     m.mask = m.top.FindNode("ilMask")
     m.title = m.top.FindNode("ilTitle")
+    m.richTitle = m.top.FindNode("ilRich")
     m.sub = m.top.FindNode("ilSub")
     m.meta = m.top.FindNode("ilMeta")
     m.durationBg = m.top.FindNode("ilDurationBg")
@@ -46,7 +47,6 @@ sub OnItemContent()
         m.sub.translation = [24, 64]
         m.sub.width = 1600
     end if
-    m.title.text = c.title
     m.sub.text = ""
     if c.shortDescriptionLine1 <> invalid then m.sub.text = c.shortDescriptionLine1
     m.sub.visible = (m.sub.text <> "")
@@ -60,6 +60,11 @@ sub OnItemContent()
     if m.thumbMode = false and m.sub.visible = true
         m.title.translation = [24, 14]
         m.sub.translation = [24, 56]
+    end if
+    if m.thumbMode
+        EmojiTitleShow(m.title, m.richTitle, c.title, 30, 560, 2)
+    else
+        EmojiTitleShow(m.title, m.richTitle, c.title, 30, 1600, 1)
     end if
     RefreshFocus()
 end sub

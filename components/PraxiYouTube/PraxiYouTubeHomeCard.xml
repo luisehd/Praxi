@@ -7,6 +7,8 @@
         <field id="focusPercent" type="float" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeHomeCard.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeEmojiIndex.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeEmojiTitle.brs" />
     <children>
         <Rectangle id="hcPlaceholder" width="560" height="315" color="0x173F42FF" visible="true" />
         <Poster id="hcPic" width="560" height="315" loadWidth="560" loadHeight="315" loadDisplayMode="scaleToZoom" />
@@ -18,6 +20,7 @@
         <Label id="hcTitle" translation="[0,326]" width="560" wrap="true" maxLines="2" ellipsisText="..." color="0xF8F5EEFF">
             <Font role="font" uri="font:BoldSystemFontFile" size="32" />
         </Label>
+        <Group id="hcRich" visible="false" />
         <Label id="hcChannel" translation="[0,410]" width="560" height="30" color="0xB8C4C2FF">
             <Font role="font" uri="font:SystemFontFile" size="22" />
         </Label>

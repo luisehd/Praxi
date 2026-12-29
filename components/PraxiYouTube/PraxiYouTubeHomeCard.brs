@@ -7,6 +7,7 @@ sub init()
     m.meta = m.top.FindNode("hcMeta")
     m.durationBg = m.top.FindNode("hcDurationBg")
     m.duration = m.top.FindNode("hcDuration")
+    m.richTitle = m.top.FindNode("hcRich")
 end sub
 
 ' Tarjeta de video: miniatura con esquinas redondeadas; título, canal y fecha/vistas debajo.
@@ -18,7 +19,7 @@ sub OnCardContent()
     m.pic.uri = url
     m.pic.visible = (url <> "")
     m.placeholder.visible = (url = "")
-    m.title.text = c.title
+    EmojiTitleShow(m.title, m.richTitle, c.title, 32, 560, 2)
     m.channel.text = ""
     if c.shortDescriptionLine1 <> invalid then m.channel.text = c.shortDescriptionLine1
     m.meta.text = ""

@@ -262,6 +262,7 @@ sub InvScrListAdd(action as String, data as Object)
     if data.input <> invalid then req.input = InvScrStr(data.input)
     if data.slot <> invalid then req.slot = data.slot
     if data.page <> invalid then req.page = data.page
+    if action = "homerow" and req.slot = 0 and req.page = 1 then print "[Praxi][YouTube][Inv] inicio idioma=" + req.lang + " region=" + req.region
     m.listQueue.Push(req)
 end sub
 

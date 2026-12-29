@@ -7,6 +7,8 @@
         <field id="focusPercent" type="float" onChange="OnItemFocus" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeListItem.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeEmojiIndex.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeEmojiTitle.brs" />
     <children>
         <Rectangle id="ilPlaceholder" width="560" height="315" color="0x173F42FF" visible="false" />
         <Rectangle id="ilRowBg" width="1680" height="70" color="0x1A3A42FF" visible="false" />
@@ -20,6 +22,7 @@
         <Label id="ilTitle" translation="[24,18]" width="1600" color="0xF8F5EEFF">
             <Font role="font" uri="font:BoldSystemFontFile" size="30" />
         </Label>
+        <Group id="ilRich" visible="false" />
         <Label id="ilSub" translation="[24,64]" width="1600" color="0xB8C4C2FF">
             <Font role="font" uri="font:SystemFontFile" size="24" />
         </Label>

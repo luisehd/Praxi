@@ -1,0 +1,326 @@
+Versión: 7.3 build 512
+Fecha: 28/12/2026
+Hora: 08:22 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · recuperación de guía EPG JSON
+Motivo / Contexto: Build 511 reportó ReadAsciiFile fallido al consultar la caché EPG inexistente en una instalación sin caché previa. El flujo no dejó diagnóstico del intento remoto y no alcanzó la guía JSON.
+Cambio realizado:
+- LiveEpgTask consulta primero cachefs:/praxi_epg_last_valid.json y verifica existencia con roFileSystem.Exists antes de cualquier ReadAsciiFile. La caché ausente se registra como tal y no genera error ni interrumpe el flujo.
+- Si la caché falta, está vencida o es inválida, se intenta el JSON remoto de epg-data. El log registra intento, HTTP, existencia del temporal, bytes, tiempo en ms y causa concreta de rechazo; un JSON válido se guarda en cachefs:/ para siguientes sesiones.
+- Se verifican con Exists también los temporales de respaldo XMLTV antes de leerlos. Se conserva el respaldo protegido de build 511: preflight HEAD, máximo 8 MB y únicamente HTTP 206. MX1 comprimido sigue excluido.
+- Se conserva el arranque temprano de EPG. Si el primer intento ocurre antes de que haya canales y falla, la integración espera el catálogo y permite un segundo intento remoto; el control de tarea activa y la caché de resultado evitan duplicar ejecuciones.
+Módulos afectados: components/LiveTv/Tasks/LiveEpgTask.brs · manifest · registro_de_cambios.txt.
+Impacto / Notas: Build 512. No se modifican alias, generador, workflows, diseño, código de YouTube ni la integración de inicio, porque el flujo actual ya reintenta cuando llega el catálogo. La ruta que fallaba era cachefs:/praxi_epg_last_valid.json; no era un recurso pkg:/ y no dependía de que estuviera incluido en el ZIP. La comprobación de existencia evita leer una caché inexistente. La prueba en Roku queda pendiente.
+
+Versión: 7.3 build 511
+Fecha: 28/12/2026
+Hora: 08:01 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · guía de programación EPG
+Motivo / Contexto: En build 508, una guía JSON válida todavía activaba XMLTV para completar canales sin coincidencia; el respaldo por fragmentos podía aceptar HTTP 200 e iniciar la lectura de un archivo de decenas de MB. Además, EPG comenzaba después de construir el carrusel de categorías.
+Cambio realizado:
+- LiveEpgTask valida que el JSON remoto o la caché tenga al menos 70 canales y siga dentro de la ventana de frescura. Cuando es válido, lo usa como fuente completa y registra «[Praxi][EPG] respaldo omitido | motivo=JSON válido», sin complementar coincidencias faltantes.
+- El JSON EPG se solicita al entrar a TV en vivo, en paralelo con las fuentes de canales. Si llega antes de los canales, conserva los programas por ID canónico y la vista previa los resuelve cuando el canal aparece; si el JSON falla, el respaldo espera a disponer del catálogo de canales.
+- El respaldo XMLTV queda limitado a 8 MB. Se realiza una petición HEAD previa y se omite la fuente si no declara Content-Length, no anuncia Range o supera el límite. Las peticiones Range aceptan únicamente HTTP 206 con Content-Range y tamaño coherentes; HTTP 200 se descarta sin procesar el archivo.
+- Se retira MX1 comprimido como respaldo directo: el índice actual de EPGShare01 publica MX1 como .xml.gz y no se encontró un XML MX1 sin comprimir. Se conserva como única fuente XMLTV de respaldo https://iptv-epg.org/files/epg-mx.xml, sujeta al preflight de 8 MB y a Range 206.
+- El log registra origen remoto/caché, canales JSON, coincidencias, fecha de generación, antigüedad en minutos y tiempo de descarga en ms.
+Módulos afectados: components/LiveTv/Tasks/LiveEpgTask.brs · components/HomeScreen/Modules/LiveTv/HomeScreenLiveEpg.brs · components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuide.brs · manifest · registro_de_cambios.txt.
+Impacto / Notas: Build 511. No se modifican alias, generador, workflows, diseño ni código de YouTube. La API roUrlTransfer entrega el evento normal de finalización después de recibir el cuerpo; por ello el preflight HEAD evita pedir una fuente declarada mayor de 8 MB, y un HTTP 200 inesperado se descarta sin leerlo en memoria ni procesarlo, aunque el SDK no permite cancelar en el instante de recepción de sus encabezados para GET/Range. La validación en dispositivo Roku queda pendiente.
+
+Versión: 7.3 build 510
+Fecha: 28/12/2026
+Hora: 02:35 (UTC-6)
+Área / Plataforma: Roku · YouTube · Reproducción (vigilancia de inicio de flujos)
+Motivo / Contexto: En dispositivo, al elegir un video aparece pantalla negra con el indicador de carga y no cambia de fuente. El registro de build 509 muestra el manifiesto local servido completo y el reproductor en buffering durante unos 50 s, sin playing ni error.
+Cambio realizado:
+- PraxiYouTubePlayback.brs: al iniciar cada fuente se arma un temporizador de 20 s. Si la fuente no llega a playing, se pasa a la siguiente alternativa de la cola y, al agotarse, a la consulta de respaldo una sola vez. El temporizador se detiene en playing, error o finished y al salir.
+- PraxiYouTubeScreen.xml: nuevo temporizador invBufferTimer de 20 s.
+- PraxiYouTubeScreen.brs: invBufferTimer se asigna en init, antes de InvScrPlaybackInitialize, y se detiene en InvScrStopAll.
+- Registro: «sin playing tras 20 s» con estado, origen (local o instancia), formato, modelo y versión del sistema, sin URLs.
+- reglas_globales_del_proyecto.txt: nota de build 510 en §22.
+- manifest: build_version 509 -> 510.
+Módulos afectados: YouTube · reproducción · temporizadores de YouTube · documentación global · distribución Roku.
+Impacto / Notas: Build 510. El límite de 20 s es fijo y no cubre la consulta de la API ni las pausas de carga durante la reproducción. En el peor caso, cada fuente espera 20 s antes de pasar a la siguiente. Validación estática local: balance de Sub/Function/If, XML y nombres duplicados correctos; no aparecen palabras reservadas nuevas. Sin comprobar en dispositivo: que la fuente siguiente reproduzca, el mensaje final y que 20 s no corte inicios válidos.
+
+Versión: 7.3 build 509
+Fecha: 27/12/2026
+Hora: 20:07 (UTC-6)
+Área / Plataforma: Roku · YouTube · Inicio (filas, carga progresiva y tarjetas)
+Motivo / Contexto: Tras build 498, Inicio mostraba solo dos filas durante la carga, dejaba visible «Consultando la instancia...», cortaba los títulos a una línea y las tarjetas quedaban juntas. Esta versión pide más filas y más videos por fila con carga progresiva.
+Cambio realizado:
+- PraxiYouTubeApiTask.brs: InvApiHomeRow recibe la página; page=2 solo se envía en búsquedas. Tendencias admiten hasta 40 videos por respuesta y búsquedas hasta 20 por página. runInvApi devuelve slot y page.
+- PraxiYouTubePresentation.brs: Inicio tiene trece filas. InvScrHomeAppendRow y InvScrHomePageAppend añaden filas y páginas al contenido existente sin reconstruir la lista; InvScrHomeCardFill unifica los campos de tarjeta.
+- PraxiYouTubeScreen.brs: la cola de listas envía slot y page; una fila pendiente a la vez; las filas sin videos no se muestran y se siguen pidiendo hasta tener tres; carga por foco (dos últimas filas y seis videos antes del final); tope de 40 videos por fila sin repetidos; resumen de filas en el log; sin «Consultando la instancia...» en segundo plano ni al entrar en Inicio; registro [MEM] al entrar y salir de Inicio.
+- PraxiYouTubeScreen.xml: invHomeRows con itemSize 1760×540 y rowItemSpacing 40.
+- PraxiYouTubeHomeCard.xml: título de 32 px en negrita sin altura fija (hasta dos líneas); canal en y 410; metadatos en y 442.
+- reglas_globales_del_proyecto.txt: §6 (excepción de YouTube), §22 (filas), §22.AB (build 509) y nota de build 423.
+- manifest: build_version 508 -> 509.
+Módulos afectados: YouTube · Inicio · filas y tarjetas · cola de listas (invHomeTask) · API de listas · documentación global · distribución Roku.
+Impacto / Notas: Build 509 aplicado sobre la build 508 de main. El número 505 ya lo usa una entrada de TV en vivo (diagnóstico M3U y EPG), por eso no se reutiliza. Sin cambios en TV en vivo ni en EPG. Inicio pide las filas de 3 en 3 al entrar y después según el foco; las búsquedas piden una segunda página. Validación estática local: balance de bloques, XML y nombres duplicados correctos. Sin comprobar en dispositivo: recorte inferior de la segunda fila con 540 px, reacción del RowList al añadir contenido, título de 32 px en dos líneas y memoria. Emojis sin cambios. Compilación Roku y prueba en dispositivo no realizadas.
+
+Versión: 7.3 build 508
+Fecha: 27/12/2026
+Hora: 19:46 (UTC-6)
+Área / Plataforma: Roku · EPG XMLTV MX1 · guía JSON
+Motivo / Contexto: Fijar las asociaciones aprobadas en la auditoría corregida y reducir la dependencia de consultas XMLTV por canal.
+Cambio realizado:
+- Se fija tools/epg/aliases_mx.json con 96 asociaciones canónicas únicas: 83 del Grupo A y 13 del Grupo B aceptado; TeleFórmula conserva sus dos IDs fuente.
+- Se incorpora build_epg.py para descargar MX1 por HTTPS, fusionar fuentes, normalizar horarios y validar la ventana de dos horas anteriores y 72 posteriores antes de publicar el JSON.
+- Se añade epg-json.yml: ejecución manual, cada seis horas y por cambios en tools/epg/**; publica epg.json y epg-report.json en epg-data. El token de escritura se limita al job de publicación.
+- LiveEpgTask consulta la guía JSON, conserva una copia local válida y usa el respaldo MX1/iptv-epg.org cuando la guía falla, vence o no contiene el canal.
+- Se sincroniza la normalización de IDs con audit_aliases.py y se deja epg-audit.yml solo manual.
+Módulos afectados: tools/epg/aliases_mx.json · tools/epg/build_epg.py · tools/epg/audit_aliases.py · .github/workflows/epg-json.yml · .github/workflows/epg-audit.yml · components/LiveTv/Tasks/LiveEpgTask.brs · manifest · reglas_globales_del_proyecto.txt · registro_de_cambios.txt.
+Impacto / Notas: Build 508. No se modifican pantallas ni diseño. El empaquetador Roku permanece intacto; la guía y los reportes se publican fuera de main, en epg-data.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:25 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · grupo C sin asociación
+Motivo / Contexto: El artifact mostraba todos los candidatos y el inventario XMLTV, pero no contenía una lista directa de las editoriales sin ningún candidato puntuado.
+Cambio realizado:
+- Se agrega unmatched_editorial.csv con las 316 editoriales sin candidato, su ID Praxi limpio, región, fuentes y variantes crudas.
+- Se incorpora el archivo al artifact de 14 días; no modifica las asociaciones candidatas ni los denominadores.
+Módulos afectados: tools/epg/audit_aliases.py · .github/workflows/epg-audit.yml · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:23 (UTC-6)
+Área / Plataforma: Distribución Roku · GitHub Actions · empaquetado
+Motivo / Contexto: El workflow reescrito todavía contenía expresiones de versión de GitHub Actions mal escapadas al generarse desde el conector.
+Cambio realizado:
+- La versión del manifest se exporta a GITHUB_ENV y el empaquetador construye el nombre del ZIP con variables de shell; la acción de release consume Praxi-*.zip sin expresiones embebidas.
+- Se mantienen las exclusiones recursivas y las validaciones estrictas de .github/, tools/, Cat/, epg.json y reportes EPG.
+Módulos afectados: .github/workflows/roku-package.yml · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest ni build 507.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:22 (UTC-6)
+Área / Plataforma: Distribución Roku · GitHub Actions · empaquetado
+Motivo / Contexto: El primer ajuste de exclusiones dejó el bloque de validación YAML mal formado y GitHub no pudo cargar el workflow.
+Cambio realizado:
+- Se reconstruye íntegramente el workflow de empaquetado con exclusión recursiva explícita de .github/ y tools/.
+- Se conserva la exclusión de Cat/, se mantiene data/ y se validan estrictamente la ausencia de .github/, tools/, epg.json y reportes de cobertura antes de publicar.
+Módulos afectados: .github/workflows/roku-package.yml · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest ni build 507. Este commit solo corrige el empaquetador.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:21 (UTC-6)
+Área / Plataforma: Distribución Roku · GitHub Actions · empaquetado
+Motivo / Contexto: La verificación del ZIP 507 detectó que el workflow incluía tools/epg/audit_aliases.py, aunque la herramienta debe permanecer fuera del paquete instalable.
+Cambio realizado:
+- Se excluyen explícitamente .github/ y tools/ en todos sus niveles del ZIP, incluyendo sus directorios.
+- Se agregan validaciones estrictas que hacen fallar el empaquetado si aparece .github/, tools/, epg.json o reportes de cobertura EPG.
+Módulos afectados: .github/workflows/roku-package.yml · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest ni build 507. Se conserva la exclusión existente de Cat/ y se mantiene data/ dentro del ZIP.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:18 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · exclusión de variantes Multimedios
+Motivo / Contexto: El CSV aún mostraba variantes editoriales Multimedios CDMX y Puebla asociadas débilmente al ID Multimedios Plus.
+Cambio realizado:
+- Toda variante editorial cuyo nombre base sea Multimedios queda excluida cuando el ID XMLTV identifica Multimedios Plus; una identidad explícita Multimedios Plus no se excluye por esta regla.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:17 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · control de exclusiones históricas
+Motivo / Contexto: La auditoría debe mostrar en el CSV los 13 IDs sin programas incluso cuando no existe un nombre editorial equivalente, y conservar las exclusiones de variantes de señal ya identificadas.
+Cambio realizado:
+- Se agregan filas explícitas de control para los IDs históricos sin programas que no tengan candidato editorial; se reporta el total encontrado y marcado sobre 13.
+- Se amplía el reconocimiento de desplazamientos negativos y se excluyen Azteca 7 XHLAT y Multimedios Plus de sus nombres genéricos; Brasil se distingue como región para impedir cruces con señales MX.
+- Se corrige el patrón de detección de Multimedios Plus para admitir separadores reales del ID y display-name.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:16 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · exclusiones y control de variantes regionales
+Motivo / Contexto: La revisión del inventario completo detectó cuatro IDs históricos sin programas que no tenían editorial candidata, además de variantes conocidas que no deben asociarse a canales genéricos.
+Cambio realizado:
+- El CSV incorpora controles explícitos para los 13 IDs conocidos sin programas, incluidos los que no tienen editorial en las listas; la auditoría reporta cuántos de los 13 encontró y marcó.
+- Se reconocen offsets negativos, se evita asociar Azteca 7 XHLAT y Multimedios Plus a canales genéricos y se valida Brasil como región para no cruzar señales brasileñas con IDs mexicanos.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:14 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · precisión de la marca Canal 5
+Motivo / Contexto: Ajuste de la expresión de detección de XHGC/XHPNH para que la excepción de ambigüedad se active con esos identificadores reales.
+Cambio realizado:
+- La detección de XHGC/XHPNH utiliza sus identificadores literales; se mantiene la exigencia de palabra semántica compartida para los demás candidatos numéricos.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:14 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · validación de identidad numérica
+Motivo / Contexto: La revisión del CSV encontró que un canal con nombre editorial compuesto solo por un número podía coincidir por contención con cualquier canal que incluyera ese mismo número, por ejemplo Canal 5 con ESPN 5.
+Cambio realizado:
+- La contención y la similitud por tokens exigen ahora al menos una palabra semántica compartida; se conserva la excepción de presentación de Canal 5 como ambiguo cuando el ID identifica XHGC o XHPNH.
+- El log comparativo incorpora las cinco bandas de puntuación de la cohorte M3U, además de los conteos de sin candidato y XMLTV sin candidato.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:12 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · precisión de regiones y comparación
+Motivo / Contexto: Revisión estática de la auditoría mejorada: se afinó la detección de región desde el ID XMLTV y se hizo comparable la cifra de XMLTV sin candidato con la cohorte Cat anterior.
+Cambio realizado:
+- La región del ID XMLTV prevalece sobre display-name alternativos al validar país; la excepción ESPN México solo se activa para una señal identificada como MX. «America» aislado deja de eliminarse como palabra regional.
+- Los conteos de ambigüedad/exclusión consideran todos los candidatos de cada editorial y la comparación histórica calcula XMLTV sin candidato usando solo la cohorte M3U, además del total combinado del artifact.
+Módulos afectados: tools/epg/audit_aliases.py · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:11 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · normalización y catálogo editorial
+Motivo / Contexto: La primera tabla penalizaba coincidencias obvias por etiquetas regionales/calidad y comparaba solo display-name; además, no mostraba el inventario completo XMLTV ni el catálogo editorial real.
+Cambio realizado:
+- Se aplica una limpieza común a nombres editoriales, display-name e ID XMLTV; el ID se convierte en un segundo nombre comparable. Se conservan números y región para impedir cruces incorrectos, con excepciones manuales explícitas para Claro Sports 1 y ESPN México.
+- Se recalculan puntuación por identidad/conjuntos de tokens/Dice y secuencia de respaldo; se mantienen exclusiones de IDs sin programas, Canal 5 XHGC/XHPNH y desplazamientos horarios.
+- El artifact incluye aliases_candidates.csv, unmatched_xmltv.csv y xmltv_channels.csv; el resumen compara bandas con la corrida anterior y añade LivePopularCatalog como tercer denominador.
+Módulos afectados: tools/epg/audit_aliases.py · .github/workflows/epg-audit.yml · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, recursos ejecutables ni build 507. No se fijan aliases; las asociaciones siguen sujetas a aprobación.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 18:00 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · ambigüedad de Canal 5
+Motivo / Contexto: La segunda ejecución verificó los tres controles exactos, pero los canales XHGC/XHPNH no tenían una identidad editorial canónica en las listas M3U y quedaban fuera de las marcas de ambigüedad.
+Cambio realizado:
+- Se añade una fila de control editorial Canal 5 para exponer XHGC y XHPNH como candidatos ambiguos y excluidos, sin incorporarlos como asociaciones.
+- Los conteos combinados siguen usando exclusivamente los 239 nombres únicos reales de ambas listas; los conteos de ambigüedad/exclusión consideran también las filas de control.
+Módulos afectados: Herramientas EPG · GitHub Actions · registro de cambios.
+Impacto / Notas: Sin cambios en la app ni en build 507. La Action vuelve a generar los CSV para aprobación manual.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 17:59 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · corrección del cruce
+Motivo / Contexto: La primera auditoría generó los CSV, pero los controles exactos fallaron y los sufijos .mx impedían reconocer algunas exclusiones conocidas.
+Cambio realizado:
+- La auditoría incorpora los tres pares de control como identidades canónicas independientes de los nombres crudos M3U, sin alterar los denominadores de las listas.
+- La exclusión de IDs sin programas compara tokens normalizados sin sufijos de país; Canal 5 detecta las variantes XHGC/XHPNH; las fechas primera/última conservan los tiempos reales de programa, no los límites recortados de la ventana.
+Módulos afectados: Herramientas EPG · GitHub Actions · registro de cambios.
+Impacto / Notas: Sin cambios en la app ni en build 507. Se vuelve a ejecutar la auditoría y se conserva la revisión manual antes de fijar aliases.
+
+Versión: 7.3 build 507 (sin cambio de versión)
+Fecha: 27/12/2026
+Hora: 17:57 (UTC-6)
+Área / Plataforma: Herramientas de auditoría · EPG XMLTV · GitHub Actions
+Motivo / Contexto: La tabla previa de candidatos no está disponible para revisión; se reconstruye el cruce desde las listas Cat vigentes y la guía MX1 sin fijar aliases automáticamente.
+Cambio realizado:
+- Se agrega tools/epg/audit_aliases.py, basado exclusivamente en la biblioteca estándar, para descargar y validar XMLTV MX1, cruzar ambas listas Cat, puntuar hasta cinco candidatos por canal y medir cobertura, programa vigente y huecos en la ventana solicitada.
+- Se agrega .github/workflows/epg-audit.yml con ejecución manual y push limitado a los dos archivos de auditoría; genera aliases_candidates.csv y unmatched_xmltv.csv como artifact con retención de 14 días.
+- Se marcan exclusiones conocidas, se verifican los tres controles exactos y no se crea ni modifica aliases_mx.json.
+Módulos afectados: Herramientas EPG · GitHub Actions · registro de cambios.
+Impacto / Notas: Sin cambios en la app, manifest, build 507 ni ZIP de la aplicación. Las asociaciones requieren aprobación del usuario; los resultados reales dependen de la ejecución de la Action.
+
+Versión: 7.3 build 507
+Fecha: 27/12/2026
+Hora: 16:03 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · descargas M3U · diagnóstico de vista previa
+Motivo / Contexto: Las ventanas de 30 s y 12 s podían descartar fuentes que seguían respondiendo; el estado playing no permitía identificar una vista previa sin avance observable.
+Cambio realizado:
+- LiveLocalTask.brs elimina los límites temporales de las descargas M3U populares concurrentes y de las descargas secuenciales. Las tareas esperan respuesta sin límite y comprueban cancelación en intervalos de 1 s; al salir o cambiar de contexto conservan la cancelación normal.
+- Cada fuente registra su duración real en segundos y milisegundos al terminar, incluyendo descarga y procesamiento cuando la fuente es válida; las fuentes canceladas registran el tiempo transcurrido y el motivo de cancelación. Se mantienen snapshots parciales, filtros, normalización, agregación y orden editorial.
+- VideoPlayerLiveTv.brs y VideoPlayerCore.brs incorporan vigilancia exclusiva de displayMode=preview. Se detecta ausencia de avance de Video.position y de nuevos segmentos durante 15 s aunque Video.state siga en playing; se registran posible congelamiento y recuperación, sin cambiar canal ni reiniciar la reproducción.
+- reglas_globales_del_proyecto.txt actualiza §13.2 y §13.6 con los límites de descarga retirados, la independencia del overlay visual de 30 s y el diagnóstico de progreso de preview.
+- manifest: build_version 506 -> 507.
+Módulos afectados: LiveTv · LiveLocalTask · VideoPlayer · controlador de watchdog TV en vivo (contrato existente) · documentación global · distribución Roku.
+Impacto / Notas: Los límites de descarga EPG y el overlay visual de entrada no cambian. El diagnóstico depende de señales observables del Video node; Roku no confirma cada fotograma renderizado, por lo que no detecta un fotograma congelado si position o los segmentos siguen avanzando. Compilación Roku y prueba física no realizadas.
+
+Versión: 7.3 build 506
+Fecha: 27/12/2026
+Hora: 15:36 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · recuperación de fuentes M3U y EPG
+Motivo / Contexto: Las descargas M3U populares agotaban una ventana concurrente de 12 segundos y el EPG MX actual devolvía un XMLTV superior al límite de 16 MB; se incorpora una fuente gzip de México con validación y respaldo.
+Cambio realizado:
+- LiveLocalTask.brs amplía a 30 segundos la ventana global de las cinco fuentes M3U populares en paralelo; conserva snapshots parciales y registra el tiempo de las fuentes que quedan pendientes. Las descargas secuenciales pasan de 6 a 12 segundos por fuente.
+- HomeScreenLiveEpg.brs prioriza EPGShare01 México y mantiene iptv-epg.org como respaldo.
+- LiveEpgTask.brs descarga la fuente .xml.gz como cuerpo completo con negociación HTTP gzip, valida que Roku entregue XMLTV decodificado y completo dentro del límite de 16 MB, y descarta archivos gzip estáticos o inválidos. Si falla, intenta la fuente XML de respaldo; cada intento usa estado independiente. Las solicitudes Range de XML mantienen la representación sin codificación para preservar Content-Range.
+- reglas_globales_del_proyecto.txt actualiza los contratos de descarga M3U y EPG.
+- manifest: build_version 505 -> 506.
+Módulos afectados: LiveTv · tareas M3U/EPG · HomeScreen TV en vivo · documentación global · distribución Roku.
+Impacto / Notas: Se mantienen filtros, normalización, deduplicación, jerarquía de alternativas, asociación inequívoca de canales, vista previa, overlay y categorías. Compilación Roku y prueba en dispositivo no realizadas.
+
+Versión: 7.3 build 505
+Fecha: 27/12/2026
+Hora: 15:01 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · diagnóstico M3U y recuperación EPG
+Motivo / Contexto: Los logs no distinguían descarga correcta, M3U válida y aporte real por fuente. El EPG podía aceptar fragmentos parciales y detenerse ante una respuesta 206 menor al tamaño solicitado.
+Cambio realizado:
+- LiveLocalTask.brs valida la estructura M3U y registra por código S1–S5 el resultado de descarga, HTTP, validez, tiempo, candidatos, aceptados, canales únicos nuevos y URLs alternativas; añade resumen final de fuentes y canales únicos. No registra URLs ni nombres de proveedores.
+- LiveEpgTask.brs valida Content-Range y el tamaño de cada fragmento, continúa desde el byte realmente recibido y solo marca la guía como correcta al completar XMLTV. Conserva los límites de 16 MB y 150 segundos.
+- HomeScreenLiveEpg.brs alinea la caché con la actualización cada seis horas y el reintento de cinco minutos tras fallo; al llegar el resultado refresca el canal activo sin vaciar filas por falta de índice de reconexión.
+- HomeScreenLiveState.brs inicializa el estado y la tarea EPG.
+- reglas_globales_del_proyecto.txt documenta el diagnóstico M3U y el contrato de descarga/cache EPG.
+- manifest: build_version 504 -> 505.
+Módulos afectados: LiveTv · tareas M3U/EPG · HomeScreen TV en vivo · documentación global · distribución Roku.
+Impacto / Notas: Se mantienen filtros, deduplicación, jerarquía de alternativas, asociación inequívoca de canales, presentación EPG y límites de red/memoria. Compilación Roku y prueba en dispositivo no realizadas.
+
+Versión: 7.3 build 504
+Fecha: 27/12/2026
+Hora: 07:49 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · límite visual del overlay de entrada
+Motivo / Contexto: En build 503, si la vista previa permanecía en buffering, la pantalla de carga seguía cubriendo el menú sin límite aunque las fuentes M3U continuaran trabajando.
+Cambio realizado:
+- HomeScreenLiveGuide.brs agrega un temporizador independiente de 30 segundos para retirar exclusivamente el overlay de entrada y devolver el foco al menú de categorías.
+- Se conserva el cierre anticipado tras 3 segundos continuos en playing. El límite de 30 segundos no cancela descargas, tareas M3U, procesamiento, sondeos, snapshots ni reproducción de vista previa.
+- El temporizador se cancela cuando el overlay se oculta por otra causa, cuando se abre una lista y al salir del módulo.
+- HomeScreenLiveState.brs inicializa el nuevo temporizador.
+- reglas_globales_del_proyecto.txt actualiza §13.2 con el límite visual y la continuidad de la carga en segundo plano.
+- manifest: build_version 503 -> 504.
+Módulos afectados: HomeScreen · TV en vivo · guía · estado del módulo · documentación global · distribución Roku.
+Impacto / Notas: Las categorías quedan accesibles como máximo 30 segundos después de entrar, aunque la vista previa o las fuentes no hayan terminado. No se modifica la duración de las tareas ni la jerarquía de alternativas. Compilación Roku y prueba en dispositivo no realizadas.
+
+Versión: 7.3 build 503
+Fecha: 27/12/2026
+Hora: 07:29 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · vigilancia independiente de estado de vista previa
+Motivo / Contexto: En build 502, VideoPlayer confirmó playing en sus logs internos, pero HomeScreen no recibió la notificación que debía iniciar el temporizador y la pantalla de carga permaneció visible.
+Cambio realizado:
+- HomeScreenLivePlayback.brs inicia una vigilancia de la vista previa en cuanto solicita reproducir el canal, sin esperar el callback ObserveField(state).
+- HomeScreenLiveGuide.brs convierte el temporizador existente en un sondeo de 250 ms del field público state del VideoPlayer. Al detectar playing inicia un reloj monotónico y oculta el overlay tras 3 segundos continuos; si el estado cambia, reinicia el conteo y continúa vigilando.
+- HomeScreen.brs registra la llegada del callback de estado al coordinador, incluyendo estado recibido, estado actual y vigencia de la guía.
+- HomeScreenLiveState.brs inicializa el último estado observado por el sondeo.
+- reglas_globales_del_proyecto.txt actualiza §13.2: ObserveField queda como ruta adicional de diagnóstico; el cierre del overlay no depende de él.
+- manifest: build_version 502 -> 503.
+Módulos afectados: HomeScreen · TV en vivo · vista previa · guía · documentación global · distribución Roku.
+Impacto / Notas: La vigilancia se limita al overlay de entrada y al reproductor en modo preview. Se cancela al ocultar el overlay, cambiar de modo o salir del módulo. No modifica reproducción normal, alternativas, fuentes, filtros, audio ni EPG. Compilación Roku y prueba en dispositivo no realizadas.
+
+Versión: 7.3 build 502
+Fecha: 27/12/2026
+Hora: 07:21 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · finalización del temporizador del overlay
+Motivo / Contexto: La build 501 ya permitía iniciar el temporizador cuando playing se confirmaba antes de actualizar livePreviewActive, pero la callback del temporizador aún exigía esa bandera al cumplirse los tres segundos.
+Cambio realizado:
+- HomeScreenLiveGuide.brs elimina la dependencia de livePreviewActive al finalizar el temporizador; mantiene las comprobaciones de que la guía siga activa, el overlay visible, el reproductor en modo preview y el estado actual sea playing.
+- reglas_globales_del_proyecto.txt precisa que ni el inicio ni la finalización del temporizador dependen de livePreviewActive.
+- manifest: build_version 501 -> 502.
+Módulos afectados: HomeScreen · TV en vivo · guía · documentación global · distribución Roku.
+Impacto / Notas: La pantalla de carga puede retirarse al completar los tres segundos aunque la bandera de actividad se actualice tarde. Los estados de error siguen usando livePreviewActive para evitar avanzar candidatos fuera de una sesión de vista previa activa. No se modifican la reproducción normal, las fuentes ni otros módulos. Compilación Roku y prueba en dispositivo no realizadas.
+
+Versión: 7.3 build 501
+Fecha: 27/12/2026
+Hora: 07:19 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · overlay de entrada y confirmación de vista previa
+Motivo / Contexto: En build 500, el reproductor dinámico quedaba por encima de la pantalla de carga y el callback de estado no siempre alcanzaba la condición que iniciaba el temporizador.
+Cambio realizado:
+- HomeScreenLiveGuide.brs reordena liveEntryOverlay al final de los hijos de HomeScreen cada vez que se muestra, manteniéndolo por encima del VideoPlayer dinámico.
+- HomeScreen.brs procesa el estado actual del reproductor cuando un evento de preview llega desfasado y permite detectar playing aunque livePreviewActive todavía no se haya actualizado.
+- HomeScreenLiveGuide.brs inicia el temporizador de 3 segundos con las comprobaciones de contexto, modo preview y playing; añade trazas del estado observado y conserva la cancelación al detener/cambiar la vista previa.
+- reglas_globales_del_proyecto.txt actualiza §13.2 con el orden de capas y la detección robusta de playing.
+- manifest: build_version 500 -> 501.
+Módulos afectados: HomeScreen · TV en vivo · guía · vista previa · documentación global · distribución Roku.
+Impacto / Notas: La carga debe cubrir el reproductor hasta 3 segundos después de playing. No se modifica la reproducción normal, la pantalla dividida, la pantalla completa, las fuentes M3U, los filtros ni la jerarquía de alternativas. Compilación Roku y prueba en dispositivo no realizadas.
+
