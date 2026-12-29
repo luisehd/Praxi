@@ -455,11 +455,7 @@ function LocalLiveDeclaredCodec(index as Integer) as String
             if declared <> "" and declared <> "no_declarado" then return PraxiSafeLogErrorText(declared)
         end if
     end if
-    value = ""
-    if m.top <> invalid and m.top.HasField("detectedVideoCodec") then value = SafeStr(m.top.detectedVideoCodec)
-    if value = "" and m.video <> invalid and m.video.HasField("videoFormat") then value = SafeStr(m.video.GetField("videoFormat"))
-    if value = "" or value = "invalid" then value = "no_declarado"
-    return PraxiSafeLogErrorText(value)
+    return "no_declarado"
 end function
 
 function LocalLiveAttemptContextText(ctx as Dynamic) as String
