@@ -872,20 +872,16 @@ function LocalLiveIsPreflightNarrow(index as Integer) as Boolean
     return false
 end function
 
-sub StartLocalLiveAspectProbe(index as Integer)
+sub StartLocalLiveAspectProbe(index as Integer, selectionType = "automatico" as String, reason = "imagen_estrecha" as String)
     if not m.localLiveActive or m.localLiveUrls = invalid then return
-    CancelLocalLiveSegmentAspectTask("alternativa")
-    if m.localLiveIndex >= 0 and m.localLiveIndex <> index then LocalLiveSegmentDiagLog(m.localLiveIndex)
+    if index < 0 or index >= m.localLiveUrls.Count() then return
+    CancelLocalLiveSegmentAspectTask("nueva_opcion")
+    if m.localLiveAttemptContext <> invalid then LocalLiveSegmentDiagLog(m.localLiveIndex)
     LocalLiveSegmentDiagReset()
     m.localLiveSegmentGeneration = -1
     m.localLiveSegmentAttempt = -1
-    if index >= m.localLiveUrls.Count()
-        if not StartLocalLiveAspectFallback(-1) then FinishLocalLiveFailure(0)
-        return
-    end if
     CancelLocalLiveAspectProbe()
     StopLocalLiveAspectTimer()
-    RestoreLocalLiveVideoGeometry()
     m.localLiveAspectCoverActive = true
     m.video.opacity = 0.0
     m.video.visible = false
@@ -894,10 +890,12 @@ sub StartLocalLiveAspectProbe(index as Integer)
     m.spinner.visible = true
     m.localLiveAspectProbeIndex = index
     m.localLiveAspectProbeGeneration = m.liveGen
+    ctx = LocalLiveCaptureAttemptContext(index, selectionType, reason, m.localLiveAttempt + 1)
+    m.localLiveAspectProbeContext = ctx
     task = CreateObject("roSGNode", "LiveChannelProbeTask")
     if task = invalid
-        PraxiAppendTvLogEntry("ASPECTO TV: sondeo previo no disponible; alternativa conservada bajo cubierta | canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index))
-        PlayLocalLiveUrlAt(index)
+        PraxiAppendTvLogEntry("SONDEO LISTA TV NO INICIADO | " + LocalLiveAttemptContextText(ctx) + " | motivo=task_no_disponible")
+        PlayLocalLiveUrlAt(index, selectionType, reason, ctx)
         return
     end if
     m.localLiveAspectProbeTask = task
@@ -908,8 +906,9 @@ sub StartLocalLiveAspectProbe(index as Integer)
     task.candidateSources = m.localLiveSourceCodes
     task.candidateQualities = []
     task.candidateRetryIndexes = [index]
+    task.aspectPolicy = true
     task.seq = "ASPECT_PREFLIGHT"
-    task.generation = m.liveGen
+    task.generation = ctx.generation
     task.control = "RUN"
 end sub
 
@@ -917,63 +916,41 @@ sub OnLocalLiveAspectProbeResult(event as Object)
     task = event.GetRoSGNode()
     if task = invalid or m.localLiveAspectProbeTask = invalid then return
     if not task.isSameNode(m.localLiveAspectProbeTask) then return
-    if m.localLiveAspectProbeGeneration <> m.liveGen then return
-    index = m.localLiveAspectProbeIndex
-    if index < 0 or index >= m.localLiveUrls.Count() then return
+    ctx = m.localLiveAspectProbeContext
     result = event.GetData()
     state = "unknown"
     width = 0
     height = 0
-    ratio = 0.0
     variantCount = 0
     resolutions = "--"
     httpStatus = "sin_respuesta"
     truncated = false
     if result <> invalid and type(result) = "roAssociativeArray"
-        if result.aspectStateByIndex <> invalid
-            key = index.ToStr()
+        key = ""
+        if ctx <> invalid then key = ctx.optionIndex.ToStr()
+        if result.aspectStateByIndex <> invalid and key <> ""
             if result.aspectStateByIndex.DoesExist(key) then state = SafeStr(result.aspectStateByIndex[key])
             if result.aspectWidthByIndex <> invalid and result.aspectWidthByIndex.DoesExist(key) then width = result.aspectWidthByIndex[key]
             if result.aspectHeightByIndex <> invalid and result.aspectHeightByIndex.DoesExist(key) then height = result.aspectHeightByIndex[key]
-            if result.aspectRatioByIndex <> invalid and result.aspectRatioByIndex.DoesExist(key) then ratio = result.aspectRatioByIndex[key]
             if result.aspectVariantCountByIndex <> invalid and result.aspectVariantCountByIndex.DoesExist(key) then variantCount = result.aspectVariantCountByIndex[key]
             if result.aspectResolutionsByIndex <> invalid and result.aspectResolutionsByIndex.DoesExist(key) then resolutions = SafeStr(result.aspectResolutionsByIndex[key])
             if result.aspectHttpByIndex <> invalid and result.aspectHttpByIndex.DoesExist(key) then httpStatus = SafeStr(result.aspectHttpByIndex[key])
             if result.aspectTruncatedByIndex <> invalid and result.aspectTruncatedByIndex.DoesExist(key) then truncated = (result.aspectTruncatedByIndex[key] = true)
         end if
     end if
-    classificationLine = "SONDEO ASPECTO TV: canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index) + " | alternativa=" + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | variantes=" + variantCount.ToStr() + " | resoluciones=" + resolutions + " | clasificación=" + state + " | HTTP=" + httpStatus
-    if truncated then classificationLine = classificationLine + " | manifiesto=truncado"
-    PraxiAppendTvLogEntry(classificationLine)
-    print "[Praxi][TV Local] " + classificationLine
+    line = "SONDEO LISTA TV FIN | " + LocalLiveAttemptContextText(ctx) + " | variantes=" + variantCount.ToStr() + " | resoluciones=" + resolutions + " | clasificación=" + state + " | HTTP=" + httpStatus + " | motivo=dar_no_confiable_sin_sar"
+    if truncated then line = line + " | manifiesto=truncado"
+    PraxiAppendTvLogEntry(line)
     m.localLiveAspectProbeTask = invalid
     m.localLiveAspectProbeGeneration = -1
     m.localLiveAspectProbeIndex = -1
     m.localLiveAspectProbePending = false
-    if state = "narrow"
-        LocalLiveSegmentDiagLog(index)
-        if not LocalLiveIsPreflightNarrow(index) then m.localLiveNarrowIndexes.Push(index)
-        LocalLiveAspectLog("saltada", width, height, ratio, "sonda_previa=variantes_todas_estrechas", index, "sondeo")
-        StartLocalLiveAspectProbe(index + 1)
+    m.localLiveAspectProbeContext = invalid
+    if ctx = invalid or ctx.generation <> m.liveGen or ctx.channelCode <> LocalLiveSafeChannelCode(SafeStr(m.top.channelCode)) or ctx.attempt <> m.localLiveAttempt + 1
+        PraxiAppendTvLogEntry("SONDEO LISTA TV DESCARTADO | " + LocalLiveAttemptContextText(ctx) + " | motivo=contexto_de_seleccion_obsoleto")
         return
     end if
-    PlayLocalLiveUrlAt(index)
-    if state = "valid"
-        m.localLiveAspectDecision = true
-        m.localLiveAspectLastKind = "valid"
-        m.localLiveAspectLastWidth = width
-        m.localLiveAspectLastHeight = height
-        m.localLiveAspectLastRatio = ratio
-        m.localLiveAspectUnknownLogged = false
-        StopLocalLiveAspectTimer()
-        RestoreLocalLiveVideoGeometry()
-        LocalLiveAspectLog("aceptada", width, height, ratio, "todas_las_variantes_declaradas_validas", index, "sondeo")
-        LocalLiveAspectReveal()
-    else if state = "wide"
-        LocalLiveAspectLog("desconocida", width, height, ratio, "sondeo_demasiado_ancha;_se_conserva_comportamiento_vigente", index, "sondeo")
-    else if state = "mixed" or state = "unknown"
-        LocalLiveAspectLog("desconocida", width, height, ratio, "sondeo_clasificación=" + state, index, "sondeo")
-    end if
+    PlayLocalLiveUrlAt(ctx.optionIndex, ctx.selectionType, ctx.reason, ctx)
 end sub
 
 function StartLocalLiveAspectFallback(skipIndex = -1 as Integer) as Boolean
