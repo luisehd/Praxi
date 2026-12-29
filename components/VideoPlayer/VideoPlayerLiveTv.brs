@@ -531,7 +531,8 @@ function LocalLiveBuildSegmentAspectContext(info as Dynamic, origin as String, a
     segmentType = LocalLiveSegmentTypeText(info)
     identity = LocalLiveSegmentIdentity(info, segmentUrl, segmentType)
     identityKey = LocalLiveAttemptContextKey(attemptContext) + "|" + identity.key
-    return { attemptContext: attemptContext, segmentUrl: segmentUrl, segmentType: segmentType, identityKey: identityKey, segmentLabel: identity.label, origin: origin, cancelRequested: false, extension: "--", declaredCodec: attemptContext.declaredCodec }
+    urlInfo = LocalLiveSegmentAspectUrlInfo(segmentUrl)
+    return { attemptContext: attemptContext, segmentUrl: segmentUrl, segmentType: segmentType, identityKey: identityKey, segmentLabel: identity.label, origin: origin, cancelRequested: false, extension: urlInfo.extension, declaredCodec: attemptContext.declaredCodec }
 end function
 
 function LocalLiveSegmentIdentity(info as Dynamic, segmentUrl as String, segmentType as String) as Object
