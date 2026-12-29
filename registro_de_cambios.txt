@@ -1,3 +1,8 @@
+## Build 532 | 29/12/2026 14:47 UTC-6 | YouTube
+Motivo: El log de build 531 mostraba errores de roFontRegistry en el hilo de render, una sonda de emojis de depuración en producción y un directo cuyo DASH sin representaciones se intentaba reproducir y fallaba antes de probar la alternativa.
+Cambio: Títulos con emojis usan medidas estimadas, sin roFontRegistry. Se retira la sonda de emojis. Un manifiesto DASH sin representaciones se descarta en directos y VOD; el directo pasa a HLS o a la instancia de respaldo con mensaje claro. El observador del servidor local no tiene parámetro sin usar. Reglas del módulo YouTube escritas en reglas_modulos/youtube.txt.
+Archivos: components/PraxiYouTube/PraxiYouTubeEmojiTitle.brs, PraxiYouTubeScreen.brs, PraxiYouTubePlayback.brs, PraxiYouTubeApiTask.brs, manifest, registro_de_cambios.txt, reglas_modulos/youtube.txt.
+Validación e impacto: comprobado en estático: bloques Function/Sub/If/For/While balanceados y sin referencias a funciones retiradas; no comprobado en Roku (render de emojis, tiempos de carga y directo). Impacto en otros módulos: ninguno; cambios solo dentro de components/PraxiYouTube.
 ## Build 531 | 29/12/2026 14:32 UTC-6 | YouTube
 Motivo: Los títulos de YouTube con emojis se veían sin ellos o con cuadros.
 Cambio: Emojis Noto de 72 px como imágenes en títulos de Inicio, listas y reproductor, a tamaño de la letra de su línea; banderas y emojis sin imagen ocultos; sin atribución en pantalla. Inicio registra idioma y región al cargar.

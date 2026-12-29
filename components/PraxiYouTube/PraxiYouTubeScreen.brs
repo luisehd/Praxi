@@ -132,7 +132,6 @@ function Open() as Boolean
     m.profileId = PraxiYouTubeActiveProfileId()
     m.channel = PraxiInvChannelRead(m.profileId)
     m.sessionActive = true
-    m.emojiProbeDone = false
     InvScrMemLog("entrar")
     InvScrStartServer()
     m.tab = ""
@@ -308,8 +307,6 @@ sub InvScrHandleHomeRow(res as Object)
         m.homeOk = m.homeOk + 1
         if m.tab = "home" then m.status.text = ""
         InvScrHomeAppendRow(res)
-        ' Build 514: prueba de emojis, una sola vez por entrada a YouTube.
-        if type(res.items) = "roArray" and res.items.Count() > 0 then InvScrEmojiProbe(res.items)
     else
         m.homeFail = m.homeFail + 1
     end if
@@ -458,36 +455,6 @@ function InvScrContentLang() as String
     dev = CreateObject("roDeviceInfo")
     if dev <> invalid then lang = InvScrStr(dev.GetCurrentLocale())
     return lang
-end function
-
-' Build 514: prueba de emojis, una vez por entrada a YouTube. Solo registra conteos (sin títulos ni URLs).
-sub InvScrEmojiProbe(items as Object)
-    if m.emojiProbeDone = true then return
-    m.emojiProbeDone = true
-    s = "a" + Chr(128512) + "b"
-    longitud = Len(s)
-    segundo = Mid(s, 2, 1)
-    igual = "no"
-    if segundo = Chr(128512) then igual = "si"
-    codigo = -1
-    if Len(segundo) > 0 then codigo = Asc(segundo)
-    print "[Praxi][YouTube][Emoji] prueba len=" + longitud.ToStr() + " asc=" + codigo.ToStr() + " igual=" + igual
-    titulos = 0
-    conEmoji = 0
-    for each it in items
-        titulos = titulos + 1
-        if InvScrTieneEmoji(InvScrStr(it.title)) then conEmoji = conEmoji + 1
-    end for
-    print "[Praxi][YouTube][Emoji] titulos=" + titulos.ToStr() + " con_emoji=" + conEmoji.ToStr()
-end sub
-
-' Build 514: indica si el texto contiene caracteres de rangos de emoji (símbolos BMP y planos suplementarios).
-function InvScrTieneEmoji(texto as String) as Boolean
-    for i = 1 to Len(texto)
-        codigo = Asc(Mid(texto, i, 1))
-        if (codigo >= 9728 and codigo <= 10175) or (codigo >= 11008 and codigo <= 11263) or (codigo >= 55296 and codigo <= 57343) or codigo >= 126976 then return true
-    end for
-    return false
 end function
 
 sub InvScrRun(action as String, data as Object)

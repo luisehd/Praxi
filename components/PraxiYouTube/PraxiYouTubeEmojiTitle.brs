@@ -3,7 +3,7 @@
 ' cada emoji con imagen (images/emoji, Noto Emoji 72 px; sin atribución en pantalla) es un Poster, todo dentro de
 ' un grupo. Las banderas (pares de indicadores regionales y banderas de subdivisión) y los emojis sin imagen se
 ' ocultan. El emoji mide lo mismo que el tamaño de la letra de la línea que lo contiene.
-' Uso: EmojiTitleShow(etiqueta, grupo, valor, tamano, ancho, lineas). Las medidas y las fuentes se guardan en m.
+' Uso: EmojiTitleShow(etiqueta, grupo, valor, tamano, ancho, lineas). La fuente de las palabras se guarda en m; las medidas son estimadas.
 
 ' Muestra el título: la etiqueta de siempre si no hay emojis ni caracteres ocultos; si los hay, dibuja el grupo.
 sub EmojiTitleShow(etiqueta as Object, grupo as Object, valor as Dynamic, tamano as Integer, ancho as Integer, lineas as Integer)
@@ -23,14 +23,13 @@ sub EmojiTitleShow(etiqueta as Object, grupo as Object, valor as Dynamic, tamano
     etiqueta.text = ""
     etiqueta.visible = false
     if grupo = invalid then return
-    medida = EmojiTitleMedida(tamano)
-    alto = EmojiTitleAlto(tamano, medida)
+    alto = EmojiTitleAlto(tamano)
     lado = EmojiTitleLado(tamano)
     if lado > alto
         lado = alto
     end if
-    espacio = EmojiTitleAncho(" ", tamano, medida)
-    filas = EmojiTitleColoca(datos.piezas, ancho, lineas, tamano, medida, lado, espacio)
+    espacio = EmojiTitleAncho(" ", tamano)
+    filas = EmojiTitleColoca(datos.piezas, ancho, lineas, tamano, lado, espacio)
     EmojiTitleLimpia(grupo)
     grupo.translation = etiqueta.translation
     colorTexto = etiqueta.color
@@ -250,32 +249,14 @@ function EmojiTitleInvisible(c as Integer) as Boolean
     return false
 end function
 
-' Medida del sistema (roFont) para el tamaño dado; si no hay, devuelve invalid y las medidas se estiman.
-function EmojiTitleMedida(tamano as Integer) as Dynamic
-    if m.emojiMedidas = invalid
-        m.emojiMedidas = {}
-    end if
-    clave = tamano.ToStr()
-    if m.emojiMedidas.DoesExist(clave) then return m.emojiMedidas[clave]
-    medida = invalid
-    registro = CreateObject("roFontRegistry")
-    if registro <> invalid then medida = registro.GetDefaultFont(tamano, true, false)
-    m.emojiMedidas[clave] = medida
-    return medida
-end function
-
-' Ancho del texto en píxeles con la medida del sistema; sin medida, estimación por caracteres.
-function EmojiTitleAncho(texto as String, tamano as Integer, medida as Dynamic) as Integer
-    if medida <> invalid then return Int(medida.GetOneLineWidth(texto, 4000))
+' Ancho estimado del texto en píxeles: 0.6 em por carácter. No se usa roFontRegistry: solo puede crearse
+' fuera del hilo de render (build 531 lo intentaba en cada instancia y fallaba), así que la medida es estimada.
+function EmojiTitleAncho(texto as String, tamano as Integer) as Integer
     return (Len(texto) * tamano * 6) \ 10
 end function
 
-' Altura de línea: paso vertical entre filas de un título.
-function EmojiTitleAlto(tamano as Integer, medida as Dynamic) as Integer
-    if medida <> invalid
-        alto = Int(medida.GetOneLineHeight())
-        if alto > 0 then return alto
-    end if
+' Altura de línea estimada: paso vertical entre filas de un título (1.2 em).
+function EmojiTitleAlto(tamano as Integer) as Integer
     return (tamano * 12) \ 10
 end function
 
@@ -299,7 +280,7 @@ function EmojiTitleFuenteNodo(tamano as Integer) as Object
 end function
 
 ' Reparte las piezas en filas por ancho, cortando en los espacios. Si no caben en «lineas» filas, la última termina en «...».
-function EmojiTitleColoca(piezas as Object, ancho as Integer, lineas as Integer, tamano as Integer, medida as Dynamic, lado as Integer, espacio as Integer) as Object
+function EmojiTitleColoca(piezas as Object, ancho as Integer, lineas as Integer, tamano as Integer, lado as Integer, espacio as Integer) as Object
     filas = []
     actual = []
     actualAncho = 0
@@ -307,7 +288,7 @@ function EmojiTitleColoca(piezas as Object, ancho as Integer, lineas as Integer,
     for each p in piezas
         pw = lado
         if p.t = "w"
-            pw = EmojiTitleAncho(p.s, tamano, medida)
+            pw = EmojiTitleAncho(p.s, tamano)
         end if
         hueco = 0
         if actual.Count() > 0 and p.sp = true
@@ -327,13 +308,13 @@ function EmojiTitleColoca(piezas as Object, ancho as Integer, lineas as Integer,
         actualAncho = actualAncho + hueco + pw
     end for
     if actual.Count() > 0 then filas.Push(actual)
-    if cortado then EmojiTitleElipsis(filas[filas.Count() - 1], ancho, tamano, medida)
+    if cortado then EmojiTitleElipsis(filas[filas.Count() - 1], ancho, tamano)
     return filas
 end function
 
 ' Termina la última fila con «...»: recorta la última palabra o quita piezas hasta que quepa.
-sub EmojiTitleElipsis(linea as Object, ancho as Integer, tamano as Integer, medida as Dynamic)
-    anchoPuntos = EmojiTitleAncho("...", tamano, medida)
+sub EmojiTitleElipsis(linea as Object, ancho as Integer, tamano as Integer)
+    anchoPuntos = EmojiTitleAncho("...", tamano)
     while linea.Count() > 0
         ultima = linea[linea.Count() - 1]
         if ultima.x + ultima.w + anchoPuntos <= ancho
@@ -342,7 +323,7 @@ sub EmojiTitleElipsis(linea as Object, ancho as Integer, tamano as Integer, medi
         if ultima.p.t = "w"
             if Len(ultima.p.s) > 1
                 ultima.p.s = Left(ultima.p.s, Len(ultima.p.s) - 1)
-                ultima.w = EmojiTitleAncho(ultima.p.s, tamano, medida)
+                ultima.w = EmojiTitleAncho(ultima.p.s, tamano)
             else
                 linea.Pop()
             end if

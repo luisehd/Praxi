@@ -1,0 +1,55 @@
+REGLAS DEL MÓDULO YOUTUBE (PraxiYouTube)
+
+1. ALCANCE
+- El módulo vive en components/PraxiYouTube/ y sus imágenes en components/PraxiYouTube/images/.
+- Un cambio fuera de esa carpeta exige reportar su impacto antes de hacerlo.
+
+2. MINIATURAS
+- Formato 16:9. En Inicio y en la cola del reproductor: 560 × 315 px. En listas y búsqueda: 400 × 225 px.
+- La imagen se recorta para llenar el marco y nunca se deforma.
+- Esquinas redondeadas con radio de 24 px (regla global 7).
+- La duración se muestra solo cuando la API la entrega.
+
+3. TÍTULOS
+- Inicio: 32 px, negrita, máximo 2 líneas.
+- Listas con miniatura: 30 px, máximo 2 líneas.
+- Listas en fila de texto: 30 px, 1 línea.
+- Reproductor: 40 px, 1 línea.
+- Lo que no cabe termina en «...».
+
+4. EMOJIS EN TÍTULOS
+- Cada emoji se dibuja como imagen Noto Emoji de 72 px incluida en el paquete (images/emoji).
+- El emoji mide lo mismo que la letra de su línea.
+- Las banderas y los emojis sin imagen se ocultan.
+- No se muestra atribución en pantalla. La licencia va dentro del paquete.
+
+5. IDIOMA Y REGIÓN
+- Ajustes → YouTube define el idioma y la ubicación del contenido.
+- «Automático» usa el idioma y la región del dispositivo Roku.
+- Las consultas de Inicio y de búsqueda envían región (region) e idioma (hl).
+
+6. DATOS POR PERFIL
+- Los datos del módulo se guardan por perfil en la sección PraxiYouTube_<id> de roRegistry.
+- Un perfil nunca lee ni escribe los datos de otro.
+
+7. SHORTS
+- Un Short es un video de tipo shortVideo o de 1 a 60 segundos.
+- Los Shorts tienen su propia pestaña, «Shorts»; no se mezclan con el resto del contenido.
+
+8. REPRODUCCIÓN
+- El reproductor es propio del módulo y no se comparte con otros módulos.
+- Si una fuente no llega a playing en 20 segundos, pasa a la siguiente alternativa y después a la instancia de respaldo.
+- Los errores y los estados de reproducción se registran en el log.
+
+9. LOG Y MEMORIA
+- Los mensajes usan el prefijo [Praxi][YouTube][Inv]. No incluyen URLs ni nombres de instancia.
+- Se registra [MEM] al entrar al módulo, al salir y durante la reproducción de video.
+
+10. CICLO DE VIDA
+- Al salir, el módulo detiene temporizadores, tareas y observadores, libera los nodos y bibliotecas que montó, y vuelve a su estado inicial.
+- Al entrar de nuevo, los crea otra vez.
+- Fuera de pantalla no sigue ejecutando ni reteniendo memoria.
+
+11. FOCO Y PESTAÑAS
+- Al entrar, la pantalla abre en Inicio.
+- Orden de las pestañas laterales: Buscar, Inicio, Shorts, Música, Películas y programas, Noticias, Videojuegos, Suscripciones, Biblioteca, Cuenta, Ajustes.

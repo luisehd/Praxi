@@ -590,6 +590,10 @@ function InvApiLiveManifest(u as String, logs as Boolean) as Object
         return { ok: false, xml: "", removed: 0, code: man.code }
     end if
     if logs = true then InvApiLogMpd("directo-recibido", man.text, 0)
+    if InvApiMpdCount(man.text, "<Representation") = 0
+        if logs = true then print "[Praxi][YouTube][Inv] directo: el manifiesto no contiene representaciones; no se usa DASH."
+        return { ok: false, xml: "", removed: 0, code: man.code, sinRepresentaciones: true }
+    end if
     filtered = InvApiStripWebm(man.text)
     if logs = true then InvApiLogMpd("directo-post-filtro", filtered.xml, 0)
     if filtered.removed = 0 or Instr(1, filtered.xml, "video/mp4") = 0 or Instr(1, filtered.xml, "<BaseURL>http") = 0
@@ -622,6 +626,19 @@ function InvApiLiveRefresh(vid as String, u as String, inst as String) as Object
     return { ok: false, xml: "", localUrl: fresh, code: again.code, error: "Manifiesto de directo no válido." }
 end function
 
+' Directo con manifiesto DASH sin representaciones: no hay DASH reproducible. Si existe HLS se conserva; si no, falla para pasar a la instancia de respaldo.
+function InvApiLiveSinDash(res as Object) as Object
+    print "[Praxi][YouTube][Inv] directo: sin manifiesto DASH reproducible; se descarta DASH."
+    res.directUrl = ""
+    res.localUrl = ""
+    res.url = ""
+    if InvApiStr(res.hlsUrl) = ""
+        res.ok = false
+        res.error = "El directo no tiene un flujo reproducible en este momento."
+    end if
+    return res
+end function
+
 function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) as Object
     res = InvApiDash(inst, vid)
     if res.ok <> true
@@ -646,16 +663,17 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
     if res.directUrl <> ""
         res.localUrl = InvApiLocalUrl(res.directUrl)
         if res.isLive = true
-            ' Directo: el manifiesto filtrado solo se usa con el servidor local activo; si no, se conserva el flujo anterior.
+            ' Directo: el manifiesto filtrado solo se usa con el servidor local activo. Sin representaciones, DASH se descarta.
             if wantXml = true
                 live = InvApiLiveManifest(res.localUrl, true)
                 if live.ok = true then res.xml = live.xml
+                if live.sinRepresentaciones = true then return InvApiLiveSinDash(res)
             end if
             return res
         end if
         res.url = res.localUrl
         man = InvApiGet(InvApiStr(res.localUrl))
-        if man.code <> 200 or man.text = "" or Instr(1, man.text, "<MPD") = 0
+        if man.code <> 200 or man.text = "" or Instr(1, man.text, "<MPD") = 0 or InvApiMpdCount(man.text, "<Representation") = 0
             if InvApiStr(res.hlsUrl) <> ""
                 print "[Praxi][YouTube][Inv] manifiesto DASH no válido; se conserva HLS y se omiten alternativas DASH."
                 res.directUrl = ""

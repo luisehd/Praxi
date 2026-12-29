@@ -95,7 +95,7 @@ sub InvScrStopServer()
     end if
 end sub
 
-sub OnInvServerState(event as Object)
+sub OnInvServerState()
     if m.server = invalid or m.server.state = "run" then return
     if m.sessionActive = true and m.serverRestartPending = true
         m.serverRestartPending = false
@@ -372,6 +372,7 @@ end sub
 
 sub OnInvPlayerState()
     st = InvScrStr(m.player.state)
+    if st = "" then st = "sin_estado"
     print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.errorCode.ToStr() + " mensaje=" + InvScrStr(m.player.errorMessage)
     if st = "playing" or st = "error" or st = "finished" then m.invBufferTimer.control = "stop"
     if st = "playing"
