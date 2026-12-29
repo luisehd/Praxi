@@ -901,6 +901,7 @@ sub StartLocalLiveAspectProbe(index as Integer, selectionType = "automatico" as 
     if index < 0 or index >= m.localLiveUrls.Count() then return
     CancelLocalLiveSegmentAspectTask("nueva_opcion")
     if m.localLiveAttemptContext <> invalid then LocalLiveSegmentDiagLog(m.localLiveAttemptContext)
+    m.localLiveAttemptContext = invalid
     LocalLiveSegmentDiagReset()
     m.localLiveSegmentGeneration = -1
     m.localLiveSegmentAttempt = -1
