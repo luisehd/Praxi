@@ -1,3 +1,8 @@
+## Build 523 | 29/12/2026 05:05 UTC-6 | TV en vivo
+Motivo: Evitar clasificaciones estrechas basadas en dimensiones codificadas sin SAR y permitir que el sondeo SPS se dispare desde ambas fuentes de eventos de segmento.
+Cambio: Contexto inmutable por intento; hasta tres segmentos deduplicados; clasificación estrecha solo con DAR confiable menor que 1.60; cadena automática lineal, selección manual respetada, aviso de cinco segundos sin foco ni zoom. LiveChannelProbeTask queda opt-in para TV en vivo y conserva el comportamiento general por defecto; se mantiene TS/H.264 sin añadir parsers HEVC ni fMP4. manifest: build_version 522 -> 523.
+Archivos: components/VideoPlayer/VideoPlayerLiveTv.brs, components/LiveTv/Tasks/LiveChannelProbeTask.brs, components/LiveTv/Tasks/LiveChannelProbeTask.xml, components/LiveTv/Tasks/LiveSegmentAspectTask.brs, components/LiveTv/Tasks/LiveSegmentAspectTask.xml, components/VideoPlayer/VideoPlayerLiveTvView.xml, components/VideoPlayer/VideoPlayerLiveTvView.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLivePlayback.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: XML bien formado; bloques BrightScript balanceados y sin identificadores reservados nuevos; compilación BrightScript y prueba física Roku pendientes. Solo TV en vivo; EPG y demás módulos sin cambios.
 ## Build 522 | 29/12/2026 03:18 UTC-6 | TV en vivo
 Motivo: Evitar que un resultado SPS cancelado pero ya encolado se aplique a una alternativa anterior y completar SAR en los logs de DAR superior a 2.40.
 Cambio: Se invalida el contexto al solicitar cancelación, se descartan resultados de Tasks canceladas y se registra SAR en las decisiones de aspecto demasiado ancho.

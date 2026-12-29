@@ -7,6 +7,10 @@
         <field id="generation" type="integer" value="0" />
         <field id="alternativeIndex" type="integer" value="0" />
         <field id="attempt" type="integer" value="0" />
+        <field id="segmentExtension" type="string" value="" />
+        <field id="segmentType" type="string" value="" />
+        <field id="declaredCodec" type="string" value="" />
+        <field id="segmentIdentity" type="string" value="" />
         <field id="cancelRequested" type="boolean" value="false" />
         <field id="result" type="assocarray" />
     </interface>

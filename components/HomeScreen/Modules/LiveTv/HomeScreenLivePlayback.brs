@@ -147,7 +147,6 @@ sub ChangeLiveAlternative(direction as Integer)
     m.recoveryState = "LOADING"
     m.player.statusMessage = optionText
     if m.liveTvScreen <> invalid then m.liveTvScreen.statusText = optionText
-    PraxiProviderLog("TV", "CAMBIO MANUAL DE FUENTE: opción " + (targetIndex + 1).ToStr() + "/" + alternativeCount.ToStr() + " · fuente=" + LiveSourceCodeAt(m.player.localLiveSourceCodes, targetIndex) + " · canal=" + SafeStr(m.player.channelName))
     m.player.localLiveSelectAlternative = targetIndex
 end sub
 
