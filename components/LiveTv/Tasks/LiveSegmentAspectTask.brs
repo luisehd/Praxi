@@ -11,6 +11,13 @@ sub LSA_Run()
         retried: false,
         container: "desconocido",
         codec: "desconocido",
+        declaredCodec: m.top.declaredCodec,
+        segmentExtension: m.top.segmentExtension,
+        segmentType: m.top.segmentType,
+        segmentIdentity: m.top.segmentIdentity,
+        signature: "--",
+        spsFound: false,
+        sarPresent: false,
         width: 0,
         height: 0,
         sarWidth: 1,
@@ -82,11 +89,14 @@ sub LSA_Run()
     end if
     DeleteFile(tmpPath)
     result.bytesRead = ba.Count()
+    result.signature = LSA_ByteSignature(ba)
     parsed = LSA_ParseSegment(ba)
     result.ok = parsed.ok
     result.cancelled = parsed.cancelled
     result.container = parsed.container
     result.codec = parsed.codec
+    result.spsFound = parsed.spsFound
+    result.sarPresent = parsed.sarPresent
     result.width = parsed.width
     result.height = parsed.height
     result.sarWidth = parsed.sarWidth
@@ -95,6 +105,19 @@ sub LSA_Run()
     result.reason = parsed.reason
     LSA_Finish(result, timer)
 end sub
+
+function LSA_ByteSignature(ba as Object) as String
+    digits = "0123456789ABCDEF"
+    out = ""
+    limit = ba.Count()
+    if limit > 12 then limit = 12
+    for i = 0 to limit - 1
+        value = ba[i]
+        out = out + Mid(digits, (value \\ 16) + 1, 1) + Mid(digits, (value mod 16) + 1, 1)
+    end for
+    if out = "" then return "--"
+    return out
+end function
 
 sub LSA_Finish(result as Object, timer as Object)
     result.elapsedMs = timer.TotalMilliseconds()
@@ -206,6 +229,8 @@ function LSA_ParseSegment(ba as Object) as Object
         cancelled: false,
         container: "desconocido",
         codec: "desconocido",
+        spsFound: false,
+        sarPresent: false,
         width: 0,
         height: 0,
         sarWidth: 1,
@@ -356,7 +381,9 @@ function LSA_ParseSegment(ba as Object) as Object
         return out
     end if
     parsed = LSA_ParseSps(sps)
+    out.spsFound = true
     out.ok = parsed.ok
+    out.sarPresent = parsed.sarPresent
     out.width = parsed.width
     out.height = parsed.height
     out.sarWidth = parsed.sarWidth
@@ -629,7 +656,7 @@ function LSA_SarFromIdc(idc as Integer) as Object
 end function
 
 function LSA_ParseSps(nal as Object) as Object
-    out = { ok: false, width: 0, height: 0, sarWidth: 1, sarHeight: 1, dar: 0.0, reason: "sps_invalido" }
+    out = { ok: false, width: 0, height: 0, sarWidth: 1, sarHeight: 1, sarPresent: false, dar: 0.0, reason: "sps_invalido" }
     if nal.Count() < 4
         return out
     end if
@@ -741,16 +768,19 @@ function LSA_ParseSps(nal as Object) as Object
     end if
     sarWidth = 1
     sarHeight = 1
+    sarPresent = false
     if LSA_BrBit(br) = 1
         if LSA_BrBit(br) = 1
             idc = LSA_BrBits(br, 8)
             if idc = 255
                 sarWidth = LSA_BrBits(br, 16)
                 sarHeight = LSA_BrBits(br, 16)
+                sarPresent = (sarWidth > 0 and sarHeight > 0)
             else
                 sar = LSA_SarFromIdc(idc)
                 sarWidth = sar[0]
                 sarHeight = sar[1]
+                sarPresent = (idc >= 1 and idc <= 16)
             end if
         end if
     end if
@@ -793,16 +823,20 @@ function LSA_ParseSps(nal as Object) as Object
         out.reason = "dimensiones_invalidas"
         return out
     end if
-    dar = (width * sarWidth) / (height * sarHeight)
-    if dar < 0.2 or dar > 5.0
-        out.reason = "dimensiones_invalidas"
-        return out
+    dar = 0.0
+    if sarPresent
+        dar = (width * sarWidth) / (height * sarHeight)
+        if dar < 0.2 or dar > 5.0
+            out.reason = "dimensiones_invalidas"
+            return out
+        end if
     end if
     out.ok = true
     out.width = width
     out.height = height
     out.sarWidth = sarWidth
     out.sarHeight = sarHeight
+    out.sarPresent = sarPresent
     out.dar = dar
     out.reason = "ok"
     return out
