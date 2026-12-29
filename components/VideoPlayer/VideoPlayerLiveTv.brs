@@ -818,6 +818,7 @@ end sub
 sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
     if m.localLiveSegmentAspectTask = invalid or not task.isSameNode(m.localLiveSegmentAspectTask) then return
     ctx = m.localLiveSegmentAspectTaskContext
+    if ctx = invalid then ctx = { attemptContext: invalid, origin: "desconocido", segmentLabel: "--", cancelRequested: true, extension: "--", segmentType: "desconocido" }
     m.localLiveSegmentAspectTaskResultHandled = true
     if result = invalid
         result = { ok: false, cancelled: false, container: "desconocido", codec: "desconocido", declaredCodec: task.declaredCodec, segmentExtension: task.segmentExtension, segmentType: task.segmentType, segmentIdentity: task.segmentIdentity, signature: "--", spsFound: false, sarPresent: false, width: 0, height: 0, sarWidth: 1, sarHeight: 1, dar: 0.0, httpCode: 0, httpFirstCode: 0, httpRetryCode: 0, retried: false, bytesRead: 0, reason: "resultado_invalido", generation: task.generation, alternativeIndex: task.alternativeIndex, attempt: task.attempt, elapsedMs: 0 }
@@ -882,6 +883,7 @@ sub LocalLiveAspectRevealUnknown(reason as String, ctx as Dynamic)
         m.localLiveAspectUnknownLogged = true
     end if
     m.localLiveAspectUnknownRevealed = true
+    StopLocalLiveAspectTimer()
     LocalLiveLogOptionChange(ctx, ctx.reason)
     LocalLiveAspectReveal()
 end sub
