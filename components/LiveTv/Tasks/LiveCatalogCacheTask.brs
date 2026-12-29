@@ -14,6 +14,22 @@ function LiveCatalogCacheIsDecimalType(valueType as String) as Boolean
     return valueType = "Float" or valueType = "roFloat" or valueType = "Double" or valueType = "roDouble"
 end function
 
+function LiveCatalogCacheExactInteger(value as Dynamic) as Dynamic
+    if value = invalid then return 0
+    valueType = Type(value)
+    if valueType = "Integer" or valueType = "roInteger" or valueType = "roInt" then return Int(value)
+    if valueType = "LongInteger" or valueType = "roLongInteger" then return value + 0&
+    return invalid
+end function
+
+function LiveCatalogCacheEpoch(value as Dynamic) as LongInteger
+    if value = invalid then return 0&
+    valueType = Type(value)
+    if valueType = "Integer" or valueType = "roInteger" or valueType = "roInt" then return Int(value) + 0&
+    if valueType = "LongInteger" or valueType = "roLongInteger" then return value + 0&
+    return 0&
+end function
+
 function LiveCatalogCacheIsNumericType(valueType as String) as Boolean
     return LiveCatalogCacheIsIntegerType(valueType) or LiveCatalogCacheIsDecimalType(valueType)
 end function
@@ -28,7 +44,8 @@ end function
 
 function LiveCatalogCacheInt(value as Dynamic) as Integer
     if value = invalid then return 0
-    return Int(Val(LiveCatalogCacheString(value, "0")))
+    if not LiveCatalogCacheIsNumericType(Type(value)) then return 0
+    return Int(value)
 end function
 
 function LiveCatalogCacheDecimal(value as Dynamic, fallback as Float) as Float
@@ -198,9 +215,9 @@ function LiveCatalogCacheBuildOptions(channel as Object, channelIndex as Integer
     if not LiveCatalogCacheValidateOptionalArray(declaredDual, urls.Count(), "candidateDeclaredDual", "boolean", state) then return options
     if not LiveCatalogCacheValidateOptionalArray(sourceNames, urls.Count(), "candidateSourceNames", "string", state) then return options
     if not LiveCatalogCacheValidateOptionalArray(spanishValues, urls.Count(), "candidateSpanish", "boolean", state) then return options
-    if not LiveCatalogCacheValidateOptionalArray(bands, urls.Count(), "candidateBands", "number", state) then return options
-    if not LiveCatalogCacheValidateOptionalArray(heights, urls.Count(), "candidateHeights", "number", state) then return options
-    if not LiveCatalogCacheValidateOptionalArray(aspectRanks, urls.Count(), "candidateAspectRanks", "number", state) then return options
+    if not LiveCatalogCacheValidateOptionalArray(bands, urls.Count(), "candidateBands", "integer", state) then return options
+    if not LiveCatalogCacheValidateOptionalArray(heights, urls.Count(), "candidateHeights", "integer", state) then return options
+    if not LiveCatalogCacheValidateOptionalArray(aspectRanks, urls.Count(), "candidateAspectRanks", "integer", state) then return options
     if not LiveCatalogCacheValidateOptionalArray(elapsedValues, urls.Count(), "candidateElapsed", "number", state) then return options
     if headersList <> invalid
         if Type(headersList) <> "roArray"
@@ -253,10 +270,10 @@ function LiveCatalogCacheBuildOptions(channel as Object, channelIndex as Integer
         if declaredDual <> invalid and optionIndex < declaredDual.Count() then isDual = LiveCatalogCacheBool(declaredDual[optionIndex])
         if spanishValues <> invalid and optionIndex < spanishValues.Count() then candidateSpanish = LiveCatalogCacheBool(spanishValues[optionIndex])
         band = 3
-        if bands <> invalid and optionIndex < bands.Count() then band = LiveCatalogCacheInt(bands[optionIndex])
+        if bands <> invalid and optionIndex < bands.Count() then band = LiveCatalogCacheExactInteger(bands[optionIndex])
         height = 0 : aspectRank = 1 : elapsed = -1.0
-        if heights <> invalid and optionIndex < heights.Count() then height = LiveCatalogCacheInt(heights[optionIndex])
-        if aspectRanks <> invalid and optionIndex < aspectRanks.Count() then aspectRank = LiveCatalogCacheInt(aspectRanks[optionIndex])
+        if heights <> invalid and optionIndex < heights.Count() then height = LiveCatalogCacheExactInteger(heights[optionIndex])
+        if aspectRanks <> invalid and optionIndex < aspectRanks.Count() then aspectRank = LiveCatalogCacheExactInteger(aspectRanks[optionIndex])
         if elapsedValues <> invalid and optionIndex < elapsedValues.Count() then elapsed = LiveCatalogCacheDecimal(elapsedValues[optionIndex], -1.0)
         userAgent = ""
         if headers.DoesExist("User-Agent") then userAgent = LiveCatalogCacheString(headers["User-Agent"], "")
@@ -329,9 +346,9 @@ function LiveCatalogCacheCloneChannel(channel as Object, channelIndex as Integer
         showIconUrl: LiveCatalogCacheString(channel.showIconUrl, ""),
         posterUrl: LiveCatalogCacheString(channel.posterUrl, "")
     }
-    if channel._popularCatalogOrder <> invalid then copied.popularCatalogOrder = LiveCatalogCacheInt(channel._popularCatalogOrder)
-    if channel._popularSourceOrder <> invalid then copied.popularSourceOrder = LiveCatalogCacheInt(channel._popularSourceOrder)
-    if channel._popularEntryOrder <> invalid then copied.popularEntryOrder = LiveCatalogCacheInt(channel._popularEntryOrder)
+    if channel._popularCatalogOrder <> invalid then copied.popularCatalogOrder = LiveCatalogCacheExactInteger(channel._popularCatalogOrder)
+    if channel._popularSourceOrder <> invalid then copied.popularSourceOrder = LiveCatalogCacheExactInteger(channel._popularSourceOrder)
+    if channel._popularEntryOrder <> invalid then copied.popularEntryOrder = LiveCatalogCacheExactInteger(channel._popularEntryOrder)
     copied.sourceNames = LiveCatalogCacheCopyStringArray(channel.sourceNames, state, "channels[" + channelIndex.ToStr() + "].sourceNames")
     if state.failed then return invalid
     copied.options = LiveCatalogCacheBuildOptions(channel, channelIndex, state)
@@ -372,14 +389,14 @@ function LiveCatalogCacheCloneCategory(category as Object, categoryIndex as Inte
     end if
     categoryId = LiveCatalogCacheString(category.id, "")
     label = LiveCatalogCacheString(category.label, "")
-    if categoryId = "" or label = "" or LiveCatalogCacheInt(category.count) <= 0
+    if categoryId = "" or label = "" or category.count = invalid or category.count <= 0
         state.failed = true
         state.foundType = "categoria_sin_identidad_o_conteo_invalido"
         state.foundPath = "categories[" + categoryIndex.ToStr() + "].id/label"
         return invalid
     end if
     return {
-        id: categoryId, label: label, count: LiveCatalogCacheInt(category.count),
+        id: categoryId, label: label, count: LiveCatalogCacheExactInteger(category.count),
         countryCode: LiveCatalogCacheString(category.countryCode, "")
     }
 end function
@@ -532,9 +549,9 @@ function LiveCatalogCacheRestoreChannels(dtoChannels as Object, state as Object)
             declaredDual.Push(LiveCatalogCacheBool(dtoOption.declaredDual))
             sourceNames.Push(LiveCatalogCacheString(dtoOption.sourceName, ""))
             spanishValues.Push(LiveCatalogCacheBool(dtoOption.spanish))
-            bands.Push(LiveCatalogCacheInt(dtoOption.band))
-            heights.Push(LiveCatalogCacheInt(dtoOption.height))
-            aspectRanks.Push(LiveCatalogCacheInt(dtoOption.aspectRank))
+            bands.Push(LiveCatalogCacheExactInteger(dtoOption.band))
+            heights.Push(LiveCatalogCacheExactInteger(dtoOption.height))
+            aspectRanks.Push(LiveCatalogCacheExactInteger(dtoOption.aspectRank))
             elapsedValues.Push(LiveCatalogCacheDecimal(dtoOption.elapsed, -1.0))
         end for
         dtoChannel.candidateUrls = urls
@@ -550,9 +567,9 @@ function LiveCatalogCacheRestoreChannels(dtoChannels as Object, state as Object)
         dtoChannel.candidateAspectRanks = aspectRanks
         dtoChannel.candidateElapsed = elapsedValues
         dtoChannel._isLocalLive = LiveCatalogCacheBool(dtoChannel.isLocalLive)
-        if LiveCatalogCacheInt(dtoChannel.popularCatalogOrder) <> 999999 then dtoChannel._popularCatalogOrder = LiveCatalogCacheInt(dtoChannel.popularCatalogOrder)
-        if LiveCatalogCacheInt(dtoChannel.popularSourceOrder) <> 999 then dtoChannel._popularSourceOrder = LiveCatalogCacheInt(dtoChannel.popularSourceOrder)
-        if LiveCatalogCacheInt(dtoChannel.popularEntryOrder) <> 999999 then dtoChannel._popularEntryOrder = LiveCatalogCacheInt(dtoChannel.popularEntryOrder)
+        if dtoChannel.popularCatalogOrder <> 999999 then dtoChannel._popularCatalogOrder = LiveCatalogCacheExactInteger(dtoChannel.popularCatalogOrder)
+        if dtoChannel.popularSourceOrder <> 999 then dtoChannel._popularSourceOrder = LiveCatalogCacheExactInteger(dtoChannel.popularSourceOrder)
+        if dtoChannel.popularEntryOrder <> 999999 then dtoChannel._popularEntryOrder = LiveCatalogCacheExactInteger(dtoChannel.popularEntryOrder)
         dtoChannel._popularEditorialKey = LiveCatalogCacheString(dtoChannel.popularEditorialKey, "")
         dtoChannel.Delete("options")
         dtoChannel.Delete("isLocalLive")
@@ -637,7 +654,13 @@ function LiveCatalogCacheValuesEqual(leftValue as Dynamic, rightValue as Dynamic
     leftType = Type(leftValue) : rightType = Type(rightValue)
     leftNumeric = LiveCatalogCacheIsNumericType(leftType)
     rightNumeric = LiveCatalogCacheIsNumericType(rightType)
-    if leftNumeric and rightNumeric then return Val(SafeStr(leftValue)) = Val(SafeStr(rightValue))
+    if leftNumeric and rightNumeric
+        leftInteger = LiveCatalogCacheIsIntegerType(leftType)
+        rightInteger = LiveCatalogCacheIsIntegerType(rightType)
+        if leftInteger and rightInteger then return leftValue = rightValue
+        if not leftInteger and not rightInteger then return leftValue = rightValue
+        return false
+    end if
     if LiveCatalogCacheIsBooleanType(leftType) and LiveCatalogCacheIsBooleanType(rightType) then return LiveCatalogCacheBool(leftValue) = LiveCatalogCacheBool(rightValue)
     if leftType <> rightType then return false
     if leftType = "roAssociativeArray"
@@ -678,15 +701,46 @@ function LiveCatalogCacheIdentityEndsMatch(leftChannels as Object, rightChannels
     return firstLeft = firstRight and lastLeft = lastRight
 end function
 
+function LiveCatalogCacheJsonIntegerFieldMatches(jsonText as String, fieldName as String, expectedValue as Dynamic) as Boolean
+    keyToken = Chr(34) + fieldName + Chr(34)
+    keyPosition = Instr(1, jsonText, keyToken)
+    if keyPosition = 0 then return false
+    colonPosition = Instr(keyPosition, jsonText, ":")
+    if colonPosition = 0 then return false
+    valueStart = colonPosition + 1
+    while valueStart <= Len(jsonText)
+        charValue = Mid(jsonText, valueStart, 1)
+        if charValue <> " " and charValue <> Chr(9) and charValue <> Chr(10) and charValue <> Chr(13) then exit while
+        valueStart = valueStart + 1
+    end while
+    valueEnd = valueStart
+    while valueEnd <= Len(jsonText)
+        charValue = Mid(jsonText, valueEnd, 1)
+        if charValue = "," or charValue = "}" or charValue = "]" or charValue = Chr(10) or charValue = Chr(13) then exit while
+        valueEnd = valueEnd + 1
+    end while
+    rawValue = Mid(jsonText, valueStart, valueEnd - valueStart).Trim()
+    return rawValue = expectedValue.ToStr()
+end function
+
 function LiveCatalogCacheFileDocumentValid(path as String, fs as Object, expectedSchema as Integer) as Boolean
     if fs.Exists(path) <> true then return false
     textValue = ReadAsciiFile(path)
     if textValue = "" then return false
     parsedValue = ParseJson(textValue)
-    textValue = invalid
     if parsedValue = invalid or Type(parsedValue) <> "roAssociativeArray" then return false
-    valid = (LiveCatalogCacheInt(parsedValue.schemaVersion) = expectedSchema and LiveCatalogCacheChannelsValid(parsedValue.channels) and LiveCatalogCacheCategoriesValid(parsedValue.categories) and LiveCatalogCacheInt(parsedValue.generatedAtEpoch) > 0 and LiveCatalogCacheInt(parsedValue.expiresAtEpoch) = LiveCatalogCacheInt(parsedValue.generatedAtEpoch) + 43200)
-    parsedValue = invalid
+    generatedValue = parsedValue.generatedAtEpoch
+    expiresValue = parsedValue.expiresAtEpoch
+    generatedEpoch = LiveCatalogCacheEpoch(generatedValue)
+    expiresEpoch = LiveCatalogCacheEpoch(expiresValue)
+    valid = LiveCatalogCacheInt(parsedValue.schemaVersion) = expectedSchema
+    valid = valid and LiveCatalogCacheChannelsValid(parsedValue.channels) and LiveCatalogCacheCategoriesValid(parsedValue.categories)
+    valid = valid and LiveCatalogCacheIsIntegerType(Type(generatedValue)) and LiveCatalogCacheIsIntegerType(Type(expiresValue))
+    valid = valid and generatedEpoch > 0& and expiresEpoch = generatedEpoch + 43200&
+    valid = valid and expiresEpoch - generatedEpoch = 43200&
+    valid = valid and LiveCatalogCacheJsonIntegerFieldMatches(textValue, "generatedAtEpoch", generatedEpoch)
+    valid = valid and LiveCatalogCacheJsonIntegerFieldMatches(textValue, "expiresAtEpoch", expiresEpoch)
+    textValue = invalid : parsedValue = invalid
     return valid
 end function
 
@@ -724,7 +778,6 @@ sub LiveCatalogCacheRead()
     parsed = ParseJson(raw)
     parseMs = parseClock.TotalMilliseconds()
     bytes = Len(raw)
-    raw = invalid
     if Type(parsed) <> "roAssociativeArray"
         m.top.result = { ok: false, exists: true, reason: "json_corrupto", bytes: bytes, readMs: readMs, parseMs: parseMs }
         return
@@ -737,12 +790,16 @@ sub LiveCatalogCacheRead()
         m.top.result = { ok: false, exists: true, reason: "huella_fuentes_distinta", bytes: bytes, readMs: readMs, parseMs: parseMs }
         return
     end if
-    parsedGenerated = LiveCatalogCacheInt(parsed.generatedAtEpoch)
-    parsedExpires = LiveCatalogCacheInt(parsed.expiresAtEpoch)
-    if parsedGenerated <= 0 or parsedExpires <> parsedGenerated + 43200
+    generatedValue = parsed.generatedAtEpoch
+    expiresValue = parsed.expiresAtEpoch
+    parsedGenerated = LiveCatalogCacheEpoch(generatedValue)
+    parsedExpires = LiveCatalogCacheEpoch(expiresValue)
+    if not LiveCatalogCacheIsIntegerType(Type(generatedValue)) or not LiveCatalogCacheIsIntegerType(Type(expiresValue)) or parsedGenerated <= 0& or parsedExpires - parsedGenerated <> 43200& or not LiveCatalogCacheJsonIntegerFieldMatches(raw, "generatedAtEpoch", parsedGenerated) or not LiveCatalogCacheJsonIntegerFieldMatches(raw, "expiresAtEpoch", parsedExpires)
         m.top.result = { ok: false, exists: true, reason: "sellado_temporal_invalido", bytes: bytes, readMs: readMs, parseMs: parseMs }
+        raw = invalid : parsed = invalid
         return
     end if
+    raw = invalid
     dtoChannels = parsed.channels
     categories = parsed.categories
     if not LiveCatalogCacheChannelsValid(dtoChannels) or not LiveCatalogCacheCategoriesValid(categories)
@@ -819,9 +876,9 @@ sub LiveCatalogCacheWrite()
         m.top.result = { ok: false, stage: "validar_entrada", reason: "catalogo_vacio", cacheAnterior: cacheAnterior }
         return
     end if
-    epoch = Int(m.top.generatedAtEpoch)
+    epoch = LiveCatalogCacheEpoch(m.top.generatedAtEpoch)
     generatedCdmx = SafeStr(m.top.generatedAtCdmx)
-    if epoch <= 0 or generatedCdmx = ""
+    if epoch <= 0& or generatedCdmx = ""
         m.top.result = { ok: false, stage: "validar_entrada", reason: "timestamp_invalido", cacheAnterior: cacheAnterior }
         return
     end if
@@ -855,7 +912,7 @@ sub LiveCatalogCacheWrite()
         categoryIndex = categoryIndex + 1
     end for
     document = {
-        schemaVersion: Int(m.top.schemaVersion), generatedAtEpoch: epoch, expiresAtEpoch: epoch + 43200,
+        schemaVersion: LiveCatalogCacheInt(m.top.schemaVersion), generatedAtEpoch: epoch, expiresAtEpoch: epoch + 43200&,
         generatedAtCdmx: generatedCdmx, sourcesFingerprint: SafeStr(m.top.sourcesFingerprint),
         categories: safeCategories, channels: safeChannels
     }
@@ -878,6 +935,18 @@ sub LiveCatalogCacheWrite()
         if serialType = "" then serialType = "FormatJson"
         if serialPath = "" then serialPath = "$"
         m.top.result = { ok: false, stage: "serializar", reason: "formatjson_vacio", tipo: serialType, ruta: serialPath, canales: document.channels.Count(), categorias: document.categories.Count(), opciones: optionCount, cacheAnterior: cacheAnterior }
+        json = invalid : document = invalid : catalog = invalid
+        return
+    end if
+    expectedGeneratedEpoch = LiveCatalogCacheEpoch(document.generatedAtEpoch)
+    expectedExpiresEpoch = expectedGeneratedEpoch + 43200&
+    if not LiveCatalogCacheJsonIntegerFieldMatches(json, "generatedAtEpoch", expectedGeneratedEpoch)
+        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: "token_json_distinto", cacheAnterior: cacheAnterior }
+        json = invalid : document = invalid : catalog = invalid
+        return
+    end if
+    if not LiveCatalogCacheJsonIntegerFieldMatches(json, "expiresAtEpoch", expectedExpiresEpoch)
+        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: "token_json_distinto", cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
@@ -920,6 +989,16 @@ sub LiveCatalogCacheWrite()
     readBytes.FromAsciiString(verifyText)
     bytesRead = readBytes.Count()
     readBytes = invalid
+    if not LiveCatalogCacheJsonIntegerFieldMatches(verifyText, "generatedAtEpoch", expectedGeneratedEpoch)
+        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_leido_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: "token_json_distinto", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
+        fs.Delete(tempPath) : verifyText = invalid : json = invalid : document = invalid : catalog = invalid
+        return
+    end if
+    if not LiveCatalogCacheJsonIntegerFieldMatches(verifyText, "expiresAtEpoch", expectedExpiresEpoch)
+        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_leido_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: "token_json_distinto", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
+        fs.Delete(tempPath) : verifyText = invalid : json = invalid : document = invalid : catalog = invalid
+        return
+    end if
     verify = ParseJson(verifyText)
     verifyText = invalid
     if verify = invalid or Type(verify) <> "roAssociativeArray"
@@ -938,16 +1017,26 @@ sub LiveCatalogCacheWrite()
             expectedValue = "coincide" : actualValue = "no"
         end if
     end if
+    verifyGeneratedValue = verify.generatedAtEpoch
+    verifyExpiresValue = verify.expiresAtEpoch
+    verifyGeneratedEpoch = LiveCatalogCacheEpoch(verifyGeneratedValue)
+    verifyExpiresEpoch = LiveCatalogCacheEpoch(verifyExpiresValue)
     if failStage = "" then
-        if LiveCatalogCacheInt(verify.generatedAtEpoch) <> epoch
+        if not LiveCatalogCacheIsIntegerType(Type(verifyGeneratedValue)) or verifyGeneratedEpoch <> expectedGeneratedEpoch
             failStage = "validar_generatedAtEpoch" : failReason = "generated_at_epoch_distinto" : failField = "generatedAtEpoch"
-            expectedValue = epoch.ToStr() : actualValue = SafeStr(verify.generatedAtEpoch)
+            expectedValue = expectedGeneratedEpoch.ToStr() : actualValue = SafeStr(verifyGeneratedValue)
         end if
     end if
     if failStage = "" then
-        if LiveCatalogCacheInt(verify.expiresAtEpoch) <> epoch + 43200
+        if not LiveCatalogCacheIsIntegerType(Type(verifyExpiresValue)) or verifyExpiresEpoch <> expectedExpiresEpoch
             failStage = "validar_expiresAtEpoch" : failReason = "expires_at_epoch_distinto" : failField = "expiresAtEpoch"
-            expectedValue = (epoch + 43200).ToStr() : actualValue = SafeStr(verify.expiresAtEpoch)
+            expectedValue = expectedExpiresEpoch.ToStr() : actualValue = SafeStr(verifyExpiresValue)
+        end if
+    end if
+    if failStage = "" then
+        if verifyExpiresEpoch - verifyGeneratedEpoch <> 43200&
+            failStage = "validar_diferenciaEpoch" : failReason = "diferencia_epoch_distinta" : failField = "expiresAtEpoch-generatedAtEpoch"
+            expectedValue = "43200" : actualValue = (verifyExpiresEpoch - verifyGeneratedEpoch).ToStr()
         end if
     end if
     if failStage = "" then
@@ -1059,6 +1148,13 @@ sub LiveCatalogCacheWrite()
                 finalReadBytes.FromAsciiString(finalText)
                 finalReadCount = finalReadBytes.Count()
                 finalReadBytes = invalid
+                if not LiveCatalogCacheJsonIntegerFieldMatches(finalText, "generatedAtEpoch", expectedGeneratedEpoch)
+                    finalFailReason = "generated_at_epoch_json_definitivo_distinto" : finalFailField = "generatedAtEpoch"
+                    finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = "token_json_distinto"
+                else if not LiveCatalogCacheJsonIntegerFieldMatches(finalText, "expiresAtEpoch", expectedExpiresEpoch)
+                    finalFailReason = "expires_at_epoch_json_definitivo_distinto" : finalFailField = "expiresAtEpoch"
+                    finalExpected = expectedExpiresEpoch.ToStr() : finalActual = "token_json_distinto"
+                end if
                 finalParsed = ParseJson(finalText)
                 finalText = invalid
                 if finalParsed = invalid or Type(finalParsed) <> "roAssociativeArray"
@@ -1080,16 +1176,26 @@ sub LiveCatalogCacheWrite()
             finalExpected = "coincide" : finalActual = "no"
         end if
     end if
+    finalGeneratedValue = finalParsed.generatedAtEpoch
+    finalExpiresValue = finalParsed.expiresAtEpoch
+    finalGeneratedEpoch = LiveCatalogCacheEpoch(finalGeneratedValue)
+    finalExpiresEpoch = LiveCatalogCacheEpoch(finalExpiresValue)
     if finalFailReason = "" then
-        if LiveCatalogCacheInt(finalParsed.generatedAtEpoch) <> epoch
+        if not LiveCatalogCacheIsIntegerType(Type(finalGeneratedValue)) or finalGeneratedEpoch <> expectedGeneratedEpoch
             finalFailReason = "generated_at_epoch_definitivo_distinto" : finalFailField = "generatedAtEpoch"
-            finalExpected = epoch.ToStr() : finalActual = SafeStr(finalParsed.generatedAtEpoch)
+            finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = SafeStr(finalGeneratedValue)
         end if
     end if
     if finalFailReason = "" then
-        if LiveCatalogCacheInt(finalParsed.expiresAtEpoch) <> epoch + 43200
+        if not LiveCatalogCacheIsIntegerType(Type(finalExpiresValue)) or finalExpiresEpoch <> expectedExpiresEpoch
             finalFailReason = "expires_at_epoch_definitivo_distinto" : finalFailField = "expiresAtEpoch"
-            finalExpected = (epoch + 43200).ToStr() : finalActual = SafeStr(finalParsed.expiresAtEpoch)
+            finalExpected = expectedExpiresEpoch.ToStr() : finalActual = SafeStr(finalExpiresValue)
+        end if
+    end if
+    if finalFailReason = "" then
+        if finalExpiresEpoch - finalGeneratedEpoch <> 43200&
+            finalFailReason = "diferencia_epoch_definitiva_distinta" : finalFailField = "expiresAtEpoch-generatedAtEpoch"
+            finalExpected = "43200" : finalActual = (finalExpiresEpoch - finalGeneratedEpoch).ToStr()
         end if
     end if
     if finalFailReason = "" then
@@ -1169,8 +1275,8 @@ sub LiveCatalogCacheWrite()
     writeMs = writeClock.TotalMilliseconds()
     m.top.result = {
         ok: true, bytes: finalBytes, channels: document.channels.Count(), categories: document.categories.Count(),
-        options: optionCount, generatedAtEpoch: epoch, generatedAtCdmx: generatedCdmx,
-        expiresAtEpoch: epoch + 43200, ms: writeMs
+        options: optionCount, generatedAtEpoch: expectedGeneratedEpoch, generatedAtCdmx: generatedCdmx,
+        expiresAtEpoch: expectedExpiresEpoch, ms: writeMs
     }
     json = invalid : document = invalid : catalog = invalid
     safeChannels = invalid : safeCategories = invalid : dtoState = invalid

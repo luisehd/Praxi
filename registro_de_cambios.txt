@@ -1,3 +1,8 @@
+## Build 536 | 29/12/2026 17:41 UTC-6 | TV en vivo · enteros exactos del caché de catálogo
+Motivo: La validación de expiresAtEpoch redondeó 64 segundos porque LiveCatalogCacheInt convertía mediante Val(), que devuelve Float de 32 bits.
+Cambio: Enteros y LongInteger se conservan sin Val/Float; se verifican los dígitos epoch en JSON y tras ParseJson. Validación independiente de generatedAtEpoch, expiresAtEpoch y delta exacta de 43200 s; expiración derivada del epoch del DTO.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: Fixture numérico exacto, casos límite, mezcla de tipos y caso negativo +1 s; auditoría estática/estructural. FormatJson/ParseJson BrightScript y prueba física Roku no comprobadas. Solo caché del catálogo TV; schemaVersion=2, EPG y otros módulos sin cambios.
 ## Build 535 | 29/12/2026 17:01 UTC-6 | TV en vivo · normalización del DTO de caché
 Motivo: Build 534 rechazó popularSourceOrder con Type=roInteger; la clasificación previa no cubría todas las formas primitivas BrightScript.
 Cambio: Se normaliza recursivamente el DTO a nuevos arreglos/objetos y primitivos JSON, con clasificación por Type e interfaces; se rechazan objetos no serializables y ciclos/profundidad excesiva con ruta.
