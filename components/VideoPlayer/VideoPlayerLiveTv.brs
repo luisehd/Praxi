@@ -835,6 +835,8 @@ sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
             classification = "estrecha"
         else if result.dar <= 2.40
             classification = "panoramica"
+        else
+            classification = "DAR_fuera_intervalo"
         end if
     end if
     line = "SONDEO SPS FIN | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + SafeStr(ctx.origin) + " | segType=" + SafeStr(result.segmentType) + " | segmento=" + SafeStr(result.segmentIdentity) + " | extensión=" + SafeStr(result.segmentExtension) + " | contenedor=" + SafeStr(result.container) + " | codecDeclarado=" + SafeStr(result.declaredCodec) + " | codecDetectado=" + SafeStr(result.codec) + " | HTTP=" + SafeStr(result.httpCode) + " | HTTP1=" + SafeStr(result.httpFirstCode) + " | HTTP2=" + SafeStr(result.httpRetryCode) + " | bytes=" + SafeStr(result.bytesRead) + " | firma=" + SafeStr(result.signature) + " | SPS=" + SafeStr(result.spsFound) + " | ancho=" + SafeStr(result.width) + " | alto=" + SafeStr(result.height) + " | SAR=" + SafeStr(result.sarWidth) + ":" + SafeStr(result.sarHeight) + " | SAR_explicito=" + SafeStr(result.sarPresent) + " | DAR=" + SafeStr(result.dar) + " | clasificación=" + classification + " | ms=" + SafeStr(result.elapsedMs) + " | reintento=" + SafeStr(result.retried) + " | motivo=" + SafeStr(result.reason)
@@ -858,6 +860,8 @@ sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
         LocalLiveAspectCheck(result.width, result.height, result.dar, result.sarWidth, result.sarHeight, true, "segmento_sps", attemptContext)
     else if classification = "panoramica"
         m.localLiveAspectStateByIndex[attemptContext.optionIndex.ToStr()] = "panoramic"
+        LocalLiveAspectCheck(result.width, result.height, result.dar, result.sarWidth, result.sarHeight, true, "segmento_sps", attemptContext)
+    else if classification = "DAR_fuera_intervalo"
         LocalLiveAspectCheck(result.width, result.height, result.dar, result.sarWidth, result.sarHeight, true, "segmento_sps", attemptContext)
     else
         m.localLiveAspectLastKind = "unknown"
