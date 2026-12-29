@@ -18,6 +18,14 @@ sub init()
     m.previewLiveHaloAnim = m.top.FindNode("previewLiveHaloAnim")
     m.liveStatus = m.top.FindNode("liveStatus")
     m.liveStatusLabel = m.top.FindNode("liveStatusLabel")
+    m.aspectNotice = m.top.FindNode("aspectNotice")
+    m.aspectNoticeLabel = m.top.FindNode("aspectNoticeLabel")
+    m.aspectNoticeTimer = CreateObject("roSGNode", "Timer")
+    if m.aspectNoticeTimer <> invalid
+        m.aspectNoticeTimer.repeat = false
+        m.aspectNoticeTimer.ObserveField("fire", "OnAspectNoticeTimer")
+    end if
+    m.lastAspectNotice = ""
     m.tvControlLegend = m.top.FindNode("tvControlLegend")
     m.tvControlLegendRow = m.top.FindNode("tvControlLegendRow")
     m.tvControlLegendEnter = m.top.FindNode("tvControlLegendEnter")
@@ -82,12 +90,15 @@ sub ApplyViewModel(model as Dynamic)
             m.previewLiveCapsule.opacity = 1.0
         end if
         if modeValue = "preview"
+            m.aspectNotice.translation = [103, 40]
             m.liveStatus.translation = [0, 250]
             m.liveStatusLabel.translation = [0, 250]
         else if modeValue = "embedded"
+            m.aspectNotice.translation = [580, 60]
             m.liveStatus.translation = [228, 594]
             m.liveStatusLabel.translation = [252, 594]
         else
+            m.aspectNotice.translation = [580, 60]
             m.liveStatus.translation = [580, 820]
             m.liveStatusLabel.translation = [604, 820]
         end if
@@ -114,6 +125,14 @@ sub ApplyViewModel(model as Dynamic)
     if model.DoesExist("statusMessage") then statusText = SafeStr(model.statusMessage)
     m.liveStatusLabel.text = statusText
     m.liveStatus.visible = (statusText <> "")
+    aspectText = ""
+    if model.DoesExist("aspectNotice") then aspectText = SafeStr(model.aspectNotice)
+    if aspectText = ""
+        m.lastAspectNotice = ""
+        HideAspectNotice()
+    else if aspectText <> m.lastAspectNotice
+        ShowAspectNotice(aspectText)
+    end if
 end sub
 sub OnLegendAllowedChanged(event as Object)
     if event.GetData() <> true then CancelLegend()
@@ -174,4 +193,27 @@ sub OnLegendTimer(event as Object)
     else
         CancelLegend()
     end if
+end sub
+
+
+sub ShowAspectNotice(message as String)
+    if m.aspectNotice = invalid or m.aspectNoticeLabel = invalid or m.aspectNoticeTimer = invalid then return
+    m.lastAspectNotice = message
+    m.aspectNoticeLabel.text = message
+    m.aspectNotice.visible = true
+    m.aspectNoticeTimer.duration = 5
+    m.aspectNoticeTimer.repeat = false
+    m.aspectNoticeTimer.control = "start"
+end sub
+
+sub HideAspectNotice()
+    if m.aspectNoticeTimer <> invalid then m.aspectNoticeTimer.control = "stop"
+    if m.aspectNotice <> invalid then m.aspectNotice.visible = false
+end sub
+
+sub OnAspectNoticeTimer(event as Object)
+    timerNode = event.GetRoSGNode()
+    if timerNode = invalid or m.aspectNoticeTimer = invalid then return
+    if not timerNode.isSameNode(m.aspectNoticeTimer) then return
+    if m.aspectNotice <> invalid then m.aspectNotice.visible = false
 end sub
