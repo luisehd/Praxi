@@ -16,7 +16,7 @@ sub runLiveChannelProbe()
         urls = []
         if SafeProbeString(m.top.url) <> "" then urls.Push(SafeProbeString(m.top.url))
     end if
-    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], cancelledIndexes: [], elapsedByIndex: {}, heightByIndex: {}, aspectRankByIndex: {}, aspectStateByIndex: {}, aspectWidthByIndex: {}, aspectHeightByIndex: {}, aspectRatioByIndex: {}, aspectVariantCountByIndex: {}, aspectResolutionsByIndex: {}, aspectHttpByIndex: {}, aspectTruncatedByIndex: {}, bestBand: 3, bestSpanish: false, bestHeight: 0, diag: [] }
+    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], cancelledIndexes: [], elapsedByIndex: {}, heightByIndex: {}, aspectRankByIndex: {}, aspectStateByIndex: {}, aspectWidthByIndex: {}, aspectHeightByIndex: {}, aspectRatioByIndex: {}, aspectVariantCountByIndex: {}, aspectResolutionsByIndex: {}, aspectHttpByIndex: {}, aspectTruncatedByIndex: {}, aspectCodecByIndex: {}, bestBand: 3, bestSpanish: false, bestHeight: 0, diag: [] }
     if urls.Count() = 0
         result.reason = "url"
         m.top.result = result
@@ -150,6 +150,7 @@ sub runLiveChannelProbe()
                     result.aspectResolutionsByIndex[aspectKey] = aspectInfo.resolutions
                     result.aspectHttpByIndex[aspectKey] = code.ToStr()
                     result.aspectTruncatedByIndex[aspectKey] = readCut
+                    result.aspectCodecByIndex[aspectKey] = aspectInfo.codecs
                     diagItems[index] = LiveProbeDiagText(index, sources, LiveProbeAudioLangSummary(body), outcome, readCut)
                     if verdict.show
                         elapsedMs = timer.TotalMilliseconds()
@@ -392,9 +393,10 @@ end function
 ' Clasifica todas las variantes HLS declaradas y conserva el diagnóstico incluso si la lectura fue truncada.
 ' Una alternativa solo es narrow cuando la respuesta está completa y todas las variantes son inequívocamente estrechas.
 function LiveProbeAspectManifest(body as String, readCut as Boolean, aspectPolicy = false as Boolean) as Object
-    info = { state: "unknown", width: 0, height: 0, ratio: 0.0, variants: 0, resolutions: "--", reason: "sin_resolucion" }
+    info = { state: "unknown", width: 0, height: 0, ratio: 0.0, variants: 0, resolutions: "--", codecs: "no_declarado", reason: "sin_resolucion" }
     if Instr(1, body, "#EXT-X-STREAM-INF") = 0 then return info
     resolutionRegex = CreateObject("roRegex", "RESOLUTION=(\d+)x(\d+)", "i")
+    codecRegex = CreateObject("roRegex", "CODECS=""([^""]+)""", "i")
     missing = 0
     ambiguous = 0
     narrow = 0
@@ -405,6 +407,10 @@ function LiveProbeAspectManifest(body as String, readCut as Boolean, aspectPolic
         line = rawLine.Trim()
         if Instr(1, line, "#EXT-X-STREAM-INF") = 1
             info.variants = info.variants + 1
+            codecMatches = codecRegex.Match(line)
+            if codecMatches <> invalid and codecMatches.Count() > 1
+                if info.codecs = "no_declarado" then info.codecs = codecMatches[1] else info.codecs = info.codecs + ";" + codecMatches[1]
+            end if
             matches = resolutionRegex.Match(line)
             if matches = invalid or matches.Count() < 3
                 missing = missing + 1
