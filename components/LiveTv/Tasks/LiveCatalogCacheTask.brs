@@ -1189,26 +1189,26 @@ sub LiveCatalogCacheWrite()
             finalExpected = "coincide" : finalActual = "no"
         end if
     end if
-    finalGeneratedValue = finalParsed.generatedAtEpoch
-    finalExpiresValue = finalParsed.expiresAtEpoch
-    finalGeneratedEpoch = LiveCatalogCacheEpoch(finalGeneratedValue)
-    finalExpiresEpoch = LiveCatalogCacheEpoch(finalExpiresValue)
     if finalFailReason = "" then
+        finalGeneratedValue = finalParsed.generatedAtEpoch
+        finalExpiresValue = finalParsed.expiresAtEpoch
+        finalGeneratedEpoch = LiveCatalogCacheEpoch(finalGeneratedValue)
+        finalExpiresEpoch = LiveCatalogCacheEpoch(finalExpiresValue)
         if not LiveCatalogCacheIsIntegerType(Type(finalGeneratedValue)) or finalGeneratedEpoch <> expectedGeneratedEpoch
             finalFailReason = "generated_at_epoch_definitivo_distinto" : finalFailField = "generatedAtEpoch"
             finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = SafeStr(finalGeneratedValue)
         end if
-    end if
-    if finalFailReason = "" then
-        if not LiveCatalogCacheIsIntegerType(Type(finalExpiresValue)) or finalExpiresEpoch <> expectedExpiresEpoch
-            finalFailReason = "expires_at_epoch_definitivo_distinto" : finalFailField = "expiresAtEpoch"
-            finalExpected = expectedExpiresEpoch.ToStr() : finalActual = SafeStr(finalExpiresValue)
+        if finalFailReason = "" then
+            if not LiveCatalogCacheIsIntegerType(Type(finalExpiresValue)) or finalExpiresEpoch <> expectedExpiresEpoch
+                finalFailReason = "expires_at_epoch_definitivo_distinto" : finalFailField = "expiresAtEpoch"
+                finalExpected = expectedExpiresEpoch.ToStr() : finalActual = SafeStr(finalExpiresValue)
+            end if
         end if
-    end if
-    if finalFailReason = "" then
-        if finalExpiresEpoch - finalGeneratedEpoch <> 43200&
-            finalFailReason = "diferencia_epoch_definitiva_distinta" : finalFailField = "expiresAtEpoch-generatedAtEpoch"
-            finalExpected = "43200" : finalActual = (finalExpiresEpoch - finalGeneratedEpoch).ToStr()
+        if finalFailReason = "" then
+            if finalExpiresEpoch - finalGeneratedEpoch <> 43200&
+                finalFailReason = "diferencia_epoch_definitiva_distinta" : finalFailField = "expiresAtEpoch-generatedAtEpoch"
+                finalExpected = "43200" : finalActual = (finalExpiresEpoch - finalGeneratedEpoch).ToStr()
+            end if
         end if
     end if
     if finalFailReason = "" then
