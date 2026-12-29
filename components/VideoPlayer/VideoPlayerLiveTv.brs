@@ -733,7 +733,7 @@ sub LocalLiveStartNextSegmentAspectProbe()
             LocalLiveStartSegmentAspectProbe(ctx)
             return
         end if
-        PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | motivo=cola_obsoleta)
+        PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | motivo=cola_obsoleta")
     end while
 end sub
 
@@ -773,7 +773,7 @@ sub LocalLiveStartSegmentAspectProbe(ctx as Object)
     task.declaredCodec = ctx.declaredCodec
     task.segmentIdentity = ctx.segmentLabel
     task.cancelRequested = false
-    line = "SONDEO SPS INICIO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | número=" + m.localLiveSegmentAspectProbeCount.ToStr() + "/3 | timeout=8000ms
+    line = "SONDEO SPS INICIO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | número=" + m.localLiveSegmentAspectProbeCount.ToStr() + "/3 | timeout=8000ms"
     PraxiAppendTvLogEntry(line)
     task.control = "run"
 end sub
