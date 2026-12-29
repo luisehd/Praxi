@@ -1,3 +1,16 @@
+Versión: 7.3 build 519
+Fecha: 29/12/2026
+Hora: 00:42 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · clasificación de aspecto por alternativa y respaldo panorámico
+Motivo / Contexto: Evitar que señales cuadradas, 4:3 o verticales lleguen a mostrarse antes de descartarlas, sin confundir errores HTTP ni SD anamórfico con un aspecto estrecho.
+Cambio realizado:
+- LiveChannelProbeTask clasifica cada manifiesto HLS por alternativa como estrecho, válido, demasiado ancho, mixto o desconocido; una alternativa con todas sus variantes declaradas estrechas se omite antes de asignarla al reproductor. Las respuestas HTTP fallidas y los manifiestos incompletos/sin resolución permanecen como desconocidos.
+- VideoPlayerLiveTv sondea secuencialmente cada alternativa antes de reproducirla, mantiene opaca la salida hasta conocer las dimensiones del primer streamingSegment y aplica un límite de seis segundos desde playing. Los formatos estrechos se saltan sin registrar fallo; los demasiado anchos conservan el umbral anterior de tres muestras. Las resoluciones SD 720×480, 704×480, 720×576 y 704×576 se mantienen como desconocidas si no hay relación de visualización fiable.
+- Cuando todas las alternativas utilizables se agotan y solo quedan estrechas, la vista previa conserva barras y aviso; en pantalla completa se permite un zoom de recorte proporcional basado en las dimensiones reales del rectángulo de pantalla. La geometría se restaura al cambiar de canal, aceptar señal válida o salir de pantalla completa.
+- manifest: build_version 518 -> 519.
+Módulos afectados: LiveChannelProbeTask · VideoPlayerLiveTv · §13.1 de reglas globales · manifest · registro_de_cambios.txt.
+Impacto / Notas: No se modifican HomeScreenLivePlayback, VideoPlayerCore, XML, Tema 1, EPG ni YouTube. La compilación BrightScript y la ejecución en Roku no están disponibles en este entorno; la aceptación de reproducción debe comprobarse en el dispositivo.
+
 Versión: 7.3 build 518
 Fecha: 29/12/2026
 Hora: 00:23 (UTC-6)

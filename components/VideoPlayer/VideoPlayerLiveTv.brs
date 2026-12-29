@@ -14,6 +14,33 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveAspectInvalidStreak = 0
     m.localLiveAspectDecision = false
     m.localLiveAspectLastSequence = ""
+    m.localLiveAspectProbeTask = invalid
+    m.localLiveAspectProbeGeneration = -1
+    m.localLiveAspectProbeIndex = -1
+    m.localLiveAspectProbePending = false
+    m.localLiveNarrowIndexes = []
+    m.localLiveFallbackActive = false
+    m.localLiveAspectCoverActive = false
+    m.localLiveAspectTimer = CreateObject("roSGNode", "Timer")
+    m.localLiveAspectTimerStarted = false
+    m.localLiveAspectTimerGeneration = -1
+    m.localLiveAspectTimerAttempt = -1
+    m.localLiveAspectTimedOut = false
+    m.localLiveAspectUnknownRevealed = false
+    m.localLiveAspectUnknownLogged = false
+    m.localLiveAspectLastKind = "unknown"
+    m.localLiveAspectLastWidth = 0
+    m.localLiveAspectLastHeight = 0
+    m.localLiveAspectLastRatio = 0.0
+    m.localLiveAspectZoomApplied = false
+    m.localLiveZoomBaseWidth = 0
+    m.localLiveZoomBaseHeight = 0
+    m.localLiveZoomBaseTranslation = [0, 0]
+    if m.localLiveAspectTimer <> invalid
+        m.localLiveAspectTimer.duration = 6
+        m.localLiveAspectTimer.repeat = false
+        m.localLiveAspectTimer.ObserveField("fire", "OnLocalLiveAspectTimeout")
+    end if
     m.localLiveLastBufferSignature = ""
     m.localLiveMetricState = {}
     m.localLiveMetricsUrl = ""
@@ -38,6 +65,8 @@ sub InitializeVideoPlayerLiveTv()
     m.video.ObserveField("streamInfo", "OnLocalLiveStreamInfoChanged")
     m.video.ObserveField("streamingSegment", "OnLocalLiveStreamingSegmentChanged")
     m.video.ObserveField("downloadedSegment", "OnLocalLiveDownloadedSegment")
+    m.video.ObserveField("state", "OnLocalLiveVideoStateChanged")
+    m.top.ObserveField("displayMode", "OnLocalLiveDisplayModeChanged")
     m.top.ObserveField("channelCode", "OnChannelCodeSet")
     m.top.ObserveField("localLiveSelectAlternative", "OnLocalLiveSelectAlternative")
     m.top.ObserveField("previewCategory", "OnPreviewCategory")
@@ -106,6 +135,11 @@ end sub
 sub OnChannelCodeSet(event as Object)
     channelCode = event.GetData()
     if channelCode = "" then return
+    CancelLocalLiveAspectProbe()
+    StopLocalLiveAspectTimer()
+    RestoreLocalLiveVideoGeometry()
+    m.video.opacity = 1.0
+    m.localLiveAspectCoverActive = false
     CancelTvControlLegend()
     LivePreviewProgressStop()
     m.top.localLiveAlternativeIndex = -1
@@ -149,6 +183,10 @@ sub OnChannelCodeSet(event as Object)
         if m.top.localLiveSourceCodes <> invalid then m.localLiveSourceCodes = m.top.localLiveSourceCodes
         m.localLiveActive = true
         m.localLiveIndex = 0
+        m.localLiveNarrowIndexes = []
+        m.localLiveFallbackActive = false
+        m.localLiveAspectCoverActive = true
+        m.video.opacity = 0.0
         m.top.localLiveAlternativeCount = m.localLiveUrls.Count()
         m.top.vodHeaders = invalid
         m.top.localLiveExhausted = false
@@ -158,7 +196,7 @@ sub OnChannelCodeSet(event as Object)
             m.localLiveStartTimer.duration = 0.25
             m.localLiveStartTimer.control = "start"
         else
-            PlayLocalLiveUrlAt(0)
+            StartLocalLiveAspectProbe(0)
         end if
         return
     end if
@@ -168,6 +206,7 @@ sub OnChannelCodeSet(event as Object)
         for each cu in candUrls
             if Left(LCase(cu), 7) = "http://" or Left(LCase(cu), 8) = "https://"
                 directUrl = SafeStr(cu)
+                m.video.opacity = 1.0
                 m.spinner.visible = false
                 fmt = StreamFormatForUrl(directUrl)
                 if fmt = "" then fmt = "hls"
@@ -182,6 +221,7 @@ sub OnChannelCodeSet(event as Object)
     end if
     if Left(channelCode, 7) = "DIRECT:"
         directUrl = Mid(channelCode, 8)
+        m.video.opacity = 1.0
         m.spinner.visible = false
         fmt = StreamFormatForUrl(directUrl)
         if fmt = "" then fmt = "hls"
@@ -319,8 +359,8 @@ sub OnLocalLiveStartTimer(event as Object)
     if m.localLiveStartGeneration <> m.top.requestGeneration then return
     if m.osdMode <> "live" then return
     m.localLiveStartGeneration = -1
-    PraxiAppendTvLogEntry("INICIO: sesión anterior liberada; iniciando canal local")
-    PlayLocalLiveUrlAt(0)
+    PraxiAppendTvLogEntry("INICIO: sesión anterior liberada; sondeando aspecto de la primera alternativa")
+    StartLocalLiveAspectProbe(0)
 end sub
 
 function LocalLiveBrowserUserAgent() as String
@@ -335,10 +375,249 @@ function LocalLiveSourceCodeAt(codes as Dynamic, index as Integer) as String
     return code
 end function
 
+
+sub CancelLocalLiveAspectProbe()
+    if m.localLiveAspectProbeTask <> invalid then m.localLiveAspectProbeTask.control = "STOP"
+    m.localLiveAspectProbeTask = invalid
+    m.localLiveAspectProbeGeneration = -1
+    m.localLiveAspectProbeIndex = -1
+    m.localLiveAspectProbePending = false
+end sub
+
+sub StopLocalLiveAspectTimer()
+    if m.localLiveAspectTimer <> invalid then m.localLiveAspectTimer.control = "stop"
+    m.localLiveAspectTimerStarted = false
+    m.localLiveAspectTimerGeneration = -1
+    m.localLiveAspectTimerAttempt = -1
+end sub
+
+function LocalLiveIsPreflightNarrow(index as Integer) as Boolean
+    for each narrowIndex in m.localLiveNarrowIndexes
+        if narrowIndex = index then return true
+    end for
+    return false
+end function
+
+sub StartLocalLiveAspectProbe(index as Integer)
+    if not m.localLiveActive or m.localLiveUrls = invalid then return
+    if index >= m.localLiveUrls.Count()
+        if not StartLocalLiveAspectFallback(-1) then FinishLocalLiveFailure(0)
+        return
+    end if
+    CancelLocalLiveAspectProbe()
+    StopLocalLiveAspectTimer()
+    RestoreLocalLiveVideoGeometry()
+    m.localLiveAspectCoverActive = true
+    m.video.opacity = 0.0
+    m.video.visible = false
+    m.video.control = "stop"
+    m.video.content = invalid
+    m.spinner.visible = true
+    m.localLiveAspectProbeIndex = index
+    m.localLiveAspectProbeGeneration = m.liveGen
+    task = CreateObject("roSGNode", "LiveChannelProbeTask")
+    if task = invalid
+        PraxiAppendTvLogEntry("ASPECTO TV: sondeo previo no disponible; alternativa conservada bajo cubierta | canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index))
+        PlayLocalLiveUrlAt(index)
+        return
+    end if
+    m.localLiveAspectProbeTask = task
+    m.localLiveAspectProbePending = true
+    task.ObserveField("result", "OnLocalLiveAspectProbeResult")
+    task.candidateUrls = m.localLiveUrls
+    task.candidateHeaders = m.localLiveHeaders
+    task.candidateSources = m.localLiveSourceCodes
+    task.candidateQualities = []
+    task.candidateRetryIndexes = [index]
+    task.seq = "ASPECT_PREFLIGHT"
+    task.generation = m.liveGen
+    task.control = "RUN"
+end sub
+
+sub OnLocalLiveAspectProbeResult(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.localLiveAspectProbeTask = invalid then return
+    if not task.isSameNode(m.localLiveAspectProbeTask) then return
+    if m.localLiveAspectProbeGeneration <> m.liveGen then return
+    index = m.localLiveAspectProbeIndex
+    if index < 0 or index >= m.localLiveUrls.Count() then return
+    result = event.GetData()
+    state = "unknown"
+    width = 0
+    height = 0
+    ratio = 0.0
+    if result <> invalid and type(result) = "roAssociativeArray"
+        if result.aspectStateByIndex <> invalid
+            key = index.ToStr()
+            if result.aspectStateByIndex.DoesExist(key) then state = SafeStr(result.aspectStateByIndex[key])
+            if result.aspectWidthByIndex <> invalid and result.aspectWidthByIndex.DoesExist(key) then width = result.aspectWidthByIndex[key]
+            if result.aspectHeightByIndex <> invalid and result.aspectHeightByIndex.DoesExist(key) then height = result.aspectHeightByIndex[key]
+            if result.aspectRatioByIndex <> invalid and result.aspectRatioByIndex.DoesExist(key) then ratio = result.aspectRatioByIndex[key]
+        end if
+    end if
+    m.localLiveAspectProbeTask = invalid
+    m.localLiveAspectProbeGeneration = -1
+    m.localLiveAspectProbeIndex = -1
+    m.localLiveAspectProbePending = false
+    if state = "narrow"
+        if not LocalLiveIsPreflightNarrow(index) then m.localLiveNarrowIndexes.Push(index)
+        LocalLiveAspectLog("saltada", width, height, ratio, "sonda_previa=variantes_todas_estrechas", index)
+        StartLocalLiveAspectProbe(index + 1)
+        return
+    end if
+    PlayLocalLiveUrlAt(index)
+end sub
+
+function StartLocalLiveAspectFallback(skipIndex = -1 as Integer) as Boolean
+    if m.localLiveNarrowIndexes = invalid or m.localLiveNarrowIndexes.Count() = 0 then return false
+    for each fallbackIndex in m.localLiveNarrowIndexes
+        if fallbackIndex <> skipIndex
+            m.localLiveFallbackActive = true
+            PlayLocalLiveUrlAt(fallbackIndex)
+            return true
+        end if
+    end for
+    return false
+end function
+
+sub LocalLiveAspectLog(decision as String, width as Float, height as Float, ratio as Float, detail = "" as String, sourceIndex = -1 as Integer)
+    logIndex = m.localLiveIndex
+    if sourceIndex >= 0 then logIndex = sourceIndex
+    widthText = "0"
+    heightText = "0"
+    if width > 0 then widthText = Int(width).ToStr()
+    if height > 0 then heightText = Int(height).ToStr()
+    ratioText = "desconocida"
+    if ratio > 0 then ratioText = ratio.ToStr()
+    line = "ASPECTO TV: canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, logIndex) + " | ancho=" + widthText + " | alto=" + heightText + " | relación=" + ratioText + " | decisión=" + decision
+    if detail <> "" then line = line + " | detalle=" + detail
+    PraxiAppendTvLogEntry(line)
+    print "[Praxi][TV Local] " + line
+end sub
+
+sub LocalLiveAspectReveal()
+    if m.localLiveAspectCoverActive
+        m.localLiveAspectCoverActive = false
+        m.video.visible = true
+        m.video.opacity = 1.0
+        m.spinner.visible = false
+    end if
+end sub
+
+sub OnLocalLiveVideoStateChanged(event as Object)
+    state = SafeStr(event.GetData())
+    if state <> "playing" or not m.localLiveActive then return
+    if not m.localLiveAspectCoverActive or m.localLiveAspectDecision then return
+    if m.localLiveAspectTimerStarted then return
+    if m.localLiveAspectTimer = invalid
+        m.localLiveAspectTimedOut = true
+        m.localLiveAspectUnknownRevealed = true
+        if not m.localLiveAspectUnknownLogged
+            LocalLiveAspectLog("desconocida", m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, 0.0, "temporizador_no_disponible")
+            m.localLiveAspectUnknownLogged = true
+        end if
+        LocalLiveAspectReveal()
+        return
+    end if
+    m.localLiveAspectTimer.duration = 6
+    m.localLiveAspectTimer.repeat = false
+    m.localLiveAspectTimerGeneration = m.liveGen
+    m.localLiveAspectTimerAttempt = m.localLiveAttempt
+    m.localLiveAspectTimerStarted = true
+    m.spinner.visible = true
+    m.localLiveAspectTimer.control = "start"
+end sub
+
+sub OnLocalLiveAspectTimeout(event as Object)
+    timer = event.GetRoSGNode()
+    if timer = invalid or m.localLiveAspectTimer = invalid then return
+    if not timer.isSameNode(m.localLiveAspectTimer) then return
+    if not m.localLiveActive or m.localLiveAspectTimerGeneration <> m.liveGen then return
+    if m.localLiveAspectTimerAttempt <> m.localLiveAttempt then return
+    if not m.localLiveAspectCoverActive or m.localLiveAspectDecision then return
+    m.localLiveAspectTimerStarted = false
+    m.localLiveAspectTimedOut = true
+    m.localLiveAspectUnknownRevealed = true
+    if not m.localLiveAspectUnknownLogged
+        LocalLiveAspectLog("desconocida", m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, 0.0, "sin_relación_confiable_tras_6s_desde_playing")
+        m.localLiveAspectUnknownLogged = true
+    end if
+    LocalLiveAspectReveal()
+    if m.localLiveFallbackActive and SafeStr(m.top.displayMode) = "preview"
+        FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
+    end if
+end sub
+
+sub OnLocalLiveDisplayModeChanged(event as Object)
+    mode = SafeStr(event.GetData())
+    if mode <> "fullscreen"
+        ' VideoPlayerCore ya restauró el rectángulo del modo de destino.
+        m.localLiveAspectZoomApplied = false
+        m.localLiveZoomBaseWidth = 0
+        m.localLiveZoomBaseHeight = 0
+        m.localLiveZoomBaseTranslation = [0, 0]
+        if mode = "preview" and m.localLiveActive and m.localLiveAspectDecision and m.localLiveAspectLastKind = "narrow"
+            FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
+        end if
+        return
+    end if
+    if m.localLiveActive and m.localLiveAspectDecision and m.localLiveAspectLastKind = "narrow"
+        LocalLiveAspectApplyZoom(m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, m.localLiveAspectLastRatio)
+    end if
+end sub
+
+sub RestoreLocalLiveVideoGeometry()
+    if not m.localLiveAspectZoomApplied then return
+    m.video.width = m.localLiveZoomBaseWidth
+    m.video.height = m.localLiveZoomBaseHeight
+    m.video.translation = m.localLiveZoomBaseTranslation
+    m.localLiveAspectZoomApplied = false
+    m.localLiveZoomBaseWidth = 0
+    m.localLiveZoomBaseHeight = 0
+    m.localLiveZoomBaseTranslation = [0, 0]
+end sub
+
+sub LocalLiveAspectApplyZoom(width as Float, height as Float, ratio as Float)
+    if SafeStr(m.top.displayMode) <> "fullscreen" or ratio <= 0 then return
+    if m.localLiveAspectZoomApplied then return
+    screenWidth = m.video.width
+    screenHeight = m.video.height
+    if screenWidth <= 0 or screenHeight <= 0 then return
+    translation = m.video.translation
+    baseX = 0
+    baseY = 0
+    if translation <> invalid and translation.Count() >= 2
+        baseX = translation[0]
+        baseY = translation[1]
+    end if
+    m.localLiveZoomBaseWidth = screenWidth
+    m.localLiveZoomBaseHeight = screenHeight
+    m.localLiveZoomBaseTranslation = [baseX, baseY]
+    zoomHeight = screenWidth / ratio
+    zoomY = (screenHeight - zoomHeight) / 2.0
+    m.video.width = screenWidth
+    m.video.height = zoomHeight
+    m.video.translation = [0, zoomY]
+    m.localLiveAspectZoomApplied = true
+    geometry = "resoluciónInterfaz=" + screenWidth.ToStr() + "x" + screenHeight.ToStr() + " | rectánguloPantalla=" + screenWidth.ToStr() + "x" + screenHeight.ToStr() + " | video=" + screenWidth.ToStr() + "x" + zoomHeight.ToStr() + " | x=0 | y=" + zoomY.ToStr()
+    LocalLiveAspectLog("ampliada_zoom", width, height, ratio, geometry)
+end sub
+
 sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
     LivePreviewProgressStop()
+    StopLocalLiveAspectTimer()
+    RestoreLocalLiveVideoGeometry()
     m.localLiveIndex = index
+    m.localLiveFallbackActive = LocalLiveIsPreflightNarrow(index)
+    m.localLiveAspectCoverActive = true
+    m.localLiveAspectTimedOut = false
+    m.localLiveAspectUnknownRevealed = false
+    m.localLiveAspectUnknownLogged = false
+    m.localLiveAspectLastKind = "unknown"
+    m.localLiveAspectLastWidth = 0
+    m.localLiveAspectLastHeight = 0
+    m.localLiveAspectLastRatio = 0.0
     m.localLiveAttempt = m.localLiveAttempt + 1
     m.previousVideoState = "none"
     m.top.localLiveAlternativeIndex = index
@@ -350,6 +629,9 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.localLiveAspectInvalidStreak = 0
     m.localLiveAspectDecision = false
     m.localLiveAspectLastSequence = ""
+    m.localLiveAspectDecision = false
+    m.localLiveAspectInvalidStreak = 0
+    m.localLiveAspectTimerStarted = false
     m.localLiveMetricsUrl = SafeStr(m.localLiveUrls[index]).Trim()
     m.localLiveUnderrunActive = false
     m.top.localLivePlaybackMetrics = invalid
@@ -368,6 +650,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.top.vodHeaders = invalid
     m.video.control = "stop"
     m.video.content = invalid
+    m.video.opacity = 0.0
     agent = CreateObject("roHttpAgent")
     headers = invalid
     if m.localLiveHeaders <> invalid and index < m.localLiveHeaders.Count()
@@ -392,6 +675,7 @@ sub PlayLocalLiveUrlAt(index as Integer)
     content.live = true
     content.playStart = 9999
     m.video.visible = true
+    m.video.opacity = 0.0
     m.video.content = content
     print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index) + " | canal=" + SafeStr(m.top.channelName) + " | intento=" + m.localLiveAttempt.ToStr() + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | vigilancia=solo inicio hasta playing"
     StartLiveOrPrebuffer(true)
@@ -405,23 +689,46 @@ sub OnLocalLiveSelectAlternative(event as Object)
     LocalLivePublishMetrics()
     PraxiAppendTvLogEntry("CAMBIO MANUAL: alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, requestedIndex) + " · generación=" + m.liveGen.ToStr())
     print "[Praxi][TV Local] Cambio manual a alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, requestedIndex) + " | canal=" + SafeStr(m.top.channelName)
-    PlayLocalLiveUrlAt(requestedIndex)
+    StartLocalLiveAspectProbe(requestedIndex)
 end sub
 
-function TryNextLocalLiveUrl() as Boolean
+function TryNextLocalLiveUrl(allowNarrowFallback = true as Boolean) as Boolean
     if not m.localLiveActive or m.localLiveUrls = invalid then return false
-    nextIndex = m.localLiveIndex + 1
-    if nextIndex >= m.localLiveUrls.Count()
+    if m.localLiveFallbackActive
+        if allowNarrowFallback
+            for each fallbackIndex in m.localLiveNarrowIndexes
+                if fallbackIndex > m.localLiveIndex
+                    PlayLocalLiveUrlAt(fallbackIndex)
+                    return true
+                end if
+            end for
+        end if
         return false
     end if
-    PlayLocalLiveUrlAt(nextIndex)
-    return true
+    nextIndex = m.localLiveIndex + 1
+    while nextIndex < m.localLiveUrls.Count() and LocalLiveIsPreflightNarrow(nextIndex)
+        nextIndex = nextIndex + 1
+    end while
+    if nextIndex < m.localLiveUrls.Count()
+        StartLocalLiveAspectProbe(nextIndex)
+        return true
+    end if
+    if allowNarrowFallback and StartLocalLiveAspectFallback(m.localLiveIndex) then return true
+    return false
 end function
 
 sub FinishLocalLiveFailure(errorCode as Integer)
     if not m.localLiveActive then return
+    CancelLocalLiveAspectProbe()
+    StopLocalLiveAspectTimer()
+    RestoreLocalLiveVideoGeometry()
+    m.video.opacity = 1.0
     m.localLiveActive = false
     m.localLiveStartGeneration = -1
+    CancelLocalLiveAspectProbe()
+    StopLocalLiveAspectTimer()
+    RestoreLocalLiveVideoGeometry()
+    m.video.opacity = 1.0
     if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
     LivePreviewProgressStop()
     LiveStallDisarm()
@@ -499,28 +806,96 @@ sub OnLocalLiveStreamingSegmentChanged(event as Object)
     end if
 end sub
 
+function LocalLiveIsAmbiguousSd(width as Integer, height as Integer) as Boolean
+    if width = 720 and height = 480 then return true
+    if width = 704 and height = 480 then return true
+    if width = 720 and height = 576 then return true
+    if width = 704 and height = 576 then return true
+    return false
+end function
+
 sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic)
-    if m.localLiveAspectDecision = true or not m.localLiveEverPlayed then return
+    if m.localLiveAspectDecision = true then return
     if width <= 0 or height <= 0 then return
     sequence = ""
     if type(info) = "roAssociativeArray" and info.DoesExist("segSequence") then sequence = SafeStr(info.segSequence)
     if sequence <> "" and sequence = m.localLiveAspectLastSequence then return
     if sequence <> "" then m.localLiveAspectLastSequence = sequence
-    ratio = width / height
-    if ratio < 1.7777 or ratio > 2.40
-        m.localLiveAspectInvalidStreak = m.localLiveAspectInvalidStreak + 1
-    else
-        m.localLiveAspectInvalidStreak = 0
+    m.localLiveAspectLastWidth = width
+    m.localLiveAspectLastHeight = height
+    if LocalLiveIsAmbiguousSd(Int(width), Int(height))
+        m.localLiveAspectLastKind = "unknown"
+        m.localLiveAspectLastRatio = 0.0
+        if m.localLiveAspectTimedOut
+            if not m.localLiveAspectUnknownLogged
+                LocalLiveAspectLog("desconocida", width, height, 0.0, "SD_anamórfica_sin_relación_de_visualización")
+                m.localLiveAspectUnknownLogged = true
+            end if
+            LocalLiveAspectReveal()
+        end if
         return
     end if
+    ratio = width / height
+    m.localLiveAspectLastRatio = ratio
+    if ratio < 1.7777
+        m.localLiveAspectDecision = true
+        m.localLiveAspectLastKind = "narrow"
+        decision = "saltada"
+        if m.localLiveAspectTimedOut or m.localLiveAspectUnknownRevealed then decision = "tardía"
+        LocalLiveAspectLog(decision, width, height, ratio, "relación_menor_que_1.7777")
+        StopLocalLiveAspectTimer()
+        if m.localLiveFallbackActive
+            if SafeStr(m.top.displayMode) = "fullscreen"
+                LocalLiveAspectApplyZoom(width, height, ratio)
+                LocalLiveAspectReveal()
+            else
+                LocalLiveAspectReveal()
+                FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
+            end if
+            return
+        end if
+        if m.localLiveIndex + 1 < m.localLiveUrls.Count()
+            if not LocalLiveIsPreflightNarrow(m.localLiveIndex) then m.localLiveNarrowIndexes.Push(m.localLiveIndex)
+        end if
+        if TryNextLocalLiveUrl(true)
+            FlashAV("Formato estrecho; probando otra señal")
+            return
+        end if
+        m.localLiveFallbackActive = true
+        if SafeStr(m.top.displayMode) = "fullscreen"
+            LocalLiveAspectApplyZoom(width, height, ratio)
+            LocalLiveAspectReveal()
+        else
+            LocalLiveAspectReveal()
+            FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
+        end if
+        return
+    end if
+    if ratio <= 2.40
+        m.localLiveAspectDecision = true
+        m.localLiveAspectLastKind = "valid"
+        LocalLiveAspectLog("aceptada", width, height, ratio, "panorámica_válida")
+        StopLocalLiveAspectTimer()
+        RestoreLocalLiveVideoGeometry()
+        LocalLiveAspectReveal()
+        return
+    end if
+    m.localLiveAspectLastKind = "wide"
+    if not m.localLiveAspectUnknownLogged
+        LocalLiveAspectLog("desconocida", width, height, ratio, "demasiado_ancha;_se_conserva_comportamiento_vigente")
+        m.localLiveAspectUnknownLogged = true
+    end if
+    m.localLiveAspectUnknownRevealed = true
+    LocalLiveAspectReveal()
+    if not m.localLiveEverPlayed then return
+    m.localLiveAspectInvalidStreak = m.localLiveAspectInvalidStreak + 1
     if m.localLiveAspectInvalidStreak < 3 then return
     m.localLiveAspectDecision = true
-    ratioText = ratio.ToStr()
-    PraxiAppendTvLogEntry("FORMATO NO VÁLIDO: alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · dimensiones=" + Int(width).ToStr() + "x" + Int(height).ToStr() + " · relación=" + ratioText + " · muestras consecutivas=3")
-    if TryNextLocalLiveUrl()
+    LocalLiveAspectLog("saltada", width, height, ratio, "demasiado_ancha;_3_muestras_consecutivas")
+    if TryNextLocalLiveUrl(false)
         FlashAV("Formato no válido; probando otra señal")
     else
-        PraxiAppendTvLogEntry("FORMATO NO VÁLIDO: no hay más alternativas válidas · se conserva la señal actual")
+        PraxiAppendTvLogEntry("FORMATO NO VÁLIDO: no hay más alternativas · se conserva la señal actual")
         FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
     end if
 end sub

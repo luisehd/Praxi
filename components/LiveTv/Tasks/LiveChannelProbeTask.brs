@@ -16,7 +16,7 @@ sub runLiveChannelProbe()
         urls = []
         if SafeProbeString(m.top.url) <> "" then urls.Push(SafeProbeString(m.top.url))
     end if
-    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], cancelledIndexes: [], elapsedByIndex: {}, heightByIndex: {}, aspectRankByIndex: {}, bestBand: 3, bestSpanish: false, bestHeight: 0, diag: [] }
+    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], cancelledIndexes: [], elapsedByIndex: {}, heightByIndex: {}, aspectRankByIndex: {}, aspectStateByIndex: {}, aspectWidthByIndex: {}, aspectHeightByIndex: {}, aspectRatioByIndex: {}, bestBand: 3, bestSpanish: false, bestHeight: 0, diag: [] }
     if urls.Count() = 0
         result.reason = "url"
         m.top.result = result
@@ -43,6 +43,11 @@ sub runLiveChannelProbe()
     diagItems = []
     for diagIndex = 0 to urls.Count() - 1
         diagItems.Push("")
+        diagKey = diagIndex.ToStr()
+        result.aspectStateByIndex[diagKey] = "unknown"
+        result.aspectWidthByIndex[diagKey] = 0
+        result.aspectHeightByIndex[diagKey] = 0
+        result.aspectRatioByIndex[diagKey] = 0.0
     end for
     retryIndexes = m.top.candidateRetryIndexes
     retryOnly = false
@@ -108,6 +113,7 @@ sub runLiveChannelProbe()
     while remaining > 0
         ' Tras el primer veredicto válido se esperan 1 s más por las demás alternativas; sin válidas, el límite es 5 s.
         limitMs = 5000
+        if SafeProbeString(m.top.seq) = "ASPECT_PREFLIGHT" then limitMs = 1800
         if firstValidAt >= 0 and firstValidAt + 1000 < limitMs then limitMs = firstValidAt + 1000
         remainingMs = limitMs - timer.TotalMilliseconds()
         if remainingMs <= 0 then exit while
@@ -129,6 +135,12 @@ sub runLiveChannelProbe()
                     outcome = "ok"
                     if not verdict.show then outcome = verdict.reason
                     readCut = LiveProbeReadWasTruncated(msg, body)
+                    aspectInfo = LiveProbeAspectManifest(body, readCut)
+                    aspectKey = index.ToStr()
+                    result.aspectStateByIndex[aspectKey] = aspectInfo.state
+                    result.aspectWidthByIndex[aspectKey] = aspectInfo.width
+                    result.aspectHeightByIndex[aspectKey] = aspectInfo.height
+                    result.aspectRatioByIndex[aspectKey] = aspectInfo.ratio
                     diagItems[index] = LiveProbeDiagText(index, sources, LiveProbeAudioLangSummary(body), outcome, readCut)
                     if verdict.show
                         elapsedMs = timer.TotalMilliseconds()
@@ -359,6 +371,77 @@ function LiveProbeResolutionRatio(line as String) as Float
     resHeight = matches[2].ToInt()
     if resWidth <= 0 or resHeight <= 0 then return 0.0
     return (resWidth * 1.0) / resHeight
+end function
+
+
+' Clasifica variantes declaradas en un manifiesto maestro HLS.
+' Lecturas truncadas, resoluciones ausentes y SD anamórfico se conservan como desconocidos.
+function LiveProbeAspectManifest(body as String, readCut as Boolean) as Object
+    info = { state: "unknown", width: 0, height: 0, ratio: 0.0 }
+    if readCut then return info
+    if Instr(1, body, "#EXT-X-STREAM-INF") = 0 then return info
+    resolutionRegex = CreateObject("roRegex", "RESOLUTION=(\d+)x(\d+)", "i")
+    variants = 0
+    missing = 0
+    ambiguous = 0
+    narrow = 0
+    valid = 0
+    wide = 0
+    for each rawLine in body.Split(chr(10))
+        line = rawLine.Trim()
+        if Instr(1, line, "#EXT-X-STREAM-INF") = 1
+            variants = variants + 1
+            matches = resolutionRegex.Match(line)
+            if matches = invalid or matches.Count() < 3
+                missing = missing + 1
+            else
+                width = matches[1].ToInt()
+                height = matches[2].ToInt()
+                if width <= 0 or height <= 0
+                    missing = missing + 1
+                else if LiveProbeIsAmbiguousSd(width, height)
+                    ambiguous = ambiguous + 1
+                else
+                    ratio = (width * 1.0) / height
+                    if info.width = 0
+                        info.width = width
+                        info.height = height
+                        info.ratio = ratio
+                    end if
+                    if ratio < 1.7777
+                        narrow = narrow + 1
+                    else if ratio <= 2.40
+                        valid = valid + 1
+                    else
+                        wide = wide + 1
+                    end if
+                end if
+            end if
+        end if
+    end for
+    if variants = 0 then return info
+    if missing > 0 or ambiguous > 0
+        if narrow + valid + wide > 0 then info.state = "mixed"
+        return info
+    end if
+    if narrow = variants
+        info.state = "narrow"
+    else if valid = variants
+        info.state = "valid"
+    else if wide = variants
+        info.state = "wide"
+    else
+        info.state = "mixed"
+    end if
+    return info
+end function
+
+function LiveProbeIsAmbiguousSd(width as Integer, height as Integer) as Boolean
+    if width = 720 and height = 480 then return true
+    if width = 704 and height = 480 then return true
+    if width = 720 and height = 576 then return true
+    if width = 704 and height = 576 then return true
+    return false
 end function
 
 function LiveProbeAudioTrackCount(body as String) as Integer
