@@ -976,6 +976,7 @@ sub OnLocalLiveAspectProbeResult(event as Object)
     resolutions = "--"
     httpStatus = "sin_respuesta"
     aspectReason = "sin_resolucion"
+    declaredCodec = "no_declarado"
     truncated = false
     if result <> invalid and type(result) = "roAssociativeArray"
         key = ""
@@ -992,10 +993,11 @@ sub OnLocalLiveAspectProbeResult(event as Object)
             if result.aspectCodecByIndex <> invalid and result.aspectCodecByIndex.DoesExist(key)
                 if m.localLiveDeclaredCodecByIndex = invalid then m.localLiveDeclaredCodecByIndex = {}
                 m.localLiveDeclaredCodecByIndex[key] = SafeStr(result.aspectCodecByIndex[key])
+                declaredCodec = SafeStr(result.aspectCodecByIndex[key])
             end if
         end if
     end if
-    line = "SONDEO LISTA TV FIN | " + LocalLiveAttemptContextText(ctx) + " | variantes=" + variantCount.ToStr() + " | resoluciones=" + resolutions + " | clasificación=" + state + " | HTTP=" + httpStatus + " | motivo=" + aspectReason
+    line = "SONDEO LISTA TV FIN | " + LocalLiveAttemptContextText(ctx) + " | variantes=" + variantCount.ToStr() + " | resoluciones=" + resolutions + " | clasificación=" + state + " | HTTP=" + httpStatus + " | codecDeclarado=" + declaredCodec + " | motivo=" + aspectReason
     if truncated then line = line + " | manifiesto=truncado"
     PraxiAppendTvLogEntry(line)
     m.localLiveAspectProbeTask = invalid
