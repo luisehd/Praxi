@@ -398,7 +398,8 @@ function LiveProbeAspectManifest(body as String, readCut as Boolean, aspectPolic
     info = { state: "unknown", width: 0, height: 0, ratio: 0.0, variants: 0, resolutions: "--", codecs: "no_declarado", reason: "sin_resolucion" }
     if Instr(1, body, "#EXT-X-STREAM-INF") = 0 then return info
     resolutionRegex = CreateObject("roRegex", "RESOLUTION=(\d+)x(\d+)", "i")
-    codecRegex = CreateObject("roRegex", "CODECS=""([^""]+)""", "i")
+    codecRegex = invalid
+    if aspectPolicy then codecRegex = CreateObject("roRegex", "CODECS=""([^""]+)""", "i")
     missing = 0
     ambiguous = 0
     narrow = 0
@@ -409,9 +410,11 @@ function LiveProbeAspectManifest(body as String, readCut as Boolean, aspectPolic
         line = rawLine.Trim()
         if Instr(1, line, "#EXT-X-STREAM-INF") = 1
             info.variants = info.variants + 1
-            codecMatches = codecRegex.Match(line)
-            if codecMatches <> invalid and codecMatches.Count() > 1
-                if info.codecs = "no_declarado" then info.codecs = codecMatches[1] else info.codecs = info.codecs + ";" + codecMatches[1]
+            if aspectPolicy
+                codecMatches = codecRegex.Match(line)
+                if codecMatches <> invalid and codecMatches.Count() > 1
+                    if info.codecs = "no_declarado" then info.codecs = codecMatches[1] else info.codecs = info.codecs + ";" + codecMatches[1]
+                end if
             end if
             matches = resolutionRegex.Match(line)
             if matches = invalid or matches.Count() < 3
