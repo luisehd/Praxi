@@ -403,6 +403,139 @@ function LocalLiveSourceCodeAt(codes as Dynamic, index as Integer) as String
     return code
 end function
 
+function LocalLiveSafeChannelCode(code as String) as String
+    value = code.Trim()
+    lowerValue = LCase(value)
+    if Left(lowerValue, 7) = "http://" or Left(lowerValue, 8) = "https://" then return "directo"
+    if Left(value, 7) = "DIRECT:" then return "directo"
+    if Left(value, 13) = "DIRECT_MULTI:" then return "directo_multi"
+    return PraxiSafeLogErrorText(value)
+end function
+
+function LocalLiveCaptureAttemptContext(index as Integer, selectionType as String, reason as String, attemptNumber as Integer) as Object
+    channelName = SafeStr(m.top.channelName)
+    channelCode = LocalLiveSafeChannelCode(SafeStr(m.top.channelCode))
+    sourceCode = LocalLiveSourceCodeAt(m.localLiveSourceCodes, index)
+    alternativeUrl = ""
+    if m.localLiveUrls <> invalid and index >= 0 and index < m.localLiveUrls.Count()
+        alternativeUrl = SafeStr(m.localLiveUrls[index])
+    end if
+    return {
+        channelName: channelName,
+        channelCode: channelCode,
+        sourceCode: sourceCode,
+        optionIndex: index,
+        optionNumber: index + 1,
+        optionCount: m.localLiveUrls.Count(),
+        generation: m.liveGen,
+        attempt: attemptNumber,
+        selectionType: selectionType,
+        reason: reason,
+        alternativeUrl: alternativeUrl,
+        declaredCodec: LocalLiveDeclaredCodec()
+    }
+end function
+
+function LocalLiveDeclaredCodec() as String
+    value = ""
+    if m.top <> invalid and m.top.HasField("detectedVideoCodec") then value = SafeStr(m.top.detectedVideoCodec)
+    if value = "" and m.video <> invalid and m.video.HasField("videoFormat") then value = SafeStr(m.video.GetField("videoFormat"))
+    if value = "" or value = "invalid" then value = "no_declarado"
+    return PraxiSafeLogErrorText(value)
+end function
+
+function LocalLiveAttemptContextText(ctx as Dynamic) as String
+    if ctx = invalid then return "contexto=invalid"
+    return "canal=" + PraxiSafeLogErrorText(ctx.channelName) + " | código=" + ctx.channelCode + " | fuente=" + ctx.sourceCode + " | opción=" + ctx.optionNumber.ToStr() + "/" + ctx.optionCount.ToStr() + " | generación=" + ctx.generation.ToStr() + " | intento=" + ctx.attempt.ToStr() + " | tipo=" + ctx.selectionType + " | motivo=" + ctx.reason
+end function
+
+function LocalLiveAttemptContextCurrent(ctx as Dynamic) as Boolean
+    if ctx = invalid or m.localLiveActive <> true then return false
+    if ctx.generation <> m.liveGen then return false
+    if ctx.channelCode <> LocalLiveSafeChannelCode(SafeStr(m.top.channelCode)) then return false
+    if ctx.optionIndex <> m.localLiveIndex then return false
+    if ctx.attempt <> m.localLiveAttempt then return false
+    return true
+end function
+
+function LocalLiveAttemptContextKey(ctx as Dynamic) as String
+    if ctx = invalid then return ""
+    return ctx.generation.ToStr() + "|" + ctx.attempt.ToStr()
+end function
+
+sub LocalLiveLogOptionChange(ctx as Dynamic, reason as String)
+    if ctx = invalid then return
+    key = LocalLiveAttemptContextKey(ctx)
+    if key = "" then return
+    if m.localLiveOptionChangeLogged = invalid then m.localLiveOptionChangeLogged = {}
+    if m.localLiveOptionChangeLogged.DoesExist(key) then return
+    m.localLiveOptionChangeLogged[key] = true
+    line = "CAMBIO OPCION | tipo=" + ctx.selectionType + " | motivo=" + reason + " | " + LocalLiveAttemptContextText(ctx)
+    PraxiAppendTvLogEntry(line)
+    print "[Praxi][TV Local] " + line
+end sub
+
+function LocalLiveAllOptionsNarrow() as Boolean
+    if m.localLiveUrls = invalid or m.localLiveUrls.Count() = 0 or m.localLiveAspectStateByIndex = invalid then return false
+    for index = 0 to m.localLiveUrls.Count() - 1
+        key = index.ToStr()
+        if not m.localLiveAspectStateByIndex.DoesExist(key) then return false
+        if SafeStr(m.localLiveAspectStateByIndex[key]) <> "narrow" then return false
+    end for
+    return true
+end function
+
+sub LocalLiveShowNarrowNotice(ctx as Dynamic)
+    if m.localLiveAspectNoticeShown then return
+    m.localLiveAspectNoticeShown = true
+    LiveTvViewSet("aspectNotice", "Imagen estrecha detectada. No hay otra opción panorámica.")
+    PraxiAppendTvLogEntry("AVISO ASPECTO TV | motivo=fin_opciones_sin_panorama | " + LocalLiveAttemptContextText(ctx))
+end sub
+
+function LocalLiveSegmentTypeText(info as Dynamic) as String
+    if info = invalid or type(info) <> "roAssociativeArray" then return ""
+    if info.DoesExist("segType")
+        numericType = Val(SafeStr(info.segType))
+        if numericType = 0 then return "video"
+        if numericType = 2 then return "mux"
+        return "tipo_" + numericType.ToStr()
+    end if
+    if info.DoesExist("SegType")
+        numericType = Val(SafeStr(info.SegType))
+        if numericType = 0 then return "video"
+        if numericType = 2 then return "mux"
+        return "tipo_" + numericType.ToStr()
+    end if
+    if info.DoesExist("segTypeStr") then return LCase(SafeStr(info.segTypeStr))
+    if info.DoesExist("SegTypeStr") then return LCase(SafeStr(info.SegTypeStr))
+    return ""
+end function
+
+function LocalLiveSegmentIdentity(info as Dynamic, segmentUrl as String, segmentType as String) as Object
+    sequence = ""
+    startValue = ""
+    duration = ""
+    if info <> invalid and type(info) = "roAssociativeArray"
+        if info.DoesExist("segSequence") then sequence = SafeStr(info.segSequence)
+        if info.DoesExist("SegSequence") then sequence = SafeStr(info.SegSequence)
+        if info.DoesExist("segStart") then startValue = SafeStr(info.segStart)
+        if info.DoesExist("SegStart") then startValue = SafeStr(info.SegStart)
+        if info.DoesExist("segDuration") then duration = SafeStr(info.segDuration)
+        if info.DoesExist("SegDuration") then duration = SafeStr(info.SegDuration)
+    end if
+    label = "secuencia=" + sequence + ",inicio=" + startValue + ",duración=" + duration + ",tipo=" + segmentType
+    if sequence = "" and startValue = "" and segmentUrl = "" then return { key: "", label: label }
+    key = sequence + "|" + startValue + "|" + duration + "|" + segmentType + "|" + segmentUrl
+    return { key: key, label: label }
+end function
+
+sub LocalLiveProbeNoStart(segmentContext as Dynamic, reason as String)
+    if segmentContext = invalid then return
+    attemptContext = segmentContext.attemptContext
+    line = "SONDEO SPS NO INICIADO | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + segmentContext.origin + " | segType=" + segmentContext.segmentType + " | segmento=" + segmentContext.segmentLabel + " | motivo=" + reason
+    PraxiAppendTvLogEntry(line)
+end sub
+
 
 sub CancelLocalLiveSegmentAspectTask(reason as String)
     m.localLiveSegmentAspectPending = invalid
