@@ -407,17 +407,24 @@ function LocalLiveSourceCodeAt(codes as Dynamic, index as Integer) as String
     return code
 end function
 
+function LocalLiveSafeChannelName(name as String) as String
+    value = name.Trim()
+    lowerValue = LCase(value)
+    if Instr(1, lowerValue, "://") > 0 or Instr(1, value, "@") > 0 or Instr(1, value, "?") > 0 then return "canal_directo"
+    return PraxiSafeLogErrorText(value)
+end function
+
 function LocalLiveSafeChannelCode(code as String) as String
     value = code.Trim()
     lowerValue = LCase(value)
-    if Left(lowerValue, 7) = "http://" or Left(lowerValue, 8) = "https://" then return "directo"
+    if Instr(1, lowerValue, "://") > 0 or Instr(1, value, "?") > 0 or Instr(1, value, "@") > 0 then return "directo"
     if Left(value, 7) = "DIRECT:" then return "directo"
     if Left(value, 13) = "DIRECT_MULTI:" then return "directo_multi"
     return PraxiSafeLogErrorText(value)
 end function
 
 function LocalLiveCaptureAttemptContext(index as Integer, selectionType as String, reason as String, attemptNumber as Integer) as Object
-    channelName = SafeStr(m.top.channelName)
+    channelName = LocalLiveSafeChannelName(SafeStr(m.top.channelName))
     channelCode = LocalLiveSafeChannelCode(SafeStr(m.top.channelCode))
     sourceCode = LocalLiveSourceCodeAt(m.localLiveSourceCodes, index)
     alternativeUrl = ""
