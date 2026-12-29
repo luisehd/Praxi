@@ -7,7 +7,7 @@ function LiveCatalogCacheIsStringType(valueType as String) as Boolean
 end function
 
 function LiveCatalogCacheIsIntegerType(valueType as String) as Boolean
-    return valueType = "Integer" or valueType = "roInt" or valueType = "LongInteger" or valueType = "roLongInteger"
+    return valueType = "Integer" or valueType = "roInteger" or valueType = "roInt" or valueType = "LongInteger" or valueType = "roLongInteger"
 end function
 
 function LiveCatalogCacheIsDecimalType(valueType as String) as Boolean
@@ -384,32 +384,91 @@ function LiveCatalogCacheCloneCategory(category as Object, categoryIndex as Inte
     }
 end function
 
-function LiveCatalogCacheInspectDto(value as Dynamic, keyPath as String, depth as Integer, state as Object) as Boolean
+function LiveCatalogCachePrimitiveKind(value as Dynamic) as String
+    valueType = Type(value)
+    if valueType = "String" or valueType = "roString" then return "string"
+    if valueType = "Boolean" or valueType = "roBoolean" then return "boolean"
+    if valueType = "Integer" or valueType = "roInteger" or valueType = "roInt" then return "integer"
+    if valueType = "LongInteger" or valueType = "roLongInteger" then return "long"
+    if valueType = "Float" or valueType = "roFloat" then return "float"
+    if valueType = "Double" or valueType = "roDouble" then return "double"
+    if Left(valueType, 2) <> "ro" then return ""
+    if GetInterface(value, "ifString") <> invalid then return "string"
+    if GetInterface(value, "ifBoolean") <> invalid then return "boolean"
+    if GetInterface(value, "ifInt") <> invalid then return "integer"
+    if GetInterface(value, "ifLongInt") <> invalid then return "long"
+    if GetInterface(value, "ifFloat") <> invalid then return "float"
+    if GetInterface(value, "ifDouble") <> invalid then return "double"
+    return ""
+end function
+
+function LiveCatalogCacheReferenceInStack(value as Dynamic, state as Object) as Boolean
+    if state.utils = invalid then return false
+    for each ancestor in state.referenceStack
+        if state.utils.IsSameObject(value, ancestor) then return true
+    end for
+    return false
+end function
+
+function LiveCatalogCacheNormalizeDto(value as Dynamic, keyPath as String, depth as Integer, state as Object) as Dynamic
     if depth > 64
-        state.failed = true : state.foundType = "profundidad_mayor_64" : state.foundPath = keyPath
-        return false
+        state.failed = true
+        state.failureReason = "referencia_circular_o_profundidad_excesiva"
+        state.foundType = Type(value)
+        state.foundPath = keyPath
+        return invalid
     end if
-    if value = invalid then return true
+    if value = invalid then return invalid
     valueType = Type(value)
     if valueType = "roAssociativeArray"
+        if LiveCatalogCacheReferenceInStack(value, state)
+            state.failed = true : state.failureReason = "referencia_circular"
+            state.foundType = valueType : state.foundPath = keyPath
+            return invalid
+        end if
+        state.referenceStack.Push(value)
+        normalizedObject = {}
         for each childKey in value
-            if not LiveCatalogCacheInspectDto(value[childKey], keyPath + "." + SafeStr(childKey), depth + 1, state) then return false
+            childName = SafeStr(childKey)
+            normalizedChild = LiveCatalogCacheNormalizeDto(value[childKey], keyPath + "." + childName, depth + 1, state)
+            if state.failed then return invalid
+            normalizedObject[childName] = normalizedChild
         end for
-        return true
+        state.referenceStack.Pop()
+        return normalizedObject
     else if valueType = "roArray"
+        if LiveCatalogCacheReferenceInStack(value, state)
+            state.failed = true : state.failureReason = "referencia_circular"
+            state.foundType = valueType : state.foundPath = keyPath
+            return invalid
+        end if
+        state.referenceStack.Push(value)
+        normalizedArray = []
         childIndex = 0
         for each childValue in value
-            if not LiveCatalogCacheInspectDto(childValue, keyPath + "[" + childIndex.ToStr() + "]", depth + 1, state) then return false
+            normalizedChild = LiveCatalogCacheNormalizeDto(childValue, keyPath + "[" + childIndex.ToStr() + "]", depth + 1, state)
+            if state.failed then return invalid
+            normalizedArray.Push(normalizedChild)
             childIndex = childIndex + 1
         end for
-        return true
-    else if LiveCatalogCacheIsJsonPrimitiveType(valueType)
-        return true
+        state.referenceStack.Pop()
+        return normalizedArray
     end if
+    primitiveKind = LiveCatalogCachePrimitiveKind(value)
+    if primitiveKind = "string" then return Left(value, Len(value))
+    if primitiveKind = "boolean"
+        if value then return true
+        return false
+    end if
+    if primitiveKind = "integer" then return Int(value)
+    if primitiveKind = "long" then return value + 0&
+    if primitiveKind = "float" then return value + 0.0
+    if primitiveKind = "double" then return value + 0#
     state.failed = true
+    state.failureReason = "tipo_no_serializable"
     state.foundType = valueType
     state.foundPath = keyPath
-    return false
+    return invalid
 end function
 
 function LiveCatalogCacheBuildIndexes(channels as Object) as Object
@@ -768,7 +827,7 @@ sub LiveCatalogCacheWrite()
     end if
     writeClock = CreateObject("roTimespan")
     writeClock.Mark()
-    dtoState = { failed: false, foundType: "", foundPath: "" }
+    dtoState = { failed: false, failureReason: "", foundType: "", foundPath: "", referenceStack: [], utils: CreateObject("roUtils") }
     safeChannels = []
     optionCount = 0
     channelIndex = 0
@@ -800,13 +859,20 @@ sub LiveCatalogCacheWrite()
         generatedAtCdmx: generatedCdmx, sourcesFingerprint: SafeStr(m.top.sourcesFingerprint),
         categories: safeCategories, channels: safeChannels
     }
-    if not LiveCatalogCacheInspectDto(document, "$", 0, dtoState)
-        m.top.result = { ok: false, stage: "validar_dto", reason: "tipo_no_serializable", tipo: dtoState.foundType, ruta: dtoState.foundPath, cacheAnterior: cacheAnterior }
-        document = invalid : catalog = invalid
+    normalizedDocument = LiveCatalogCacheNormalizeDto(document, "$", 0, dtoState)
+    if dtoState.failed or normalizedDocument = invalid
+        failureReason = dtoState.failureReason
+        if failureReason = "" then failureReason = "tipo_no_serializable"
+        m.top.result = { ok: false, stage: "validar_dto", reason: failureReason, tipo: dtoState.foundType, ruta: dtoState.foundPath, cacheAnterior: cacheAnterior }
+        document = invalid : normalizedDocument = invalid : catalog = invalid
+        safeChannels = invalid : safeCategories = invalid
         return
     end if
-    json = FormatJson(document)
+    document = invalid
+    document = normalizedDocument
+    normalizedDocument = invalid
     safeChannels = invalid : safeCategories = invalid
+    json = FormatJson(document)
     if json = invalid or json = ""
         serialType = dtoState.foundType : serialPath = dtoState.foundPath
         if serialType = "" then serialType = "FormatJson"

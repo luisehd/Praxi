@@ -1,3 +1,8 @@
+## Build 535 | 29/12/2026 17:01 UTC-6 | TV en vivo · normalización del DTO de caché
+Motivo: Build 534 rechazó popularSourceOrder con Type=roInteger; la clasificación previa no cubría todas las formas primitivas BrightScript.
+Cambio: Se normaliza recursivamente el DTO a nuevos arreglos/objetos y primitivos JSON, con clasificación por Type e interfaces; se rechazan objetos no serializables y ciclos/profundidad excesiva con ruta.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: Fixture sintético de todos los tipos documentados/observados y revisión estructural; ejecución BrightScript y prueba Roku no comprobadas. Impacto en otros módulos: ninguno; solo serialización del DTO de caché TV.
 ## Build 534 | 29/12/2026 16:02 UTC-6 | TV en vivo · DTO de caché
 Motivo: La escritura de build 533 rechazó spanishTag como roBoolean, aunque es un booleano JSON válido.
 Cambio: El validador recursivo acepta los primitivos BrightScript encajonados y el DTO normaliza explícitamente textos, booleanos, enteros y decimales; conserva el rechazo de objetos no serializables.
