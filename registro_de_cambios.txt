@@ -1,3 +1,8 @@
+## Build 527 | 29/12/2026 06:45 UTC-6 | TV en vivo
+Motivo: En build 526 el plazo reutilizaba el Timer stall; un estado paused no solicitado podía detenerlo y el callback descartaba secuencias obsoletas sin diagnóstico.
+Cambio: Timer dedicado de 15 s en VideoPlayerLiveTvController; vencimiento y rechazos registrados con contexto; pausa/reanudación solo por acción explícita. El watchdog stall posterior queda independiente.
+Archivos: components/VideoPlayer/VideoPlayerLiveTv.brs, components/VideoPlayer/VideoPlayerCore.brs, components/VideoPlayer/VideoPlayerLiveTvController.brs, components/VideoPlayer/VideoPlayerLiveTvController.xml, manifest, registro_de_cambios.txt.
+Validación e impacto: XML bien formado; bloques BrightScript balanceados, sin funciones duplicadas, identificadores reservados nuevos ni llamadas incompatibles en los helpers añadidos; fixtures sintéticos aprobados. Compilación BrightScript y prueba física no comprobadas. Solo TV en vivo; EPG, VOD y demás módulos sin cambios.
 ## Build 526 | 29/12/2026 06:11 UTC-6 | TV en vivo
 Motivo: Evitar que una alternativa seleccionada permanezca cargando indefinidamente cuando no alcanza playing.
 Cambio: Watchdog absoluto de 15 s desde la asignación del contenido; buffering, segmentos, precarga y aspecto no reinician el plazo. Pausa explícita conserva el tiempo restante; avance automático por sin_playing y fallo final sin reiniciar opciones.

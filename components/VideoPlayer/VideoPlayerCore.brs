@@ -66,6 +66,7 @@ end sub
 sub InitializeVideoPlayerLiveTvController()
     if m.liveTvController = invalid then return
     m.liveTvController.ObserveField("timeout", "OnLiveTvControllerTimeout")
+    m.liveTvController.ObserveField("absoluteDeadlineTimeout", "OnLiveTvControllerDeadlineTimeout")
     m.liveTvController.ObserveField("generation", "OnLiveTvControllerGeneration")
 end sub
 
@@ -99,6 +100,12 @@ sub OnLiveTvControllerTimeout(event as Object)
     else if SafeStr(data.kind) = "stall"
         OnLocalLiveTimeout(event)
     end if
+end sub
+
+sub OnLiveTvControllerDeadlineTimeout(event as Object)
+    data = event.GetData()
+    if data = invalid then return
+    LocalLiveStartWatchdogTimeout(data)
 end sub
 
 sub StartVodPrebufferWatchdog(seconds as Integer)
@@ -445,10 +452,12 @@ sub OnTransport(event as Object)
     else if cmd = "cycleaudio"
         CycleAudioTrack()
     else if cmd = "playpause"
-        if m.video.state = "paused"
+        if m.video.state = "paused" or (m.localLiveActive and m.localLiveStartWatchdogPaused = true)
+            LocalLiveStartWatchdogResume()
             m.video.control = "resume"
             FlashAV("Reproduciendo")
         else
+            LocalLiveStartWatchdogPause()
             m.video.control = "pause"
             FlashAV("Pausa")
         end if
@@ -941,13 +950,17 @@ sub OnVideoState(event as Object)
         LiveStallDisarm()
     end if
     if m.osdMode = "live"
-        if state = "playing" then LiveStallDisarm()
+        if state = "playing"
+            LocalLiveStartWatchdogStop()
+            LiveStallDisarm()
+        end if
         if SafeStr(m.top.displayMode) = "preview"
             if state = "playing" then LivePreviewProgressStart() else LivePreviewProgressStop()
         else
             LivePreviewProgressStop()
         end if
         if state = "error" and m.video.state = "error"
+            if m.localLiveActive then LocalLiveStartWatchdogStop()
             if m.localLiveActive then LocalLivePublishMetrics()
             CaptureLivePlaybackError("error informado por el reproductor", previousState)
         end if

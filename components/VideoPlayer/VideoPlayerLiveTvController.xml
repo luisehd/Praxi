@@ -3,6 +3,10 @@
   <interface>
     <field id="lifecycleRequest" type="assocarray" alwaysNotify="true" />
     <field id="watchdogCommand" type="assocarray" alwaysNotify="true" />
+    <field id="absoluteDeadlineCommand" type="assocarray" alwaysNotify="true" />
+    <field id="absoluteDeadlineTimeout" type="assocarray" alwaysNotify="true" />
+    <field id="absoluteDeadlineSequence" type="integer" value="0" alwaysNotify="true" />
+    <field id="absoluteDeadlineReady" type="boolean" value="false" />
     <field id="generation" type="integer" value="0" alwaysNotify="true" />
     <field id="sessionState" type="string" value="IDLE" alwaysNotify="true" />
     <field id="prebufferSequence" type="integer" value="0" alwaysNotify="true" />

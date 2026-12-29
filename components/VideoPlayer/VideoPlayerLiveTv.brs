@@ -9,10 +9,7 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveAttempt = 0
     m.localLiveStartWatchdogActive = false
     m.localLiveStartWatchdogPaused = false
-    m.localLiveStartWatchdogClock = invalid
-    m.localLiveStartWatchdogElapsedMs = 0
     m.localLiveStartWatchdogContext = invalid
-    m.localLiveStartWatchdogDurationMs = 15000
     m.localLiveActive = false
     m.localLiveEverPlayed = false
     m.localLivePlayingAt = 0
@@ -94,7 +91,6 @@ sub InitializeVideoPlayerLiveTv()
     m.video.ObserveField("streamingSegment", "OnLocalLiveStreamingSegmentChanged")
     m.video.ObserveField("downloadedSegment", "OnLocalLiveDownloadedSegment")
     m.video.ObserveField("state", "OnLocalLiveVideoStateChanged")
-    m.top.ObserveField("displayMode", "OnLocalLiveDisplayModeChanged")
     m.top.ObserveField("channelCode", "OnChannelCodeSet")
     m.top.ObserveField("localLiveSelectAlternative", "OnLocalLiveSelectAlternative")
     m.top.ObserveField("previewCategory", "OnPreviewCategory")
@@ -462,6 +458,7 @@ function LocalLiveCaptureAttemptContext(index as Integer, selectionType as Strin
         attempt: attemptNumber,
         selectionType: selectionType,
         reason: reason,
+        displayMode: SafeStr(m.top.displayMode),
         alternativeUrl: alternativeUrl,
         declaredCodec: LocalLiveDeclaredCodec(index)
     }
@@ -1149,11 +1146,6 @@ sub OnLocalLiveVideoStateChanged(event as Object)
     state = SafeStr(event.GetData())
     ctx = m.localLiveAttemptContext
     if not LocalLiveAttemptContextCurrent(ctx) then return
-    if state = "paused"
-        LocalLiveStartWatchdogPause()
-        return
-    end if
-    if m.localLiveStartWatchdogActive and m.localLiveStartWatchdogPaused then LocalLiveStartWatchdogResume()
     if state <> "playing" then return
     LocalLiveStartWatchdogStop()
     m.localLiveSegmentGeneration = ctx.generation
@@ -1193,15 +1185,6 @@ sub OnLocalLiveAspectTimeout(event as Object)
     m.localLiveAspectTimedOut = true
     m.localLiveAspectTimerExpiredPending = false
     LocalLiveAspectRevealUnknown(LocalLiveAspectNoStartReason(), ctx)
-end sub
-
-sub OnLocalLiveDisplayModeChanged(event as Object)
-    mode = SafeStr(event.GetData())
-    if mode <> "embedded" and mode <> "fullscreen"
-        LocalLiveStartWatchdogStop()
-    end if
-    ' VideoPlayerCore conserva y administra el rectángulo original del Video en cada modo.
-    ' La detección de aspecto no modifica geometría ni vuelve a mostrar avisos al cambiar de modo.
 end sub
 
 
@@ -1314,8 +1297,11 @@ sub PlayLocalLiveUrlAt(index as Integer, selectionType = "automatico" as String,
     m.video.visible = true
     m.video.opacity = 0.0
     m.video.content = content
-    LocalLiveStartWatchdogStart(selectionContext)
-    print "[Praxi][TV Local] " + LocalLiveAttemptContextText(selectionContext) + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | vigilancia=plazo_absoluto_15s_hasta_playing"
+    deadlineArmed = LocalLiveStartWatchdogStart(selectionContext)
+    vigilanceText = "excluida_preview"
+    if deadlineArmed then vigilanceText = "plazo_absoluto_15s_solicitado"
+    if SafeStr(selectionContext.displayMode) <> "preview" and not deadlineArmed then vigilanceText = "no_disponible"
+    print "[Praxi][TV Local] " + LocalLiveAttemptContextText(selectionContext) + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | modo=" + SafeStr(selectionContext.displayMode) + " | vigilancia=" + vigilanceText
     StartLiveOrPrebuffer(true)
 end sub
 
@@ -1339,6 +1325,7 @@ end function
 
 sub FinishLocalLiveFailure(errorCode as Integer)
     if not m.localLiveActive then return
+    LocalLiveStartWatchdogStop()
     ctx = m.localLiveAttemptContext
     if ctx <> invalid then LocalLiveSegmentDiagLog(ctx)
     LocalLiveLogOptionChange(ctx, "error")
@@ -1377,11 +1364,7 @@ end sub
 
 sub LiveStallDisarm()
     m.liveStallWatching = false
-    if m.localLiveStartWatchdogActive
-        LocalLiveStartWatchdogStop()
-    else
-        LiveTvControllerWatchdog("stop", "stall", 0, m.liveGen, "")
-    end if
+    LiveTvControllerWatchdog("stop", "stall", 0, m.liveGen, "")
 end sub
 
 sub LiveStallProgress(status as Dynamic)
@@ -1722,57 +1705,78 @@ sub LivePreviewProgressTimeout(data as Object)
 end sub
 
 
+sub LiveTvControllerDeadline(action as String, ctx as Dynamic)
+    if m.liveTvController = invalid then return
+    command = { action: action }
+    if ctx <> invalid
+        command.context = ctx
+        command.generation = ctx.generation
+    else
+        command.generation = m.liveGen
+    end if
+    m.liveTvController.absoluteDeadlineCommand = command
+end sub
+
 function LocalLiveStartWatchdogCurrent(ctx as Dynamic) as Boolean
     if m.localLiveStartWatchdogActive <> true or ctx = invalid then return false
     if not LocalLiveAttemptContextCurrent(ctx) then return false
     if ctx.generation <> m.top.requestGeneration then return false
     if m.top.localLiveAlternativeIndex <> ctx.optionIndex then return false
-    mode = SafeStr(m.top.displayMode)
+    mode = SafeStr(ctx.displayMode)
     if mode <> "embedded" and mode <> "fullscreen" then return false
+    if LocalLiveAttemptContextKey(ctx) <> LocalLiveAttemptContextKey(m.localLiveStartWatchdogContext) then return false
     return true
 end function
 
-function LocalLiveStartWatchdogElapsedMs() as Float
-    elapsed = m.localLiveStartWatchdogElapsedMs
-    if m.localLiveStartWatchdogPaused <> true and m.localLiveStartWatchdogClock <> invalid
-        elapsed = elapsed + m.localLiveStartWatchdogClock.TotalMilliseconds()
-    end if
-    return elapsed
-end function
-
-sub LocalLiveStartWatchdogArm(remainingMs as Float)
-    if m.localLiveStartWatchdogActive <> true or m.localLiveStartWatchdogPaused = true then return
-    if remainingMs < 50 then remainingMs = 50
-    seconds = remainingMs / 1000.0
-    LiveTvControllerWatchdog("start", "stall", seconds, m.localLiveStartWatchdogContext.generation, "sin_playing")
+sub LocalLiveStartWatchdogReject(reason as String)
+    line = "VIGILANCIA SIN PLAYING RECHAZADA | motivo=" + reason
+    PraxiAppendTvLogEntry(line)
+    print "[Praxi][TV Local] " + line
 end sub
 
-sub LocalLiveStartWatchdogStart(ctx as Dynamic)
-    if ctx = invalid then return
-    mode = SafeStr(m.top.displayMode)
-    if mode <> "embedded" and mode <> "fullscreen" then return
+function LocalLiveStartWatchdogStart(ctx as Dynamic) as Boolean
+    if ctx = invalid then return false
+    mode = SafeStr(ctx.displayMode)
+    if mode <> "embedded" and mode <> "fullscreen" then return false
     LocalLiveStartWatchdogStop()
+    if m.liveTvController = invalid
+        line = "VIGILANCIA SIN PLAYING NO INICIADA | " + LocalLiveAttemptContextText(ctx) + " | modo=" + mode + " | motivo=controlador_no_disponible"
+        PraxiAppendTvLogEntry(line)
+        print "[Praxi][TV Local] " + line
+        return false
+    end if
+    if m.liveTvController.absoluteDeadlineReady <> true
+        line = "VIGILANCIA SIN PLAYING NO INICIADA | " + LocalLiveAttemptContextText(ctx) + " | modo=" + mode + " | motivo=timer_dedicado_no_disponible"
+        PraxiAppendTvLogEntry(line)
+        print "[Praxi][TV Local] " + line
+        return false
+    end if
+    if SafeStr(m.liveTvController.sessionState) <> "ACTIVE"
+        line = "VIGILANCIA SIN PLAYING NO INICIADA | " + LocalLiveAttemptContextText(ctx) + " | modo=" + mode + " | motivo=sesion_no_activa"
+        PraxiAppendTvLogEntry(line)
+        print "[Praxi][TV Local] " + line
+        return false
+    end if
+    if m.liveTvController.generation <> ctx.generation
+        line = "VIGILANCIA SIN PLAYING NO INICIADA | " + LocalLiveAttemptContextText(ctx) + " | modo=" + mode + " | motivo=generacion_no_vigente"
+        PraxiAppendTvLogEntry(line)
+        print "[Praxi][TV Local] " + line
+        return false
+    end if
     m.localLiveStartWatchdogActive = true
     m.localLiveStartWatchdogPaused = false
-    m.localLiveStartWatchdogElapsedMs = 0
-    m.localLiveStartWatchdogDurationMs = 15000
     m.localLiveStartWatchdogContext = ctx
-    m.localLiveStartWatchdogClock = CreateObject("roTimespan")
-    m.localLiveStartWatchdogClock.Mark()
-    startLine = "VIGILANCIA SIN PLAYING INICIO | " + LocalLiveAttemptContextText(ctx) + " | plazo=15000ms"
+    LiveTvControllerDeadline("start", ctx)
+    startLine = "VIGILANCIA SIN PLAYING SOLICITADA | " + LocalLiveAttemptContextText(ctx) + " | modo=" + mode + " | plazo=15000ms | timer=dedicado"
     PraxiAppendTvLogEntry(startLine)
     print "[Praxi][TV Local] " + startLine
-    LocalLiveStartWatchdogArm(m.localLiveStartWatchdogDurationMs)
-end sub
+    return true
+end function
 
 sub LocalLiveStartWatchdogPause()
     if m.localLiveStartWatchdogActive <> true or m.localLiveStartWatchdogPaused = true then return
-    if m.localLiveStartWatchdogClock <> invalid
-        m.localLiveStartWatchdogElapsedMs = m.localLiveStartWatchdogElapsedMs + m.localLiveStartWatchdogClock.TotalMilliseconds()
-    end if
-    m.localLiveStartWatchdogClock = invalid
     m.localLiveStartWatchdogPaused = true
-    LiveTvControllerWatchdog("stop", "stall", 0, m.liveGen, "")
+    LiveTvControllerDeadline("pause", m.localLiveStartWatchdogContext)
 end sub
 
 sub LocalLiveStartWatchdogResume()
@@ -1783,48 +1787,98 @@ sub LocalLiveStartWatchdogResume()
         return
     end if
     m.localLiveStartWatchdogPaused = false
-    m.localLiveStartWatchdogClock = CreateObject("roTimespan")
-    m.localLiveStartWatchdogClock.Mark()
-    remaining = m.localLiveStartWatchdogDurationMs - m.localLiveStartWatchdogElapsedMs
-    LocalLiveStartWatchdogArm(remaining)
+    LiveTvControllerDeadline("resume", ctx)
 end sub
 
 sub LocalLiveStartWatchdogStop()
-    if m.localLiveStartWatchdogActive = true
-        LiveTvControllerWatchdog("stop", "stall", 0, m.liveGen, "")
-    end if
+    ctx = m.localLiveStartWatchdogContext
+    if m.liveTvController <> invalid then LiveTvControllerDeadline("stop", ctx)
     m.localLiveStartWatchdogActive = false
     m.localLiveStartWatchdogPaused = false
-    m.localLiveStartWatchdogClock = invalid
-    m.localLiveStartWatchdogElapsedMs = 0
     m.localLiveStartWatchdogContext = invalid
 end sub
 
 sub LocalLiveStartWatchdogTimeout(data as Dynamic)
-    if m.localLiveStartWatchdogActive <> true then return
-    ctx = m.localLiveStartWatchdogContext
-    if not LocalLiveStartWatchdogCurrent(ctx)
-        LocalLiveStartWatchdogStop()
-        return
-    end if
-    if data = invalid or data.generation <> ctx.generation then return
-    if m.liveTvController <> invalid and data.sequence <> m.liveTvController.stallSequence then return
+    savedCtx = invalid
+    if data <> invalid then savedCtx = data.context
     state = SafeStr(m.video.state)
-    if state = "playing"
+    savedGeneration = -1
+    savedAttempt = -1
+    savedOption = "no_disponible"
+    savedChannel = "no_disponible"
+    savedMode = "no_disponible"
+    if savedCtx <> invalid
+        savedGeneration = savedCtx.generation
+        savedAttempt = savedCtx.attempt
+        savedOption = savedCtx.optionNumber.ToStr() + "/" + savedCtx.optionCount.ToStr()
+        savedChannel = savedCtx.channelName
+        savedMode = SafeStr(savedCtx.displayMode)
+    end if
+    currentAttempt = m.localLiveAttempt
+    currentOption = "no_disponible"
+    if m.localLiveIndex >= 0 then currentOption = (m.localLiveIndex + 1).ToStr()
+    explicitPause = "no"
+    if m.localLiveStartWatchdogPaused = true then explicitPause = "si"
+    elapsed = 15000
+    if data <> invalid
+        if data.elapsedMs <> invalid then elapsed = data.elapsedMs
+    end if
+    expiredLine = "VIGILANCIA SIN PLAYING VENCIDA | canal=" + savedChannel + " | opción_guardada=" + savedOption + " | generación_guardada=" + savedGeneration.ToStr() + " | intento_guardado=" + savedAttempt.ToStr() + " | generación_actual=" + m.liveGen.ToStr() + " | intento_actual=" + currentAttempt.ToStr() + " | opción_actual=" + currentOption + " | estado=" + state + " | pausa_explicita=" + explicitPause + " | modo_guardado=" + savedMode + " | transcurrido_ms=" + Int(elapsed).ToStr()
+    PraxiAppendTvLogEntry(expiredLine)
+    print "[Praxi][TV Local] " + expiredLine
+    if data = invalid
+        LocalLiveStartWatchdogReject("payload_invalid")
+        return
+    end if
+    if savedCtx = invalid
+        LocalLiveStartWatchdogReject("contexto_invalid")
+        return
+    end if
+    if state = "playing" and LocalLiveAttemptContextCurrent(savedCtx)
+        LocalLiveStartWatchdogStop()
+        decisionLine = "VIGILANCIA SIN PLAYING DECISION | decision=playing_confirmado"
+        PraxiAppendTvLogEntry(decisionLine)
+        print "[Praxi][TV Local] " + decisionLine
+        return
+    end if
+    if data.generation <> savedCtx.generation or savedCtx.generation <> m.liveGen or savedCtx.generation <> m.top.requestGeneration
+        LocalLiveStartWatchdogReject("generacion_cambiada")
+        return
+    end if
+    if savedCtx.optionIndex <> m.localLiveIndex or m.top.localLiveAlternativeIndex <> savedCtx.optionIndex
+        LocalLiveStartWatchdogReject("opcion_cambiada")
+        return
+    end if
+    if state = "error" and LocalLiveAttemptContextCurrent(savedCtx)
+        LocalLiveStartWatchdogReject("error_entregado_al_manejador_de_estado")
         LocalLiveStartWatchdogStop()
         return
     end if
-    if state = "paused"
-        LocalLiveStartWatchdogPause()
+    if not LocalLiveAttemptContextCurrent(savedCtx)
+        LocalLiveStartWatchdogReject("canal_o_intento_obsoleto")
         return
     end if
-    if state = "error" or state = "finished" or state = "stopped" or state = "closed"
+    if LocalLiveAttemptContextKey(savedCtx) <> LocalLiveAttemptContextKey(m.localLiveStartWatchdogContext)
+        LocalLiveStartWatchdogReject("contexto_obsoleto")
+        return
+    end if
+    if m.localLiveStartWatchdogActive <> true
+        LocalLiveStartWatchdogReject("temporizador_ya_cancelado")
+        return
+    end if
+    if m.liveTvController <> invalid
+        if data.sequence <> m.liveTvController.absoluteDeadlineSequence
+            LocalLiveStartWatchdogReject("secuencia_obsoleta")
+            return
+        end if
+    end if
+    if savedMode <> "embedded" and savedMode <> "fullscreen"
+        LocalLiveStartWatchdogReject("modo_guardado_no_elegible")
         LocalLiveStartWatchdogStop()
         return
     end if
-    elapsed = LocalLiveStartWatchdogElapsedMs()
-    if elapsed < m.localLiveStartWatchdogDurationMs
-        LocalLiveStartWatchdogArm(m.localLiveStartWatchdogDurationMs - elapsed)
+    if m.localLiveStartWatchdogPaused = true
+        LocalLiveStartWatchdogReject("pausa_explicita")
         return
     end if
     aspect = "sin_decision"
@@ -1837,15 +1891,11 @@ sub LocalLiveStartWatchdogTimeout(data as Dynamic)
     sequence = m.localLiveLastDownloadedSequence
     if sequence = "" then sequence = "no_disponible"
     buffering = LocalLiveBufferingSummary(m.video.bufferingStatus)
-    line = "SIN PLAYING | canal=" + ctx.channelName + " | fuente=" + ctx.sourceCode + " | opción=" + ctx.optionNumber.ToStr() + "/" + ctx.optionCount.ToStr() + " | generación=" + ctx.generation.ToStr() + " | intento=" + ctx.attempt.ToStr() + " | tipo=" + ctx.selectionType + " | motivo_capturado=" + ctx.reason + " | transcurrido_ms=" + Int(elapsed).ToStr() + " | estado=" + state + " | bufferingStatus=" + buffering + " | decision_aspecto=" + aspect + " | ultimo_downloadedSegment=" + sequence
+    line = "SIN PLAYING | canal=" + savedCtx.channelName + " | fuente=" + savedCtx.sourceCode + " | opción=" + savedCtx.optionNumber.ToStr() + "/" + savedCtx.optionCount.ToStr() + " | generación=" + savedCtx.generation.ToStr() + " | intento=" + savedCtx.attempt.ToStr() + " | tipo=" + savedCtx.selectionType + " | motivo_capturado=" + savedCtx.reason + " | transcurrido_ms=" + Int(elapsed).ToStr() + " | estado=" + state + " | pausa_explicita=no | modo=" + savedMode + " | bufferingStatus=" + buffering + " | decision_aspecto=" + aspect + " | ultimo_downloadedSegment=" + sequence
     PraxiAppendTvLogEntry(line)
     print "[Praxi][TV Local] " + line
     LocalLiveStartWatchdogStop()
-    if not LocalLiveAttemptContextCurrent(ctx) then return
-    if m.top.localLiveAlternativeIndex <> ctx.optionIndex then return
-    state = SafeStr(m.video.state)
-    if state = "playing" or state = "paused" or state = "error" or state = "finished" or state = "stopped" or state = "closed" then return
-    if TryNextLocalLiveUrl("sin_playing", ctx) then return
+    if TryNextLocalLiveUrl("sin_playing", savedCtx) then return
     m.top.lastErrorCode = m.video.errorCode
     if m.top.lastErrorCode = invalid then m.top.lastErrorCode = 0
     m.top.lastErrorMessage = "No se alcanzó playing dentro de 15 segundos"
@@ -1860,10 +1910,6 @@ sub OnLocalLiveTimeout(event as Object)
     if m.liveTvController <> invalid and data.sequence <> m.liveTvController.stallSequence then return
     if SafeStr(data.stage) = "preview_progreso"
         LivePreviewProgressTimeout(data)
-        return
-    end if
-    if SafeStr(data.stage) = "sin_playing"
-        LocalLiveStartWatchdogTimeout(data)
         return
     end if
     if m.liveStallWatching <> true then return

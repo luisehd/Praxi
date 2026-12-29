@@ -12,13 +12,33 @@ sub init()
     m.stallGeneration = -1
     m.stallSequence = 0
     m.stallStage = ""
+    m.absoluteDeadlineTimer = CreateObject("roSGNode", "Timer")
+    m.absoluteDeadlineActive = false
+    m.absoluteDeadlinePaused = false
+    m.absoluteDeadlineGeneration = -1
+    m.absoluteDeadlineSequence = 0
+    m.absoluteDeadlineBlockedAttempt = -1
+    m.absoluteDeadlineContext = invalid
+    m.absoluteDeadlineClock = invalid
+    m.absoluteDeadlineElapsedMs = 0
+    if m.absoluteDeadlineTimer <> invalid
+        m.absoluteDeadlineTimer.duration = 15.0
+        m.absoluteDeadlineTimer.repeat = false
+        m.absoluteDeadlineTimer.ObserveField("fire", "OnAbsoluteDeadlineTimer")
+        m.top.absoluteDeadlineReady = true
+    else
+        m.top.absoluteDeadlineReady = false
+        print "[Praxi][TV Local] ERROR: no se pudo crear Timer absoluto de inicio"
+    end if
     m.top.ObserveField("lifecycleRequest", "OnLifecycleRequest")
     m.top.ObserveField("watchdogCommand", "OnWatchdogCommand")
+    m.top.ObserveField("absoluteDeadlineCommand", "OnAbsoluteDeadlineCommand")
 end sub
 
 sub uninit()
     StopWatchdog("prebuffer")
     StopWatchdog("stall")
+    StopAbsoluteDeadline()
 end sub
 
 sub OnLifecycleRequest(event as Object)
@@ -28,6 +48,8 @@ sub OnLifecycleRequest(event as Object)
     if action <> "begin" and action <> "cancel" then return
     StopWatchdog("prebuffer")
     StopWatchdog("stall")
+    StopAbsoluteDeadline()
+    m.absoluteDeadlineBlockedAttempt = -1
     if request.generation <> invalid
         m.top.generation = request.generation
     else
@@ -97,6 +119,145 @@ sub StopWatchdog(kind as String)
         m.stallStage = ""
         m.top.stallSequence = m.stallSequence
     end if
+end sub
+
+sub OnAbsoluteDeadlineCommand(event as Object)
+    command = event.GetData()
+    if command = invalid then return
+    action = SafeControllerString(command.action)
+    if action = "stop"
+        if m.absoluteDeadlineActive = true
+            if command.context = invalid then return
+            if not SameAbsoluteDeadlineContext(command.context, m.absoluteDeadlineContext) then return
+        else
+            if command.generation <> m.top.generation then return
+        end if
+        if command.context <> invalid then m.absoluteDeadlineBlockedAttempt = command.context.attempt
+        StopAbsoluteDeadline()
+        return
+    end if
+    if action = "start"
+        if m.top.sessionState <> "ACTIVE"
+            print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=sesion_no_activa"
+            return
+        end if
+        if command.context = invalid or command.generation = invalid
+            print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=contexto_o_generacion_invalidos"
+            return
+        end if
+        if command.generation <> m.top.generation
+            print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=generacion_no_vigente"
+            return
+        end if
+        if command.context.attempt <= m.absoluteDeadlineBlockedAttempt
+            print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=intento_bloqueado"
+            return
+        end if
+        if m.absoluteDeadlineActive = true and m.absoluteDeadlineGeneration = command.generation
+            if command.context.attempt <= m.absoluteDeadlineContext.attempt
+                print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=intento_duplicado_o_antiguo"
+                return
+            end if
+        end if
+        if m.absoluteDeadlineTimer = invalid
+            print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=timer_no_disponible"
+            return
+        end if
+        StopAbsoluteDeadline()
+        m.absoluteDeadlineActive = true
+        m.absoluteDeadlinePaused = false
+        m.absoluteDeadlineGeneration = command.generation
+        m.absoluteDeadlineContext = command.context
+        m.absoluteDeadlineElapsedMs = 0
+        m.absoluteDeadlineClock = CreateObject("roTimespan")
+        m.absoluteDeadlineClock.Mark()
+        m.absoluteDeadlineTimer.duration = 15.0
+        m.absoluteDeadlineTimer.repeat = false
+        m.absoluteDeadlineTimer.control = "stop"
+        m.absoluteDeadlineTimer.control = "start"
+        ctx = command.context
+        armedLine = "VIGILANCIA SIN PLAYING INICIO | canal=" + SafeControllerString(ctx.channelName) + " | fuente=" + SafeControllerString(ctx.sourceCode) + " | opción=" + ctx.optionNumber.ToStr() + "/" + ctx.optionCount.ToStr() + " | generación=" + command.generation.ToStr() + " | intento=" + ctx.attempt.ToStr() + " | tipo=" + SafeControllerString(ctx.selectionType) + " | motivo_capturado=" + SafeControllerString(ctx.reason) + " | modo=" + SafeControllerString(ctx.displayMode) + " | plazo=15000ms"
+        print "[Praxi][TV Local] " + armedLine
+        return
+    end if
+    if action = "pause"
+        if m.absoluteDeadlineActive <> true or m.absoluteDeadlinePaused = true then return
+        if command.generation <> m.absoluteDeadlineGeneration then return
+        if not SameAbsoluteDeadlineContext(command.context, m.absoluteDeadlineContext) then return
+        if m.absoluteDeadlineClock <> invalid
+            m.absoluteDeadlineElapsedMs = m.absoluteDeadlineElapsedMs + m.absoluteDeadlineClock.TotalMilliseconds()
+        end if
+        m.absoluteDeadlineClock = invalid
+        m.absoluteDeadlinePaused = true
+        m.absoluteDeadlineTimer.control = "stop"
+        return
+    end if
+    if action = "resume"
+        if m.absoluteDeadlineActive <> true or m.absoluteDeadlinePaused <> true then return
+        if command.generation <> m.absoluteDeadlineGeneration then return
+        if not SameAbsoluteDeadlineContext(command.context, m.absoluteDeadlineContext) then return
+        if m.absoluteDeadlineGeneration <> m.top.generation or m.top.sessionState <> "ACTIVE"
+            StopAbsoluteDeadline()
+            return
+        end if
+        remainingMs = 15000 - m.absoluteDeadlineElapsedMs
+        if remainingMs < 1 then remainingMs = 1
+        m.absoluteDeadlinePaused = false
+        m.absoluteDeadlineClock = CreateObject("roTimespan")
+        m.absoluteDeadlineClock.Mark()
+        m.absoluteDeadlineTimer.control = "stop"
+        m.absoluteDeadlineTimer.duration = remainingMs / 1000.0
+        m.absoluteDeadlineTimer.control = "start"
+    end if
+end sub
+
+function SameAbsoluteDeadlineContext(a as Dynamic, b as Dynamic) as Boolean
+    if a = invalid or b = invalid then return false
+    if a.generation <> b.generation or a.attempt <> b.attempt or a.optionIndex <> b.optionIndex then return false
+    if SafeControllerString(a.channelCode) <> SafeControllerString(b.channelCode) then return false
+    if SafeControllerString(a.sourceCode) <> SafeControllerString(b.sourceCode) then return false
+    return true
+end function
+
+sub StopAbsoluteDeadline()
+    if m.absoluteDeadlineTimer <> invalid then m.absoluteDeadlineTimer.control = "stop"
+    m.absoluteDeadlineActive = false
+    m.absoluteDeadlinePaused = false
+    m.absoluteDeadlineGeneration = -1
+    m.absoluteDeadlineContext = invalid
+    m.absoluteDeadlineClock = invalid
+    m.absoluteDeadlineElapsedMs = 0
+    m.absoluteDeadlineSequence = m.absoluteDeadlineSequence + 1
+    m.top.absoluteDeadlineSequence = m.absoluteDeadlineSequence
+end sub
+
+sub OnAbsoluteDeadlineTimer(event as Object)
+    timer = event.GetRoSGNode()
+    if timer = invalid then return
+    if m.absoluteDeadlineTimer = invalid then return
+    if not timer.isSameNode(m.absoluteDeadlineTimer) then return
+    if m.absoluteDeadlineActive <> true or m.absoluteDeadlinePaused = true then return
+    elapsedMs = m.absoluteDeadlineElapsedMs
+    if m.absoluteDeadlineClock <> invalid
+        elapsedMs = elapsedMs + m.absoluteDeadlineClock.TotalMilliseconds()
+    end if
+    if elapsedMs < 15000
+        remainingMs = 15000 - elapsedMs
+        if remainingMs < 1 then remainingMs = 1
+        m.absoluteDeadlineTimer.duration = remainingMs / 1000.0
+        m.absoluteDeadlineTimer.control = "start"
+        return
+    end if
+    generation = m.absoluteDeadlineGeneration
+    sequence = m.absoluteDeadlineSequence
+    context = m.absoluteDeadlineContext
+    m.absoluteDeadlineTimer.control = "stop"
+    m.top.absoluteDeadlineTimeout = {
+        generation: generation,
+        sequence: sequence,
+        context: context,
+        elapsedMs: elapsedMs
+    }
 end sub
 
 sub OnPrebufferTimer(event as Object)
