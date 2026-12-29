@@ -573,6 +573,9 @@ sub LocalLiveProbeNoStart(segmentContext as Dynamic, reason as String)
     if segmentContext = invalid then return
     attemptContext = segmentContext.attemptContext
     key = LocalLiveAttemptContextKey(attemptContext) + "|" + segmentContext.origin + "|" + segmentContext.segmentLabel + "|" + reason
+    if reason = "decision_de_aspecto_ya_confirmada" or reason = "limite_3_segmentos_por_intento"
+        key = LocalLiveAttemptContextKey(attemptContext) + "|" + reason
+    end if
     if m.localLiveSegmentAspectNoStartSeen.DoesExist(key) then return
     m.localLiveSegmentAspectNoStartSeen[key] = true
     line = "SONDEO SPS NO INICIADO | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + segmentContext.origin + " | segmento=" + segmentContext.segmentLabel + " | " + LocalLiveProbePendingFields(segmentContext) + " | motivo=" + reason
