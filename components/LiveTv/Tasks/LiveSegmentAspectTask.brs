@@ -476,6 +476,7 @@ function LSA_ParseMpeg2(data as Object) as Object
         startCode = LSA_Mpeg2NextStartCode(data, startAt, count)
     end while
     if startCode = invalid then return out
+    out.headerVideo = true
     headerStart = startCode.offset + startCode.prefixLength + 1
     nextCode = LSA_Mpeg2NextStartCode(data, headerStart, count)
     headerEnd = count
