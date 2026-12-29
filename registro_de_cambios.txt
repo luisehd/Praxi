@@ -1,3 +1,8 @@
+## Build 525 | 29/12/2026 05:51 UTC-6 | TV en vivo
+Motivo: Clasificar el aspecto de señales MPEG-2 transportadas en TS, sin ampliar el análisis a HEVC ni fMP4.
+Cambio: Se analiza sequence header MPEG-2 y sus extensiones de secuencia/display sobre el PID de video; se calcula SAR/DAR, se excluyen falsos positivos de otros PID, los segmentos cortos liberan cupo útil y el sondeo se detiene al confirmar el aspecto.
+Archivos: components/LiveTv/Tasks/LiveSegmentAspectTask.brs, components/VideoPlayer/VideoPlayerLiveTv.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: validación estructural y fixtures sintéticos pendiente; compilación BrightScript y prueba física Roku no comprobadas. Solo TV en vivo; sin cambios en EPG ni otros módulos.
 ## Build 524 | 29/12/2026 05:26 UTC-6 | TV en vivo
 Motivo: Corregir el avance automático tras error y hacer observable el ciclo completo del sondeo SPS en la consola, con motivos terminales específicos.
 Cambio: TryNextLocalLiveUrl recibe motivo y contexto vigentes; errores avanzan con tipo=automatico y motivo=error. Se imprimen inicio, fin, cancelación, descarte y no inicio del sondeo; se registran causas reales, y el vencimiento del temporizador conserva la aplicación tardía de resultados del mismo intento. Sin nuevos parsers ni cambios en la política de aspecto.
