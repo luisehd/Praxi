@@ -30,6 +30,7 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveSegmentAspectNoUrlSeen = {}
     m.localLiveSegmentAspectNoStartSeen = {}
     m.localLiveSegmentAspectProbeCount = 0
+    m.localLiveSegmentAspectCandidateCount = 0
     m.localLiveSegmentAspectLastNoStartReason = ""
     m.localLiveSegmentAspectLastResultReason = ""
     m.localLiveSegmentAspectAttemptHadEvent = false
@@ -162,6 +163,7 @@ sub OnChannelCodeSet(event as Object)
     m.localLiveSegmentAspectNoUrlSeen = {}
     m.localLiveSegmentAspectNoStartSeen = {}
     m.localLiveSegmentAspectProbeCount = 0
+    m.localLiveSegmentAspectCandidateCount = 0
     m.localLiveSegmentAspectLastNoStartReason = ""
     m.localLiveSegmentAspectLastResultReason = ""
     m.localLiveSegmentAspectAttemptHadEvent = false
@@ -574,7 +576,7 @@ end function
 
 function LocalLiveProbeResultFields(result as Dynamic) as String
     if result = invalid then return "codecDeclarado=no_declarado | codecDetectado=desconocido | contenedor=desconocido | extensión=-- | segType=desconocido | HTTP=0 | HTTP1=0 | HTTP2=0 | bytes=0 | firma=-- | SPS=false | ancho=0 | alto=0 | SAR=1:1 | SAR_explicito=false | DAR=0"
-    return "codecDeclarado=" + SafeStr(result.declaredCodec) + " | codecDetectado=" + SafeStr(result.codec) + " | contenedor=" + SafeStr(result.container) + " | extensión=" + SafeStr(result.segmentExtension) + " | segType=" + SafeStr(result.segmentType) + " | HTTP=" + SafeStr(result.httpCode) + " | HTTP1=" + SafeStr(result.httpFirstCode) + " | HTTP2=" + SafeStr(result.httpRetryCode) + " | bytes=" + SafeStr(result.bytesRead) + " | firma=" + SafeStr(result.signature) + " | SPS=" + SafeStr(result.spsFound) + " | ancho=" + SafeStr(result.width) + " | alto=" + SafeStr(result.height) + " | SAR=" + SafeStr(result.sarWidth) + ":" + SafeStr(result.sarHeight) + " | SAR_explicito=" + SafeStr(result.sarPresent) + " | DAR=" + SafeStr(result.dar)
+    return "codecDeclarado=" + SafeStr(result.declaredCodec) + " | codecDetectado=" + SafeStr(result.codec) + " | contenedor=" + SafeStr(result.container) + " | extensión=" + SafeStr(result.segmentExtension) + " | segType=" + SafeStr(result.segmentType) + " | HTTP=" + SafeStr(result.httpCode) + " | HTTP1=" + SafeStr(result.httpFirstCode) + " | HTTP2=" + SafeStr(result.httpRetryCode) + " | bytes=" + SafeStr(result.bytesRead) + " | firma=" + SafeStr(result.signature) + " | SPS=" + SafeStr(result.spsFound) + " | encabezadoVideo=" + SafeStr(result.headerVideo) + " | ancho=" + SafeStr(result.width) + " | alto=" + SafeStr(result.height) + " | aspect_ratio_information=" + SafeStr(result.aspectRatioInformation) + " | display_ancho=" + SafeStr(result.displayWidth) + " | display_alto=" + SafeStr(result.displayHeight) + " | SAR=" + SafeStr(result.sarWidth) + ":" + SafeStr(result.sarHeight) + " | SAR_explicito=" + SafeStr(result.sarPresent) + " | DAR=" + SafeStr(result.dar) + " | clasificación=" + SafeStr(result.classification) + " | motivoMPEG=" + SafeStr(result.mpegReason)
 end function
 
 sub LocalLiveSpsLog(line as String)
@@ -604,6 +606,14 @@ sub LocalLiveProbeNoStart(segmentContext as Dynamic, reason as String)
     LocalLiveSpsLog(line)
 end sub
 
+
+sub LocalLiveDiscardQueuedSegmentAspectProbes(reason as String)
+    if m.localLiveSegmentAspectQueue = invalid or m.localLiveSegmentAspectQueue.Count() = 0 then return
+    for each queuedContext in m.localLiveSegmentAspectQueue
+        LocalLiveSpsLog("SONDEO SEGMENTO SPS DESCARTADO | " + LocalLiveAttemptContextText(queuedContext.attemptContext) + " | origen=" + queuedContext.origin + " | segmento=" + queuedContext.segmentLabel + " | " + LocalLiveProbePendingFields(queuedContext) + " | motivo=" + reason)
+    end for
+    m.localLiveSegmentAspectQueue = []
+end sub
 
 sub CancelLocalLiveSegmentAspectTask(reason as String)
     if m.localLiveSegmentAspectTask <> invalid and m.localLiveSegmentAspectTask.cancelRequested <> true
@@ -746,15 +756,15 @@ sub LocalLiveQueueSegmentAspectProbe(ctx as Object)
         LocalLiveProbeNoStart(ctx, "segmento_duplicado")
         return
     end if
-    if m.localLiveSegmentAspectProbeCount >= 3
-        LocalLiveProbeNoStart(ctx, "limite_3_segmentos_por_intento")
+    if m.localLiveSegmentAspectCandidateCount >= 6
+        LocalLiveProbeNoStart(ctx, "limite_6_candidatos_por_intento")
         return
     end if
     m.localLiveSegmentAspectSeen[ctx.identityKey] = true
-    m.localLiveSegmentAspectProbeCount = m.localLiveSegmentAspectProbeCount + 1
+    m.localLiveSegmentAspectCandidateCount = m.localLiveSegmentAspectCandidateCount + 1
     if m.localLiveSegmentAspectTask <> invalid
         m.localLiveSegmentAspectQueue.Push(ctx)
-        LocalLiveSpsLog("SONDEO SEGMENTO SPS ENCOLADO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | número=" + m.localLiveSegmentAspectProbeCount.ToStr() + "/3")
+        LocalLiveSpsLog("SONDEO SEGMENTO SPS ENCOLADO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | candidato=" + m.localLiveSegmentAspectCandidateCount.ToStr() + "/6 | cupo_util=" + m.localLiveSegmentAspectProbeCount.ToStr() + "/3")
         return
     end if
     LocalLiveStartSegmentAspectProbe(ctx)
@@ -781,6 +791,14 @@ sub LocalLiveStartNextSegmentAspectProbe()
 end sub
 
 sub LocalLiveStartSegmentAspectProbe(ctx as Object)
+    if m.localLiveAspectDecision
+        LocalLiveProbeNoStart(ctx, "decision_de_aspecto_ya_confirmada")
+        return
+    end if
+    if m.localLiveSegmentAspectProbeCount >= 3
+        LocalLiveProbeNoStart(ctx, "limite_3_segmentos_utiles_por_intento")
+        return
+    end if
     if not LocalLiveSegmentAspectContextCurrent(ctx)
         LocalLiveProbeNoStart(ctx, "contexto_obsoleto_antes_de_inicio")
         return
@@ -800,6 +818,7 @@ sub LocalLiveStartSegmentAspectProbe(ctx as Object)
     end if
     ctx.extension = urlInfo.extension
     ctx.declaredCodec = ctx.attemptContext.declaredCodec
+    m.localLiveSegmentAspectProbeCount = m.localLiveSegmentAspectProbeCount + 1
     m.localLiveSegmentAspectTask = task
     m.localLiveSegmentAspectTaskContext = ctx
     m.localLiveSegmentAspectTaskResultHandled = false
@@ -817,7 +836,7 @@ sub LocalLiveStartSegmentAspectProbe(ctx as Object)
     task.segmentIdentity = ctx.segmentLabel
     task.cancelRequested = false
     task.cancelReason = "solicitud_externa"
-    line = "SONDEO SEGMENTO SPS INICIO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | número=" + m.localLiveSegmentAspectProbeCount.ToStr() + "/3 | timeout=8000ms"
+    line = "SONDEO SEGMENTO SPS INICIO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | candidato=" + m.localLiveSegmentAspectCandidateCount.ToStr() + "/6 | cupo_util=" + m.localLiveSegmentAspectProbeCount.ToStr() + "/3 | timeout=8000ms"
     LocalLiveSpsLog(line)
     task.control = "RUN"
 end sub
@@ -837,7 +856,7 @@ sub OnLocalLiveSegmentAspectTaskState(event as Object)
     if m.localLiveSegmentAspectTaskResultHandled then return
     result = task.result
     if result = invalid
-        result = { ok: false, cancelled: false, container: "desconocido", codec: "desconocido", declaredCodec: task.declaredCodec, segmentExtension: task.segmentExtension, segmentType: task.segmentType, segmentIdentity: task.segmentIdentity, signature: "--", spsFound: false, sarPresent: false, width: 0, height: 0, sarWidth: 1, sarHeight: 1, dar: 0.0, httpCode: 0, httpFirstCode: 0, httpRetryCode: 0, retried: false, bytesRead: 0, reason: "task_sin_resultado", generation: task.generation, alternativeIndex: task.alternativeIndex, attempt: task.attempt, elapsedMs: 0 }
+        result = { ok: false, cancelled: false, container: "desconocido", codec: "desconocido", declaredCodec: task.declaredCodec, segmentExtension: task.segmentExtension, segmentType: task.segmentType, segmentIdentity: task.segmentIdentity, signature: "--", spsFound: false, headerVideo: false, aspectRatioInformation: 0, displayWidth: 0, displayHeight: 0, classification: "desconocida", mpegReason: "", sarPresent: false, width: 0, height: 0, sarWidth: 1, sarHeight: 1, dar: 0.0, httpCode: 0, httpFirstCode: 0, httpRetryCode: 0, retried: false, bytesRead: 0, reason: "task_sin_resultado", generation: task.generation, alternativeIndex: task.alternativeIndex, attempt: task.attempt, elapsedMs: 0 }
     end if
     LocalLiveHandleSegmentAspectResult(task, result)
 end sub
@@ -848,7 +867,7 @@ sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
     if ctx = invalid then ctx = { attemptContext: invalid, origin: "desconocido", segmentLabel: "--", cancelRequested: true, extension: "--", segmentType: "desconocido" }
     m.localLiveSegmentAspectTaskResultHandled = true
     if result = invalid
-        result = { ok: false, cancelled: false, container: "desconocido", codec: "desconocido", declaredCodec: task.declaredCodec, segmentExtension: task.segmentExtension, segmentType: task.segmentType, segmentIdentity: task.segmentIdentity, signature: "--", spsFound: false, sarPresent: false, width: 0, height: 0, sarWidth: 1, sarHeight: 1, dar: 0.0, httpCode: 0, httpFirstCode: 0, httpRetryCode: 0, retried: false, bytesRead: 0, reason: "resultado_invalido", generation: task.generation, alternativeIndex: task.alternativeIndex, attempt: task.attempt, elapsedMs: 0 }
+        result = { ok: false, cancelled: false, container: "desconocido", codec: "desconocido", declaredCodec: task.declaredCodec, segmentExtension: task.segmentExtension, segmentType: task.segmentType, segmentIdentity: task.segmentIdentity, signature: "--", spsFound: false, headerVideo: false, aspectRatioInformation: 0, displayWidth: 0, displayHeight: 0, classification: "desconocida", mpegReason: "", sarPresent: false, width: 0, height: 0, sarWidth: 1, sarHeight: 1, dar: 0.0, httpCode: 0, httpFirstCode: 0, httpRetryCode: 0, retried: false, bytesRead: 0, reason: "resultado_invalido", generation: task.generation, alternativeIndex: task.alternativeIndex, attempt: task.attempt, elapsedMs: 0 }
     end if
     attemptContext = invalid
     if ctx <> invalid then attemptContext = ctx.attemptContext
@@ -865,10 +884,22 @@ sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
         else
             classification = "DAR_fuera_intervalo"
         end if
+    else if result.ok = true and result.codec = "mpeg2" and result.headerVideo = true and result.sarPresent = true and result.dar > 0
+        if result.dar < 1.60
+            classification = "estrecha"
+        else if result.dar <= 2.40
+            classification = "panoramica"
+        else
+            classification = "DAR_fuera_intervalo"
+        end if
     end if
     m.localLiveSegmentAspectLastResultReason = SafeStr(result.reason)
-    line = "SONDEO SEGMENTO SPS FIN | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + SafeStr(ctx.origin) + " | segType=" + SafeStr(result.segmentType) + " | segmento=" + SafeStr(result.segmentIdentity) + " | extensión=" + SafeStr(result.segmentExtension) + " | contenedor=" + SafeStr(result.container) + " | codecDeclarado=" + SafeStr(result.declaredCodec) + " | codecDetectado=" + SafeStr(result.codec) + " | HTTP=" + SafeStr(result.httpCode) + " | HTTP1=" + SafeStr(result.httpFirstCode) + " | HTTP2=" + SafeStr(result.httpRetryCode) + " | bytes=" + SafeStr(result.bytesRead) + " | firma=" + SafeStr(result.signature) + " | SPS=" + SafeStr(result.spsFound) + " | ancho=" + SafeStr(result.width) + " | alto=" + SafeStr(result.height) + " | SAR=" + SafeStr(result.sarWidth) + ":" + SafeStr(result.sarHeight) + " | SAR_explicito=" + SafeStr(result.sarPresent) + " | DAR=" + SafeStr(result.dar) + " | clasificación=" + classification + " | ms=" + SafeStr(result.elapsedMs) + " | reintento=" + SafeStr(result.retried) + " | motivo=" + SafeStr(result.reason)
+    line = "SONDEO SEGMENTO SPS FIN | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + SafeStr(ctx.origin) + " | segType=" + SafeStr(result.segmentType) + " | segmento=" + SafeStr(result.segmentIdentity) + " | extensión=" + SafeStr(result.segmentExtension) + " | contenedor=" + SafeStr(result.container) + " | codecDeclarado=" + SafeStr(result.declaredCodec) + " | codecDetectado=" + SafeStr(result.codec) + " | HTTP=" + SafeStr(result.httpCode) + " | HTTP1=" + SafeStr(result.httpFirstCode) + " | HTTP2=" + SafeStr(result.httpRetryCode) + " | bytes=" + SafeStr(result.bytesRead) + " | firma=" + SafeStr(result.signature) + " | SPS=" + SafeStr(result.spsFound) + " | encabezadoVideo=" + SafeStr(result.headerVideo) + " | ancho=" + SafeStr(result.width) + " | alto=" + SafeStr(result.height) + " | aspect_ratio_information=" + SafeStr(result.aspectRatioInformation) + " | display_ancho=" + SafeStr(result.displayWidth) + " | display_alto=" + SafeStr(result.displayHeight) + " | SAR=" + SafeStr(result.sarWidth) + ":" + SafeStr(result.sarHeight) + " | SAR_explicito=" + SafeStr(result.sarPresent) + " | DAR=" + SafeStr(result.dar) + " | clasificación=" + classification + " | ms=" + SafeStr(result.elapsedMs) + " | reintento=" + SafeStr(result.retried) + " | motivo=" + SafeStr(result.reason)
     LocalLiveSpsLog(line)
+    if result.reason = "segmento_demasiado_corto"
+        if m.localLiveSegmentAspectProbeCount > 0 then m.localLiveSegmentAspectProbeCount = m.localLiveSegmentAspectProbeCount - 1
+        LocalLiveSpsLog("SONDEO SEGMENTO SPS CANDIDATO CORTO | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + SafeStr(ctx.origin) + " | segmento=" + SafeStr(ctx.segmentLabel) + " | bytes=" + SafeStr(result.bytesRead) + " | firma=" + SafeStr(result.signature) + " | cupo_util=liberado | contador=" + m.localLiveSegmentAspectProbeCount.ToStr() + "/3 | candidatos=" + m.localLiveSegmentAspectCandidateCount.ToStr() + "/6 | motivo=segmento_demasiado_corto")
+    end if
     if result.cancelled = true or task.cancelRequested = true
         LocalLiveSpsLog("SONDEO SEGMENTO SPS CANCELACION COMPLETADA | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + SafeStr(ctx.origin) + " | segmento=" + SafeStr(ctx.segmentLabel) + " | " + LocalLiveProbeResultFields(result) + " | motivo=" + SafeStr(result.reason))
     end if
@@ -877,6 +908,8 @@ sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
     m.localLiveSegmentAspectTaskResultHandled = false
     if not current
         LocalLiveSpsLog("SONDEO SEGMENTO SPS DESCARTADO | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + SafeStr(ctx.origin) + " | segmento=" + SafeStr(ctx.segmentLabel) + " | " + LocalLiveProbeResultFields(result) + " | motivo=contexto_de_reproduccion_no_vigente")
+    else if m.localLiveAspectDecision
+        LocalLiveSpsLog("SONDEO SEGMENTO SPS DESCARTADO | " + LocalLiveAttemptContextText(attemptContext) + " | origen=" + SafeStr(ctx.origin) + " | segmento=" + SafeStr(ctx.segmentLabel) + " | " + LocalLiveProbeResultFields(result) + " | motivo=decision_de_aspecto_ya_confirmada")
     else if result.cancelled = true
         if m.localLiveAspectTimerExpiredPending and m.localLiveSegmentAspectQueue.Count() = 0
             m.localLiveAspectTimedOut = true
@@ -885,12 +918,18 @@ sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
         end if
     else if classification = "estrecha"
         m.localLiveAspectStateByIndex[attemptContext.optionIndex.ToStr()] = "narrow"
-        LocalLiveAspectCheck(result.width, result.height, result.dar, result.sarWidth, result.sarHeight, true, "segmento_sps", attemptContext)
+        aspectOrigin = "segmento_sps"
+        if result.codec = "mpeg2" then aspectOrigin = "segmento_mpeg2"
+        LocalLiveAspectCheck(result.width, result.height, result.dar, result.sarWidth, result.sarHeight, true, aspectOrigin, attemptContext)
     else if classification = "panoramica"
         m.localLiveAspectStateByIndex[attemptContext.optionIndex.ToStr()] = "panoramic"
-        LocalLiveAspectCheck(result.width, result.height, result.dar, result.sarWidth, result.sarHeight, true, "segmento_sps", attemptContext)
+        aspectOrigin = "segmento_sps"
+        if result.codec = "mpeg2" then aspectOrigin = "segmento_mpeg2"
+        LocalLiveAspectCheck(result.width, result.height, result.dar, result.sarWidth, result.sarHeight, true, aspectOrigin, attemptContext)
     else if classification = "DAR_fuera_intervalo"
-        LocalLiveAspectCheck(result.width, result.height, result.dar, result.sarWidth, result.sarHeight, true, "segmento_sps", attemptContext)
+        aspectOrigin = "segmento_sps"
+        if result.codec = "mpeg2" then aspectOrigin = "segmento_mpeg2"
+        LocalLiveAspectCheck(result.width, result.height, result.dar, result.sarWidth, result.sarHeight, true, aspectOrigin, attemptContext)
     else
         m.localLiveAspectLastKind = "unknown"
     end if
@@ -899,7 +938,7 @@ sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
         return
     end if
     if current and not m.localLiveAspectDecision
-        if m.localLiveAspectTimerExpiredPending or m.localLiveSegmentAspectProbeCount >= 3
+        if m.localLiveAspectTimerExpiredPending or m.localLiveSegmentAspectProbeCount >= 3 or m.localLiveSegmentAspectCandidateCount >= 6
             unknownReason = LocalLiveAspectUnknownReason(result)
             m.localLiveAspectTimedOut = true
             m.localLiveAspectTimerExpiredPending = false
@@ -920,14 +959,19 @@ function LocalLiveAspectUnknownReason(result as Dynamic) as String
             end if
         end if
     end if
-    if m.localLiveSegmentAspectProbeCount >= 3 then reason = "limite_3_segmentos;ultimo_resultado=" + reason
+    if m.localLiveSegmentAspectProbeCount >= 3
+        reason = "limite_3_segmentos_utiles;ultimo_resultado=" + reason
+    else if m.localLiveSegmentAspectCandidateCount >= 6
+        reason = "limite_6_candidatos;ultimo_resultado=" + reason
+    end if
     if m.localLiveAspectTimerExpiredPending then reason = "temporizador_vencido_con_sondeo_pendiente;resultado=" + reason
     return reason
 end function
 
 function LocalLiveAspectNoStartReason() as String
     if m.localLiveSegmentAspectLastNoStartReason <> "" then return m.localLiveSegmentAspectLastNoStartReason
-    if m.localLiveSegmentAspectProbeCount >= 3 then return "limite_3_segmentos"
+    if m.localLiveSegmentAspectProbeCount >= 3 then return "limite_3_segmentos_utiles"
+    if m.localLiveSegmentAspectCandidateCount >= 6 then return "limite_6_candidatos"
     if m.localLiveSegmentAspectLastResultReason <> "" then return m.localLiveSegmentAspectLastResultReason
     if m.localLiveSegmentAspectAttemptHadEvent <> true then return "sin_evento_segmento"
     return "sondeo_no_iniciado"
@@ -1191,6 +1235,7 @@ sub PlayLocalLiveUrlAt(index as Integer, selectionType = "automatico" as String,
     m.localLiveSegmentAspectNoUrlSeen = {}
     m.localLiveSegmentAspectNoStartSeen = {}
     m.localLiveSegmentAspectProbeCount = 0
+    m.localLiveSegmentAspectCandidateCount = 0
     m.localLiveSegmentAspectLastNoStartReason = ""
     m.localLiveSegmentAspectLastResultReason = ""
     m.localLiveSegmentAspectAttemptHadEvent = false
@@ -1422,6 +1467,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, ratio as Float, sarWid
     end if
     if ratio < 1.60
         m.localLiveAspectDecision = true
+        LocalLiveDiscardQueuedSegmentAspectProbes("decision_de_aspecto_ya_confirmada")
         m.localLiveAspectLastKind = "narrow"
         m.localLiveAspectStateByIndex[ctx.optionIndex.ToStr()] = "narrow"
         if ctx.selectionType = "manual"
@@ -1453,6 +1499,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, ratio as Float, sarWid
     end if
     if ratio <= 2.40
         m.localLiveAspectDecision = true
+        LocalLiveDiscardQueuedSegmentAspectProbes("decision_de_aspecto_ya_confirmada")
         m.localLiveAspectLastKind = "valid"
         m.localLiveAspectStateByIndex[ctx.optionIndex.ToStr()] = "panoramic"
         LocalLiveAspectLog("panoramica", width, height, ratio, "DAR_confiable_entre_1.60_y_2.40", origin, ctx, true, sarWidth, sarHeight)
