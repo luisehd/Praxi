@@ -1,3 +1,16 @@
+Versión: 7.3 build 518
+Fecha: 29/12/2026
+Hora: 00:23 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · corrección de aplicación de resultados parciales del catálogo popular
+Motivo / Contexto: En build 517, al aplicar un resultado parcial en LivePopularApplyPartialResult(), Roku detuvo la ejecución con runtime error &he8 («Attempt to use a non-numeric array index not allowed»), señalando la instrucción continue for del descarte de una alternativa editorial inferior.
+Cambio realizado:
+- components/HomeScreen/Modules/LiveTv/HomeScreenLiveProbe.brs: elimina las dos instrucciones continue for. Los canales inválidos o sin clave estable quedan fuera mediante condiciones if; el descarte de una alternativa editorial inferior se representa con skipIncomingChannel y no altera índices ni catálogos. Cuando la alternativa entrante tiene mayor prioridad, se conserva la retirada de la entrada anterior y su reemplazo en los índices global y de categoría.
+- manifest: build_version 517 -> 518.
+- No se modifican LiveLocalTask, fuentes M3U, filtros, jerarquía editorial, orden, EPG, vista previa, reproductor, diseño ni Tema 2.
+- Validación estática: no quedan instrucciones continue for en HomeScreenLiveProbe.brs; se verifican balances Function/End Function y Sub/End Sub y se conserva el salto de línea final. No hay compilador BrightScript disponible en este entorno.
+Módulos afectados: HomeScreenLiveProbe · manifest · registro_de_cambios.txt.
+Impacto / Notas: El procesamiento debe continuar al siguiente canal sin usar continue for. La compilación y la integración de resultados parciales deben confirmarse en Roku.
+
 Versión: 7.3 build 517
 Fecha: 29/12/2026
 Hora: 00:12 (UTC-6)

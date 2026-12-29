@@ -136,87 +136,96 @@ sub LivePopularApplyPartialResult(result as Object)
     deltaChannels = result.deltaChannels
     if deltaChannels <> invalid
         for each incomingChannel in deltaChannels
-            stableKey = LivePopularDeltaKey(incomingChannel)
-            if stableKey = "" then stableKey = LCase(LiveProbeKeyOf(incomingChannel))
-            if stableKey = "" then continue for
-            categoryId = LCase(SafeStr(incomingChannel.categoryName).Trim())
-            if categoryId = "" then categoryId = "otros"
-            categoryChannels = m.liveChannelsByCategory[categoryId]
-            if categoryChannels = invalid then categoryChannels = []
-            globalIndex = -1
-            if m.livePopularChannelPositions.DoesExist(stableKey)
-                globalIndex = m.livePopularChannelPositions[stableKey]
-            else if m.liveChannelsById.DoesExist(stableKey)
-                for scanIndex = 0 to m.allPortalLiveChannels.Count() - 1
-                    if LivePopularDeltaKey(m.allPortalLiveChannels[scanIndex]) = stableKey
-                        globalIndex = scanIndex
-                        exit for
+            if incomingChannel <> invalid
+                stableKey = LivePopularDeltaKey(incomingChannel)
+                if stableKey = "" then stableKey = LCase(LiveProbeKeyOf(incomingChannel))
+                if stableKey <> ""
+                    categoryId = LCase(SafeStr(incomingChannel.categoryName).Trim())
+                    if categoryId = "" then categoryId = "otros"
+                    categoryChannels = m.liveChannelsByCategory[categoryId]
+                    if categoryChannels = invalid then categoryChannels = []
+                    globalIndex = -1
+                    if m.livePopularChannelPositions.DoesExist(stableKey)
+                        globalIndex = m.livePopularChannelPositions[stableKey]
+                    else if m.liveChannelsById.DoesExist(stableKey)
+                        for scanIndex = 0 to m.allPortalLiveChannels.Count() - 1
+                            if LivePopularDeltaKey(m.allPortalLiveChannels[scanIndex]) = stableKey
+                                globalIndex = scanIndex
+                                exit for
+                            end if
+                        end for
                     end if
-                end for
-            end if
-            categoryIndex = -1
-            if m.livePopularCategoryPositions.DoesExist(stableKey)
-                categoryIndex = m.livePopularCategoryPositions[stableKey]
-                if categoryIndex >= categoryChannels.Count() then categoryIndex = -1
-            end if
-            if categoryIndex < 0
-                for scanCategoryIndex = 0 to categoryChannels.Count() - 1
-                    if LivePopularDeltaKey(categoryChannels[scanCategoryIndex]) = stableKey
-                        categoryIndex = scanCategoryIndex
-                        exit for
+                    categoryIndex = -1
+                    if m.livePopularCategoryPositions.DoesExist(stableKey)
+                        categoryIndex = m.livePopularCategoryPositions[stableKey]
+                        if categoryIndex >= categoryChannels.Count() then categoryIndex = -1
                     end if
-                end for
-            end if
-            editorialKey = LivePopularDeltaEditorialKey(incomingChannel)
-            existingEditorialKey = ""
-            if editorialKey <> "" and m.livePopularEditorialPositions.DoesExist(editorialKey)
-                existingEditorialKey = SafeStr(m.livePopularEditorialPositions[editorialKey])
-            end if
-            if existingEditorialKey <> "" and existingEditorialKey <> stableKey
-                existingEditorialChannel = m.liveChannelsById[existingEditorialKey]
-                if existingEditorialChannel <> invalid and not LivePopularDeltaBefore(incomingChannel, existingEditorialChannel)
-                    continue for
-                end if
-                oldGlobalIndex = -1
-                oldCategoryIndex = -1
-                if m.livePopularChannelPositions.DoesExist(existingEditorialKey) then oldGlobalIndex = m.livePopularChannelPositions[existingEditorialKey]
-                if m.livePopularCategoryPositions.DoesExist(existingEditorialKey) then oldCategoryIndex = m.livePopularCategoryPositions[existingEditorialKey]
-                if oldGlobalIndex < 0
-                    for oldScanIndex = 0 to m.allPortalLiveChannels.Count() - 1
-                        if LivePopularDeltaKey(m.allPortalLiveChannels[oldScanIndex]) = existingEditorialKey
-                            oldGlobalIndex = oldScanIndex
-                            exit for
+                    if categoryIndex < 0
+                        for scanCategoryIndex = 0 to categoryChannels.Count() - 1
+                            if LivePopularDeltaKey(categoryChannels[scanCategoryIndex]) = stableKey
+                                categoryIndex = scanCategoryIndex
+                                exit for
+                            end if
+                        end for
+                    end if
+                    editorialKey = LivePopularDeltaEditorialKey(incomingChannel)
+                    existingEditorialKey = ""
+                    if editorialKey <> "" and m.livePopularEditorialPositions.DoesExist(editorialKey)
+                        existingEditorialKey = SafeStr(m.livePopularEditorialPositions[editorialKey])
+                    end if
+                    existingEditorialChannel = invalid
+                    skipIncomingChannel = false
+                    if existingEditorialKey <> "" and existingEditorialKey <> stableKey
+                        existingEditorialChannel = m.liveChannelsById[existingEditorialKey]
+                        if existingEditorialChannel <> invalid and not LivePopularDeltaBefore(incomingChannel, existingEditorialChannel)
+                            skipIncomingChannel = true
                         end if
-                    end for
-                end if
-                if oldCategoryIndex < 0
-                    for oldScanCategoryIndex = 0 to categoryChannels.Count() - 1
-                        if LivePopularDeltaKey(categoryChannels[oldScanCategoryIndex]) = existingEditorialKey
-                            oldCategoryIndex = oldScanCategoryIndex
-                            exit for
+                    end if
+                    if not skipIncomingChannel
+                        if existingEditorialKey <> "" and existingEditorialKey <> stableKey
+                            oldGlobalIndex = -1
+                            oldCategoryIndex = -1
+                            if m.livePopularChannelPositions.DoesExist(existingEditorialKey) then oldGlobalIndex = m.livePopularChannelPositions[existingEditorialKey]
+                            if m.livePopularCategoryPositions.DoesExist(existingEditorialKey) then oldCategoryIndex = m.livePopularCategoryPositions[existingEditorialKey]
+                            if oldGlobalIndex < 0
+                                for oldScanIndex = 0 to m.allPortalLiveChannels.Count() - 1
+                                    if LivePopularDeltaKey(m.allPortalLiveChannels[oldScanIndex]) = existingEditorialKey
+                                        oldGlobalIndex = oldScanIndex
+                                        exit for
+                                    end if
+                                end for
+                            end if
+                            if oldCategoryIndex < 0
+                                for oldScanCategoryIndex = 0 to categoryChannels.Count() - 1
+                                    if LivePopularDeltaKey(categoryChannels[oldScanCategoryIndex]) = existingEditorialKey
+                                        oldCategoryIndex = oldScanCategoryIndex
+                                        exit for
+                                    end if
+                                end for
+                            end if
+                            globalIndex = oldGlobalIndex
+                            categoryIndex = oldCategoryIndex
+                            if m.liveChannelsById.DoesExist(existingEditorialKey) then m.liveChannelsById.Delete(existingEditorialKey)
+                            if m.livePopularChannelPositions.DoesExist(existingEditorialKey) then m.livePopularChannelPositions.Delete(existingEditorialKey)
+                            if m.livePopularCategoryPositions.DoesExist(existingEditorialKey) then m.livePopularCategoryPositions.Delete(existingEditorialKey)
                         end if
-                    end for
+                        channelCopy = incomingChannel
+                        if globalIndex >= 0 and globalIndex < m.allPortalLiveChannels.Count()
+                            channelCopy = LivePopularDeltaCloneChannel(incomingChannel)
+                            m.allPortalLiveChannels[globalIndex] = channelCopy
+                        else
+                            globalIndex = m.allPortalLiveChannels.Count()
+                            m.allPortalLiveChannels.Push(channelCopy)
+                        end if
+                        m.livePopularChannelPositions[stableKey] = globalIndex
+                        insertedIndex = LivePopularInsertCategoryChannel(categoryChannels, channelCopy, categoryIndex)
+                        m.livePopularCategoryPositions[stableKey] = insertedIndex
+                        m.liveChannelsByCategory[categoryId] = categoryChannels
+                        m.liveChannelsById[stableKey] = channelCopy
+                        if editorialKey <> "" then m.livePopularEditorialPositions[editorialKey] = stableKey
+                    end if
                 end if
-                globalIndex = oldGlobalIndex
-                categoryIndex = oldCategoryIndex
-                if m.liveChannelsById.DoesExist(existingEditorialKey) then m.liveChannelsById.Delete(existingEditorialKey)
-                if m.livePopularChannelPositions.DoesExist(existingEditorialKey) then m.livePopularChannelPositions.Delete(existingEditorialKey)
-                if m.livePopularCategoryPositions.DoesExist(existingEditorialKey) then m.livePopularCategoryPositions.Delete(existingEditorialKey)
             end if
-            channelCopy = incomingChannel
-            if globalIndex >= 0 and globalIndex < m.allPortalLiveChannels.Count()
-                channelCopy = LivePopularDeltaCloneChannel(incomingChannel)
-                m.allPortalLiveChannels[globalIndex] = channelCopy
-            else
-                globalIndex = m.allPortalLiveChannels.Count()
-                m.allPortalLiveChannels.Push(channelCopy)
-            end if
-            m.livePopularChannelPositions[stableKey] = globalIndex
-            insertedIndex = LivePopularInsertCategoryChannel(categoryChannels, channelCopy, categoryIndex)
-            m.livePopularCategoryPositions[stableKey] = insertedIndex
-            m.liveChannelsByCategory[categoryId] = categoryChannels
-            m.liveChannelsById[stableKey] = channelCopy
-            if editorialKey <> "" then m.livePopularEditorialPositions[editorialKey] = stableKey
         end for
     end if
     visibleCounts = {}
