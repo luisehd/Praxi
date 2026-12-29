@@ -1,3 +1,8 @@
+## Build 522 | 29/12/2026 03:18 UTC-6 | TV en vivo
+Motivo: Evitar que un resultado SPS cancelado pero ya encolado se aplique a una alternativa anterior y completar SAR en los logs de DAR superior a 2.40.
+Cambio: Se invalida el contexto al solicitar cancelación, se descartan resultados de Tasks canceladas y se registra SAR en las decisiones de aspecto demasiado ancho.
+Archivos: components/VideoPlayer/VideoPlayerLiveTv.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: revisión estática de flujo y estructuras; compilación BrightScript y prueba Roku no comprobadas. Impacto en otros módulos: ninguno; solo cambia el reproductor local de TV.
 Versión: 7.3 build 521
 Fecha: 29/12/2026
 Hora: 03:00 (UTC-6)

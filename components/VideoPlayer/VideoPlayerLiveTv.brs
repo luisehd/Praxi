@@ -399,8 +399,9 @@ sub CancelLocalLiveSegmentAspectTask(reason as String)
     m.localLiveSegmentAspectLast = invalid
     if m.localLiveSegmentAspectTask <> invalid
         if m.localLiveSegmentAspectTask.cancelRequested <> true
-            m.localLiveSegmentAspectTask.cancelRequested = true
             ctx = m.localLiveSegmentAspectTaskContext
+            if ctx <> invalid then ctx.cancelRequested = true
+            m.localLiveSegmentAspectTask.cancelRequested = true
             if ctx <> invalid
                 line = "SONDEO SEGMENTO SPS: cancelación solicitada | canal=" + PraxiSafeLogErrorText(ctx.channelName) + " | generación=" + ctx.generation.ToStr() + " | alternativa=" + (ctx.alternativeIndex + 1).ToStr() + " | intento=" + ctx.attempt.ToStr() + " | motivo=" + reason
                 PraxiAppendTvLogEntry(line)
@@ -517,6 +518,7 @@ function LocalLiveSegmentAspectContextCurrent(ctx as Dynamic) as Boolean
     if ctx.channelCode <> SafeStr(m.top.channelCode) then return false
     if ctx.alternativeIndex <> m.localLiveIndex then return false
     if ctx.attempt <> m.localLiveAttempt then return false
+    if ctx.cancelRequested = true then return false
     return true
 end function
 
@@ -540,6 +542,7 @@ sub LocalLiveQueueSegmentAspectProbe(ctx as Object)
         end if
         m.localLiveSegmentAspectPending = ctx
         if m.localLiveSegmentAspectTask.cancelRequested <> true
+            activeContext.cancelRequested = true
             m.localLiveSegmentAspectTask.cancelRequested = true
             PraxiAppendTvLogEntry("SONDEO SEGMENTO SPS: cancelación solicitada | motivo=nuevo_contexto | generación=" + ctx.generation.ToStr() + " | alternativa=" + (ctx.alternativeIndex + 1).ToStr() + " | intento=" + ctx.attempt.ToStr())
         end if
@@ -624,6 +627,7 @@ sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
         result = { ok: false, cancelled: false, retried: false, container: "desconocido", codec: "desconocido", width: 0, height: 0, sarWidth: 1, sarHeight: 1, dar: 0.0, httpCode: 0, httpFirstCode: 0, httpRetryCode: 0, bytesRead: 0, reason: "resultado_invalido", generation: task.generation, alternativeIndex: task.alternativeIndex, attempt: task.attempt, elapsedMs: 0 }
     end if
     current = LocalLiveSegmentAspectContextCurrent(ctx)
+    if task.cancelRequested = true then current = false
     if result.generation <> m.liveGen or result.alternativeIndex <> m.localLiveIndex or result.attempt <> m.localLiveAttempt then current = false
     classification = "desconocida"
     if result.cancelled = true
@@ -1308,7 +1312,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic, origi
     m.localLiveAspectLastKind = "wide"
     if m.localLiveSegmentAspectTask <> invalid then return
     if not m.localLiveAspectUnknownLogged
-        LocalLiveAspectLog("desconocida", width, height, ratio, "demasiado_ancha;_se_conserva_comportamiento_vigente", -1, origin)
+        LocalLiveAspectLog("desconocida", width, height, ratio, "demasiado_ancha;_se_conserva_comportamiento_vigente", -1, origin, sarWidth, sarHeight)
         m.localLiveAspectUnknownLogged = true
     end if
     m.localLiveAspectUnknownRevealed = true
@@ -1317,7 +1321,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic, origi
     m.localLiveAspectInvalidStreak = m.localLiveAspectInvalidStreak + 1
     if m.localLiveAspectInvalidStreak < 3 then return
     m.localLiveAspectDecision = true
-    LocalLiveAspectLog("saltada", width, height, ratio, "demasiado_ancha;_3_muestras_consecutivas", -1, origin)
+    LocalLiveAspectLog("saltada", width, height, ratio, "demasiado_ancha;_3_muestras_consecutivas", -1, origin, sarWidth, sarHeight)
     LocalLiveSegmentDiagLog(m.localLiveIndex)
     if TryNextLocalLiveUrl(false)
         FlashAV("Formato no válido; probando otra señal")
@@ -1347,7 +1351,7 @@ sub OnLocalLiveDownloadedSegment(event as Object)
     segmentUrl = LocalLiveSegmentAspectUrlValue(info)
     segmentContext = invalid
     if segmentUrl <> ""
-        segmentContext = { segmentUrl: segmentUrl, segType: Int(segmentType), generation: m.liveGen, channelCode: SafeStr(m.top.channelCode), alternativeIndex: m.localLiveIndex, attempt: m.localLiveAttempt, channelName: SafeStr(m.top.channelName), sourceCode: LocalLiveSourceCodeAt(m.localLiveSourceCodes, m.localLiveIndex), alternativeUrl: SafeStr(m.localLiveUrls[m.localLiveIndex]) }
+        segmentContext = { segmentUrl: segmentUrl, segType: Int(segmentType), generation: m.liveGen, channelCode: SafeStr(m.top.channelCode), alternativeIndex: m.localLiveIndex, attempt: m.localLiveAttempt, channelName: SafeStr(m.top.channelName), sourceCode: LocalLiveSourceCodeAt(m.localLiveSourceCodes, m.localLiveIndex), alternativeUrl: SafeStr(m.localLiveUrls[m.localLiveIndex]), cancelRequested: false }
         m.localLiveSegmentAspectLast = segmentContext
     end if
     shouldProbe = (width <= 0 or height <= 0)
