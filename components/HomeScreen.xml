@@ -13,6 +13,7 @@
     <function name="RefocusMenu" />
   </interface>
   <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiTime.brs" />
   <script type="text/brightscript" uri="pkg:/components/Vod/ProviderBadge.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/DeviceCapabilities.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/HomeScreenHelp.brs" />
@@ -30,6 +31,7 @@
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/HomeScreenDiagnostics.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLivePlayback.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuide.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuideRing.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveFullPanel.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveEpg.brs" />

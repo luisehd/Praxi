@@ -25,5 +25,6 @@
       <FloatFieldInterpolator id="screenVeilFadeInterp" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="screenVeil.opacity" />
     </Animation>
     <PraxiYouTubeScreen id="invYouTubeScreen" visible="false" />
+    <PraxiTimeService id="praxiTimeService" visible="false" />
   </children>
 </component>

@@ -728,8 +728,13 @@ function EpgMapJson(guide as Object, names as Dynamic, nowSec as Integer) as Obj
 end function
 
 sub runLiveEpg()
-    started = CreateObject("roDateTime").AsSeconds()
-    nowSec = started
+    startedClock = CreateObject("roTimespan")
+    startedClock.Mark()
+    nowSec = Int(m.top.internetNowEpoch)
+    if nowSec <= 0
+        m.top.result = { ok: false, complete: false, programs: {}, ambiguousChannels: {}, uniqueMatches: 0, ambiguousGuideIds: 0, matched: 0, guideChannels: 0, fragments: 0, totalBytes: 0, fetchedAt: 0, jsonOnly: true, timeUnknown: true }
+        return
+    end if
     allNames = m.top.channelNames
     jsonOnly = (allNames = invalid)
     if allNames = invalid then allNames = []
@@ -796,7 +801,7 @@ sub runLiveEpg()
                 documentTail = ""
                 while fromByte < expectedTotal and fromByte < EpgMaxBytes()
                     if m.top.cancelRequested = true then exit while
-                    if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit while
+                    if startedClock.TotalMilliseconds() >= EpgTotalSeconds() * 1000 then exit while
                     part = EpgDownloadRange(urlText, fromByte, fromByte + EpgChunkBytes() - 1, expectedTotal)
                     print "[Praxi][EPG] respaldo por fragmento | desde=" + fromByte.ToStr() + " | codigo=" + part.code.ToStr() + " | bytes=" + part.size.ToStr()
                     if part.code = 206
@@ -840,7 +845,7 @@ sub runLiveEpg()
             end if
             if downloadComplete then exit for
             print "[Praxi][EPG] respaldo sin datos procesables | se intenta la siguiente URL configurada"
-            if CreateObject("roDateTime").AsSeconds() - started >= EpgTotalSeconds() then exit for
+            if startedClock.TotalMilliseconds() >= EpgTotalSeconds() * 1000 then exit for
         end for
     end if
     if st.channelsDone <> true then EpgFinalizeChannelMatches(st)

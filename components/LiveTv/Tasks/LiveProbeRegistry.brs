@@ -29,7 +29,7 @@ function LiveNoResponseParse(value as String) as Object
 end function
 
 function LiveNoResponseNowText() as String
-    return CreateObject("roDateTime").AsSeconds().ToStr()
+    return PraxiTimeNowEpoch().ToStr()
 end function
 
 ' True si el canal está registrado y no ha caducado. Una entrada caducada se elimina.
@@ -41,6 +41,7 @@ function LiveNoResponseIsRegistered(channel as Object) as Boolean
     entry = LiveNoResponseParse(reg.Read(key))
     if entry.registeredAt <= 0 then return false
     now = Val(LiveNoResponseNowText())
+    if now <= 0 then return true
     if now - entry.registeredAt < LiveNoResponseTtlSeconds() then return true
     reg.Delete(key)
     reg.Flush()

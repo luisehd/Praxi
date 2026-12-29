@@ -1276,7 +1276,21 @@ sub OnLiveLocalTaskResult(event as Object)
     if resultOk then resultFlag = "true"
     PraxiProviderLog("TV", "TV TASK: resultado ok=" + resultFlag + " canales=" + channelCount.ToStr() + " categorias=" + categoryCount.ToStr() + " source=" + sourceName)
     PraxiMemLog("TV tarea: fin · canales=" + channelCount.ToStr() + " · transcurrido=" + elapsedSeconds.ToStr() + " s")
-    if result = invalid or result.ok <> true
+    resultFailed = (result = invalid)
+    if result <> invalid
+        resultFailed = (result.ok <> true)
+        if SafeStr(result.sourceKey) = "popular" and channelCount = 0 then resultFailed = true
+    end if
+    if resultFailed
+        existingChannels = 0
+        if m.allPortalLiveChannels <> invalid then existingChannels = m.allPortalLiveChannels.Count()
+        if m.liveCatalogExpiredFallback <> invalid and channelCount = 0 and existingChannels = 0
+            fallback = m.liveCatalogExpiredFallback
+            m.liveCatalogExpiredFallback = invalid
+            LiveCatalogApplyCachedResult(fallback, "respaldo_vencido")
+            PraxiProviderLog("TV", "CACHE catálogo | respaldo=respaldo_vencido | motivo=proceso_nuevo_sin_catalogo_utilizable | canales=" + SafeStr(fallback.channelCount))
+            return
+        end if
         m.liveLocalLoaded = false
         m.liveLocalError = "No se pudo cargar la parrilla local."
         if result <> invalid and SafeStr(result.message) <> "" then m.liveLocalError = SafeStr(result.message)
@@ -1292,6 +1306,8 @@ sub OnLiveLocalTaskResult(event as Object)
         if loadedKey = "" then loadedKey = SafeStr(m.livePendingSource)
         if loadedKey = "popular"
             LiveGuideStoreSource(loadedKey, result)
+            m.liveCatalogExpiredFallback = invalid
+            LiveCatalogQueueCacheWrite(result)
             m.allPortalLiveChannels = result.channels
             if m.allPortalLiveChannels = invalid then m.allPortalLiveChannels = []
             m.liveChannelsByCategory = {}
@@ -1326,6 +1342,7 @@ sub OnLiveLocalTaskResult(event as Object)
             if m.region = "liveList" then viewState = "lista_conservada"
             PraxiProviderLog("TV", "RESULTADO final aplicado | canales=" + channelCount.ToStr() + " | categorias=" + categoryCount.ToStr() + " | vista=" + viewState + " | preview=sin_reinicio | foco=conservado")
             PraxiMemLog("TV resultado final aplicado · canales=" + channelCount.ToStr())
+            StartLiveEpgIfNeeded()
             return
         end if
         LiveGuideStoreSource(loadedKey, result)

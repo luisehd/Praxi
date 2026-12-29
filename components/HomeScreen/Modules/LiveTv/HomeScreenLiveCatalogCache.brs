@@ -1,0 +1,402 @@
+' Caché persistente del catálogo popular de TV y refresco no intrusivo.
+' Toda validación temporal usa PraxiTime; la duración de tareas usa roTimespan.
+
+function LiveCatalogSourcesFingerprint() as String
+    sources = LiveSourceList("spa")
+    sourceText = "schema=1"
+    if sources <> invalid
+        for each source in sources
+            sourceText = sourceText + "|" + SafeStr(source.code) + ":" + SafeStr(source.url) + ":" + SafeStr(source.filterCountry)
+        end for
+    end if
+    bytes = CreateObject("roByteArray")
+    bytes.FromAsciiString(sourceText)
+    digest = CreateObject("roEVPDigest")
+    if digest = invalid or digest.Setup("sha256") <> 0 then return "schema1:S1-S5"
+    hashed = digest.Process(bytes)
+    if hashed = invalid then return "schema1:S1-S5"
+    hex = ""
+    for i = 0 to hashed.Count() - 1
+        hex = hex + LCase(Right("0" + StrI(hashed[i], 16), 2))
+    end for
+    return "schema1:" + hex
+end function
+
+function PraxiTimeServiceNode() as Object
+    scene = m.top.getScene()
+    if scene = invalid then return invalid
+    return scene.FindNode("praxiTimeService")
+end function
+
+function PraxiTimeNowEpoch() as Integer
+    service = PraxiTimeServiceNode()
+    if service = invalid then return 0
+    return service.CallFunc("GetNowEpoch")
+end function
+
+sub PraxiTimeSyncIfStale()
+    service = PraxiTimeServiceNode()
+    if service = invalid then return
+    if m.praxiTimeObserverAdded <> true
+        service.ObserveField("syncVersion", "OnPraxiTimeSyncVersionChanged")
+        m.praxiTimeObserverAdded = true
+    end if
+    service.CallFunc("SyncIfStale")
+end sub
+
+sub OnPraxiTimeSyncVersionChanged(event as Object)
+    OnPraxiTimeSynchronized()
+end sub
+
+sub OnPraxiTimeSynchronized()
+    nowEpoch = PraxiTimeNowEpoch()
+    if m.liveCatalogPendingCache <> invalid and m.liveCatalogCacheApplied <> true
+        LiveCatalogEvaluatePendingCache(false)
+    else if m.liveCatalogCacheProvisional = true and nowEpoch > 0
+        generated = Val(m.liveCatalogCacheGeneratedAt)
+        age = nowEpoch - generated
+        if age >= 43200 or age < -300
+            PraxiProviderLog("TV", "CACHE catálogo provisional revalidado | validez=desconocida_sin_hora_internet | resultado=" + Tern(age >= 43200, "vencido", "timestamp_futuro") + " | canales=conservados_durante_actualizacion")
+        else
+            if age < 0 then age = 0
+            PraxiProviderLog("TV", "CACHE catálogo provisional revalidado | validez=vigente | edadSeg=" + age.ToStr())
+        end if
+        m.liveCatalogCacheProvisional = false
+    end if
+    if m.liveCatalogPendingWrite <> invalid then LiveCatalogTryWrite()
+    if m.liveGuideActive = true
+        StartLiveEpgIfNeeded()
+        if m.player <> invalid then UpdateLivePreviewInfo()
+    end if
+end sub
+
+sub StartLiveCatalogCacheDecision()
+    if m.liveCatalogRefreshTask <> invalid and m.liveLocalLoaded = true
+        HideLiveEntryOverlay("cache_en_memoria")
+        PraxiProviderLog("TV", "CACHE catálogo | origen=memoria | decisión=usar | refresco=ya_en_curso | canales=" + m.allPortalLiveChannels.Count().ToStr())
+        return
+    end if
+    if m.liveLocalLoaded = true and m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular")
+        HideLiveEntryOverlay("cache_en_memoria")
+        memoryEntry = m.liveSourceCache["popular"]
+        memoryAge = PraxiTimeNowEpoch() - Int(memoryEntry.fetchedAt)
+        if memoryAge < 0 then memoryAge = 0
+        PraxiProviderLog("TV", "CACHE catálogo | origen=memoria | decisión=usar_y_actualizar | validez=valido | edadSeg=" + memoryAge.ToStr() + " | canales=" + m.allPortalLiveChannels.Count().ToStr())
+        m.liveCatalogCacheApplied = true
+        m.liveCatalogCacheMode = true
+        StartLiveCatalogRefreshIfAllowed()
+        return
+    end if
+    if PraxiTimeNowEpoch() <= 0 and m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular")
+        entry = m.liveSourceCache["popular"]
+        if entry <> invalid and entry.channels <> invalid and entry.byCategory <> invalid
+            m.liveCatalogPendingCache = {
+                ok: true, channels: entry.channels, categories: entry.categories,
+                channelIndexes: { byCategory: entry.byCategory, byId: entry.byId },
+                generatedAtEpoch: entry.fetchedAt, channelCount: entry.channels.Count(),
+                categoryCount: 0, bytes: 0, readMs: 0, parseMs: 0
+            }
+            if entry.categories <> invalid then m.liveCatalogPendingCache.categoryCount = entry.categories.Count()
+            if m.liveCatalogCacheDecisionTimer = invalid
+                m.liveCatalogCacheDecisionTimer = m.top.CreateChild("Timer")
+                m.liveCatalogCacheDecisionTimer.duration = 3.0
+                m.liveCatalogCacheDecisionTimer.repeat = false
+                m.liveCatalogCacheDecisionTimer.ObserveField("fire", "OnLiveCatalogCacheDecisionTimeout")
+            end if
+            m.liveCatalogCacheDecisionTimer.control = "stop"
+            m.liveCatalogCacheDecisionTimer.control = "start"
+            return
+        end if
+    end if
+    if m.liveCatalogCacheTask <> invalid then return
+    task = CreateObject("roSGNode", "LiveCatalogCacheTask")
+    if task = invalid
+        PraxiProviderLog("TV", "CACHE catálogo | lectura=no_disponible | decisión=procesar_desde_cero")
+        if m.liveGuideActive = true then StartLiveLocalTask("popular")
+        return
+    end if
+    task.action = "read"
+    task.schemaVersion = 1
+    task.sourcesFingerprint = LiveCatalogSourcesFingerprint()
+    task.ObserveField("result", "OnLiveCatalogCacheReadResult")
+    m.liveCatalogCacheTask = task
+    task.control = "RUN"
+end sub
+
+sub OnLiveCatalogCacheReadResult(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.liveCatalogCacheTask = invalid then return
+    if not task.isSameNode(m.liveCatalogCacheTask) then return
+    m.liveCatalogCacheTask = invalid
+    result = event.GetData()
+    if result = invalid or result.ok <> true
+        reason = "resultado_invalido"
+        if result <> invalid then reason = SafeStr(result.reason)
+        bytes = 0 : readMs = 0 : parseMs = 0
+        if result <> invalid
+            if result.bytes <> invalid then bytes = result.bytes
+            if result.readMs <> invalid then readMs = result.readMs
+            if result.parseMs <> invalid then parseMs = result.parseMs
+        end if
+        PraxiProviderLog("TV", "CACHE catálogo | existe=" + Tern(result <> invalid and result.exists = true, "si", "no") + " | decisión=procesar_desde_cero | motivo=" + reason + " | bytes=" + bytes.ToStr() + " | lecturaMs=" + readMs.ToStr() + " | parseoMs=" + parseMs.ToStr())
+        if m.liveGuideActive = true then StartLiveLocalTask("popular")
+        return
+    end if
+    m.liveCatalogPendingCache = result
+    nowEpoch = PraxiTimeNowEpoch()
+    if nowEpoch <= 0
+        if m.liveCatalogCacheDecisionTimer = invalid
+            m.liveCatalogCacheDecisionTimer = m.top.CreateChild("Timer")
+            m.liveCatalogCacheDecisionTimer.duration = 3.0
+            m.liveCatalogCacheDecisionTimer.repeat = false
+            m.liveCatalogCacheDecisionTimer.ObserveField("fire", "OnLiveCatalogCacheDecisionTimeout")
+        end if
+        m.liveCatalogCacheDecisionTimer.control = "stop"
+        m.liveCatalogCacheDecisionTimer.control = "start"
+        return
+    end if
+    LiveCatalogEvaluatePendingCache(false)
+end sub
+
+sub OnLiveCatalogCacheDecisionTimeout(event as Object)
+    LiveCatalogEvaluatePendingCache(true)
+end sub
+
+sub LiveCatalogEvaluatePendingCache(forceProvisional as Boolean)
+    result = m.liveCatalogPendingCache
+    if result = invalid then return
+    nowEpoch = PraxiTimeNowEpoch()
+    if nowEpoch <= 0 and forceProvisional <> true then return
+    if m.liveCatalogCacheDecisionTimer <> invalid then m.liveCatalogCacheDecisionTimer.control = "stop"
+    m.liveCatalogPendingCache = invalid
+    if nowEpoch <= 0
+        m.liveCatalogExpiredFallback = invalid
+        m.liveCatalogCacheProvisional = true
+        m.liveCatalogCacheGeneratedAt = SafeStr(result.generatedAtEpoch)
+        LiveCatalogApplyCachedResult(result, "provisional")
+        PraxiProviderLog("TV", "CACHE catálogo | validez=desconocida_sin_hora_internet | decisión=usar_provisional_y_actualizar | bytes=" + SafeStr(result.bytes) + " | lecturaMs=" + SafeStr(result.readMs) + " | parseoMs=" + SafeStr(result.parseMs))
+        StartLiveCatalogRefreshIfAllowed()
+        return
+    end if
+    generated = Int(result.generatedAtEpoch)
+    age = nowEpoch - generated
+    if generated <= 0 or age < -300
+        PraxiProviderLog("TV", "CACHE catálogo | decisión=procesar_desde_cero | motivo=timestamp_futuro_o_invalido")
+        if m.liveGuideActive = true then StartLiveLocalTask("popular")
+        return
+    end if
+    if age < 0 then age = 0
+    if age >= 43200
+        m.liveCatalogExpiredFallback = result
+        PraxiProviderLog("TV", "CACHE catálogo | decisión=procesar_desde_cero | validez=vencido | edadSeg=" + age.ToStr() + " | canales=" + SafeStr(result.channelCount) + " | categorias=" + SafeStr(result.categoryCount))
+        if m.liveGuideActive = true then StartLiveLocalTask("popular")
+        return
+    end if
+    m.liveCatalogCacheProvisional = false
+    m.liveCatalogCacheGeneratedAt = generated.ToStr()
+    LiveCatalogApplyCachedResult(result, "valido")
+    PraxiProviderLog("TV", "CACHE catálogo | decisión=usar_y_actualizar | validez=valido | edadSeg=" + age.ToStr() + " | bytes=" + SafeStr(result.bytes) + " | lecturaMs=" + SafeStr(result.readMs) + " | parseoMs=" + SafeStr(result.parseMs) + " | canales=" + SafeStr(result.channelCount) + " | categorias=" + SafeStr(result.categoryCount))
+    StartLiveCatalogRefreshIfAllowed()
+end sub
+
+sub LiveCatalogApplyCachedResult(result as Object, validity as String)
+    if result = invalid then return
+    channels = result.channels
+    categories = result.categories
+    indexes = result.channelIndexes
+    if channels = invalid or indexes = invalid then return
+    byCategory = indexes.byCategory
+    byId = indexes.byId
+    if byCategory = invalid then byCategory = {}
+    if byId = invalid then byId = {}
+    generated = Int(result.generatedAtEpoch)
+    m.liveSourceCache["popular"] = { channels: channels, byCategory: byCategory, byId: byId, categories: categories, fetchedAt: generated }
+    m.allPortalLiveChannels = channels
+    m.liveChannelsByCategory = byCategory
+    m.liveChannelsById = byId
+    m.liveGuideCategoryData = categories
+    m.livePopularChannelPositions = {}
+    m.livePopularCategoryPositions = {}
+    m.livePopularEditorialPositions = {}
+    m.livePopularLastDeltaSequence = 0
+    m.liveLocalLoaded = true
+    m.liveCatalogCacheApplied = true
+    m.liveCatalogCacheMode = true
+    m.livePopularTotalChannels = channels.Count()
+    LivePopularUpdateFinalCategoryCounts({ channelIndexes: indexes })
+    if m.liveGuideActive = true
+        m.liveGuideSubtitle.text = "Canales disponibles · Actualizando fuentes…"
+        HideLiveEntryOverlay("cache_" + validity)
+        if m.livePreviewActive <> true and m.livePreviewStartPending <> true and m.livePopularPreviewUserSuppressed <> true
+            StartLivePreviewForFocusedCategory()
+        end if
+        if m.player <> invalid then UpdateLivePreviewInfo()
+        StartLiveEpgIfNeeded()
+    end if
+end sub
+
+sub StartLiveCatalogRefreshIfAllowed()
+    if m.liveCatalogCacheApplied <> true then return
+    if m.liveCatalogRefreshTask <> invalid then return
+    if m.liveCatalogRetryClock <> invalid
+        if m.liveCatalogRetryClock.TotalMilliseconds() < 600000
+            PraxiProviderLog("TV", "CACHE catálogo | refresco=omitido | motivo=espera_minima_10m")
+            return
+        end if
+    end if
+    task = CreateObject("roSGNode", "LiveLocalTask")
+    if task = invalid
+        PraxiProviderLog("TV", "CACHE catálogo | refresco=no_iniciado | motivo=LiveLocalTask_no_disponible")
+        return
+    end if
+    task.sourceKey = "popular"
+    task.cancelRequested = false
+    task.ObserveField("result", "OnLiveCatalogRefreshResult")
+    m.liveCatalogRefreshClock = CreateObject("roTimespan")
+    m.liveCatalogRefreshClock.Mark()
+    m.liveCatalogRefreshTask = task
+    PraxiProviderLog("TV", "CACHE catálogo | refresco=iniciado | canalesCache=" + m.allPortalLiveChannels.Count().ToStr() + " | parciales=descartados")
+    task.control = "RUN"
+end sub
+
+sub OnLiveCatalogRefreshResult(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.liveCatalogRefreshTask = invalid then return
+    if not task.isSameNode(m.liveCatalogRefreshTask) then return
+    result = event.GetData()
+    if result <> invalid and result.partial = true then return
+    m.liveCatalogRefreshTask = invalid
+    if result = invalid or result.ok <> true or result.channels = invalid or result.channels.Count() = 0
+        m.liveCatalogRetryClock = CreateObject("roTimespan")
+        m.liveCatalogRetryClock.Mark()
+        PraxiProviderLog("TV", "CACHE catálogo | refresco=fallido | decisión=conservar_cache_y_timestamp | espera=600s")
+        return
+    end if
+    previousCount = 0
+    previous = m.liveSourceCache["popular"]
+    if previous <> invalid and previous.channels <> invalid then previousCount = previous.channels.Count()
+    newCount = result.channels.Count()
+    successful = 0
+    if result.successfulSources <> invalid then successful = result.successfulSources
+    if successful < 4 or previousCount <= 0 or newCount * 100 < previousCount * 80
+        m.liveCatalogRetryClock = CreateObject("roTimespan")
+        m.liveCatalogRetryClock.Mark()
+        reason = "fuentes_insuficientes"
+        if successful >= 4 then reason = "canales_menores_al_80_por_ciento"
+        PraxiProviderLog("TV", "CACHE catálogo | refresco=degradado | motivo=" + reason + " | fuentesOk=" + successful.ToStr() + "/5 | canalesAnteriores=" + previousCount.ToStr() + " | canalesNuevos=" + newCount.ToStr() + " | decisión=conservar_catalogo_y_timestamp")
+        return
+    end if
+    LiveCatalogApplyRefreshResult(result)
+    LiveCatalogQueueCacheWrite(result)
+end sub
+
+sub LiveCatalogApplyRefreshResult(result as Object)
+    LiveGuideStoreSource("popular", result)
+    m.allPortalLiveChannels = result.channels
+    if m.allPortalLiveChannels = invalid then m.allPortalLiveChannels = []
+    m.liveChannelsByCategory = {}
+    m.liveChannelsById = {}
+    if result.channelIndexes <> invalid
+        if result.channelIndexes.byCategory <> invalid then m.liveChannelsByCategory = result.channelIndexes.byCategory
+        if result.channelIndexes.byId <> invalid then m.liveChannelsById = result.channelIndexes.byId
+    end if
+    m.liveGuideCategoryData = result.categories
+    if m.liveGuideCategoryData = invalid then m.liveGuideCategoryData = []
+    m.livePopularChannelPositions = {}
+    m.livePopularCategoryPositions = {}
+    m.livePopularEditorialPositions = {}
+    m.livePopularLastDeltaSequence = 0
+    m.liveLocalLoaded = true
+    m.livePopularTotalChannels = m.allPortalLiveChannels.Count()
+    LivePopularUpdateFinalCategoryCounts(result)
+    if m.liveGuideActive = true
+        if m.region = "liveList"
+            m.livePopularListRefreshPending = true
+        else if m.region = "guide"
+            if m.livePreviewActive = true
+                LivePreviewApplyCatalogDelta()
+            else if m.livePreviewStartPending <> true and m.livePopularPreviewUserSuppressed <> true and m.liveGuideSelectedIndex < 9
+                StartLivePreviewForFocusedCategory()
+            end if
+            if m.player <> invalid then UpdateLivePreviewInfo()
+            StartLiveEpgIfNeeded()
+        end if
+    end if
+    previewState = "sin_reinicio"
+    if m.livePreviewActive = true
+        categoryId = SafeStr(m.livePreviewCategoryId)
+        channels = m.liveChannelsByCategory[categoryId]
+        found = false
+        if channels <> invalid
+            for each channel in channels
+                if LiveProbeKeyOf(channel) = SafeStr(m.livePreviewChannelKey) then found = true
+            end for
+        end if
+        if not found then previewState = "canal_anterior_ausente_reproduccion_conservada"
+    end if
+    PraxiProviderLog("TV", "CACHE catálogo | refresco=aplicado | canales=" + m.livePopularTotalChannels.ToStr() + " | preview=" + previewState + " | foco=identidad_conservada")
+end sub
+
+sub LiveCatalogQueueCacheWrite(result as Object)
+    if result = invalid or result.channels = invalid or result.categories = invalid then return
+    successful = 0
+    if result.successfulSources <> invalid then successful = result.successfulSources
+    if successful < 4
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=omitida | motivo=menos_de_4_fuentes_correctas | fuentesOk=" + successful.ToStr() + "/5")
+        return
+    end if
+    m.liveCatalogPendingWrite = { channels: result.channels, categories: result.categories }
+    m.liveCatalogWriteCompletionClock = CreateObject("roTimespan")
+    m.liveCatalogWriteCompletionClock.Mark()
+    LiveCatalogTryWrite()
+end sub
+
+sub LiveCatalogTryWrite()
+    if m.liveCatalogPendingWrite = invalid or m.liveCatalogCacheWriteTask <> invalid then return
+    nowEpoch = PraxiTimeNowEpoch()
+    if nowEpoch <= 0
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=pendiente | motivo=sin_hora_internet_fiable")
+        return
+    end if
+    elapsedSeconds = 0
+    if m.liveCatalogWriteCompletionClock <> invalid
+        elapsedSeconds = Int(m.liveCatalogWriteCompletionClock.TotalMilliseconds() / 1000)
+    end if
+    generated = nowEpoch - elapsedSeconds
+    if generated <= 0 then return
+    if m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular")
+        m.liveSourceCache["popular"].fetchedAt = generated
+    end if
+    m.liveCatalogCacheGeneratedAt = generated.ToStr()
+    task = CreateObject("roSGNode", "LiveCatalogCacheTask")
+    if task = invalid
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=fallida | motivo=tarea_no_disponible")
+        return
+    end if
+    task.action = "write"
+    task.schemaVersion = 1
+    task.sourcesFingerprint = LiveCatalogSourcesFingerprint()
+    task.generatedAtEpoch = generated
+    task.generatedAtCdmx = PraxiTimeCdmxIso(generated)
+    task.catalog = m.liveCatalogPendingWrite
+    task.ObserveField("result", "OnLiveCatalogCacheWriteResult")
+    m.liveCatalogCacheWriteTask = task
+    task.control = "RUN"
+end sub
+
+sub OnLiveCatalogCacheWriteResult(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.liveCatalogCacheWriteTask = invalid then return
+    if not task.isSameNode(m.liveCatalogCacheWriteTask) then return
+    m.liveCatalogCacheWriteTask = invalid
+    result = event.GetData()
+    if result <> invalid and result.ok = true
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=correcta | bytes=" + SafeStr(result.bytes) + " | canales=" + SafeStr(result.channels) + " | categorias=" + SafeStr(result.categories) + " | vigencia=43200s")
+        m.liveCatalogPendingWrite = invalid
+        m.liveCatalogWriteCompletionClock = invalid
+    else
+        reason = "resultado_invalido"
+        if result <> invalid then reason = SafeStr(result.reason)
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=fallida | motivo=" + reason + " | cache_anterior=conservada")
+    end if
+end sub

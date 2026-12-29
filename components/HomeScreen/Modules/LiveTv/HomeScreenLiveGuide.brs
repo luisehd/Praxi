@@ -94,14 +94,15 @@ function StartLiveGuide() as Boolean
     m.livePendingIdx = 0
     m.liveEntryTitle.text = "Buscando canales populares"
     m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
+    PraxiTimeSyncIfStale()
     LiveGuideLoadPopularCache()
-    m.liveEpgAwaitingChannels = false
+    m.liveEpgAwaitingChannels = true
     StartLiveEpgIfNeeded()
     EnsureLivePreviewOverlayTimer()
     ShowLiveEntryOverlay()
     ShowLivePopularTiles()
     StartLiveEntryOverlayTimeout()
-    if not LiveSourceCacheFresh("popular") then RequestLiveSelection("popular", "popular", 0)
+    StartLiveCatalogCacheDecision()
     return true
 end function
 
@@ -1054,7 +1055,7 @@ sub LiveGuideStoreSource(sourceKey as String, result as Object)
     if channels = invalid then channels = []
     categories = result.categories
     if categories = invalid then categories = []
-    m.liveSourceCache[sourceKey] = { channels: channels, byCategory: byCategory, byId: byId, categories: categories, fetchedAt: CreateObject("roDateTime").AsSeconds() }
+    m.liveSourceCache[sourceKey] = { channels: channels, byCategory: byCategory, byId: byId, categories: categories, fetchedAt: PraxiTimeNowEpoch() }
     if sourceKey = "spa" or sourceKey = "all" then m.liveGuideCategoryData = categories
 end sub
 
@@ -1067,7 +1068,13 @@ function LiveSourceCacheGet(sourceKey as String) as Object
     if m.liveSourceCache = invalid or not m.liveSourceCache.DoesExist(sourceKey) then return invalid
     entry = m.liveSourceCache[sourceKey]
     if entry = invalid or entry.fetchedAt = invalid then return invalid
-    if CreateObject("roDateTime").AsSeconds() - entry.fetchedAt < 21600 then return entry
+    nowEpoch = PraxiTimeNowEpoch()
+    if nowEpoch <= 0 then return invalid
+    if Int(entry.fetchedAt) <= 0 then return invalid
+    ttl = 21600
+    if sourceKey = "popular" then ttl = 43200
+    age = nowEpoch - Int(entry.fetchedAt)
+    if age >= 0 and age < ttl then return entry
     return invalid
 end function
 

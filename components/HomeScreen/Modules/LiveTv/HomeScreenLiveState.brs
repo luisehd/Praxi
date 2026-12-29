@@ -89,4 +89,21 @@ sub InitializeHomeScreenLiveTvState()
     m.recoveryGeneration = 0
     m.liveGuidePending = []
     m.liveGuidePendingOwner = invalid
+    m.praxiTimeObserverAdded = false
+    m.praxiTimeService = invalid
+    m.liveEpgTimeDeferredLogged = false
+    m.liveCatalogCacheTask = invalid
+    m.liveCatalogCacheDecisionTimer = invalid
+    m.liveCatalogPendingCache = invalid
+    m.liveCatalogExpiredFallback = invalid
+    m.liveCatalogCacheApplied = false
+    m.liveCatalogCacheMode = false
+    m.liveCatalogCacheProvisional = false
+    m.liveCatalogCacheGeneratedAt = "0"
+    m.liveCatalogRefreshTask = invalid
+    m.liveCatalogRefreshClock = invalid
+    m.liveCatalogRetryClock = invalid
+    m.liveCatalogCacheWriteTask = invalid
+    m.liveCatalogPendingWrite = invalid
+    m.liveCatalogWriteCompletionClock = invalid
 end sub

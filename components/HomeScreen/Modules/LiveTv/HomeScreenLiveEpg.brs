@@ -7,11 +7,23 @@ end function
 
 sub StartLiveEpgIfNeeded()
     if LiveEpgEnabled() <> true then return
-    nowSec = CreateObject("roDateTime").AsSeconds()
+    nowSec = PraxiTimeNowEpoch()
+    if nowSec <= 0
+        if m.liveEpgTimeDeferredLogged <> true
+            PraxiProviderLog("TV", "EPG diferido | motivo=hora_internet_no_disponible")
+            m.liveEpgTimeDeferredLogged = true
+        end if
+        return
+    end if
+    m.liveEpgTimeDeferredLogged = false
     if m.liveEpg <> invalid
         ttl = 21600
         if m.liveEpg.ok <> true then ttl = 300
         if nowSec - m.liveEpg.fetchedAt < ttl then return
+    end if
+    if m.liveLocalLoaded <> true
+        m.liveEpgAwaitingChannels = true
+        return
     end if
     if m.liveEpgTask <> invalid then return
     names = []
@@ -25,12 +37,16 @@ sub StartLiveEpgIfNeeded()
             end if
         end for
     end if
-    if names.Count() = 0 and m.liveEpgAwaitingChannels = true then return
-    if names.Count() > 0 then m.liveEpgAwaitingChannels = false
+    if names.Count() = 0
+        m.liveEpgAwaitingChannels = true
+        return
+    end if
+    m.liveEpgAwaitingChannels = false
     m.liveEpgTask = CreateObject("roSGNode", "LiveEpgTask")
     m.liveEpgTask.ObserveField("result", "OnLiveEpgResult")
     m.liveEpgTask.urls = LiveEpgUrls()
     m.liveEpgTask.channelNames = names
+    m.liveEpgTask.internetNowEpoch = nowSec
     m.liveEpgTask.control = "RUN"
 end sub
 
@@ -193,7 +209,7 @@ sub UpdateLiveTvEpgForItem(item as Object, fullscreen as Boolean, isPreview as B
     if allowed and m.liveEpg <> invalid and m.liveEpg.ok = true and m.liveEpg.programs <> invalid
         key = SafeStr(item.name).Trim()
         programmes = LiveEpgProgrammesForName(key)
-        nowSec = CreateObject("roDateTime").AsSeconds()
+        nowSec = PraxiTimeNowEpoch()
         if type(programmes) = "roArray"
             for each programme in programmes
                 if programme <> invalid and programme.stop > nowSec and programme.start <= nowSec + 7200 and rows.Count() < 3
@@ -225,7 +241,7 @@ sub UpdateLivePreviewInfo()
             programmeData = LiveEpgProgrammesForName(key)
             prog = invalid
             if type(programmeData) = "roArray"
-                nowSec = CreateObject("roDateTime").AsSeconds()
+                nowSec = PraxiTimeNowEpoch()
                 for each candidate in programmeData
                     if candidate <> invalid and nowSec >= candidate.start and nowSec < candidate.stop
                         prog = candidate
@@ -263,10 +279,8 @@ sub UpdateLivePreviewInfo()
 end sub
 
 function EpgClock(sec as Integer) as String
-    dt = CreateObject("roDateTime")
-    dt.FromSeconds(sec)
-    dt.ToLocalTime()
-    return Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2)
+    parts = PraxiTimeCdmxParts(sec)
+    return PraxiTimePad(parts.hour, 2) + ":" + PraxiTimePad(parts.minute, 2)
 end function
 
 ' Carga la caché popular antes de mostrar el menú: la vista previa lee las listas de aquí.

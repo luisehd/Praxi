@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LiveCatalogCacheTask" extends="Task">
+    <interface>
+        <field id="action" type="string" value="read" />
+        <field id="schemaVersion" type="integer" value="1" />
+        <field id="sourcesFingerprint" type="string" value="" />
+        <field id="catalog" type="assocarray" />
+        <field id="generatedAtEpoch" type="integer" value="0" />
+        <field id="generatedAtCdmx" type="string" value="" />
+        <field id="result" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveCatalogCacheTask.brs" />
+</component>
