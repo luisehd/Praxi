@@ -749,7 +749,8 @@ sub LocalLiveStartNextSegmentAspectProbe()
             LocalLiveStartSegmentAspectProbe(ctx)
             if m.localLiveSegmentAspectTask <> invalid then return
         else
-        PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | motivo=cola_obsoleta")
+            PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | " + LocalLiveProbePendingFields(ctx) + " | motivo=cola_obsoleta")
+        end if
     end while
 end sub
 
