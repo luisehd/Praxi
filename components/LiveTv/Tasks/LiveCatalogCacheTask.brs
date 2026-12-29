@@ -96,6 +96,7 @@ function LiveCatalogCacheValidateOptionalArray(sourceArray as Dynamic, maxCount 
             validItem = false
             if expectedKind = "string" then validItem = LiveCatalogCacheIsStringType(valueType)
             if expectedKind = "boolean" then validItem = LiveCatalogCacheIsBooleanType(valueType)
+            if expectedKind = "integer" then validItem = LiveCatalogCacheIsIntegerType(valueType)
             if expectedKind = "number" then validItem = LiveCatalogCacheIsNumericType(valueType)
             if not validItem
                 state.failed = true : state.foundType = valueType : state.foundPath = keyPath + "[" + itemIndex.ToStr() + "]"
@@ -389,10 +390,22 @@ function LiveCatalogCacheCloneCategory(category as Object, categoryIndex as Inte
     end if
     categoryId = LiveCatalogCacheString(category.id, "")
     label = LiveCatalogCacheString(category.label, "")
-    if categoryId = "" or label = "" or category.count = invalid or category.count <= 0
+    if categoryId = "" or label = ""
         state.failed = true
         state.foundType = "categoria_sin_identidad_o_conteo_invalido"
         state.foundPath = "categories[" + categoryIndex.ToStr() + "].id/label"
+        return invalid
+    end if
+    if category.count = invalid
+        state.failed = true
+        state.foundType = "categoria_sin_identidad_o_conteo_invalido"
+        state.foundPath = "categories[" + categoryIndex.ToStr() + "].count"
+        return invalid
+    end if
+    if category.count <= 0
+        state.failed = true
+        state.foundType = "categoria_sin_identidad_o_conteo_invalido"
+        state.foundPath = "categories[" + categoryIndex.ToStr() + "].count"
         return invalid
     end if
     return {
