@@ -113,7 +113,7 @@ function LSA_ByteSignature(ba as Object) as String
     if limit > 12 then limit = 12
     for i = 0 to limit - 1
         value = ba[i]
-        out = out + Mid(digits, (value \\ 16) + 1, 1) + Mid(digits, (value mod 16) + 1, 1)
+        out = out + Mid(digits, (value \ 16) + 1, 1) + Mid(digits, (value mod 16) + 1, 1)
     end for
     if out = "" then return "--"
     return out
