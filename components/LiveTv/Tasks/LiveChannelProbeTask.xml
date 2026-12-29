@@ -10,6 +10,7 @@
         <field id="candidateDeclaredDual" type="array" />
         <field id="spanishTag" type="boolean" value="false" />
         <field id="candidateRetryIndexes" type="array" />
+        <field id="aspectPolicy" type="boolean" value="false" />
         <field id="seq" type="string" value="" />
         <field id="generation" type="integer" value="0" />
         <field id="result" type="assocarray" alwaysNotify="true" />
