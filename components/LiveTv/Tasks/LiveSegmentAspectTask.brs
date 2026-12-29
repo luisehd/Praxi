@@ -505,6 +505,8 @@ function LSA_ParseMpeg2(data as Object) as Object
     end if
     out.headerVideo = true
     out.aspectRatioInformation = aspectInfo
+    out.width = widthBase
+    out.height = heightBase
     if widthBase <= 0 or heightBase <= 0
         out.reason = "mpeg2_dimensiones_invalidas"
         return out
@@ -523,7 +525,7 @@ function LSA_ParseMpeg2(data as Object) as Object
     displayExtensionInvalid = false
     scanCode = nextCode
     while scanCode <> invalid
-        if scanCode.code = 184 or scanCode.code = 0 then exit while
+        if scanCode.code = 184 or scanCode.code = 0 or scanCode.code = 179 then exit while
         extStart = scanCode.offset + scanCode.prefixLength + 1
         followingCode = LSA_Mpeg2NextStartCode(data, extStart, count)
         extEnd = count
@@ -575,12 +577,14 @@ function LSA_ParseMpeg2(data as Object) as Object
         end if
         scanCode = followingCode
     end while
+    width = (horizontalExtension * 4096) + widthBase
+    height = (verticalExtension * 4096) + heightBase
+    out.width = width
+    out.height = height
     if displayExtensionFound and displayExtensionInvalid
         out.reason = "mpeg2_display_extension_invalida"
         return out
     end if
-    width = (horizontalExtension * 4096) + widthBase
-    height = (verticalExtension * 4096) + heightBase
     if width < 16 or width > 7680 or height < 16 or height > 4320
         out.reason = "mpeg2_dimensiones_invalidas"
         return out
