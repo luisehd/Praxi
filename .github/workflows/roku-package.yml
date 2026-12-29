@@ -43,13 +43,25 @@ jobs:
             -x "tools/**" \
             -x "tools/**/*" \
             -x "tools/***" \
+            -x "reglas_modulos/" \
+            -x "reglas_modulos/*" \
+            -x "reglas_modulos/**" \
+            -x "reglas_modulos/**/*" \
+            -x "reglas_modulos/***" \
+            -x "historial_cambios/" \
+            -x "historial_cambios/*" \
+            -x "historial_cambios/**" \
+            -x "historial_cambios/**/*" \
+            -x "historial_cambios/***" \
             -x ".gitattributes" \
             -x "*.DS_Store" \
+            -x "AGENTS.md" \
             -x "registro_de_cambios.txt" \
             -x "reglas globales del proyecto.txt" \
             -x "reglas_globales_del_proyecto.txt" \
             -x "LEEME.txt" \
             -x "*.md" \
+            -x "*.zip" \
             -x "$ZIP_NAME" \
             -x "HTML catalogo peliculas.txt" \
             -x "HTML catalogo series" \
@@ -60,17 +72,13 @@ jobs:
             -x "Cat/**"
           test -f manifest
           LISTING=$(unzip -Z1 "$ZIP_NAME")
-          grep -Fxq "manifest" <<< "$LISTING"
-          if grep -Eq '^(\./)?Cat(/|$)' <<< "$LISTING"; then
-            echo "ERROR: la carpeta Cat/ no debe incluirse en el ZIP instalable." >&2
+          if ! grep -Fxq "manifest" <<< "$LISTING"; then
+            echo "ERROR: manifest debe estar en la raíz del ZIP." >&2
             exit 1
           fi
-          if grep -Eq '^(\./)?(\.github|tools)(/|$)' <<< "$LISTING"; then
-            echo "ERROR: .github/ y tools/ no deben incluirse en el ZIP instalable." >&2
-            exit 1
-          fi
-          if grep -Eq '(^|/)epg\.json$|(^|/)(coverage-report|epg-coverage-report)[^/]*\.(md|csv)$' <<< "$LISTING"; then
-            echo "ERROR: datos y reportes EPG no deben incluirse en el ZIP instalable." >&2
+          if grep -Eq '(^|/)(AGENTS\.md|registro_de_cambios\.txt|reglas_globales_del_proyecto\.txt|reglas globales del proyecto\.txt|LEEME\.txt|[^/]+\.md|[^/]+\.zip|\.gitattributes|[^/]*\.DS_Store)$|^(\.git|\.github|tools|reglas_modulos|historial_cambios|Cat)(/|$)|(^|/)epg\.json$|(^|/)(coverage-report|epg-coverage-report)[^/]*\.(md|csv)$|(^|/)(HTML catalogo peliculas\.txt|HTML catalogo series|HTML de una serie|html serie 1x1)$' <<< "$LISTING"; then
+            echo "ERROR: el ZIP contiene una ruta excluida (documentación, reglas, historial, herramientas, pruebas o datos EPG)." >&2
+            grep -E '(^|/)(AGENTS\.md|registro_de_cambios\.txt|reglas_globales_del_proyecto\.txt|reglas globales del proyecto\.txt|LEEME\.txt|[^/]+\.md|[^/]+\.zip|\.gitattributes|[^/]*\.DS_Store)$|^(\.git|\.github|tools|reglas_modulos|historial_cambios|Cat)(/|$)|(^|/)epg\.json$|(^|/)(coverage-report|epg-coverage-report)[^/]*\.(md|csv)$|(^|/)(HTML catalogo peliculas\.txt|HTML catalogo series|HTML de una serie|html serie 1x1)$' <<< "$LISTING" >&2
             exit 1
           fi
           echo "ZIP generado: $ZIP_NAME"
