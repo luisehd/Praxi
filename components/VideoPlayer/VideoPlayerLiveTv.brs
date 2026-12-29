@@ -426,7 +426,7 @@ end function
 function LocalLiveCaptureAttemptContext(index as Integer, selectionType as String, reason as String, attemptNumber as Integer) as Object
     channelName = LocalLiveSafeChannelName(SafeStr(m.top.channelName))
     channelCode = LocalLiveSafeChannelCode(SafeStr(m.top.channelCode))
-    sourceCode = LocalLiveSourceCodeAt(m.localLiveSourceCodes, index)
+    sourceCode = LocalLiveSafeChannelCode(LocalLiveSourceCodeAt(m.localLiveSourceCodes, index))
     alternativeUrl = ""
     if m.localLiveUrls <> invalid and index >= 0 and index < m.localLiveUrls.Count()
         alternativeUrl = SafeStr(m.localLiveUrls[index])
