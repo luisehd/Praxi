@@ -2,9 +2,38 @@ sub init()
     m.top.functionName = "runLiveCatalogCache"
 end sub
 
+function LiveCatalogCacheIsStringType(valueType as String) as Boolean
+    return valueType = "String" or valueType = "roString"
+end function
+
+function LiveCatalogCacheIsIntegerType(valueType as String) as Boolean
+    return valueType = "Integer" or valueType = "roInt" or valueType = "LongInteger" or valueType = "roLongInteger"
+end function
+
+function LiveCatalogCacheIsDecimalType(valueType as String) as Boolean
+    return valueType = "Float" or valueType = "roFloat" or valueType = "Double" or valueType = "roDouble"
+end function
+
+function LiveCatalogCacheIsNumericType(valueType as String) as Boolean
+    return LiveCatalogCacheIsIntegerType(valueType) or LiveCatalogCacheIsDecimalType(valueType)
+end function
+
+function LiveCatalogCacheIsBooleanType(valueType as String) as Boolean
+    return valueType = "Boolean" or valueType = "roBoolean"
+end function
+
+function LiveCatalogCacheIsJsonPrimitiveType(valueType as String) as Boolean
+    return LiveCatalogCacheIsStringType(valueType) or LiveCatalogCacheIsNumericType(valueType) or LiveCatalogCacheIsBooleanType(valueType)
+end function
+
 function LiveCatalogCacheInt(value as Dynamic) as Integer
     if value = invalid then return 0
-    return Int(Val(SafeStr(value)))
+    return Int(Val(LiveCatalogCacheString(value, "0")))
+end function
+
+function LiveCatalogCacheDecimal(value as Dynamic, fallback as Float) as Float
+    if value = invalid then return fallback
+    return Val(LiveCatalogCacheString(value, fallback.ToStr()))
 end function
 
 function LiveCatalogCachePath() as String
@@ -14,10 +43,9 @@ end function
 function LiveCatalogCacheString(value as Dynamic, fallback as String) as String
     if value = invalid then return fallback
     valueType = Type(value)
-    if valueType = "String" then return value
-    if valueType = "roString" then return value.GetString()
-    if valueType = "Integer" or valueType = "roInt" or valueType = "LongInteger" or valueType = "Float" or valueType = "roFloat" or valueType = "Double" then return SafeStr(value)
-    if valueType = "Boolean"
+    if LiveCatalogCacheIsStringType(valueType) then return value
+    if LiveCatalogCacheIsNumericType(valueType) then return SafeStr(value)
+    if LiveCatalogCacheIsBooleanType(valueType)
         if value then return "true"
         return "false"
     end if
@@ -26,7 +54,10 @@ end function
 
 function LiveCatalogCacheBool(value as Dynamic) as Boolean
     if value = invalid then return false
-    if Type(value) = "Boolean" then return value
+    if LiveCatalogCacheIsBooleanType(Type(value))
+        if value then return true
+        return false
+    end if
     textValue = LCase(LiveCatalogCacheString(value, ""))
     return textValue = "true" or textValue = "1" or textValue = "si"
 end function
@@ -46,9 +77,9 @@ function LiveCatalogCacheValidateOptionalArray(sourceArray as Dynamic, maxCount 
         if sourceValue <> invalid
             valueType = Type(sourceValue)
             validItem = false
-            if expectedKind = "string" then validItem = (valueType = "String" or valueType = "roString")
-            if expectedKind = "boolean" then validItem = (valueType = "Boolean")
-            if expectedKind = "number" then validItem = (valueType = "Integer" or valueType = "roInt" or valueType = "LongInteger" or valueType = "Float" or valueType = "roFloat" or valueType = "Double")
+            if expectedKind = "string" then validItem = LiveCatalogCacheIsStringType(valueType)
+            if expectedKind = "boolean" then validItem = LiveCatalogCacheIsBooleanType(valueType)
+            if expectedKind = "number" then validItem = LiveCatalogCacheIsNumericType(valueType)
             if not validItem
                 state.failed = true : state.foundType = valueType : state.foundPath = keyPath + "[" + itemIndex.ToStr() + "]"
                 return false
@@ -74,7 +105,7 @@ function LiveCatalogCacheCopyStringArray(sourceArray as Dynamic, state as Object
             copied.Push("")
         else
             valueType = Type(sourceValue)
-            if valueType <> "String" and valueType <> "roString" and valueType <> "Integer" and valueType <> "roInt" and valueType <> "LongInteger" and valueType <> "Float" and valueType <> "roFloat" and valueType <> "Double"
+            if not LiveCatalogCacheIsStringType(valueType) and not LiveCatalogCacheIsNumericType(valueType)
                 state.failed = true
                 state.foundType = valueType
                 state.foundPath = keyPath + "[" + itemIndex.ToStr() + "]"
@@ -100,8 +131,8 @@ function LiveCatalogCacheCopyBoolArray(sourceArray as Dynamic, state as Object, 
     for each sourceValue in sourceArray
         if sourceValue = invalid
             copied.Push(false)
-        else if Type(sourceValue) = "Boolean"
-            copied.Push(sourceValue)
+        else if LiveCatalogCacheIsBooleanType(Type(sourceValue))
+            if sourceValue then copied.Push(true) else copied.Push(false)
         else
             state.failed = true
             state.foundType = Type(sourceValue)
@@ -127,7 +158,7 @@ function LiveCatalogCacheCloneHeaders(sourceHeaders as Dynamic, state as Object,
         headerValue = sourceHeaders[headerKey]
         if headerName <> "" and headerValue <> invalid
             valueType = Type(headerValue)
-            if valueType = "String" or valueType = "roString"
+            if LiveCatalogCacheIsJsonPrimitiveType(valueType)
                 copied[headerName] = LiveCatalogCacheString(headerValue, "")
             else
                 state.failed = true
@@ -188,7 +219,7 @@ function LiveCatalogCacheBuildOptions(channel as Object, channelIndex as Integer
             state.foundType = "Invalid"
             state.foundPath = "channels[" + channelIndex.ToStr() + "].options[" + optionIndex.ToStr() + "].url"
             return options
-        else if Type(urlValue) = "String" or Type(urlValue) = "roString"
+        else if LiveCatalogCacheIsStringType(Type(urlValue))
             urlText = LiveCatalogCacheString(urlValue, "")
         else
             state.failed = true
@@ -226,7 +257,7 @@ function LiveCatalogCacheBuildOptions(channel as Object, channelIndex as Integer
         height = 0 : aspectRank = 1 : elapsed = -1.0
         if heights <> invalid and optionIndex < heights.Count() then height = LiveCatalogCacheInt(heights[optionIndex])
         if aspectRanks <> invalid and optionIndex < aspectRanks.Count() then aspectRank = LiveCatalogCacheInt(aspectRanks[optionIndex])
-        if elapsedValues <> invalid and optionIndex < elapsedValues.Count() then elapsed = Val(LiveCatalogCacheString(elapsedValues[optionIndex], "0"))
+        if elapsedValues <> invalid and optionIndex < elapsedValues.Count() then elapsed = LiveCatalogCacheDecimal(elapsedValues[optionIndex], -1.0)
         userAgent = ""
         if headers.DoesExist("User-Agent") then userAgent = LiveCatalogCacheString(headers["User-Agent"], "")
         options.Push({
@@ -250,7 +281,7 @@ function LiveCatalogCacheCloneChannel(channel as Object, channelIndex as Integer
     integerFields = ["_popularCatalogOrder", "_popularSourceOrder", "_popularEntryOrder"]
     for each metadataKey in stringFields
         fieldValue = channel[metadataKey]
-        if fieldValue <> invalid and Type(fieldValue) <> "String" and Type(fieldValue) <> "roString"
+        if fieldValue <> invalid and not LiveCatalogCacheIsStringType(Type(fieldValue))
             state.failed = true : state.foundType = Type(fieldValue)
             state.foundPath = "channels[" + channelIndex.ToStr() + "]." + metadataKey
             return invalid
@@ -258,7 +289,7 @@ function LiveCatalogCacheCloneChannel(channel as Object, channelIndex as Integer
     end for
     for each metadataKey in booleanFields
         fieldValue = channel[metadataKey]
-        if fieldValue <> invalid and Type(fieldValue) <> "Boolean"
+        if fieldValue <> invalid and not LiveCatalogCacheIsBooleanType(Type(fieldValue))
             state.failed = true : state.foundType = Type(fieldValue)
             state.foundPath = "channels[" + channelIndex.ToStr() + "]." + metadataKey
             return invalid
@@ -266,7 +297,7 @@ function LiveCatalogCacheCloneChannel(channel as Object, channelIndex as Integer
     end for
     for each metadataKey in integerFields
         fieldValue = channel[metadataKey]
-        if fieldValue <> invalid and Type(fieldValue) <> "Integer" and Type(fieldValue) <> "roInt"
+        if fieldValue <> invalid and not LiveCatalogCacheIsIntegerType(Type(fieldValue))
             state.failed = true : state.foundType = Type(fieldValue)
             state.foundPath = "channels[" + channelIndex.ToStr() + "]." + metadataKey
             return invalid
@@ -328,13 +359,13 @@ function LiveCatalogCacheCloneCategory(category as Object, categoryIndex as Inte
     end if
     for each categoryKey in ["id", "label", "countryCode"]
         fieldValue = category[categoryKey]
-        if fieldValue <> invalid and Type(fieldValue) <> "String" and Type(fieldValue) <> "roString"
+        if fieldValue <> invalid and not LiveCatalogCacheIsStringType(Type(fieldValue))
             state.failed = true : state.foundType = Type(fieldValue)
             state.foundPath = "categories[" + categoryIndex.ToStr() + "]." + categoryKey
             return invalid
         end if
     end for
-    if category.count <> invalid and Type(category.count) <> "Integer" and Type(category.count) <> "roInt"
+    if category.count <> invalid and not LiveCatalogCacheIsIntegerType(Type(category.count))
         state.failed = true : state.foundType = Type(category.count)
         state.foundPath = "categories[" + categoryIndex.ToStr() + "].count"
         return invalid
@@ -372,7 +403,7 @@ function LiveCatalogCacheInspectDto(value as Dynamic, keyPath as String, depth a
             childIndex = childIndex + 1
         end for
         return true
-    else if valueType = "String" or valueType = "roString" or valueType = "Integer" or valueType = "roInt" or valueType = "LongInteger" or valueType = "Float" or valueType = "roFloat" or valueType = "Double" or valueType = "Boolean"
+    else if LiveCatalogCacheIsJsonPrimitiveType(valueType)
         return true
     end if
     state.failed = true
@@ -445,7 +476,7 @@ function LiveCatalogCacheRestoreChannels(dtoChannels as Object, state as Object)
             bands.Push(LiveCatalogCacheInt(dtoOption.band))
             heights.Push(LiveCatalogCacheInt(dtoOption.height))
             aspectRanks.Push(LiveCatalogCacheInt(dtoOption.aspectRank))
-            elapsedValues.Push(Val(LiveCatalogCacheString(dtoOption.elapsed, "-1")))
+            elapsedValues.Push(LiveCatalogCacheDecimal(dtoOption.elapsed, -1.0))
         end for
         dtoChannel.candidateUrls = urls
         dtoChannel.candidateHeaders = headers
@@ -480,11 +511,11 @@ function LiveCatalogCacheCategoriesValid(categories as Object) as Boolean
     if categories.Count() = 0 then return false
     for each category in categories
         if category = invalid or Type(category) <> "roAssociativeArray" then return false
-        if Type(category.id) <> "String" and Type(category.id) <> "roString" then return false
-        if Type(category.label) <> "String" and Type(category.label) <> "roString" then return false
+        if not LiveCatalogCacheIsStringType(Type(category.id)) then return false
+        if not LiveCatalogCacheIsStringType(Type(category.label)) then return false
         if LiveCatalogCacheString(category.id, "") = "" or LiveCatalogCacheString(category.label, "") = "" then return false
-        if Type(category.count) <> "Integer" and Type(category.count) <> "roInt" then return false
-        if Type(category.countryCode) <> "String" and Type(category.countryCode) <> "roString" then return false
+        if not LiveCatalogCacheIsIntegerType(Type(category.count)) then return false
+        if not LiveCatalogCacheIsStringType(Type(category.countryCode)) then return false
     end for
     return true
 end function
@@ -495,37 +526,37 @@ function LiveCatalogCacheChannelsValid(channels as Object) as Boolean
     for each channel in channels
         if channel = invalid or Type(channel) <> "roAssociativeArray" then return false
         for each stringKey in ["id", "name", "tvgId", "tvgName", "tvgCountry", "tvgLanguage", "logo", "groupTitle", "categoryName", "group", "category", "restricted", "channelCode", "countryCode", "sourceName", "popularEditorialKey", "showIconUrl", "posterUrl"]
-            if Type(channel[stringKey]) <> "String" and Type(channel[stringKey]) <> "roString" then return false
+            if not LiveCatalogCacheIsStringType(Type(channel[stringKey])) then return false
         end for
         for each boolKey in ["spanishTag", "isPopularFill", "isLocalLive"]
-            if Type(channel[boolKey]) <> "Boolean" then return false
+            if not LiveCatalogCacheIsBooleanType(Type(channel[boolKey])) then return false
         end for
         for each intKey in ["popularCatalogOrder", "popularSourceOrder", "popularEntryOrder"]
-            if Type(channel[intKey]) <> "Integer" and Type(channel[intKey]) <> "roInt" then return false
+            if not LiveCatalogCacheIsIntegerType(Type(channel[intKey])) then return false
         end for
         if Type(channel.sourceNames) <> "roArray" then return false
         for each sourceNameValue in channel.sourceNames
-            if Type(sourceNameValue) <> "String" and Type(sourceNameValue) <> "roString" then return false
+            if not LiveCatalogCacheIsStringType(Type(sourceNameValue)) then return false
         end for
         if LiveCatalogCacheString(channel.id, "") = "" and LiveCatalogCacheString(channel.channelCode, "") = "" then return false
         if Type(channel.options) <> "roArray" then return false
         if channel.options.Count() = 0 then return false
         for each option in channel.options
             if option = invalid or Type(option) <> "roAssociativeArray" then return false
-            if Type(option.url) <> "String" and Type(option.url) <> "roString" then return false
+            if not LiveCatalogCacheIsStringType(Type(option.url)) then return false
             if LiveCatalogCacheString(option.url, "") = "" or Type(option.headers) <> "roAssociativeArray" then return false
-            if Type(option.userAgent) <> "String" and Type(option.userAgent) <> "roString" then return false
-            if Type(option.quality) <> "String" and Type(option.quality) <> "roString" then return false
-            if Type(option.source) <> "String" and Type(option.source) <> "roString" then return false
-            if Type(option.sourceName) <> "String" and Type(option.sourceName) <> "roString" then return false
+            if not LiveCatalogCacheIsStringType(Type(option.userAgent)) then return false
+            if not LiveCatalogCacheIsStringType(Type(option.quality)) then return false
+            if not LiveCatalogCacheIsStringType(Type(option.source)) then return false
+            if not LiveCatalogCacheIsStringType(Type(option.sourceName)) then return false
             for each headerKey in option.headers
-                if Type(option.headers[headerKey]) <> "String" and Type(option.headers[headerKey]) <> "roString" then return false
+                if not LiveCatalogCacheIsStringType(Type(option.headers[headerKey])) then return false
             end for
-            if Type(option.declaredSpanish) <> "Boolean" or Type(option.declaredDual) <> "Boolean" or Type(option.spanish) <> "Boolean" then return false
-            if Type(option.band) <> "Integer" and Type(option.band) <> "roInt" then return false
-            if Type(option.height) <> "Integer" and Type(option.height) <> "roInt" then return false
-            if Type(option.aspectRank) <> "Integer" and Type(option.aspectRank) <> "roInt" then return false
-            if Type(option.elapsed) <> "Float" and Type(option.elapsed) <> "roFloat" and Type(option.elapsed) <> "Integer" and Type(option.elapsed) <> "roInt" then return false
+            if not LiveCatalogCacheIsBooleanType(Type(option.declaredSpanish)) or not LiveCatalogCacheIsBooleanType(Type(option.declaredDual)) or not LiveCatalogCacheIsBooleanType(Type(option.spanish)) then return false
+            if not LiveCatalogCacheIsIntegerType(Type(option.band)) then return false
+            if not LiveCatalogCacheIsIntegerType(Type(option.height)) then return false
+            if not LiveCatalogCacheIsIntegerType(Type(option.aspectRank)) then return false
+            if not LiveCatalogCacheIsNumericType(Type(option.elapsed)) then return false
         end for
     end for
     return true
@@ -545,9 +576,10 @@ function LiveCatalogCacheValuesEqual(leftValue as Dynamic, rightValue as Dynamic
     if depth > 64 then return false
     if leftValue = invalid or rightValue = invalid then return leftValue = invalid and rightValue = invalid
     leftType = Type(leftValue) : rightType = Type(rightValue)
-    leftNumeric = (leftType = "Integer" or leftType = "roInt" or leftType = "LongInteger" or leftType = "Float" or leftType = "roFloat" or leftType = "Double")
-    rightNumeric = (rightType = "Integer" or rightType = "roInt" or rightType = "LongInteger" or rightType = "Float" or rightType = "roFloat" or rightType = "Double")
+    leftNumeric = LiveCatalogCacheIsNumericType(leftType)
+    rightNumeric = LiveCatalogCacheIsNumericType(rightType)
     if leftNumeric and rightNumeric then return Val(SafeStr(leftValue)) = Val(SafeStr(rightValue))
+    if LiveCatalogCacheIsBooleanType(leftType) and LiveCatalogCacheIsBooleanType(rightType) then return LiveCatalogCacheBool(leftValue) = LiveCatalogCacheBool(rightValue)
     if leftType <> rightType then return false
     if leftType = "roAssociativeArray"
         if leftValue.Count() <> rightValue.Count() then return false

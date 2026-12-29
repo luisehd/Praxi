@@ -1,3 +1,8 @@
+## Build 534 | 29/12/2026 16:02 UTC-6 | TV en vivo · DTO de caché
+Motivo: La escritura de build 533 rechazó spanishTag como roBoolean, aunque es un booleano JSON válido.
+Cambio: El validador recursivo acepta los primitivos BrightScript encajonados y el DTO normaliza explícitamente textos, booleanos, enteros y decimales; conserva el rechazo de objetos no serializables.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: Fixture JSON y revisión estática; compilación/ejecución BrightScript y prueba Roku no comprobadas. Impacto en otros módulos: ninguno; solo escritura/lectura de caché TV.
 ## Build 533 | 29/12/2026 15:03 UTC-6 | YouTube
 Motivo: Decisiones del usuario sobre tamaño de miniaturas, máscara PNG y ciclo de vida del módulo al salir.
 Cambio: Miniaturas de Inicio crecen 15% con foco, desde 560 × 315 px. Al salir se desconectan los observadores del módulo y al entrar se vuelven a conectar. La máscara PNG se mantiene: no encontré en este código una forma sencilla de redondear miniaturas sin ella.
