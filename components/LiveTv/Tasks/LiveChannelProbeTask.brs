@@ -16,7 +16,7 @@ sub runLiveChannelProbe()
         urls = []
         if SafeProbeString(m.top.url) <> "" then urls.Push(SafeProbeString(m.top.url))
     end if
-    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], cancelledIndexes: [], elapsedByIndex: {}, heightByIndex: {}, aspectRankByIndex: {}, aspectStateByIndex: {}, aspectWidthByIndex: {}, aspectHeightByIndex: {}, aspectRatioByIndex: {}, aspectVariantCountByIndex: {}, aspectResolutionsByIndex: {}, aspectHttpByIndex: {}, aspectTruncatedByIndex: {}, aspectCodecByIndex: {}, bestBand: 3, bestSpanish: false, bestHeight: 0, diag: [] }
+    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], cancelledIndexes: [], elapsedByIndex: {}, heightByIndex: {}, aspectRankByIndex: {}, aspectStateByIndex: {}, aspectWidthByIndex: {}, aspectHeightByIndex: {}, aspectRatioByIndex: {}, aspectVariantCountByIndex: {}, aspectResolutionsByIndex: {}, aspectHttpByIndex: {}, aspectTruncatedByIndex: {}, aspectCodecByIndex: {}, aspectReasonByIndex: {}, bestBand: 3, bestSpanish: false, bestHeight: 0, diag: [] }
     if urls.Count() = 0
         result.reason = "url"
         m.top.result = result
@@ -53,6 +53,7 @@ sub runLiveChannelProbe()
         result.aspectResolutionsByIndex[diagKey] = "--"
         result.aspectHttpByIndex[diagKey] = "sin_respuesta"
         result.aspectTruncatedByIndex[diagKey] = false
+        result.aspectReasonByIndex[diagKey] = "sin_resolucion"
     end for
     retryIndexes = m.top.candidateRetryIndexes
     retryOnly = false
@@ -151,6 +152,7 @@ sub runLiveChannelProbe()
                     result.aspectHttpByIndex[aspectKey] = code.ToStr()
                     result.aspectTruncatedByIndex[aspectKey] = readCut
                     result.aspectCodecByIndex[aspectKey] = aspectInfo.codecs
+                    result.aspectReasonByIndex[aspectKey] = aspectInfo.reason
                     diagItems[index] = LiveProbeDiagText(index, sources, LiveProbeAudioLangSummary(body), outcome, readCut)
                     if verdict.show
                         elapsedMs = timer.TotalMilliseconds()
