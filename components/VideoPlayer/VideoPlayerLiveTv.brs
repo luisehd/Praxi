@@ -875,6 +875,7 @@ sub StopLocalLiveAspectTimer()
     m.localLiveAspectTimerExpiredPending = false
     m.localLiveAspectTimerGeneration = -1
     m.localLiveAspectTimerAttempt = -1
+    m.localLiveAspectTimerContext = invalid
 end sub
 
 
@@ -883,7 +884,7 @@ sub StartLocalLiveAspectProbe(index as Integer, selectionType = "automatico" as 
     if not m.localLiveActive or m.localLiveUrls = invalid then return
     if index < 0 or index >= m.localLiveUrls.Count() then return
     CancelLocalLiveSegmentAspectTask("nueva_opcion")
-    if m.localLiveAttemptContext <> invalid then LocalLiveSegmentDiagLog(m.localLiveIndex)
+    if m.localLiveAttemptContext <> invalid then LocalLiveSegmentDiagLog(m.localLiveAttemptContext)
     LocalLiveSegmentDiagReset()
     m.localLiveSegmentGeneration = -1
     m.localLiveSegmentAttempt = -1
@@ -1041,7 +1042,7 @@ end sub
 sub PlayLocalLiveUrlAt(index as Integer, selectionType = "automatico" as String, reason = "imagen_estrecha" as String, selectionContext = invalid as Dynamic)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
     CancelLocalLiveSegmentAspectTask("nuevo_intento")
-    if m.localLiveAttemptContext <> invalid then LocalLiveSegmentDiagLog(m.localLiveIndex)
+    if m.localLiveAttemptContext <> invalid then LocalLiveSegmentDiagLog(m.localLiveAttemptContext)
     LivePreviewProgressStop()
     StopLocalLiveAspectTimer()
     m.localLiveIndex = index
@@ -1313,7 +1314,11 @@ sub LocalLiveAspectCheck(width as Float, height as Float, ratio as Float, sarWid
         m.localLiveAspectDecision = true
         m.localLiveAspectLastKind = "narrow"
         m.localLiveAspectStateByIndex[ctx.optionIndex.ToStr()] = "narrow"
-        LocalLiveAspectLog("estrecha", width, height, ratio, "DAR_confiable_menor_que_1.60", origin, ctx, true, sarWidth, sarHeight)
+        if ctx.selectionType = "manual"
+            LocalLiveAspectLog("manual_respetada", width, height, ratio, "opción_manual_conservada", origin, ctx, true, sarWidth, sarHeight)
+        else
+            LocalLiveAspectLog("estrecha", width, height, ratio, "DAR_confiable_menor_que_1.60", origin, ctx, true, sarWidth, sarHeight)
+        end if
         StopLocalLiveAspectTimer()
         if ctx.selectionType = "manual"
             LocalLiveLogOptionChange(ctx, "manual_respetada")
