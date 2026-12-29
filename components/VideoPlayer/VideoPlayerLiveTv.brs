@@ -844,7 +844,7 @@ sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
     else
         m.localLiveAspectLastKind = "unknown"
     end if
-    if current and m.localLiveSegmentAspectQueue.Count() > 0
+    if m.localLiveSegmentAspectQueue.Count() > 0
         LocalLiveStartNextSegmentAspectProbe()
         return
     end if
