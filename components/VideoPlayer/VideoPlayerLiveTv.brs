@@ -968,6 +968,7 @@ sub OnLocalLiveAspectProbeResult(event as Object)
     variantCount = 0
     resolutions = "--"
     httpStatus = "sin_respuesta"
+    aspectReason = "sin_resolucion"
     truncated = false
     if result <> invalid and type(result) = "roAssociativeArray"
         key = ""
@@ -980,13 +981,14 @@ sub OnLocalLiveAspectProbeResult(event as Object)
             if result.aspectResolutionsByIndex <> invalid and result.aspectResolutionsByIndex.DoesExist(key) then resolutions = SafeStr(result.aspectResolutionsByIndex[key])
             if result.aspectHttpByIndex <> invalid and result.aspectHttpByIndex.DoesExist(key) then httpStatus = SafeStr(result.aspectHttpByIndex[key])
             if result.aspectTruncatedByIndex <> invalid and result.aspectTruncatedByIndex.DoesExist(key) then truncated = (result.aspectTruncatedByIndex[key] = true)
+            if result.aspectReasonByIndex <> invalid and result.aspectReasonByIndex.DoesExist(key) then aspectReason = SafeStr(result.aspectReasonByIndex[key])
             if result.aspectCodecByIndex <> invalid and result.aspectCodecByIndex.DoesExist(key)
                 if m.localLiveDeclaredCodecByIndex = invalid then m.localLiveDeclaredCodecByIndex = {}
                 m.localLiveDeclaredCodecByIndex[key] = SafeStr(result.aspectCodecByIndex[key])
             end if
         end if
     end if
-    line = "SONDEO LISTA TV FIN | " + LocalLiveAttemptContextText(ctx) + " | variantes=" + variantCount.ToStr() + " | resoluciones=" + resolutions + " | clasificación=" + state + " | HTTP=" + httpStatus + " | motivo=dar_no_confiable_sin_sar"
+    line = "SONDEO LISTA TV FIN | " + LocalLiveAttemptContextText(ctx) + " | variantes=" + variantCount.ToStr() + " | resoluciones=" + resolutions + " | clasificación=" + state + " | HTTP=" + httpStatus + " | motivo=" + aspectReason
     if truncated then line = line + " | manifiesto=truncado"
     PraxiAppendTvLogEntry(line)
     m.localLiveAspectProbeTask = invalid
