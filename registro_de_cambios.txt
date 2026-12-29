@@ -1,4 +1,17 @@
 Versión: 7.3 build 516
+Fecha: 29/12/2026
+Hora: 00:00 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · corrección complementaria de sintaxis del catálogo incremental
+Motivo / Contexto: El primer commit de build 516 dejó dos aperturas consecutivas de `channel = {` en LiveLocalTask.brs. La revisión de lectura confirmó que la corrección inicial no eliminó la línea duplicada y que el código aún no era sintácticamente válido.
+Cambio realizado:
+- components/LiveTv/Tasks/LiveLocalTask.brs: elimina íntegramente la primera de las dos líneas duplicadas `channel = {`; conserva el `else` válido, una sola apertura del objeto y todos sus campos.
+- Se conserva build_version=516: este commit completa la misma build 516, que todavía no se ha entregado como paquete.
+- El commit 182b49b4d801177252781254337a7d88776aa5e7 permanece en el historial; este commit hijo corrige su duplicación sin reescribir la rama.
+- No se realizó compilación BrightScript: no hay compilador/linter disponible en el repositorio ni en el entorno. Se verificó estáticamente el fragmento exacto y se revisará de nuevo el archivo publicado.
+Módulos afectados: LiveLocalTask · registro_de_cambios.txt.
+Impacto / Notas: Corrección exclusivamente sintáctica. No altera lógica de catálogo incremental, orden, foco, vista previa, listas diferidas, EPG, YouTube, reproductor ni Tema 2. La compilación y el arranque deben confirmarse en Roku; después debe repetirse la prueba funcional completa del Tema 1.
+
+Versión: 7.3 build 516
 Fecha: 28/12/2026
 Hora: 23:56 (UTC-6)
 Área / Plataforma: Roku · TV en vivo · corrección de sintaxis del catálogo incremental
