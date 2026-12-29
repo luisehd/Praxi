@@ -1193,10 +1193,10 @@ sub OnLocalLiveSelectAlternative(event as Object)
     StartLocalLiveAspectProbe(requestedIndex, "manual", "usuario")
 end sub
 
-function TryNextLocalLiveUrl(reason as String) as Boolean
-    if not m.localLiveActive or m.localLiveUrls = invalid then return false
-    nextIndex = m.localLiveIndex + 1
-    if nextIndex >= m.localLiveUrls.Count() then return false
+function TryNextLocalLiveUrl(reason as String, ctx as Dynamic) as Boolean
+    if not LocalLiveAttemptContextCurrent(ctx) then return false
+    nextIndex = ctx.optionIndex + 1
+    if nextIndex >= ctx.optionCount then return false
     PlayLocalLiveUrlAt(nextIndex, "automatico", reason)
     return true
 end function
@@ -1373,7 +1373,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, ratio as Float, sarWid
         if ctx.optionIndex + 1 < ctx.optionCount
             LocalLiveLogOptionChange(ctx, ctx.reason)
             LocalLiveSegmentDiagLog(ctx)
-            if TryNextLocalLiveUrl("imagen_estrecha") then return
+            if TryNextLocalLiveUrl("imagen_estrecha", ctx) then return
         end if
         if LocalLiveAllOptionsNarrow()
             LocalLiveLogOptionChange(ctx, "fin_opciones_sin_panorama")
@@ -1593,7 +1593,7 @@ sub OnLocalLiveTimeout(event as Object)
         if errorCode = invalid then errorCode = 0
         PraxiAppendTvLogEntry("ATASCO LOCAL | " + LocalLiveAttemptContextText(ctx) + " | sin_progreso=10s | estado=" + SafeStr(m.video.state) + " | último_porcentaje=" + SafeStr(m.liveStallLastPct))
         print "[Praxi][TV Local] Sin progreso en opción " + ctx.optionNumber.ToStr() + "/" + ctx.optionCount.ToStr() + "; probando la siguiente"
-        if TryNextLocalLiveUrl("recuperacion") then return
+        if TryNextLocalLiveUrl("recuperacion", ctx) then return
         LocalLiveLogOptionChange(ctx, "error")
         FinishLocalLiveFailure(errorCode)
         return
