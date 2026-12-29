@@ -40,6 +40,7 @@ sub runLiveChannelProbe()
     if sources = invalid then sources = []
     declaredSpanish = m.top.candidateDeclaredSpanish
     declaredDual = m.top.candidateDeclaredDual
+    aspectPolicy = (m.top.aspectPolicy = true)
     diagItems = []
     for diagIndex = 0 to urls.Count() - 1
         diagItems.Push("")
@@ -135,11 +136,11 @@ sub runLiveChannelProbe()
                     if declaredSpanish <> invalid and index < declaredSpanish.Count() then sourceSpanish = (declaredSpanish[index] = true)
                     sourceDual = false
                     if declaredDual <> invalid and index < declaredDual.Count() then sourceDual = (declaredDual[index] = true)
-                    verdict = LiveProbeVerdict(body, sourceSpanish, sourceDual)
+                    verdict = LiveProbeVerdict(body, sourceSpanish, sourceDual, aspectPolicy)
                     outcome = "ok"
                     if not verdict.show then outcome = verdict.reason
                     readCut = LiveProbeReadWasTruncated(msg, body)
-                    aspectInfo = LiveProbeAspectManifest(body, readCut)
+                    aspectInfo = LiveProbeAspectManifest(body, readCut, aspectPolicy)
                     aspectKey = index.ToStr()
                     result.aspectStateByIndex[aspectKey] = aspectInfo.state
                     result.aspectWidthByIndex[aspectKey] = aspectInfo.width
@@ -307,7 +308,7 @@ function LiveProbeMaxHeight(body as String) as Integer
     return maxHeight
 end function
 
-function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sourceDual = false as Boolean) as Object
+function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sourceDual = false as Boolean, aspectPolicy = false as Boolean) as Object
     verdict = { show: true, reason: "", spanishConfirmed: sourceSpanish, aspectRank: 1 }
     if Instr(1, body, "#EXT-X-STREAM-INF") = 0 then return verdict
     audioTrackCount = LiveProbeAudioTrackCount(body)
@@ -331,11 +332,13 @@ function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sour
         line = rawLine.Trim()
         if Instr(1, line, "#EXT-X-STREAM-INF") = 1
             variants = variants + 1
-            ratio = LiveProbeResolutionRatio(line)
-            if ratio > 0
-                resolvedVariants = resolvedVariants + 1
-                if ratio >= 1.7777 and ratio <= 2.40
-                    validAspectVariants = validAspectVariants + 1
+            if not aspectPolicy
+                ratio = LiveProbeResolutionRatio(line)
+                if ratio > 0
+                    resolvedVariants = resolvedVariants + 1
+                    if ratio >= 1.7777 and ratio <= 2.40
+                        validAspectVariants = validAspectVariants + 1
+                    end if
                 end if
             end if
             matches = codecRegex.Match(line)
@@ -356,11 +359,13 @@ function LiveProbeVerdict(body as String, sourceSpanish = false as Boolean, sour
             verdict.reason = "sin-audio"
         end if
     end if
-    if verdict.show and resolvedVariants > 0 and validAspectVariants = 0
-        verdict.show = false
-        verdict.reason = "formato-no-valido"
-    else if verdict.show and validAspectVariants > 0
-        verdict.aspectRank = 0
+    if not aspectPolicy
+        if verdict.show and resolvedVariants > 0 and validAspectVariants = 0
+            verdict.show = false
+            verdict.reason = "formato-no-valido"
+        else if verdict.show and validAspectVariants > 0
+            verdict.aspectRank = 0
+        end if
     end if
     return verdict
 end function
@@ -386,8 +391,8 @@ end function
 
 ' Clasifica todas las variantes HLS declaradas y conserva el diagnóstico incluso si la lectura fue truncada.
 ' Una alternativa solo es narrow cuando la respuesta está completa y todas las variantes son inequívocamente estrechas.
-function LiveProbeAspectManifest(body as String, readCut as Boolean) as Object
-    info = { state: "unknown", width: 0, height: 0, ratio: 0.0, variants: 0, resolutions: "--" }
+function LiveProbeAspectManifest(body as String, readCut as Boolean, aspectPolicy = false as Boolean) as Object
+    info = { state: "unknown", width: 0, height: 0, ratio: 0.0, variants: 0, resolutions: "--", reason: "sin_resolucion" }
     if Instr(1, body, "#EXT-X-STREAM-INF") = 0 then return info
     resolutionRegex = CreateObject("roRegex", "RESOLUTION=(\d+)x(\d+)", "i")
     missing = 0
@@ -445,6 +450,12 @@ function LiveProbeAspectManifest(body as String, readCut as Boolean) as Object
         end if
     end for
     if info.variants = 0 then return info
+    if aspectPolicy
+        ' RESOLUTION solo aporta dimensiones codificadas; sin SAR no constituye un DAR confiable.
+        info.state = "unknown"
+        info.reason = "dar_no_confiable_sin_sar"
+        return info
+    end if
     if readCut
         if narrow + valid + wide + ambiguous + missing > 0 then info.state = "mixed"
         return info
