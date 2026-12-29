@@ -149,7 +149,7 @@ end sub
 sub OnChannelCodeSet(event as Object)
     channelCode = event.GetData()
     if channelCode = "" then return
-    if m.localLiveActive and m.localLiveIndex >= 0 then LocalLiveSegmentDiagLog(m.localLiveIndex)
+    if m.localLiveActive and m.localLiveIndex >= 0 then LocalLiveSegmentDiagLog(m.localLiveAttemptContext)
     CancelLocalLiveSegmentAspectTask("canal")
     m.localLiveSegmentAspectQueue = []
     m.localLiveSegmentAspectSeen = {}
@@ -275,7 +275,9 @@ sub StartPrebuffer(isLive as Boolean)
     modo = "VOD"
     if isLive then modo = "TV"
     print "[Praxi][" + modo + "] Precarga iniciada; esperando bufferingStatus.prebufferDone (máximo " + limite.ToStr() + " s)"
-    if isLive then PraxiAppendTvLogEntry("PREBUFFER: solicitado · generación=" + m.liveGen.ToStr() + " · intento=" + m.localLiveAttempt.ToStr() + " · estado=" + SafeStr(m.video.state))
+    if isLive
+        PraxiAppendTvLogEntry("PREBUFFER SOLICITADO | " + LocalLiveAttemptContextText(m.localLiveAttemptContext) + " | límite=" + limite.ToStr() + "s")
+    end if
     m.video.control = "prebuffer"
 end sub
 
@@ -319,7 +321,8 @@ end function
 
 sub OnLiveBufferingStatusChanged(event as Object)
     status = event.GetData()
-    if m.osdMode = "live" and m.localLiveActive
+    ctx = m.localLiveAttemptContext
+    if m.osdMode = "live" and m.localLiveActive and LocalLiveAttemptContextCurrent(ctx)
         underrunNow = false
         if type(status) = "roAssociativeArray" and status.DoesExist("isUnderrun")
             underrunNow = (status.isUnderrun = true)
@@ -329,14 +332,14 @@ sub OnLiveBufferingStatusChanged(event as Object)
             LocalLivePublishMetrics()
         end if
         m.localLiveUnderrunActive = underrunNow
-    end if
-    if m.osdMode = "live" and m.localLiveActive and status <> invalid
-        summary = LocalLiveBufferingSummary(status)
-        if summary <> m.localLiveLastBufferSignature
-            m.localLiveLastBufferSignature = summary
-            fase = "antes de playing"
-            if m.localLiveEverPlayed then fase = "posterior a playing"
-            PraxiAppendTvLogEntry("BUFFERING LOCAL: " + summary + " · estado=" + SafeStr(m.video.state) + " · fase=" + fase + " · generación=" + m.liveGen.ToStr())
+        if status <> invalid
+            summary = LocalLiveBufferingSummary(status)
+            if summary <> m.localLiveLastBufferSignature
+                m.localLiveLastBufferSignature = summary
+                fase = "antes de playing"
+                if m.localLiveEverPlayed then fase = "posterior a playing"
+                PraxiAppendTvLogEntry("BUFFERING LOCAL | " + LocalLiveAttemptContextText(ctx) + " | resumen=" + summary + " | estado=" + SafeStr(m.video.state) + " | fase=" + fase)
+            end if
         end if
     end if
     if m.liveStallWatching = true then LiveStallProgress(status)
@@ -344,7 +347,10 @@ sub OnLiveBufferingStatusChanged(event as Object)
     if m.livePrebufferGeneration <> PrebufferGeneration() then return
     if status = invalid then return
     if status.prebufferDone = true
-        if m.livePrebufferIsLive then PraxiAppendTvLogEntry("PREBUFFER: completado · generación=" + m.liveGen.ToStr())
+        if m.livePrebufferIsLive
+            ctx = m.localLiveAttemptContext
+            PraxiAppendTvLogEntry("PREBUFFER COMPLETADO | " + LocalLiveAttemptContextText(ctx))
+        end if
         StartLivePlayback()
     end if
 end sub
@@ -366,11 +372,9 @@ sub StartLivePlayback()
     m.livePrebufferPending = false
     if m.osdMode = "live"
         LiveTvControllerWatchdog("stop", "prebuffer", 0, m.livePrebufferGeneration, "")
+        PraxiAppendTvLogEntry("PLAY ORDEN | " + LocalLiveAttemptContextText(m.localLiveAttemptContext) + " | estado_previo=" + SafeStr(m.video.state))
     else
         StopVodPrebufferWatchdog()
-    end if
-    if m.osdMode = "live"
-        PraxiAppendTvLogEntry("PLAY: orden enviado · generación=" + m.liveGen.ToStr() + " · intento=" + m.localLiveAttempt.ToStr() + " · estado previo=" + SafeStr(m.video.state))
     end if
     m.video.control = "play"
     if m.osdMode = "live" then LiveStallArm()
@@ -1268,8 +1272,8 @@ sub LocalLiveSegmentDiagRecord(kind as String, info as Dynamic)
     end if
 end sub
 
-sub LocalLiveSegmentDiagLog(index as Integer)
-    if m.localLiveSegmentDiagLogged or m.localLiveSegmentDiag = invalid then return
+sub LocalLiveSegmentDiagLog(ctx as Dynamic)
+    if m.localLiveSegmentDiagLogged or m.localLiveSegmentDiag = invalid or ctx = invalid then return
     m.localLiveSegmentDiagLogged = true
     streamWidth = m.localLiveSegmentDiag.streamingWidth
     streamHeight = m.localLiveSegmentDiag.streamingHeight
@@ -1279,7 +1283,7 @@ sub LocalLiveSegmentDiagLog(index as Integer)
     if streamWidth > 0 and streamHeight > 0 then streamState = "con_dimensiones"
     downloadState = "cero"
     if downloadWidth > 0 and downloadHeight > 0 then downloadState = "con_dimensiones"
-    line = "SEGMENTOS ASPECTO TV: canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index) + " | alternativa=" + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | generación=" + m.liveGen.ToStr() + " | intento=" + m.localLiveAttempt.ToStr() + " | streamingSegment_eventos=" + m.localLiveSegmentDiag.streamingCount.ToStr() + " | primero=" + streamWidth.ToStr() + "x" + streamHeight.ToStr() + " | dimensiones=" + streamState + " | downloadedSegment_eventos=" + m.localLiveSegmentDiag.downloadedCount.ToStr() + " | primero=" + downloadWidth.ToStr() + "x" + downloadHeight.ToStr() + " | dimensiones=" + downloadState + " | streamingSegment_segType=" + m.localLiveSegmentDiag.streamingSegType.ToStr() + " | downloadedSegment_segType=" + m.localLiveSegmentDiag.downloadedSegType.ToStr()
+    line = "SEGMENTOS ASPECTO TV | " + LocalLiveAttemptContextText(ctx) + " | streamingSegment_eventos=" + m.localLiveSegmentDiag.streamingCount.ToStr() + " | primero=" + streamWidth.ToStr() + "x" + streamHeight.ToStr() + " | dimensiones=" + streamState + " | downloadedSegment_eventos=" + m.localLiveSegmentDiag.downloadedCount.ToStr() + " | primero=" + downloadWidth.ToStr() + "x" + downloadHeight.ToStr() + " | dimensiones=" + downloadState + " | streamingSegment_segType=" + m.localLiveSegmentDiag.streamingSegType.ToStr() + " | downloadedSegment_segType=" + m.localLiveSegmentDiag.downloadedSegType.ToStr()
     PraxiAppendTvLogEntry(line)
     print "[Praxi][TV Local] " + line
 end sub
@@ -1322,7 +1326,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, ratio as Float, sarWid
         end if
         if ctx.optionIndex + 1 < ctx.optionCount
             LocalLiveLogOptionChange(ctx, ctx.reason)
-            LocalLiveSegmentDiagLog(ctx.optionIndex)
+            LocalLiveSegmentDiagLog(ctx)
             LocalLiveAspectReveal()
             if TryNextLocalLiveUrl("imagen_estrecha") then return
         end if
