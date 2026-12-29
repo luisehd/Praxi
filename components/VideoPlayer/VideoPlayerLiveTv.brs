@@ -839,22 +839,32 @@ sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
     end if
 end sub
 
-sub LocalLiveAspectRevealUnknown(reason as String)
+sub LocalLiveAspectRevealUnknown(reason as String, ctx as Dynamic)
+    if ctx = invalid then ctx = m.localLiveAttemptContext
+    if not LocalLiveAttemptContextCurrent(ctx) then return
     if not m.localLiveAspectUnknownLogged
-        LocalLiveAspectLog("desconocida", m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, 0.0, reason, -1, "temporizador")
+        LocalLiveAspectLog("desconocida", m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, 0.0, reason, "temporizador", ctx, false, 1, 1)
         m.localLiveAspectUnknownLogged = true
     end if
     m.localLiveAspectUnknownRevealed = true
+    LocalLiveLogOptionChange(ctx, ctx.reason)
     LocalLiveAspectReveal()
 end sub
 
 
 sub CancelLocalLiveAspectProbe()
-    if m.localLiveAspectProbeTask <> invalid then m.localLiveAspectProbeTask.control = "STOP"
+    if m.localLiveAspectProbeTask <> invalid
+        ctx = m.localLiveAspectProbeContext
+        if ctx <> invalid
+            PraxiAppendTvLogEntry("SONDEO LISTA TV CANCELACION | " + LocalLiveAttemptContextText(ctx) + " | motivo=nueva_seleccion")
+        end if
+        m.localLiveAspectProbeTask.control = "STOP"
+    end if
     m.localLiveAspectProbeTask = invalid
     m.localLiveAspectProbeGeneration = -1
     m.localLiveAspectProbeIndex = -1
     m.localLiveAspectProbePending = false
+    m.localLiveAspectProbeContext = invalid
 end sub
 
 sub StopLocalLiveAspectTimer()
@@ -965,21 +975,18 @@ function StartLocalLiveAspectFallback(skipIndex = -1 as Integer) as Boolean
     return false
 end function
 
-sub LocalLiveAspectLog(decision as String, width as Float, height as Float, ratio as Float, detail = "" as String, sourceIndex = -1 as Integer, origin = "streamingSegment" as String, sarWidth = 1 as Integer, sarHeight = 1 as Integer)
-    logIndex = m.localLiveIndex
-    if sourceIndex >= 0 then logIndex = sourceIndex
+sub LocalLiveAspectLog(decision as String, width as Float, height as Float, ratio as Float, detail as String, origin as String, ctx as Dynamic, sarPresent as Boolean, sarWidth as Integer, sarHeight as Integer)
+    if ctx = invalid then ctx = m.localLiveAttemptContext
+    if ctx = invalid then return
     widthText = "0"
     heightText = "0"
     if width > 0 then widthText = Int(width).ToStr()
     if height > 0 then heightText = Int(height).ToStr()
     ratioText = "desconocida"
     if ratio > 0 then ratioText = ratio.ToStr()
-    line = "ASPECTO TV: canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, logIndex) + " | ancho=" + widthText + " | alto=" + heightText + " | relación=" + ratioText + " | decisión=" + decision
+    line = "ASPECTO TV | " + LocalLiveAttemptContextText(ctx) + " | ancho=" + widthText + " | alto=" + heightText + " | DAR=" + ratioText + " | decisión=" + decision + " | origen=" + origin
+    if sarPresent then line = line + " | SAR=" + sarWidth.ToStr() + ":" + sarHeight.ToStr()
     if detail <> "" then line = line + " | detalle=" + detail
-    line = line + " | origen=" + origin
-    if origin = "segmento_sps"
-        line = line + " | SAR=" + sarWidth.ToStr() + ":" + sarHeight.ToStr() + " | DAR=" + ratio.ToStr()
-    end if
     PraxiAppendTvLogEntry(line)
     print "[Praxi][TV Local] " + line
 end sub
@@ -995,29 +1002,22 @@ end sub
 
 sub OnLocalLiveVideoStateChanged(event as Object)
     state = SafeStr(event.GetData())
-    if state <> "playing" or not m.localLiveActive then return
-    m.localLiveSegmentGeneration = m.liveGen
-    m.localLiveSegmentAttempt = m.localLiveAttempt
+    ctx = m.localLiveAttemptContext
+    if state <> "playing" or not LocalLiveAttemptContextCurrent(ctx) then return
+    m.localLiveSegmentGeneration = ctx.generation
+    m.localLiveSegmentAttempt = ctx.attempt
     if not m.localLiveAspectCoverActive or m.localLiveAspectDecision then return
     if m.localLiveAspectTimerStarted then return
     if m.localLiveAspectTimer = invalid
-        if m.localLiveSegmentAspectTask <> invalid
-            m.localLiveAspectTimerExpiredPending = true
-            return
-        end if
         m.localLiveAspectTimedOut = true
-        m.localLiveAspectUnknownRevealed = true
-        if not m.localLiveAspectUnknownLogged
-            LocalLiveAspectLog("desconocida", m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, 0.0, "temporizador_no_disponible", -1, "temporizador")
-            m.localLiveAspectUnknownLogged = true
-        end if
-        LocalLiveAspectReveal()
+        LocalLiveAspectRevealUnknown("temporizador_no_disponible", ctx)
         return
     end if
     m.localLiveAspectTimer.duration = 6
     m.localLiveAspectTimer.repeat = false
-    m.localLiveAspectTimerGeneration = m.liveGen
-    m.localLiveAspectTimerAttempt = m.localLiveAttempt
+    m.localLiveAspectTimerGeneration = ctx.generation
+    m.localLiveAspectTimerAttempt = ctx.attempt
+    m.localLiveAspectTimerContext = ctx
     m.localLiveAspectTimerStarted = true
     m.spinner.visible = true
     m.localLiveAspectTimer.control = "start"
@@ -1027,87 +1027,29 @@ sub OnLocalLiveAspectTimeout(event as Object)
     timer = event.GetRoSGNode()
     if timer = invalid or m.localLiveAspectTimer = invalid then return
     if not timer.isSameNode(m.localLiveAspectTimer) then return
-    if not m.localLiveActive or m.localLiveAspectTimerGeneration <> m.liveGen then return
-    if m.localLiveAspectTimerAttempt <> m.localLiveAttempt then return
+    ctx = m.localLiveAspectTimerContext
+    if not LocalLiveAttemptContextCurrent(ctx) then return
+    if m.localLiveAspectTimerGeneration <> ctx.generation or m.localLiveAspectTimerAttempt <> ctx.attempt then return
     if not m.localLiveAspectCoverActive or m.localLiveAspectDecision then return
     m.localLiveAspectTimerStarted = false
-    if m.localLiveSegmentAspectTask <> invalid
+    if m.localLiveSegmentAspectTask <> invalid or m.localLiveSegmentAspectQueue.Count() > 0
         m.localLiveAspectTimerExpiredPending = true
-        PraxiAppendTvLogEntry("ASPECTO TV: decisión pendiente | motivo=sondeo_segmento_sps_activo | generación=" + m.liveGen.ToStr() + " | intento=" + m.localLiveAttempt.ToStr())
+        PraxiAppendTvLogEntry("ASPECTO TV PROVISIONAL | " + LocalLiveAttemptContextText(ctx) + " | motivo=sondeo_en_curso")
         return
-    end if
-    if m.localLiveSegmentAspectPending <> invalid
-        m.localLiveAspectTimerExpiredPending = true
-        LocalLiveQueueSegmentAspectProbe(m.localLiveSegmentAspectPending)
-        if m.localLiveAspectDecision or m.localLiveSegmentAspectTask <> invalid then return
-    end if
-    if m.localLiveSegmentAspectLast <> invalid and m.localLiveSegmentAspectTriedAttempt <> m.localLiveAttempt
-        m.localLiveAspectTimerExpiredPending = true
-        LocalLiveQueueSegmentAspectProbe(m.localLiveSegmentAspectLast)
-        if m.localLiveAspectDecision or m.localLiveSegmentAspectTask <> invalid then return
     end if
     m.localLiveAspectTimedOut = true
     m.localLiveAspectTimerExpiredPending = false
-    LocalLiveAspectRevealUnknown("sin_relación_confiable_tras_6s_desde_playing")
-    if m.localLiveFallbackActive and SafeStr(m.top.displayMode) = "preview"
-        FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
-    end if
+    LocalLiveAspectRevealUnknown("sin_DAR_confiable_tras_6s_desde_playing", ctx)
 end sub
 
 sub OnLocalLiveDisplayModeChanged(event as Object)
-    mode = SafeStr(event.GetData())
-    if mode <> "fullscreen"
-        ' VideoPlayerCore ya restauró el rectángulo del modo de destino.
-        m.localLiveAspectZoomApplied = false
-        m.localLiveZoomBaseWidth = 0
-        m.localLiveZoomBaseHeight = 0
-        m.localLiveZoomBaseTranslation = [0, 0]
-        if mode = "preview" and m.localLiveActive and m.localLiveAspectDecision and m.localLiveAspectLastKind = "narrow"
-            FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
-        end if
-        return
-    end if
-    if m.localLiveActive and m.localLiveAspectDecision and m.localLiveAspectLastKind = "narrow"
-        LocalLiveAspectApplyZoom(m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, m.localLiveAspectLastRatio)
-    end if
+    ' VideoPlayerCore conserva y administra el rectángulo original del Video en cada modo.
+    ' La detección de aspecto no modifica geometría ni vuelve a mostrar avisos al cambiar de modo.
 end sub
 
-sub RestoreLocalLiveVideoGeometry()
-    if not m.localLiveAspectZoomApplied then return
-    m.video.width = m.localLiveZoomBaseWidth
-    m.video.height = m.localLiveZoomBaseHeight
-    m.video.translation = m.localLiveZoomBaseTranslation
-    m.localLiveAspectZoomApplied = false
-    m.localLiveZoomBaseWidth = 0
-    m.localLiveZoomBaseHeight = 0
-    m.localLiveZoomBaseTranslation = [0, 0]
-end sub
 
-sub LocalLiveAspectApplyZoom(width as Float, height as Float, ratio as Float)
-    if SafeStr(m.top.displayMode) <> "fullscreen" or ratio <= 0 then return
-    if m.localLiveAspectZoomApplied then return
-    screenWidth = m.video.width
-    screenHeight = m.video.height
-    if screenWidth <= 0 or screenHeight <= 0 then return
-    translation = m.video.translation
-    baseX = 0
-    baseY = 0
-    if translation <> invalid and translation.Count() >= 2
-        baseX = translation[0]
-        baseY = translation[1]
-    end if
-    m.localLiveZoomBaseWidth = screenWidth
-    m.localLiveZoomBaseHeight = screenHeight
-    m.localLiveZoomBaseTranslation = [baseX, baseY]
-    zoomHeight = screenWidth / ratio
-    zoomY = (screenHeight - zoomHeight) / 2.0
-    m.video.width = screenWidth
-    m.video.height = zoomHeight
-    m.video.translation = [0, zoomY]
-    m.localLiveAspectZoomApplied = true
-    geometry = "resoluciónInterfaz=" + screenWidth.ToStr() + "x" + screenHeight.ToStr() + " | rectánguloPantalla=" + screenWidth.ToStr() + "x" + screenHeight.ToStr() + " | video=" + screenWidth.ToStr() + "x" + zoomHeight.ToStr() + " | x=0 | y=" + zoomY.ToStr()
-    LocalLiveAspectLog("ampliada_zoom", width, height, ratio, geometry, -1, "streamingSegment")
-end sub
+
+
 
 sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
