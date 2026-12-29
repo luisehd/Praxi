@@ -464,7 +464,7 @@ end function
 
 function LocalLiveAttemptContextText(ctx as Dynamic) as String
     if ctx = invalid then return "contexto=invalid"
-    return "canal=" + PraxiSafeLogErrorText(ctx.channelName) + " | código=" + ctx.channelCode + " | fuente=" + ctx.sourceCode + " | opción=" + ctx.optionNumber.ToStr() + "/" + ctx.optionCount.ToStr() + " | generación=" + ctx.generation.ToStr() + " | intento=" + ctx.attempt.ToStr() + " | tipo=" + ctx.selectionType + " | motivo=" + ctx.reason
+    return "canal=" + PraxiSafeLogErrorText(ctx.channelName) + " | código=" + ctx.channelCode + " | fuente=" + ctx.sourceCode + " | opción=" + ctx.optionNumber.ToStr() + "/" + ctx.optionCount.ToStr() + " | generación=" + ctx.generation.ToStr() + " | intento=" + ctx.attempt.ToStr() + " | tipo=" + ctx.selectionType + " | motivo_capturado=" + ctx.reason
 end function
 
 function LocalLiveAttemptContextCurrent(ctx as Dynamic) as Boolean
