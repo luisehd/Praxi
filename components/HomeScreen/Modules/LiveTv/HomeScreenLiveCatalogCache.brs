@@ -119,7 +119,7 @@ sub StartLiveCatalogCacheDecision()
         return
     end if
     task.action = "read"
-    task.schemaVersion = 1
+    task.schemaVersion = 2
     task.sourcesFingerprint = LiveCatalogSourcesFingerprint()
     task.ObserveField("result", "OnLiveCatalogCacheReadResult")
     m.liveCatalogCacheTask = task
@@ -373,11 +373,11 @@ sub LiveCatalogTryWrite()
     m.liveCatalogCacheGeneratedAt = generated.ToStr()
     task = CreateObject("roSGNode", "LiveCatalogCacheTask")
     if task = invalid
-        PraxiProviderLog("TV", "CACHE catálogo | escritura=fallida | motivo=tarea_no_disponible")
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=fallida | etapa=crear_tarea | motivo=tarea_no_disponible | cache_anterior=no_modificada")
         return
     end if
     task.action = "write"
-    task.schemaVersion = 1
+    task.schemaVersion = 2
     task.sourcesFingerprint = LiveCatalogSourcesFingerprint()
     task.generatedAtEpoch = generated
     task.generatedAtCdmx = PraxiTimeCdmxIso(generated)
@@ -394,12 +394,34 @@ sub OnLiveCatalogCacheWriteResult(event as Object)
     m.liveCatalogCacheWriteTask = invalid
     result = event.GetData()
     if result <> invalid and result.ok = true
-        PraxiProviderLog("TV", "CACHE catálogo | escritura=correcta | bytes=" + SafeStr(result.bytes) + " | canales=" + SafeStr(result.channels) + " | categorias=" + SafeStr(result.categories) + " | vigencia=43200s")
+        generatedCdmx = SafeStr(result.generatedAtCdmx)
+        expiresCdmx = PraxiTimeCdmxIso(Int(result.expiresAtEpoch))
+        writeMs = 0
+        if result.ms <> invalid then writeMs = Int(result.ms)
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=ok | bytes=" + SafeStr(result.bytes) + " | canales=" + SafeStr(result.channels) + " | categorias=" + SafeStr(result.categories) + " | generadoCDMX=" + generatedCdmx + " | venceCDMX=" + expiresCdmx + " | ms=" + writeMs.ToStr())
         m.liveCatalogPendingWrite = invalid
         m.liveCatalogWriteCompletionClock = invalid
     else
-        reason = "resultado_invalido"
-        if result <> invalid then reason = SafeStr(result.reason)
-        PraxiProviderLog("TV", "CACHE catálogo | escritura=fallida | motivo=" + reason + " | cache_anterior=conservada")
+        stage = "desconocida" : reason = "resultado_invalido" : cacheAnterior = "ausente" : detail = ""
+        if result <> invalid
+            if result.stage <> invalid then stage = SafeStr(result.stage)
+            if result.reason <> invalid then reason = SafeStr(result.reason)
+            if result.cacheAnterior <> invalid then cacheAnterior = SafeStr(result.cacheAnterior)
+            if result.campo = "sourcesFingerprint"
+                detail = " | coincide=no"
+            else if result.campo <> invalid
+                detail = " | campo=" + SafeStr(result.campo) + " | esperado=" + SafeStr(result.esperado) + " | leido=" + SafeStr(result.leido)
+            end if
+            if result.tipo <> invalid then detail = " | tipo=" + SafeStr(result.tipo) + " | ruta=" + SafeStr(result.ruta)
+            if result.canales <> invalid then detail = detail + " | canales=" + SafeStr(result.canales)
+            if result.categorias <> invalid then detail = detail + " | categorias=" + SafeStr(result.categorias)
+            if result.opciones <> invalid then detail = detail + " | opciones=" + SafeStr(result.opciones)
+            if result.bytesJson <> invalid then detail = detail + " | bytesJson=" + SafeStr(result.bytesJson)
+            if result.bytesEsperados <> invalid then detail = detail + " | bytesEsperados=" + SafeStr(result.bytesEsperados)
+            if result.bytesArchivo <> invalid then detail = detail + " | bytesArchivo=" + SafeStr(result.bytesArchivo)
+            if result.bytesLeidos <> invalid then detail = detail + " | bytesLeidos=" + SafeStr(result.bytesLeidos)
+            if result.resultado <> invalid then detail = detail + " | resultado=" + SafeStr(result.resultado)
+        end if
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=fallida | etapa=" + stage + " | motivo=" + reason + detail + " | cache_anterior=" + cacheAnterior)
     end if
 end sub

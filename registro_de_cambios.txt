@@ -1,3 +1,8 @@
+## Build 530 | 29/12/2026 08:37 UTC-6 | TV en vivo · caché de catálogo
+Motivo: La escritura del catálogo final falló con una verificación temporal genérica y el DTO podía contener estructuras no serializables.
+Cambio: DTO JSON plano explícito con opciones/encabezados y metadatos; inspección recursiva, validación por etapas/contenido y sustitución con respaldo reversible. Esquema de caché 2.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: Revisión estática y estructural; pruebas de ejecución BrightScript, compilación Roku y prueba física no comprobadas. Solo TV en vivo; sin cambios en PraxiTime, vigencia, fuentes, agregación, vista previa, aspecto, EPG ni otros módulos.
 ## Build 529 | 29/12/2026 08:09 UTC-6 | TV en vivo
 Motivo: La entrada a TV en build 528 provocaba debugger al tratar el SHA-256 de roEVPDigest.Process() como arreglo.
 Cambio: LiveCatalogSourcesFingerprint valida el resultado String/roString como 64 caracteres hexadecimales y devuelve el digest en minúsculas; cualquier fallo conserva schema1:S1-S5. Se elimina el recorrido de bytes sobre la cadena.
