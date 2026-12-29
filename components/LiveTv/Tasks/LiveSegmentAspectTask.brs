@@ -17,6 +17,12 @@ sub LSA_Run()
         segmentIdentity: m.top.segmentIdentity,
         signature: "--",
         spsFound: false,
+        headerVideo: false,
+        aspectRatioInformation: 0,
+        displayWidth: 0,
+        displayHeight: 0,
+        classification: "desconocida",
+        mpegReason: "",
         sarPresent: false,
         width: 0,
         height: 0,
@@ -96,6 +102,12 @@ sub LSA_Run()
     result.container = parsed.container
     result.codec = parsed.codec
     result.spsFound = parsed.spsFound
+    result.headerVideo = parsed.headerVideo
+    result.aspectRatioInformation = parsed.aspectRatioInformation
+    result.displayWidth = parsed.displayWidth
+    result.displayHeight = parsed.displayHeight
+    result.classification = parsed.classification
+    result.mpegReason = parsed.mpegReason
     result.sarPresent = parsed.sarPresent
     result.width = parsed.width
     result.height = parsed.height
@@ -236,6 +248,12 @@ function LSA_ParseSegment(ba as Object) as Object
         container: "desconocido",
         codec: "desconocido",
         spsFound: false,
+        headerVideo: false,
+        aspectRatioInformation: 0,
+        displayWidth: 0,
+        displayHeight: 0,
+        classification: "desconocida",
+        mpegReason: "",
         sarPresent: false,
         width: 0,
         height: 0,
@@ -321,13 +339,14 @@ function LSA_ParseSegment(ba as Object) as Object
         return out
     end if
     out.codec = LSA_CodecName(streamType)
-    if streamType <> 27
+    if streamType <> 27 and streamType <> 2
         out.reason = "codec_no_soportado"
         return out
     end if
-    pes = CreateObject("roByteArray")
-    pesStarted = false
-    sps = invalid
+    videoEs = CreateObject("roByteArray")
+    pesHeader = CreateObject("roByteArray")
+    pesHeaderPending = false
+    pesHeaderTarget = 0
     for p = 0 to packetCount - 1
         if p mod 256 = 0
             if m.top.cancelRequested
@@ -342,64 +361,273 @@ function LSA_ParseSegment(ba as Object) as Object
                 payloadStart = info.payloadStart
                 payloadEnd = info.payloadEnd
                 if info.unitStart
-                    if pesStarted
-                        sps = LSA_FindSps(pes)
-                        if sps <> invalid
-                            exit for
+                    pesHeader = CreateObject("roByteArray")
+                    pesHeaderPending = true
+                    pesHeaderTarget = 0
+                end if
+                if pesHeaderPending
+                    while payloadStart < payloadEnd and pesHeader.Count() < 9
+                        pesHeader.Push(ba[payloadStart])
+                        payloadStart = payloadStart + 1
+                    end while
+                    if pesHeader.Count() >= 9 and pesHeaderTarget = 0
+                        headerValid = pesHeader[0] = 0 and pesHeader[1] = 0 and pesHeader[2] = 1
+                        if headerValid
+                            pesHeaderTarget = 9 + pesHeader[8]
+                        else
+                            pesHeaderPending = false
+                            payloadStart = payloadEnd
                         end if
                     end if
-                    pes = CreateObject("roByteArray")
-                    pesStarted = true
-                    headerOk = false
-                    if payloadEnd - payloadStart >= 9
-                        if ba[payloadStart] = 0
-                            if ba[payloadStart + 1] = 0
-                                if ba[payloadStart + 2] = 1
-                                    headerOk = true
-                                end if
-                            end if
-                        end if
-                    end if
-                    if headerOk
-                        payloadStart = payloadStart + 9 + ba[payloadStart + 8]
-                    else
-                        pesStarted = false
-                        payloadStart = payloadEnd
+                    while pesHeaderPending and payloadStart < payloadEnd and pesHeader.Count() < pesHeaderTarget
+                        pesHeader.Push(ba[payloadStart])
+                        payloadStart = payloadStart + 1
+                    end while
+                    if pesHeaderPending and pesHeaderTarget > 0 and pesHeader.Count() >= pesHeaderTarget
+                        pesHeaderPending = false
                     end if
                 end if
-                if pesStarted
-                    if payloadStart < payloadEnd
-                        for i = payloadStart to payloadEnd - 1
-                            pes.Push(ba[i])
-                        end for
+                if not pesHeaderPending and payloadStart < payloadEnd
+                    for i = payloadStart to payloadEnd - 1
+                        if videoEs.Count() < 262144 then videoEs.Push(ba[i])
+                    end for
+                end if
+            end if
+        end if
+        if videoEs.Count() >= 262144 then exit for
+    end for
+    if streamType = 27
+        sps = LSA_FindSps(videoEs)
+        if sps = invalid
+            out.reason = "sps_no_encontrado"
+            return out
+        end if
+        parsed = LSA_ParseSps(sps)
+        out.spsFound = true
+        out.ok = parsed.ok
+        out.sarPresent = parsed.sarPresent
+        out.width = parsed.width
+        out.height = parsed.height
+        out.sarWidth = parsed.sarWidth
+        out.sarHeight = parsed.sarHeight
+        out.dar = parsed.dar
+        out.reason = parsed.reason
+        return out
+    end if
+    parsedMpeg = LSA_ParseMpeg2(videoEs)
+    out.headerVideo = parsedMpeg.headerVideo
+    out.aspectRatioInformation = parsedMpeg.aspectRatioInformation
+    out.displayWidth = parsedMpeg.displayWidth
+    out.displayHeight = parsedMpeg.displayHeight
+    out.sarPresent = parsedMpeg.sarPresent
+    out.width = parsedMpeg.width
+    out.height = parsedMpeg.height
+    out.sarWidth = parsedMpeg.sarWidth
+    out.sarHeight = parsedMpeg.sarHeight
+    out.dar = parsedMpeg.dar
+    out.classification = parsedMpeg.classification
+    out.mpegReason = parsedMpeg.reason
+    out.ok = parsedMpeg.ok
+    out.reason = parsedMpeg.reason
+    return out
+end function
+
+function LSA_Mpeg2NextStartCode(data as Object, startAt as Integer, count as Integer) as Dynamic
+    i = startAt
+    while i + 3 < count
+        prefixLength = LSA_StartCodeLen(data, i, count)
+        if prefixLength > 0
+            return { offset: i, prefixLength: prefixLength, code: data[i + prefixLength] }
+        end if
+        i = i + 1
+    end while
+    return invalid
+end function
+
+function LSA_Mpeg2BitReader(data as Object, firstByte as Integer, endByte as Integer) as Object
+    bytes = CreateObject("roByteArray")
+    if firstByte < 0 or endByte > data.Count() or firstByte >= endByte
+        return { data: bytes, bitPosition: 0, bitCount: 0, failed: true }
+    end if
+    for i = firstByte to endByte - 1
+        bytes.Push(data[i])
+    end for
+    return { data: bytes, bitPosition: 0, bitCount: bytes.Count() * 8, failed: false }
+end function
+
+function LSA_Gcd(a as Integer, b as Integer) as Integer
+    x = Abs(a)
+    y = Abs(b)
+    while y <> 0
+        remainder = x mod y
+        x = y
+        y = remainder
+    end while
+    if x = 0 then return 1
+    return x
+end function
+
+function LSA_ParseMpeg2(data as Object) as Object
+    out = { ok: false, headerVideo: false, aspectRatioInformation: 0, displayWidth: 0, displayHeight: 0, width: 0, height: 0, sarWidth: 1, sarHeight: 1, sarPresent: false, dar: 0.0, classification: "desconocida", reason: "mpeg2_sequence_header_no_encontrado" }
+    count = data.Count()
+    startCode = LSA_Mpeg2NextStartCode(data, 0, count)
+    while startCode <> invalid
+        if startCode.code = 179 then exit while
+        startAt = startCode.offset + startCode.prefixLength + 1
+        startCode = LSA_Mpeg2NextStartCode(data, startAt, count)
+    end while
+    if startCode = invalid then return out
+    headerStart = startCode.offset + startCode.prefixLength + 1
+    nextCode = LSA_Mpeg2NextStartCode(data, headerStart, count)
+    headerEnd = count
+    if nextCode <> invalid then headerEnd = nextCode.offset
+    headerBits = LSA_Mpeg2BitReader(data, headerStart, headerEnd)
+    if headerBits.bitCount < 64
+        out.reason = "mpeg2_sequence_header_truncado"
+        return out
+    end if
+    widthBase = LSA_BrBits(headerBits, 12)
+    heightBase = LSA_BrBits(headerBits, 12)
+    aspectInfo = LSA_BrBits(headerBits, 4)
+    frameRateCode = LSA_BrBits(headerBits, 4)
+    LSA_BrBits(headerBits, 18)
+    marker = LSA_BrBit(headerBits)
+    LSA_BrBits(headerBits, 10)
+    LSA_BrBit(headerBits)
+    loadIntra = LSA_BrBit(headerBits)
+    if loadIntra = 1 then LSA_BrBits(headerBits, 512)
+    loadNonIntra = LSA_BrBit(headerBits)
+    if loadNonIntra = 1 then LSA_BrBits(headerBits, 512)
+    if headerBits.failed or marker <> 1
+        out.headerVideo = true
+        out.reason = "mpeg2_sequence_header_invalido"
+        return out
+    end if
+    out.headerVideo = true
+    out.aspectRatioInformation = aspectInfo
+    if widthBase <= 0 or heightBase <= 0
+        out.reason = "mpeg2_dimensiones_invalidas"
+        return out
+    end if
+    if aspectInfo < 1 or aspectInfo > 4
+        out.reason = "mpeg2_aspect_ratio_information_invalido"
+        return out
+    end if
+    if frameRateCode < 1 or frameRateCode > 8
+        out.reason = "mpeg2_frame_rate_code_invalido"
+        return out
+    end if
+    horizontalExtension = 0
+    verticalExtension = 0
+    displayExtensionFound = false
+    displayExtensionInvalid = false
+    scanCode = nextCode
+    while scanCode <> invalid
+        if scanCode.code = 184 or scanCode.code = 0 then exit while
+        extStart = scanCode.offset + scanCode.prefixLength + 1
+        followingCode = LSA_Mpeg2NextStartCode(data, extStart, count)
+        extEnd = count
+        if followingCode <> invalid then extEnd = followingCode.offset
+        if scanCode.code = 181
+            extBits = LSA_Mpeg2BitReader(data, extStart, extEnd)
+            if extBits.bitCount >= 4
+                extensionId = LSA_BrBits(extBits, 4)
+                if extensionId = 1
+                    if extBits.bitCount < 48
+                        out.reason = "mpeg2_sequence_extension_invalida"
+                        return out
                     end if
-                    if pes.Count() > 131072
-                        sps = LSA_FindSps(pes)
-                        exit for
+                    LSA_BrBits(extBits, 8)
+                    LSA_BrBit(extBits)
+                    chromaFormat = LSA_BrBits(extBits, 2)
+                    horizontalExtension = LSA_BrBits(extBits, 2)
+                    verticalExtension = LSA_BrBits(extBits, 2)
+                    LSA_BrBits(extBits, 12)
+                    extensionMarker = LSA_BrBit(extBits)
+                    LSA_BrBits(extBits, 8)
+                    LSA_BrBit(extBits)
+                    LSA_BrBits(extBits, 2)
+                    LSA_BrBits(extBits, 5)
+                    if extBits.failed or extensionMarker <> 1 or chromaFormat = 0
+                        out.reason = "mpeg2_sequence_extension_invalida"
+                        return out
+                    end if
+                else if extensionId = 2
+                    displayExtensionFound = true
+                    if extBits.bitCount < 33
+                        displayExtensionInvalid = true
+                    else
+                        LSA_BrBits(extBits, 3)
+                        colorDescription = LSA_BrBit(extBits)
+                        if colorDescription = 1 then LSA_BrBits(extBits, 24)
+                        displayW = LSA_BrBits(extBits, 14)
+                        displayMarker = LSA_BrBit(extBits)
+                        displayH = LSA_BrBits(extBits, 14)
+                        if extBits.failed or displayMarker <> 1 or displayW <= 0 or displayH <= 0
+                            displayExtensionInvalid = true
+                        else
+                            out.displayWidth = displayW
+                            out.displayHeight = displayH
+                        end if
                     end if
                 end if
             end if
         end if
-    end for
-    if sps = invalid
-        if pesStarted
-            sps = LSA_FindSps(pes)
-        end if
-    end if
-    if sps = invalid
-        out.reason = "sps_no_encontrado"
+        scanCode = followingCode
+    end while
+    if displayExtensionFound and displayExtensionInvalid
+        out.reason = "mpeg2_display_extension_invalida"
         return out
     end if
-    parsed = LSA_ParseSps(sps)
-    out.spsFound = true
-    out.ok = parsed.ok
-    out.sarPresent = parsed.sarPresent
-    out.width = parsed.width
-    out.height = parsed.height
-    out.sarWidth = parsed.sarWidth
-    out.sarHeight = parsed.sarHeight
-    out.dar = parsed.dar
-    out.reason = parsed.reason
+    width = (horizontalExtension * 4096) + widthBase
+    height = (verticalExtension * 4096) + heightBase
+    if width < 16 or width > 7680 or height < 16 or height > 4320
+        out.reason = "mpeg2_dimensiones_invalidas"
+        return out
+    end if
+    sarNumerator = 1
+    sarDenominator = 1
+    if aspectInfo = 2 or aspectInfo = 3 or aspectInfo = 4
+        baseNumerator = 4
+        baseDenominator = 3
+        if aspectInfo = 3
+            baseNumerator = 16
+            baseDenominator = 9
+        else if aspectInfo = 4
+            baseNumerator = 221
+            baseDenominator = 100
+        end if
+        if displayExtensionFound
+            sarNumerator = baseNumerator * out.displayHeight
+            sarDenominator = baseDenominator * out.displayWidth
+        else
+            sarNumerator = baseNumerator * height
+            sarDenominator = baseDenominator * width
+        end if
+    end if
+    if sarNumerator <= 0 or sarDenominator <= 0
+        out.reason = "mpeg2_sar_invalido"
+        return out
+    end if
+    divisor = LSA_Gcd(sarNumerator, sarDenominator)
+    sarNumerator = sarNumerator \ divisor
+    sarDenominator = sarDenominator \ divisor
+    dar = (width * sarNumerator) / (height * sarDenominator)
+    if dar < 0.2 or dar > 5.0
+        out.reason = "mpeg2_dar_fuera_de_rango"
+        return out
+    end if
+    out.ok = true
+    out.width = width
+    out.height = height
+    out.sarWidth = sarNumerator
+    out.sarHeight = sarDenominator
+    out.sarPresent = true
+    out.dar = dar
+    out.classification = "DAR_fuera_intervalo"
+    if dar < 1.60 then out.classification = "estrecha"
+    if dar >= 1.60 and dar <= 2.40 then out.classification = "panoramica"
+    out.reason = "ok"
     return out
 end function
 
@@ -414,10 +642,12 @@ function LSA_TsPayload(ba as Object, base as Integer) as Object
         return invalid
     end if
     payloadStart = base + 4
-    if adaptation = 3
-        payloadStart = payloadStart + 1 + ba[payloadStart]
-    end if
     payloadEnd = base + 188
+    if adaptation = 3
+        adaptationLength = ba[payloadStart]
+        if adaptationLength > 183 then return invalid
+        payloadStart = payloadStart + 1 + adaptationLength
+    end if
     if payloadStart >= payloadEnd
         return invalid
     end if
