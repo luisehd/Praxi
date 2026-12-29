@@ -471,7 +471,7 @@ end function
 
 function LocalLiveAttemptContextKey(ctx as Dynamic) as String
     if ctx = invalid then return ""
-    return ctx.generation.ToStr() + "|" + ctx.attempt.ToStr()
+    return ctx.generation.ToStr() + "|" + ctx.attempt.ToStr() + "|" + ctx.channelCode + "|" + ctx.sourceCode + "|" + ctx.optionIndex.ToStr()
 end function
 
 sub LocalLiveLogOptionChange(ctx as Dynamic, reason as String)
