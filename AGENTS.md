@@ -190,6 +190,8 @@ Responde solo con este formato:
 - Mantén y actualiza `registro_de_cambios.txt` en la raíz como registro oficial (créalo si no existe): antes de iniciar, lee hacia atrás todas las entradas necesarias hasta tu última versión conocida o el punto donde quedó el trabajo para tener contexto completo de los cambios acumulados; en cada publicación, agrega una entrada al inicio (después de la cabecera) con información clara y suficiente para que tanto humanos como otras IAs comprendan el estado técnico y funcional sin revisar commits previos: `Versión`, `Fecha (DD/MM/AAAA)`, `Hora (UTC-6)`, `Área / Plataforma`, `Motivo / Contexto` (máx. 2-3 líneas), `Cambio realizado`, `Módulos afectados` e `Impacto / Notas`. Registra solo cambios verificables. La hora del registro se toma del reloj del entorno, en zona America/Mexico_City (UTC-6).
 - Si el repositorio distribuye releases mediante paquete estándar (ZIP o APK), incluye en el apartado `Publicación` de la sección 6 la versión publicada y la URL oficial del asset verificada.
 
+Excepción para reglas: los cambios exclusivamente en reglas_globales_del_proyecto.txt y en reglas_modulos/*.txt no incrementan build_version, no generan build ni ZIP y no se registran en registro_de_cambios.txt. Se publican en un commit documental en main, tras presentar la propuesta exacta y recibir confirmación del usuario según §4. El registro_de_cambios.txt queda para cambios de código y de build.
+
 ---
 
 ## Estándares y Validaciones por Plataforma
