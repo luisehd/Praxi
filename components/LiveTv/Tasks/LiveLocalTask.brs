@@ -763,7 +763,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
                         seenIds[idKey] = existingIndex
                         if nameKey <> "name:" then seenIds[nameKey] = existingIndex
                     else
-                        channel = {                    else
+                        channel = {
                         channel = {
                             id: channelId,
                             name: channelName,

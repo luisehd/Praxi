@@ -1,3 +1,15 @@
+Versión: 7.3 build 516
+Fecha: 28/12/2026
+Hora: 23:56 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · corrección de sintaxis del catálogo incremental
+Motivo / Contexto: Build 515 no compiló en Roku por un token `else` duplicado en la apertura del objeto `channel` de LiveLocalTask.brs (línea 766).
+Cambio realizado:
+- components/LiveTv/Tasks/LiveLocalTask.brs: elimina únicamente el `else` duplicado después de `channel = {`; el `else` válido anterior y el contenido del objeto permanecen sin cambios.
+- Auditoría manual de las modificaciones de build 515 en LiveLocalTask.brs, HomeScreenLiveProbe.brs, HomeScreenLiveGuide.brs y HomeScreenLiveChannels.brs: no se encontraron `===`, `!==`, `&&`, `||`, negación unaria `!`, ternarios, funciones flecha, declaraciones let/const/var, template strings, optional chaining ni identificadores nuevos que coincidan con palabras reservadas. `continue for` aparece dos veces en HomeScreenLiveProbe.brs y es sintaxis BrightScript válida. No se encontraron `++` ni `--` en el código añadido/modificado.
+- No existe compilador/linter BrightScript en el repositorio ni en el entorno disponible; el workflow Roku solo empaqueta y publica ZIP. Se documenta auditoría manual, revisión de sintaxis y estructuras, sin afirmar compilación.
+- manifest: build_version 515 -> 516.
+Módulos afectados: LiveLocalTask · manifest · registro_de_cambios.txt.
+Impacto / Notas: Corrección exclusivamente sintáctica; no altera catálogo incremental, orden, foco, vista previa ni listas diferidas. No se modifican los otros tres archivos .brs auditados, diseño, EPG, YouTube, reproductor ni Tema 2. La compilación y el arranque deben confirmarse en Roku; después deberá repetirse la prueba funcional completa del Tema 1.
 Versión: 7.3 build 515
 Fecha: 28/12/2026
 Hora: 23:29 (UTC-6)
