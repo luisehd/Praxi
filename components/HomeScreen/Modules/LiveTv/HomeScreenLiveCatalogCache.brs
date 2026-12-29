@@ -15,11 +15,14 @@ function LiveCatalogSourcesFingerprint() as String
     if digest = invalid or digest.Setup("sha256") <> 0 then return "schema1:S1-S5"
     hashed = digest.Process(bytes)
     if hashed = invalid then return "schema1:S1-S5"
-    hex = ""
-    for i = 0 to hashed.Count() - 1
-        hex = hex + LCase(Right("0" + StrI(hashed[i], 16), 2))
+    hashedType = Type(hashed)
+    if hashedType <> "String" and hashedType <> "roString" then return "schema1:S1-S5"
+    if Len(hashed) <> 64 then return "schema1:S1-S5"
+    hexChars = "0123456789abcdefABCDEF"
+    for i = 1 to Len(hashed)
+        if Instr(1, hexChars, Mid(hashed, i, 1)) = 0 then return "schema1:S1-S5"
     end for
-    return "schema1:" + hex
+    return "schema1:" + LCase(hashed)
 end function
 
 function PraxiTimeServiceNode() as Object
