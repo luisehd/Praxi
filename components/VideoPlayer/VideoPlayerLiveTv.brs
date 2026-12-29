@@ -1335,13 +1335,7 @@ sub LocalLiveSegmentDiagReset()
     m.localLiveSegmentDiagLogged = false
 end sub
 
-function LocalLiveIsAmbiguousSd(width as Integer, height as Integer) as Boolean
-    if width = 720 and height = 480 then return true
-    if width = 704 and height = 480 then return true
-    if width = 720 and height = 576 then return true
-    if width = 704 and height = 576 then return true
-    return false
-end function
+
 
 sub LocalLiveAspectCheck(width as Float, height as Float, ratio as Float, sarWidth as Integer, sarHeight as Integer, sarPresent as Boolean, origin as String, ctx as Dynamic)
     if not LocalLiveAttemptContextCurrent(ctx) or m.localLiveAspectDecision then return
