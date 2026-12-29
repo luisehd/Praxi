@@ -33,6 +33,7 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveAspectProbeContext = invalid
     m.localLiveAspectTimerContext = invalid
     m.localLiveAspectStateByIndex = {}
+    m.localLiveDeclaredCodecByIndex = {}
     m.localLiveOptionChangeLogged = {}
     m.localLiveAspectNoticeShown = false
     m.localLiveAspectTimerExpiredPending = false
@@ -159,6 +160,7 @@ sub OnChannelCodeSet(event as Object)
     m.localLiveAspectProbeContext = invalid
     m.localLiveAspectTimerContext = invalid
     m.localLiveAspectStateByIndex = {}
+    m.localLiveDeclaredCodecByIndex = {}
     m.localLiveOptionChangeLogged = {}
     m.localLiveAspectNoticeShown = false
     LiveTvViewSet("aspectNotice", "")
@@ -434,11 +436,18 @@ function LocalLiveCaptureAttemptContext(index as Integer, selectionType as Strin
         selectionType: selectionType,
         reason: reason,
         alternativeUrl: alternativeUrl,
-        declaredCodec: LocalLiveDeclaredCodec()
+        declaredCodec: LocalLiveDeclaredCodec(index)
     }
 end function
 
-function LocalLiveDeclaredCodec() as String
+function LocalLiveDeclaredCodec(index as Integer) as String
+    if m.localLiveDeclaredCodecByIndex <> invalid
+        key = index.ToStr()
+        if m.localLiveDeclaredCodecByIndex.DoesExist(key)
+            declared = SafeStr(m.localLiveDeclaredCodecByIndex[key])
+            if declared <> "" and declared <> "no_declarado" then return PraxiSafeLogErrorText(declared)
+        end if
+    end if
     value = ""
     if m.top <> invalid and m.top.HasField("detectedVideoCodec") then value = SafeStr(m.top.detectedVideoCodec)
     if value = "" and m.video <> invalid and m.video.HasField("videoFormat") then value = SafeStr(m.video.GetField("videoFormat"))
@@ -944,6 +953,10 @@ sub OnLocalLiveAspectProbeResult(event as Object)
             if result.aspectResolutionsByIndex <> invalid and result.aspectResolutionsByIndex.DoesExist(key) then resolutions = SafeStr(result.aspectResolutionsByIndex[key])
             if result.aspectHttpByIndex <> invalid and result.aspectHttpByIndex.DoesExist(key) then httpStatus = SafeStr(result.aspectHttpByIndex[key])
             if result.aspectTruncatedByIndex <> invalid and result.aspectTruncatedByIndex.DoesExist(key) then truncated = (result.aspectTruncatedByIndex[key] = true)
+            if result.aspectCodecByIndex <> invalid and result.aspectCodecByIndex.DoesExist(key)
+                if m.localLiveDeclaredCodecByIndex = invalid then m.localLiveDeclaredCodecByIndex = {}
+                m.localLiveDeclaredCodecByIndex[key] = SafeStr(result.aspectCodecByIndex[key])
+            end if
         end if
     end if
     line = "SONDEO LISTA TV FIN | " + LocalLiveAttemptContextText(ctx) + " | variantes=" + variantCount.ToStr() + " | resoluciones=" + resolutions + " | clasificación=" + state + " | HTTP=" + httpStatus + " | motivo=dar_no_confiable_sin_sar"
@@ -1058,6 +1071,9 @@ sub PlayLocalLiveUrlAt(index as Integer, selectionType = "automatico" as String,
     if selectionContext = invalid or selectionContext.attempt <> m.localLiveAttempt
         selectionContext = LocalLiveCaptureAttemptContext(index, selectionType, reason, m.localLiveAttempt)
     end if
+    selectionType = selectionContext.selectionType
+    reason = selectionContext.reason
+    selectionContext = LocalLiveCaptureAttemptContext(index, selectionType, reason, m.localLiveAttempt)
     m.localLiveAttemptContext = selectionContext
     m.localLiveAspectProbeContext = invalid
     m.previousVideoState = "none"
