@@ -167,7 +167,6 @@ sub OnChannelCodeSet(event as Object)
     m.localLiveSegmentAttempt = -1
     CancelLocalLiveAspectProbe()
     StopLocalLiveAspectTimer()
-    RestoreLocalLiveVideoGeometry()
     m.video.opacity = 1.0
     m.localLiveAspectCoverActive = false
     CancelTvControlLegend()
@@ -224,7 +223,7 @@ sub OnChannelCodeSet(event as Object)
             m.localLiveStartTimer.duration = 0.25
             m.localLiveStartTimer.control = "start"
         else
-            StartLocalLiveAspectProbe(0)
+            StartLocalLiveAspectProbe(0, "inicial", "seleccion_inicial")
         end if
         return
     end if
@@ -875,12 +874,7 @@ sub StopLocalLiveAspectTimer()
     m.localLiveAspectTimerAttempt = -1
 end sub
 
-function LocalLiveIsPreflightNarrow(index as Integer) as Boolean
-    for each narrowIndex in m.localLiveNarrowIndexes
-        if narrowIndex = index then return true
-    end for
-    return false
-end function
+
 
 sub StartLocalLiveAspectProbe(index as Integer, selectionType = "automatico" as String, reason = "imagen_estrecha" as String)
     if not m.localLiveActive or m.localLiveUrls = invalid then return
@@ -963,17 +957,7 @@ sub OnLocalLiveAspectProbeResult(event as Object)
     PlayLocalLiveUrlAt(ctx.optionIndex, ctx.selectionType, ctx.reason, ctx)
 end sub
 
-function StartLocalLiveAspectFallback(skipIndex = -1 as Integer) as Boolean
-    if m.localLiveNarrowIndexes = invalid or m.localLiveNarrowIndexes.Count() = 0 then return false
-    for each fallbackIndex in m.localLiveNarrowIndexes
-        if fallbackIndex <> skipIndex
-            m.localLiveFallbackActive = true
-            PlayLocalLiveUrlAt(fallbackIndex)
-            return true
-        end if
-    end for
-    return false
-end function
+
 
 sub LocalLiveAspectLog(decision as String, width as Float, height as Float, ratio as Float, detail as String, origin as String, ctx as Dynamic, sarPresent as Boolean, sarWidth as Integer, sarHeight as Integer)
     if ctx = invalid then ctx = m.localLiveAttemptContext
@@ -1175,13 +1159,11 @@ sub FinishLocalLiveFailure(errorCode as Integer)
     CancelLocalLiveSegmentAspectTask("fallo_local")
     CancelLocalLiveAspectProbe()
     StopLocalLiveAspectTimer()
-    RestoreLocalLiveVideoGeometry()
     m.video.opacity = 1.0
     m.localLiveActive = false
     m.localLiveStartGeneration = -1
     CancelLocalLiveAspectProbe()
     StopLocalLiveAspectTimer()
-    RestoreLocalLiveVideoGeometry()
     m.video.opacity = 1.0
     if m.localLiveStartTimer <> invalid then m.localLiveStartTimer.control = "stop"
     LivePreviewProgressStop()
@@ -1557,7 +1539,7 @@ sub OnLocalLiveTimeout(event as Object)
         alternativeTotal = m.localLiveUrls.Count()
         PraxiAppendTvLogEntry("ATASCO LOCAL: alternativa " + alternativeNumber.ToStr() + "/" + alternativeTotal.ToStr() + " sin progreso durante 10 s · intento=" + m.localLiveAttempt.ToStr() + " · estado=" + SafeStr(m.video.state) + " · último porcentaje=" + SafeStr(m.liveStallLastPct))
         print "[Praxi][TV Local] Sin progreso en alternativa " + alternativeNumber.ToStr() + "/" + alternativeTotal.ToStr() + "; probando la siguiente"
-        if TryNextLocalLiveUrl() then return
+        if TryNextLocalLiveUrl("recuperacion") then return
         FinishLocalLiveFailure(errorCode)
         return
     end if
