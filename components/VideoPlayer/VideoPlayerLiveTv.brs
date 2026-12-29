@@ -1051,15 +1051,13 @@ end sub
 
 
 
-sub PlayLocalLiveUrlAt(index as Integer)
+sub PlayLocalLiveUrlAt(index as Integer, selectionType = "automatico" as String, reason = "imagen_estrecha" as String, selectionContext = invalid as Dynamic)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
     CancelLocalLiveSegmentAspectTask("nuevo_intento")
-    if m.localLiveIndex >= 0 and m.localLiveIndex <> index then LocalLiveSegmentDiagLog(m.localLiveIndex)
+    if m.localLiveAttemptContext <> invalid then LocalLiveSegmentDiagLog(m.localLiveIndex)
     LivePreviewProgressStop()
     StopLocalLiveAspectTimer()
-    RestoreLocalLiveVideoGeometry()
     m.localLiveIndex = index
-    m.localLiveFallbackActive = LocalLiveIsPreflightNarrow(index)
     m.localLiveAspectCoverActive = true
     m.localLiveAspectTimedOut = false
     m.localLiveAspectUnknownRevealed = false
@@ -1069,6 +1067,11 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.localLiveAspectLastHeight = 0
     m.localLiveAspectLastRatio = 0.0
     m.localLiveAttempt = m.localLiveAttempt + 1
+    if selectionContext = invalid or selectionContext.attempt <> m.localLiveAttempt
+        selectionContext = LocalLiveCaptureAttemptContext(index, selectionType, reason, m.localLiveAttempt)
+    end if
+    m.localLiveAttemptContext = selectionContext
+    m.localLiveAspectProbeContext = invalid
     m.previousVideoState = "none"
     m.top.localLiveAlternativeIndex = index
     m.top.localLiveAlternativeCount = m.localLiveUrls.Count()
@@ -1079,14 +1082,17 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.localLiveAspectInvalidStreak = 0
     m.localLiveAspectDecision = false
     m.localLiveAspectLastSequence = ""
-    m.localLiveAspectDecision = false
-    m.localLiveAspectInvalidStreak = 0
     m.localLiveAspectTimerStarted = false
     m.localLiveAspectTimerExpiredPending = false
+    m.localLiveAspectTimerContext = invalid
     m.localLiveAspectLastSarWidth = 1
     m.localLiveAspectLastSarHeight = 1
-    m.localLiveSegmentGeneration = m.liveGen
-    m.localLiveSegmentAttempt = m.localLiveAttempt
+    m.localLiveSegmentGeneration = selectionContext.generation
+    m.localLiveSegmentAttempt = selectionContext.attempt
+    m.localLiveSegmentAspectQueue = []
+    m.localLiveSegmentAspectSeen = {}
+    m.localLiveSegmentAspectNoUrlSeen = {}
+    m.localLiveSegmentAspectProbeCount = 0
     m.localLiveSegmentDiag = { streamingCount: 0, streamingWidth: 0, streamingHeight: 0, streamingSegType: -1, downloadedCount: 0, downloadedWidth: 0, downloadedHeight: 0, downloadedSegType: -1 }
     m.localLiveSegmentDiagLogged = false
     m.localLiveMetricsUrl = SafeStr(m.localLiveUrls[index]).Trim()
@@ -1096,12 +1102,20 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.top.lastErrorCode = 0
     m.top.lastErrorMessage = ""
     m.top.lastErrorDetail = ""
+    if selectionContext.selectionType = "inicial"
+        LocalLiveLogOptionChange(selectionContext, selectionContext.reason)
+    else if selectionContext.reason = "recuperacion" or selectionContext.reason = "error"
+        LocalLiveLogOptionChange(selectionContext, selectionContext.reason)
+    end if
     url = SafeStr(m.localLiveUrls[index]).Trim()
-    if not (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://") then return
+    if not (Left(LCase(url), 7) = "http://" or Left(LCase(url), 8) = "https://")
+        LocalLiveLogOptionChange(selectionContext, "error")
+        return
+    end if
     LiveStallDisarm()
-    LiveTvControllerWatchdog("stop", "stall", 0, m.liveGen, "")
+    LiveTvControllerWatchdog("stop", "stall", 0, selectionContext.generation, "")
     m.livePrebufferPending = false
-    LiveTvControllerWatchdog("stop", "prebuffer", 0, m.liveGen, "")
+    LiveTvControllerWatchdog("stop", "prebuffer", 0, selectionContext.generation, "")
     m.spinner.visible = true
     m.top.statusMessage = ""
     m.top.vodHeaders = invalid
@@ -1128,13 +1142,13 @@ sub PlayLocalLiveUrlAt(index as Integer)
     content = CreateObject("roSGNode", "ContentNode")
     content.url = url
     content.streamFormat = "hls"
-    content.title = SafeStr(m.top.channelName)
+    content.title = selectionContext.channelName
     content.live = true
     content.playStart = 9999
     m.video.visible = true
     m.video.opacity = 0.0
     m.video.content = content
-    print "[Praxi][TV Local] Alternativa " + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index) + " | canal=" + SafeStr(m.top.channelName) + " | intento=" + m.localLiveAttempt.ToStr() + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | vigilancia=solo inicio hasta playing"
+    print "[Praxi][TV Local] " + LocalLiveAttemptContextText(selectionContext) + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | vigilancia=solo_inicio_hasta_playing"
     StartLiveOrPrebuffer(true)
 end sub
 
@@ -1144,34 +1158,15 @@ sub OnLocalLiveSelectAlternative(event as Object)
     if requestedIndex = invalid or requestedIndex < 0 or requestedIndex >= m.localLiveUrls.Count() then return
     if requestedIndex = m.localLiveIndex then return
     LocalLivePublishMetrics()
-    PraxiAppendTvLogEntry("CAMBIO MANUAL: alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, requestedIndex) + " · generación=" + m.liveGen.ToStr())
-    print "[Praxi][TV Local] Cambio manual a alternativa " + (requestedIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, requestedIndex) + " | canal=" + SafeStr(m.top.channelName)
-    StartLocalLiveAspectProbe(requestedIndex)
+    StartLocalLiveAspectProbe(requestedIndex, "manual", "usuario")
 end sub
 
-function TryNextLocalLiveUrl(allowNarrowFallback = true as Boolean) as Boolean
+function TryNextLocalLiveUrl(reason as String) as Boolean
     if not m.localLiveActive or m.localLiveUrls = invalid then return false
-    if m.localLiveFallbackActive
-        if allowNarrowFallback
-            for each fallbackIndex in m.localLiveNarrowIndexes
-                if fallbackIndex > m.localLiveIndex
-                    PlayLocalLiveUrlAt(fallbackIndex)
-                    return true
-                end if
-            end for
-        end if
-        return false
-    end if
     nextIndex = m.localLiveIndex + 1
-    while nextIndex < m.localLiveUrls.Count() and LocalLiveIsPreflightNarrow(nextIndex)
-        nextIndex = nextIndex + 1
-    end while
-    if nextIndex < m.localLiveUrls.Count()
-        StartLocalLiveAspectProbe(nextIndex)
-        return true
-    end if
-    if allowNarrowFallback and StartLocalLiveAspectFallback(m.localLiveIndex) then return true
-    return false
+    if nextIndex >= m.localLiveUrls.Count() then return false
+    PlayLocalLiveUrlAt(nextIndex, "automatico", reason)
+    return true
 end function
 
 sub FinishLocalLiveFailure(errorCode as Integer)
