@@ -1531,23 +1531,23 @@ sub OnLocalLiveTimeout(event as Object)
         return
     end if
     if m.liveStallWatching <> true then return
-    ' Un disparo que ya estaba en cola antes de un reinicio por progreso se ignora.
     if m.liveStallClock <> invalid and m.liveStallClock.TotalMilliseconds() < 9500 then return
     LiveStallDisarm()
     if m.osdMode <> "live" or m.video.state = "playing" then return
     if m.localLiveActive = true
+        ctx = m.localLiveAttemptContext
+        if not LocalLiveAttemptContextCurrent(ctx) then return
         LocalLivePublishMetrics()
         errorCode = m.video.errorCode
         if errorCode = invalid then errorCode = 0
-        alternativeNumber = m.localLiveIndex + 1
-        alternativeTotal = m.localLiveUrls.Count()
-        PraxiAppendTvLogEntry("ATASCO LOCAL: alternativa " + alternativeNumber.ToStr() + "/" + alternativeTotal.ToStr() + " sin progreso durante 10 s · intento=" + m.localLiveAttempt.ToStr() + " · estado=" + SafeStr(m.video.state) + " · último porcentaje=" + SafeStr(m.liveStallLastPct))
-        print "[Praxi][TV Local] Sin progreso en alternativa " + alternativeNumber.ToStr() + "/" + alternativeTotal.ToStr() + "; probando la siguiente"
+        PraxiAppendTvLogEntry("ATASCO LOCAL | " + LocalLiveAttemptContextText(ctx) + " | sin_progreso=10s | estado=" + SafeStr(m.video.state) + " | último_porcentaje=" + SafeStr(m.liveStallLastPct))
+        print "[Praxi][TV Local] Sin progreso en opción " + ctx.optionNumber.ToStr() + "/" + ctx.optionCount.ToStr() + "; probando la siguiente"
         if TryNextLocalLiveUrl("recuperacion") then return
+        LocalLiveLogOptionChange(ctx, "error")
         FinishLocalLiveFailure(errorCode)
         return
     end if
-    PraxiAppendTvLogEntry("ATASCO: sin progreso durante 10 s después de play · estado=" + SafeStr(m.video.state) + " · último porcentaje=" + SafeStr(m.liveStallLastPct))
+    PraxiAppendTvLogEntry("ATASCO VOD | sin progreso durante 10 s después de play | estado=" + SafeStr(m.video.state) + " | último porcentaje=" + SafeStr(m.liveStallLastPct))
     m.top.stateGeneration = m.liveGen
     m.top.state = "stalled"
 end sub
@@ -1639,21 +1639,17 @@ sub CaptureLivePlaybackError(reason as String, previousState as String)
         if detail <> "" then detail = reason + " · " + detail else detail = reason
     end if
     if m.localLiveActive
-        fase = "antes de playing"
-        if m.localLiveEverPlayed then fase = "posterior a playing"
-        if detail <> "" then detail = detail + " · "
-        detail = detail + "fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · buffering=" + LocalLiveBufferingSummary(m.video.bufferingStatus)
-        if m.localLiveUrls <> invalid
-            localSource = "alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " · fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, m.localLiveIndex)
-            detail = detail + " · " + localSource
+        ctx = m.localLiveAttemptContext
+        if LocalLiveAttemptContextCurrent(ctx)
+            fase = "antes de playing"
+            if m.localLiveEverPlayed then fase = "posterior a playing"
+            if detail <> "" then detail = detail + " · "
+            detail = detail + "fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · buffering=" + LocalLiveBufferingSummary(m.video.bufferingStatus)
+            errorLogLine = "ERROR LOCAL | " + LocalLiveAttemptContextText(ctx) + " | código=" + errorCode.ToStr() + " | fase=" + fase + " | mensaje=" + message + " | detalle=" + detail
+            print "[Praxi][TV Local] " + PraxiTvLogClean(errorLogLine)
+            PraxiAppendTvLogEntry(errorLogLine)
+            LocalLiveLogOptionChange(ctx, "error")
         end if
-        tiempoPlaying = ""
-        if m.localLiveEverPlayed and m.localLivePlayingAt > 0
-            tiempoPlaying = " · segundos desde playing=" + (CreateObject("roDateTime").AsSeconds() - m.localLivePlayingAt).ToStr()
-        end if
-        errorLogLine = "ERROR LOCAL: código=" + errorCode.ToStr() + " · fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · mensaje=" + message + " · detalle=" + detail + tiempoPlaying
-        print "[Praxi][TV Local] " + PraxiTvLogClean(errorLogLine)
-        PraxiAppendTvLogEntry(errorLogLine)
     end if
     m.top.lastErrorCode = errorCode
     m.top.lastErrorMessage = message
