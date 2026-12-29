@@ -2,6 +2,279 @@
 ' Comparte el contexto m de HomeScreen.
 
 
+function LivePopularDeltaKey(channel as Object) as String
+    if channel = invalid then return ""
+    key = SafeStr(channel.id).Trim()
+    if key = "" then key = SafeStr(channel.channelCode).Trim()
+    return LCase(key)
+end function
+
+function LivePopularDeltaEditorialKey(channel as Object) as String
+    if channel = invalid then return ""
+    return SafeStr(channel._popularEditorialKey).Trim()
+end function
+
+function LivePopularDeltaCloneArray(source as Dynamic) as Object
+    copied = []
+    if type(source) <> "roArray" then return copied
+    for each value in source
+        copied.Push(value)
+    end for
+    return copied
+end function
+
+function LivePopularDeltaCloneChannel(channel as Object) as Object
+    if channel = invalid then return invalid
+    copied = {}
+    for each fieldName in channel
+        copied[fieldName] = channel[fieldName]
+    end for
+    for each arrayName in ["candidateUrls", "candidateHeaders", "candidateQualities", "candidateSources", "candidateDeclaredSpanish", "candidateDeclaredDual", "candidateSourceNames", "candidateSpanish", "candidateBands", "candidateHeights", "candidateAspectRanks", "candidateElapsed", "sourceNames"]
+        if channel[arrayName] <> invalid then copied[arrayName] = LivePopularDeltaCloneArray(channel[arrayName])
+    end for
+    return copied
+end function
+
+function LivePopularDeltaBefore(leftChannel as Object, rightChannel as Object) as Boolean
+    leftFill = (leftChannel.isPopularFill = true)
+    rightFill = (rightChannel.isPopularFill = true)
+    if leftFill <> rightFill then return not leftFill
+    if not leftFill
+        leftCatalogOrder = 999999
+        rightCatalogOrder = 999999
+        if leftChannel._popularCatalogOrder <> invalid then leftCatalogOrder = leftChannel._popularCatalogOrder
+        if rightChannel._popularCatalogOrder <> invalid then rightCatalogOrder = rightChannel._popularCatalogOrder
+        if leftCatalogOrder <> rightCatalogOrder then return leftCatalogOrder < rightCatalogOrder
+    end if
+    leftSourceOrder = 999
+    rightSourceOrder = 999
+    leftEntryOrder = 999999
+    rightEntryOrder = 999999
+    if leftChannel._popularSourceOrder <> invalid then leftSourceOrder = leftChannel._popularSourceOrder
+    if rightChannel._popularSourceOrder <> invalid then rightSourceOrder = rightChannel._popularSourceOrder
+    if leftChannel._popularEntryOrder <> invalid then leftEntryOrder = leftChannel._popularEntryOrder
+    if rightChannel._popularEntryOrder <> invalid then rightEntryOrder = rightChannel._popularEntryOrder
+    if leftSourceOrder <> rightSourceOrder then return leftSourceOrder < rightSourceOrder
+    if leftEntryOrder <> rightEntryOrder then return leftEntryOrder < rightEntryOrder
+    return false
+end function
+
+function LivePopularInsertCategoryChannel(categoryChannels as Object, channel as Object, existingIndex as Integer) as Integer
+    updateStart = -1
+    if existingIndex >= 0 and existingIndex < categoryChannels.Count()
+        updateStart = existingIndex
+        categoryChannels.Delete(existingIndex)
+    end if
+    categoryChannels.Push(channel)
+    insertIndex = categoryChannels.Count() - 1
+    while insertIndex > 0
+        previousChannel = categoryChannels[insertIndex - 1]
+        if not LivePopularDeltaBefore(channel, previousChannel) then exit while
+        categoryChannels[insertIndex] = previousChannel
+        insertIndex = insertIndex - 1
+    end while
+    categoryChannels[insertIndex] = channel
+    if updateStart < 0 or insertIndex < updateStart then updateStart = insertIndex
+    for mapIndex = updateStart to categoryChannels.Count() - 1
+        mappedKey = LivePopularDeltaKey(categoryChannels[mapIndex])
+        if mappedKey <> "" then m.livePopularCategoryPositions[mappedKey] = mapIndex
+    end for
+    return insertIndex
+end function
+
+sub LivePopularUpdateCategoryCounts(counts as Object)
+    m.liveGuideCategoryCounts = {}
+    if counts <> invalid
+        for each categoryId in counts
+            m.liveGuideCategoryCounts[categoryId] = counts[categoryId]
+        end for
+    end if
+    if m.liveGuideCategories = invalid then return
+    for each tile in m.liveGuideCategories
+        if tile <> invalid and tile.isPopularCategory = true
+            categoryId = LCase(SafeStr(tile.popularCategory))
+            count = 0
+            if m.liveGuideCategoryCounts.DoesExist(categoryId) then count = m.liveGuideCategoryCounts[categoryId]
+            tile.channelCount = count
+        end if
+    end for
+end sub
+
+sub LivePopularApplyPartialResult(result as Object)
+    if result = invalid then return
+    if m.allPortalLiveChannels = invalid then m.allPortalLiveChannels = []
+    if m.liveChannelsByCategory = invalid then m.liveChannelsByCategory = {}
+    if m.liveChannelsById = invalid then m.liveChannelsById = {}
+    if m.livePopularChannelPositions = invalid then m.livePopularChannelPositions = {}
+    if m.livePopularCategoryPositions = invalid then m.livePopularCategoryPositions = {}
+    if m.livePopularEditorialPositions = invalid then m.livePopularEditorialPositions = {}
+    if m.livePopularChannelPositions.Count() = 0 and m.allPortalLiveChannels.Count() > 0
+        for globalIndex = 0 to m.allPortalLiveChannels.Count() - 1
+            existingChannel = m.allPortalLiveChannels[globalIndex]
+            existingKey = LivePopularDeltaKey(existingChannel)
+            if existingKey <> "" then m.livePopularChannelPositions[existingKey] = globalIndex
+            if existingKey <> "" and not m.liveChannelsById.DoesExist(existingKey) then m.liveChannelsById[existingKey] = existingChannel
+        end for
+    end if
+    if m.livePopularCategoryPositions.Count() = 0 and m.liveChannelsByCategory.Count() > 0
+        for each existingCategoryId in m.liveChannelsByCategory
+            existingCategoryChannels = m.liveChannelsByCategory[existingCategoryId]
+            if existingCategoryChannels <> invalid
+                for existingCategoryIndex = 0 to existingCategoryChannels.Count() - 1
+                    existingCategoryChannel = existingCategoryChannels[existingCategoryIndex]
+                    existingCategoryKey = LivePopularDeltaKey(existingCategoryChannel)
+                    if existingCategoryKey <> "" then m.livePopularCategoryPositions[existingCategoryKey] = existingCategoryIndex
+                    if existingCategoryKey <> "" and not m.liveChannelsById.DoesExist(existingCategoryKey) then m.liveChannelsById[existingCategoryKey] = existingCategoryChannel
+                    existingEditorialKey = LivePopularDeltaEditorialKey(existingCategoryChannel)
+                    if existingEditorialKey <> "" and not m.livePopularEditorialPositions.DoesExist(existingEditorialKey)
+                        m.livePopularEditorialPositions[existingEditorialKey] = existingCategoryKey
+                    end if
+                end for
+            end if
+        end for
+    end if
+    deltaChannels = result.deltaChannels
+    if deltaChannels <> invalid
+        for each incomingChannel in deltaChannels
+            stableKey = LivePopularDeltaKey(incomingChannel)
+            if stableKey = "" then stableKey = LCase(LiveProbeKeyOf(incomingChannel))
+            if stableKey = "" then continue for
+            categoryId = LCase(SafeStr(incomingChannel.categoryName).Trim())
+            if categoryId = "" then categoryId = "otros"
+            categoryChannels = m.liveChannelsByCategory[categoryId]
+            if categoryChannels = invalid then categoryChannels = []
+            globalIndex = -1
+            if m.livePopularChannelPositions.DoesExist(stableKey)
+                globalIndex = m.livePopularChannelPositions[stableKey]
+            else if m.liveChannelsById.DoesExist(stableKey)
+                for scanIndex = 0 to m.allPortalLiveChannels.Count() - 1
+                    if LivePopularDeltaKey(m.allPortalLiveChannels[scanIndex]) = stableKey
+                        globalIndex = scanIndex
+                        exit for
+                    end if
+                end for
+            end if
+            categoryIndex = -1
+            if m.livePopularCategoryPositions.DoesExist(stableKey)
+                categoryIndex = m.livePopularCategoryPositions[stableKey]
+                if categoryIndex >= categoryChannels.Count() then categoryIndex = -1
+            end if
+            if categoryIndex < 0
+                for scanCategoryIndex = 0 to categoryChannels.Count() - 1
+                    if LivePopularDeltaKey(categoryChannels[scanCategoryIndex]) = stableKey
+                        categoryIndex = scanCategoryIndex
+                        exit for
+                    end if
+                end for
+            end if
+            editorialKey = LivePopularDeltaEditorialKey(incomingChannel)
+            existingEditorialKey = ""
+            if editorialKey <> "" and m.livePopularEditorialPositions.DoesExist(editorialKey)
+                existingEditorialKey = SafeStr(m.livePopularEditorialPositions[editorialKey])
+            end if
+            if existingEditorialKey <> "" and existingEditorialKey <> stableKey
+                existingEditorialChannel = m.liveChannelsById[existingEditorialKey]
+                if existingEditorialChannel <> invalid and not LivePopularDeltaBefore(incomingChannel, existingEditorialChannel)
+                    continue for
+                end if
+                oldGlobalIndex = -1
+                oldCategoryIndex = -1
+                if m.livePopularChannelPositions.DoesExist(existingEditorialKey) then oldGlobalIndex = m.livePopularChannelPositions[existingEditorialKey]
+                if m.livePopularCategoryPositions.DoesExist(existingEditorialKey) then oldCategoryIndex = m.livePopularCategoryPositions[existingEditorialKey]
+                if oldGlobalIndex < 0
+                    for oldScanIndex = 0 to m.allPortalLiveChannels.Count() - 1
+                        if LivePopularDeltaKey(m.allPortalLiveChannels[oldScanIndex]) = existingEditorialKey
+                            oldGlobalIndex = oldScanIndex
+                            exit for
+                        end if
+                    end for
+                end if
+                if oldCategoryIndex < 0
+                    for oldScanCategoryIndex = 0 to categoryChannels.Count() - 1
+                        if LivePopularDeltaKey(categoryChannels[oldScanCategoryIndex]) = existingEditorialKey
+                            oldCategoryIndex = oldScanCategoryIndex
+                            exit for
+                        end if
+                    end for
+                end if
+                globalIndex = oldGlobalIndex
+                categoryIndex = oldCategoryIndex
+                if m.liveChannelsById.DoesExist(existingEditorialKey) then m.liveChannelsById.Delete(existingEditorialKey)
+                if m.livePopularChannelPositions.DoesExist(existingEditorialKey) then m.livePopularChannelPositions.Delete(existingEditorialKey)
+                if m.livePopularCategoryPositions.DoesExist(existingEditorialKey) then m.livePopularCategoryPositions.Delete(existingEditorialKey)
+            end if
+            channelCopy = incomingChannel
+            if globalIndex >= 0 and globalIndex < m.allPortalLiveChannels.Count()
+                channelCopy = LivePopularDeltaCloneChannel(incomingChannel)
+                m.allPortalLiveChannels[globalIndex] = channelCopy
+            else
+                globalIndex = m.allPortalLiveChannels.Count()
+                m.allPortalLiveChannels.Push(channelCopy)
+            end if
+            m.livePopularChannelPositions[stableKey] = globalIndex
+            insertedIndex = LivePopularInsertCategoryChannel(categoryChannels, channelCopy, categoryIndex)
+            m.livePopularCategoryPositions[stableKey] = insertedIndex
+            m.liveChannelsByCategory[categoryId] = categoryChannels
+            m.liveChannelsById[stableKey] = channelCopy
+            if editorialKey <> "" then m.livePopularEditorialPositions[editorialKey] = stableKey
+        end for
+    end if
+    visibleCounts = {}
+    for each categoryId in m.liveChannelsByCategory
+        categoryChannels = m.liveChannelsByCategory[categoryId]
+        if categoryChannels <> invalid then visibleCounts[categoryId] = categoryChannels.Count()
+    end for
+    LivePopularUpdateCategoryCounts(visibleCounts)
+    m.livePopularTotalChannels = m.allPortalLiveChannels.Count()
+    m.liveLocalLoaded = true
+end sub
+
+sub LivePopularUpdateFinalCategoryCounts(result as Object)
+    counts = {}
+    if result <> invalid
+        if result.channelIndexes <> invalid
+            if result.channelIndexes.byCategory <> invalid
+                for each categoryId in result.channelIndexes.byCategory
+                    categoryChannels = result.channelIndexes.byCategory[categoryId]
+                    if categoryChannels <> invalid then counts[categoryId] = categoryChannels.Count()
+                end for
+            end if
+        end if
+    end if
+    LivePopularUpdateCategoryCounts(counts)
+end sub
+
+sub LiveGuideRestorePopularListSelection()
+    if m.liveUserMoved = true
+        m.liveGuideRestoreChannelKey = ""
+        return
+    end if
+    if SafeStr(m.liveGuideRestoreChannelKey) = "" or m.items = invalid then return
+    targetKey = SafeStr(m.liveGuideRestoreChannelKey)
+    for itemIndex = 0 to m.items.Count() - 1
+        if LiveProbeKeyOf(m.items[itemIndex]) = targetKey
+            m.gridIdx = itemIndex
+            m.rowOffset = m.liveGuideRestoreRowOffset
+            if m.liveTvScreen <> invalid then m.liveTvScreen.selectedIndex = itemIndex
+            m.liveGuideRestoreChannelKey = ""
+            PraxiProviderLog("TV", "LISTA popular restaurada | canalId=coincidente | selectedIndex=" + itemIndex.ToStr() + " | rowOffset=" + m.rowOffset.ToStr())
+            return
+        end if
+    end for
+    if m.liveProbeBatchActive <> true and not LiveProbeHasMore()
+        fallbackIndex = m.liveGuideRestoreSelectedIndex
+        if fallbackIndex < 0 then fallbackIndex = 0
+        if m.items.Count() > 0 and fallbackIndex >= m.items.Count() then fallbackIndex = m.items.Count() - 1
+        if m.items.Count() > 0
+            m.gridIdx = fallbackIndex
+            m.rowOffset = m.liveGuideRestoreRowOffset
+            if m.liveTvScreen <> invalid then m.liveTvScreen.selectedIndex = fallbackIndex
+        end if
+        m.liveGuideRestoreChannelKey = ""
+        PraxiProviderLog("TV", "LISTA popular restaurada | canalId=no_disponible | selectedIndex=" + fallbackIndex.ToStr() + " | rowOffset=" + m.rowOffset.ToStr())
+    end if
+end sub
+
 function LiveProbeHasMore() as Boolean
     if m.liveProbeQueue = invalid then return false
     return m.liveProbeNext < m.liveProbeQueue.Count()
@@ -809,6 +1082,7 @@ sub LiveProbeFinishBatch()
     if m.liveGuideActive = true
         LiveGuideFlush()
         LiveGuideCompleteInitialFocus()
+        LiveGuideRestorePopularListSelection()
     end if
     m.gridState = Tern(m.items.Count() > 0, "ready", "empty")
     UpdateLiveLoadMoreControl()
@@ -941,18 +1215,36 @@ sub OnLiveLocalTaskResult(event as Object)
     result = event.GetData()
     if result <> invalid and result.partial = true
         if m.liveGuideActive = true and SafeStr(result.sourceKey) = "popular"
-            m.allPortalLiveChannels = result.channels
-            if m.allPortalLiveChannels = invalid then m.allPortalLiveChannels = []
-            m.liveChannelsByCategory = {}
-            m.liveChannelsById = {}
-            if result.channelIndexes <> invalid
-                if result.channelIndexes.byCategory <> invalid then m.liveChannelsByCategory = result.channelIndexes.byCategory
-                if result.channelIndexes.byId <> invalid then m.liveChannelsById = result.channelIndexes.byId
-            end if
-            m.liveLocalLoaded = true
-            if m.liveGuideMode = "popular" and m.livePendingKind = "popular"
-                m.liveGuideSubtitle.text = "Canales disponibles · Actualizando fuentes…"
-                StartLivePreviewForFocusedCategory()
+            sequence = 0
+            if result.deltaSequence <> invalid then sequence = result.deltaSequence
+            if sequence > m.livePopularLastDeltaSequence
+                LivePopularApplyPartialResult(result)
+                m.livePopularLastDeltaSequence = sequence
+                elapsedSeconds = 0
+                if m.liveLocalTaskClock <> invalid then elapsedSeconds = Int((m.liveLocalTaskClock.TotalMilliseconds() + 500) / 1000)
+                categoryCount = 0
+                if m.liveGuideCategoryCounts <> invalid then categoryCount = m.liveGuideCategoryCounts.Count()
+                if m.livePopularFirstPartialShown <> true and categoryCount > 0
+                    m.livePopularFirstPartialShown = true
+                    PraxiProviderLog("TV", "CATEGORIAS parciales mostradas | fuentesOk=" + SafeStr(result.successfulSources) + " | canales=" + m.livePopularTotalChannels.ToStr() + " | categorias=" + categoryCount.ToStr() + " | transcurrido=" + elapsedSeconds.ToStr() + "s")
+                end if
+                if m.region = "guide"
+                    if m.livePendingKind = "popularCategory"
+                        OpenLivePartialPopularCategory(SafeStr(m.livePendingPopularCategory), m.livePendingIdx)
+                    else if m.livePendingKind = "popular"
+                        if m.livePreviewActive = true
+                            LivePreviewApplyCatalogDelta()
+                        else if m.livePreviewStartPending <> true and m.livePopularPreviewUserSuppressed <> true and m.liveGuideSelectedIndex < 9
+                            StartLivePreviewForFocusedCategory()
+                        end if
+                        if m.player <> invalid then UpdateLivePreviewInfo()
+                        m.liveGuideSubtitle.text = "Canales disponibles · Actualizando fuentes…"
+                    end if
+                else if m.region = "liveList"
+                    m.livePopularListRefreshPending = true
+                end if
+                PraxiProviderLog("TV", "ACTUALIZACION parcial aplicada | fuentesOk=" + SafeStr(result.successfulSources) + " | canales=" + m.livePopularTotalChannels.ToStr() + " | preview=sin_reinicio | foco=conservado")
+                PraxiMemLog("TV parcial aplicado · fuentesOk=" + SafeStr(result.successfulSources) + " · canales=" + m.livePopularTotalChannels.ToStr())
             end if
         end if
         return
@@ -989,13 +1281,48 @@ sub OnLiveLocalTaskResult(event as Object)
     if m.liveGuideActive = true
         loadedKey = SafeStr(result.sourceKey)
         if loadedKey = "" then loadedKey = SafeStr(m.livePendingSource)
+        if loadedKey = "popular"
+            LiveGuideStoreSource(loadedKey, result)
+            m.allPortalLiveChannels = result.channels
+            if m.allPortalLiveChannels = invalid then m.allPortalLiveChannels = []
+            m.liveChannelsByCategory = {}
+            m.liveChannelsById = {}
+            if result.channelIndexes <> invalid
+                if result.channelIndexes.byCategory <> invalid then m.liveChannelsByCategory = result.channelIndexes.byCategory
+                if result.channelIndexes.byId <> invalid then m.liveChannelsById = result.channelIndexes.byId
+            end if
+            m.liveGuideCategoryData = result.categories
+            if m.liveGuideCategoryData = invalid then m.liveGuideCategoryData = []
+            m.liveLocalLoaded = true
+            m.livePopularTotalChannels = channelCount
+            m.livePopularChannelPositions = {}
+            m.livePopularCategoryPositions = {}
+            m.livePopularEditorialPositions = {}
+            m.livePopularLastDeltaSequence = 0
+            LivePopularUpdateFinalCategoryCounts(result)
+            if m.region = "liveList"
+                m.livePopularListRefreshPending = true
+            else if m.livePendingKind = "popularCategory"
+                OpenLivePendingSelection()
+            else if m.region = "guide"
+                m.liveGuideSubtitle.text = "Canales disponibles · fuentes listas."
+                if m.livePreviewActive = true
+                    LivePreviewApplyCatalogDelta()
+                else if m.livePreviewStartPending <> true and m.livePopularPreviewUserSuppressed <> true and m.liveGuideSelectedIndex < 9
+                    StartLivePreviewForFocusedCategory()
+                end if
+                if m.player <> invalid then UpdateLivePreviewInfo()
+            end if
+            viewState = "mosaico_reutilizado"
+            if m.region = "liveList" then viewState = "lista_conservada"
+            PraxiProviderLog("TV", "RESULTADO final aplicado | canales=" + channelCount.ToStr() + " | categorias=" + categoryCount.ToStr() + " | vista=" + viewState + " | preview=sin_reinicio | foco=conservado")
+            PraxiMemLog("TV resultado final aplicado · canales=" + channelCount.ToStr())
+            return
+        end if
         LiveGuideStoreSource(loadedKey, result)
         m.liveLocalLoaded = true
         if loadedKey <> "" and loadedKey = SafeStr(m.livePendingSource)
             OpenLivePendingSelection()
-            if loadedKey = "popular" and SafeStr(m.livePendingKind) = "popular"
-                PraxiProviderLog("TV", "TV TASK: categorías populares mostradas · transcurrido=" + elapsedSeconds.ToStr() + " s")
-            end if
         else
             HideLiveEntryOverlay("resultado")
         end if

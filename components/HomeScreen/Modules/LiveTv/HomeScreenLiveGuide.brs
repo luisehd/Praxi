@@ -43,6 +43,19 @@ function StartLiveGuide() as Boolean
     m.lastLiveSearch = ""
     m.liveGuideCategories = []
     m.liveLocalLoaded = false
+    m.livePopularFirstPartialShown = false
+    m.livePopularLastDeltaSequence = 0
+    m.livePopularChannelPositions = {}
+    m.livePopularCategoryPositions = {}
+    m.livePopularEditorialPositions = {}
+    m.liveGuideCategoryCounts = {}
+    m.livePopularTotalChannels = 0
+    m.livePopularPreviewUserSuppressed = false
+    m.livePopularListRefreshPending = false
+    m.livePopularListSelectionByCategory = {}
+    m.liveGuideRestoreChannelKey = ""
+    m.liveGuideRestoreSelectedIndex = 0
+    m.liveGuideRestoreRowOffset = 0
     m.categories = []
     m.catIdx = 0
     m.liveGuideRoot.visible = true
@@ -563,6 +576,13 @@ sub MoveLiveGuide(direction as String)
             if idx + cols < n then m.liveGuideSelectedIndex = idx + cols
         end if
     end if
+    if m.liveGuideMode = "popular"
+        if m.liveGuideSelectedIndex < categoryCount
+            m.livePopularPreviewUserSuppressed = false
+        else
+            m.livePopularPreviewUserSuppressed = true
+        end if
+    end if
     ringReady = false
     if m.liveRingCards <> invalid
         if m.liveRingCards.Count() = categoryCount then ringReady = true
@@ -660,6 +680,7 @@ sub LiveGuideClearFailure()
 end sub
 
 sub ShowLivePopularTiles()
+    m.livePopularPreviewUserSuppressed = false
     m.liveActivePopularCategory = ""
     m.liveSearchProbeMode = false
     m.liveGuideMode = "popular"
@@ -882,11 +903,66 @@ sub RequestLiveSelection(sourceKey as String, kind as String, idx as Integer)
         CancelLiveEntryOverlayTimeout()
         ShowLiveEntryOverlay()
     end if
+    if sourceKey = "popular" and kind = "popularCategory" and m.liveLocalTask <> invalid and m.liveLocalLoaded = true
+        OpenLivePartialPopularCategory(m.livePendingPopularCategory, idx)
+        return
+    end if
     if LiveSourceCacheFresh(sourceKey)
         OpenLivePendingSelection()
         return
     end if
     StartLiveLocalTask(sourceKey)
+end sub
+
+sub LiveGuidePreparePopularListRestore(categoryId as String)
+    m.liveGuideRestoreChannelKey = ""
+    m.liveGuideRestoreSelectedIndex = 0
+    m.liveGuideRestoreRowOffset = 0
+    if m.livePopularListSelectionByCategory = invalid then return
+    if not m.livePopularListSelectionByCategory.DoesExist(categoryId) then return
+    saved = m.livePopularListSelectionByCategory[categoryId]
+    if saved = invalid then return
+    m.liveGuideRestoreChannelKey = SafeStr(saved.channelKey)
+    if saved.selectedIndex <> invalid then m.liveGuideRestoreSelectedIndex = saved.selectedIndex
+    if saved.rowOffset <> invalid then m.liveGuideRestoreRowOffset = saved.rowOffset
+end sub
+
+sub OpenLivePartialPopularCategory(categoryId as String, idx as Integer)
+    categoryId = LCase(categoryId.Trim())
+    if categoryId = "" or m.liveChannelsByCategory = invalid then return
+    channels = m.liveChannelsByCategory[categoryId]
+    if channels = invalid or channels.Count() = 0 then return
+    title = categoryId
+    for each tile in m.liveGuideCategories
+        if tile.isPopularCategory = true and LCase(SafeStr(tile.popularCategory)) = categoryId
+            title = SafeStr(tile.name)
+            exit for
+        end if
+    end for
+    m.liveSearchProbeMode = false
+    m.liveActivePopularCategory = categoryId
+    m.categories = [{ id: categoryId, label: title, isLocalAllChannels: true, groupKey: categoryId }]
+    m.catIdx = 0
+    m.livePendingSource = "popular"
+    m.livePendingKind = "popularCategory"
+    m.livePendingPopularCategory = categoryId
+    m.livePendingIdx = idx
+    LiveGuidePreparePopularListRestore(categoryId)
+    OpenLiveChannelList(title, idx)
+end sub
+
+sub LiveGuideRememberPopularListSelection()
+    if m.liveGuideMode <> "popular" then return
+    categoryId = SafeStr(m.liveActivePopularCategory)
+    if categoryId = "" or m.items = invalid or m.items.Count() = 0 then return
+    selectedIndex = 0
+    if m.liveTvScreen <> invalid then selectedIndex = m.liveTvScreen.selectedIndex
+    if selectedIndex < 0 or selectedIndex >= m.items.Count() then selectedIndex = m.gridIdx
+    if selectedIndex < 0 or selectedIndex >= m.items.Count() then selectedIndex = 0
+    channelKey = LiveStableId(m.items[selectedIndex])
+    if channelKey = "" then return
+    if m.livePopularListSelectionByCategory = invalid then m.livePopularListSelectionByCategory = {}
+    m.livePopularListSelectionByCategory[categoryId] = { channelKey: channelKey, selectedIndex: selectedIndex, rowOffset: m.rowOffset }
 end sub
 
 ' Activa la fuente pendiente y abre su lista; cada país usa su M3U exclusiva.
@@ -906,13 +982,9 @@ sub OpenLivePendingSelection()
     idx = m.livePendingIdx
     if m.livePendingKind = "popular"
         m.liveGuideSubtitle.text = "Canales disponibles · fuentes listas."
-        if m.livePreviewCategoryId <> "" and cache.byCategory <> invalid
-            finalPreviewChannels = cache.byCategory[m.livePreviewCategoryId]
-            if finalPreviewChannels <> invalid then LivePreviewRefreshCandidatePool(finalPreviewChannels)
-        end if
-        m.categories = []
-        m.catIdx = 0
-        ShowLivePopularTiles()
+        if m.livePreviewActive = true then LivePreviewApplyCatalogDelta()
+        if m.player <> invalid then UpdateLivePreviewInfo()
+        if m.liveGuideGrid <> invalid then m.liveGuideGrid.visible = true
         return
     else if m.livePendingKind = "popularCategory"
         categoryId = LCase(SafeStr(m.livePendingPopularCategory))
@@ -930,6 +1002,7 @@ sub OpenLivePendingSelection()
                 exit for
             end if
         end for
+        LiveGuidePreparePopularListRestore(categoryId)
         OpenLiveChannelList(title, idx)
         return
     else if m.livePendingKind = "allChannels"
@@ -1126,6 +1199,7 @@ sub TvAfterPlayerClosed()
 end sub
 
 sub ReturnToLiveGuide()
+    if m.liveGuideMode = "popular" then LiveGuideRememberPopularListSelection()
     if m.player.visible and not m.liveFullscreen then ClosePlayer()
     if m.liveTvScreen <> invalid then m.liveTvScreen.visible = false
     StopLivePreview()
@@ -1136,15 +1210,21 @@ sub ReturnToLiveGuide()
         m.liveTvScreen.helpText = ""
     end if
     if m.liveGuideMode = "popular"
-        cache = invalid
+        m.livePopularPreviewUserSuppressed = true
         cache = LiveSourceCacheGet("popular")
         if cache <> invalid
             m.allPortalLiveChannels = cache.channels
             m.liveChannelsByCategory = cache.byCategory
             m.liveChannelsById = cache.byId
+            m.livePopularChannelPositions = {}
+            m.livePopularCategoryPositions = {}
+            m.livePopularEditorialPositions = {}
         end if
         m.categories = []
         m.catIdx = 0
+        m.livePendingKind = "popular"
+        m.livePendingSource = "popular"
+        m.livePendingPopularCategory = ""
     end if
     m.liveSearchProbeMode = false
     m.liveGuideGenreSelected = false
@@ -1158,8 +1238,15 @@ sub ReturnToLiveGuide()
     m.liveGuideStatus.visible = false
     RenderHeader()
     LiveGuideApplyTexts()
-    RenderLiveGuideCategories()
-    m.liveGuideGrid.SetFocus(true)
+    if m.liveGuideMode = "popular"
+        if m.livePopularListRefreshPending = true
+            PraxiProviderLog("TV", "ACTUALIZACIONES diferidas aplicadas al regresar al mosaico | categoria=" + SafeStr(m.liveActivePopularCategory) + " | canales=" + SafeStr(m.livePopularTotalChannels) + " | foco=conservado")
+            m.livePopularListRefreshPending = false
+        end if
+    else
+        RenderLiveGuideCategories()
+    end if
+    if m.liveGuideGrid <> invalid then m.liveGuideGrid.SetFocus(true)
 end sub
 
 sub CancelLiveGuideLocalTask()

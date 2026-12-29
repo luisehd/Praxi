@@ -1,3 +1,18 @@
+Versión: 7.3 build 515
+Fecha: 28/12/2026
+Hora: 23:29 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · catálogo popular incremental
+Motivo / Contexto: Mostrar y actualizar las categorías desde el primer resultado parcial sin reconstruir el mosaico ni interrumpir la vista previa o la navegación.
+Cambio realizado:
+- LiveLocalTask publica diferencias por canal con ID estable, secuencia, total y conteos por categoría; deja de generar snapshots completos por fuente. Las diferencias incluyen claves de orden editorial y fuente/entrada para reproducir el mismo orden y deduplicación del catálogo final; la ordenación definitiva se ejecuta una sola vez al final.
+- HomeScreenLiveProbe aplica diferencias idempotentes sobre el catálogo e índices existentes, inserta o reemplaza canales sin duplicar la clave editorial y conserva el orden parcial. El resultado final reemplaza los datos de fondo sin reconstruir el mosaico, mover el foco ni reiniciar el VideoPlayer.
+- HomeScreenLiveGuide conserva el mosaico y la selección al terminar; permite abrir una categoría con datos parciales y difiere los cambios visibles de una lista abierta hasta regresar. Al volver a abrirla restaura canal por ID estable, selectedIndex y rowOffset. La vista previa no se reinicia ni se inicia automáticamente tras volver de una lista o al dejar el foco en botones.
+- HomeScreenLiveChannels actualiza el pool de candidatos de una vista previa activa sin invocar PlayLiveItem ni sustituir la reproducción actual; libera los índices incrementales al salir de TV.
+- reglas_globales_del_proyecto.txt: §13.2 documenta el protocolo incremental, conservación de foco/reproducción y actualización diferida de listas.
+- manifest: build_version 514 -> 515.
+Módulos afectados: TV en vivo · LiveLocalTask · guía de categorías · listas de canales · vista previa · documentación global · distribución Roku.
+Impacto / Notas: No se modifican fuentes, parser M3U, agregación, prioridad de alternativas, ordenación final, diseño del mosaico, HomeScreenLiveGuideRing, HomeScreenLiveFullPanel, LiveLocalTask.xml, EPG, YouTube ni VideoPlayerCore. La validación en Roku de tiempos, foco, continuidad de HBO Xtreme y memoria queda pendiente del dispositivo.
+
 Versión: 7.3 build 514
 Fecha: 28/12/2026
 Hora: 13:41 (UTC-6)

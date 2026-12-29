@@ -223,6 +223,17 @@ sub StopLivePreview()
     m.livePreviewCategoryId = ""
 end sub
 
+sub LivePreviewApplyCatalogDelta()
+    if m.livePreviewActive <> true then return
+    categoryId = SafeStr(m.livePreviewCategoryId)
+    if categoryId = "" or m.liveChannelsByCategory = invalid then return
+    channels = m.liveChannelsByCategory[categoryId]
+    if channels = invalid then return
+    currentKey = SafeStr(m.livePreviewChannelKey)
+    LivePreviewRefreshCandidatePool(channels)
+    if currentKey <> "" then m.livePreviewChannelKey = currentKey
+end sub
+
 sub LivePreviewRefreshCandidatePool(channels as Object)
     if channels = invalid then return
     currentKey = SafeStr(m.livePreviewChannelKey)
@@ -684,4 +695,13 @@ sub ClearLiveSessionLists()
     m.liveGuideCategoryData = []
     m.liveLocalLoaded = false
     m.livePendingSource = ""
+    m.livePopularChannelPositions = {}
+    m.livePopularCategoryPositions = {}
+    m.livePopularEditorialPositions = {}
+    m.liveGuideCategoryCounts = {}
+    m.livePopularTotalChannels = 0
+    m.livePopularPreviewUserSuppressed = false
+    m.livePopularListRefreshPending = false
+    m.livePopularListSelectionByCategory = {}
+    m.liveGuideRestoreChannelKey = ""
 end sub
