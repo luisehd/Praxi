@@ -505,20 +505,15 @@ end sub
 
 function LocalLiveSegmentTypeText(info as Dynamic) as String
     if info = invalid or type(info) <> "roAssociativeArray" then return ""
-    if info.DoesExist("segType")
-        numericType = Val(SafeStr(info.segType))
-        if numericType = 0 then return "video"
-        if numericType = 2 then return "mux"
-        return "tipo_" + numericType.ToStr()
-    end if
-    if info.DoesExist("SegType")
-        numericType = Val(SafeStr(info.SegType))
-        if numericType = 0 then return "video"
-        if numericType = 2 then return "mux"
-        return "tipo_" + numericType.ToStr()
-    end if
-    if info.DoesExist("segTypeStr") then return LCase(SafeStr(info.segTypeStr))
-    if info.DoesExist("SegTypeStr") then return LCase(SafeStr(info.SegTypeStr))
+    rawType = ""
+    if info.DoesExist("segType") and info.segType <> invalid then rawType = SafeStr(info.segType)
+    if rawType = "" and info.DoesExist("SegType") and info.SegType <> invalid then rawType = SafeStr(info.SegType)
+    normalized = LCase(rawType.Trim())
+    if normalized = "video" or normalized = "0" or normalized = "0.0" then return "video"
+    if normalized = "mux" or normalized = "2" or normalized = "2.0" then return "mux"
+    if normalized <> "" then return "tipo_" + PraxiSafeLogErrorText(normalized)
+    if info.DoesExist("segTypeStr") and info.segTypeStr <> invalid then return LCase(SafeStr(info.segTypeStr))
+    if info.DoesExist("SegTypeStr") and info.SegTypeStr <> invalid then return LCase(SafeStr(info.SegTypeStr))
     return ""
 end function
 
