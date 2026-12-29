@@ -839,5 +839,6 @@ function LSA_ParseSps(nal as Object) as Object
     out.sarPresent = sarPresent
     out.dar = dar
     out.reason = "ok"
+    if not sarPresent then out.reason = "sps_sin_sar_explicito"
     return out
 end function
