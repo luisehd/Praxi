@@ -494,9 +494,9 @@ function LSA_ParseMpeg2(data as Object) as Object
     LSA_BrBits(headerBits, 10)
     LSA_BrBit(headerBits)
     loadIntra = LSA_BrBit(headerBits)
-    if loadIntra = 1 then LSA_BrBits(headerBits, 512)
+    if loadIntra = 1 then LSA_BrSkip(headerBits, 512)
     loadNonIntra = LSA_BrBit(headerBits)
-    if loadNonIntra = 1 then LSA_BrBits(headerBits, 512)
+    if loadNonIntra = 1 then LSA_BrSkip(headerBits, 512)
     if headerBits.failed or marker <> 1
         out.headerVideo = true
         out.reason = "mpeg2_sequence_header_invalido"
@@ -819,6 +819,15 @@ function LSA_BrBit(br as Object) as Integer
     shift = 7 - (br.bitPosition mod 8)
     br.bitPosition = br.bitPosition + 1
     return (byteValue >> shift) AND 1
+end function
+
+function LSA_BrSkip(br as Object, n as Integer) as Boolean
+    if n < 0 or br.bitPosition + n > br.bitCount
+        br.failed = true
+        return false
+    end if
+    br.bitPosition = br.bitPosition + n
+    return true
 end function
 
 function LSA_BrBits(br as Object, n as Integer) as Integer
