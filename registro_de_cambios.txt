@@ -1,3 +1,8 @@
+## Build 526 | 29/12/2026 06:11 UTC-6 | TV en vivo
+Motivo: Evitar que una alternativa seleccionada permanezca cargando indefinidamente cuando no alcanza playing.
+Cambio: Watchdog absoluto de 15 s desde la asignación del contenido; buffering, segmentos, precarga y aspecto no reinician el plazo. Pausa explícita conserva el tiempo restante; avance automático por sin_playing y fallo final sin reiniciar opciones.
+Archivos: components/VideoPlayer/VideoPlayerLiveTv.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLivePlayback.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: Casos sintéticos de temporización y revisión estructural; compilación BrightScript y prueba física Roku no comprobadas. Solo TV en vivo; EPG y otros módulos sin cambios.
 ## Build 525 | 29/12/2026 05:55 UTC-6 | TV en vivo
 Motivo: Clasificar el aspecto de señales MPEG-2 transportadas en TS, sin ampliar el análisis a HEVC ni fMP4.
 Cambio: Se analiza sequence header MPEG-2 y sus extensiones de secuencia/display sobre el PID de video; se calcula SAR/DAR, se excluyen falsos positivos de otros PID, los segmentos cortos liberan cupo útil y el sondeo se detiene al confirmar el aspecto.

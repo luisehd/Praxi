@@ -23,6 +23,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     if idx < 0 or idx >= m.items.Count() then return
     RecoveryCancel()
+    m.localLiveNoPlayingFailureHandled = false
     if m.liveReconnecting <> true then m.liveReconnectCount = 0
     m.liveReconnectIdx = idx
     m.liveReconnectFullscreen = fullscreen
@@ -371,6 +372,16 @@ end sub
 sub HandleLivePlaybackError(reason as String)
     if m.NAV = invalid or m.navIdx < 0 or m.navIdx >= m.NAV.Count() then return
     if not IsLiveSection(m.NAV[m.navIdx].id) then return
+    if InStr(1, LCase(SafeStr(m.player.lastErrorDetail)), "motivo=sin_playing") > 0
+        if m.localLiveNoPlayingFailureHandled = true then return
+        m.localLiveNoPlayingFailureHandled = true
+        if m.liveReconnectTimer <> invalid then m.liveReconnectTimer.control = "stop"
+        m.liveReconnectPending = false
+        m.switchingLive = false
+        PraxiProviderLog("TV", "RECUPERACIÓN: última opción sin playing; se muestra fallo final sin reiniciar el ciclo")
+        LiveReconnectGiveUp()
+        return
+    end if
     if m.liveReconnectPending = true then return
     m.switchingLive = false
     LogLivePlaybackFailure(reason)
