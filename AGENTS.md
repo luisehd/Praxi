@@ -47,6 +47,7 @@
 ## Inspección previa
 
 - Antes de proponer o editar, verifica en una sola tanda: estado del árbol si hay clon local, último commit remoto de `main` y commit base de trabajo.
+- La falta de clon local no detiene una implementación autorizada si las herramientas del repositorio permiten leer íntegramente los archivos, aplicar el árbol completo de cambios y validar el diff y el contenido resultante. Solo debe detenerse si falta una capacidad concreta imprescindible para completar o validar el cambio; en ese caso informará la capacidad exacta que falta, no un bloqueo genérico por falta de clon o de red.
 - Lee reglas globales y del módulo afectado según la sección de reglas.
 - Lee del registro solo las últimas 5 entradas, o las entradas desde el build base conocido si son más. Para regresiones o historial de un módulo, busca por build o módulo en el registro activo y en `historial_cambios/`, y lee solo las coincidencias.
 - Sincroniza el clon solo con `git pull --ff-only` y árbol limpio. Si hay conflictos o cambios sin guardar, detente y consulta.
@@ -126,12 +127,13 @@ Validación e impacto: comprobado / no comprobado; ...
 - Fecha y hora en America/Mexico_City. Sin logs completos, sin repetir reglas y sin hash de commit. Registra solo cambios verificables.
 - El registro activo guarda entre 20 y 30 entradas. Al llegar a 31, archiva las 11 más antiguas en `historial_cambios/registro_builds_XXX_YYY.txt`, en bloques de 50 builds, y deja 20 activas.
 - La rotación está preautorizada y va en el mismo commit del build que la dispara: mueve el texto exacto sin reescribir entradas viejas y verifica que entradas antes = activas después + archivadas, con primer y último build movidos.
+- Las entradas nuevas usarán únicamente el formato canónico definido en esta sección. No se reescribirán ni normalizarán entradas históricas dentro de una tarea de código; cualquier normalización del registro requiere autorización separada. Para contar entradas activas se contarán los encabezados de versión del registro vigente, sin contar la cabecera general.
 
 ## Distribución ZIP
 
 - El ZIP instalable contiene `manifest` en la raíz, sin carpeta contenedora. Nunca entregues ZIP de `/archive/refs/heads/`.
 - El ZIP excluye siempre: `.git/*`, `.github/*`, `.gitattributes`, `*.DS_Store`, `*.md`, `*.zip`, `registro_de_cambios.txt`, `reglas_globales_del_proyecto.txt`, `reglas_modulos/**`, `historial_cambios/**`, `LEEME.txt` y archivos locales de prueba o HTML que no sean de ejecución.
-- Verifica que el workflow genere el paquete con esas exclusiones y lo adjunte al Release `latest`. Si el workflow no existe o las exclusiones están mal, infórmalo y pide autorización: no lo crees ni lo modifiques fuera del alcance autorizado.
+- Tras generar el ZIP, verifica el listado de nombres incluido en el paquete: manifest debe estar en la raíz y no deben aparecer AGENTS.md, reglas_globales_del_proyecto.txt, reglas_modulos/**, registro_de_cambios.txt ni historial_cambios/**. No basta con verificar que el asset existe.
 - Tras publicar en `main` un build de código, espera 12 segundos e identifica la ejecución de GitHub Actions cuyo `head_sha` sea exactamente el SHA publicado y cuyo evento sea `push`. Consúltala cada 5 segundos hasta `completed` con conclusión `success`.
 - Solo después consulta el Release `latest` y verifica el asset exacto de la versión y build publicados, con estado `uploaded` y su `browser_download_url` oficial. Nunca construyas ni deduzcas la URL.
 - La tarea solo está terminada con ambas condiciones: workflow correcto en `success` y asset exacto `uploaded`. Publicar en `main` no basta.
