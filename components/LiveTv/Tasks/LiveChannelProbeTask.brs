@@ -16,7 +16,7 @@ sub runLiveChannelProbe()
         urls = []
         if SafeProbeString(m.top.url) <> "" then urls.Push(SafeProbeString(m.top.url))
     end if
-    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], cancelledIndexes: [], elapsedByIndex: {}, heightByIndex: {}, aspectRankByIndex: {}, aspectStateByIndex: {}, aspectWidthByIndex: {}, aspectHeightByIndex: {}, aspectRatioByIndex: {}, bestBand: 3, bestSpanish: false, bestHeight: 0, diag: [] }
+    result = { seq: SafeProbeString(m.top.seq), generation: m.top.generation, show: false, reason: "", orderedIndexes: [], successfulIndexes: [], spanishIndexes: [], timedOutIndexes: [], cancelledIndexes: [], elapsedByIndex: {}, heightByIndex: {}, aspectRankByIndex: {}, aspectStateByIndex: {}, aspectWidthByIndex: {}, aspectHeightByIndex: {}, aspectRatioByIndex: {}, aspectVariantCountByIndex: {}, aspectResolutionsByIndex: {}, aspectHttpByIndex: {}, aspectTruncatedByIndex: {}, bestBand: 3, bestSpanish: false, bestHeight: 0, diag: [] }
     if urls.Count() = 0
         result.reason = "url"
         m.top.result = result
@@ -48,6 +48,10 @@ sub runLiveChannelProbe()
         result.aspectWidthByIndex[diagKey] = 0
         result.aspectHeightByIndex[diagKey] = 0
         result.aspectRatioByIndex[diagKey] = 0.0
+        result.aspectVariantCountByIndex[diagKey] = 0
+        result.aspectResolutionsByIndex[diagKey] = "--"
+        result.aspectHttpByIndex[diagKey] = "sin_respuesta"
+        result.aspectTruncatedByIndex[diagKey] = false
     end for
     retryIndexes = m.top.candidateRetryIndexes
     retryOnly = false
@@ -141,6 +145,10 @@ sub runLiveChannelProbe()
                     result.aspectWidthByIndex[aspectKey] = aspectInfo.width
                     result.aspectHeightByIndex[aspectKey] = aspectInfo.height
                     result.aspectRatioByIndex[aspectKey] = aspectInfo.ratio
+                    result.aspectVariantCountByIndex[aspectKey] = aspectInfo.variants
+                    result.aspectResolutionsByIndex[aspectKey] = aspectInfo.resolutions
+                    result.aspectHttpByIndex[aspectKey] = code.ToStr()
+                    result.aspectTruncatedByIndex[aspectKey] = readCut
                     diagItems[index] = LiveProbeDiagText(index, sources, LiveProbeAudioLangSummary(body), outcome, readCut)
                     if verdict.show
                         elapsedMs = timer.TotalMilliseconds()
@@ -151,6 +159,7 @@ sub runLiveChannelProbe()
                         if firstReason = "" then firstReason = verdict.reason
                     end if
                 else
+                    result.aspectHttpByIndex[index.ToStr()] = code.ToStr()
                     diagItems[index] = LiveProbeDiagText(index, sources, "--", "http" + code.ToStr())
                     failedIndexes.Push(index)
                     if firstReason = "" then firstReason = "red"
@@ -164,6 +173,7 @@ sub runLiveChannelProbe()
     end for
     for each identity in pending
         pendingIndex = pending[identity]
+        result.aspectHttpByIndex[pendingIndex.ToStr()] = "tiempo"
         failedIndexes.Push(pendingIndex)
         if successful.Count() > 0
             ' Cierre temprano: la alternativa no se verificó, pero el canal ya tiene una válida; no cuenta como sin respuesta.
@@ -374,39 +384,54 @@ function LiveProbeResolutionRatio(line as String) as Float
 end function
 
 
-' Clasifica variantes declaradas en un manifiesto maestro HLS.
-' Lecturas truncadas, resoluciones ausentes y SD anamórfico se conservan como desconocidos.
+' Clasifica todas las variantes HLS declaradas y conserva el diagnóstico incluso si la lectura fue truncada.
+' Una alternativa solo es narrow cuando la respuesta está completa y todas las variantes son inequívocamente estrechas.
 function LiveProbeAspectManifest(body as String, readCut as Boolean) as Object
-    info = { state: "unknown", width: 0, height: 0, ratio: 0.0 }
-    if readCut then return info
+    info = { state: "unknown", width: 0, height: 0, ratio: 0.0, variants: 0, resolutions: "--" }
     if Instr(1, body, "#EXT-X-STREAM-INF") = 0 then return info
     resolutionRegex = CreateObject("roRegex", "RESOLUTION=(\d+)x(\d+)", "i")
-    variants = 0
     missing = 0
     ambiguous = 0
     narrow = 0
     valid = 0
     wide = 0
+    representativeSet = false
     for each rawLine in body.Split(chr(10))
         line = rawLine.Trim()
         if Instr(1, line, "#EXT-X-STREAM-INF") = 1
-            variants = variants + 1
+            info.variants = info.variants + 1
             matches = resolutionRegex.Match(line)
             if matches = invalid or matches.Count() < 3
                 missing = missing + 1
+                if info.resolutions = "--"
+                    info.resolutions = "sin_RESOLUTION"
+                else
+                    info.resolutions = info.resolutions + ",sin_RESOLUTION"
+                end if
             else
                 width = matches[1].ToInt()
                 height = matches[2].ToInt()
+                resolutionText = width.ToStr() + "x" + height.ToStr()
+                if info.resolutions = "--"
+                    info.resolutions = resolutionText
+                else
+                    info.resolutions = info.resolutions + "," + resolutionText
+                end if
                 if width <= 0 or height <= 0
                     missing = missing + 1
                 else if LiveProbeIsAmbiguousSd(width, height)
                     ambiguous = ambiguous + 1
+                    if not representativeSet
+                        info.width = width
+                        info.height = height
+                    end if
                 else
                     ratio = (width * 1.0) / height
-                    if info.width = 0
+                    if not representativeSet
                         info.width = width
                         info.height = height
                         info.ratio = ratio
+                        representativeSet = true
                     end if
                     if ratio < 1.7777
                         narrow = narrow + 1
@@ -419,16 +444,20 @@ function LiveProbeAspectManifest(body as String, readCut as Boolean) as Object
             end if
         end if
     end for
-    if variants = 0 then return info
+    if info.variants = 0 then return info
+    if readCut
+        if narrow + valid + wide + ambiguous + missing > 0 then info.state = "mixed"
+        return info
+    end if
     if missing > 0 or ambiguous > 0
         if narrow + valid + wide > 0 then info.state = "mixed"
         return info
     end if
-    if narrow = variants
+    if narrow = info.variants
         info.state = "narrow"
-    else if valid = variants
+    else if valid = info.variants
         info.state = "valid"
-    else if wide = variants
+    else if wide = info.variants
         info.state = "wide"
     else
         info.state = "mixed"
@@ -534,23 +563,30 @@ function LiveProbeAudioEffectiveLang(language as String, name as String) as Stri
     return "sin-idioma"
 end function
 function LiveProbeReadWasTruncated(msg as Object, body as String) as Boolean
-    if msg.GetResponseCode()<>206 then return false
-    headers=msg.GetResponseHeaders()
-    if headers<>invalid
+    responseCode = msg.GetResponseCode()
+    headers = msg.GetResponseHeaders()
+    contentLengthKnown = false
+    if headers <> invalid
         for each headerName in headers
-            if LCase(SafeProbeString(headerName))="content-range"
-                value=SafeProbeString(headers[headerName])
-                slash=Instr(1,value,"/")
-                if slash>0
-                    total=Mid(value,slash+1).Trim()
-                    if total="*" then return Len(body)>=4096
-                    if total.ToInt()>4096 then return true
+            headerKey = LCase(SafeProbeString(headerName))
+            value = SafeProbeString(headers[headerName]).Trim()
+            if headerKey = "content-range"
+                slash = Instr(1, value, "/")
+                if slash > 0
+                    total = Mid(value, slash + 1).Trim()
+                    if total = "*" then return true
+                    if Val(total) > Len(body) then return true
                     return false
                 end if
+            else if headerKey = "content-length"
+                contentLengthKnown = true
+                if Val(value) > Len(body) then return true
             end if
         end for
     end if
-    return Len(body)>=4096
+    if responseCode = 206 then return true
+    if responseCode = 200 and Len(body) >= 4096 and not contentLengthKnown then return true
+    return false
 end function
 function LiveProbePrimaryLang(tag as String) as String
     value=LCase(tag.Trim())

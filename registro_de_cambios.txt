@@ -1,3 +1,16 @@
+Versión: 7.3 build 520
+Fecha: 29/12/2026
+Hora: 01:15 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · corrección de aceptación del sondeo y dimensiones de segmentos
+Motivo / Contexto: En build 519, el sondeo clasificaba las alternativas, pero el reproductor ignoraba el estado válido; además, downloadedSegment medía dimensiones sin activar la decisión de aspecto. Las cuatro pruebas reportaron desconocida con dimensiones iniciales cero tras seis segundos.
+Cambio realizado:
+- LiveChannelProbeTask devuelve por alternativa número de variantes, resoluciones declaradas, clasificación, dimensiones representativas, código HTTP y estado de truncamiento. Una respuesta truncada nunca puede clasificarse como estrecha.
+- VideoPlayerLiveTv acepta y revela inmediatamente una alternativa cuyo sondeo confirma todas las variantes declaradas panorámicas válidas. Integra width/height de downloadedSegment en la misma comprobación que streamingSegment, con deduplicación por origen, contadores y primeras dimensiones por alternativa, y resúmenes sin URLs. Se conservan la cubierta, los seis segundos, las resoluciones SD ambiguas y los saltos intencionales sin registrar fallo.
+- reglas_globales_del_proyecto.txt: §13.1 documenta la clasificación, los campos de ambas fuentes de segmentos y el diagnóstico por alternativa.
+- manifest: build_version 519 -> 520.
+Módulos afectados: LiveChannelProbeTask · VideoPlayerLiveTv · §13.1 de reglas globales · manifest · registro_de_cambios.txt.
+Impacto / Notas: No se modifican VideoPlayerCore, HomeScreenLivePlayback, XML, Tema 1 ni EPG. No hay compilador BrightScript ni dispositivo Roku en este entorno; la reproducción real requiere aceptación en el equipo.
+
 Versión: 7.3 build 519
 Fecha: 29/12/2026
 Hora: 00:42 (UTC-6)

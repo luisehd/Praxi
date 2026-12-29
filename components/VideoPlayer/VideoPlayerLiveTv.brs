@@ -14,6 +14,10 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveAspectInvalidStreak = 0
     m.localLiveAspectDecision = false
     m.localLiveAspectLastSequence = ""
+    m.localLiveSegmentGeneration = -1
+    m.localLiveSegmentAttempt = -1
+    m.localLiveSegmentDiag = { streamingCount: 0, streamingWidth: 0, streamingHeight: 0, downloadedCount: 0, downloadedWidth: 0, downloadedHeight: 0 }
+    m.localLiveSegmentDiagLogged = false
     m.localLiveAspectProbeTask = invalid
     m.localLiveAspectProbeGeneration = -1
     m.localLiveAspectProbeIndex = -1
@@ -135,6 +139,9 @@ end sub
 sub OnChannelCodeSet(event as Object)
     channelCode = event.GetData()
     if channelCode = "" then return
+    if m.localLiveActive and m.localLiveIndex >= 0 then LocalLiveSegmentDiagLog(m.localLiveIndex)
+    m.localLiveSegmentGeneration = -1
+    m.localLiveSegmentAttempt = -1
     CancelLocalLiveAspectProbe()
     StopLocalLiveAspectTimer()
     RestoreLocalLiveVideoGeometry()
@@ -400,6 +407,10 @@ end function
 
 sub StartLocalLiveAspectProbe(index as Integer)
     if not m.localLiveActive or m.localLiveUrls = invalid then return
+    if m.localLiveIndex >= 0 and m.localLiveIndex <> index then LocalLiveSegmentDiagLog(m.localLiveIndex)
+    LocalLiveSegmentDiagReset()
+    m.localLiveSegmentGeneration = -1
+    m.localLiveSegmentAttempt = -1
     if index >= m.localLiveUrls.Count()
         if not StartLocalLiveAspectFallback(-1) then FinishLocalLiveFailure(0)
         return
@@ -446,6 +457,10 @@ sub OnLocalLiveAspectProbeResult(event as Object)
     width = 0
     height = 0
     ratio = 0.0
+    variantCount = 0
+    resolutions = "--"
+    httpStatus = "sin_respuesta"
+    truncated = false
     if result <> invalid and type(result) = "roAssociativeArray"
         if result.aspectStateByIndex <> invalid
             key = index.ToStr()
@@ -453,19 +468,44 @@ sub OnLocalLiveAspectProbeResult(event as Object)
             if result.aspectWidthByIndex <> invalid and result.aspectWidthByIndex.DoesExist(key) then width = result.aspectWidthByIndex[key]
             if result.aspectHeightByIndex <> invalid and result.aspectHeightByIndex.DoesExist(key) then height = result.aspectHeightByIndex[key]
             if result.aspectRatioByIndex <> invalid and result.aspectRatioByIndex.DoesExist(key) then ratio = result.aspectRatioByIndex[key]
+            if result.aspectVariantCountByIndex <> invalid and result.aspectVariantCountByIndex.DoesExist(key) then variantCount = result.aspectVariantCountByIndex[key]
+            if result.aspectResolutionsByIndex <> invalid and result.aspectResolutionsByIndex.DoesExist(key) then resolutions = SafeStr(result.aspectResolutionsByIndex[key])
+            if result.aspectHttpByIndex <> invalid and result.aspectHttpByIndex.DoesExist(key) then httpStatus = SafeStr(result.aspectHttpByIndex[key])
+            if result.aspectTruncatedByIndex <> invalid and result.aspectTruncatedByIndex.DoesExist(key) then truncated = (result.aspectTruncatedByIndex[key] = true)
         end if
     end if
+    classificationLine = "SONDEO ASPECTO TV: canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index) + " | alternativa=" + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | variantes=" + variantCount.ToStr() + " | resoluciones=" + resolutions + " | clasificación=" + state + " | HTTP=" + httpStatus
+    if truncated then classificationLine = classificationLine + " | manifiesto=truncado"
+    PraxiAppendTvLogEntry(classificationLine)
+    print "[Praxi][TV Local] " + classificationLine
     m.localLiveAspectProbeTask = invalid
     m.localLiveAspectProbeGeneration = -1
     m.localLiveAspectProbeIndex = -1
     m.localLiveAspectProbePending = false
     if state = "narrow"
+        LocalLiveSegmentDiagLog(index)
         if not LocalLiveIsPreflightNarrow(index) then m.localLiveNarrowIndexes.Push(index)
-        LocalLiveAspectLog("saltada", width, height, ratio, "sonda_previa=variantes_todas_estrechas", index)
+        LocalLiveAspectLog("saltada", width, height, ratio, "sonda_previa=variantes_todas_estrechas", index, "sondeo")
         StartLocalLiveAspectProbe(index + 1)
         return
     end if
     PlayLocalLiveUrlAt(index)
+    if state = "valid"
+        m.localLiveAspectDecision = true
+        m.localLiveAspectLastKind = "valid"
+        m.localLiveAspectLastWidth = width
+        m.localLiveAspectLastHeight = height
+        m.localLiveAspectLastRatio = ratio
+        m.localLiveAspectUnknownLogged = false
+        StopLocalLiveAspectTimer()
+        RestoreLocalLiveVideoGeometry()
+        LocalLiveAspectLog("aceptada", width, height, ratio, "todas_las_variantes_declaradas_validas", index, "sondeo")
+        LocalLiveAspectReveal()
+    else if state = "wide"
+        LocalLiveAspectLog("desconocida", width, height, ratio, "sondeo_demasiado_ancha;_se_conserva_comportamiento_vigente", index, "sondeo")
+    else if state = "mixed" or state = "unknown"
+        LocalLiveAspectLog("desconocida", width, height, ratio, "sondeo_clasificación=" + state, index, "sondeo")
+    end if
 end sub
 
 function StartLocalLiveAspectFallback(skipIndex = -1 as Integer) as Boolean
@@ -480,7 +520,7 @@ function StartLocalLiveAspectFallback(skipIndex = -1 as Integer) as Boolean
     return false
 end function
 
-sub LocalLiveAspectLog(decision as String, width as Float, height as Float, ratio as Float, detail = "" as String, sourceIndex = -1 as Integer)
+sub LocalLiveAspectLog(decision as String, width as Float, height as Float, ratio as Float, detail = "" as String, sourceIndex = -1 as Integer, origin = "streamingSegment" as String)
     logIndex = m.localLiveIndex
     if sourceIndex >= 0 then logIndex = sourceIndex
     widthText = "0"
@@ -491,6 +531,7 @@ sub LocalLiveAspectLog(decision as String, width as Float, height as Float, rati
     if ratio > 0 then ratioText = ratio.ToStr()
     line = "ASPECTO TV: canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, logIndex) + " | ancho=" + widthText + " | alto=" + heightText + " | relación=" + ratioText + " | decisión=" + decision
     if detail <> "" then line = line + " | detalle=" + detail
+    line = line + " | origen=" + origin
     PraxiAppendTvLogEntry(line)
     print "[Praxi][TV Local] " + line
 end sub
@@ -507,13 +548,15 @@ end sub
 sub OnLocalLiveVideoStateChanged(event as Object)
     state = SafeStr(event.GetData())
     if state <> "playing" or not m.localLiveActive then return
+    m.localLiveSegmentGeneration = m.liveGen
+    m.localLiveSegmentAttempt = m.localLiveAttempt
     if not m.localLiveAspectCoverActive or m.localLiveAspectDecision then return
     if m.localLiveAspectTimerStarted then return
     if m.localLiveAspectTimer = invalid
         m.localLiveAspectTimedOut = true
         m.localLiveAspectUnknownRevealed = true
         if not m.localLiveAspectUnknownLogged
-            LocalLiveAspectLog("desconocida", m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, 0.0, "temporizador_no_disponible")
+            LocalLiveAspectLog("desconocida", m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, 0.0, "temporizador_no_disponible", -1, "temporizador")
             m.localLiveAspectUnknownLogged = true
         end if
         LocalLiveAspectReveal()
@@ -539,7 +582,7 @@ sub OnLocalLiveAspectTimeout(event as Object)
     m.localLiveAspectTimedOut = true
     m.localLiveAspectUnknownRevealed = true
     if not m.localLiveAspectUnknownLogged
-        LocalLiveAspectLog("desconocida", m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, 0.0, "sin_relación_confiable_tras_6s_desde_playing")
+        LocalLiveAspectLog("desconocida", m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, 0.0, "sin_relación_confiable_tras_6s_desde_playing", -1, "temporizador")
         m.localLiveAspectUnknownLogged = true
     end if
     LocalLiveAspectReveal()
@@ -600,11 +643,12 @@ sub LocalLiveAspectApplyZoom(width as Float, height as Float, ratio as Float)
     m.video.translation = [0, zoomY]
     m.localLiveAspectZoomApplied = true
     geometry = "resoluciónInterfaz=" + screenWidth.ToStr() + "x" + screenHeight.ToStr() + " | rectánguloPantalla=" + screenWidth.ToStr() + "x" + screenHeight.ToStr() + " | video=" + screenWidth.ToStr() + "x" + zoomHeight.ToStr() + " | x=0 | y=" + zoomY.ToStr()
-    LocalLiveAspectLog("ampliada_zoom", width, height, ratio, geometry)
+    LocalLiveAspectLog("ampliada_zoom", width, height, ratio, geometry, -1, "streamingSegment")
 end sub
 
 sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
+    if m.localLiveIndex >= 0 and m.localLiveIndex <> index then LocalLiveSegmentDiagLog(m.localLiveIndex)
     LivePreviewProgressStop()
     StopLocalLiveAspectTimer()
     RestoreLocalLiveVideoGeometry()
@@ -632,6 +676,10 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.localLiveAspectDecision = false
     m.localLiveAspectInvalidStreak = 0
     m.localLiveAspectTimerStarted = false
+    m.localLiveSegmentGeneration = m.liveGen
+    m.localLiveSegmentAttempt = m.localLiveAttempt
+    m.localLiveSegmentDiag = { streamingCount: 0, streamingWidth: 0, streamingHeight: 0, downloadedCount: 0, downloadedWidth: 0, downloadedHeight: 0 }
+    m.localLiveSegmentDiagLogged = false
     m.localLiveMetricsUrl = SafeStr(m.localLiveUrls[index]).Trim()
     m.localLiveUnderrunActive = false
     m.top.localLivePlaybackMetrics = invalid
@@ -719,6 +767,7 @@ end function
 
 sub FinishLocalLiveFailure(errorCode as Integer)
     if not m.localLiveActive then return
+    if m.localLiveIndex >= 0 then LocalLiveSegmentDiagLog(m.localLiveIndex)
     CancelLocalLiveAspectProbe()
     StopLocalLiveAspectTimer()
     RestoreLocalLiveVideoGeometry()
@@ -794,16 +843,59 @@ sub OnLocalLiveStreamingSegmentChanged(event as Object)
     info = event.GetData()
     LivePreviewSegmentProgress("streamingSegment", info)
     if not m.localLiveActive then return
+    if m.localLiveSegmentGeneration <> m.liveGen or m.localLiveSegmentAttempt <> m.localLiveAttempt then return
+    if info = invalid or type(info) <> "roAssociativeArray" then return
+    LocalLiveSegmentDiagRecord("streamingSegment", info)
     width = LocalLiveMetricValue(info, "width", "Width")
     height = LocalLiveMetricValue(info, "height", "Height")
     if width > 0 and height > 0
-        LocalLiveAspectCheck(width, height, info)
+        LocalLiveAspectCheck(width, height, info, "streamingSegment")
         if width * height > m.localLiveMetricState.maxWidth * m.localLiveMetricState.maxHeight
             m.localLiveMetricState.maxWidth = width
             m.localLiveMetricState.maxHeight = height
             LocalLivePublishMetrics()
         end if
     end if
+end sub
+
+sub LocalLiveSegmentDiagRecord(kind as String, info as Dynamic)
+    if m.localLiveSegmentDiag = invalid then return
+    width = LocalLiveMetricValue(info, "width", "Width")
+    height = LocalLiveMetricValue(info, "height", "Height")
+    if kind = "streamingSegment"
+        m.localLiveSegmentDiag.streamingCount = m.localLiveSegmentDiag.streamingCount + 1
+        if m.localLiveSegmentDiag.streamingCount = 1
+            m.localLiveSegmentDiag.streamingWidth = width
+            m.localLiveSegmentDiag.streamingHeight = height
+        end if
+    else if kind = "downloadedSegment"
+        m.localLiveSegmentDiag.downloadedCount = m.localLiveSegmentDiag.downloadedCount + 1
+        if m.localLiveSegmentDiag.downloadedCount = 1
+            m.localLiveSegmentDiag.downloadedWidth = width
+            m.localLiveSegmentDiag.downloadedHeight = height
+        end if
+    end if
+end sub
+
+sub LocalLiveSegmentDiagLog(index as Integer)
+    if m.localLiveSegmentDiagLogged or m.localLiveSegmentDiag = invalid then return
+    m.localLiveSegmentDiagLogged = true
+    streamWidth = m.localLiveSegmentDiag.streamingWidth
+    streamHeight = m.localLiveSegmentDiag.streamingHeight
+    downloadWidth = m.localLiveSegmentDiag.downloadedWidth
+    downloadHeight = m.localLiveSegmentDiag.downloadedHeight
+    streamState = "cero"
+    if streamWidth > 0 and streamHeight > 0 then streamState = "con_dimensiones"
+    downloadState = "cero"
+    if downloadWidth > 0 and downloadHeight > 0 then downloadState = "con_dimensiones"
+    line = "SEGMENTOS ASPECTO TV: canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index) + " | alternativa=" + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | generación=" + m.liveGen.ToStr() + " | intento=" + m.localLiveAttempt.ToStr() + " | streamingSegment_eventos=" + m.localLiveSegmentDiag.streamingCount.ToStr() + " | primero=" + streamWidth.ToStr() + "x" + streamHeight.ToStr() + " | dimensiones=" + streamState + " | downloadedSegment_eventos=" + m.localLiveSegmentDiag.downloadedCount.ToStr() + " | primero=" + downloadWidth.ToStr() + "x" + downloadHeight.ToStr() + " | dimensiones=" + downloadState
+    PraxiAppendTvLogEntry(line)
+    print "[Praxi][TV Local] " + line
+end sub
+
+sub LocalLiveSegmentDiagReset()
+    m.localLiveSegmentDiag = { streamingCount: 0, streamingWidth: 0, streamingHeight: 0, downloadedCount: 0, downloadedWidth: 0, downloadedHeight: 0 }
+    m.localLiveSegmentDiagLogged = false
 end sub
 
 function LocalLiveIsAmbiguousSd(width as Integer, height as Integer) as Boolean
@@ -814,13 +906,14 @@ function LocalLiveIsAmbiguousSd(width as Integer, height as Integer) as Boolean
     return false
 end function
 
-sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic)
+sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic, origin as String)
     if m.localLiveAspectDecision = true then return
     if width <= 0 or height <= 0 then return
     sequence = ""
     if type(info) = "roAssociativeArray" and info.DoesExist("segSequence") then sequence = SafeStr(info.segSequence)
-    if sequence <> "" and sequence = m.localLiveAspectLastSequence then return
-    if sequence <> "" then m.localLiveAspectLastSequence = sequence
+    sequenceKey = origin + ":" + sequence
+    if sequence <> "" and sequenceKey = m.localLiveAspectLastSequence then return
+    if sequence <> "" then m.localLiveAspectLastSequence = sequenceKey
     m.localLiveAspectLastWidth = width
     m.localLiveAspectLastHeight = height
     if LocalLiveIsAmbiguousSd(Int(width), Int(height))
@@ -828,7 +921,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic)
         m.localLiveAspectLastRatio = 0.0
         if m.localLiveAspectTimedOut
             if not m.localLiveAspectUnknownLogged
-                LocalLiveAspectLog("desconocida", width, height, 0.0, "SD_anamórfica_sin_relación_de_visualización")
+                LocalLiveAspectLog("desconocida", width, height, 0.0, "SD_anamórfica_sin_relación_de_visualización", -1, origin)
                 m.localLiveAspectUnknownLogged = true
             end if
             LocalLiveAspectReveal()
@@ -842,7 +935,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic)
         m.localLiveAspectLastKind = "narrow"
         decision = "saltada"
         if m.localLiveAspectTimedOut or m.localLiveAspectUnknownRevealed then decision = "tardía"
-        LocalLiveAspectLog(decision, width, height, ratio, "relación_menor_que_1.7777")
+        LocalLiveAspectLog(decision, width, height, ratio, "relación_menor_que_1.7777", -1, origin)
         StopLocalLiveAspectTimer()
         if m.localLiveFallbackActive
             if SafeStr(m.top.displayMode) = "fullscreen"
@@ -854,6 +947,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic)
             end if
             return
         end if
+        LocalLiveSegmentDiagLog(m.localLiveIndex)
         if m.localLiveIndex + 1 < m.localLiveUrls.Count()
             if not LocalLiveIsPreflightNarrow(m.localLiveIndex) then m.localLiveNarrowIndexes.Push(m.localLiveIndex)
         end if
@@ -874,7 +968,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic)
     if ratio <= 2.40
         m.localLiveAspectDecision = true
         m.localLiveAspectLastKind = "valid"
-        LocalLiveAspectLog("aceptada", width, height, ratio, "panorámica_válida")
+        LocalLiveAspectLog("aceptada", width, height, ratio, "panorámica_válida", -1, origin)
         StopLocalLiveAspectTimer()
         RestoreLocalLiveVideoGeometry()
         LocalLiveAspectReveal()
@@ -882,7 +976,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic)
     end if
     m.localLiveAspectLastKind = "wide"
     if not m.localLiveAspectUnknownLogged
-        LocalLiveAspectLog("desconocida", width, height, ratio, "demasiado_ancha;_se_conserva_comportamiento_vigente")
+        LocalLiveAspectLog("desconocida", width, height, ratio, "demasiado_ancha;_se_conserva_comportamiento_vigente", -1, origin)
         m.localLiveAspectUnknownLogged = true
     end if
     m.localLiveAspectUnknownRevealed = true
@@ -891,7 +985,8 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic)
     m.localLiveAspectInvalidStreak = m.localLiveAspectInvalidStreak + 1
     if m.localLiveAspectInvalidStreak < 3 then return
     m.localLiveAspectDecision = true
-    LocalLiveAspectLog("saltada", width, height, ratio, "demasiado_ancha;_3_muestras_consecutivas")
+    LocalLiveAspectLog("saltada", width, height, ratio, "demasiado_ancha;_3_muestras_consecutivas", -1, origin)
+    LocalLiveSegmentDiagLog(m.localLiveIndex)
     if TryNextLocalLiveUrl(false)
         FlashAV("Formato no válido; probando otra señal")
     else
@@ -904,7 +999,9 @@ sub OnLocalLiveDownloadedSegment(event as Object)
     info = event.GetData()
     LivePreviewSegmentProgress("downloadedSegment", info)
     if not m.localLiveActive then return
+    if m.localLiveSegmentGeneration <> m.liveGen or m.localLiveSegmentAttempt <> m.localLiveAttempt then return
     if info = invalid or type(info) <> "roAssociativeArray" then return
+    LocalLiveSegmentDiagRecord("downloadedSegment", info)
     status = LocalLiveMetricValue(info, "status", "Status")
     if status <> 0
         m.localLiveMetricState.segmentErrors = m.localLiveMetricState.segmentErrors + 1
@@ -915,6 +1012,7 @@ sub OnLocalLiveDownloadedSegment(event as Object)
     if segmentType <> 0 and segmentType <> 2 then return
     width = LocalLiveMetricValue(info, "width", "Width")
     height = LocalLiveMetricValue(info, "height", "Height")
+    if width > 0 and height > 0 then LocalLiveAspectCheck(width, height, info, "downloadedSegment")
     if width > 0 and height > 0 and width * height > m.localLiveMetricState.maxWidth * m.localLiveMetricState.maxHeight
         m.localLiveMetricState.maxWidth = width
         m.localLiveMetricState.maxHeight = height
