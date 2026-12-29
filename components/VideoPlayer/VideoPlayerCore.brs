@@ -957,7 +957,7 @@ sub OnVideoState(event as Object)
             fase = "antes de playing"
             if m.localLiveEverPlayed then fase = "posterior a playing"
             print "[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, m.localLiveIndex) + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | fase=" + fase
-            if TryNextLocalLiveUrl() then return
+            if TryNextLocalLiveUrl("error", m.localLiveAttemptContext) then return
             FinishLocalLiveFailure(errorCode)
             return
         end if

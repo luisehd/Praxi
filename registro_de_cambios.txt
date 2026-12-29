@@ -1,3 +1,8 @@
+## Build 524 | 29/12/2026 05:26 UTC-6 | TV en vivo
+Motivo: Corregir el avance automático tras error y hacer observable el ciclo completo del sondeo SPS en la consola, con motivos terminales específicos.
+Cambio: TryNextLocalLiveUrl recibe motivo y contexto vigentes; errores avanzan con tipo=automatico y motivo=error. Se imprimen inicio, fin, cancelación, descarte y no inicio del sondeo; se registran causas reales, y el vencimiento del temporizador conserva la aplicación tardía de resultados del mismo intento. Sin nuevos parsers ni cambios en la política de aspecto.
+Archivos: components/VideoPlayer/VideoPlayerCore.brs, components/VideoPlayer/VideoPlayerLiveTv.brs, components/LiveTv/Tasks/LiveSegmentAspectTask.brs, components/LiveTv/Tasks/LiveSegmentAspectTask.xml, manifest, registro_de_cambios.txt.
+Validación e impacto: validación estática y estructural pendiente de ejecutar; compilación BrightScript y prueba física Roku no comprobadas. Alcance TV en vivo; sin cambios en EPG ni otros módulos.
 ## Build 523 | 29/12/2026 05:05 UTC-6 | TV en vivo
 Motivo: Evitar clasificaciones estrechas basadas en dimensiones codificadas sin SAR y permitir que el sondeo SPS se dispare desde ambas fuentes de eventos de segmento.
 Cambio: Contexto inmutable por intento; hasta tres segmentos deduplicados; clasificación estrecha solo con DAR confiable menor que 1.60; cadena automática lineal, selección manual respetada, aviso de cinco segundos sin foco ni zoom. LiveChannelProbeTask queda opt-in para TV en vivo y conserva el comportamiento general por defecto; se mantiene TS/H.264 sin añadir parsers HEVC ni fMP4. manifest: build_version 522 -> 523.

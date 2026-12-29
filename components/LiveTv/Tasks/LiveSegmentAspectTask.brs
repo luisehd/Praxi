@@ -47,7 +47,7 @@ sub LSA_Run()
     result.retried = download.retried
     if download.cancelled
         result.cancelled = true
-        result.reason = "cancelado"
+        result.reason = LSA_CancelReason()
         DeleteFile(tmpPath)
         LSA_Finish(result, timer)
         return
@@ -119,6 +119,12 @@ function LSA_ByteSignature(ba as Object) as String
     return out
 end function
 
+function LSA_CancelReason() as String
+    reason = m.top.cancelReason
+    if reason = invalid or reason = "" then reason = "solicitud_externa"
+    return "cancelado_por_" + reason
+end function
+
 sub LSA_Finish(result as Object, timer as Object)
     result.elapsedMs = timer.TotalMilliseconds()
     m.top.result = result
@@ -160,7 +166,7 @@ function LSA_DownloadOnce(url as String, tmpPath as String, timer as Object, use
     out = { ok: false, cancelled: false, httpCode: 0, reason: "descarga_fallida", retried: false }
     if m.top.cancelRequested
         out.cancelled = true
-        out.reason = "cancelado"
+        out.reason = LSA_CancelReason()
         return out
     end if
     port = CreateObject("roMessagePort")
@@ -195,12 +201,12 @@ function LSA_DownloadOnce(url as String, tmpPath as String, timer as Object, use
         if m.top.cancelRequested
             transfer.AsyncCancel()
             out.cancelled = true
-            out.reason = "cancelado"
+            out.reason = LSA_CancelReason()
             return out
         end if
         if timer.TotalMilliseconds() >= 8000
             transfer.AsyncCancel()
-            out.reason = "timeout"
+            out.reason = "tiempo_de_espera_agotado"
             return out
         end if
         event = wait(100, port)
@@ -261,7 +267,11 @@ function LSA_ParseSegment(ba as Object) as Object
         end for
     end if
     if offset < 0
-        out.reason = "sin_sync_ts"
+        if count < 564
+            out.reason = "segmento_demasiado_corto"
+        else
+            out.reason = "firma_no_reconocida"
+        end if
         return out
     end if
     out.container = "ts"
@@ -273,7 +283,7 @@ function LSA_ParseSegment(ba as Object) as Object
         if p mod 256 = 0
             if m.top.cancelRequested
                 out.cancelled = true
-                out.reason = "cancelado"
+                out.reason = LSA_CancelReason()
                 return out
             end if
         end if
@@ -322,7 +332,7 @@ function LSA_ParseSegment(ba as Object) as Object
         if p mod 256 = 0
             if m.top.cancelRequested
                 out.cancelled = true
-                out.reason = "cancelado"
+                out.reason = LSA_CancelReason()
                 return out
             end if
         end if

@@ -12,6 +12,7 @@
         <field id="declaredCodec" type="string" value="" />
         <field id="segmentIdentity" type="string" value="" />
         <field id="cancelRequested" type="boolean" value="false" />
+        <field id="cancelReason" type="string" value="solicitud_externa" />
         <field id="result" type="assocarray" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveSegmentAspectTask.brs" />
