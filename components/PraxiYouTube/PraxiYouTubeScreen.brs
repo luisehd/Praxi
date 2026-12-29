@@ -37,9 +37,6 @@ sub init()
     m.currentIsLive = false
     m.currentInfo = invalid
     m.pendingDashId = ""
-    m.list.ObserveField("itemSelected", "OnInvListSelected")
-    m.homeRows.ObserveField("rowItemSelected", "OnInvHomeSelected")
-    m.homeRows.ObserveField("rowItemFocused", "OnInvHomeFocus")
     m.homeData = []
     m.homeFlat = []
     m.rowsByTab = {}
@@ -53,12 +50,6 @@ sub init()
     m.homeOk = 0
     m.homeFail = 0
     m.homeTimer = invalid
-    m.keyboard.ObserveField("result", "OnInvKeyboardResult")
-    m.apiTask.ObserveField("result", "OnInvApiResult")
-    m.apiTask.ObserveField("state", "OnInvApiTaskState")
-    m.listTask.ObserveField("result", "OnInvHomeResult")
-    m.listTask.ObserveField("state", "OnInvHomeTaskState")
-    m.invLoadTimer.ObserveField("fire", "OnInvLoadTimer")
     m.bgLoad = false
     m.loadNext = ""
     m.cacheVideos = invalid
@@ -114,12 +105,46 @@ sub init()
     m.runAsBg = false
     m.pendingBg = false
     m.top.focusable = true
+end sub
+
+' Observadores del módulo: se conectan al entrar y se desconectan al salir, para no dejar nada activo fuera de pantalla.
+sub InvScrObserveAll()
+    InvScrUnobserveAll()
+    m.list.ObserveField("itemSelected", "OnInvListSelected")
+    m.homeRows.ObserveField("rowItemSelected", "OnInvHomeSelected")
+    m.homeRows.ObserveField("rowItemFocused", "OnInvHomeFocus")
+    m.keyboard.ObserveField("result", "OnInvKeyboardResult")
+    m.apiTask.ObserveField("result", "OnInvApiResult")
+    m.apiTask.ObserveField("state", "OnInvApiTaskState")
+    m.listTask.ObserveField("result", "OnInvHomeResult")
+    m.listTask.ObserveField("state", "OnInvHomeTaskState")
+    m.invLoadTimer.ObserveField("fire", "OnInvLoadTimer")
     m.searchKb.ObserveField("query", "OnInvSearchQuery")
     m.searchKb.ObserveField("submitRequested", "OnInvSearchSubmit")
     m.searchKb.ObserveField("focusResultsRequested", "OnInvSearchFocusResults")
     m.searchKb.ObserveField("focusRecentRequested", "OnInvSearchFocusRecent")
     m.searchKb.ObserveField("focusTopRequested", "OnInvSearchFocusTop")
     m.recentList.ObserveField("itemSelected", "OnInvRecentSelected")
+    InvScrPlaybackObserve()
+end sub
+
+sub InvScrUnobserveAll()
+    m.list.UnobserveField("itemSelected")
+    m.homeRows.UnobserveField("rowItemSelected")
+    m.homeRows.UnobserveField("rowItemFocused")
+    m.keyboard.UnobserveField("result")
+    m.apiTask.UnobserveField("result")
+    m.apiTask.UnobserveField("state")
+    m.listTask.UnobserveField("result")
+    m.listTask.UnobserveField("state")
+    m.invLoadTimer.UnobserveField("fire")
+    m.searchKb.UnobserveField("query")
+    m.searchKb.UnobserveField("submitRequested")
+    m.searchKb.UnobserveField("focusResultsRequested")
+    m.searchKb.UnobserveField("focusRecentRequested")
+    m.searchKb.UnobserveField("focusTopRequested")
+    m.recentList.UnobserveField("itemSelected")
+    InvScrPlaybackUnobserve()
 end sub
 
 function InvScrStr(val as Dynamic) as String
@@ -132,6 +157,7 @@ function Open() as Boolean
     m.profileId = PraxiYouTubeActiveProfileId()
     m.channel = PraxiInvChannelRead(m.profileId)
     m.sessionActive = true
+    InvScrObserveAll()
     InvScrMemLog("entrar")
     InvScrStartServer()
     m.tab = ""
@@ -156,6 +182,7 @@ function Shutdown() as Boolean
         m.top.SetFocus(false)
         return true
     end if
+    InvScrUnobserveAll()
     if m.tab = "home" then InvScrMemLog("inicio salir")
     InvScrStopAll()
     InvScrStopServer()

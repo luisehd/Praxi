@@ -5,7 +5,8 @@ REGLAS DEL MÓDULO YOUTUBE (PraxiYouTube)
 - Un cambio fuera de esa carpeta exige reportar su impacto antes de hacerlo.
 
 2. MINIATURAS
-- Formato 16:9. En Inicio y en la cola del reproductor: 560 × 315 px. En listas y búsqueda: 400 × 225 px.
+- Formato 16:9 de 560 × 315 px en Inicio, listas, búsqueda y la cola del reproductor.
+- En Inicio, la miniatura enfocada crece 15% (644 × 362 px) alrededor de su centro.
 - La imagen se recorta para llenar el marco y nunca se deforma.
 - Esquinas redondeadas con radio de 24 px (regla global 7).
 - La duración se muestra solo cuando la API la entrega.

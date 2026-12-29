@@ -7,6 +7,7 @@ sub init()
     m.meta = m.top.FindNode("hcMeta")
     m.durationBg = m.top.FindNode("hcDurationBg")
     m.duration = m.top.FindNode("hcDuration")
+    m.thumb = m.top.FindNode("hcThumb")
     m.richTitle = m.top.FindNode("hcRich")
 end sub
 
@@ -28,4 +29,11 @@ sub OnCardContent()
     if c.durationText <> invalid then m.duration.text = c.durationText
     m.durationBg.visible = (m.duration.text <> "")
     m.duration.visible = (m.duration.text <> "")
+end sub
+
+' Foco: la miniatura crece 15% alrededor de su centro; sin foco mide 560 × 315 px.
+sub OnCardFocus()
+    if m.thumb = invalid then return
+    s = 1.0 + 0.15 * m.top.focusPercent
+    m.thumb.scale = [s, s]
 end sub

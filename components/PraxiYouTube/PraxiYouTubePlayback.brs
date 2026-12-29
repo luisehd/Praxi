@@ -3,24 +3,38 @@
 
 sub InvScrPlaybackInitialize()
     m.serverRestartPending = false
-    m.server.ObserveField("state", "OnInvServerState")
     m.retryQueue = []
     m.retryIndex = 0
     m.streamReachedPlaying = false
     m.backupAttempted = false
     m.bufferAttemptFormat = ""
     m.bufferAttemptOrigin = ""
+    m.liveManifestUrl = ""
+    m.liveRefreshFailed = false
+    m.liveInstance = ""
+end sub
+
+
+' Observadores de reproducción, servidor y temporizadores: los conecta InvScrObserveAll al entrar.
+sub InvScrPlaybackObserve()
+    m.server.ObserveField("state", "OnInvServerState")
     m.player.ObserveField("state", "OnInvPlayerState")
     m.player.ObserveField("pickVideo", "OnInvPickVideo")
     m.memTimer.ObserveField("fire", "OnInvMemTimer")
     m.liveTimer.ObserveField("fire", "OnInvLiveTimer")
     m.invBufferTimer.ObserveField("fire", "OnInvBufferTimeout")
-    m.liveManifestUrl = ""
-    m.liveRefreshFailed = false
-    m.liveInstance = ""
     m.liveApiTask.ObserveField("result", "OnInvLiveResult")
 end sub
 
+sub InvScrPlaybackUnobserve()
+    m.server.UnobserveField("state")
+    m.player.UnobserveField("state")
+    m.player.UnobserveField("pickVideo")
+    m.memTimer.UnobserveField("fire")
+    m.liveTimer.UnobserveField("fire")
+    m.invBufferTimer.UnobserveField("fire")
+    m.liveApiTask.UnobserveField("result")
+end sub
 
 sub InvScrPlay(url as String, streamFormat as String)
     m.streamReachedPlaying = false
