@@ -547,19 +547,20 @@ end sub
 
 
 sub CancelLocalLiveSegmentAspectTask(reason as String)
-    m.localLiveSegmentAspectPending = invalid
-    m.localLiveSegmentAspectLast = invalid
-    if m.localLiveSegmentAspectTask <> invalid
-        if m.localLiveSegmentAspectTask.cancelRequested <> true
-            ctx = m.localLiveSegmentAspectTaskContext
-            if ctx <> invalid then ctx.cancelRequested = true
-            m.localLiveSegmentAspectTask.cancelRequested = true
-            if ctx <> invalid
-                line = "SONDEO SEGMENTO SPS: cancelación solicitada | canal=" + PraxiSafeLogErrorText(ctx.channelName) + " | generación=" + ctx.generation.ToStr() + " | alternativa=" + (ctx.alternativeIndex + 1).ToStr() + " | intento=" + ctx.attempt.ToStr() + " | motivo=" + reason
-                PraxiAppendTvLogEntry(line)
-            end if
+    if m.localLiveSegmentAspectTask <> invalid and m.localLiveSegmentAspectTask.cancelRequested <> true
+        ctx = m.localLiveSegmentAspectTaskContext
+        if ctx <> invalid
+            ctx.cancelRequested = true
+            PraxiAppendTvLogEntry("SONDEO SPS CANCELACION | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | motivo=" + reason)
         end if
+        m.localLiveSegmentAspectTask.cancelRequested = true
     end if
+    if m.localLiveSegmentAspectQueue <> invalid
+        for each queuedContext in m.localLiveSegmentAspectQueue
+            PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(queuedContext.attemptContext) + " | origen=" + queuedContext.origin + " | segmento=" + queuedContext.segmentLabel + " | motivo=" + reason)
+        end for
+    end if
+    m.localLiveSegmentAspectQueue = []
 end sub
 
 function LocalLiveSegmentAspectUrlValue(info as Dynamic) as String
@@ -697,6 +698,25 @@ sub LocalLiveQueueSegmentAspectProbe(ctx as Object)
         return
     end if
     LocalLiveStartSegmentAspectProbe(ctx)
+end sub
+
+sub LocalLiveStartNextSegmentAspectProbe()
+    if m.localLiveSegmentAspectTask <> invalid then return
+    while m.localLiveSegmentAspectQueue <> invalid and m.localLiveSegmentAspectQueue.Count() > 0
+        ctx = m.localLiveSegmentAspectQueue[0]
+        remaining = []
+        if m.localLiveSegmentAspectQueue.Count() > 1
+            for i = 1 to m.localLiveSegmentAspectQueue.Count() - 1
+                remaining.Push(m.localLiveSegmentAspectQueue[i])
+            end for
+        end if
+        m.localLiveSegmentAspectQueue = remaining
+        if LocalLiveSegmentAspectContextCurrent(ctx)
+            LocalLiveStartSegmentAspectProbe(ctx)
+            return
+        end if
+        PraxiAppendTvLogEntry("SONDEO SPS DESCARTADO | " + LocalLiveAttemptContextText(ctx.attemptContext) + " | origen=" + ctx.origin + " | segmento=" + ctx.segmentLabel + " | motivo=cola_obsoleta")
+    end while
 end sub
 
 sub LocalLiveStartSegmentAspectProbe(ctx as Object)
