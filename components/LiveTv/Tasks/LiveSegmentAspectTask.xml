@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LiveSegmentAspectTask" extends="Task">
+    <interface>
+        <field id="segmentUrl" type="string" value="" />
+        <field id="headers" type="assocarray" />
+        <field id="userAgent" type="string" value="" />
+        <field id="generation" type="integer" value="0" />
+        <field id="alternativeIndex" type="integer" value="0" />
+        <field id="attempt" type="integer" value="0" />
+        <field id="cancelRequested" type="boolean" value="false" />
+        <field id="result" type="assocarray" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveSegmentAspectTask.brs" />
+</component>

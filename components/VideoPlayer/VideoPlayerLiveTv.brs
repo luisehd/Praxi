@@ -16,12 +16,22 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveAspectLastSequence = ""
     m.localLiveSegmentGeneration = -1
     m.localLiveSegmentAttempt = -1
-    m.localLiveSegmentDiag = { streamingCount: 0, streamingWidth: 0, streamingHeight: 0, downloadedCount: 0, downloadedWidth: 0, downloadedHeight: 0 }
+    m.localLiveSegmentDiag = { streamingCount: 0, streamingWidth: 0, streamingHeight: 0, streamingSegType: -1, downloadedCount: 0, downloadedWidth: 0, downloadedHeight: 0, downloadedSegType: -1 }
     m.localLiveSegmentDiagLogged = false
     m.localLiveAspectProbeTask = invalid
     m.localLiveAspectProbeGeneration = -1
     m.localLiveAspectProbeIndex = -1
     m.localLiveAspectProbePending = false
+    m.localLiveSegmentAspectTask = invalid
+    m.localLiveSegmentAspectTaskContext = invalid
+    m.localLiveSegmentAspectTaskResultHandled = false
+    m.localLiveSegmentAspectPending = invalid
+    m.localLiveSegmentAspectLast = invalid
+    m.localLiveSegmentAspectCache = {}
+    m.localLiveSegmentAspectTriedAttempt = -1
+    m.localLiveAspectTimerExpiredPending = false
+    m.localLiveAspectLastSarWidth = 1
+    m.localLiveAspectLastSarHeight = 1
     m.localLiveNarrowIndexes = []
     m.localLiveFallbackActive = false
     m.localLiveAspectCoverActive = false
@@ -140,6 +150,7 @@ sub OnChannelCodeSet(event as Object)
     channelCode = event.GetData()
     if channelCode = "" then return
     if m.localLiveActive and m.localLiveIndex >= 0 then LocalLiveSegmentDiagLog(m.localLiveIndex)
+    CancelLocalLiveSegmentAspectTask("canal")
     m.localLiveSegmentGeneration = -1
     m.localLiveSegmentAttempt = -1
     CancelLocalLiveAspectProbe()
@@ -383,6 +394,293 @@ function LocalLiveSourceCodeAt(codes as Dynamic, index as Integer) as String
 end function
 
 
+sub CancelLocalLiveSegmentAspectTask(reason as String)
+    m.localLiveSegmentAspectPending = invalid
+    m.localLiveSegmentAspectLast = invalid
+    if m.localLiveSegmentAspectTask <> invalid
+        if m.localLiveSegmentAspectTask.cancelRequested <> true
+            m.localLiveSegmentAspectTask.cancelRequested = true
+            ctx = m.localLiveSegmentAspectTaskContext
+            if ctx <> invalid
+                line = "SONDEO SEGMENTO SPS: cancelación solicitada | canal=" + PraxiSafeLogErrorText(ctx.channelName) + " | generación=" + ctx.generation.ToStr() + " | alternativa=" + (ctx.alternativeIndex + 1).ToStr() + " | intento=" + ctx.attempt.ToStr() + " | motivo=" + reason
+                PraxiAppendTvLogEntry(line)
+            end if
+        end if
+    end if
+end sub
+
+function LocalLiveSegmentAspectUrlValue(info as Dynamic) as String
+    if info = invalid or type(info) <> "roAssociativeArray" then return ""
+    if info.DoesExist("segUrl") then return SafeStr(info.segUrl).Trim()
+    if info.DoesExist("SegUrl") then return SafeStr(info.SegUrl).Trim()
+    if info.DoesExist("segurl") then return SafeStr(info.segurl).Trim()
+    return ""
+end function
+
+function LocalLiveResolveSegmentUrl(segmentUrl as String, playlistUrl as String) as String
+    segment = segmentUrl.Trim()
+    playlist = playlistUrl.Trim()
+    if segment = "" or playlist = "" then return ""
+    lowerSegment = LCase(segment)
+    if Left(lowerSegment, 7) = "http://" or Left(lowerSegment, 8) = "https://" then return segment
+    schemeEnd = Instr(1, playlist, "://")
+    if schemeEnd <= 0 then return ""
+    scheme = Left(playlist, schemeEnd - 1)
+    if Left(segment, 2) = "//" then return scheme + ":" + segment
+    authorityStart = schemeEnd + 3
+    pathStart = Instr(authorityStart, playlist, "/")
+    queryStart = Instr(authorityStart, playlist, "?")
+    if pathStart = 0 or (queryStart > 0 and queryStart < pathStart)
+        root = playlist
+        if queryStart > 0 then root = Left(playlist, queryStart - 1)
+        if Left(segment, 1) = "/" then return root + segment
+        return root + "/" + segment
+    end if
+    root = Left(playlist, pathStart - 1)
+    if Left(segment, 1) = "/" then return root + segment
+    pathEnd = Len(playlist) + 1
+    queryAt = Instr(1, playlist, "?")
+    fragmentAt = Instr(1, playlist, "#")
+    if queryAt > 0 and queryAt < pathEnd then pathEnd = queryAt
+    if fragmentAt > 0 and fragmentAt < pathEnd then pathEnd = fragmentAt
+    cleanPlaylist = Left(playlist, pathEnd - 1)
+    lastSlash = 0
+    for i = 1 to Len(cleanPlaylist)
+        if Mid(cleanPlaylist, i, 1) = "/" then lastSlash = i
+    end for
+    if lastSlash <= 0 then return root + "/" + segment
+    return Left(cleanPlaylist, lastSlash) + segment
+end function
+
+function LocalLiveSegmentAspectUrlInfo(url as String) as Object
+    host = "--"
+    extension = "--"
+    schemeEnd = Instr(1, url, "://")
+    if schemeEnd > 0
+        hostStart = schemeEnd + 3
+        hostEnd = Len(url) + 1
+        for i = hostStart to Len(url)
+            ch = Mid(url, i, 1)
+            if ch = "/" or ch = "?" or ch = "#"
+                hostEnd = i
+                exit for
+            end if
+        end for
+        if hostEnd > hostStart then host = Mid(url, hostStart, hostEnd - hostStart)
+        atSign = Instr(1, host, "@")
+        if atSign > 0 then host = Mid(host, atSign + 1)
+    end if
+    pathEnd = Len(url) + 1
+    queryAt = Instr(1, url, "?")
+    fragmentAt = Instr(1, url, "#")
+    if queryAt > 0 and queryAt < pathEnd then pathEnd = queryAt
+    if fragmentAt > 0 and fragmentAt < pathEnd then pathEnd = fragmentAt
+    cleanUrl = Left(url, pathEnd - 1)
+    slashAt = 0
+    dotAt = 0
+    for i = 1 to Len(cleanUrl)
+        ch = Mid(cleanUrl, i, 1)
+        if ch = "/" then slashAt = i
+        if ch = "." then dotAt = i
+    end for
+    if dotAt > slashAt and dotAt < Len(cleanUrl)
+        extension = LCase(Mid(cleanUrl, dotAt + 1))
+    end if
+    return { host: host, extension: extension }
+end function
+
+function LocalLiveSegmentAspectRequestHeaders(index as Integer) as Object
+    sourceHeaders = {}
+    if m.localLiveHeaders <> invalid and index >= 0 and index < m.localLiveHeaders.Count()
+        if type(m.localLiveHeaders[index]) = "roAssociativeArray" then sourceHeaders = m.localLiveHeaders[index]
+    end if
+    requestHeaders = {}
+    userAgent = ""
+    originalCount = sourceHeaders.Count()
+    for each headerName in sourceHeaders
+        key = SafeStr(headerName).Trim()
+        value = SafeStr(sourceHeaders[headerName])
+        lowerKey = LCase(key)
+        if lowerKey = "user-agent"
+            userAgent = value
+        else if lowerKey <> "range" and key <> "" and value <> ""
+            requestHeaders[key] = value
+        end if
+    end for
+    if originalCount = 0 then userAgent = LocalLiveBrowserUserAgent()
+    return { headers: requestHeaders, userAgent: userAgent }
+end function
+
+function LocalLiveSegmentAspectContextCurrent(ctx as Dynamic) as Boolean
+    if ctx = invalid or not m.localLiveActive then return false
+    if ctx.generation <> m.liveGen then return false
+    if ctx.channelCode <> SafeStr(m.top.channelCode) then return false
+    if ctx.alternativeIndex <> m.localLiveIndex then return false
+    if ctx.attempt <> m.localLiveAttempt then return false
+    return true
+end function
+
+sub LocalLiveQueueSegmentAspectProbe(ctx as Object)
+    if not LocalLiveSegmentAspectContextCurrent(ctx) then return
+    if m.localLiveAspectDecision then return
+    if ctx.alternativeIndex < 0 or ctx.alternativeIndex >= m.localLiveUrls.Count() then return
+    cacheKey = SafeStr(m.localLiveUrls[ctx.alternativeIndex])
+    if m.localLiveSegmentAspectCache <> invalid and m.localLiveSegmentAspectCache.DoesExist(cacheKey)
+        cached = m.localLiveSegmentAspectCache[cacheKey]
+        PraxiAppendTvLogEntry("SONDEO SEGMENTO SPS: caché de sesión | canal=" + PraxiSafeLogErrorText(ctx.channelName) + " | fuente=" + ctx.sourceCode + " | alternativa=" + (ctx.alternativeIndex + 1).ToStr() + " | clasificación=" + cached.classification + " | ancho=" + cached.width.ToStr() + " | alto=" + cached.height.ToStr() + " | SAR=" + cached.sarWidth.ToStr() + ":" + cached.sarHeight.ToStr() + " | DAR=" + cached.dar.ToStr())
+        LocalLiveAspectCheck(cached.width, cached.height, invalid, "segmento_sps", cached.dar, cached.sarWidth, cached.sarHeight)
+        return
+    end if
+    if m.localLiveSegmentAspectTask <> invalid
+        activeContext = m.localLiveSegmentAspectTaskContext
+        if activeContext <> invalid
+            if activeContext.generation = ctx.generation and activeContext.alternativeIndex = ctx.alternativeIndex and activeContext.attempt = ctx.attempt
+                return
+            end if
+        end if
+        m.localLiveSegmentAspectPending = ctx
+        if m.localLiveSegmentAspectTask.cancelRequested <> true
+            m.localLiveSegmentAspectTask.cancelRequested = true
+            PraxiAppendTvLogEntry("SONDEO SEGMENTO SPS: cancelación solicitada | motivo=nuevo_contexto | generación=" + ctx.generation.ToStr() + " | alternativa=" + (ctx.alternativeIndex + 1).ToStr() + " | intento=" + ctx.attempt.ToStr())
+        end if
+        return
+    end if
+    if m.localLiveSegmentAspectTriedAttempt = ctx.attempt then return
+    LocalLiveStartSegmentAspectProbe(ctx)
+end sub
+
+sub LocalLiveStartSegmentAspectProbe(ctx as Object)
+    if not LocalLiveSegmentAspectContextCurrent(ctx) or m.localLiveAspectDecision then return
+    if m.localLiveSegmentAspectTriedAttempt = ctx.attempt then return
+    m.localLiveSegmentAspectTriedAttempt = ctx.attempt
+    playlistUrl = SafeStr(m.localLiveUrls[ctx.alternativeIndex])
+    resolvedUrl = LocalLiveResolveSegmentUrl(ctx.segmentUrl, playlistUrl)
+    urlInfo = { host: "--", extension: "--" }
+    if resolvedUrl <> "" then urlInfo = LocalLiveSegmentAspectUrlInfo(resolvedUrl)
+    ctx.host = urlInfo.host
+    ctx.extension = urlInfo.extension
+    line = "SONDEO SEGMENTO SPS INICIO: canal=" + PraxiSafeLogErrorText(ctx.channelName) + " | fuente=" + ctx.sourceCode + " | alternativa=" + (ctx.alternativeIndex + 1).ToStr() + " | generación=" + ctx.generation.ToStr() + " | intento=" + ctx.attempt.ToStr() + " | segType=" + ctx.segType.ToStr() + " | host=" + ctx.host + " | extensión=" + ctx.extension + " | timeout=8000ms | Range=0-262143"
+    PraxiAppendTvLogEntry(line)
+    if resolvedUrl = ""
+        PraxiAppendTvLogEntry("SONDEO SEGMENTO SPS FIN: canal=" + PraxiSafeLogErrorText(ctx.channelName) + " | fuente=" + ctx.sourceCode + " | alternativa=" + (ctx.alternativeIndex + 1).ToStr() + " | generación=" + ctx.generation.ToStr() + " | intento=" + ctx.attempt.ToStr() + " | segType=" + ctx.segType.ToStr() + " | contenedor=desconocido | codec=desconocido | ancho=0 | alto=0 | SAR=1:1 | DAR=0 | clasificación=desconocida | ms=0 | bytes=0 | HTTP=0 | HTTP1=0 | HTTP2=0 | reintento=false | motivo=url_segmento_no_resoluble")
+        if m.localLiveAspectTimerExpiredPending
+            m.localLiveAspectTimedOut = true
+            m.localLiveAspectTimerExpiredPending = false
+            LocalLiveAspectRevealUnknown("url_segmento_no_resoluble")
+        end if
+        return
+    end if
+    request = LocalLiveSegmentAspectRequestHeaders(ctx.alternativeIndex)
+    task = CreateObject("roSGNode", "LiveSegmentAspectTask")
+    if task = invalid
+        PraxiAppendTvLogEntry("SONDEO SEGMENTO SPS FIN: canal=" + PraxiSafeLogErrorText(ctx.channelName) + " | fuente=" + ctx.sourceCode + " | alternativa=" + (ctx.alternativeIndex + 1).ToStr() + " | generación=" + ctx.generation.ToStr() + " | intento=" + ctx.attempt.ToStr() + " | segType=" + ctx.segType.ToStr() + " | contenedor=desconocido | codec=desconocido | ancho=0 | alto=0 | SAR=1:1 | DAR=0 | clasificación=desconocida | ms=0 | bytes=0 | HTTP=0 | HTTP1=0 | HTTP2=0 | reintento=false | motivo=task_no_disponible")
+        if m.localLiveAspectTimerExpiredPending
+            m.localLiveAspectTimedOut = true
+            m.localLiveAspectTimerExpiredPending = false
+            LocalLiveAspectRevealUnknown("task_no_disponible")
+        end if
+        return
+    end if
+    m.localLiveSegmentAspectTask = task
+    m.localLiveSegmentAspectTaskContext = ctx
+    m.localLiveSegmentAspectTaskResultHandled = false
+    task.ObserveField("result", "OnLocalLiveSegmentAspectResult")
+    task.ObserveField("state", "OnLocalLiveSegmentAspectTaskState")
+    task.segmentUrl = resolvedUrl
+    task.headers = request.headers
+    task.userAgent = request.userAgent
+    task.generation = ctx.generation
+    task.alternativeIndex = ctx.alternativeIndex
+    task.attempt = ctx.attempt
+    task.cancelRequested = false
+    task.control = "run"
+end sub
+
+sub OnLocalLiveSegmentAspectResult(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.localLiveSegmentAspectTask = invalid then return
+    if not task.isSameNode(m.localLiveSegmentAspectTask) then return
+    LocalLiveHandleSegmentAspectResult(task, event.GetData())
+end sub
+
+sub OnLocalLiveSegmentAspectTaskState(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.localLiveSegmentAspectTask = invalid then return
+    if not task.isSameNode(m.localLiveSegmentAspectTask) then return
+    if SafeStr(event.GetData()) <> "stop" then return
+    if m.localLiveSegmentAspectTaskResultHandled then return
+    result = task.result
+    if result = invalid
+        result = { ok: false, cancelled: false, retried: false, container: "desconocido", codec: "desconocido", width: 0, height: 0, sarWidth: 1, sarHeight: 1, dar: 0.0, httpCode: 0, httpFirstCode: 0, httpRetryCode: 0, bytesRead: 0, reason: "task_sin_resultado", generation: task.generation, alternativeIndex: task.alternativeIndex, attempt: task.attempt, elapsedMs: 0 }
+    end if
+    LocalLiveHandleSegmentAspectResult(task, result)
+end sub
+
+sub LocalLiveHandleSegmentAspectResult(task as Object, result as Dynamic)
+    if m.localLiveSegmentAspectTask = invalid or not task.isSameNode(m.localLiveSegmentAspectTask) then return
+    ctx = m.localLiveSegmentAspectTaskContext
+    m.localLiveSegmentAspectTaskResultHandled = true
+    if result = invalid
+        result = { ok: false, cancelled: false, retried: false, container: "desconocido", codec: "desconocido", width: 0, height: 0, sarWidth: 1, sarHeight: 1, dar: 0.0, httpCode: 0, httpFirstCode: 0, httpRetryCode: 0, bytesRead: 0, reason: "resultado_invalido", generation: task.generation, alternativeIndex: task.alternativeIndex, attempt: task.attempt, elapsedMs: 0 }
+    end if
+    current = LocalLiveSegmentAspectContextCurrent(ctx)
+    if result.generation <> m.liveGen or result.alternativeIndex <> m.localLiveIndex or result.attempt <> m.localLiveAttempt then current = false
+    classification = "desconocida"
+    if result.cancelled = true
+        classification = "cancelada"
+    else if result.ok = true and result.dar > 0
+        if result.dar < 1.7777
+            classification = "estrecha"
+        else if result.dar <= 2.40
+            classification = "ancha"
+        end if
+    end if
+    line = "SONDEO SEGMENTO SPS FIN: canal=" + PraxiSafeLogErrorText(ctx.channelName) + " | fuente=" + ctx.sourceCode + " | alternativa=" + (ctx.alternativeIndex + 1).ToStr() + " | generación=" + ctx.generation.ToStr() + " | intento=" + ctx.attempt.ToStr() + " | segType=" + ctx.segType.ToStr() + " | host=" + ctx.host + " | extensión=" + ctx.extension + " | contenedor=" + SafeStr(result.container) + " | codec=" + SafeStr(result.codec) + " | ancho=" + SafeStr(result.width) + " | alto=" + SafeStr(result.height) + " | SAR=" + SafeStr(result.sarWidth) + ":" + SafeStr(result.sarHeight) + " | DAR=" + SafeStr(result.dar) + " | clasificación=" + classification + " | ms=" + SafeStr(result.elapsedMs) + " | bytes=" + SafeStr(result.bytesRead) + " | HTTP=" + SafeStr(result.httpCode) + " | HTTP1=" + SafeStr(result.httpFirstCode) + " | HTTP2=" + SafeStr(result.httpRetryCode) + " | reintento=" + SafeStr(result.retried) + " | motivo=" + SafeStr(result.reason)
+    PraxiAppendTvLogEntry(line)
+    m.localLiveSegmentAspectTask = invalid
+    m.localLiveSegmentAspectTaskContext = invalid
+    m.localLiveSegmentAspectTaskResultHandled = false
+    if not current
+        PraxiAppendTvLogEntry("SONDEO SEGMENTO SPS DESCARTADO: motivo=generación_canal_alternativa_o_intento_cambiados | generaciónResultado=" + SafeStr(result.generation) + " | generaciónActual=" + m.liveGen.ToStr() + " | alternativaResultado=" + SafeStr(result.alternativeIndex) + " | alternativaActual=" + m.localLiveIndex.ToStr() + " | intentoResultado=" + SafeStr(result.attempt) + " | intentoActual=" + m.localLiveAttempt.ToStr())
+    else if result.cancelled = true
+        if m.localLiveAspectTimerExpiredPending
+            m.localLiveAspectTimedOut = true
+            m.localLiveAspectTimerExpiredPending = false
+            LocalLiveAspectRevealUnknown("sondeo_segmento_cancelado")
+        end if
+    else if result.ok = true and result.width > 0 and result.height > 0 and result.dar > 0
+        if classification = "estrecha" or classification = "ancha"
+            cacheKey = SafeStr(m.localLiveUrls[ctx.alternativeIndex])
+            m.localLiveSegmentAspectCache[cacheKey] = { classification: classification, width: result.width, height: result.height, sarWidth: result.sarWidth, sarHeight: result.sarHeight, dar: result.dar }
+        end if
+        LocalLiveAspectCheck(result.width, result.height, invalid, "segmento_sps", result.dar, result.sarWidth, result.sarHeight)
+    else
+        m.localLiveAspectLastKind = "unknown"
+        if m.localLiveAspectTimerExpiredPending
+            m.localLiveAspectTimedOut = true
+            m.localLiveAspectTimerExpiredPending = false
+            LocalLiveAspectRevealUnknown("sondeo_segmento_sin_clasificar_" + SafeStr(result.reason))
+        end if
+    end if
+    pending = m.localLiveSegmentAspectPending
+    m.localLiveSegmentAspectPending = invalid
+    if pending <> invalid
+        if LocalLiveSegmentAspectContextCurrent(pending) and not m.localLiveAspectDecision
+            LocalLiveQueueSegmentAspectProbe(pending)
+        end if
+    end if
+end sub
+
+sub LocalLiveAspectRevealUnknown(reason as String)
+    if not m.localLiveAspectUnknownLogged
+        LocalLiveAspectLog("desconocida", m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, 0.0, reason, -1, "temporizador")
+        m.localLiveAspectUnknownLogged = true
+    end if
+    m.localLiveAspectUnknownRevealed = true
+    LocalLiveAspectReveal()
+end sub
+
+
 sub CancelLocalLiveAspectProbe()
     if m.localLiveAspectProbeTask <> invalid then m.localLiveAspectProbeTask.control = "STOP"
     m.localLiveAspectProbeTask = invalid
@@ -394,6 +692,7 @@ end sub
 sub StopLocalLiveAspectTimer()
     if m.localLiveAspectTimer <> invalid then m.localLiveAspectTimer.control = "stop"
     m.localLiveAspectTimerStarted = false
+    m.localLiveAspectTimerExpiredPending = false
     m.localLiveAspectTimerGeneration = -1
     m.localLiveAspectTimerAttempt = -1
 end sub
@@ -407,6 +706,7 @@ end function
 
 sub StartLocalLiveAspectProbe(index as Integer)
     if not m.localLiveActive or m.localLiveUrls = invalid then return
+    CancelLocalLiveSegmentAspectTask("alternativa")
     if m.localLiveIndex >= 0 and m.localLiveIndex <> index then LocalLiveSegmentDiagLog(m.localLiveIndex)
     LocalLiveSegmentDiagReset()
     m.localLiveSegmentGeneration = -1
@@ -520,7 +820,7 @@ function StartLocalLiveAspectFallback(skipIndex = -1 as Integer) as Boolean
     return false
 end function
 
-sub LocalLiveAspectLog(decision as String, width as Float, height as Float, ratio as Float, detail = "" as String, sourceIndex = -1 as Integer, origin = "streamingSegment" as String)
+sub LocalLiveAspectLog(decision as String, width as Float, height as Float, ratio as Float, detail = "" as String, sourceIndex = -1 as Integer, origin = "streamingSegment" as String, sarWidth = 1 as Integer, sarHeight = 1 as Integer)
     logIndex = m.localLiveIndex
     if sourceIndex >= 0 then logIndex = sourceIndex
     widthText = "0"
@@ -532,6 +832,9 @@ sub LocalLiveAspectLog(decision as String, width as Float, height as Float, rati
     line = "ASPECTO TV: canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, logIndex) + " | ancho=" + widthText + " | alto=" + heightText + " | relación=" + ratioText + " | decisión=" + decision
     if detail <> "" then line = line + " | detalle=" + detail
     line = line + " | origen=" + origin
+    if origin = "segmento_sps"
+        line = line + " | SAR=" + sarWidth.ToStr() + ":" + sarHeight.ToStr() + " | DAR=" + ratio.ToStr()
+    end if
     PraxiAppendTvLogEntry(line)
     print "[Praxi][TV Local] " + line
 end sub
@@ -553,6 +856,10 @@ sub OnLocalLiveVideoStateChanged(event as Object)
     if not m.localLiveAspectCoverActive or m.localLiveAspectDecision then return
     if m.localLiveAspectTimerStarted then return
     if m.localLiveAspectTimer = invalid
+        if m.localLiveSegmentAspectTask <> invalid
+            m.localLiveAspectTimerExpiredPending = true
+            return
+        end if
         m.localLiveAspectTimedOut = true
         m.localLiveAspectUnknownRevealed = true
         if not m.localLiveAspectUnknownLogged
@@ -579,13 +886,24 @@ sub OnLocalLiveAspectTimeout(event as Object)
     if m.localLiveAspectTimerAttempt <> m.localLiveAttempt then return
     if not m.localLiveAspectCoverActive or m.localLiveAspectDecision then return
     m.localLiveAspectTimerStarted = false
-    m.localLiveAspectTimedOut = true
-    m.localLiveAspectUnknownRevealed = true
-    if not m.localLiveAspectUnknownLogged
-        LocalLiveAspectLog("desconocida", m.localLiveAspectLastWidth, m.localLiveAspectLastHeight, 0.0, "sin_relación_confiable_tras_6s_desde_playing", -1, "temporizador")
-        m.localLiveAspectUnknownLogged = true
+    if m.localLiveSegmentAspectTask <> invalid
+        m.localLiveAspectTimerExpiredPending = true
+        PraxiAppendTvLogEntry("ASPECTO TV: decisión pendiente | motivo=sondeo_segmento_sps_activo | generación=" + m.liveGen.ToStr() + " | intento=" + m.localLiveAttempt.ToStr())
+        return
     end if
-    LocalLiveAspectReveal()
+    if m.localLiveSegmentAspectPending <> invalid
+        m.localLiveAspectTimerExpiredPending = true
+        LocalLiveQueueSegmentAspectProbe(m.localLiveSegmentAspectPending)
+        if m.localLiveAspectDecision or m.localLiveSegmentAspectTask <> invalid then return
+    end if
+    if m.localLiveSegmentAspectLast <> invalid and m.localLiveSegmentAspectTriedAttempt <> m.localLiveAttempt
+        m.localLiveAspectTimerExpiredPending = true
+        LocalLiveQueueSegmentAspectProbe(m.localLiveSegmentAspectLast)
+        if m.localLiveAspectDecision or m.localLiveSegmentAspectTask <> invalid then return
+    end if
+    m.localLiveAspectTimedOut = true
+    m.localLiveAspectTimerExpiredPending = false
+    LocalLiveAspectRevealUnknown("sin_relación_confiable_tras_6s_desde_playing")
     if m.localLiveFallbackActive and SafeStr(m.top.displayMode) = "preview"
         FlashAV("Imagen estrecha detectada; no hay más señales en formato válido")
     end if
@@ -648,6 +966,7 @@ end sub
 
 sub PlayLocalLiveUrlAt(index as Integer)
     if m.localLiveUrls = invalid or index < 0 or index >= m.localLiveUrls.Count() then return
+    CancelLocalLiveSegmentAspectTask("nuevo_intento")
     if m.localLiveIndex >= 0 and m.localLiveIndex <> index then LocalLiveSegmentDiagLog(m.localLiveIndex)
     LivePreviewProgressStop()
     StopLocalLiveAspectTimer()
@@ -676,9 +995,12 @@ sub PlayLocalLiveUrlAt(index as Integer)
     m.localLiveAspectDecision = false
     m.localLiveAspectInvalidStreak = 0
     m.localLiveAspectTimerStarted = false
+    m.localLiveAspectTimerExpiredPending = false
+    m.localLiveAspectLastSarWidth = 1
+    m.localLiveAspectLastSarHeight = 1
     m.localLiveSegmentGeneration = m.liveGen
     m.localLiveSegmentAttempt = m.localLiveAttempt
-    m.localLiveSegmentDiag = { streamingCount: 0, streamingWidth: 0, streamingHeight: 0, downloadedCount: 0, downloadedWidth: 0, downloadedHeight: 0 }
+    m.localLiveSegmentDiag = { streamingCount: 0, streamingWidth: 0, streamingHeight: 0, streamingSegType: -1, downloadedCount: 0, downloadedWidth: 0, downloadedHeight: 0, downloadedSegType: -1 }
     m.localLiveSegmentDiagLogged = false
     m.localLiveMetricsUrl = SafeStr(m.localLiveUrls[index]).Trim()
     m.localLiveUnderrunActive = false
@@ -768,6 +1090,7 @@ end function
 sub FinishLocalLiveFailure(errorCode as Integer)
     if not m.localLiveActive then return
     if m.localLiveIndex >= 0 then LocalLiveSegmentDiagLog(m.localLiveIndex)
+    CancelLocalLiveSegmentAspectTask("fallo_local")
     CancelLocalLiveAspectProbe()
     StopLocalLiveAspectTimer()
     RestoreLocalLiveVideoGeometry()
@@ -867,12 +1190,14 @@ sub LocalLiveSegmentDiagRecord(kind as String, info as Dynamic)
         if m.localLiveSegmentDiag.streamingCount = 1
             m.localLiveSegmentDiag.streamingWidth = width
             m.localLiveSegmentDiag.streamingHeight = height
+            m.localLiveSegmentDiag.streamingSegType = LocalLiveMetricValue(info, "segType", "SegType")
         end if
     else if kind = "downloadedSegment"
         m.localLiveSegmentDiag.downloadedCount = m.localLiveSegmentDiag.downloadedCount + 1
         if m.localLiveSegmentDiag.downloadedCount = 1
             m.localLiveSegmentDiag.downloadedWidth = width
             m.localLiveSegmentDiag.downloadedHeight = height
+            m.localLiveSegmentDiag.downloadedSegType = LocalLiveMetricValue(info, "segType", "SegType")
         end if
     end if
 end sub
@@ -888,13 +1213,13 @@ sub LocalLiveSegmentDiagLog(index as Integer)
     if streamWidth > 0 and streamHeight > 0 then streamState = "con_dimensiones"
     downloadState = "cero"
     if downloadWidth > 0 and downloadHeight > 0 then downloadState = "con_dimensiones"
-    line = "SEGMENTOS ASPECTO TV: canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index) + " | alternativa=" + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | generación=" + m.liveGen.ToStr() + " | intento=" + m.localLiveAttempt.ToStr() + " | streamingSegment_eventos=" + m.localLiveSegmentDiag.streamingCount.ToStr() + " | primero=" + streamWidth.ToStr() + "x" + streamHeight.ToStr() + " | dimensiones=" + streamState + " | downloadedSegment_eventos=" + m.localLiveSegmentDiag.downloadedCount.ToStr() + " | primero=" + downloadWidth.ToStr() + "x" + downloadHeight.ToStr() + " | dimensiones=" + downloadState
+    line = "SEGMENTOS ASPECTO TV: canal=" + SafeStr(m.top.channelName) + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, index) + " | alternativa=" + (index + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | generación=" + m.liveGen.ToStr() + " | intento=" + m.localLiveAttempt.ToStr() + " | streamingSegment_eventos=" + m.localLiveSegmentDiag.streamingCount.ToStr() + " | primero=" + streamWidth.ToStr() + "x" + streamHeight.ToStr() + " | dimensiones=" + streamState + " | downloadedSegment_eventos=" + m.localLiveSegmentDiag.downloadedCount.ToStr() + " | primero=" + downloadWidth.ToStr() + "x" + downloadHeight.ToStr() + " | dimensiones=" + downloadState + " | streamingSegment_segType=" + m.localLiveSegmentDiag.streamingSegType.ToStr() + " | downloadedSegment_segType=" + m.localLiveSegmentDiag.downloadedSegType.ToStr()
     PraxiAppendTvLogEntry(line)
     print "[Praxi][TV Local] " + line
 end sub
 
 sub LocalLiveSegmentDiagReset()
-    m.localLiveSegmentDiag = { streamingCount: 0, streamingWidth: 0, streamingHeight: 0, downloadedCount: 0, downloadedWidth: 0, downloadedHeight: 0 }
+    m.localLiveSegmentDiag = { streamingCount: 0, streamingWidth: 0, streamingHeight: 0, streamingSegType: -1, downloadedCount: 0, downloadedWidth: 0, downloadedHeight: 0, downloadedSegType: -1 }
     m.localLiveSegmentDiagLogged = false
 end sub
 
@@ -906,7 +1231,7 @@ function LocalLiveIsAmbiguousSd(width as Integer, height as Integer) as Boolean
     return false
 end function
 
-sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic, origin as String)
+sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic, origin as String, aspectRatio = 0.0 as Float, sarWidth = 1 as Integer, sarHeight = 1 as Integer)
     if m.localLiveAspectDecision = true then return
     if width <= 0 or height <= 0 then return
     sequence = ""
@@ -916,9 +1241,14 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic, origi
     if sequence <> "" then m.localLiveAspectLastSequence = sequenceKey
     m.localLiveAspectLastWidth = width
     m.localLiveAspectLastHeight = height
-    if LocalLiveIsAmbiguousSd(Int(width), Int(height))
+    if origin = "segmento_sps"
+        m.localLiveAspectLastSarWidth = sarWidth
+        m.localLiveAspectLastSarHeight = sarHeight
+    end if
+    if LocalLiveIsAmbiguousSd(Int(width), Int(height)) and aspectRatio <= 0
         m.localLiveAspectLastKind = "unknown"
         m.localLiveAspectLastRatio = 0.0
+        if m.localLiveSegmentAspectTask <> invalid then return
         if m.localLiveAspectTimedOut
             if not m.localLiveAspectUnknownLogged
                 LocalLiveAspectLog("desconocida", width, height, 0.0, "SD_anamórfica_sin_relación_de_visualización", -1, origin)
@@ -929,13 +1259,14 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic, origi
         return
     end if
     ratio = width / height
+    if aspectRatio > 0 then ratio = aspectRatio
     m.localLiveAspectLastRatio = ratio
     if ratio < 1.7777
         m.localLiveAspectDecision = true
         m.localLiveAspectLastKind = "narrow"
         decision = "saltada"
         if m.localLiveAspectTimedOut or m.localLiveAspectUnknownRevealed then decision = "tardía"
-        LocalLiveAspectLog(decision, width, height, ratio, "relación_menor_que_1.7777", -1, origin)
+        LocalLiveAspectLog(decision, width, height, ratio, "relación_menor_que_1.7777", -1, origin, sarWidth, sarHeight)
         StopLocalLiveAspectTimer()
         if m.localLiveFallbackActive
             if SafeStr(m.top.displayMode) = "fullscreen"
@@ -968,13 +1299,14 @@ sub LocalLiveAspectCheck(width as Float, height as Float, info as Dynamic, origi
     if ratio <= 2.40
         m.localLiveAspectDecision = true
         m.localLiveAspectLastKind = "valid"
-        LocalLiveAspectLog("aceptada", width, height, ratio, "panorámica_válida", -1, origin)
+        LocalLiveAspectLog("aceptada", width, height, ratio, "panorámica_válida", -1, origin, sarWidth, sarHeight)
         StopLocalLiveAspectTimer()
         RestoreLocalLiveVideoGeometry()
         LocalLiveAspectReveal()
         return
     end if
     m.localLiveAspectLastKind = "wide"
+    if m.localLiveSegmentAspectTask <> invalid then return
     if not m.localLiveAspectUnknownLogged
         LocalLiveAspectLog("desconocida", width, height, ratio, "demasiado_ancha;_se_conserva_comportamiento_vigente", -1, origin)
         m.localLiveAspectUnknownLogged = true
@@ -1012,6 +1344,18 @@ sub OnLocalLiveDownloadedSegment(event as Object)
     if segmentType <> 0 and segmentType <> 2 then return
     width = LocalLiveMetricValue(info, "width", "Width")
     height = LocalLiveMetricValue(info, "height", "Height")
+    segmentUrl = LocalLiveSegmentAspectUrlValue(info)
+    segmentContext = invalid
+    if segmentUrl <> ""
+        segmentContext = { segmentUrl: segmentUrl, segType: Int(segmentType), generation: m.liveGen, channelCode: SafeStr(m.top.channelCode), alternativeIndex: m.localLiveIndex, attempt: m.localLiveAttempt, channelName: SafeStr(m.top.channelName), sourceCode: LocalLiveSourceCodeAt(m.localLiveSourceCodes, m.localLiveIndex), alternativeUrl: SafeStr(m.localLiveUrls[m.localLiveIndex]) }
+        m.localLiveSegmentAspectLast = segmentContext
+    end if
+    shouldProbe = (width <= 0 or height <= 0)
+    if width > 0 and height > 0
+        rawRatio = width / height
+        if LocalLiveIsAmbiguousSd(Int(width), Int(height)) or rawRatio > 2.40 then shouldProbe = true
+    end if
+    if segmentContext <> invalid and shouldProbe and not m.localLiveAspectDecision then LocalLiveQueueSegmentAspectProbe(segmentContext)
     if width > 0 and height > 0 then LocalLiveAspectCheck(width, height, info, "downloadedSegment")
     if width > 0 and height > 0 and width * height > m.localLiveMetricState.maxWidth * m.localLiveMetricState.maxHeight
         m.localLiveMetricState.maxWidth = width

@@ -1,3 +1,15 @@
+Versión: 7.3 build 521
+Fecha: 29/12/2026
+Hora: 03:00 (UTC-6)
+Área / Plataforma: Roku · TV en vivo · detección de aspecto por SPS de segmentos descargados
+Motivo / Contexto: En build 520, playlist y dimensiones de segmento no aportaban resolución fiable para varias señales; la clasificación quedaba desconocida aun tras seis segundos desde playing.
+Cambio realizado:
+- Se incorpora LiveSegmentAspectTask para inspeccionar de forma asíncrona el inicio del segmento de vídeo/mux, analizar TS/PAT/PMT/PES y SPS H.264, obtener dimensiones visibles, SAR y DAR, y limitar descarga/lectura; se registran HTTP de ambos intentos, cancelaciones, fallos y descartes de resultados obsoletos.
+- VideoPlayerLiveTv conserva el último segUrl válido por generación/canal/alternativa/intento, mantiene la decisión pendiente mientras la Task está activa, aplica DAR con SAR a los umbrales existentes y cachea solo clasificaciones estrechas o panorámicas válidas por URL de alternativa durante la sesión. Se agrega segType al resumen de segmentos.
+- manifest: build_version 520 -> 521.
+Módulos afectados: LiveSegmentAspectTask · VideoPlayerLiveTv · manifest.
+Impacto / Notas: No se modifican VideoPlayerCore, el controlador, otros reproductores, otros módulos, XML existentes, reglas ni AGENTS.md. Los cuatro vectores SPS se verificaron con un analizador independiente en Python; BrightScript, compilación y reproducción requieren aceptación en Roku.
+
 Versión: 7.3 build 520
 Fecha: 29/12/2026
 Hora: 01:15 (UTC-6)
