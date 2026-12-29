@@ -1,6 +1,6 @@
 {
-  "generated": 1798554198,
-  "generatedUtc": "2026-12-29T14:23:18Z",
+  "generated": 1798585117,
+  "generatedUtc": "2026-12-29T22:58:37Z",
   "source": "EPGShare01 MX1",
   "xmltvChannels": 175,
   "xmltvProgrammes": 16134,
@@ -110,40 +110,40 @@
   "excludedXmltvSourceIds": [],
   "offsetXmltvSourceIds": [],
   "includedChannels": 96,
-  "programmesIncluded": 6598,
+  "programmesIncluded": 5701,
   "channelsWithCurrentProgramme": 96,
   "currentProgrammeRatio": 1.0,
   "channelsUnder42Hours": [
     {
       "id": "praxi:bbc_news",
-      "coverageHours": 35.61
+      "coverageHours": 27.02
     },
     {
       "id": "praxi:comedy_central",
-      "coverageHours": 11.61
+      "coverageHours": 3.02
     },
     {
       "id": "praxi:discovery_theater",
-      "coverageHours": 36.21
+      "coverageHours": 27.62
     },
     {
       "id": "praxi:discovery_world",
-      "coverageHours": 35.81
+      "coverageHours": 27.22
     },
     {
       "id": "praxi:espn_5",
-      "coverageHours": 35.61
+      "coverageHours": 27.02
     },
     {
       "id": "praxi:hbo_plus",
-      "coverageHours": 36.61
+      "coverageHours": 28.02
     },
     {
       "id": "praxi:mtv",
-      "coverageHours": 11.86
+      "coverageHours": 3.27
     }
   ],
-  "jsonBytes": 389600,
+  "jsonBytes": 338111,
   "validations": {
     "minimum70Channels": true,
     "minimum3000Programmes": true,
