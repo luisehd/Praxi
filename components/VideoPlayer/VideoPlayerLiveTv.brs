@@ -1132,9 +1132,7 @@ sub PlayLocalLiveUrlAt(index as Integer, selectionType = "automatico" as String,
     m.top.lastErrorCode = 0
     m.top.lastErrorMessage = ""
     m.top.lastErrorDetail = ""
-    if selectionContext.selectionType = "inicial"
-        LocalLiveLogOptionChange(selectionContext, selectionContext.reason)
-    else if selectionContext.reason = "recuperacion" or selectionContext.reason = "error"
+    if selectionContext.reason = "recuperacion" or selectionContext.reason = "error"
         LocalLiveLogOptionChange(selectionContext, selectionContext.reason)
     end if
     url = SafeStr(m.localLiveUrls[index]).Trim()
