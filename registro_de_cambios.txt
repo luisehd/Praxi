@@ -1,3 +1,8 @@
+## Build 545 | 30/12/2026 03:55 UTC-6 | YouTube · movimiento vertical y recorte
+Motivo: Con ZoomRowList las filas no subían a la posición de foco al bajar, y una barra cortaba la fila siguiente.
+Cambio: Al cambiar de fila se fija animateToRow con la fila enfocada en Inicio y Biblioteca. itemClippingRect explícito (x -120, y -60, 1760 × 780) en ambas listas, en lugar de la heurística por defecto.
+Archivos: components/PraxiYouTube/PraxiYouTubeScreen.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: bloques BrightScript comprobados en local; no comprobado en Roku. Impacto en otros módulos: ninguno; solo PraxiYouTube.
 ## Build 544 | 30/12/2026 03:45 UTC-6 | YouTube · foco fijo y zoom animado
 Motivo: Pedido del usuario: el foco debe quedar siempre arriba a la izquierda y la fila debe moverse hacia el foco, creciendo mientras se mueve y no después.
 Cambio: invHomeRows e invLibRows pasan a ZoomRowList: foco fijo en el origen, zoom animado de la fila enfocada (rowHeight 540 → 704.5, tarjeta 470 → 634.5 px de alto, ancho por rowItemAspectRatio 1.191489). La tarjeta escala según su altura. Se retiró el zoom manual de builds 542 y 543.

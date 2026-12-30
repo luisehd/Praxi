@@ -21,6 +21,8 @@ sub init()
     m.liveApiTask = m.top.FindNode("invLiveTask")
     m.listTask = m.top.FindNode("invHomeTask")
     m.libRows = m.top.FindNode("invLibRows")
+    m.homeRows.itemClippingRect = { x: -120, y: -60, width: 1760, height: 780 }
+    m.libRows.itemClippingRect = { x: -120, y: -60, width: 1760, height: 780 }
     m.grid = m.top.FindNode("invGrid")
     InvScrPlaybackInitialize()
     m.invLoadTimer = m.top.FindNode("invLoadTimer")
@@ -143,6 +145,7 @@ sub InvScrObserveAll()
     m.searchKb.ObserveField("focusTopRequested", "OnInvSearchFocusTop")
     m.recentList.ObserveField("itemSelected", "OnInvRecentSelected")
     m.libRows.ObserveField("rowItemSelected", "OnInvLibSelected")
+    m.libRows.ObserveField("rowItemFocused", "OnInvLibFocus")
     m.grid.ObserveField("itemSelected", "OnInvGridSelected")
     m.grid.ObserveField("itemFocused", "OnInvGridFocus")
     InvScrPlaybackObserve()
@@ -165,6 +168,7 @@ sub InvScrUnobserveAll()
     m.searchKb.UnobserveField("focusTopRequested")
     m.recentList.UnobserveField("itemSelected")
     m.libRows.UnobserveField("rowItemSelected")
+    m.libRows.UnobserveField("rowItemFocused")
     m.grid.UnobserveField("itemSelected")
     m.grid.UnobserveField("itemFocused")
     InvScrPlaybackUnobserve()
@@ -438,7 +442,23 @@ sub InvScrHomeFocusLoad()
 end sub
 
 sub OnInvHomeFocus()
+    InvScrFocusRowAt(m.homeRows)
     InvScrHomeFocusLoad()
+end sub
+
+' Fila con el foco a la posición fija de arriba: el zoom anima la fila mientras se mueve.
+sub OnInvLibFocus()
+    InvScrFocusRowAt(m.libRows)
+end sub
+
+sub InvScrFocusRowAt(lista as Object)
+    if lista = invalid or lista.rowItemFocused = invalid then return
+    foco = lista.rowItemFocused
+    if type(foco) <> "roArray" then return
+    if foco.Count() < 1 then return
+    fila = foco[0]
+    if fila = invalid then return
+    lista.animateToRow = fila * 1.0
 end sub
 
 sub InvScrHandleShorts(res as Object)
