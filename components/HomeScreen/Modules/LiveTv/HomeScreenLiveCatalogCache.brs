@@ -136,12 +136,17 @@ sub OnLiveCatalogCacheReadResult(event as Object)
         reason = "resultado_invalido"
         if result <> invalid then reason = SafeStr(result.reason)
         bytes = 0 : readMs = 0 : parseMs = 0
+        tokenDetail = ""
         if result <> invalid
             if result.bytes <> invalid then bytes = result.bytes
             if result.readMs <> invalid then readMs = result.readMs
             if result.parseMs <> invalid then parseMs = result.parseMs
+            if result.tokenLeido <> invalid then tokenDetail = " | tokenLeido=" + SafeStr(result.tokenLeido)
+            if result.stage <> invalid then tokenDetail = " | etapa=" + SafeStr(result.stage) + tokenDetail
+            if result.campo <> invalid then tokenDetail = tokenDetail + " | campo=" + SafeStr(result.campo)
+            if result.esperado <> invalid then tokenDetail = tokenDetail + " | esperado=" + SafeStr(result.esperado)
         end if
-        PraxiProviderLog("TV", "CACHE catálogo | existe=" + Tern(result <> invalid and result.exists = true, "si", "no") + " | decisión=procesar_desde_cero | motivo=" + reason + " | bytes=" + bytes.ToStr() + " | lecturaMs=" + readMs.ToStr() + " | parseoMs=" + parseMs.ToStr())
+        PraxiProviderLog("TV", "CACHE catálogo | existe=" + Tern(result <> invalid and result.exists = true, "si", "no") + " | decisión=procesar_desde_cero | motivo=" + reason + tokenDetail + " | bytes=" + bytes.ToStr() + " | lecturaMs=" + readMs.ToStr() + " | parseoMs=" + parseMs.ToStr())
         if m.liveGuideActive = true then StartLiveLocalTask("popular")
         return
     end if
@@ -398,7 +403,14 @@ sub OnLiveCatalogCacheWriteResult(event as Object)
         expiresCdmx = PraxiTimeCdmxIso(Int(result.expiresAtEpoch))
         writeMs = 0
         if result.ms <> invalid then writeMs = Int(result.ms)
-        PraxiProviderLog("TV", "CACHE catálogo | escritura=ok | bytes=" + SafeStr(result.bytes) + " | canales=" + SafeStr(result.channels) + " | categorias=" + SafeStr(result.categories) + " | generadoCDMX=" + generatedCdmx + " | venceCDMX=" + expiresCdmx + " | ms=" + writeMs.ToStr())
+        epochJsonDetail = ""
+        if result.generatedAtJsonKey <> invalid and result.generatedAtJsonToken <> invalid
+            epochJsonDetail = " | epochJsonKey=" + SafeStr(result.generatedAtJsonKey) + " | generatedAtToken=" + SafeStr(result.generatedAtJsonToken)
+        end if
+        if result.expiresAtJsonKey <> invalid and result.expiresAtJsonToken <> invalid
+            epochJsonDetail = epochJsonDetail + " | expiresAtJsonKey=" + SafeStr(result.expiresAtJsonKey) + " | expiresAtToken=" + SafeStr(result.expiresAtJsonToken)
+        end if
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=ok | bytes=" + SafeStr(result.bytes) + " | canales=" + SafeStr(result.channels) + " | categorias=" + SafeStr(result.categories) + epochJsonDetail + " | generadoCDMX=" + generatedCdmx + " | venceCDMX=" + expiresCdmx + " | ms=" + writeMs.ToStr())
         m.liveCatalogPendingWrite = invalid
         m.liveCatalogWriteCompletionClock = invalid
     else
@@ -412,7 +424,8 @@ sub OnLiveCatalogCacheWriteResult(event as Object)
             else if result.campo <> invalid
                 detail = " | campo=" + SafeStr(result.campo) + " | esperado=" + SafeStr(result.esperado) + " | leido=" + SafeStr(result.leido)
             end if
-            if result.tipo <> invalid then detail = " | tipo=" + SafeStr(result.tipo) + " | ruta=" + SafeStr(result.ruta)
+            if result.tokenLeido <> invalid then detail = detail + " | tokenLeido=" + SafeStr(result.tokenLeido)
+            if result.tipo <> invalid then detail = detail + " | tipo=" + SafeStr(result.tipo) + " | ruta=" + SafeStr(result.ruta)
             if result.canales <> invalid then detail = detail + " | canales=" + SafeStr(result.canales)
             if result.categorias <> invalid then detail = detail + " | categorias=" + SafeStr(result.categorias)
             if result.opciones <> invalid then detail = detail + " | opciones=" + SafeStr(result.opciones)

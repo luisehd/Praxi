@@ -2,9 +2,26 @@ sub init()
     m.top.functionName = "runPraxiTimeSync"
 end sub
 
+function PraxiTimeParseIntegerText(value as String) as Integer
+    textValue = value.Trim()
+    if textValue = "" then return 0
+    parsed = 0
+    for digitIndex = 1 to Len(textValue)
+        digitText = Mid(textValue, digitIndex, 1)
+        digitValue = Instr(1, "0123456789", digitText) - 1
+        if digitValue < 0 then return 0
+        parsed = parsed * 10 + digitValue
+    end for
+    return parsed
+end function
+
 function PraxiTimeInt(value as Dynamic) as Integer
     if value = invalid then return 0
-    return Int(Val(value.ToStr()))
+    valueType = Type(value)
+    if valueType = "Integer" or valueType = "roInteger" or valueType = "roInt" then return Int(value)
+    if valueType = "LongInteger" or valueType = "roLongInteger" then return Int(value)
+    if valueType = "String" or valueType = "roString" then return PraxiTimeParseIntegerText(value)
+    return 0
 end function
 
 function PraxiTimeEpochReasonable(epoch as Integer) as Boolean
@@ -35,7 +52,18 @@ function PraxiTimeCloudflareEpoch(body as String) as Integer
     for each rawLine in body.Replace(Chr(13), "").Split(Chr(10))
         line = rawLine.Trim()
         if Left(line, 3) = "ts="
-            epoch = Int(Val(Mid(line, 4)))
+            timestampText = Mid(line, 4).Trim()
+            secondsText = timestampText
+            fractionPosition = Instr(1, timestampText, ".")
+            if fractionPosition > 0
+                secondsText = Left(timestampText, fractionPosition - 1)
+                fractionText = Mid(timestampText, fractionPosition + 1)
+                if fractionText = "" then return 0
+                for fractionIndex = 1 to Len(fractionText)
+                    if Instr(1, "0123456789", Mid(fractionText, fractionIndex, 1)) = 0 then return 0
+                end for
+            end if
+            epoch = PraxiTimeParseIntegerText(secondsText)
             if PraxiTimeEpochReasonable(epoch) then return epoch
         end if
     end for

@@ -1,3 +1,8 @@
+## Build 537 | 29/12/2026 18:03 UTC-6 | TV en vivo · epoch exacto y token JSON
+Motivo: La hora Cloudflare se convertía con Val() a Float; el verificador buscaba la clave con mayúsculas exactas y no exponía el token leído.
+Cambio: Parseo de ts separando segundos/fracción con acumulación entera; token JSON localizado sin distinguir mayúsculas y con espacios opcionales, validado como entero plano y reportado literalmente. Se registra clave/token en escritura correcta.
+Archivos: components/LiveTv/Tasks/PraxiTimeSyncTask.brs, components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: Fixtures sintéticos y auditoría estática/estructural; FormatJson/ParseJson BrightScript y prueba Roku no comprobadas. PraxiTime compartido solo cambia el parseo exacto del epoch; EPG y demás lógica sin cambios.
 ## Build 536 | 29/12/2026 17:41 UTC-6 | TV en vivo · enteros exactos del caché de catálogo
 Motivo: La validación de expiresAtEpoch redondeó 64 segundos porque LiveCatalogCacheInt convertía mediante Val(), que devuelve Float de 32 bits.
 Cambio: Enteros y LongInteger se conservan sin Val/Float; se verifican los dígitos epoch en JSON y tras ParseJson. Validación independiente de generatedAtEpoch, expiresAtEpoch y delta exacta de 43200 s; expiración derivada del epoch del DTO.

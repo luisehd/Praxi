@@ -714,26 +714,90 @@ function LiveCatalogCacheIdentityEndsMatch(leftChannels as Object, rightChannels
     return firstLeft = firstRight and lastLeft = lastRight
 end function
 
-function LiveCatalogCacheJsonIntegerFieldMatches(jsonText as String, fieldName as String, expectedValue as Dynamic) as Boolean
-    keyToken = Chr(34) + fieldName + Chr(34)
-    keyPosition = Instr(1, jsonText, keyToken)
-    if keyPosition = 0 then return false
-    colonPosition = Instr(keyPosition, jsonText, ":")
-    if colonPosition = 0 then return false
-    valueStart = colonPosition + 1
-    while valueStart <= Len(jsonText)
-        charValue = Mid(jsonText, valueStart, 1)
-        if charValue <> " " and charValue <> Chr(9) and charValue <> Chr(10) and charValue <> Chr(13) then exit while
-        valueStart = valueStart + 1
+function LiveCatalogCacheJsonWhitespace(charValue as String) as Boolean
+    return charValue = " " or charValue = Chr(9) or charValue = Chr(10) or charValue = Chr(13)
+end function
+
+function LiveCatalogCacheJsonTokenIsInteger(token as String) as Boolean
+    if token = "" then return false
+    firstDigit = 1
+    if Left(token, 1) = "-" then firstDigit = 2
+    if firstDigit > Len(token) then return false
+    for digitIndex = firstDigit to Len(token)
+        if Instr(1, "0123456789", Mid(token, digitIndex, 1)) = 0 then return false
+    end for
+    return true
+end function
+
+function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as String, expectedValue as Dynamic) as Object
+    status = { found: false, key: "clave_ausente", token: "clave_ausente", isInteger: false, matches: false }
+    index = 1
+    while index <= Len(jsonText)
+        if Mid(jsonText, index, 1) = Chr(34)
+            keyStart = index + 1
+            cursor = keyStart
+            while cursor <= Len(jsonText)
+                charValue = Mid(jsonText, cursor, 1)
+                if charValue = Chr(92)
+                    cursor = cursor + 2
+                else if charValue = Chr(34)
+                    exit while
+                else
+                    cursor = cursor + 1
+                end if
+            end while
+            if cursor > Len(jsonText) then exit while
+            keyText = Mid(jsonText, keyStart, cursor - keyStart)
+            afterKey = cursor + 1
+            while afterKey <= Len(jsonText)
+                if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, afterKey, 1)) then exit while
+                afterKey = afterKey + 1
+            end while
+            if afterKey <= Len(jsonText) and Mid(jsonText, afterKey, 1) = ":" and LCase(keyText) = LCase(fieldName)
+                status.found = true
+                status.key = keyText
+                valueStart = afterKey + 1
+                while valueStart <= Len(jsonText)
+                    if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, valueStart, 1)) then exit while
+                    valueStart = valueStart + 1
+                end while
+                if valueStart > Len(jsonText) then return status
+                valueEnd = valueStart
+                if Mid(jsonText, valueStart, 1) = Chr(34)
+                    valueEnd = valueStart + 1
+                    while valueEnd <= Len(jsonText)
+                        charValue = Mid(jsonText, valueEnd, 1)
+                        if charValue = Chr(92)
+                            valueEnd = valueEnd + 2
+                        else if charValue = Chr(34)
+                            exit while
+                        else
+                            valueEnd = valueEnd + 1
+                        end if
+                    end while
+                    if valueEnd <= Len(jsonText) then
+                        status.token = Mid(jsonText, valueStart, valueEnd - valueStart + 1)
+                    else
+                        status.token = Mid(jsonText, valueStart)
+                    end if
+                else
+                    while valueEnd <= Len(jsonText)
+                        charValue = Mid(jsonText, valueEnd, 1)
+                        if charValue = "," or charValue = "}" or charValue = "]" or LiveCatalogCacheJsonWhitespace(charValue) then exit while
+                        valueEnd = valueEnd + 1
+                    end while
+                    status.token = Mid(jsonText, valueStart, valueEnd - valueStart)
+                end if
+                status.isInteger = LiveCatalogCacheJsonTokenIsInteger(status.token)
+                status.matches = status.isInteger and status.token = expectedValue.ToStr()
+                return status
+            end if
+            index = cursor + 1
+        else
+            index = index + 1
+        end if
     end while
-    valueEnd = valueStart
-    while valueEnd <= Len(jsonText)
-        charValue = Mid(jsonText, valueEnd, 1)
-        if charValue = "," or charValue = "}" or charValue = "]" or charValue = Chr(10) or charValue = Chr(13) then exit while
-        valueEnd = valueEnd + 1
-    end while
-    rawValue = Mid(jsonText, valueStart, valueEnd - valueStart).Trim()
-    return rawValue = expectedValue.ToStr()
+    return status
 end function
 
 function LiveCatalogCacheFileDocumentValid(path as String, fs as Object, expectedSchema as Integer) as Boolean
@@ -751,8 +815,9 @@ function LiveCatalogCacheFileDocumentValid(path as String, fs as Object, expecte
     valid = valid and LiveCatalogCacheIsIntegerType(Type(generatedValue)) and LiveCatalogCacheIsIntegerType(Type(expiresValue))
     valid = valid and generatedEpoch > 0& and expiresEpoch = generatedEpoch + 43200&
     valid = valid and expiresEpoch - generatedEpoch = 43200&
-    valid = valid and LiveCatalogCacheJsonIntegerFieldMatches(textValue, "generatedAtEpoch", generatedEpoch)
-    valid = valid and LiveCatalogCacheJsonIntegerFieldMatches(textValue, "expiresAtEpoch", expiresEpoch)
+    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "generatedAtEpoch", generatedEpoch)
+    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "expiresAtEpoch", expiresEpoch)
+    valid = valid and generatedToken.matches and expiresToken.matches
     textValue = invalid : parsedValue = invalid
     return valid
 end function
@@ -807,8 +872,20 @@ sub LiveCatalogCacheRead()
     expiresValue = parsed.expiresAtEpoch
     parsedGenerated = LiveCatalogCacheEpoch(generatedValue)
     parsedExpires = LiveCatalogCacheEpoch(expiresValue)
-    if not LiveCatalogCacheIsIntegerType(Type(generatedValue)) or not LiveCatalogCacheIsIntegerType(Type(expiresValue)) or parsedGenerated <= 0& or parsedExpires - parsedGenerated <> 43200& or not LiveCatalogCacheJsonIntegerFieldMatches(raw, "generatedAtEpoch", parsedGenerated) or not LiveCatalogCacheJsonIntegerFieldMatches(raw, "expiresAtEpoch", parsedExpires)
-        m.top.result = { ok: false, exists: true, reason: "sellado_temporal_invalido", bytes: bytes, readMs: readMs, parseMs: parseMs }
+    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "generatedAtEpoch", parsedGenerated)
+    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "expiresAtEpoch", parsedExpires)
+    if not generatedToken.matches
+        m.top.result = { ok: false, exists: true, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: parsedGenerated.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, bytes: bytes, readMs: readMs, parseMs: parseMs }
+        raw = invalid : parsed = invalid
+        return
+    end if
+    if not expiresToken.matches
+        m.top.result = { ok: false, exists: true, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: (parsedGenerated + 43200&).ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, bytes: bytes, readMs: readMs, parseMs: parseMs }
+        raw = invalid : parsed = invalid
+        return
+    end if
+    if not LiveCatalogCacheIsIntegerType(Type(generatedValue)) or not LiveCatalogCacheIsIntegerType(Type(expiresValue)) or parsedGenerated <= 0& or parsedExpires - parsedGenerated <> 43200&
+        m.top.result = { ok: false, exists: true, stage: "validar_diferenciaEpoch", reason: "diferencia_epoch_distinta", campo: "expiresAtEpoch-generatedAtEpoch", esperado: "43200", leido: (parsedExpires - parsedGenerated).ToStr(), bytes: bytes, readMs: readMs, parseMs: parseMs }
         raw = invalid : parsed = invalid
         return
     end if
@@ -953,13 +1030,15 @@ sub LiveCatalogCacheWrite()
     end if
     expectedGeneratedEpoch = LiveCatalogCacheEpoch(document.generatedAtEpoch)
     expectedExpiresEpoch = expectedGeneratedEpoch + 43200&
-    if not LiveCatalogCacheJsonIntegerFieldMatches(json, "generatedAtEpoch", expectedGeneratedEpoch)
-        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: "token_json_distinto", cacheAnterior: cacheAnterior }
+    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "generatedAtEpoch", expectedGeneratedEpoch)
+    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "expiresAtEpoch", expectedExpiresEpoch)
+    if not generatedToken.matches
+        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
-    if not LiveCatalogCacheJsonIntegerFieldMatches(json, "expiresAtEpoch", expectedExpiresEpoch)
-        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: "token_json_distinto", cacheAnterior: cacheAnterior }
+    if not expiresToken.matches
+        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
@@ -1002,13 +1081,15 @@ sub LiveCatalogCacheWrite()
     readBytes.FromAsciiString(verifyText)
     bytesRead = readBytes.Count()
     readBytes = invalid
-    if not LiveCatalogCacheJsonIntegerFieldMatches(verifyText, "generatedAtEpoch", expectedGeneratedEpoch)
-        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_leido_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: "token_json_distinto", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
+    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "generatedAtEpoch", expectedGeneratedEpoch)
+    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "expiresAtEpoch", expectedExpiresEpoch)
+    if not generatedToken.matches
+        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_leido_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
         fs.Delete(tempPath) : verifyText = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
-    if not LiveCatalogCacheJsonIntegerFieldMatches(verifyText, "expiresAtEpoch", expectedExpiresEpoch)
-        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_leido_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: "token_json_distinto", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
+    if not expiresToken.matches
+        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_leido_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
         fs.Delete(tempPath) : verifyText = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
@@ -1161,12 +1242,14 @@ sub LiveCatalogCacheWrite()
                 finalReadBytes.FromAsciiString(finalText)
                 finalReadCount = finalReadBytes.Count()
                 finalReadBytes = invalid
-                if not LiveCatalogCacheJsonIntegerFieldMatches(finalText, "generatedAtEpoch", expectedGeneratedEpoch)
+                finalGeneratedToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "generatedAtEpoch", expectedGeneratedEpoch)
+                finalExpiresToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "expiresAtEpoch", expectedExpiresEpoch)
+                if not finalGeneratedToken.matches
                     finalFailReason = "generated_at_epoch_json_definitivo_distinto" : finalFailField = "generatedAtEpoch"
-                    finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = "token_json_distinto"
-                else if not LiveCatalogCacheJsonIntegerFieldMatches(finalText, "expiresAtEpoch", expectedExpiresEpoch)
+                    finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = finalGeneratedToken.token
+                else if not finalExpiresToken.matches
                     finalFailReason = "expires_at_epoch_json_definitivo_distinto" : finalFailField = "expiresAtEpoch"
-                    finalExpected = expectedExpiresEpoch.ToStr() : finalActual = "token_json_distinto"
+                    finalExpected = expectedExpiresEpoch.ToStr() : finalActual = finalExpiresToken.token
                 end if
                 finalParsed = ParseJson(finalText)
                 finalText = invalid
@@ -1289,7 +1372,8 @@ sub LiveCatalogCacheWrite()
     m.top.result = {
         ok: true, bytes: finalBytes, channels: document.channels.Count(), categories: document.categories.Count(),
         options: optionCount, generatedAtEpoch: expectedGeneratedEpoch, generatedAtCdmx: generatedCdmx,
-        expiresAtEpoch: expectedExpiresEpoch, ms: writeMs
+        expiresAtEpoch: expectedExpiresEpoch, generatedAtJsonKey: generatedToken.key, generatedAtJsonToken: generatedToken.token,
+        expiresAtJsonKey: expiresToken.key, expiresAtJsonToken: expiresToken.token, ms: writeMs
     }
     json = invalid : document = invalid : catalog = invalid
     safeChannels = invalid : safeCategories = invalid : dtoState = invalid
