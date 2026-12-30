@@ -1,4 +1,34 @@
-Library "pkg:/components/Common/PraxiLog.brs"
+' El hilo principal no comparte los scripts XML de SceneGraph.
+' Este emisor consulta la misma marca publicada por PraxiTime en GetGlobalAA().
+
+function PraxiLogPrefix() as String
+    globalAA = GetGlobalAA()
+    if globalAA <> invalid
+        prefix = globalAA.praxiLogPrefix
+        if prefix <> invalid
+            if Type(prefix) = "String" or Type(prefix) = "roString"
+                if Len(prefix) = 15 then return prefix
+            end if
+        end if
+    end if
+    return "[---- --:--:--]"
+end function
+
+function PraxiLogValue(value as Dynamic) as String
+    if value = invalid then return ""
+    valueType = Type(value)
+    if valueType = "String" or valueType = "roString" then return value
+    if valueType = "Boolean" or valueType = "roBoolean"
+        if value then return "true"
+        return "false"
+    end if
+    return value.ToStr()
+end function
+
+sub PraxiLogWrite(message as Dynamic)
+    print PraxiLogPrefix() + " " + PraxiLogValue(message)
+end sub
+
 sub Main(args as Dynamic)
     ' Registrar la versión instalada antes de inicializar la pantalla o cualquier módulo.
     appInfo = CreateObject("roAppInfo")
