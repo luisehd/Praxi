@@ -26,6 +26,18 @@ sub init()
     SyncIfStale()
 end sub
 
+function PraxiTimeServiceParseEpochText(value as String) as Integer
+    textValue = value.Trim()
+    if Len(textValue) <> 10 then return 0
+    parsed = 0
+    for digitIndex = 1 to Len(textValue)
+        digitValue = Instr(1, "0123456789", Mid(textValue, digitIndex, 1)) - 1
+        if digitValue < 0 then return 0
+        parsed = parsed * 10 + digitValue
+    end for
+    return parsed
+end function
+
 function GetNowEpoch() as Integer
     if m.syncClock = invalid then return 0
     return m.syncEpoch + Int(m.syncClock.TotalMilliseconds() / 1000)
@@ -72,7 +84,7 @@ sub OnPraxiTimeSyncResult(event as Object)
         PraxiLogWrite("[Praxi][Hora] sincronización fallida | motivo=" + reason + " | respaldo=reloj_internet_anterior_si_existe")
         return
     end if
-    epoch = Int(result.epoch)
+    epoch = PraxiTimeServiceParseEpochText(SafeStr(result.epochText))
     if epoch < 1577836800 or epoch > 2051222400
         PraxiLogWrite("[Praxi][Hora] sincronización rechazada | motivo=epoch_fuera_de_rango")
         return
@@ -84,7 +96,7 @@ sub OnPraxiTimeSyncResult(event as Object)
     m.top.ready = true
     m.top.syncVersion = m.top.syncVersion + 1
     source = SafeStr(result.source)
-    cdmx = SafeStr(result.cdmx)
+    cdmx = PraxiTimeCdmxIso(epoch)
     elapsed = 0
     if result.elapsedMs <> invalid then elapsed = result.elapsedMs
     PraxiLogWrite("[Praxi][Hora] sincronizada | fuente=" + source + " | epoch=" + epoch.ToStr() + " | CDMX=" + cdmx + " | offset=-06:00 | msSolicitud=" + elapsed.ToStr())

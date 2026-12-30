@@ -33,12 +33,12 @@ function LiveCatalogCacheExactInteger(value as Dynamic) as Dynamic
     return invalid
 end function
 
-function LiveCatalogCacheEpoch(value as Dynamic) as LongInteger
-    if value = invalid then return 0&
+function LiveCatalogCacheEpoch(value as Dynamic) as Integer
+    if value = invalid then return 0
     valueType = Type(value)
-    if valueType = "Integer" or valueType = "roInteger" or valueType = "roInt" then return Int(value) + 0&
-    if valueType = "LongInteger" or valueType = "roLongInteger" then return value + 0&
-    return 0&
+    if valueType = "Integer" or valueType = "roInteger" or valueType = "roInt" then return Int(value)
+    if valueType = "LongInteger" or valueType = "roLongInteger" then return Int(value)
+    return 0
 end function
 
 function LiveCatalogCacheIsNumericType(valueType as String) as Boolean
@@ -656,7 +656,13 @@ end function
 function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as String, expectedValue as Dynamic) as Object
     status = { found: false, key: "clave_ausente", token: "clave_ausente", isInteger: false, matches: false }
     marker = Chr(34) + fieldName + Chr(34)
+    actualKey = fieldName
     keyStart = Instr(1, jsonText, marker)
+    if keyStart <= 0
+        actualKey = LCase(fieldName)
+        marker = Chr(34) + actualKey + Chr(34)
+        keyStart = Instr(1, jsonText, marker)
+    end if
     if keyStart <= 0 then return status
     previous = keyStart - 1
     while previous > 0
@@ -667,7 +673,7 @@ function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as
     previousChar = Mid(jsonText, previous, 1)
     if previousChar <> "{" and previousChar <> "," then return status
     status.found = true
-    status.key = fieldName
+    status.key = actualKey
     cursor = keyStart + Len(marker)
     while cursor <= Len(jsonText)
         if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, cursor, 1)) then exit while
@@ -700,6 +706,16 @@ function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as
     return status
 end function
 
+function LiveCatalogCacheTopLevelKeys(value as Dynamic) as String
+    if value = invalid or Type(value) <> "roAssociativeArray" then return "no_disponible"
+    names = ""
+    for each keyName in value
+        if names <> "" then names = names + ","
+        names = names + SafeStr(keyName)
+    end for
+    return names
+end function
+
 function LiveCatalogCacheFileDocumentValid(path as String, fs as Object, expectedSchema as Integer) as Boolean
     if fs.Exists(path) <> true then return false
     textValue = ReadAsciiFile(path)
@@ -713,8 +729,8 @@ function LiveCatalogCacheFileDocumentValid(path as String, fs as Object, expecte
     valid = LiveCatalogCacheInt(parsedValue.schemaVersion) = expectedSchema
     valid = valid and LiveCatalogCacheChannelsValid(parsedValue.channels) and LiveCatalogCacheCategoriesValid(parsedValue.categories)
     valid = valid and LiveCatalogCacheIsIntegerType(Type(generatedValue)) and LiveCatalogCacheIsIntegerType(Type(expiresValue))
-    valid = valid and generatedEpoch > 0& and expiresEpoch = generatedEpoch + 43200&
-    valid = valid and expiresEpoch - generatedEpoch = 43200&
+    valid = valid and generatedEpoch > 0 and expiresEpoch = generatedEpoch + 43200
+    valid = valid and expiresEpoch - generatedEpoch = 43200
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "generatedAtEpoch", generatedEpoch)
     expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "expiresAtEpoch", expiresEpoch)
     valid = valid and generatedToken.matches and expiresToken.matches
@@ -780,11 +796,11 @@ sub LiveCatalogCacheRead()
         return
     end if
     if not expiresToken.matches
-        m.top.result = { ok: false, exists: true, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: (parsedGenerated + 43200&).ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, bytes: bytes, readMs: readMs, parseMs: parseMs }
+        m.top.result = { ok: false, exists: true, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: (parsedGenerated + 43200).ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, bytes: bytes, readMs: readMs, parseMs: parseMs }
         raw = invalid : parsed = invalid
         return
     end if
-    if not LiveCatalogCacheIsIntegerType(Type(generatedValue)) or not LiveCatalogCacheIsIntegerType(Type(expiresValue)) or parsedGenerated <= 0& or parsedExpires - parsedGenerated <> 43200&
+    if not LiveCatalogCacheIsIntegerType(Type(generatedValue)) or not LiveCatalogCacheIsIntegerType(Type(expiresValue)) or parsedGenerated <= 0 or parsedExpires - parsedGenerated <> 43200
         m.top.result = { ok: false, exists: true, stage: "validar_diferenciaEpoch", reason: "diferencia_epoch_distinta", campo: "expiresAtEpoch-generatedAtEpoch", esperado: "43200", leido: (parsedExpires - parsedGenerated).ToStr(), bytes: bytes, readMs: readMs, parseMs: parseMs }
         raw = invalid : parsed = invalid
         return
@@ -873,10 +889,16 @@ sub LiveCatalogCacheWrite()
     end if
     epoch = LiveCatalogCacheEpoch(m.top.generatedAtEpoch)
     generatedCdmx = SafeStr(m.top.generatedAtCdmx)
-    if epoch <= 0& or generatedCdmx = ""
+    if epoch <= 0 or generatedCdmx = ""
         m.top.result = { ok: false, stage: "validar_entrada", reason: "timestamp_invalido", cacheAnterior: cacheAnterior }
         return
     end if
+    longProbeValue = epoch + 0&
+    intProbeValue = Int(epoch)
+    probeLongJson = FormatJson({ "generatedAtEpoch": longProbeValue, "expiresAtEpoch": longProbeValue + 43200& })
+    probeIntUnquotedJson = FormatJson({ generatedAtEpoch: intProbeValue, expiresAtEpoch: intProbeValue + 43200 })
+    probeIntQuotedJson = FormatJson({ "generatedAtEpoch": intProbeValue, "expiresAtEpoch": intProbeValue + 43200 })
+    PraxiLogWrite("[Praxi][TV] CACHE catálogo | muestra_FormatJson | tipoLong=" + Type(longProbeValue) + " | jsonLong=" + SafeStr(probeLongJson) + " | tipoInteger=" + Type(intProbeValue) + " | jsonIntegerSinComillas=" + SafeStr(probeIntUnquotedJson) + " | jsonIntegerConComillas=" + SafeStr(probeIntQuotedJson))
     LiveCatalogCacheWriteStage("normalizar", writeClock, stageClock, " | estrategia=DTO_validado_sin_copia_profunda")
     dtoState = { failed: false, failureReason: "", foundType: "", foundPath: "" }
     LiveCatalogCacheWriteStage("construir_dto", writeClock, stageClock)
@@ -907,11 +929,15 @@ sub LiveCatalogCacheWrite()
         categoryIndex = categoryIndex + 1
     end for
     document = {
-        schemaVersion: LiveCatalogCacheInt(m.top.schemaVersion), generatedAtEpoch: epoch, expiresAtEpoch: epoch + 43200&,
-        generatedAtCdmx: generatedCdmx, sourcesFingerprint: SafeStr(m.top.sourcesFingerprint),
-        categories: safeCategories, channels: safeChannels
+        "schemaVersion": LiveCatalogCacheInt(m.top.schemaVersion),
+        "generatedAtEpoch": epoch,
+        "expiresAtEpoch": epoch + 43200,
+        "generatedAtCdmx": generatedCdmx,
+        "sourcesFingerprint": SafeStr(m.top.sourcesFingerprint),
+        "categories": safeCategories,
+        "channels": safeChannels
     }
-    normalizedDocument = document
+    clavesPrimerNivelDto = LiveCatalogCacheTopLevelKeys(document)
     safeChannels = invalid : safeCategories = invalid
     LiveCatalogCacheWriteStage("serializando", writeClock, stageClock)
     json = FormatJson(document)
@@ -923,25 +949,33 @@ sub LiveCatalogCacheWrite()
         json = invalid : document = invalid : catalog = invalid
         return
     end if
+    parsedJson = ParseJson(json)
+    if parsedJson = invalid or Type(parsedJson) <> "roAssociativeArray"
+        m.top.result = { ok: false, stage: "parsear_json_serializado", reason: "json_serializado_no_parseable", clavesPrimerNivel: clavesPrimerNivelDto, cacheAnterior: cacheAnterior }
+        json = invalid : document = invalid : catalog = invalid
+        return
+    end if
+    clavesPrimerNivelJson = LiveCatalogCacheTopLevelKeys(parsedJson)
+    parsedJson = invalid
     jsonBytes = CreateObject("roByteArray")
     jsonBytes.FromAsciiString(json)
     bytesJson = jsonBytes.Count()
     jsonBytes = invalid
     LiveCatalogCacheWriteStage("serializar", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr())
     expectedGeneratedEpoch = LiveCatalogCacheEpoch(document.generatedAtEpoch)
-    expectedExpiresEpoch = expectedGeneratedEpoch + 43200&
-    LiveCatalogCacheWriteStage("validar_token", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr())
+    expectedExpiresEpoch = expectedGeneratedEpoch + 43200
+    LiveCatalogCacheWriteStage("validar_token", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr() + " | clavesPrimerNivelDto=" + clavesPrimerNivelDto + " | clavesPrimerNivelJson=" + clavesPrimerNivelJson)
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "generatedAtEpoch", expectedGeneratedEpoch)
     expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "expiresAtEpoch", expectedExpiresEpoch)
     if not generatedToken.matches
-        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
-        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, cacheAnterior: cacheAnterior }
+        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token + " | clavesPrimerNivelDto=" + clavesPrimerNivelDto + " | clavesPrimerNivelJson=" + clavesPrimerNivelJson)
+        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
     if not expiresToken.matches
-        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
-        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, cacheAnterior: cacheAnterior }
+        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token + " | clavesPrimerNivelDto=" + clavesPrimerNivelDto + " | clavesPrimerNivelJson=" + clavesPrimerNivelJson)
+        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
@@ -1033,7 +1067,7 @@ sub LiveCatalogCacheWrite()
         end if
     end if
     if failStage = "" then
-        if verifyExpiresEpoch - verifyGeneratedEpoch <> 43200&
+        if verifyExpiresEpoch - verifyGeneratedEpoch <> 43200
             failStage = "validar_diferenciaEpoch" : failReason = "diferencia_epoch_distinta" : failField = "expiresAtEpoch-generatedAtEpoch"
             expectedValue = "43200" : actualValue = (verifyExpiresEpoch - verifyGeneratedEpoch).ToStr()
         end if
@@ -1198,7 +1232,7 @@ sub LiveCatalogCacheWrite()
             end if
         end if
         if finalFailReason = "" then
-            if finalExpiresEpoch - finalGeneratedEpoch <> 43200&
+            if finalExpiresEpoch - finalGeneratedEpoch <> 43200
                 finalFailReason = "diferencia_epoch_definitiva_distinta" : finalFailField = "expiresAtEpoch-generatedAtEpoch"
                 finalExpected = "43200" : finalActual = (finalExpiresEpoch - finalGeneratedEpoch).ToStr()
             end if
@@ -1309,6 +1343,7 @@ sub runLiveCatalogCache()
             failureReason = SafeStr(m.top.result.reason)
             failureToken = ""
             if m.top.result.tokenLeido <> invalid then failureToken = " | tokenLeido=" + SafeStr(m.top.result.tokenLeido)
+            if m.top.result.clavesPrimerNivel <> invalid then failureToken = failureToken + " | clavesPrimerNivel=" + SafeStr(m.top.result.clavesPrimerNivel)
             PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + failureToken + " | msTotal=" + elapsedMs.ToStr())
         end if
         m.top.stage = "resultado_final"

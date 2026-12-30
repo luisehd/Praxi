@@ -1,3 +1,8 @@
+## Build 540 | 29/12/2026 19:22 UTC-6 | TV en vivo · claves JSON y epoch exacto
+Motivo: Build 539 reportó generatedAtEpoch como clave_ausente; el DTO usaba claves no entrecomilladas y epochs LongInteger, y PraxiTime transfería el epoch entre tareas como número.
+Cambio: Claves de timestamp entrecomilladas; epochs de caché Integer; auditoría de claves y muestras FormatJson LongInteger/Integer; PraxiTime transporta el epoch como texto decimal y lo reconstruye como Integer exacto.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, components/LiveTv/Tasks/PraxiTimeSyncTask.brs, components/Common/PraxiTimeService.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: fixtures sintéticos y revisión estática/estructural; FormatJson real, compilación y Roku no comprobados. Sin cambios de lógica en otros módulos; PraxiTime compartido solo corrige la precisión del reloj.
 ## Build 539 | 29/12/2026 18:59 UTC-6 | Corrección de arranque · helper de log
 Motivo: source/main.brs intentaba cargar un script del paquete mediante Library, directiva reservada para bibliotecas de plataforma.
 Cambio: Retirado el Library inválido y agregado un emisor del hilo principal que consulta la marca compartida de PraxiTime; helper SceneGraph sin cambios.
