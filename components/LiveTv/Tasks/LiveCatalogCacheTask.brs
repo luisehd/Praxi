@@ -781,6 +781,15 @@ function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as
     return status
 end function
 
+function LiveCatalogCacheSafeFieldType(value as Dynamic, fieldName as String) as String
+    if value = invalid then return "invalid"
+    if Type(value) <> "roAssociativeArray" then return "invalid"
+    if not value.DoesExist(fieldName) then return "ausente"
+    fieldValue = value[fieldName]
+    if fieldValue = invalid then return "invalid"
+    return Type(fieldValue)
+end function
+
 function LiveCatalogCacheTopLevelKeys(value as Dynamic) as String
     if value = invalid or Type(value) <> "roAssociativeArray" then return "no_disponible"
     names = ""
@@ -1057,6 +1066,7 @@ sub LiveCatalogCacheWrite()
         return
     end if
     LiveCatalogCacheWriteStage("escribir_temporal", writeClock, stageClock)
+    ' El temporal nunca se considera caché: se elimina antes de crear el archivo nuevo.
     if fs.Exists(tempPath) and not fs.Delete(tempPath)
         m.top.result = { ok: false, stage: "limpiar_temporal", reason: "temporal_previo_no_eliminable", bytesJson: bytesJson, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
@@ -1108,14 +1118,15 @@ sub LiveCatalogCacheWrite()
         fs.Delete(tempPath) : verifyText = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
-    LiveCatalogCacheWriteStage("validar_dto", writeClock, stageClock, " | schemaVersion_tipoEsperado=" + Type(m.top.schemaVersion) + " | schemaVersion_tipoLeido=" + Type(verify.schemaVersion) + " | generatedAtEpoch_tipoEsperado=" + Type(document.generatedAtEpoch) + " | generatedAtEpoch_tipoLeido=" + Type(verify.generatedAtEpoch) + " | expiresAtEpoch_tipoEsperado=" + Type(document.expiresAtEpoch) + " | expiresAtEpoch_tipoLeido=" + Type(verify.expiresAtEpoch))
     verify = ParseJson(verifyText)
     verifyText = invalid
     if verify = invalid or Type(verify) <> "roAssociativeArray"
-        m.top.result = { ok: false, stage: "parsear_temporal", reason: "json_invalido", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
-        fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
+        m.top.result = { ok: false, stage: "parsear_temporal", reason: "json_invalido", tipoLeido: "invalid_o_no_AA", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        json = invalid : document = invalid : catalog = invalid
         return
     end if
+    LiveCatalogCacheWriteStage("validar_dto", writeClock, stageClock, " | schemaVersion_tipoEsperado=" + Type(m.top.schemaVersion) + " | schemaVersion_tipoLeido=" + LiveCatalogCacheSafeFieldType(verify, "schemaVersion") + " | generatedAtEpoch_tipoEsperado=" + Type(document.generatedAtEpoch) + " | generatedAtEpoch_tipoLeido=" + LiveCatalogCacheSafeFieldType(verify, "generatedAtEpoch") + " | expiresAtEpoch_tipoEsperado=" + Type(document.expiresAtEpoch) + " | expiresAtEpoch_tipoLeido=" + LiveCatalogCacheSafeFieldType(verify, "expiresAtEpoch"))
     failStage = "" : failReason = "" : failField = "" : expectedValue = "" : actualValue = ""
     diagnosticExpectedType = "" : diagnosticActualType = ""
     schemaDtoComparison = LiveCatalogCacheIntegerEqualStatus(m.top.schemaVersion, verify.schemaVersion)
@@ -1132,8 +1143,6 @@ sub LiveCatalogCacheWrite()
     end if
     verifyGeneratedValue = verify.generatedAtEpoch
     verifyExpiresValue = verify.expiresAtEpoch
-    verifyGeneratedEpoch = LiveCatalogCacheEpoch(verifyGeneratedValue)
-    verifyExpiresEpoch = LiveCatalogCacheEpoch(verifyExpiresValue)
     expectedGeneratedValue = document.generatedAtEpoch
     expectedExpiresValue = document.expiresAtEpoch
     generatedDtoComparison = LiveCatalogCacheIntegerEqualStatus(expectedGeneratedValue, verifyGeneratedValue)
@@ -1295,6 +1304,7 @@ sub LiveCatalogCacheWrite()
                 if finalParsed = invalid or Type(finalParsed) <> "roAssociativeArray"
                     finalFailReason = "json_definitivo_invalido" : finalFailField = "parse"
                     finalExpected = "roAssociativeArray" : finalActual = "invalido"
+                    finalDiagnosticActualType = "invalid_o_no_AA"
                 end if
             end if
         end if
@@ -1317,8 +1327,6 @@ sub LiveCatalogCacheWrite()
     if finalFailReason = "" then
         finalGeneratedValue = finalParsed.generatedAtEpoch
         finalExpiresValue = finalParsed.expiresAtEpoch
-        finalGeneratedEpoch = LiveCatalogCacheEpoch(finalGeneratedValue)
-        finalExpiresEpoch = LiveCatalogCacheEpoch(finalExpiresValue)
         finalGeneratedComparison = LiveCatalogCacheIntegerEqualStatus(document.generatedAtEpoch, finalGeneratedValue)
         finalExpiresComparison = LiveCatalogCacheIntegerEqualStatus(document.expiresAtEpoch, finalExpiresValue)
         if not finalGeneratedComparison.equal

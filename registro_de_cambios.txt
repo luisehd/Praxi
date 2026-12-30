@@ -1,4 +1,10 @@
 ## Build 547 | 30/12/2026 04:19 UTC-6 | TV en vivo · igualdad entera exacta
+
+## Build 548 | 30/12/2026 10:40 UTC-6 | TV en vivo · validación segura del caché
+Motivo: Build 547 accedía a verify.schemaVersion antes de ParseJson, provocando un crash por referencia no inicializada.
+Cambio: ParseJson y validación de roAssociativeArray preceden al log validar_dto; tipos de campos se obtienen con acceso seguro. La validación final conserva guardia antes de acceder a finalParsed; temporal inválido se elimina y falla en parsear_temporal.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: auditoría estática de accesos y fixtures sintéticos; BrightScript/Roku no comprobados. Impacto en otros módulos: ninguno; solo escritura del caché TV.
 Motivo: La validación del caché rechazó expiresAtEpoch aunque esperado y leído coincidían, por mezcla de tipos numéricos.
 Cambio: Helper de igualdad entera exacta con normalización LongInteger; acepta Integer/LongInteger/Double entero seguro y rechaza Float o decimales. Migradas comparaciones de schema, epochs, delta, conteos y contenido; retirado muestra_FormatJson y añadidos tipos Type() al diagnóstico.
 Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
