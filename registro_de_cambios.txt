@@ -1,3 +1,8 @@
+## Build 539 | 29/12/2026 18:59 UTC-6 | Corrección de arranque · helper de log
+Motivo: source/main.brs intentaba cargar un script del paquete mediante Library, directiva reservada para bibliotecas de plataforma.
+Cambio: Retirado el Library inválido y agregado un emisor del hilo principal que consulta la marca compartida de PraxiTime; helper SceneGraph sin cambios.
+Archivos: source/main.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: directiva contrastada con documentación oficial Roku; revisión estática de alcance y estructura. Compilación física no comprobada. Impacto en módulos: ninguno.
 ## Build 538 | 29/12/2026 18:44 UTC-6 | Infraestructura de log y caché TV
 Motivo: El observador solo recibía el resultado final y la tarea no emitía progreso; por eso el log físico no permite aislar dónde se detuvo. El código sí contenía escaneo carácter a carácter repetido del JSON y copia profunda recursiva del DTO.
 Cambio: Búsqueda única acotada y token máximo de 32 caracteres; DTO serializable sin copia profunda; etapas, resultado y vigilancia de 30 s. Helper común antepone la marca PraxiTime a consola y registros persistentes.
