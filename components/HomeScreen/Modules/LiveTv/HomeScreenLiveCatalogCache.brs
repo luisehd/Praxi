@@ -472,6 +472,7 @@ sub OnLiveCatalogCacheWriteResult(event as Object)
                 detail = " | campo=" + SafeStr(result.campo) + " | esperado=" + SafeStr(result.esperado) + " | leido=" + SafeStr(result.leido)
             end if
             if result.tokenLeido <> invalid then detail = detail + " | tokenLeido=" + SafeStr(result.tokenLeido)
+            if result.clavesPrimerNivel <> invalid then detail = detail + " | clavesPrimerNivel=" + SafeStr(result.clavesPrimerNivel)
             if result.tipo <> invalid then detail = detail + " | tipo=" + SafeStr(result.tipo) + " | ruta=" + SafeStr(result.ruta)
             if result.canales <> invalid then detail = detail + " | canales=" + SafeStr(result.canales)
             if result.categorias <> invalid then detail = detail + " | categorias=" + SafeStr(result.categorias)
