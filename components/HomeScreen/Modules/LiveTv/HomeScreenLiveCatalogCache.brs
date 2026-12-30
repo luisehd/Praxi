@@ -141,7 +141,9 @@ sub OnLiveCatalogCacheReadResult(event as Object)
             if result.bytes <> invalid then bytes = result.bytes
             if result.readMs <> invalid then readMs = result.readMs
             if result.parseMs <> invalid then parseMs = result.parseMs
-            if result.tokenLeido <> invalid then tokenDetail = " | tokenLeido=" + SafeStr(result.tokenLeido)
+            if result.tipoEsperado <> invalid then tokenDetail = " | tipoEsperado=" + SafeStr(result.tipoEsperado)
+            if result.tipoLeido <> invalid then tokenDetail = tokenDetail + " | tipoLeido=" + SafeStr(result.tipoLeido)
+            if result.tokenLeido <> invalid then tokenDetail = tokenDetail + " | tokenLeido=" + SafeStr(result.tokenLeido)
             if result.stage <> invalid then tokenDetail = " | etapa=" + SafeStr(result.stage) + tokenDetail
             if result.campo <> invalid then tokenDetail = tokenDetail + " | campo=" + SafeStr(result.campo)
             if result.esperado <> invalid then tokenDetail = tokenDetail + " | esperado=" + SafeStr(result.esperado)
@@ -471,6 +473,8 @@ sub OnLiveCatalogCacheWriteResult(event as Object)
             else if result.campo <> invalid
                 detail = " | campo=" + SafeStr(result.campo) + " | esperado=" + SafeStr(result.esperado) + " | leido=" + SafeStr(result.leido)
             end if
+            if result.tipoEsperado <> invalid and SafeStr(result.tipoEsperado) <> "" then detail = detail + " | tipoEsperado=" + SafeStr(result.tipoEsperado)
+            if result.tipoLeido <> invalid and SafeStr(result.tipoLeido) <> "" then detail = detail + " | tipoLeido=" + SafeStr(result.tipoLeido)
             if result.tokenLeido <> invalid then detail = detail + " | tokenLeido=" + SafeStr(result.tokenLeido)
             if result.clavesPrimerNivel <> invalid then detail = detail + " | clavesPrimerNivel=" + SafeStr(result.clavesPrimerNivel)
             if result.tipo <> invalid then detail = detail + " | tipo=" + SafeStr(result.tipo) + " | ruta=" + SafeStr(result.ruta)

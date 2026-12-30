@@ -1,3 +1,8 @@
+## Build 547 | 30/12/2026 04:19 UTC-6 | TV en vivo · igualdad entera exacta
+Motivo: La validación del caché rechazó expiresAtEpoch aunque esperado y leído coincidían, por mezcla de tipos numéricos.
+Cambio: Helper de igualdad entera exacta con normalización LongInteger; acepta Integer/LongInteger/Double entero seguro y rechaza Float o decimales. Migradas comparaciones de schema, epochs, delta, conteos y contenido; retirado muestra_FormatJson y añadidos tipos Type() al diagnóstico.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: fixtures sintéticos y revisión estructural/estática; compilación BrightScript y Roku no comprobados. Impacto en otros módulos: ninguno; solo validación del caché TV.
 ## Build 546 | 30/12/2026 03:59 UTC-6 | YouTube · vuelta a RowList con foco fijo
 Motivo: ZoomRowList daba la vuelta al llegar al final de la fila, impedía llegar al menú lateral y no subía la fila enfocada a la posición de foco.
 Cambio: invHomeRows e invLibRows vuelven a RowList con rowFocusAnimationStyle, vertFocusAnimationStyle fixedFocus y focusXOffset 0: foco fijo arriba a la izquierda y sin bucle. La fila enfocada crece 35% de forma instantánea, con el código de zoom de build 543.
