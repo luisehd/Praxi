@@ -292,7 +292,7 @@ sub StartPrebuffer(isLive as Boolean)
     end if
     modo = "VOD"
     if isLive then modo = "TV"
-    print "[Praxi][" + modo + "] Precarga iniciada; esperando bufferingStatus.prebufferDone (máximo " + limite.ToStr() + " s)"
+    PraxiLogWrite("[Praxi][" + modo + "] Precarga iniciada; esperando bufferingStatus.prebufferDone (máximo " + limite.ToStr() + " s)")
     if isLive
         PraxiAppendTvLogEntry("PREBUFFER SOLICITADO | " + LocalLiveAttemptContextText(m.localLiveAttemptContext) + " | límite=" + limite.ToStr() + "s")
     end if
@@ -380,7 +380,7 @@ sub OnLivePrebufferTimeout(event as Object)
     if m.liveTvController <> invalid and data.sequence <> m.liveTvController.prebufferSequence then return
     if not m.livePrebufferPending then return
     if m.livePrebufferGeneration <> PrebufferGeneration() then return
-    print "[Praxi] Precarga excedió " + SafeStr(m.livePrebufferLimit) + " s; inicio de respaldo para evitar espera indefinida"
+    PraxiLogWrite("[Praxi] Precarga excedió " + SafeStr(m.livePrebufferLimit) + " s; inicio de respaldo para evitar espera indefinida")
     StartLivePlayback()
 end sub
 
@@ -503,7 +503,7 @@ sub LocalLiveLogOptionChange(ctx as Dynamic, reason as String)
     m.localLiveOptionChangeLogged[key] = true
     line = "CAMBIO OPCION | tipo=" + ctx.selectionType + " | motivo=" + reason + " | " + LocalLiveAttemptContextText(ctx)
     PraxiAppendTvLogEntry(line)
-    print "[Praxi][TV Local] " + line
+    PraxiLogWrite("[Praxi][TV Local] " + line)
 end sub
 
 function LocalLiveAllOptionsNarrow() as Boolean
@@ -586,7 +586,7 @@ end function
 
 sub LocalLiveSpsLog(line as String)
     PraxiAppendTvLogEntry(line)
-    print "[Praxi][TV Local] " + line
+    PraxiLogWrite("[Praxi][TV Local] " + line)
 end sub
 
 sub LocalLiveSpsAttemptNoStart(ctx as Dynamic, origin as String, reason as String)
@@ -1130,7 +1130,7 @@ sub LocalLiveAspectLog(decision as String, width as Float, height as Float, rati
     if sarPresent then line = line + " | SAR=" + sarWidth.ToStr() + ":" + sarHeight.ToStr()
     if detail <> "" then line = line + " | detalle=" + detail
     PraxiAppendTvLogEntry(line)
-    print "[Praxi][TV Local] " + line
+    PraxiLogWrite("[Praxi][TV Local] " + line)
 end sub
 
 sub LocalLiveAspectReveal()
@@ -1301,7 +1301,7 @@ sub PlayLocalLiveUrlAt(index as Integer, selectionType = "automatico" as String,
     vigilanceText = "excluida_preview"
     if deadlineArmed then vigilanceText = "plazo_absoluto_15s_solicitado"
     if SafeStr(selectionContext.displayMode) <> "preview" and not deadlineArmed then vigilanceText = "no_disponible"
-    print "[Praxi][TV Local] " + LocalLiveAttemptContextText(selectionContext) + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | modo=" + SafeStr(selectionContext.displayMode) + " | vigilancia=" + vigilanceText
+    PraxiLogWrite("[Praxi][TV Local] " + LocalLiveAttemptContextText(selectionContext) + " | encabezados=" + declaredHeaderCount.ToStr() + " | userAgent=" + uaSource + " | modo=" + SafeStr(selectionContext.displayMode) + " | vigilancia=" + vigilanceText)
     StartLiveOrPrebuffer(true)
 end sub
 
@@ -1341,7 +1341,7 @@ sub FinishLocalLiveFailure(errorCode as Integer)
     m.spinner.visible = false
     m.acceptLiveVideoEvents = false
     PraxiAppendTvLogEntry("FALLO LOCAL | " + LocalLiveAttemptContextText(ctx) + " | opciones_agotadas=true | código=" + errorCode.ToStr())
-    print "[Praxi][TV Local] Agotadas opciones para " + SafeStr(ctx.channelName)
+    PraxiLogWrite("[Praxi][TV Local] Agotadas opciones para " + SafeStr(ctx.channelName))
     m.video.control = "stop"
     m.video.content = invalid
     m.top.localLiveExhausted = true
@@ -1454,7 +1454,7 @@ sub LocalLiveSegmentDiagLog(ctx as Dynamic)
     if downloadWidth > 0 and downloadHeight > 0 then downloadState = "con_dimensiones"
     line = "SEGMENTOS ASPECTO TV | " + LocalLiveAttemptContextText(ctx) + " | streamingSegment_eventos=" + m.localLiveSegmentDiag.streamingCount.ToStr() + " | primero=" + streamWidth.ToStr() + "x" + streamHeight.ToStr() + " | dimensiones=" + streamState + " | downloadedSegment_eventos=" + m.localLiveSegmentDiag.downloadedCount.ToStr() + " | primero=" + downloadWidth.ToStr() + "x" + downloadHeight.ToStr() + " | dimensiones=" + downloadState + " | streamingSegment_segType=" + m.localLiveSegmentDiag.streamingSegType.ToStr() + " | downloadedSegment_segType=" + m.localLiveSegmentDiag.downloadedSegType.ToStr()
     PraxiAppendTvLogEntry(line)
-    print "[Praxi][TV Local] " + line
+    PraxiLogWrite("[Praxi][TV Local] " + line)
 end sub
 
 sub LocalLiveSegmentDiagReset()
@@ -1700,7 +1700,7 @@ sub LivePreviewProgressTimeout(data as Object)
     if streamText = "" then streamText = "sin_datos"
     if downloadText = "" then downloadText = "sin_datos"
     line = "VISTA PREVIA POSIBLE CONGELAMIENTO | " + LocalLiveAttemptContextText(ctx) + " | estado=playing | sin_progreso=15s | posicion=" + positionText + " | streamingSegment=" + streamText + " | downloadedSegment=" + downloadText + " | últimaSeñal=" + m.livePreviewLastProgressSource
-    print "[Praxi][TV Preview] " + line
+    PraxiLogWrite("[Praxi][TV Preview] " + line)
     PraxiAppendTvLogEntry(line)
 end sub
 
@@ -1731,7 +1731,7 @@ end function
 sub LocalLiveStartWatchdogReject(reason as String)
     line = "VIGILANCIA SIN PLAYING RECHAZADA | motivo=" + reason
     PraxiAppendTvLogEntry(line)
-    print "[Praxi][TV Local] " + line
+    PraxiLogWrite("[Praxi][TV Local] " + line)
 end sub
 
 function LocalLiveStartWatchdogStart(ctx as Dynamic) as Boolean
@@ -1742,25 +1742,25 @@ function LocalLiveStartWatchdogStart(ctx as Dynamic) as Boolean
     if m.liveTvController = invalid
         line = "VIGILANCIA SIN PLAYING NO INICIADA | " + LocalLiveAttemptContextText(ctx) + " | modo=" + mode + " | motivo=controlador_no_disponible"
         PraxiAppendTvLogEntry(line)
-        print "[Praxi][TV Local] " + line
+        PraxiLogWrite("[Praxi][TV Local] " + line)
         return false
     end if
     if m.liveTvController.absoluteDeadlineReady <> true
         line = "VIGILANCIA SIN PLAYING NO INICIADA | " + LocalLiveAttemptContextText(ctx) + " | modo=" + mode + " | motivo=timer_dedicado_no_disponible"
         PraxiAppendTvLogEntry(line)
-        print "[Praxi][TV Local] " + line
+        PraxiLogWrite("[Praxi][TV Local] " + line)
         return false
     end if
     if SafeStr(m.liveTvController.sessionState) <> "ACTIVE"
         line = "VIGILANCIA SIN PLAYING NO INICIADA | " + LocalLiveAttemptContextText(ctx) + " | modo=" + mode + " | motivo=sesion_no_activa"
         PraxiAppendTvLogEntry(line)
-        print "[Praxi][TV Local] " + line
+        PraxiLogWrite("[Praxi][TV Local] " + line)
         return false
     end if
     if m.liveTvController.generation <> ctx.generation
         line = "VIGILANCIA SIN PLAYING NO INICIADA | " + LocalLiveAttemptContextText(ctx) + " | modo=" + mode + " | motivo=generacion_no_vigente"
         PraxiAppendTvLogEntry(line)
-        print "[Praxi][TV Local] " + line
+        PraxiLogWrite("[Praxi][TV Local] " + line)
         return false
     end if
     m.localLiveStartWatchdogActive = true
@@ -1769,7 +1769,7 @@ function LocalLiveStartWatchdogStart(ctx as Dynamic) as Boolean
     LiveTvControllerDeadline("start", ctx)
     startLine = "VIGILANCIA SIN PLAYING SOLICITADA | " + LocalLiveAttemptContextText(ctx) + " | modo=" + mode + " | plazo=15000ms | timer=dedicado"
     PraxiAppendTvLogEntry(startLine)
-    print "[Praxi][TV Local] " + startLine
+    PraxiLogWrite("[Praxi][TV Local] " + startLine)
     return true
 end function
 
@@ -1825,7 +1825,7 @@ sub LocalLiveStartWatchdogTimeout(data as Dynamic)
     end if
     expiredLine = "VIGILANCIA SIN PLAYING VENCIDA | canal=" + savedChannel + " | opción_guardada=" + savedOption + " | generación_guardada=" + savedGeneration.ToStr() + " | intento_guardado=" + savedAttempt.ToStr() + " | generación_actual=" + m.liveGen.ToStr() + " | intento_actual=" + currentAttempt.ToStr() + " | opción_actual=" + currentOption + " | estado=" + state + " | pausa_explicita=" + explicitPause + " | modo_guardado=" + savedMode + " | transcurrido_ms=" + Int(elapsed).ToStr()
     PraxiAppendTvLogEntry(expiredLine)
-    print "[Praxi][TV Local] " + expiredLine
+    PraxiLogWrite("[Praxi][TV Local] " + expiredLine)
     if data = invalid
         LocalLiveStartWatchdogReject("payload_invalid")
         return
@@ -1838,7 +1838,7 @@ sub LocalLiveStartWatchdogTimeout(data as Dynamic)
         LocalLiveStartWatchdogStop()
         decisionLine = "VIGILANCIA SIN PLAYING DECISION | decision=playing_confirmado"
         PraxiAppendTvLogEntry(decisionLine)
-        print "[Praxi][TV Local] " + decisionLine
+        PraxiLogWrite("[Praxi][TV Local] " + decisionLine)
         return
     end if
     if data.generation <> savedCtx.generation or savedCtx.generation <> m.liveGen or savedCtx.generation <> m.top.requestGeneration
@@ -1893,7 +1893,7 @@ sub LocalLiveStartWatchdogTimeout(data as Dynamic)
     buffering = LocalLiveBufferingSummary(m.video.bufferingStatus)
     line = "SIN PLAYING | canal=" + savedCtx.channelName + " | fuente=" + savedCtx.sourceCode + " | opción=" + savedCtx.optionNumber.ToStr() + "/" + savedCtx.optionCount.ToStr() + " | generación=" + savedCtx.generation.ToStr() + " | intento=" + savedCtx.attempt.ToStr() + " | tipo=" + savedCtx.selectionType + " | motivo_capturado=" + savedCtx.reason + " | transcurrido_ms=" + Int(elapsed).ToStr() + " | estado=" + state + " | pausa_explicita=no | modo=" + savedMode + " | bufferingStatus=" + buffering + " | decision_aspecto=" + aspect + " | ultimo_downloadedSegment=" + sequence
     PraxiAppendTvLogEntry(line)
-    print "[Praxi][TV Local] " + line
+    PraxiLogWrite("[Praxi][TV Local] " + line)
     LocalLiveStartWatchdogStop()
     if TryNextLocalLiveUrl("sin_playing", savedCtx) then return
     m.top.lastErrorCode = m.video.errorCode
@@ -1923,7 +1923,7 @@ sub OnLocalLiveTimeout(event as Object)
         errorCode = m.video.errorCode
         if errorCode = invalid then errorCode = 0
         PraxiAppendTvLogEntry("ATASCO LOCAL | " + LocalLiveAttemptContextText(ctx) + " | sin_progreso=10s | estado=" + SafeStr(m.video.state) + " | último_porcentaje=" + SafeStr(m.liveStallLastPct))
-        print "[Praxi][TV Local] Sin progreso en opción " + ctx.optionNumber.ToStr() + "/" + ctx.optionCount.ToStr() + "; probando la siguiente"
+        PraxiLogWrite("[Praxi][TV Local] Sin progreso en opción " + ctx.optionNumber.ToStr() + "/" + ctx.optionCount.ToStr() + "; probando la siguiente")
         if TryNextLocalLiveUrl("recuperacion", ctx) then return
         LocalLiveLogOptionChange(ctx, "error")
         FinishLocalLiveFailure(errorCode)
@@ -2028,7 +2028,7 @@ sub CaptureLivePlaybackError(reason as String, previousState as String)
             if detail <> "" then detail = detail + " · "
             detail = detail + "fase=" + fase + " · estado previo=" + SafeStr(previousState) + " · buffering=" + LocalLiveBufferingSummary(m.video.bufferingStatus)
             errorLogLine = "ERROR LOCAL | " + LocalLiveAttemptContextText(ctx) + " | código=" + errorCode.ToStr() + " | fase=" + fase + " | mensaje=" + message + " | detalle=" + detail
-            print "[Praxi][TV Local] " + PraxiTvLogClean(errorLogLine)
+            PraxiLogWrite("[Praxi][TV Local] " + PraxiTvLogClean(errorLogLine))
             PraxiAppendTvLogEntry(errorLogLine)
             LocalLiveLogOptionChange(ctx, "error")
         end if
