@@ -566,17 +566,17 @@ function EpgJsonFetch(nowSec as Integer) as Dynamic
     cachePath = "cachefs:/praxi_epg_last_valid.json"
     fs = CreateObject("roFileSystem")
     if fs = invalid
-        print "[Praxi][EPG] caché no consultable | motivo=roFileSystem no disponible"
+        PraxiLogWrite("[Praxi][EPG] caché no consultable | motivo=roFileSystem no disponible")
     else
         cache = EpgJsonReadFile(cachePath, nowSec)
         if cache.exists = true
             if cache.valid = true
-                print "[Praxi][EPG] caché existe=si | válida=si | antigüedadMin=" + cache.ageMinutes.ToStr() + " | canales=" + cache.channels.ToStr()
+                PraxiLogWrite("[Praxi][EPG] caché existe=si | válida=si | antigüedadMin=" + cache.ageMinutes.ToStr() + " | canales=" + cache.channels.ToStr())
                 return { guide: cache.guide, bytes: 0, fromCache: true, elapsedMs: 0, ageMinutes: cache.ageMinutes, generatedText: cache.generatedText }
             end if
-            print "[Praxi][EPG] caché existe=si | válida=no | motivo=" + cache.reason + " | antigüedadMin=" + cache.ageMinutes.ToStr() + " | canales=" + cache.channels.ToStr()
+            PraxiLogWrite("[Praxi][EPG] caché existe=si | válida=no | motivo=" + cache.reason + " | antigüedadMin=" + cache.ageMinutes.ToStr() + " | canales=" + cache.channels.ToStr())
         else
-            print "[Praxi][EPG] caché existe=no | motivo=" + cache.reason
+            PraxiLogWrite("[Praxi][EPG] caché existe=no | motivo=" + cache.reason)
         end if
     end if
 
@@ -591,7 +591,7 @@ function EpgJsonFetch(nowSec as Integer) as Dynamic
     size = 0
     fileCreated = false
     remoteReason = "no se pudo crear el transporte HTTP"
-    print "[Praxi][EPG] remoto intento | rama=epg-data"
+    PraxiLogWrite("[Praxi][EPG] remoto intento | rama=epg-data")
     if transfer <> invalid and port <> invalid
         transfer.setMessagePort(port)
         transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
@@ -620,38 +620,38 @@ function EpgJsonFetch(nowSec as Integer) as Dynamic
         end if
     end if
     elapsedMs = timer.TotalMilliseconds()
-    print "[Praxi][EPG] remoto resultado | codigoHTTP=" + code.ToStr() + " | archivoCreado=" + EpgBoolText(fileCreated) + " | bytes=" + size.ToStr() + " | descargaMs=" + elapsedMs.ToStr()
+    PraxiLogWrite("[Praxi][EPG] remoto resultado | codigoHTTP=" + code.ToStr() + " | archivoCreado=" + EpgBoolText(fileCreated) + " | bytes=" + size.ToStr() + " | descargaMs=" + elapsedMs.ToStr())
     if code <> 200
         if code <> -1 and code <> -2 then remoteReason = "HTTP distinto de 200"
-        print "[Praxi][EPG] remoto rechazado | motivo=" + remoteReason
+        PraxiLogWrite("[Praxi][EPG] remoto rechazado | motivo=" + remoteReason)
         if fs <> invalid
             if fs.Exists(path) then fs.Delete(path)
         end if
         return invalid
     end if
     if fileCreated <> true
-        print "[Praxi][EPG] remoto rechazado | motivo=archivo no creado"
+        PraxiLogWrite("[Praxi][EPG] remoto rechazado | motivo=archivo no creado")
         return invalid
     end if
     if size <= 0
-        print "[Praxi][EPG] remoto rechazado | motivo=archivo vacío"
+        PraxiLogWrite("[Praxi][EPG] remoto rechazado | motivo=archivo vacío")
         fs.Delete(path)
         return invalid
     end if
     if size >= 1000000
-        print "[Praxi][EPG] remoto rechazado | motivo=JSON supera 1 MB | bytes=" + size.ToStr()
+        PraxiLogWrite("[Praxi][EPG] remoto rechazado | motivo=JSON supera 1 MB | bytes=" + size.ToStr())
         fs.Delete(path)
         return invalid
     end if
     data = ReadAsciiFile(path)
     fs.Delete(path)
     if data = ""
-        print "[Praxi][EPG] remoto rechazado | motivo=lectura del temporal vacía o fallida"
+        PraxiLogWrite("[Praxi][EPG] remoto rechazado | motivo=lectura del temporal vacía o fallida")
         return invalid
     end if
     checked = EpgJsonValidateDetailed(data, nowSec)
     if checked.valid <> true
-        print "[Praxi][EPG] remoto rechazado | motivo=" + checked.reason + " | antigüedadMin=" + checked.ageMinutes.ToStr() + " | canales=" + checked.channels.ToStr()
+        PraxiLogWrite("[Praxi][EPG] remoto rechazado | motivo=" + checked.reason + " | antigüedadMin=" + checked.ageMinutes.ToStr() + " | canales=" + checked.channels.ToStr())
         data = invalid
         return invalid
     end if
@@ -661,13 +661,13 @@ function EpgJsonFetch(nowSec as Integer) as Dynamic
         if fs.Exists(cachePath) then cacheSaved = true
     end if
     if cacheSaved
-        print "[Praxi][EPG] caché guardada | ruta=cachefs:/praxi_epg_last_valid.json | bytes=" + size.ToStr()
+        PraxiLogWrite("[Praxi][EPG] caché guardada | ruta=cachefs:/praxi_epg_last_valid.json | bytes=" + size.ToStr())
     else
-        print "[Praxi][EPG] caché no guardada | escritura=" + EpgBoolText(saved)
+        PraxiLogWrite("[Praxi][EPG] caché no guardada | escritura=" + EpgBoolText(saved))
     end if
     guide = checked.guide
     data = invalid
-    print "[Praxi][EPG] remoto válido | canales=" + checked.channels.ToStr() + " | antigüedadMin=" + checked.ageMinutes.ToStr() + " | descargaMs=" + elapsedMs.ToStr()
+    PraxiLogWrite("[Praxi][EPG] remoto válido | canales=" + checked.channels.ToStr() + " | antigüedadMin=" + checked.ageMinutes.ToStr() + " | descargaMs=" + elapsedMs.ToStr())
     return { guide: guide, bytes: size, fromCache: false, elapsedMs: elapsedMs, ageMinutes: checked.ageMinutes, generatedText: checked.generatedText }
 end function
 
@@ -770,13 +770,13 @@ sub runLiveEpg()
         if generatedText = "" then generatedText = fetchedAt.ToStr()
         cacheText = "remoto"
         if jsonLoaded.fromCache = true then cacheText = "caché"
-        print "[Praxi][EPG] JSON válido | origen=" + cacheText + " | canales=" + jsonGuideChannels.ToStr() + " | coincidencias=" + jsonMatched.ToStr() + " | generado=" + generatedText + " | antigüedadMin=" + ageMinutes.ToStr() + " | descargaMs=" + jsonElapsedMs.ToStr() + " | bytes=" + jsonBytes.ToStr()
+        PraxiLogWrite("[Praxi][EPG] JSON válido | origen=" + cacheText + " | canales=" + jsonGuideChannels.ToStr() + " | coincidencias=" + jsonMatched.ToStr() + " | generado=" + generatedText + " | antigüedadMin=" + ageMinutes.ToStr() + " | descargaMs=" + jsonElapsedMs.ToStr() + " | bytes=" + jsonBytes.ToStr())
         if jsonGuideChannels >= 70
             fallbackNames = []
-            print "[Praxi][EPG] respaldo omitido | motivo=JSON válido"
+            PraxiLogWrite("[Praxi][EPG] respaldo omitido | motivo=JSON válido")
         end if
     else
-        print "[Praxi][EPG] JSON remoto y caché no válidos | se activa respaldo XMLTV"
+        PraxiLogWrite("[Praxi][EPG] JSON remoto y caché no válidos | se activa respaldo XMLTV")
         if jsonOnly then fallbackNames = []
     end if
     st = EpgCreateState(fallbackNames, nowSec)
@@ -790,9 +790,9 @@ sub runLiveEpg()
             fragments = 0
             urlText = SafeText(url)
             head = EpgHeadSize(urlText)
-            print "[Praxi][EPG] respaldo preflight | codigo=" + head.code.ToStr() + " | contentLength=" + head.size.ToStr() + " | limite=" + EpgMaxBytes().ToStr()
+            PraxiLogWrite("[Praxi][EPG] respaldo preflight | codigo=" + head.code.ToStr() + " | contentLength=" + head.size.ToStr() + " | limite=" + EpgMaxBytes().ToStr())
             if head.ok <> true
-                print "[Praxi][EPG] respaldo omitido | motivo=Content-Length ausente, Range no anunciado o superior a 8 MB"
+                PraxiLogWrite("[Praxi][EPG] respaldo omitido | motivo=Content-Length ausente, Range no anunciado o superior a 8 MB")
             else
                 carry = ""
                 fromByte = 0
@@ -803,14 +803,14 @@ sub runLiveEpg()
                     if m.top.cancelRequested = true then exit while
                     if startedClock.TotalMilliseconds() >= EpgTotalSeconds() * 1000 then exit while
                     part = EpgDownloadRange(urlText, fromByte, fromByte + EpgChunkBytes() - 1, expectedTotal)
-                    print "[Praxi][EPG] respaldo por fragmento | desde=" + fromByte.ToStr() + " | codigo=" + part.code.ToStr() + " | bytes=" + part.size.ToStr()
+                    PraxiLogWrite("[Praxi][EPG] respaldo por fragmento | desde=" + fromByte.ToStr() + " | codigo=" + part.code.ToStr() + " | bytes=" + part.size.ToStr())
                     if part.code = 206
                         if part.rangeValid <> true
-                            print "[Praxi][EPG] respaldo rechazado | Content-Range inconsistente"
+                            PraxiLogWrite("[Praxi][EPG] respaldo rechazado | Content-Range inconsistente")
                             exit while
                         end if
                         if part.totalBytes <> expectedTotal or expectedTotal > EpgMaxBytes()
-                            print "[Praxi][EPG] respaldo detenido | tamaño total inválido"
+                            PraxiLogWrite("[Praxi][EPG] respaldo detenido | tamaño total inválido")
                             exit while
                         end if
                         if part.rangeStart <> fromByte or part.rangeEnd < fromByte then exit while
@@ -827,24 +827,24 @@ sub runLiveEpg()
                             if documentStarted and Instr(1, LCase(documentTail), "</tv>") > 0
                                 downloadComplete = true
                             else
-                                print "[Praxi][EPG] respaldo incompleto | falta cierre XMLTV"
+                                PraxiLogWrite("[Praxi][EPG] respaldo incompleto | falta cierre XMLTV")
                             end if
                             exit while
                         end if
                     else if part.code = 200
-                        print "[Praxi][EPG] respaldo rechazado | HTTP 200 ignoró Range; cuerpo no procesado"
+                        PraxiLogWrite("[Praxi][EPG] respaldo rechazado | HTTP 200 ignoró Range; cuerpo no procesado")
                         exit while
                     else
-                        print "[Praxi][EPG] respaldo detenido | respuesta no utilizable"
+                        PraxiLogWrite("[Praxi][EPG] respaldo detenido | respuesta no utilizable")
                         exit while
                     end if
                 end while
                 if not downloadComplete and fromByte >= EpgMaxBytes()
-                    print "[Praxi][EPG] respaldo detenido | alcanzó límite de lectura"
+                    PraxiLogWrite("[Praxi][EPG] respaldo detenido | alcanzó límite de lectura")
                 end if
             end if
             if downloadComplete then exit for
-            print "[Praxi][EPG] respaldo sin datos procesables | se intenta la siguiente URL configurada"
+            PraxiLogWrite("[Praxi][EPG] respaldo sin datos procesables | se intenta la siguiente URL configurada")
             if startedClock.TotalMilliseconds() >= EpgTotalSeconds() * 1000 then exit for
         end for
     end if
@@ -860,7 +860,7 @@ sub runLiveEpg()
     ambiguousApps = fallback.ambiguousChannels.Count()
     completeText = "no"
     if complete then completeText = "si"
-    print "[Praxi][EPG] coincidencias | unicas=" + (st.uniqueMatches + jsonMatched).ToStr() + " | canalesConProgramacion=" + matched.ToStr()
-    print "[Praxi][EPG] fin | completa=" + completeText + " | bytes=" + totalBytes.ToStr() + " | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | coincidenciasUnicas=" + (st.uniqueMatches + jsonMatched).ToStr() + " | canalesAmbiguos=" + ambiguousApps.ToStr() + " | idsAmbiguos=" + st.ambiguousGuideIds.ToStr() + " | canalesConProgramacion=" + matched.ToStr()
+    PraxiLogWrite("[Praxi][EPG] coincidencias | unicas=" + (st.uniqueMatches + jsonMatched).ToStr() + " | canalesConProgramacion=" + matched.ToStr())
+    PraxiLogWrite("[Praxi][EPG] fin | completa=" + completeText + " | bytes=" + totalBytes.ToStr() + " | fragmentos=" + fragments.ToStr() + " | canalesGuia=" + guideChannels.ToStr() + " | coincidenciasUnicas=" + (st.uniqueMatches + jsonMatched).ToStr() + " | canalesAmbiguos=" + ambiguousApps.ToStr() + " | idsAmbiguos=" + st.ambiguousGuideIds.ToStr() + " | canalesConProgramacion=" + matched.ToStr())
     m.top.result = { ok: complete, complete: complete, programs: jsonPrograms, ambiguousChannels: fallback.ambiguousChannels, uniqueMatches: st.uniqueMatches + jsonMatched, ambiguousGuideIds: st.ambiguousGuideIds, matched: matched, guideChannels: guideChannels, fragments: fragments, totalBytes: totalBytes, fetchedAt: fetchedAt, jsonOnly: jsonOnly }
 end sub
