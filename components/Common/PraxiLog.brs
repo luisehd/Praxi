@@ -2,13 +2,17 @@
 ' El servicio PraxiTime actualiza el campo global una vez por segundo.
 
 function PraxiLogPrefix() as String
-    globalAA = GetGlobalAA()
-    if globalAA <> invalid
-        if globalAA.praxiLogPrefix <> invalid
-            prefix = globalAA.praxiLogPrefix
-            if Type(prefix) = "String" or Type(prefix) = "roString"
-                if Len(prefix) = 15 then return prefix
-            end if
+    prefix = invalid
+    if m <> invalid
+        if m.global <> invalid then prefix = m.global.praxiLogPrefix
+    end if
+    if prefix = invalid or prefix = ""
+        globalAA = GetGlobalAA()
+        if globalAA <> invalid then prefix = globalAA.praxiLogPrefix
+    end if
+    if prefix <> invalid
+        if Type(prefix) = "String" or Type(prefix) = "roString"
+            if Len(prefix) = 15 then return prefix
         end if
     end if
     return "[---- --:--:--]"
