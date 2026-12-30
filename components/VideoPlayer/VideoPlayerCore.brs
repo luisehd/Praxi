@@ -689,12 +689,6 @@ sub PraxiAudioTrackLog(message as String, scope = "VOD/Audio" as String)
     end if
 end sub
 
-function PraxiLogTimestamp() as String
-    dt = CreateObject("roDateTime")
-    dt.ToLocalTime()
-    return Right("0" + dt.GetDayOfMonth().ToStr(), 2) + "/" + Right("0" + dt.GetMonth().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
-end function
-
 sub PraxiAppendLogEntry(line as String, category = "Peliculas" as String)
     reg = CreateObject("roRegistrySection", "PraxiLogs")
     seq = 0
@@ -702,7 +696,7 @@ sub PraxiAppendLogEntry(line as String, category = "Peliculas" as String)
     if seqText <> "" then seq = Val(seqText)
     seq = seq + 1
     slot = seq mod 90
-    stampedLine = PraxiLogTimestamp() + " " + line
+    stampedLine = PraxiLogPrefix() + " " + line
     reg.Write("entry90_" + slot.ToStr(), stampedLine)
     reg.Write("cat90_" + slot.ToStr(), category)
     reg.Write("seq", seq.ToStr())
@@ -715,7 +709,7 @@ sub PraxiAppendTvLogEntry(line as String)
     seqText = reg.Read("seq")
     if seqText <> "" then seq = Val(seqText)
     seq = seq + 1
-    reg.Write("entry_" + (seq mod 200).ToStr(), PraxiLogTimestamp() + " " + PraxiTvLogClean(line))
+    reg.Write("entry_" + (seq mod 200).ToStr(), PraxiLogPrefix() + " " + PraxiTvLogClean(line))
     reg.Write("seq", seq.ToStr())
     reg.Flush()
 end sub
