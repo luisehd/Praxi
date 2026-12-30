@@ -13,5 +13,6 @@
     <children>
         <PraxiTimeSyncTask id="syncTask" />
         <Timer id="refreshTimer" duration="900.0" repeat="true" />
+        <Timer id="logStampTimer" duration="1.0" repeat="true" />
     </children>
 </component>
