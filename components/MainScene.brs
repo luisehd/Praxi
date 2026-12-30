@@ -169,8 +169,25 @@ sub OpenInvYouTubeScreen()
     m.invYouTubeScreen.SetFocus(true)
 end sub
 
+' Ajustes del módulo YouTube: cierra el módulo y abre la pantalla principal de Ajustes en la categoría YouTube.
+sub OpenSettingsFromYouTube()
+    StopYouTubeModule()
+    DestroyDebugScreen()
+    if m.profileScreen <> invalid then m.profileScreen.visible = false
+    if m.homeScreen <> invalid then m.homeScreen.halt = true
+    if not EnsureSettingsScreen() then return
+    m.settingsScreen.startCategory = 3
+    m.settingsScreen.visible = true
+    m.settingsScreen.SetFocus(true)
+end sub
+
 sub OnYouTubeScreenAction(event as Object)
-    if SafeStr(event.GetData()) <> "close" then return
+    accion = SafeStr(event.GetData())
+    if accion = "settings"
+        OpenSettingsFromYouTube()
+        return
+    end if
+    if accion <> "close" then return
     if m.invYouTubeScreen <> invalid
         m.invYouTubeScreen.visible = false
         m.invYouTubeScreen.SetFocus(false)

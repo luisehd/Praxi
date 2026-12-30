@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeSearch.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeRecents.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeProfiles.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeLibrary.brs" />
     <children>
         <Rectangle id="invBackground" width="1920" height="1080" color="0x0D242AFF" />
         <!-- Menú lateral pegado al borde izquierdo, bajo la cabecera. Contraído: 96 px con iconos. Expandido: 280 px. -->
@@ -28,6 +29,10 @@
         </Label>
             <MarkupList id="invList" translation="[0,0]" itemSize="[1760,70]" numRows="11" itemComponentName="PraxiYouTubeListItem" focusBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" focusFootprintBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" />
             <RowList id="invHomeRows" translation="[0,0]" itemSize="[1760,540]" numRows="2" rowItemSize="[[560,470]]" rowItemSpacing="[[40,0]]" showRowLabel="[true]" itemComponentName="PraxiYouTubeHomeCard" visible="false" />
+            <!-- Biblioteca: una fila por canal fijado; las tarjetas son sus listas públicas. -->
+            <RowList id="invLibRows" translation="[0,130]" itemSize="[1760,540]" numRows="2" rowItemSize="[[560,470]]" rowItemSpacing="[[40,0]]" showRowLabel="[true]" itemComponentName="PraxiYouTubeHomeCard" visible="false" />
+            <!-- Videos de una lista: cuadrícula de 3 columnas en 560 × 315 px con títulos debajo. -->
+            <MarkupGrid id="invGrid" translation="[0,130]" itemSize="[560,470]" numColumns="3" itemSpacing="[22,22]" itemComponentName="PraxiYouTubeListItem" focusBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" focusFootprintBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" visible="false" />
             <SearchKeyboard id="invSearchKb" translation="[0,0]" visible="false" />
             <Label id="invQueryLabel" translation="[892,0]" width="868" height="48" visible="false" color="0xF8F5EEFF">
                 <Font role="font" uri="font:BoldSystemFontFile" size="32" />

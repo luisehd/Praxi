@@ -28,6 +28,7 @@ sub InitYouTubeSettingsUI()
     m.ytActionDlg = invalid
     m.ytAction = ""
     m.ytKeyboardDlg = invalid
+    m.ytChannelKeyboardDlg = invalid
     RenderSettingsPage()
 end sub
 
@@ -129,6 +130,8 @@ function BuildYouTubeSettingRows() as Object
         { title: "Idioma", key: "content.language", kind: "radio", section: "CONTENIDO", options: idiomas }
         { title: "Ubicación", key: "content.location", kind: "radio", section: "CONTENIDO", options: ubicaciones }
         { title: "Servidor local para Invidious", key: "dev.invidious_local_server", kind: "boolean", section: "DEPURACIÓN" }
+        { title: "Agregar canal a Biblioteca", kind: "action", action: "channelAdd", section: "BIBLIOTECA" }
+        { title: "Quitar canal de Biblioteca", kind: "action", action: "channelRemove", section: "BIBLIOTECA" }
     ]
 end function
 
@@ -367,6 +370,10 @@ end function
 
 sub ActivateYouTubeSetting(row as Object)
     if row.action = "introVideo" then return
+    if row.kind = "action" and (row.action = "channelAdd" or row.action = "channelRemove")
+        ActivateYouTubeChannelAction(row.action)
+        return
+    end if
     if not m.youtubePrefsValid
         m.status.color = "0xF2A38CFF"
         m.status.text = "No se pueden editar preferencias dañadas para evitar perder datos."
@@ -402,6 +409,7 @@ sub OpenYouTubeChoice(mode as String, title as String, options as Object, key as
     m.choiceIndex = 0
     m.choiceStart = 0
     current = YouTubePreferenceValue(key)
+    if current = invalid then current = ""
     m.choiceSelected = {}
     if mode = "quality"
         if current = invalid or current = "" or current = "auto"
@@ -507,6 +515,11 @@ function HandleYouTubeChoiceKey(key as String) as Boolean
         end if
         return true
     end if
+    if key = "OK" and m.choiceMode = "channelRemove"
+        RemoveYouTubeChannelAt(m.choiceIndex)
+        CloseYouTubeChoice()
+        return true
+    end if
     if key = "OK" and m.choiceMode = "single"
         selected = m.choiceOptions[m.choiceIndex]
         SetYouTubePreference(m.choiceKey, selected.value)
@@ -600,6 +613,80 @@ sub ExecuteYouTubeSettingsAction(action as String)
         else
             m.status.color = "0xF2A38CFF" : m.status.text = "No se pudo borrar el historial de búsqueda."
         end if
+    end if
+end sub
+
+' Biblioteca: canales fijados por perfil (máximo 10). El ID del canal se resuelve al abrir Biblioteca, no aquí.
+sub ActivateYouTubeChannelAction(accion as String)
+    if m.youtubeProfileId = ""
+        m.status.color = "0xF2A38CFF"
+        m.status.text = "Biblioteca requiere un perfil Praxi activo."
+        return
+    end if
+    if accion = "channelAdd"
+        OpenYouTubeChannelKeyboard()
+    else
+        OpenYouTubeChannelRemoveChoice()
+    end if
+end sub
+
+sub OpenYouTubeChannelKeyboard()
+    dlg = CreateObject("roSGNode", "PraxiKeyboard")
+    if dlg = invalid then return
+    dlg.title = "Canal de YouTube para Biblioteca"
+    dlg.text = ""
+    dlg.buttons = ["Agregar", "Cancelar"]
+    m.ytChannelKeyboardDlg = dlg
+    dlg.ObserveField("buttonSelected", "OnYouTubeChannelKeyboardButton")
+    dlg.ObserveField("wasClosed", "OnYouTubeChannelKeyboardClosed")
+    dlg.callFunc("Open", m.top.GetScene().focusedChild)
+    m.top.GetScene().dialog = dlg
+end sub
+
+sub OnYouTubeChannelKeyboardButton(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.ytChannelKeyboardDlg = invalid or not dlg.isSameNode(m.ytChannelKeyboardDlg) then return
+    if event.GetData() = 0 then AddYouTubeChannel(SafeStr(dlg.text))
+    dlg.close = true
+end sub
+
+sub OnYouTubeChannelKeyboardClosed(event as Object)
+    dlg = event.GetRoSGNode()
+    if dlg = invalid or m.ytChannelKeyboardDlg = invalid or not dlg.isSameNode(m.ytChannelKeyboardDlg) then return
+    dlg.UnobserveField("buttonSelected") : dlg.UnobserveField("wasClosed")
+    m.ytChannelKeyboardDlg = invalid
+    RenderSettingsPage()
+end sub
+
+sub AddYouTubeChannel(texto as String)
+    datos = PraxiInvChannelParse(texto)
+    res = "vacio"
+    if datos.handle <> "" or datos.id <> "" then res = PraxiInvChannelAdd(m.youtubeProfileId, datos.handle, datos.id)
+    m.status.color = Tern(res = "ok", "0xA3CFA6FF", "0xF2A38CFF")
+    m.status.text = PraxiInvChannelMessage(res)
+    RenderSettingsPage()
+end sub
+
+sub OpenYouTubeChannelRemoveChoice()
+    lista = PraxiInvChannelsRead(m.youtubeProfileId)
+    if lista.Count() = 0
+        m.status.color = "0xF2A38CFF"
+        m.status.text = "No hay canales en Biblioteca."
+        return
+    end if
+    opciones = []
+    for i = 0 to lista.Count() - 1
+        opciones.Push({ displayText: lista[i].name, value: i.ToStr() })
+    end for
+    OpenYouTubeChoice("channelRemove", "Quitar canal de Biblioteca", opciones, "")
+end sub
+
+sub RemoveYouTubeChannelAt(indice as Integer)
+    m.status.color = "0xA3CFA6FF"
+    m.status.text = "Canal quitado de Biblioteca."
+    if PraxiInvChannelRemove(m.youtubeProfileId, indice) <> true
+        m.status.color = "0xF2A38CFF"
+        m.status.text = "No se pudo quitar el canal."
     end if
 end sub
 

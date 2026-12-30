@@ -20,6 +20,8 @@ sub init()
     m.invBufferTimer = m.top.FindNode("invBufferTimer")
     m.liveApiTask = m.top.FindNode("invLiveTask")
     m.listTask = m.top.FindNode("invHomeTask")
+    m.libRows = m.top.FindNode("invLibRows")
+    m.grid = m.top.FindNode("invGrid")
     InvScrPlaybackInitialize()
     m.invLoadTimer = m.top.FindNode("invLoadTimer")
     m.pendingDashAction = "dashfiltered"
@@ -54,6 +56,21 @@ sub init()
     m.loadNext = ""
     m.cacheVideos = invalid
     m.cachePlaylists = invalid
+    m.channels = []
+    m.libData = invalid
+    m.libShown = []
+    m.libPending = 0
+    m.gridGen = 0
+    m.gridId = ""
+    m.gridTitle = ""
+    m.gridItems = []
+    m.gridSeen = {}
+    m.gridPage = 0
+    m.gridRaw = 0
+    m.gridTotal = 0
+    m.gridMore = false
+    m.gridLoading = false
+    m.gridPendingJump = -1
     m.menuBg = m.top.FindNode("invMenuBg")
     m.menuList = m.top.FindNode("invMenuList")
     m.content = m.top.FindNode("invContent")
@@ -66,13 +83,13 @@ sub init()
     menuEntries = [
         { key: "search", title: "Buscar", icon: "pkg:/images/nav/search.png" },
         { key: "home", title: "Inicio", icon: "pkg:/images/nav/home.png" },
+        { key: "library", title: "Biblioteca", icon: "pkg:/images/nav/history.png" },
         { key: "shorts", title: "Shorts", icon: "pkg:/images/nav/movies.png" },
         { key: "music", title: "Música", icon: "pkg:/images/nav/live.png" },
         { key: "movies", title: "Películas y programas", icon: "pkg:/images/nav/movies.png" },
         { key: "news", title: "Noticias", icon: "pkg:/images/nav/history.png" },
         { key: "gaming", title: "Videojuegos", icon: "pkg:/images/nav/anime.png" },
         { key: "subscriptions", title: "Suscripciones", icon: "pkg:/images/nav/series.png" },
-        { key: "library", title: "Biblioteca", icon: "pkg:/images/nav/history.png" },
         { key: "account", title: "Cuenta", icon: "pkg:/images/nav/kids.png" },
         { key: "settings", title: "Ajustes", icon: "pkg:/images/nav/live.png" }
     ]
@@ -125,6 +142,9 @@ sub InvScrObserveAll()
     m.searchKb.ObserveField("focusRecentRequested", "OnInvSearchFocusRecent")
     m.searchKb.ObserveField("focusTopRequested", "OnInvSearchFocusTop")
     m.recentList.ObserveField("itemSelected", "OnInvRecentSelected")
+    m.libRows.ObserveField("rowItemSelected", "OnInvLibSelected")
+    m.grid.ObserveField("itemSelected", "OnInvGridSelected")
+    m.grid.ObserveField("itemFocused", "OnInvGridFocus")
     InvScrPlaybackObserve()
 end sub
 
@@ -144,6 +164,9 @@ sub InvScrUnobserveAll()
     m.searchKb.UnobserveField("focusRecentRequested")
     m.searchKb.UnobserveField("focusTopRequested")
     m.recentList.UnobserveField("itemSelected")
+    m.libRows.UnobserveField("rowItemSelected")
+    m.grid.UnobserveField("itemSelected")
+    m.grid.UnobserveField("itemFocused")
     InvScrPlaybackUnobserve()
 end sub
 
@@ -156,6 +179,7 @@ end function
 function Open() as Boolean
     m.profileId = PraxiYouTubeActiveProfileId()
     m.channel = PraxiInvChannelRead(m.profileId)
+    m.channels = PraxiInvChannelsRead(m.profileId)
     m.sessionActive = true
     InvScrObserveAll()
     InvScrMemLog("entrar")
@@ -225,6 +249,11 @@ sub InvScrStopAll()
         m.homeRows.content = invalid
     end if
     if m.recentList <> invalid then m.recentList.visible = false
+    InvScrLibHide()
+    if m.libRows <> invalid then m.libRows.content = invalid
+    m.libData = invalid
+    m.libShown = []
+    m.libPending = 0
     if m.queryLabel <> invalid then m.queryLabel.visible = false
     if m.recentTitle <> invalid then m.recentTitle.visible = false
     if m.maintenanceGroup <> invalid then m.maintenanceGroup.visible = false
@@ -319,6 +348,10 @@ sub OnInvHomeResult()
         InvScrHandleHomeRow(res)
     else if res.action = "shorts"
         InvScrHandleShorts(res)
+    else if res.action = "libraryrow"
+        InvScrHandleLibraryRow(res)
+    else if res.action = "playlistpage"
+        InvScrHandleGridPage(res)
     end if
     InvScrListPump()
 end sub
@@ -584,8 +617,8 @@ sub OnInvListSelected(event as Object)
         m.keyboard.CallFunc("Open", "")
         m.keyboard.SetFocus(true)
     else if kind = "unpin"
-        PraxiInvChannelClear(m.profileId)
-        m.channel = invalid
+        PraxiInvChannelRemove(m.profileId, 0)
+        m.channel = PraxiInvChannelRead(m.profileId)
         m.cacheVideos = invalid
         m.cachePlaylists = invalid
         InvScrShowMainMenu()
@@ -692,12 +725,13 @@ sub InvScrSaveChannel(channelId as String)
         m.status.text = "No se pudo resolver el canal."
         return
     end if
-    ch = { id: channelId, handle: m.pendingHandle, name: m.pendingHandle }
-    if PraxiInvChannelWrite(m.profileId, ch) <> true
-        m.status.text = "No se pudo guardar el canal."
+    res = PraxiInvChannelAdd(m.profileId, m.pendingHandle, channelId)
+    if res <> "ok"
+        m.status.text = PraxiInvChannelMessage(res)
         return
     end if
-    m.channel = ch
+    m.channels = PraxiInvChannelsRead(m.profileId)
+    m.channel = PraxiInvChannelRead(m.profileId)
     InvScrShowMainMenu()
     InvScrStartLoad()
 end sub
@@ -711,7 +745,7 @@ sub InvScrStartLoad()
     m.cacheVideos = invalid
     m.cachePlaylists = invalid
     m.bgLoad = false
-    if m.channel = invalid then return
+    if m.channel = invalid or InvScrStr(m.channel.id) = "" then return
     m.bgLoad = true
     m.loadNext = "videos"
     if m.tab <> "home" then m.status.text = "Cargando videos y listas del canal..."
@@ -742,7 +776,7 @@ sub InvScrHandlePopular(res as Object)
         InvScrHomeAddRow("Recomendados", res.items)
         return
     end if
-    if m.channel <> invalid and m.channel.id <> invalid
+    if m.channel <> invalid and InvScrStr(m.channel.id) <> ""
         m.status.text = "Recomendados no disponibles (" + InvScrStr(res.error) + "). Mostrando los videos del canal fijado."
         m.nowTitle = "Principal"
         InvScrRun("videos", { channelId: InvScrStr(m.channel.id) })

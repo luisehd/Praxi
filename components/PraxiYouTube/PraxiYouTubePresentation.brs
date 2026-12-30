@@ -274,6 +274,7 @@ end sub
 sub InvScrSwitchTab(name as String)
     if m.tab = name then return
     if m.tab = "home" then InvScrMemLog("inicio salir")
+    InvScrGridHide()
     InvScrSaveTab()
     InvScrRowsSave()
     m.tab = name
@@ -284,6 +285,10 @@ sub InvScrSwitchTab(name as String)
         InvScrLayoutSearch()
     else
         InvScrLayoutLists()
+    end if
+    if name = "library"
+        InvScrStartLibrary()
+        return
     end if
     if name <> "search" and name <> "home" and name <> "shorts"
         InvScrShowMaintenance(name)
@@ -357,6 +362,7 @@ sub InvScrShowShorts(items as Object)
 end sub
 
 sub InvScrLayoutLists()
+    InvScrLibHide()
     m.title.visible = false
     m.maintenanceGroup.visible = false
     m.list.visible = true
@@ -370,6 +376,7 @@ sub InvScrLayoutLists()
 end sub
 
 sub InvScrLayoutSearch()
+    InvScrLibHide()
     m.title.visible = false
     m.maintenanceGroup.visible = false
     m.list.visible = true
@@ -416,6 +423,7 @@ sub InvScrShowMaintenance(name as String)
     if titles.DoesExist(name) then pageTitle = titles[name]
     m.stack = []
     m.mode = "maintenance"
+    InvScrLibHide()
     m.title.text = pageTitle
     m.title.visible = true
     m.status.text = ""

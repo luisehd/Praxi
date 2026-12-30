@@ -725,6 +725,102 @@ function InvApiDashBackup(vid as String, wantXml as Boolean) as Object
     return result
 end function
 
+' Entero de un valor de la API o de la petición; ausente o no numérico da 0.
+function InvApiIntOf(val as Dynamic) as Integer
+    return Int(Val(InvApiStr(val)))
+end function
+
+' Miniatura de una lista: la primera miniatura 16:9 de su primer video. No se usa playlistThumbnail (4:3 con bandas).
+function InvApiPlaylistThumb(inst as String, p as Object) as String
+    videos = p.videos
+    if type(videos) <> "roArray" then return ""
+    if videos.Count() = 0 then return ""
+    primero = videos[0]
+    if type(primero) <> "roAssociativeArray" then return ""
+    return InvApiThumb(inst, primero)
+end function
+
+' Listas públicas de un canal fijado (primera página de la lista del canal). Si solo hay handle, primero se resuelve el ID.
+function InvApiLibraryRow(inst as String, channelId as String, input as String) as Object
+    cronometro = CreateObject("roTimespan")
+    cronometro.Mark()
+    cid = channelId
+    if cid = ""
+        rres = InvApiResolve(inst, input)
+        if rres.ok <> true then return InvApiFail("libraryrow", rres.code, InvApiStr(rres.error))
+        cid = InvApiStr(rres.channelId)
+    end if
+    if cid = "" then return InvApiFail("libraryrow", -4, "No se encontró el canal.")
+    res = InvApiGet(inst + "/api/v1/channels/" + cid + "/playlists")
+    if res.code <> 200
+        InvApiLogList("biblioteca listas", false, res.code, 0, 0, InvApiMotivo(res.code), cronometro)
+        fallo = InvApiFail("libraryrow", res.code, InvApiErrText(res.code))
+        fallo.channelId = cid
+        return fallo
+    end if
+    parsed = ParseJson(res.text)
+    if type(parsed) <> "roAssociativeArray"
+        InvApiLogList("biblioteca listas", false, res.code, 0, 0, "respuesta no válida", cronometro)
+        fallo = InvApiFail("libraryrow", res.code, "La respuesta de la instancia no es válida.")
+        fallo.channelId = cid
+        return fallo
+    end if
+    items = []
+    nombre = ""
+    list = parsed.playlists
+    if type(list) = "roArray"
+        for each p in list
+            if type(p) = "roAssociativeArray" and p.playlistId <> invalid
+                if nombre = "" then nombre = InvApiStr(p.author)
+                cuenta = InvApiIntOf(p.videoCount)
+                subtitulo = ""
+                if cuenta > 0 then subtitulo = cuenta.ToStr() + " videos"
+                items.Push({ kind: "playlist", id: InvApiStr(p.playlistId), title: InvApiStr(p.title), sub: subtitulo, thumb: InvApiPlaylistThumb(inst, p), meta: "", duration: "", count: cuenta })
+            end if
+        end for
+    end if
+    InvApiLogList("biblioteca listas", true, res.code, items.Count(), 0, "", cronometro)
+    return { action: "libraryrow", ok: true, items: items, url: "", channelId: cid, channelName: nombre, error: "", code: 200 }
+end function
+
+' Una página de videos de una lista pública. Los Shorts se omiten; "posicion" conserva el número original en la lista.
+function InvApiPlaylistPage(inst as String, listId as String, pagina as Integer) as Object
+    cronometro = CreateObject("roTimespan")
+    cronometro.Mark()
+    res = InvApiGet(inst + "/api/v1/playlists/" + listId + "?page=" + pagina.ToStr())
+    if res.code <> 200
+        InvApiLogList("lista pagina", false, res.code, 0, 0, InvApiMotivo(res.code), cronometro)
+        fallo = InvApiFail("playlistpage", res.code, InvApiErrText(res.code))
+        fallo.page = pagina
+        return fallo
+    end if
+    parsed = ParseJson(res.text)
+    if type(parsed) <> "roAssociativeArray"
+        InvApiLogList("lista pagina", false, res.code, 0, 0, "respuesta no válida", cronometro)
+        fallo = InvApiFail("playlistpage", res.code, "La respuesta de la instancia no es válida.")
+        fallo.page = pagina
+        return fallo
+    end if
+    items = []
+    crudos = 0
+    omitidos = 0
+    lista = parsed.videos
+    if type(lista) = "roArray"
+        crudos = lista.Count()
+        for each v in lista
+            if type(v) = "roAssociativeArray" and v.videoId <> invalid
+                if InvApiIsShort(v)
+                    omitidos = omitidos + 1
+                else
+                    items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds), posicion: InvApiIntOf(v.index) })
+                end if
+            end if
+        end for
+    end if
+    InvApiLogList("lista pagina", true, res.code, items.Count(), omitidos, "", cronometro)
+    return { action: "playlistpage", ok: true, items: items, url: "", channelId: "", error: "", code: 200, page: pagina, crudos: crudos, total: InvApiIntOf(parsed.videoCount) }
+end function
+
 sub runInvApi()
     req = m.top.request
     if type(req) <> "roAssociativeArray" then return
@@ -750,6 +846,25 @@ sub runInvApi()
         result.gen = req.gen
         result.slot = req.slot
         result.page = pagina
+        m.top.result = result
+        return
+    end if
+    ' Biblioteca: listas de un canal fijado; "gen" descarta respuestas de una sesión anterior y "slot" ubica la fila.
+    if action = "libraryrow"
+        result = InvApiLibraryRow(inst, InvApiStr(req.channelId), InvApiStr(req.input))
+        result.gen = req.gen
+        result.slot = req.slot
+        m.top.result = result
+        return
+    end if
+    ' Cuadrícula de una lista: "token" (en input) identifica la apertura; las páginas de otra apertura se descartan.
+    if action = "playlistpage"
+        pagina = InvApiIntOf(req.page)
+        if pagina < 1 then pagina = 1
+        result = InvApiPlaylistPage(inst, InvApiStr(req.id), pagina)
+        result.gen = req.gen
+        result.id = InvApiStr(req.id)
+        result.token = InvApiStr(req.input)
         m.top.result = result
         return
     end if

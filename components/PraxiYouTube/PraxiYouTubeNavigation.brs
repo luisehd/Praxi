@@ -1,7 +1,7 @@
 ' PraxiYouTubeNavigation — responsabilidad modular de PraxiYouTubeScreen; comparte el contexto m.
 
 function InvScrMenuKeys() as Object
-    return ["search", "home", "shorts", "music", "movies", "news", "gaming", "subscriptions", "library", "account", "settings"]
+    return ["search", "home", "library", "shorts", "music", "movies", "news", "gaming", "subscriptions", "account", "settings"]
 end function
 
 function InvScrTabIndex(name as String) as Integer
@@ -108,6 +108,11 @@ end sub
 sub InvScrMenuSelect(idx as Integer)
     names = InvScrMenuKeys()
     if idx < 0 or idx >= names.Count() then return
+    ' Ajustes no es una pestaña del módulo: cierra YouTube y abre Ajustes principal en la categoría YouTube.
+    if names[idx] = "settings"
+        m.top.action = "settings"
+        return
+    end if
     InvScrSwitchTab(names[idx])
     m.tabFocus = false
     InvScrSetTabHighlight()
@@ -120,6 +125,10 @@ sub InvScrFocusContent()
         m.maintenanceGroup.SetFocus(true)
     else if m.tab = "search"
         InvScrFocusKeyboard()
+    else if m.grid.visible = true
+        m.grid.SetFocus(true)
+    else if m.libRows.visible = true
+        m.libRows.SetFocus(true)
     else if m.homeRows.visible = true
         m.homeRows.SetFocus(true)
     else
@@ -178,6 +187,21 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
         return false
     end if
     if m.tabFocus = true then return InvScrKeyTabs(key)
+    ' Cuadrícula de una lista: atrás vuelve a Biblioteca; retroceso y avance rápido saltan 50 videos.
+    if m.grid.visible = true
+        if key = "back"
+            InvScrGridBack()
+            return true
+        end if
+        if key = "rewind"
+            InvScrGridJump(-50)
+            return true
+        end if
+        if key = "fastforward"
+            InvScrGridJump(50)
+            return true
+        end if
+    end if
     if key = "back"
         if m.keyboard.visible = true then return false
         if m.stack.Count() > 0
@@ -205,7 +229,7 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
         InvScrFocusKeyboard()
         return true
     end if
-    if key = "left" and (m.list.hasFocus() or m.recentList.hasFocus() or m.homeRows.hasFocus() or m.maintenanceGroup.hasFocus())
+    if key = "left" and (m.list.hasFocus() or m.recentList.hasFocus() or m.homeRows.hasFocus() or m.libRows.hasFocus() or m.grid.hasFocus() or m.maintenanceGroup.hasFocus())
         InvScrFocusMenu()
         return true
     end if

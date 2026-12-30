@@ -124,7 +124,8 @@ sub OnSettingsShown(event as Object)
     m.logScrollStart = 0
     m.logFollowLatest = true
     m.logsOverlay.visible = false
-    m.categoryIndex = 0
+    m.categoryIndex = m.top.startCategory
+    m.top.startCategory = 0
     m.focusArea = "categories"
     m.idx = 0
     m.pageStart = 0

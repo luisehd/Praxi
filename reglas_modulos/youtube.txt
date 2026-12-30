@@ -10,6 +10,7 @@ REGLAS DEL MÓDULO YOUTUBE (PraxiYouTube)
 - La imagen se recorta para llenar el marco y nunca se deforma.
 - Esquinas redondeadas con radio de 24 px (regla global 7).
 - La duración se muestra solo cuando la API la entrega.
+- Excepción autorizada por el usuario a la regla global 7: la máscara components/PraxiYouTube/images/mask_560x315.png se conserva para las esquinas de las miniaturas en PraxiYouTubeHomeCard, PraxiYouTubeListItem (listas, búsqueda y cuadrícula de Biblioteca) y el reproductor, porque no se encontró una alternativa por código en SceneGraph.
 
 3. TÍTULOS
 - Inicio: 32 px, negrita, máximo 2 líneas.
@@ -53,4 +54,15 @@ REGLAS DEL MÓDULO YOUTUBE (PraxiYouTube)
 
 11. FOCO Y PESTAÑAS
 - Al entrar, la pantalla abre en Inicio.
-- Orden de las pestañas laterales: Buscar, Inicio, Shorts, Música, Películas y programas, Noticias, Videojuegos, Suscripciones, Biblioteca, Cuenta, Ajustes.
+- Orden de las pestañas laterales: Buscar, Inicio, Biblioteca, Shorts, Música, Películas y programas, Noticias, Videojuegos, Suscripciones, Cuenta, Ajustes.
+- «Ajustes» no es una pestaña del módulo: cierra YouTube y abre Ajustes principal en la categoría YouTube (regla global 2).
+
+12. BIBLIOTECA
+- «Biblioteca» está justo debajo de «Inicio». Muestra una fila por canal fijado, titulada con el nombre del canal; sus tarjetas son las listas públicas del canal, con desplazamiento horizontal.
+- Los canales se fijan y se quitan en Ajustes → YouTube, en «Ajustes de la pestaña principal». Máximo 10 por perfil.
+- Al entrar en Biblioteca se piden las listas de cada canal por la cola de listas. Si el canal solo tiene handle, primero se resuelve su ID y se guarda.
+- Al elegir una lista se abre su cuadrícula: 3 columnas con miniaturas de 560 × 315 px y el título debajo. Carga más videos al acercarse al final.
+- El título muestra «Video N de M»; M se omite si la API no lo entrega.
+- Retroceso y avance rápido saltan 50 videos. Atrás vuelve a Biblioteca.
+- Los Shorts no aparecen en la cuadrícula.
+- Los canales se guardan por perfil en la clave inv_channels. La clave inv_channel de la build 353 se lee como respaldo y no se borra.

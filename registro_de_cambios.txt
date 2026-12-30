@@ -1,3 +1,8 @@
+## Build 541 | 29/12/2026 23:15 UTC-6 | YouTube · Biblioteca y cuadrícula de listas
+Motivo: Pedido del usuario: ver las listas públicas de los canales fijados en una pestaña Biblioteca y recorrer listas largas en cuadrícula. Los canales se fijan ahora en Ajustes → YouTube.
+Cambio: Pestaña Biblioteca bajo Inicio con una fila por canal y sus listas; cuadrícula de 3 columnas con carga por páginas, «Video N de M» y saltos de 50 con retroceso y avance rápido. Ajustes del menú abre Ajustes principal en YouTube. Máximo 10 canales por perfil.
+Archivos: components/PraxiYouTube/PraxiYouTubeLibrary.brs (nuevo), PraxiYouTubeScreen.brs/.xml, PraxiYouTubeNavigation.brs, PraxiYouTubePresentation.brs, PraxiYouTubeApiTask.brs, PraxiYouTubeProfiles.brs, PraxiYouTubeSettings.brs, components/MainScene.brs, components/SettingsScreen.brs/.xml, reglas_globales_del_proyecto.txt, reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
+Validación e impacto: comprobado en local (bloques BrightScript, palabras reservadas, XML, referencias y observadores emparejados); no comprobado en Roku. Impacto: Ajustes (categoría inicial y carga de perfiles de YouTube) y MainScene (entrada desde YouTube); el resto sin cambios.
 ## Build 540 | 29/12/2026 19:22 UTC-6 | TV en vivo · claves JSON y epoch exacto
 Motivo: Build 539 reportó generatedAtEpoch como clave_ausente; el DTO usaba claves no entrecomilladas y epochs LongInteger, y PraxiTime transfería el epoch entre tareas como número.
 Cambio: Claves de timestamp entrecomilladas; epochs de caché Integer; auditoría de claves y muestras FormatJson LongInteger/Integer; PraxiTime transporta el epoch como texto decimal y lo reconstruye como Integer exacto.

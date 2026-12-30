@@ -2,6 +2,7 @@
 <component name="SettingsScreen" extends="Group">
   <interface>
     <field id="action" type="string" alwaysNotify="true" />
+    <field id="startCategory" type="integer" value="0" />
     <function name="Shutdown" />
   </interface>
   <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
@@ -13,6 +14,7 @@
   <script type="text/brightscript" uri="pkg:/components/SettingsScreenProfilePins.brs" />
   <script type="text/brightscript" uri="pkg:/components/SettingsScreenLogs.brs" />
   <script type="text/brightscript" uri="pkg:/components/SettingsScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeProfiles.brs" />
   <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeSettings.brs" />
   <children>
     <Rectangle width="1920" height="1080" color="0x0D242AFF" />

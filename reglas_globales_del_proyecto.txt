@@ -44,6 +44,7 @@ B. REGLAS POR MÓDULO (un archivo por módulo)
 - Cada cambio se limita al módulo indicado. No tocar otros módulos ni código compartido sin autorización expresa.
 - Si un cambio necesita tocar código compartido, se detiene y se reporta el impacto antes de hacerlo.
 - Los módulos se comunican solo por sus contratos definidos, nunca por el estado interno de otro módulo.
+- Praxi tiene una sola pantalla de Ajustes: la principal. Cualquier botón de Ajustes de un módulo solo es un acceso directo a esa pantalla y a sus pestañas.
 
 3. LIENZO Y MÁRGENES
 - Interfaz FHD de 1920 x 1080 px. Todas las medidas en píxeles sobre ese lienzo.
