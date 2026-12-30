@@ -4,7 +4,13 @@ sub init()
     m.logStampTimer = m.top.FindNode("logStampTimer")
     globalAA = GetGlobalAA()
     if globalAA <> invalid then globalAA.praxiLogPrefix = "[---- --:--:--]"
-    if m.global <> invalid then m.global.praxiLogPrefix = "[---- --:--:--]"
+    if m.global <> invalid
+        if m.global.praxiLogPrefix = invalid
+            m.global.AddFields({ praxiLogPrefix: "[---- --:--:--]" })
+        else
+            m.global.praxiLogPrefix = "[---- --:--:--]"
+        end if
+    end if
     m.syncEpoch = 0
     m.syncClock = invalid
     m.syncInFlight = false
