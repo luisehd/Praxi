@@ -10,6 +10,7 @@
         <field id="stage" type="string" value="" alwaysNotify="true" />
         <field id="result" type="assocarray" alwaysNotify="true" />
     </interface>
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
     <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveCatalogCacheTask.brs" />
 </component>
