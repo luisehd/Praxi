@@ -7,7 +7,7 @@ sub LiveCatalogCacheWriteStage(stageName as String, totalClock as Object, stageC
     if stageClock <> invalid then stageMs = Int(stageClock.TotalMilliseconds())
     if totalClock <> invalid then totalMs = Int(totalClock.TotalMilliseconds())
     m.top.stage = stageName
-    PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura etapa=" + stageName + " | msEtapa=" + stageMs.ToStr() + " | msTotal=" + totalMs.ToStr() + detail)
+    PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=" + stageName + " | msEtapa=" + stageMs.ToStr() + " | msTotal=" + totalMs.ToStr() + detail)
     if stageClock <> invalid then stageClock.Mark()
 end sub
 
@@ -903,7 +903,7 @@ sub LiveCatalogCacheWrite()
     }
     normalizedDocument = document
     safeChannels = invalid : safeCategories = invalid
-    LiveCatalogCacheWriteStage("serializar", writeClock, stageClock)
+    LiveCatalogCacheWriteStage("serializando", writeClock, stageClock)
     json = FormatJson(document)
     if json = invalid or json = ""
         serialType = dtoState.foundType : serialPath = dtoState.foundPath
@@ -917,6 +917,7 @@ sub LiveCatalogCacheWrite()
     jsonBytes.FromAsciiString(json)
     bytesJson = jsonBytes.Count()
     jsonBytes = invalid
+    LiveCatalogCacheWriteStage("serializar", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr())
     expectedGeneratedEpoch = LiveCatalogCacheEpoch(document.generatedAtEpoch)
     expectedExpiresEpoch = expectedGeneratedEpoch + 43200&
     LiveCatalogCacheWriteStage("validar_token", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr())
