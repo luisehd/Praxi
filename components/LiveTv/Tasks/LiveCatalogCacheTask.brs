@@ -912,24 +912,28 @@ sub LiveCatalogCacheWrite()
         json = invalid : document = invalid : catalog = invalid
         return
     end if
+    jsonBytes = CreateObject("roByteArray")
+    jsonBytes.FromAsciiString(json)
+    bytesJson = jsonBytes.Count()
+    jsonBytes = invalid
     expectedGeneratedEpoch = LiveCatalogCacheEpoch(document.generatedAtEpoch)
     expectedExpiresEpoch = expectedGeneratedEpoch + 43200&
+    LiveCatalogCacheWriteStage("validar_token", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr())
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "generatedAtEpoch", expectedGeneratedEpoch)
     expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "expiresAtEpoch", expectedExpiresEpoch)
     if not generatedToken.matches
+        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
         m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
     if not expiresToken.matches
+        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
         m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
-    jsonBytes = CreateObject("roByteArray")
-    jsonBytes.FromAsciiString(json)
-    bytesJson = jsonBytes.Count()
-    jsonBytes = invalid
+    LiveCatalogCacheWriteStage("escribir_temporal", writeClock, stageClock)
     if fs.Exists(tempPath) and not fs.Delete(tempPath)
         m.top.result = { ok: false, stage: "limpiar_temporal", reason: "temporal_previo_no_eliminable", bytesJson: bytesJson, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
@@ -955,6 +959,7 @@ sub LiveCatalogCacheWrite()
         fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
         return
     end if
+    LiveCatalogCacheWriteStage("leer_temporal", writeClock, stageClock)
     verifyText = ReadAsciiFile(tempPath)
     if verifyText = ""
         m.top.result = { ok: false, stage: "leer_temporal", reason: "lectura_vacia", bytesArchivo: bytesFile, cacheAnterior: cacheAnterior }
@@ -965,18 +970,22 @@ sub LiveCatalogCacheWrite()
     readBytes.FromAsciiString(verifyText)
     bytesRead = readBytes.Count()
     readBytes = invalid
+    LiveCatalogCacheWriteStage("validar_token_temporal", writeClock, stageClock)
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "generatedAtEpoch", expectedGeneratedEpoch)
     expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "expiresAtEpoch", expectedExpiresEpoch)
     if not generatedToken.matches
+        LiveCatalogCacheWriteStage("validar_token_temporal_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
         m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_leido_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
         fs.Delete(tempPath) : verifyText = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
     if not expiresToken.matches
+        LiveCatalogCacheWriteStage("validar_token_temporal_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
         m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_leido_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
         fs.Delete(tempPath) : verifyText = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
+    LiveCatalogCacheWriteStage("validar_dto", writeClock, stageClock)
     verify = ParseJson(verifyText)
     verifyText = invalid
     if verify = invalid or Type(verify) <> "roAssociativeArray"
@@ -1083,6 +1092,7 @@ sub LiveCatalogCacheWrite()
         fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
         return
     end if
+    LiveCatalogCacheWriteStage("promover", writeClock, stageClock)
     if hadOld
         if not MoveFile(path, backupPath)
             m.top.result = { ok: false, stage: "respaldar_definitivo", reason: "movimiento_a_respaldo_fallido", bytesJson: bytesJson, cacheAnterior: "conservada" }
@@ -1126,6 +1136,7 @@ sub LiveCatalogCacheWrite()
                 finalReadBytes.FromAsciiString(finalText)
                 finalReadCount = finalReadBytes.Count()
                 finalReadBytes = invalid
+                LiveCatalogCacheWriteStage("validar_token_definitivo", writeClock, stageClock)
                 finalGeneratedToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "generatedAtEpoch", expectedGeneratedEpoch)
                 finalExpiresToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "expiresAtEpoch", expectedExpiresEpoch)
                 if not finalGeneratedToken.matches
@@ -1252,6 +1263,7 @@ sub LiveCatalogCacheWrite()
         return
     end if
     if fs.Exists(backupPath) then fs.Delete(backupPath)
+    LiveCatalogCacheWriteStage("resultado_final", writeClock, stageClock, " | resultado=ok")
     writeMs = writeClock.TotalMilliseconds()
     m.top.result = {
         ok: true, bytes: finalBytes, channels: document.channels.Count(), categories: document.categories.Count(),
