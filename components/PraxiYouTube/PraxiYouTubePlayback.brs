@@ -43,7 +43,7 @@ sub InvScrPlay(url as String, streamFormat as String)
         m.status.text = "No hay URL de reproducción."
         return
     end if
-    print "[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " formato=" + UCase(streamFormat)
+    PraxiLogWrite("[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " formato=" + UCase(streamFormat))
     ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
     desc = ""
     related = []
@@ -193,7 +193,7 @@ sub InvScrPlayLive(hls as String, direct as String, localUrl as String, localRea
     end if
     if localUrl <> ""
         ' Directo sin HLS: primero local=true (Invidious sirve los segmentos); luego el enlace directo original.
-        print "[Praxi][YouTube][Inv] emisión DASH: primer intento con local=true."
+        PraxiLogWrite("[Praxi][YouTube][Inv] emisión DASH: primer intento con local=true.")
         InvScrRetryAdd(direct, "dash", localUrl)
         InvScrPlay(localUrl, "dash")
         return
@@ -208,7 +208,7 @@ end sub
 sub InvScrMemLog(etapa as String)
     mon = CreateObject("roAppMemoryMonitor")
     if mon = invalid then return
-    print "[Praxi][YouTube][Inv][MEM] " + etapa + " disponible=" + InvScrNumText(mon.GetChannelAvailableMemory()) + " KB uso=" + InvScrNumText(mon.GetMemoryLimitPercent()) + "%"
+    PraxiLogWrite("[Praxi][YouTube][Inv][MEM] " + etapa + " disponible=" + InvScrNumText(mon.GetChannelAvailableMemory()) + " KB uso=" + InvScrNumText(mon.GetMemoryLimitPercent()) + "%")
 end sub
 
 function InvScrNumText(val as Dynamic) as String
@@ -326,7 +326,7 @@ end function
 function InvScrTryBackup() as Boolean
     if m.backupAttempted = true or m.currentVideoId = "" then return false
     m.backupAttempted = true
-    print "[Praxi][YouTube][Inv] alternativas agotadas; se consulta instancia de respaldo id=" + m.currentVideoId
+    PraxiLogWrite("[Praxi][YouTube][Inv] alternativas agotadas; se consulta instancia de respaldo id=" + m.currentVideoId)
     m.status.text = "Probando otra instancia de reproducción..."
     InvScrRun("dashbackup", { id: m.currentVideoId })
     return true
@@ -338,7 +338,7 @@ function InvScrRetryNext() as Boolean
         alt = m.retryQueue[m.retryIndex]
         m.retryIndex = m.retryIndex + 1
         if type(alt) = "roAssociativeArray" and InvScrStr(alt.url) <> ""
-            print "[Praxi][YouTube][Inv] fallo de flujo; se prueba alternativa formato=" + UCase(InvScrStr(alt.format))
+            PraxiLogWrite("[Praxi][YouTube][Inv] fallo de flujo; se prueba alternativa formato=" + UCase(InvScrStr(alt.format)))
             m.status.text = "Reintentando con un formato alternativo..."
             InvScrPlay(InvScrStr(alt.url), InvScrStr(alt.format))
             return true
@@ -368,7 +368,7 @@ sub InvScrApplyLive(res as Object)
         return
     end if
     if m.liveRefreshFailed <> true
-        print "[Praxi][YouTube][Inv] directo: actualización del manifiesto sin éxito codigo=" + InvScrNumText(res.code)
+        PraxiLogWrite("[Praxi][YouTube][Inv] directo: actualización del manifiesto sin éxito codigo=" + InvScrNumText(res.code))
         m.liveRefreshFailed = true
     end if
 end sub
@@ -387,15 +387,15 @@ end sub
 sub OnInvPlayerState()
     st = InvScrStr(m.player.state)
     if st = "" then st = "sin_estado"
-    print "[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.errorCode.ToStr() + " mensaje=" + InvScrStr(m.player.errorMessage)
+    PraxiLogWrite("[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.errorCode.ToStr() + " mensaje=" + InvScrStr(m.player.errorMessage))
     if st = "playing" or st = "error" or st = "finished" then m.invBufferTimer.control = "stop"
     if st = "playing"
         m.streamReachedPlaying = true
-        print "[Praxi][YouTube][Inv] reproduccion confirmada id=" + m.currentVideoId
+        PraxiLogWrite("[Praxi][YouTube][Inv] reproduccion confirmada id=" + m.currentVideoId)
         return
     end if
     if st = "finished" and m.streamReachedPlaying <> true
-        print "[Praxi][YouTube][Inv] finalizacion prematura; el flujo nunca llego a playing id=" + m.currentVideoId
+        PraxiLogWrite("[Praxi][YouTube][Inv] finalizacion prematura; el flujo nunca llego a playing id=" + m.currentVideoId)
         if InvScrRetryNext() then return
         if InvScrTryBackup() then return
         m.status.text = "El flujo terminó antes de iniciar la reproducción."
@@ -438,7 +438,7 @@ sub OnInvBufferTimeout()
         modelo = InvScrStr(dev.GetModel())
         sistema = InvScrStr(dev.GetVersion())
     end if
-    print "[Praxi][YouTube][Inv] sin playing tras 20 s; estado=" + InvScrStr(m.player.state) + " origen=" + InvScrStr(m.bufferAttemptOrigin) + " formato=" + UCase(InvScrStr(m.bufferAttemptFormat)) + " modelo=" + modelo + " sistema=" + sistema
+    PraxiLogWrite("[Praxi][YouTube][Inv] sin playing tras 20 s; estado=" + InvScrStr(m.player.state) + " origen=" + InvScrStr(m.bufferAttemptOrigin) + " formato=" + UCase(InvScrStr(m.bufferAttemptFormat)) + " modelo=" + modelo + " sistema=" + sistema)
     if InvScrRetryNext() then return
     if InvScrTryBackup() then return
     m.status.text = "No se pudo iniciar la reproducción. Intenta de nuevo."
