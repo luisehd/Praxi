@@ -1,6 +1,9 @@
 sub init()
     m.syncTask = m.top.FindNode("syncTask")
     m.refreshTimer = m.top.FindNode("refreshTimer")
+    m.logStampTimer = m.top.FindNode("logStampTimer")
+    globalAA = GetGlobalAA()
+    if globalAA <> invalid then globalAA.praxiLogPrefix = "[---- --:--:--]"
     m.syncEpoch = 0
     m.syncClock = invalid
     m.syncInFlight = false
@@ -8,6 +11,10 @@ sub init()
     if m.refreshTimer <> invalid
         m.refreshTimer.ObserveField("fire", "OnPraxiTimeRefreshTimer")
         m.refreshTimer.control = "start"
+    end if
+    if m.logStampTimer <> invalid
+        m.logStampTimer.ObserveField("fire", "OnPraxiLogStampTimer")
+        m.logStampTimer.control = "start"
     end if
     SyncIfStale()
 end sub
@@ -30,6 +37,22 @@ sub OnPraxiTimeRefreshTimer(event as Object)
     SyncIfStale()
 end sub
 
+sub OnPraxiLogStampTimer(event as Object)
+    UpdatePraxiLogPrefix()
+end sub
+
+sub UpdatePraxiLogPrefix()
+    epoch = GetNowEpoch()
+    globalAA = GetGlobalAA()
+    if globalAA = invalid then return
+    if epoch <= 0
+        globalAA.praxiLogPrefix = "[---- --:--:--]"
+        return
+    end if
+    parts = PraxiTimeCdmxParts(epoch)
+    globalAA.praxiLogPrefix = "[" + PraxiTimePad(parts.month, 2) + PraxiTimePad(parts.day, 2) + " " + PraxiTimePad(parts.hour, 2) + ":" + PraxiTimePad(parts.minute, 2) + ":" + PraxiTimePad(parts.second, 2) + "]"
+end sub
+
 sub OnPraxiTimeSyncResult(event as Object)
     m.syncInFlight = false
     result = event.GetData()
@@ -47,6 +70,7 @@ sub OnPraxiTimeSyncResult(event as Object)
     m.syncEpoch = epoch
     m.syncClock = CreateObject("roTimespan")
     m.syncClock.Mark()
+    UpdatePraxiLogPrefix()
     m.top.ready = true
     m.top.syncVersion = m.top.syncVersion + 1
     source = SafeStr(result.source)
