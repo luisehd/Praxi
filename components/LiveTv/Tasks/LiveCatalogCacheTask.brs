@@ -869,7 +869,7 @@ sub LiveCatalogCacheWrite()
     end if
     LiveCatalogCacheWriteStage("normalizar", writeClock, stageClock, " | estrategia=DTO_validado_sin_copia_profunda")
     dtoState = { failed: false, failureReason: "", foundType: "", foundPath: "" }
-    LiveCatalogCacheWriteStage("validar_dto", writeClock, stageClock)
+    LiveCatalogCacheWriteStage("construir_dto", writeClock, stageClock)
     safeChannels = []
     optionCount = 0
     channelIndex = 0
@@ -1268,7 +1268,6 @@ sub LiveCatalogCacheWrite()
         return
     end if
     if fs.Exists(backupPath) then fs.Delete(backupPath)
-    LiveCatalogCacheWriteStage("resultado_final", writeClock, stageClock, " | resultado=ok")
     writeMs = writeClock.TotalMilliseconds()
     m.top.result = {
         ok: true, bytes: finalBytes, channels: document.channels.Count(), categories: document.categories.Count(),
