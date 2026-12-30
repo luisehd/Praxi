@@ -962,13 +962,13 @@ sub LiveCatalogCacheWrite()
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "generatedAtEpoch", expectedGeneratedEpoch)
     expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "expiresAtEpoch", expectedExpiresEpoch)
     if not generatedToken.matches
-        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
+        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token + " | clavesPrimerNivelDto=" + clavesPrimerNivelDto + " | clavesPrimerNivelJson=" + clavesPrimerNivelJson)
         m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
     if not expiresToken.matches
-        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
+        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token + " | clavesPrimerNivelDto=" + clavesPrimerNivelDto + " | clavesPrimerNivelJson=" + clavesPrimerNivelJson)
         m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
