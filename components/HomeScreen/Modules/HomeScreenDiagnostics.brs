@@ -24,7 +24,7 @@ sub PraxiMemLog(stage as String)
         end if
     end if
     line = "[MEM] " + stage + " · " + detail
-    print line
+    PraxiLogWrite(line)
     PraxiAppendTvLogEntry(line)
 end sub
 
@@ -58,7 +58,7 @@ sub PraxiProviderLog(providerId as String, message as String, category = "" as S
     end if
     if title = "" and m.player <> invalid then title = SafeStr(m.player.channelName)
     line = PraxiHomeLogPrefix(sourceCode, title) + message
-    print line
+    PraxiLogWrite(line)
     if category = "TV"
         PraxiAppendTvLogEntry(line)
     else
