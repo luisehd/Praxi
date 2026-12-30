@@ -6,6 +6,7 @@
         <field id="ready" type="boolean" value="false" />
         <field id="syncVersion" type="integer" value="0" alwaysNotify="true" />
     </interface>
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
     <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
     <script type="text/brightscript" uri="pkg:/components/Common/PraxiTime.brs" />
     <script type="text/brightscript" uri="pkg:/components/Common/PraxiTimeService.brs" />
