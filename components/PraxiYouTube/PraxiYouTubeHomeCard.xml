@@ -2,7 +2,7 @@
 <component name="PraxiYouTubeHomeCard" extends="Group">
     <interface>
         <field id="width" type="float" />
-        <field id="height" type="float" onChange="OnCardSize" />
+        <field id="height" type="float" />
         <field id="itemContent" type="node" onChange="OnCardContent" />
         <field id="focusPercent" type="float" onChange="OnCardFocus" />
     </interface>
@@ -10,7 +10,7 @@
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeEmojiIndex.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeEmojiTitle.brs" />
     <children>
-        <!-- Cuerpo de la tarjeta (560 × 470 px). ZoomRowList lo escala según la altura animada de su fila (470 px sin zoom, 634.5 px con foco). -->
+        <!-- Cuerpo de la tarjeta (560 × 470 px). La fila enfocada lo escala a 135% según zoomFactor del contenido. -->
         <Group id="hcBody">
             <Group id="hcThumb">
                 <Rectangle id="hcPlaceholder" width="560" height="315" color="0x173F42FF" visible="true" />

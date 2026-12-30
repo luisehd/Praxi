@@ -151,6 +151,7 @@ sub InvScrHomeRender()
     end for
     m.homeFlat = flat
     m.homeRows.content = content
+    InvScrZoomHomeRows()
 end sub
 
 ' Campos de una tarjeta de Inicio: el mismo contenido al pintar la lista completa y al añadir filas.
@@ -159,8 +160,54 @@ sub InvScrHomeCardFill(cn as Object, it as Object)
     cn.title = InvScrStr(it.title)
     cn.shortDescriptionLine1 = InvScrStr(it.sub)
     cn.shortDescriptionLine2 = InvScrStr(it.meta)
-    cn.AddFields({ durationText: InvScrStr(it.duration) })
+    cn.AddFields({ durationText: InvScrStr(it.duration), zoomFactor: 1.0 })
 end sub
+
+' Recalcula el tamaño de las filas de Inicio (y de búsqueda, Shorts y listas): la fila con el foco pasa a 135%.
+sub InvScrZoomHomeRows()
+    InvScrZoomRows(m.homeRows)
+end sub
+
+' Aplica el tamaño por fila según rowItemFocused: la enfocada usa zoomFactor 1.35 (tarjeta 756 × 470 px, imagen 756 × 425 px);
+' las demás, 1.0 (560 × 470 px). Altura de fila = 470 × zoom + 70 px (540 px sin zoom). Cambio inmediato, sin animación.
+sub InvScrZoomRows(lista as Object)
+    if lista = invalid or lista.content = invalid then return
+    filas = lista.content
+    total = filas.GetChildCount()
+    if total = 0 then return
+    fe = InvScrFocusedRow(lista)
+    if fe >= total then fe = 0
+    alturas = []
+    tamanos = []
+    for i = 0 to total - 1
+        z = 1.0
+        if i = fe then z = InvScrZoomFactor()
+        alturas.Push(470.0 * z + 70.0)
+        tamanos.Push([560.0 * z, 470.0 * z])
+        fila = filas.GetChild(i)
+        for j = 0 to fila.GetChildCount() - 1
+            fila.GetChild(j).zoomFactor = z
+        end for
+    end for
+    lista.rowHeights = alturas
+    lista.rowItemSize = tamanos
+end sub
+
+' Fila con el foco según la lista; 0 si todavía no hay foco o el dato no es válido.
+function InvScrFocusedRow(lista as Object) as Integer
+    foco = lista.rowItemFocused
+    if type(foco) = "roArray"
+        if foco.Count() >= 1
+            fila = foco[0]
+            if fila <> invalid then return fila
+        end if
+    end if
+    return 0
+end function
+
+function InvScrZoomFactor() as Float
+    return 1.35
+end function
 
 sub InvScrHomeFlatRebuild()
     flat = []
@@ -197,6 +244,7 @@ sub InvScrHomeAppendRow(res as Object)
         InvScrHomeCardFill(rn.CreateChild("ContentNode"), it)
     end for
     InvScrHomeFlatRebuild()
+    InvScrZoomHomeRows()
 end sub
 
 ' Segunda página de una fila de búsqueda: añade al final los videos nuevos, sin ids repetidos y hasta 40 por fila.
@@ -240,6 +288,7 @@ sub InvScrHomePageAppend(res as Object)
         end for
     end if
     InvScrHomeFlatRebuild()
+    InvScrZoomHomeRows()
 end sub
 
 sub InvScrPresent(title as String, results as Object, mode as String)
