@@ -656,7 +656,13 @@ end function
 function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as String, expectedValue as Dynamic) as Object
     status = { found: false, key: "clave_ausente", token: "clave_ausente", isInteger: false, matches: false }
     marker = Chr(34) + fieldName + Chr(34)
+    actualKey = fieldName
     keyStart = Instr(1, jsonText, marker)
+    if keyStart <= 0
+        actualKey = LCase(fieldName)
+        marker = Chr(34) + actualKey + Chr(34)
+        keyStart = Instr(1, jsonText, marker)
+    end if
     if keyStart <= 0 then return status
     previous = keyStart - 1
     while previous > 0
@@ -667,7 +673,7 @@ function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as
     previousChar = Mid(jsonText, previous, 1)
     if previousChar <> "{" and previousChar <> "," then return status
     status.found = true
-    status.key = fieldName
+    status.key = actualKey
     cursor = keyStart + Len(marker)
     while cursor <= Len(jsonText)
         if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, cursor, 1)) then exit while
