@@ -1219,7 +1219,7 @@ sub LiveCatalogCacheWrite()
         json = invalid : document = invalid : catalog = invalid
         return
     end if
-    finalFailReason = "" : finalFailField = "" : finalExpected = "" : finalActual = ""
+    finalFailReason = "" : finalFailField = "" : finalExpected = "" : finalActual = "" : finalTokenDiagnostic = invalid
     finalBytes = 0 : finalReadBytes = 0 : finalReadCount = 0 : finalParsed = invalid
     if fs.Exists(path) <> true
         finalFailReason = "definitivo_ausente" : finalFailField = "exists"
@@ -1246,10 +1246,10 @@ sub LiveCatalogCacheWrite()
                 finalExpiresToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "expiresAtEpoch", expectedExpiresEpoch)
                 if not finalGeneratedToken.matches
                     finalFailReason = "generated_at_epoch_json_definitivo_distinto" : finalFailField = "generatedAtEpoch"
-                    finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = finalGeneratedToken.token
+                    finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = finalGeneratedToken.token : finalTokenDiagnostic = finalGeneratedToken.token
                 else if not finalExpiresToken.matches
                     finalFailReason = "expires_at_epoch_json_definitivo_distinto" : finalFailField = "expiresAtEpoch"
-                    finalExpected = expectedExpiresEpoch.ToStr() : finalActual = finalExpiresToken.token
+                    finalExpected = expectedExpiresEpoch.ToStr() : finalActual = finalExpiresToken.token : finalTokenDiagnostic = finalExpiresToken.token
                 end if
                 finalParsed = ParseJson(finalText)
                 finalText = invalid
@@ -1279,12 +1279,12 @@ sub LiveCatalogCacheWrite()
         finalExpiresEpoch = LiveCatalogCacheEpoch(finalExpiresValue)
         if not LiveCatalogCacheIsIntegerType(Type(finalGeneratedValue)) or finalGeneratedEpoch <> expectedGeneratedEpoch
             finalFailReason = "generated_at_epoch_definitivo_distinto" : finalFailField = "generatedAtEpoch"
-            finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = SafeStr(finalGeneratedValue)
+            finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = SafeStr(finalGeneratedValue) : finalTokenDiagnostic = finalGeneratedToken.token
         end if
         if finalFailReason = "" then
             if not LiveCatalogCacheIsIntegerType(Type(finalExpiresValue)) or finalExpiresEpoch <> expectedExpiresEpoch
                 finalFailReason = "expires_at_epoch_definitivo_distinto" : finalFailField = "expiresAtEpoch"
-                finalExpected = expectedExpiresEpoch.ToStr() : finalActual = SafeStr(finalExpiresValue)
+                finalExpected = expectedExpiresEpoch.ToStr() : finalActual = SafeStr(finalExpiresValue) : finalTokenDiagnostic = finalExpiresToken.token
             end if
         end if
         if finalFailReason = "" then
@@ -1363,7 +1363,7 @@ sub LiveCatalogCacheWrite()
         failureCacheFinal = "ausente"
         if fs.Exists(backupPath) then failureCacheFinal = "conservada"
         if hadOld and restoredFinal then failureCacheFinal = "conservada"
-        m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
+        m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, tokenLeido: finalTokenDiagnostic, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
