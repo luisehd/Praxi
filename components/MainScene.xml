@@ -10,7 +10,8 @@
     <field id="inputArgs" type="assocarray" alwaysNotify="true" />
     <field id="libSceneCreated" type="boolean" value="false" alwaysNotify="true" />
   </interface>
-  <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/SecurityPin.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/NumericUtils.brs" />
   <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
