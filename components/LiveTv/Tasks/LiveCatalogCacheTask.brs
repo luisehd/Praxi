@@ -368,7 +368,7 @@ function LiveCatalogCacheCloneChannel(channel as Object, channelIndex as Integer
         return invalid
     end if
     stringFields = ["id", "name", "tvgId", "tvgName", "tvgCountry", "tvgLanguage", "logo", "groupTitle", "categoryName", "group", "category", "restricted", "channelCode", "countryCode", "sourceName", "_popularEditorialKey", "showIconUrl", "posterUrl"]
-    booleanFields = ["spanishTag", "isPopularFill", "_isLocalLive"]
+    booleanFields = ["spanishTag", "isPopularFill", "_isLocalLive", "isLock"]
     integerFields = ["_popularCatalogOrder", "_popularSourceOrder", "_popularEntryOrder"]
     for each metadataKey in stringFields
         fieldValue = channel[metadataKey]
@@ -413,16 +413,17 @@ function LiveCatalogCacheCloneChannel(channel as Object, channelIndex as Integer
         "spanishTag": LiveCatalogCacheBool(channel.spanishTag),
         "isPopularFill": LiveCatalogCacheBool(channel.isPopularFill),
         "isLocalLive": LiveCatalogCacheBool(channel._isLocalLive),
-        "popularCatalogOrder": 999999,
-        "popularSourceOrder": 999,
-        "popularEntryOrder": 999999,
+        "isLock": LiveCatalogCacheBool(channel.isLock),
         "popularEditorialKey": LiveCatalogCacheString(channel._popularEditorialKey, ""),
         "showIconUrl": LiveCatalogCacheString(channel.showIconUrl, ""),
         "posterUrl": LiveCatalogCacheString(channel.posterUrl, "")
     }
-    if channel._popularCatalogOrder <> invalid then copied.popularCatalogOrder = LiveCatalogCacheExactInteger(channel._popularCatalogOrder)
-    if channel._popularSourceOrder <> invalid then copied.popularSourceOrder = LiveCatalogCacheExactInteger(channel._popularSourceOrder)
-    if channel._popularEntryOrder <> invalid then copied.popularEntryOrder = LiveCatalogCacheExactInteger(channel._popularEntryOrder)
+    copied["popularCatalogOrder"] = channelIndex
+    copied["popularSourceOrder"] = 999
+    copied["popularEntryOrder"] = 999999
+    if channel._popularCatalogOrder <> invalid then copied["popularCatalogOrder"] = LiveCatalogCacheExactInteger(channel._popularCatalogOrder)
+    if channel._popularSourceOrder <> invalid then copied["popularSourceOrder"] = LiveCatalogCacheExactInteger(channel._popularSourceOrder)
+    if channel._popularEntryOrder <> invalid then copied["popularEntryOrder"] = LiveCatalogCacheExactInteger(channel._popularEntryOrder)
     copied["sourceNames"] = LiveCatalogCacheCopyStringArray(channel.sourceNames, state, "channels[" + channelIndex.ToStr() + "].sourceNames")
     if state.failed then return invalid
     copied["options"] = LiveCatalogCacheBuildOptions(channel, channelIndex, state)
@@ -690,7 +691,7 @@ function LiveCatalogCacheChannelsStatus(channels as Dynamic, expectedCount as In
             fieldStatus = LiveCatalogCacheStructureFieldStatus(channel, stringKey, "string", channelIndex, "channels[].")
             if not fieldStatus.ok then return fieldStatus
         end for
-        for each boolKey in ["spanishTag", "isPopularFill", "isLocalLive"]
+        for each boolKey in ["spanishTag", "isPopularFill", "isLocalLive", "isLock"]
             fieldStatus = LiveCatalogCacheStructureFieldStatus(channel, boolKey, "boolean", channelIndex, "channels[].")
             if not fieldStatus.ok then return fieldStatus
         end for
@@ -1666,8 +1667,15 @@ sub runLiveCatalogCache()
             failureStage = SafeStr(m.top.result.stage)
             failureReason = SafeStr(m.top.result.reason)
             failureToken = ""
-            if m.top.result.tipoEsperado <> invalid then failureToken = " | tipoEsperado=" + SafeStr(m.top.result.tipoEsperado)
-            if m.top.result.tipoLeido <> invalid then failureToken = failureToken + " | tipoLeido=" + SafeStr(m.top.result.tipoLeido)
+            if m.top.result.indiceCanal <> invalid then failureToken = failureToken + " | indiceCanal=" + SafeStr(m.top.result.indiceCanal)
+            if m.top.result.campo <> invalid and SafeStr(m.top.result.campo) <> "" then failureToken = failureToken + " | campo=" + SafeStr(m.top.result.campo)
+            if m.top.result.detalle <> invalid and SafeStr(m.top.result.detalle) <> "" then failureToken = failureToken + " | detalle=" + SafeStr(m.top.result.detalle)
+            if m.top.result.tipoEsperado <> invalid and SafeStr(m.top.result.tipoEsperado) <> "" then failureToken = failureToken + " | tipoEsperado=" + SafeStr(m.top.result.tipoEsperado)
+            if m.top.result.tipoLeido <> invalid and SafeStr(m.top.result.tipoLeido) <> "" then failureToken = failureToken + " | tipoLeido=" + SafeStr(m.top.result.tipoLeido)
+            if m.top.result.clavesCanalDto <> invalid then failureToken = failureToken + " | clavesCanalDto=" + SafeStr(m.top.result.clavesCanalDto)
+            if m.top.result.clavesCanalJson <> invalid then failureToken = failureToken + " | clavesCanalJson=" + SafeStr(m.top.result.clavesCanalJson)
+            if m.top.result.clavesOpcionDto <> invalid then failureToken = failureToken + " | clavesOpcionDto=" + SafeStr(m.top.result.clavesOpcionDto)
+            if m.top.result.clavesOpcionJson <> invalid then failureToken = failureToken + " | clavesOpcionJson=" + SafeStr(m.top.result.clavesOpcionJson)
             if m.top.result.tokenLeido <> invalid then failureToken = failureToken + " | tokenLeido=" + SafeStr(m.top.result.tokenLeido)
             if m.top.result.clavesPrimerNivel <> invalid then failureToken = failureToken + " | clavesPrimerNivel=" + SafeStr(m.top.result.clavesPrimerNivel)
             PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + failureToken + " | msTotal=" + elapsedMs.ToStr())

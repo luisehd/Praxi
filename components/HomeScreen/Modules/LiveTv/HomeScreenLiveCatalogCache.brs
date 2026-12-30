@@ -477,11 +477,19 @@ sub OnLiveCatalogCacheWriteResult(event as Object)
             if result.cacheAnterior <> invalid then cacheAnterior = SafeStr(result.cacheAnterior)
             if result.campo = "sourcesFingerprint"
                 detail = " | coincide=no"
-            else if result.campo <> invalid
-                detail = " | campo=" + SafeStr(result.campo) + " | esperado=" + SafeStr(result.esperado) + " | leido=" + SafeStr(result.leido)
+            else if result.campo <> invalid and SafeStr(result.campo) <> ""
+                detail = " | campo=" + SafeStr(result.campo)
+                if result.esperado <> invalid and SafeStr(result.esperado) <> "" then detail = detail + " | esperado=" + SafeStr(result.esperado)
+                if result.leido <> invalid and SafeStr(result.leido) <> "" then detail = detail + " | leido=" + SafeStr(result.leido)
             end if
+            if result.indiceCanal <> invalid then detail = detail + " | indiceCanal=" + SafeStr(result.indiceCanal)
+            if result.detalle <> invalid and SafeStr(result.detalle) <> "" then detail = detail + " | detalle=" + SafeStr(result.detalle)
             if result.tipoEsperado <> invalid and SafeStr(result.tipoEsperado) <> "" then detail = detail + " | tipoEsperado=" + SafeStr(result.tipoEsperado)
             if result.tipoLeido <> invalid and SafeStr(result.tipoLeido) <> "" then detail = detail + " | tipoLeido=" + SafeStr(result.tipoLeido)
+            if result.clavesCanalDto <> invalid then detail = detail + " | clavesCanalDto=" + SafeStr(result.clavesCanalDto)
+            if result.clavesCanalJson <> invalid then detail = detail + " | clavesCanalJson=" + SafeStr(result.clavesCanalJson)
+            if result.clavesOpcionDto <> invalid then detail = detail + " | clavesOpcionDto=" + SafeStr(result.clavesOpcionDto)
+            if result.clavesOpcionJson <> invalid then detail = detail + " | clavesOpcionJson=" + SafeStr(result.clavesOpcionJson)
             if result.tokenLeido <> invalid then detail = detail + " | tokenLeido=" + SafeStr(result.tokenLeido)
             if result.clavesPrimerNivel <> invalid then detail = detail + " | clavesPrimerNivel=" + SafeStr(result.clavesPrimerNivel)
             if result.tipo <> invalid then detail = detail + " | tipo=" + SafeStr(result.tipo) + " | ruta=" + SafeStr(result.ruta)

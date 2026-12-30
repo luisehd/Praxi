@@ -1,3 +1,9 @@
+## Build 550 | 30/12/2026 05:04 UTC-6 | TV en vivo · contrato del caché
+Motivo: Build 549 no encontró popularCatalogOrder tras ParseJson y el log de escritura no propagó el diagnóstico estructural.
+Cambio: Se escriben explícitamente los tres órdenes públicos, con popularCatalogOrder respaldado por el índice de catálogo cuando falta el origen; lector y validador conservan esos campos; isLock también se serializa para reconstruir índices con el mismo filtro. Diagnóstico de rechazo completo en Task y HomeScreen.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: contrato auditado y fixtures sintéticos/estructura estática; FormatJson/ParseJson BrightScript, compilación y Roku no comprobados. Impacto en otros módulos: ninguno; solo caché TV.
+
 ## Build 549 | 30/12/2026 04:55 UTC-6 | TV en vivo · validación estructural del caché
 Motivo: Build 548 rechazó la estructura del catálogo sin identificar la primera condición incumplida; el validador solo devolvía un booleano y exigía etiquetas exactas para arreglos y AA.
 Cambio: Equivalencia explícita de tipos, validación detallada de campos y conteos, diagnóstico del primer rechazo y claves camelCase explícitas; lectura y verificación definitiva usan el mismo criterio.
