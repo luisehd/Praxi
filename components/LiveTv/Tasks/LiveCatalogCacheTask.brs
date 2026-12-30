@@ -887,6 +887,12 @@ sub LiveCatalogCacheWrite()
         m.top.result = { ok: false, stage: "validar_entrada", reason: "timestamp_invalido", cacheAnterior: cacheAnterior }
         return
     end if
+    longProbeValue = epoch + 0&
+    intProbeValue = Int(epoch)
+    probeLongJson = FormatJson({ "generatedAtEpoch": longProbeValue, "expiresAtEpoch": longProbeValue + 43200& })
+    probeIntUnquotedJson = FormatJson({ generatedAtEpoch: intProbeValue, expiresAtEpoch: intProbeValue + 43200 })
+    probeIntQuotedJson = FormatJson({ "generatedAtEpoch": intProbeValue, "expiresAtEpoch": intProbeValue + 43200 })
+    PraxiLogWrite("[Praxi][TV] CACHE catálogo | muestra_FormatJson | tipoLong=" + Type(longProbeValue) + " | jsonLong=" + SafeStr(probeLongJson) + " | tipoInteger=" + Type(intProbeValue) + " | jsonIntegerSinComillas=" + SafeStr(probeIntUnquotedJson) + " | jsonIntegerConComillas=" + SafeStr(probeIntQuotedJson))
     LiveCatalogCacheWriteStage("normalizar", writeClock, stageClock, " | estrategia=DTO_validado_sin_copia_profunda")
     dtoState = { failed: false, failureReason: "", foundType: "", foundPath: "" }
     LiveCatalogCacheWriteStage("construir_dto", writeClock, stageClock)
