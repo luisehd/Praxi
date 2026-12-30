@@ -621,9 +621,9 @@ sub SyncMenuVisibility()
         m.menu.items = PraxiMenuItems()
         m.menu.cursorId = m.NAV[m.navIdx].id
         m.menu.visible = true
-        print "[Praxi][Navegación] MenuScreen visible"
+        PraxiLogWrite("[Praxi][Navegación] MenuScreen visible")
         m.menu.SetFocus(true)
-        print "[Praxi][Navegación] MenuScreen solicitud de foco"
+        PraxiLogWrite("[Praxi][Navegación] MenuScreen solicitud de foco")
     else if m.menuVisible = true
         m.menuVisible = false
         m.menu.visible = false
@@ -646,7 +646,7 @@ sub LogPraxiModuleEntry(id as String)
     if id = "history" then label = "Historial"
     if id = "settings" then label = "Ajustes"
     if id = "youtube" then label = "YouTube Premium"
-    print "[Praxi][Navegación] Entrada | modulo=" + label
+    PraxiLogWrite("[Praxi][Navegación] Entrada | modulo=" + label)
 end sub
 
 sub OnProfileSwitchFired(event as Object)
@@ -713,9 +713,9 @@ sub OnMenuPick(event as Object)
 end sub
 
 sub OpenYouTubeModule()
-    print "[Praxi][YouTube][Open] solicitud recibida"
+    PraxiLogWrite("[Praxi][YouTube][Open] solicitud recibida")
     if m.youtubeModuleOpening = true
-        print "[Praxi][YouTube][Open] solicitud ignorada; apertura en curso"
+        PraxiLogWrite("[Praxi][YouTube][Open] solicitud ignorada; apertura en curso")
         return
     end if
     m.youtubeModuleOpening = true
@@ -736,7 +736,7 @@ sub OpenYouTubeModule()
     if m.menu <> invalid then m.menu.visible = false
     SyncMenuVisibility()
     m.top.youtubeAction = "open"
-    print "[Praxi][YouTube][Open] evento open emitido"
+    PraxiLogWrite("[Praxi][YouTube][Open] evento open emitido")
     m.youtubeModuleOpening = false
 end sub
 
