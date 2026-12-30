@@ -589,7 +589,8 @@ function LiveCatalogCacheCategoriesValid(categories as Object) as Boolean
         if not LiveCatalogCacheIsStringType(Type(category.id)) then return false
         if not LiveCatalogCacheIsStringType(Type(category.label)) then return false
         if LiveCatalogCacheString(category.id, "") = "" or LiveCatalogCacheString(category.label, "") = "" then return false
-        if not LiveCatalogCacheIsIntegerType(Type(category.count)) then return false
+        categoryCountExact = LiveCatalogCacheExactLongStatus(category.count)
+        if not categoryCountExact.ok then return false
         if not LiveCatalogCacheIsStringType(Type(category.countryCode)) then return false
     end for
     return true
@@ -607,7 +608,8 @@ function LiveCatalogCacheChannelsValid(channels as Object) as Boolean
             if not LiveCatalogCacheIsBooleanType(Type(channel[boolKey])) then return false
         end for
         for each intKey in ["popularCatalogOrder", "popularSourceOrder", "popularEntryOrder"]
-            if not LiveCatalogCacheIsIntegerType(Type(channel[intKey])) then return false
+            integerFieldExact = LiveCatalogCacheExactLongStatus(channel[intKey])
+            if not integerFieldExact.ok then return false
         end for
         if Type(channel.sourceNames) <> "roArray" then return false
         for each sourceNameValue in channel.sourceNames
@@ -628,9 +630,10 @@ function LiveCatalogCacheChannelsValid(channels as Object) as Boolean
                 if not LiveCatalogCacheIsStringType(Type(option.headers[headerKey])) then return false
             end for
             if not LiveCatalogCacheIsBooleanType(Type(option.declaredSpanish)) or not LiveCatalogCacheIsBooleanType(Type(option.declaredDual)) or not LiveCatalogCacheIsBooleanType(Type(option.spanish)) then return false
-            if not LiveCatalogCacheIsIntegerType(Type(option.band)) then return false
-            if not LiveCatalogCacheIsIntegerType(Type(option.height)) then return false
-            if not LiveCatalogCacheIsIntegerType(Type(option.aspectRank)) then return false
+            bandExact = LiveCatalogCacheExactLongStatus(option.band)
+            heightExact = LiveCatalogCacheExactLongStatus(option.height)
+            aspectExact = LiveCatalogCacheExactLongStatus(option.aspectRank)
+            if not bandExact.ok or not heightExact.ok or not aspectExact.ok then return false
             if not LiveCatalogCacheIsNumericType(Type(option.elapsed)) then return false
         end for
     end for
