@@ -1299,7 +1299,9 @@ sub runLiveCatalogCache()
             m.top.result = { ok: false, stage: SafeStr(m.top.stage), reason: "tarea_sin_resultado", cacheAnterior: "desconocida" }
         end if
         elapsedMs = Int(runClock.TotalMilliseconds())
-        m.top.result.ms = elapsedMs
+        finalResult = m.top.result
+        finalResult.ms = elapsedMs
+        m.top.result = finalResult
         if m.top.result.ok = true
             PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=ok | msTotal=" + elapsedMs.ToStr())
         else
