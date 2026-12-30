@@ -7,7 +7,7 @@ function PraxiLogPrefix() as String
         if globalAA.praxiLogPrefix <> invalid
             prefix = globalAA.praxiLogPrefix
             if Type(prefix) = "String" or Type(prefix) = "roString"
-                if Len(prefix) = 18 then return prefix
+                if Len(prefix) = 15 then return prefix
             end if
         end if
     end if
