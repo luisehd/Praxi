@@ -656,6 +656,14 @@ function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as
     marker = Chr(34) + fieldName + Chr(34)
     keyStart = Instr(1, jsonText, marker)
     if keyStart <= 0 then return status
+    previous = keyStart - 1
+    while previous > 0
+        if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, previous, 1)) then exit while
+        previous = previous - 1
+    end while
+    if previous <= 0 then return status
+    previousChar = Mid(jsonText, previous, 1)
+    if previousChar <> "{" and previousChar <> "," then return status
     status.found = true
     status.key = fieldName
     cursor = keyStart + Len(marker)
