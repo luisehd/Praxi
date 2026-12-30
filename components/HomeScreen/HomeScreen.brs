@@ -273,7 +273,7 @@ sub OnStart(event as Object)
     if activeId <> "" then activeProfile = PraxiProfileRead(activeId)
     activeName = "desconocido"
     if activeProfile <> invalid then activeName = SafeStr(activeProfile.name)
-    print "[Praxi][Navegación] Entrada | pantalla=Principal | perfil=" + activeName
+    PraxiLogWrite("[Praxi][Navegación] Entrada | pantalla=Principal | perfil=" + activeName)
 end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
