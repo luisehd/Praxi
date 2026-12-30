@@ -146,6 +146,13 @@ sub OnLiveCatalogCacheReadResult(event as Object)
             if result.tokenLeido <> invalid then tokenDetail = tokenDetail + " | tokenLeido=" + SafeStr(result.tokenLeido)
             if result.stage <> invalid then tokenDetail = " | etapa=" + SafeStr(result.stage) + tokenDetail
             if result.campo <> invalid then tokenDetail = tokenDetail + " | campo=" + SafeStr(result.campo)
+            if result.indiceCanal <> invalid then tokenDetail = tokenDetail + " | indiceCanal=" + SafeStr(result.indiceCanal)
+            if result.indiceCategoria <> invalid then tokenDetail = tokenDetail + " | indiceCategoria=" + SafeStr(result.indiceCategoria)
+            if result.detalle <> invalid then tokenDetail = tokenDetail + " | detalle=" + SafeStr(result.detalle)
+            if result.clavesCanalDto <> invalid then tokenDetail = tokenDetail + " | clavesCanalDto=" + SafeStr(result.clavesCanalDto)
+            if result.clavesCanalJson <> invalid then tokenDetail = tokenDetail + " | clavesCanalJson=" + SafeStr(result.clavesCanalJson)
+            if result.clavesOpcionDto <> invalid then tokenDetail = tokenDetail + " | clavesOpcionDto=" + SafeStr(result.clavesOpcionDto)
+            if result.clavesOpcionJson <> invalid then tokenDetail = tokenDetail + " | clavesOpcionJson=" + SafeStr(result.clavesOpcionJson)
             if result.esperado <> invalid then tokenDetail = tokenDetail + " | esperado=" + SafeStr(result.esperado)
         end if
         PraxiProviderLog("TV", "CACHE catálogo | existe=" + Tern(result <> invalid and result.exists = true, "si", "no") + " | decisión=procesar_desde_cero | motivo=" + reason + tokenDetail + " | bytes=" + bytes.ToStr() + " | lecturaMs=" + readMs.ToStr() + " | parseoMs=" + parseMs.ToStr())

@@ -1,5 +1,16 @@
+## Build 549 | 30/12/2026 04:55 UTC-6 | TV en vivo · validación estructural del caché
+Motivo: Build 548 rechazó la estructura del catálogo sin identificar la primera condición incumplida; el validador solo devolvía un booleano y exigía etiquetas exactas para arreglos y AA.
+Cambio: Equivalencia explícita de tipos, validación detallada de campos y conteos, diagnóstico del primer rechazo y claves camelCase explícitas; lectura y verificación definitiva usan el mismo criterio.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: auditoría estática y fixtures de lógica; FormatJson/ParseJson BrightScript, compilación y Roku no comprobados. Impacto en otros módulos: ninguno; solo caché TV.
+
 ## Build 547 | 30/12/2026 04:19 UTC-6 | TV en vivo · igualdad entera exacta
 
+## Build 549 | 30/12/2026 04:55 UTC-6 | TV en vivo · validación estructural del caché
+Motivo: Build 548 rechazó la estructura del catálogo sin identificar la primera condición incumplida; las comprobaciones de contenedores exigían etiquetas de tipo exactas.
+Cambio: Equivalencia explícita de tipos para arreglos, AA, texto, booleanos y enteros; validación detallada de campos y conteos, diagnóstico del primer rechazo y grafía camelCase explícita en claves serializadas.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: auditoría estática y fixtures de lógica; FormatJson/ParseJson BrightScript, compilación y Roku no comprobados. Impacto en otros módulos: ninguno; solo escritura/lectura del caché TV.
 ## Build 548 | 30/12/2026 10:40 UTC-6 | TV en vivo · validación segura del caché
 Motivo: Build 547 accedía a verify.schemaVersion antes de ParseJson, provocando un crash por referencia no inicializada.
 Cambio: ParseJson y validación de roAssociativeArray preceden al log validar_dto; tipos de campos se obtienen con acceso seguro. La validación final conserva guardia antes de acceder a finalParsed; temporal inválido se elimina y falla en parsear_temporal.

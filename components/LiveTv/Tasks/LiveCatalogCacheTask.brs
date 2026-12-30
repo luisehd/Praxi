@@ -154,7 +154,7 @@ end function
 
 function LiveCatalogCacheValidateOptionalArray(sourceArray as Dynamic, maxCount as Integer, keyPath as String, expectedKind as String, state as Object) as Boolean
     if sourceArray = invalid then return true
-    if Type(sourceArray) <> "roArray"
+    if not LiveCatalogCacheIsArrayType(Type(sourceArray))
         state.failed = true : state.foundType = Type(sourceArray) : state.foundPath = keyPath
         return false
     end if
@@ -184,7 +184,7 @@ end function
 function LiveCatalogCacheCopyStringArray(sourceArray as Dynamic, state as Object, keyPath as String) as Object
     copied = []
     if sourceArray = invalid then return copied
-    if Type(sourceArray) <> "roArray"
+    if not LiveCatalogCacheIsArrayType(Type(sourceArray))
         state.failed = true
         state.foundType = Type(sourceArray)
         state.foundPath = keyPath
@@ -212,7 +212,7 @@ end function
 function LiveCatalogCacheCopyBoolArray(sourceArray as Dynamic, state as Object, keyPath as String) as Object
     copied = []
     if sourceArray = invalid then return copied
-    if Type(sourceArray) <> "roArray"
+    if not LiveCatalogCacheIsArrayType(Type(sourceArray))
         state.failed = true
         state.foundType = Type(sourceArray)
         state.foundPath = keyPath
@@ -238,7 +238,7 @@ end function
 function LiveCatalogCacheCloneHeaders(sourceHeaders as Dynamic, state as Object, keyPath as String) as Object
     copied = {}
     if sourceHeaders = invalid then return copied
-    if Type(sourceHeaders) <> "roAssociativeArray"
+    if not LiveCatalogCacheIsAssociativeArrayType(Type(sourceHeaders))
         state.failed = true
         state.foundType = Type(sourceHeaders)
         state.foundPath = keyPath
@@ -266,7 +266,7 @@ function LiveCatalogCacheBuildOptions(channel as Object, channelIndex as Integer
     options = []
     urls = channel.candidateUrls
     if urls = invalid then return options
-    if Type(urls) <> "roArray"
+    if not LiveCatalogCacheIsArrayType(Type(urls))
         state.failed = true
         state.foundType = Type(urls)
         state.foundPath = "channels[" + channelIndex.ToStr() + "].candidateUrls"
@@ -294,7 +294,7 @@ function LiveCatalogCacheBuildOptions(channel as Object, channelIndex as Integer
     if not LiveCatalogCacheValidateOptionalArray(aspectRanks, urls.Count(), "candidateAspectRanks", "integer", state) then return options
     if not LiveCatalogCacheValidateOptionalArray(elapsedValues, urls.Count(), "candidateElapsed", "number", state) then return options
     if headersList <> invalid
-        if Type(headersList) <> "roArray"
+        if not LiveCatalogCacheIsArrayType(Type(headersList))
             state.failed = true : state.foundType = Type(headersList) : state.foundPath = "candidateHeaders"
             return options
         end if
@@ -326,7 +326,7 @@ function LiveCatalogCacheBuildOptions(channel as Object, channelIndex as Integer
         end if
         headers = {}
         if headersList <> invalid
-            if Type(headersList) <> "roArray" or optionIndex >= headersList.Count()
+            if not LiveCatalogCacheIsArrayType(Type(headersList)) or optionIndex >= headersList.Count()
                 state.failed = true
                 state.foundType = Type(headersList)
                 state.foundPath = "channels[" + channelIndex.ToStr() + "].candidateHeaders"
@@ -352,16 +352,16 @@ function LiveCatalogCacheBuildOptions(channel as Object, channelIndex as Integer
         userAgent = ""
         if headers.DoesExist("User-Agent") then userAgent = LiveCatalogCacheString(headers["User-Agent"], "")
         options.Push({
-            url: urlText, headers: headers, userAgent: userAgent, quality: quality, source: sourceCode,
-            sourceName: sourceName, declaredSpanish: isSpanish, declaredDual: isDual,
-            spanish: candidateSpanish, band: band, height: height, aspectRank: aspectRank, elapsed: elapsed
+            "url": urlText, "headers": headers, "userAgent": userAgent, "quality": quality, "source": sourceCode,
+            "sourceName": sourceName, "declaredSpanish": isSpanish, "declaredDual": isDual,
+            "spanish": candidateSpanish, "band": band, "height": height, "aspectRank": aspectRank, "elapsed": elapsed
         })
     end for
     return options
 end function
 
 function LiveCatalogCacheCloneChannel(channel as Object, channelIndex as Integer, state as Object) as Object
-    if channel = invalid or Type(channel) <> "roAssociativeArray"
+    if channel = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(channel))
         state.failed = true
         state.foundType = Type(channel)
         state.foundPath = "channels[" + channelIndex.ToStr() + "]"
@@ -395,39 +395,39 @@ function LiveCatalogCacheCloneChannel(channel as Object, channelIndex as Integer
         end if
     end for
     copied = {
-        id: LiveCatalogCacheString(channel.id, ""),
-        name: LiveCatalogCacheString(channel.name, ""),
-        tvgId: LiveCatalogCacheString(channel.tvgId, ""),
-        tvgName: LiveCatalogCacheString(channel.tvgName, ""),
-        tvgCountry: LiveCatalogCacheString(channel.tvgCountry, ""),
-        tvgLanguage: LiveCatalogCacheString(channel.tvgLanguage, ""),
-        logo: LiveCatalogCacheString(channel.logo, ""),
-        groupTitle: LiveCatalogCacheString(channel.groupTitle, ""),
-        categoryName: LiveCatalogCacheString(channel.categoryName, ""),
-        group: LiveCatalogCacheString(channel.group, ""),
-        category: LiveCatalogCacheString(channel.category, ""),
-        restricted: LiveCatalogCacheString(channel.restricted, ""),
-        channelCode: LiveCatalogCacheString(channel.channelCode, ""),
-        countryCode: LiveCatalogCacheString(channel.countryCode, ""),
-        sourceName: LiveCatalogCacheString(channel.sourceName, ""),
-        spanishTag: LiveCatalogCacheBool(channel.spanishTag),
-        isPopularFill: LiveCatalogCacheBool(channel.isPopularFill),
-        isLocalLive: LiveCatalogCacheBool(channel._isLocalLive),
-        popularCatalogOrder: 999999,
-        popularSourceOrder: 999,
-        popularEntryOrder: 999999,
-        popularEditorialKey: LiveCatalogCacheString(channel._popularEditorialKey, ""),
-        showIconUrl: LiveCatalogCacheString(channel.showIconUrl, ""),
-        posterUrl: LiveCatalogCacheString(channel.posterUrl, "")
+        "id": LiveCatalogCacheString(channel.id, ""),
+        "name": LiveCatalogCacheString(channel.name, ""),
+        "tvgId": LiveCatalogCacheString(channel.tvgId, ""),
+        "tvgName": LiveCatalogCacheString(channel.tvgName, ""),
+        "tvgCountry": LiveCatalogCacheString(channel.tvgCountry, ""),
+        "tvgLanguage": LiveCatalogCacheString(channel.tvgLanguage, ""),
+        "logo": LiveCatalogCacheString(channel.logo, ""),
+        "groupTitle": LiveCatalogCacheString(channel.groupTitle, ""),
+        "categoryName": LiveCatalogCacheString(channel.categoryName, ""),
+        "group": LiveCatalogCacheString(channel.group, ""),
+        "category": LiveCatalogCacheString(channel.category, ""),
+        "restricted": LiveCatalogCacheString(channel.restricted, ""),
+        "channelCode": LiveCatalogCacheString(channel.channelCode, ""),
+        "countryCode": LiveCatalogCacheString(channel.countryCode, ""),
+        "sourceName": LiveCatalogCacheString(channel.sourceName, ""),
+        "spanishTag": LiveCatalogCacheBool(channel.spanishTag),
+        "isPopularFill": LiveCatalogCacheBool(channel.isPopularFill),
+        "isLocalLive": LiveCatalogCacheBool(channel._isLocalLive),
+        "popularCatalogOrder": 999999,
+        "popularSourceOrder": 999,
+        "popularEntryOrder": 999999,
+        "popularEditorialKey": LiveCatalogCacheString(channel._popularEditorialKey, ""),
+        "showIconUrl": LiveCatalogCacheString(channel.showIconUrl, ""),
+        "posterUrl": LiveCatalogCacheString(channel.posterUrl, "")
     }
     if channel._popularCatalogOrder <> invalid then copied.popularCatalogOrder = LiveCatalogCacheExactInteger(channel._popularCatalogOrder)
     if channel._popularSourceOrder <> invalid then copied.popularSourceOrder = LiveCatalogCacheExactInteger(channel._popularSourceOrder)
     if channel._popularEntryOrder <> invalid then copied.popularEntryOrder = LiveCatalogCacheExactInteger(channel._popularEntryOrder)
-    copied.sourceNames = LiveCatalogCacheCopyStringArray(channel.sourceNames, state, "channels[" + channelIndex.ToStr() + "].sourceNames")
+    copied["sourceNames"] = LiveCatalogCacheCopyStringArray(channel.sourceNames, state, "channels[" + channelIndex.ToStr() + "].sourceNames")
     if state.failed then return invalid
-    copied.options = LiveCatalogCacheBuildOptions(channel, channelIndex, state)
+    copied["options"] = LiveCatalogCacheBuildOptions(channel, channelIndex, state)
     if state.failed then return invalid
-    if copied.options.Count() = 0
+    if copied["options"].Count() = 0
         state.failed = true : state.foundType = "opciones_vacias"
         state.foundPath = "channels[" + channelIndex.ToStr() + "].options"
         return invalid
@@ -442,7 +442,7 @@ function LiveCatalogCacheCloneChannel(channel as Object, channelIndex as Integer
 end function
 
 function LiveCatalogCacheCloneCategory(category as Object, categoryIndex as Integer, state as Object) as Object
-    if category = invalid or Type(category) <> "roAssociativeArray"
+    if category = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(category))
         state.failed = true
         state.foundType = Type(category)
         state.foundPath = "categories[" + categoryIndex.ToStr() + "]"
@@ -482,8 +482,8 @@ function LiveCatalogCacheCloneCategory(category as Object, categoryIndex as Inte
         return invalid
     end if
     return {
-        id: categoryId, label: label, count: LiveCatalogCacheExactInteger(category.count),
-        countryCode: LiveCatalogCacheString(category.countryCode, "")
+        "id": categoryId, "label": label, "count": LiveCatalogCacheExactInteger(category.count),
+        "countryCode": LiveCatalogCacheString(category.countryCode, "")
     }
 end function
 
@@ -509,13 +509,13 @@ end function
 function LiveCatalogCacheRestoreChannels(dtoChannels as Object, state as Object) as Object
     channels = []
     for each dtoChannel in dtoChannels
-        if dtoChannel = invalid or Type(dtoChannel) <> "roAssociativeArray"
+        if dtoChannel = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(dtoChannel))
             state.failed = true
             state.foundType = "estructura_canal_invalida"
             state.foundPath = "channels"
             return []
         end if
-        if Type(dtoChannel.options) <> "roArray"
+        if not LiveCatalogCacheIsArrayType(Type(dtoChannel.options))
             state.failed = true
             state.foundType = Type(dtoChannel.options)
             state.foundPath = "channels[].options"
@@ -525,7 +525,7 @@ function LiveCatalogCacheRestoreChannels(dtoChannels as Object, state as Object)
         declaredSpanish = [] : declaredDual = [] : sourceNames = []
         spanishValues = [] : bands = [] : heights = [] : aspectRanks = [] : elapsedValues = []
         for each dtoOption in dtoChannel.options
-            if dtoOption = invalid or Type(dtoOption) <> "roAssociativeArray" or Type(dtoOption.headers) <> "roAssociativeArray"
+            if dtoOption = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(dtoOption)) or not LiveCatalogCacheIsAssociativeArrayType(Type(dtoOption.headers))
                 state.failed = true
                 state.foundType = "estructura_opcion_invalida"
                 state.foundPath = "channels[].options[]"
@@ -581,70 +581,207 @@ function LiveCatalogCacheRestoreChannels(dtoChannels as Object, state as Object)
     return channels
 end function
 
-function LiveCatalogCacheCategoriesValid(categories as Object) as Boolean
-    if Type(categories) <> "roArray" then return false
-    if categories.Count() = 0 then return false
-    for each category in categories
-        if category = invalid or Type(category) <> "roAssociativeArray" then return false
-        if not LiveCatalogCacheIsStringType(Type(category.id)) then return false
-        if not LiveCatalogCacheIsStringType(Type(category.label)) then return false
-        if LiveCatalogCacheString(category.id, "") = "" or LiveCatalogCacheString(category.label, "") = "" then return false
-        categoryCountExact = LiveCatalogCacheExactLongStatus(category.count)
-        if not categoryCountExact.ok then return false
-        if not LiveCatalogCacheIsStringType(Type(category.countryCode)) then return false
+function LiveCatalogCacheIsArrayType(valueType as String) as Boolean
+    return valueType = "roArray" or valueType = "Array"
+end function
+
+function LiveCatalogCacheIsAssociativeArrayType(valueType as String) as Boolean
+    return valueType = "roAssociativeArray" or valueType = "AssociativeArray"
+end function
+
+function LiveCatalogCacheTypeMatches(valueType as String, expectedKind as String) as Boolean
+    if expectedKind = "array" then return LiveCatalogCacheIsArrayType(valueType)
+    if expectedKind = "associative_array" then return LiveCatalogCacheIsAssociativeArrayType(valueType)
+    if expectedKind = "string" then return LiveCatalogCacheIsStringType(valueType)
+    if expectedKind = "boolean" then return LiveCatalogCacheIsBooleanType(valueType)
+    if expectedKind = "integer" then return LiveCatalogCacheIsIntegerType(valueType)
+    if expectedKind = "number" then return LiveCatalogCacheIsNumericType(valueType)
+    return false
+end function
+
+function LiveCatalogCacheExpectedTypeName(expectedKind as String) as String
+    if expectedKind = "array" then return "roArray|Array"
+    if expectedKind = "associative_array" then return "roAssociativeArray|AssociativeArray"
+    if expectedKind = "string" then return "String|roString"
+    if expectedKind = "boolean" then return "Boolean|roBoolean"
+    if expectedKind = "integer" then return "Integer|roInteger|roInt|LongInteger|roLongInteger"
+    if expectedKind = "number" then return "Integer|roInteger|roInt|LongInteger|roLongInteger|Float|roFloat|Double|roDouble"
+    return expectedKind
+end function
+
+function LiveCatalogCacheStructureFailure(indexValue as Integer, fieldName as String, detailText as String, expectedType as String, actualType as String) as Object
+    if expectedType = "" then expectedType = "tipo_esperado_no_disponible"
+    if actualType = "" then actualType = "tipo_leido_no_disponible"
+    return { ok: false, indiceCanal: indexValue, campo: fieldName, detalle: detailText, tipoEsperado: expectedType, tipoLeido: actualType }
+end function
+
+function LiveCatalogCacheStructureKeys(value as Dynamic) as String
+    if value = invalid then return "no_disponible"
+    if not LiveCatalogCacheIsAssociativeArrayType(Type(value)) then return "no_es_AA"
+    names = ""
+    for each keyName in value
+        if names <> "" then names = names + ","
+        names = names + SafeStr(keyName)
     end for
-    return true
+    if names = "" then names = "(sin_claves)"
+    return names
+end function
+
+function LiveCatalogCacheStructureFieldStatus(value as Object, fieldName as String, expectedKind as String, indexValue as Integer, pathPrefix as String) as Object
+    if value.DoesExist(fieldName) <> true
+        return LiveCatalogCacheStructureFailure(indexValue, pathPrefix + fieldName, "clave_ausente", LiveCatalogCacheExpectedTypeName(expectedKind), "ausente")
+    end if
+    fieldValue = value[fieldName]
+    actualType = "invalid"
+    if fieldValue <> invalid then actualType = Type(fieldValue)
+    if not LiveCatalogCacheTypeMatches(actualType, expectedKind)
+        return LiveCatalogCacheStructureFailure(indexValue, pathPrefix + fieldName, "tipo_no_equivalente", LiveCatalogCacheExpectedTypeName(expectedKind), actualType)
+    end if
+    return { ok: true, indiceCanal: indexValue, campo: "", detalle: "", tipoEsperado: "", tipoLeido: "" }
+end function
+
+function LiveCatalogCacheCategoriesStatus(categories as Dynamic, expectedCount as Integer) as Object
+    if not LiveCatalogCacheIsArrayType(Type(categories))
+        return LiveCatalogCacheStructureFailure(0, "categories", "contenedor_no_es_arreglo", "roArray|Array", Type(categories))
+    end if
+    if categories.Count() = 0
+        return LiveCatalogCacheStructureFailure(0, "categories", "arreglo_vacio", "roArray_no_vacio", "roArray_vacio")
+    end if
+    for categoryIndex = 0 to categories.Count() - 1
+        category = categories[categoryIndex]
+        if category = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(category))
+            return LiveCatalogCacheStructureFailure(categoryIndex, "categories[" + categoryIndex.ToStr() + "]", "categoria_no_es_AA", "roAssociativeArray|AssociativeArray", Type(category))
+        end if
+        for each categoryField in ["id", "label", "countryCode"]
+            fieldStatus = LiveCatalogCacheStructureFieldStatus(category, categoryField, "string", categoryIndex, "categories[].")
+            if not fieldStatus.ok then return fieldStatus
+        end for
+        if SafeStr(category.id) = "" or SafeStr(category.label) = ""
+            return LiveCatalogCacheStructureFailure(categoryIndex, "categories[].id/label", "identidad_vacia", "String_no_vacio", "String_vacio")
+        end if
+        countStatus = LiveCatalogCacheStructureFieldStatus(category, "count", "integer", categoryIndex, "categories[].")
+        if not countStatus.ok then return countStatus
+        countExact = LiveCatalogCacheExactLongStatus(category.count)
+        if not countExact.ok or countExact.value <= 0
+            return LiveCatalogCacheStructureFailure(categoryIndex, "categories[].count", "conteo_no_positivo_o_no_entero_exacto", "entero_positivo", Type(category.count))
+        end if
+    end for
+    countComparison = LiveCatalogCacheIntegerEqualStatus(expectedCount, categories.Count())
+    if not countComparison.equal
+        return LiveCatalogCacheStructureFailure(0, "categories.Count", "conteo_incoherente_con_DTO", "Integer", Type(categories.Count()))
+    end if
+    return { ok: true, indiceCanal: 0, campo: "", detalle: "", tipoEsperado: "", tipoLeido: "" }
+end function
+
+function LiveCatalogCacheChannelsStatus(channels as Dynamic, expectedCount as Integer, expectedOptionCount as Integer) as Object
+    if not LiveCatalogCacheIsArrayType(Type(channels))
+        return LiveCatalogCacheStructureFailure(0, "channels", "contenedor_no_es_arreglo", "roArray|Array", Type(channels))
+    end if
+    if channels.Count() = 0
+        return LiveCatalogCacheStructureFailure(0, "channels", "arreglo_vacio", "roArray_no_vacio", "roArray_vacio")
+    end if
+    totalOptions = 0
+    for channelIndex = 0 to channels.Count() - 1
+        channel = channels[channelIndex]
+        if channel = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(channel))
+            return LiveCatalogCacheStructureFailure(channelIndex, "channels[]", "canal_no_es_AA", "roAssociativeArray|AssociativeArray", Type(channel))
+        end if
+        for each stringKey in ["id", "name", "tvgId", "tvgName", "tvgCountry", "tvgLanguage", "logo", "groupTitle", "categoryName", "group", "category", "restricted", "channelCode", "countryCode", "sourceName", "popularEditorialKey", "showIconUrl", "posterUrl"]
+            fieldStatus = LiveCatalogCacheStructureFieldStatus(channel, stringKey, "string", channelIndex, "channels[].")
+            if not fieldStatus.ok then return fieldStatus
+        end for
+        for each boolKey in ["spanishTag", "isPopularFill", "isLocalLive"]
+            fieldStatus = LiveCatalogCacheStructureFieldStatus(channel, boolKey, "boolean", channelIndex, "channels[].")
+            if not fieldStatus.ok then return fieldStatus
+        end for
+        for each intKey in ["popularCatalogOrder", "popularSourceOrder", "popularEntryOrder"]
+            fieldStatus = LiveCatalogCacheStructureFieldStatus(channel, intKey, "integer", channelIndex, "channels[].")
+            if not fieldStatus.ok then return fieldStatus
+            integerFieldExact = LiveCatalogCacheExactLongStatus(channel[intKey])
+            if not integerFieldExact.ok
+                return LiveCatalogCacheStructureFailure(channelIndex, "channels[]." + intKey, "entero_no_exacto", "entero_exacto", Type(channel[intKey]))
+            end if
+        end for
+        fieldStatus = LiveCatalogCacheStructureFieldStatus(channel, "sourceNames", "array", channelIndex, "channels[].")
+        if not fieldStatus.ok then return fieldStatus
+        for each sourceNameValue in channel.sourceNames
+            if not LiveCatalogCacheIsStringType(Type(sourceNameValue))
+                return LiveCatalogCacheStructureFailure(channelIndex, "channels[].sourceNames[]", "elemento_no_texto", "String|roString", Type(sourceNameValue))
+            end if
+        end for
+        if SafeStr(channel.id) = "" and SafeStr(channel.channelCode) = ""
+            return LiveCatalogCacheStructureFailure(channelIndex, "channels[].id/channelCode", "identidad_vacia", "String_no_vacio", "String_vacio")
+        end if
+        fieldStatus = LiveCatalogCacheStructureFieldStatus(channel, "options", "array", channelIndex, "channels[].")
+        if not fieldStatus.ok then return fieldStatus
+        if channel.options.Count() = 0
+            return LiveCatalogCacheStructureFailure(channelIndex, "channels[].options", "arreglo_de_opciones_vacio", "roArray_no_vacio", "roArray_vacio")
+        end if
+        totalOptions = totalOptions + channel.options.Count()
+        for optionIndex = 0 to channel.options.Count() - 1
+            option = channel.options[optionIndex]
+            if option = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(option))
+                return LiveCatalogCacheStructureFailure(channelIndex, "channels[].options[]", "opcion_no_es_AA", "roAssociativeArray|AssociativeArray", Type(option))
+            end if
+            for each optionStringKey in ["url", "userAgent", "quality", "source", "sourceName"]
+                fieldStatus = LiveCatalogCacheStructureFieldStatus(option, optionStringKey, "string", channelIndex, "channels[].options[].")
+                if not fieldStatus.ok then return fieldStatus
+            end for
+            if SafeStr(option.url) = ""
+                return LiveCatalogCacheStructureFailure(channelIndex, "channels[].options[].url", "url_vacia", "String_no_vacio", "String_vacio")
+            end if
+            fieldStatus = LiveCatalogCacheStructureFieldStatus(option, "headers", "associative_array", channelIndex, "channels[].options[].")
+            if not fieldStatus.ok then return fieldStatus
+            for each headerKey in option.headers
+                if not LiveCatalogCacheIsStringType(Type(option.headers[headerKey]))
+                    return LiveCatalogCacheStructureFailure(channelIndex, "channels[].options[].headers[]", "valor_de_cabecera_no_texto", "String|roString", Type(option.headers[headerKey]))
+                end if
+            end for
+            for each optionBoolKey in ["declaredSpanish", "declaredDual", "spanish"]
+                fieldStatus = LiveCatalogCacheStructureFieldStatus(option, optionBoolKey, "boolean", channelIndex, "channels[].options[].")
+                if not fieldStatus.ok then return fieldStatus
+            end for
+            for each optionIntKey in ["band", "height", "aspectRank"]
+                fieldStatus = LiveCatalogCacheStructureFieldStatus(option, optionIntKey, "integer", channelIndex, "channels[].options[].")
+                if not fieldStatus.ok then return fieldStatus
+                optionIntegerExact = LiveCatalogCacheExactLongStatus(option[optionIntKey])
+                if not optionIntegerExact.ok
+                    return LiveCatalogCacheStructureFailure(channelIndex, "channels[].options[]." + optionIntKey, "entero_no_exacto", "entero_exacto", Type(option[optionIntKey]))
+                end if
+            end for
+            fieldStatus = LiveCatalogCacheStructureFieldStatus(option, "elapsed", "number", channelIndex, "channels[].options[].")
+            if not fieldStatus.ok then return fieldStatus
+        end for
+    end for
+    countComparison = LiveCatalogCacheIntegerEqualStatus(expectedCount, channels.Count())
+    if not countComparison.equal
+        return LiveCatalogCacheStructureFailure(0, "channels.Count", "conteo_incoherente_con_DTO", "Integer", Type(channels.Count()))
+    end if
+    optionComparison = LiveCatalogCacheIntegerEqualStatus(expectedOptionCount, totalOptions)
+    if not optionComparison.equal
+        return LiveCatalogCacheStructureFailure(0, "channels[].options.Count", "conteo_incoherente_con_DTO", "Integer", Type(totalOptions))
+    end if
+    return { ok: true, indiceCanal: 0, campo: "", detalle: "", tipoEsperado: "", tipoLeido: "" }
+end function
+
+function LiveCatalogCacheCategoriesValid(categories as Object) as Boolean
+    if categories = invalid or not LiveCatalogCacheIsArrayType(Type(categories)) then return false
+    status = LiveCatalogCacheCategoriesStatus(categories, categories.Count())
+    return status.ok
 end function
 
 function LiveCatalogCacheChannelsValid(channels as Object) as Boolean
-    if Type(channels) <> "roArray" then return false
-    if channels.Count() = 0 then return false
-    for each channel in channels
-        if channel = invalid or Type(channel) <> "roAssociativeArray" then return false
-        for each stringKey in ["id", "name", "tvgId", "tvgName", "tvgCountry", "tvgLanguage", "logo", "groupTitle", "categoryName", "group", "category", "restricted", "channelCode", "countryCode", "sourceName", "popularEditorialKey", "showIconUrl", "posterUrl"]
-            if not LiveCatalogCacheIsStringType(Type(channel[stringKey])) then return false
-        end for
-        for each boolKey in ["spanishTag", "isPopularFill", "isLocalLive"]
-            if not LiveCatalogCacheIsBooleanType(Type(channel[boolKey])) then return false
-        end for
-        for each intKey in ["popularCatalogOrder", "popularSourceOrder", "popularEntryOrder"]
-            integerFieldExact = LiveCatalogCacheExactLongStatus(channel[intKey])
-            if not integerFieldExact.ok then return false
-        end for
-        if Type(channel.sourceNames) <> "roArray" then return false
-        for each sourceNameValue in channel.sourceNames
-            if not LiveCatalogCacheIsStringType(Type(sourceNameValue)) then return false
-        end for
-        if LiveCatalogCacheString(channel.id, "") = "" and LiveCatalogCacheString(channel.channelCode, "") = "" then return false
-        if Type(channel.options) <> "roArray" then return false
-        if channel.options.Count() = 0 then return false
-        for each option in channel.options
-            if option = invalid or Type(option) <> "roAssociativeArray" then return false
-            if not LiveCatalogCacheIsStringType(Type(option.url)) then return false
-            if LiveCatalogCacheString(option.url, "") = "" or Type(option.headers) <> "roAssociativeArray" then return false
-            if not LiveCatalogCacheIsStringType(Type(option.userAgent)) then return false
-            if not LiveCatalogCacheIsStringType(Type(option.quality)) then return false
-            if not LiveCatalogCacheIsStringType(Type(option.source)) then return false
-            if not LiveCatalogCacheIsStringType(Type(option.sourceName)) then return false
-            for each headerKey in option.headers
-                if not LiveCatalogCacheIsStringType(Type(option.headers[headerKey])) then return false
-            end for
-            if not LiveCatalogCacheIsBooleanType(Type(option.declaredSpanish)) or not LiveCatalogCacheIsBooleanType(Type(option.declaredDual)) or not LiveCatalogCacheIsBooleanType(Type(option.spanish)) then return false
-            bandExact = LiveCatalogCacheExactLongStatus(option.band)
-            heightExact = LiveCatalogCacheExactLongStatus(option.height)
-            aspectExact = LiveCatalogCacheExactLongStatus(option.aspectRank)
-            if not bandExact.ok or not heightExact.ok or not aspectExact.ok then return false
-            if not LiveCatalogCacheIsNumericType(Type(option.elapsed)) then return false
-        end for
-    end for
-    return true
+    if channels = invalid or not LiveCatalogCacheIsArrayType(Type(channels)) then return false
+    status = LiveCatalogCacheChannelsStatus(channels, channels.Count(), LiveCatalogCacheOptionCount(channels))
+    return status.ok
 end function
 
 function LiveCatalogCacheOptionCount(channels as Object) as Integer
     total = 0
+    if channels = invalid or not LiveCatalogCacheIsArrayType(Type(channels)) then return total
     for each channel in channels
-        if channel <> invalid
-            if Type(channel.options) = "roArray" then total = total + channel.options.Count()
+        if channel <> invalid and LiveCatalogCacheIsAssociativeArrayType(Type(channel))
+            if LiveCatalogCacheIsArrayType(Type(channel.options)) then total = total + channel.options.Count()
         end if
     end for
     return total
@@ -671,8 +808,10 @@ function LiveCatalogCacheValuesEqual(leftValue as Dynamic, rightValue as Dynamic
         return leftValue = rightValue
     end if
     if LiveCatalogCacheIsBooleanType(leftType) and LiveCatalogCacheIsBooleanType(rightType) then return LiveCatalogCacheBool(leftValue) = LiveCatalogCacheBool(rightValue)
-    if leftType <> rightType then return false
-    if leftType = "roAssociativeArray"
+    leftIsAA = LiveCatalogCacheIsAssociativeArrayType(leftType)
+    rightIsAA = LiveCatalogCacheIsAssociativeArrayType(rightType)
+    if leftIsAA or rightIsAA
+        if not leftIsAA or not rightIsAA then return false
         countComparison = LiveCatalogCacheIntegerEqualStatus(leftValue.Count(), rightValue.Count())
         if not countComparison.equal then return false
         for each compareKey in leftValue
@@ -680,13 +819,18 @@ function LiveCatalogCacheValuesEqual(leftValue as Dynamic, rightValue as Dynamic
             if not LiveCatalogCacheValuesEqual(leftValue[compareKey], rightValue[compareKey], depth + 1) then return false
         end for
         return true
-    else if leftType = "roArray"
+    end if
+    leftIsArray = LiveCatalogCacheIsArrayType(leftType)
+    rightIsArray = LiveCatalogCacheIsArrayType(rightType)
+    if leftIsArray or rightIsArray
+        if not leftIsArray or not rightIsArray then return false
         if leftValue.Count() <> rightValue.Count() then return false
         for compareIndex = 0 to leftValue.Count() - 1
             if not LiveCatalogCacheValuesEqual(leftValue[compareIndex], rightValue[compareIndex], depth + 1) then return false
         end for
         return true
     end if
+    if leftType <> rightType then return false
     if leftType = "String" or leftType = "roString" then return SafeStr(leftValue) = SafeStr(rightValue)
     return leftValue = rightValue
 end function
@@ -783,7 +927,7 @@ end function
 
 function LiveCatalogCacheSafeFieldType(value as Dynamic, fieldName as String) as String
     if value = invalid then return "invalid"
-    if Type(value) <> "roAssociativeArray" then return "invalid"
+    if not LiveCatalogCacheIsAssociativeArrayType(Type(value)) then return "invalid"
     if not value.DoesExist(fieldName) then return "ausente"
     fieldValue = value[fieldName]
     if fieldValue = invalid then return "invalid"
@@ -791,7 +935,7 @@ function LiveCatalogCacheSafeFieldType(value as Dynamic, fieldName as String) as
 end function
 
 function LiveCatalogCacheTopLevelKeys(value as Dynamic) as String
-    if value = invalid or Type(value) <> "roAssociativeArray" then return "no_disponible"
+    if value = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(value)) then return "no_disponible"
     names = ""
     for each keyName in value
         if names <> "" then names = names + ","
@@ -805,7 +949,7 @@ function LiveCatalogCacheFileDocumentValid(path as String, fs as Object, expecte
     textValue = ReadAsciiFile(path)
     if textValue = "" then return false
     parsedValue = ParseJson(textValue)
-    if parsedValue = invalid or Type(parsedValue) <> "roAssociativeArray" then return false
+    if parsedValue = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(parsedValue)) then return false
     generatedValue = parsedValue.generatedAtEpoch
     expiresValue = parsedValue.expiresAtEpoch
     generatedEpoch = LiveCatalogCacheEpoch(generatedValue)
@@ -860,7 +1004,7 @@ sub LiveCatalogCacheRead()
     parsed = ParseJson(raw)
     parseMs = parseClock.TotalMilliseconds()
     bytes = Len(raw)
-    if Type(parsed) <> "roAssociativeArray"
+    if not LiveCatalogCacheIsAssociativeArrayType(Type(parsed))
         m.top.result = { ok: false, exists: true, reason: "json_corrupto", bytes: bytes, readMs: readMs, parseMs: parseMs }
         return
     end if
@@ -900,8 +1044,22 @@ sub LiveCatalogCacheRead()
     raw = invalid
     dtoChannels = parsed.channels
     categories = parsed.categories
-    if not LiveCatalogCacheChannelsValid(dtoChannels) or not LiveCatalogCacheCategoriesValid(categories)
-        m.top.result = { ok: false, exists: true, reason: "estructura_catalogo_invalida", bytes: bytes, readMs: readMs, parseMs: parseMs }
+    readCategoryCount = 0
+    if LiveCatalogCacheIsArrayType(Type(categories)) then readCategoryCount = categories.Count()
+    readCategoryStructure = LiveCatalogCacheCategoriesStatus(categories, readCategoryCount)
+    if not readCategoryStructure.ok
+        m.top.result = { ok: false, exists: true, stage: "validar_estructura_categorias", reason: "estructura_catalogo_invalida", indiceCategoria: readCategoryStructure.indiceCanal, campo: readCategoryStructure.campo, detalle: readCategoryStructure.detalle, tipoEsperado: readCategoryStructure.tipoEsperado, tipoLeido: readCategoryStructure.tipoLeido, bytes: bytes, readMs: readMs, parseMs: parseMs }
+        dtoChannels = invalid : categories = invalid : parsed = invalid
+        return
+    end if
+    readChannelCount = 0 : readOptionCount = 0
+    if LiveCatalogCacheIsArrayType(Type(dtoChannels))
+        readChannelCount = dtoChannels.Count()
+        readOptionCount = LiveCatalogCacheOptionCount(dtoChannels)
+    end if
+    readChannelStructure = LiveCatalogCacheChannelsStatus(dtoChannels, readChannelCount, readOptionCount)
+    if not readChannelStructure.ok
+        m.top.result = { ok: false, exists: true, stage: "validar_estructura_canales", reason: "estructura_catalogo_invalida", indiceCanal: readChannelStructure.indiceCanal, campo: readChannelStructure.campo, detalle: readChannelStructure.detalle, tipoEsperado: readChannelStructure.tipoEsperado, tipoLeido: readChannelStructure.tipoLeido, bytes: bytes, readMs: readMs, parseMs: parseMs }
         dtoChannels = invalid : categories = invalid : parsed = invalid
         return
     end if
@@ -971,7 +1129,7 @@ sub LiveCatalogCacheWrite()
         m.top.result = { ok: false, stage: "validar_entrada", reason: "catalogo_invalid", cacheAnterior: cacheAnterior }
         return
     end if
-    if Type(catalog.channels) <> "roArray" or Type(catalog.categories) <> "roArray"
+    if not LiveCatalogCacheIsArrayType(Type(catalog.channels)) or not LiveCatalogCacheIsArrayType(Type(catalog.categories))
         m.top.result = { ok: false, stage: "validar_entrada", reason: "estructura_catalogo_invalida", cacheAnterior: cacheAnterior }
         return
     end if
@@ -1036,7 +1194,7 @@ sub LiveCatalogCacheWrite()
         return
     end if
     parsedJson = ParseJson(json)
-    if parsedJson = invalid or Type(parsedJson) <> "roAssociativeArray"
+    if parsedJson = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(parsedJson))
         m.top.result = { ok: false, stage: "parsear_json_serializado", reason: "json_serializado_no_parseable", clavesPrimerNivel: clavesPrimerNivelDto, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
@@ -1120,7 +1278,7 @@ sub LiveCatalogCacheWrite()
     end if
     verify = ParseJson(verifyText)
     verifyText = invalid
-    if verify = invalid or Type(verify) <> "roAssociativeArray"
+    if verify = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(verify))
         m.top.result = { ok: false, stage: "parsear_temporal", reason: "json_invalido", tipoLeido: "invalid_o_no_AA", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
         if fs.Exists(tempPath) then fs.Delete(tempPath)
         json = invalid : document = invalid : catalog = invalid
@@ -1176,16 +1334,33 @@ sub LiveCatalogCacheWrite()
         end if
     end if
     if failStage = "" then
-        if not LiveCatalogCacheCategoriesValid(verify.categories)
-            failStage = "validar_estructura_categorias" : failReason = "categorias_estructura_invalida" : failField = "categories"
-            expectedValue = "roArray de objetos id/label/count/countryCode" : actualValue = "estructura_invalida"
+        LiveCatalogCacheWriteStage("validar_estructura_categorias", writeClock, stageClock)
+        categoryStructure = LiveCatalogCacheCategoriesStatus(verify.categories, document.categories.Count())
+        if not categoryStructure.ok
+            m.top.result = { ok: false, stage: "validar_estructura_categorias", reason: "categorias_estructura_invalida", indiceCategoria: categoryStructure.indiceCanal, campo: categoryStructure.campo, detalle: categoryStructure.detalle, tipoEsperado: categoryStructure.tipoEsperado, tipoLeido: categoryStructure.tipoLeido, bytesJson: bytesJson, cacheAnterior: cacheAnterior }
+            fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
+            return
         end if
+        LiveCatalogCacheWriteStage("validar_estructura_categorias_aprobada", writeClock, stageClock)
     end if
     if failStage = "" then
-        if not LiveCatalogCacheChannelsValid(verify.channels)
-            failStage = "validar_estructura_canales" : failReason = "canales_estructura_invalida" : failField = "channels/options"
-            expectedValue = "roArray de canales con options" : actualValue = "estructura_invalida"
+        LiveCatalogCacheWriteStage("validar_estructura_canales", writeClock, stageClock)
+        channelStructure = LiveCatalogCacheChannelsStatus(verify.channels, document.channels.Count(), optionCount)
+        if not channelStructure.ok
+            firstDtoChannel = invalid : firstJsonChannel = invalid : firstDtoOption = invalid : firstJsonOption = invalid
+            if LiveCatalogCacheIsArrayType(Type(document.channels)) and document.channels.Count() > 0 then firstDtoChannel = document.channels[0]
+            if LiveCatalogCacheIsArrayType(Type(verify.channels)) and verify.channels.Count() > 0 then firstJsonChannel = verify.channels[0]
+            if firstDtoChannel <> invalid and LiveCatalogCacheIsAssociativeArrayType(Type(firstDtoChannel))
+                if LiveCatalogCacheIsArrayType(Type(firstDtoChannel.options)) and firstDtoChannel.options.Count() > 0 then firstDtoOption = firstDtoChannel.options[0]
+            end if
+            if firstJsonChannel <> invalid and LiveCatalogCacheIsAssociativeArrayType(Type(firstJsonChannel))
+                if LiveCatalogCacheIsArrayType(Type(firstJsonChannel.options)) and firstJsonChannel.options.Count() > 0 then firstJsonOption = firstJsonChannel.options[0]
+            end if
+            m.top.result = { ok: false, stage: "validar_estructura_canales", reason: "canales_estructura_invalida", indiceCanal: channelStructure.indiceCanal, campo: channelStructure.campo, detalle: channelStructure.detalle, tipoEsperado: channelStructure.tipoEsperado, tipoLeido: channelStructure.tipoLeido, clavesCanalDto: LiveCatalogCacheStructureKeys(firstDtoChannel), clavesCanalJson: LiveCatalogCacheStructureKeys(firstJsonChannel), clavesOpcionDto: LiveCatalogCacheStructureKeys(firstDtoOption), clavesOpcionJson: LiveCatalogCacheStructureKeys(firstJsonOption), bytesJson: bytesJson, cacheAnterior: cacheAnterior }
+            fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
+            return
         end if
+        LiveCatalogCacheWriteStage("validar_estructura_canales_aprobada", writeClock, stageClock)
     end if
     if failStage = "" then
         categoryCountComparison = LiveCatalogCacheIntegerEqualStatus(document.categories.Count(), verify.categories.Count())
@@ -1301,7 +1476,7 @@ sub LiveCatalogCacheWrite()
                 end if
                 finalParsed = ParseJson(finalText)
                 finalText = invalid
-                if finalParsed = invalid or Type(finalParsed) <> "roAssociativeArray"
+                if finalParsed = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(finalParsed))
                     finalFailReason = "json_definitivo_invalido" : finalFailField = "parse"
                     finalExpected = "roAssociativeArray" : finalActual = "invalido"
                     finalDiagnosticActualType = "invalid_o_no_AA"
@@ -1356,16 +1531,46 @@ sub LiveCatalogCacheWrite()
             finalExpected = generatedCdmx : finalActual = SafeStr(finalParsed.generatedAtCdmx)
         end if
     end if
+    finalStructureDiagnostic = { indiceCanal: invalid, indiceCategoria: invalid, campo: "", detalle: "", tipoEsperado: "", tipoLeido: "", clavesCanalDto: "", clavesCanalJson: "", clavesOpcionDto: "", clavesOpcionJson: "" }
     if finalFailReason = "" then
-        if not LiveCatalogCacheCategoriesValid(finalParsed.categories)
-            finalFailReason = "estructura_categorias_definitivo_invalida" : finalFailField = "categories"
-            finalExpected = "roArray de categorías" : finalActual = "invalida"
+        LiveCatalogCacheWriteStage("validar_estructura_categorias_definitivo", writeClock, stageClock)
+        finalCategoryStructure = LiveCatalogCacheCategoriesStatus(finalParsed.categories, document.categories.Count())
+        if not finalCategoryStructure.ok
+            finalFailReason = "estructura_categorias_definitivo_invalida" : finalFailField = finalCategoryStructure.campo
+            finalExpected = finalCategoryStructure.tipoEsperado : finalActual = finalCategoryStructure.tipoLeido
+            finalDiagnosticExpectedType = finalCategoryStructure.tipoEsperado : finalDiagnosticActualType = finalCategoryStructure.tipoLeido
+            finalStructureDiagnostic.campo = finalCategoryStructure.campo : finalStructureDiagnostic.detalle = finalCategoryStructure.detalle
+            finalStructureDiagnostic.tipoEsperado = finalCategoryStructure.tipoEsperado : finalStructureDiagnostic.tipoLeido = finalCategoryStructure.tipoLeido
+            finalStructureDiagnostic.indiceCategoria = finalCategoryStructure.indiceCanal
+        else
+            LiveCatalogCacheWriteStage("validar_estructura_categorias_definitivo_aprobada", writeClock, stageClock)
         end if
     end if
     if finalFailReason = "" then
-        if not LiveCatalogCacheChannelsValid(finalParsed.channels)
-            finalFailReason = "estructura_canales_definitivo_invalida" : finalFailField = "channels/options"
-            finalExpected = "roArray de canales con options" : finalActual = "invalida"
+        LiveCatalogCacheWriteStage("validar_estructura_canales_definitivo", writeClock, stageClock)
+        finalChannelStructure = LiveCatalogCacheChannelsStatus(finalParsed.channels, document.channels.Count(), optionCount)
+        if not finalChannelStructure.ok
+            finalFailReason = "estructura_canales_definitivo_invalida" : finalFailField = finalChannelStructure.campo
+            finalExpected = finalChannelStructure.tipoEsperado : finalActual = finalChannelStructure.tipoLeido
+            finalDiagnosticExpectedType = finalChannelStructure.tipoEsperado : finalDiagnosticActualType = finalChannelStructure.tipoLeido
+            finalStructureDiagnostic.indiceCanal = finalChannelStructure.indiceCanal
+            finalStructureDiagnostic.campo = finalChannelStructure.campo : finalStructureDiagnostic.detalle = finalChannelStructure.detalle
+            finalStructureDiagnostic.tipoEsperado = finalChannelStructure.tipoEsperado : finalStructureDiagnostic.tipoLeido = finalChannelStructure.tipoLeido
+            firstDtoChannel = invalid : firstJsonChannel = invalid : firstDtoOption = invalid : firstJsonOption = invalid
+            if LiveCatalogCacheIsArrayType(Type(document.channels)) and document.channels.Count() > 0 then firstDtoChannel = document.channels[0]
+            if LiveCatalogCacheIsArrayType(Type(finalParsed.channels)) and finalParsed.channels.Count() > 0 then firstJsonChannel = finalParsed.channels[0]
+            if firstDtoChannel <> invalid and LiveCatalogCacheIsAssociativeArrayType(Type(firstDtoChannel))
+                if LiveCatalogCacheIsArrayType(Type(firstDtoChannel.options)) and firstDtoChannel.options.Count() > 0 then firstDtoOption = firstDtoChannel.options[0]
+            end if
+            if firstJsonChannel <> invalid and LiveCatalogCacheIsAssociativeArrayType(Type(firstJsonChannel))
+                if LiveCatalogCacheIsArrayType(Type(firstJsonChannel.options)) and firstJsonChannel.options.Count() > 0 then firstJsonOption = firstJsonChannel.options[0]
+            end if
+            finalStructureDiagnostic.clavesCanalDto = LiveCatalogCacheStructureKeys(firstDtoChannel)
+            finalStructureDiagnostic.clavesCanalJson = LiveCatalogCacheStructureKeys(firstJsonChannel)
+            finalStructureDiagnostic.clavesOpcionDto = LiveCatalogCacheStructureKeys(firstDtoOption)
+            finalStructureDiagnostic.clavesOpcionJson = LiveCatalogCacheStructureKeys(firstJsonOption)
+        else
+            LiveCatalogCacheWriteStage("validar_estructura_canales_definitivo_aprobada", writeClock, stageClock)
         end if
     end if
     if finalFailReason = "" then
@@ -1426,7 +1631,7 @@ sub LiveCatalogCacheWrite()
         failureCacheFinal = "ausente"
         if fs.Exists(backupPath) then failureCacheFinal = "conservada"
         if hadOld and restoredFinal then failureCacheFinal = "conservada"
-        m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, tipoEsperado: finalDiagnosticExpectedType, tipoLeido: finalDiagnosticActualType, tokenLeido: finalTokenDiagnostic, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
+        m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, detalle: finalStructureDiagnostic.detalle, indiceCanal: finalStructureDiagnostic.indiceCanal, indiceCategoria: finalStructureDiagnostic.indiceCategoria, tipoEsperado: finalDiagnosticExpectedType, tipoLeido: finalDiagnosticActualType, clavesCanalDto: finalStructureDiagnostic.clavesCanalDto, clavesCanalJson: finalStructureDiagnostic.clavesCanalJson, clavesOpcionDto: finalStructureDiagnostic.clavesOpcionDto, clavesOpcionJson: finalStructureDiagnostic.clavesOpcionJson, tokenLeido: finalTokenDiagnostic, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
