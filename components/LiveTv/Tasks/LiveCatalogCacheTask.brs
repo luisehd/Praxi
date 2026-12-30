@@ -869,6 +869,7 @@ sub LiveCatalogCacheWrite()
     end if
     LiveCatalogCacheWriteStage("normalizar", writeClock, stageClock, " | estrategia=DTO_validado_sin_copia_profunda")
     dtoState = { failed: false, failureReason: "", foundType: "", foundPath: "" }
+    LiveCatalogCacheWriteStage("validar_dto", writeClock, stageClock)
     safeChannels = []
     optionCount = 0
     channelIndex = 0
@@ -1137,12 +1138,15 @@ sub LiveCatalogCacheWrite()
                 finalReadCount = finalReadBytes.Count()
                 finalReadBytes = invalid
                 LiveCatalogCacheWriteStage("validar_token_definitivo", writeClock, stageClock)
+                LiveCatalogCacheWriteStage("validar_token_definitivo", writeClock, stageClock)
                 finalGeneratedToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "generatedAtEpoch", expectedGeneratedEpoch)
                 finalExpiresToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "expiresAtEpoch", expectedExpiresEpoch)
                 if not finalGeneratedToken.matches
+                    LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + finalGeneratedToken.token)
                     finalFailReason = "generated_at_epoch_json_definitivo_distinto" : finalFailField = "generatedAtEpoch"
                     finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = finalGeneratedToken.token : finalTokenDiagnostic = finalGeneratedToken.token
                 else if not finalExpiresToken.matches
+                    LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + finalExpiresToken.token)
                     finalFailReason = "expires_at_epoch_json_definitivo_distinto" : finalFailField = "expiresAtEpoch"
                     finalExpected = expectedExpiresEpoch.ToStr() : finalActual = finalExpiresToken.token : finalTokenDiagnostic = finalExpiresToken.token
                 end if
@@ -1278,8 +1282,26 @@ end sub
 sub runLiveCatalogCache()
     action = LCase(SafeStr(m.top.action))
     if action = "write"
+        runClock = CreateObject("roTimespan")
+        runClock.Mark()
         LiveCatalogCacheWrite()
+        if m.top.result = invalid
+            m.top.result = { ok: false, stage: SafeStr(m.top.stage), reason: "tarea_sin_resultado", cacheAnterior: "desconocida" }
+        end if
+        elapsedMs = Int(runClock.TotalMilliseconds())
+        m.top.result.ms = elapsedMs
+        if m.top.result.ok = true
+            PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=ok | msTotal=" + elapsedMs.ToStr())
+        else
+            failureStage = SafeStr(m.top.result.stage)
+            failureReason = SafeStr(m.top.result.reason)
+            failureToken = ""
+            if m.top.result.tokenLeido <> invalid then failureToken = " | tokenLeido=" + SafeStr(m.top.result.tokenLeido)
+            PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + failureToken + " | msTotal=" + elapsedMs.ToStr())
+        end if
+        m.top.stage = "resultado_final"
     else
         LiveCatalogCacheRead()
+        if m.top.result = invalid then m.top.result = { ok: false, exists: false, reason: "tarea_sin_resultado" }
     end if
 end sub
