@@ -26,7 +26,7 @@ sub init()
 end sub
 
 sub StartIntro()
-    print "[Praxi] Intro: iniciando video"
+    PraxiLogWrite("[Praxi] Intro: iniciando video")
     content = CreateObject("roSGNode", "ContentNode")
     content.url = "pkg:/videos/intro.mp4"
     content.streamFormat = "mp4"
@@ -39,7 +39,7 @@ end sub
 
 sub OnVideoState(event as Object)
     state = event.GetData()
-    print "[Praxi] Intro: estado del video = " + state
+    PraxiLogWrite("[Praxi] Intro: estado del video = " + state)
     if state = "playing"
         RevealVideo()
     else if state = "finished" or state = "stopped" or state = "error"
@@ -53,17 +53,17 @@ sub RevealVideo()
     m.revealed = true
     m.revealFade.control = "start"
     m.revealTimer.control = "start"
-    print "[Praxi] Intro: transición de fondo sólido a video"
+    PraxiLogWrite("[Praxi] Intro: transición de fondo sólido a video")
 end sub
 
 sub OnRevealFired(event as Object)
     if m.finished then return
     m.cover.visible = false
-    print "[Praxi] Intro: velo retirado"
+    PraxiLogWrite("[Praxi] Intro: velo retirado")
 end sub
 
 sub OnGuardFired(event as Object)
-    print "[Praxi] Intro: tiempo máximo de 20 s alcanzado"
+    PraxiLogWrite("[Praxi] Intro: tiempo máximo de 20 s alcanzado")
     FinishIntro()
 end sub
 
@@ -78,7 +78,7 @@ sub FinishIntro()
     m.cover.opacity = 0
     m.veilFade.control = "start"
     m.fadeTimer.control = "start"
-    print "[Praxi] Intro: terminada, velo de salida"
+    PraxiLogWrite("[Praxi] Intro: terminada, velo de salida")
 end sub
 
 ' Con el velo opaco se avisa a MainScene para retirar la intro.

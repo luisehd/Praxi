@@ -23,7 +23,7 @@ sub OnProfileTypeButton(event as Object)
     choice = event.GetData()
     if choice < 0 or choice > 2 then return
     m.typeChoice = choice
-    print "[ProfileScreen] buttonSelected=" + choice.ToStr()
+    PraxiLogWrite("[ProfileScreen] buttonSelected=" + choice.ToStr())
     dlg.close = true
 end sub
 
@@ -40,7 +40,7 @@ sub OnProfileTypeClosed(event as Object)
 
     scene = m.top.GetScene()
     if scene <> invalid then scene.dialog = invalid
-    print "[ProfileScreen] wasClosed; buttonSelected=" + choice.ToStr()
+    PraxiLogWrite("[ProfileScreen] wasClosed; buttonSelected=" + choice.ToStr())
 
     if choice = 0
         m.pendingType = "adult"
@@ -58,7 +58,7 @@ sub OpenProfileNameDialog(purpose as String, profileId as String)
     dlg = CreateObject("roSGNode", "PraxiKeyboard")
     if dlg = invalid
         SetProfileStatus("No se pudo crear el teclado del perfil.")
-        print "[ProfileScreen] ERROR: CreateObject PraxiKeyboard devolvió invalid."
+        PraxiLogWrite("[ProfileScreen] ERROR: CreateObject PraxiKeyboard devolvió invalid.")
         return
     end if
 
@@ -81,7 +81,7 @@ sub OpenProfileNameDialog(purpose as String, profileId as String)
     if scene <> invalid then prevFocus = scene.focusedChild
     m.top.AppendChild(dlg)
     dlg.callFunc("Open", prevFocus)
-    print "[ProfileScreen] PraxiKeyboard en pantalla; propósito=" + purpose + "; enfocado=" + dlg.isInFocusChain().ToStr() + "; visible=" + dlg.visible.ToStr() + "; texto inicial=" + dlg.text
+    PraxiLogWrite("[ProfileScreen] PraxiKeyboard en pantalla; propósito=" + purpose + "; enfocado=" + dlg.isInFocusChain().ToStr() + "; visible=" + dlg.visible.ToStr() + "; texto inicial=" + dlg.text)
 end sub
 
 sub OnProfileNameText(event as Object)
@@ -89,7 +89,7 @@ sub OnProfileNameText(event as Object)
     if dlg = invalid or m.nameDlg = invalid then return
     if not dlg.isSameNode(m.nameDlg) then return
     m.nameText = SafeProfileText(event.GetData())
-    print "[ProfileScreen] PraxiKeyboard text actualizado; longitud=" + m.nameText.Len().ToStr()
+    PraxiLogWrite("[ProfileScreen] PraxiKeyboard text actualizado; longitud=" + m.nameText.Len().ToStr())
 end sub
 
 sub OnProfileNameButton(event as Object)
@@ -99,7 +99,7 @@ sub OnProfileNameButton(event as Object)
     if m.nameButtonChoice <> -1 then return
     m.nameButtonChoice = event.GetData()
     m.nameSubmitted = (m.nameButtonChoice = 0)
-    print "[ProfileScreen] PraxiKeyboard buttonSelected=" + m.nameButtonChoice.ToStr()
+    PraxiLogWrite("[ProfileScreen] PraxiKeyboard buttonSelected=" + m.nameButtonChoice.ToStr())
     dlg.close = true
 end sub
 
@@ -110,7 +110,7 @@ sub OnProfileNameClosed(event as Object)
     if m.nameDialogClosed then return
     m.nameDialogClosed = true
     dlg.UnobserveField("text") : dlg.UnobserveField("buttonSelected") : dlg.UnobserveField("wasClosed")
-    print "[ProfileScreen] PraxiKeyboard wasClosed; enviado=" + m.nameSubmitted.ToStr() + "; longitud=" + m.nameText.Len().ToStr()
+    PraxiLogWrite("[ProfileScreen] PraxiKeyboard wasClosed; enviado=" + m.nameSubmitted.ToStr() + "; longitud=" + m.nameText.Len().ToStr())
     parent = dlg.getParent()
     if parent <> invalid then parent.removeChild(dlg)
     m.nameDlg = invalid
@@ -318,7 +318,7 @@ sub CompleteProfileEntry(id as String)
     end if
     profileType = Tern(profile.type = "kids", "Infantil", "Adulto")
     pinStatus = Tern(profile.hasPin = true, "Sí", "No")
-    print "[Praxi][Perfil] Seleccionado | nombre=" + SafeProfileText(profile.name) + " | tipo=" + profileType + " | pin=" + pinStatus
+    PraxiLogWrite("[Praxi][Perfil] Seleccionado | nombre=" + SafeProfileText(profile.name) + " | tipo=" + profileType + " | pin=" + pinStatus)
     m.top.choice = id
 end sub
 
@@ -332,7 +332,7 @@ sub OnProfileDialogTimer(event as Object)
     dlgAction = m.pendingDlgAction : dlgArg = m.pendingDlgArg
     m.pendingDlgAction = "" : m.pendingDlgArg = ""
     if dlgAction = "" then return
-    print "[ProfileScreen] diálogo diferido; acción=" + dlgAction
+    PraxiLogWrite("[ProfileScreen] diálogo diferido; acción=" + dlgAction)
     if dlgAction = "nameCreate"
         OpenProfileNameDialog("create", "")
     else if dlgAction = "nameEdit"

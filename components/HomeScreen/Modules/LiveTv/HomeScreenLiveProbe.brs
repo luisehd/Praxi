@@ -1009,7 +1009,7 @@ sub LiveProbeLogLanguages(channel as Object, res as Object, label = "SONDEO IDIO
     title = SafeStr(channel.name)
     if title = "" then title = "--" else title = Left(title, 7)
     line = "[--] [" + title + "] " + label + text
-    print line
+    PraxiLogWrite(line)
     PraxiAppendTvLogEntry(line)
 end sub
 

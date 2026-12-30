@@ -574,7 +574,7 @@ sub LiveLocalPublishPopularPartial(deltaChannels as Object, totalChannels as Int
         refreshGeneration: m.top.refreshGeneration,
         refreshChannelId: m.top.refreshChannelId
     }
-    print "[Praxi][TV Popular] DIFERENCIA parcial | secuencia="; deltaSequence; " | fuentesOk="; successfulSources; " | canales="; totalChannels; " | cambios="; deltaSnapshot.Count(); " | categorias="; countsSnapshot.Count()
+    PraxiLogWriteParts(["[Praxi][TV Popular] DIFERENCIA parcial | secuencia=", deltaSequence, " | fuentesOk=", successfulSources, " | canales=", totalChannels, " | cambios=", deltaSnapshot.Count(), " | categorias=", countsSnapshot.Count()])
 end sub
 
 function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countryCode as String, channels as Object, seenIds as Object, filterCountry as Boolean, sourceName as String, popularIndex as Object, sourceCode as String, sourceOrder as Integer, categoryCounts as Object) as Object
@@ -590,7 +590,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
     if isPopular then parseIndex = popularIndex
     parsedChannels = ParseM3uContent(m3uContent, parseIndex)
     if isPopular
-        print "[Praxi][TV Popular] PARSEO+FILTRO terminado | fuente="; sourceCode; " | ms="; parseTimer.TotalMilliseconds(); " | candidatos="; parsedChannels.Count()
+        PraxiLogWriteParts(["[Praxi][TV Popular] PARSEO+FILTRO terminado | fuente=", sourceCode, " | ms=", parseTimer.TotalMilliseconds(), " | candidatos=", parsedChannels.Count()])
     end if
     aggregationTimer = invalid
     if isPopular
@@ -816,7 +816,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
         parsedEntryIndex = parsedEntryIndex + 1
     end for
     if isPopular
-        print "[Praxi][TV Popular] AGREGACION terminada | fuente="; sourceCode; " | ms="; aggregationTimer.TotalMilliseconds(); " | canalesAcumulados="; channels.Count(); " | nuevos="; addedCount
+        PraxiLogWriteParts(["[Praxi][TV Popular] AGREGACION terminada | fuente=", sourceCode, " | ms=", aggregationTimer.TotalMilliseconds(), " | canalesAcumulados=", channels.Count(), " | nuevos=", addedCount])
     end if
     changedChannels = []
     if changedById <> invalid
@@ -834,7 +834,7 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex a
     port = CreateObject("roMessagePort")
     if port = invalid
         for each source in sources
-            print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=ERROR | http=-2 | m3u=no_validada | motivo=puerto"
+            PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(source.code), " | descarga=ERROR | http=-2 | m3u=no_validada | motivo=puerto"])
         end for
         return { successfulSources: 0, failedSources: sources.Count(), started: 0 }
     end if
@@ -864,17 +864,17 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex a
                 sourceTimer.Mark()
                 pending[identity] = { index: sourceIndex, path: tempFile, transfer: transfer, timer: sourceTimer }
                 startedCount = startedCount + 1
-                print "[Praxi][TV] DESCARGA iniciada | fuente="; LiveLocalText(source.code)
+                PraxiLogWriteParts(["[Praxi][TV] DESCARGA iniciada | fuente=", LiveLocalText(source.code)])
             else
                 failedCount = failedCount + 1
                 DeleteFile(tempFile)
                 sourceDiagnostics.Push({ code: LiveLocalText(source.code), downloadStatus: "ERROR", httpCode: -2, m3uValid: false, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
-                print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=ERROR | http=-2 | m3u=no_validada | motivo=no_iniciada"
+                PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(source.code), " | descarga=ERROR | http=-2 | m3u=no_validada | motivo=no_iniciada"])
             end if
         else
             failedCount = failedCount + 1
             sourceDiagnostics.Push({ code: LiveLocalText(source.code), downloadStatus: "ERROR", httpCode: -2, m3uValid: false, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
-            print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=ERROR | http=-2 | m3u=no_validada | motivo=transfer_invalido"
+            PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(source.code), " | descarga=ERROR | http=-2 | m3u=no_validada | motivo=transfer_invalido"])
         end if
     end for
     remaining = pending.Count()
@@ -897,19 +897,19 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex a
                     stats = buildResult.stats
                     elapsedMs = timer.TotalMilliseconds()
                     sourceElapsedMs = transferInfo.timer.TotalMilliseconds()
-                    print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | descarga=OK | http=200 | m3u=valida | segundos="; LiveLocalElapsedText(sourceElapsedMs); " | msFuente="; sourceElapsedMs; " | msDesdeInicio="; elapsedMs
+                    PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(sources[sourceIndex].code), " | descarga=OK | http=200 | m3u=valida | segundos=", LiveLocalElapsedText(sourceElapsedMs), " | msFuente=", sourceElapsedMs, " | msDesdeInicio=", elapsedMs])
                     sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "OK", httpCode: 200, m3uValid: true, elapsedMs: sourceElapsedMs, candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls })
-                    print "[Praxi][TV] APORTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | candidatos="; stats.candidates; " | aceptados="; stats.accepted; " | canalesNuevos="; stats.newChannels; " | urlsAlternativas="; stats.alternateUrls
+                    PraxiLogWriteParts(["[Praxi][TV] APORTE | fuente=", LiveLocalText(sources[sourceIndex].code), " | candidatos=", stats.candidates, " | aceptados=", stats.accepted, " | canalesNuevos=", stats.newChannels, " | urlsAlternativas=", stats.alternateUrls])
                     deltaSequence = deltaSequence + 1
                     LiveLocalPublishPopularPartial(buildResult.changedChannels, channels.Count(), categoryCounts, successfulCount, failedCount, sourceDiagnostics, deltaSequence)
                 else
                     failedCount = failedCount + 1
                     if responseCode = 200
                         sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "OK", httpCode: 200, m3uValid: false, elapsedMs: sourceElapsedMs, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
-                        print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | descarga=OK | http=200 | m3u=INVALIDA | motivo=vacia_o_sin_entradas | segundos="; LiveLocalElapsedText(sourceElapsedMs); " | msFuente="; sourceElapsedMs; " | msDesdeInicio="; elapsedMs
+                        PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(sources[sourceIndex].code), " | descarga=OK | http=200 | m3u=INVALIDA | motivo=vacia_o_sin_entradas | segundos=", LiveLocalElapsedText(sourceElapsedMs), " | msFuente=", sourceElapsedMs, " | msDesdeInicio=", elapsedMs])
                     else
                         sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "ERROR", httpCode: responseCode, m3uValid: false, elapsedMs: sourceElapsedMs, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
-                        print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | descarga=ERROR | http="; responseCode; " | m3u=no_validada | segundos="; LiveLocalElapsedText(sourceElapsedMs); " | msFuente="; sourceElapsedMs; " | msDesdeInicio="; elapsedMs
+                        PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(sources[sourceIndex].code), " | descarga=ERROR | http=", responseCode, " | m3u=no_validada | segundos=", LiveLocalElapsedText(sourceElapsedMs), " | msFuente=", sourceElapsedMs, " | msDesdeInicio=", elapsedMs])
                     end if
                 end if
                 DeleteFile(transferInfo.path)
@@ -924,7 +924,7 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex a
         elapsedMs = timer.TotalMilliseconds()
         sourceElapsedMs = pending[identity].timer.TotalMilliseconds()
         failureReason = "cancelacion"
-        print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(sources[sourceIndex].code); " | descarga=CANCELADA | http=-1 | m3u=no_validada | motivo="; failureReason; " | segundos="; LiveLocalElapsedText(sourceElapsedMs); " | msFuente="; sourceElapsedMs; " | msDesdeInicio="; elapsedMs
+        PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(sources[sourceIndex].code), " | descarga=CANCELADA | http=-1 | m3u=no_validada | motivo=", failureReason, " | segundos=", LiveLocalElapsedText(sourceElapsedMs), " | msFuente=", sourceElapsedMs, " | msDesdeInicio=", elapsedMs])
         sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "CANCELADA", httpCode: -1, m3uValid: false, elapsedMs: sourceElapsedMs, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
         DeleteFile(pending[identity].path)
         failedCount = failedCount + 1
@@ -999,7 +999,7 @@ sub runLiveLocalRequest()
         indexTimer = CreateObject("roTimespan")
         indexTimer.Mark()
         popularIndex = LivePopularBuildIndex()
-        print "[Praxi][TV Popular] INDICE editorial terminado | ms="; indexTimer.TotalMilliseconds()
+        PraxiLogWriteParts(["[Praxi][TV Popular] INDICE editorial terminado | ms=", indexTimer.TotalMilliseconds()])
         concurrentResult = DownloadLiveLocalM3uSourcesConcurrent(sources, popularIndex, channels, seenIds, downloadedSources, sourceDiagnostics, countryCode, categoryCounts)
         if m.top.cancelRequested then return
         successfulSources = concurrentResult.successfulSources
@@ -1012,7 +1012,7 @@ sub runLiveLocalRequest()
             sourceTimer.Mark()
             downloadResult = DownloadLiveLocalM3u(LiveLocalText(source.url), sourceIndex)
             if m.top.cancelRequested
-                print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=CANCELADA | http=-1 | m3u=no_validada | motivo=cancelacion | segundos="; LiveLocalElapsedText(downloadResult.elapsedMs); " | ms="; downloadResult.elapsedMs
+                PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(source.code), " | descarga=CANCELADA | http=-1 | m3u=no_validada | motivo=cancelacion | segundos=", LiveLocalElapsedText(downloadResult.elapsedMs), " | ms=", downloadResult.elapsedMs])
                 return
             end if
             m3uContent = downloadResult.content
@@ -1023,27 +1023,27 @@ sub runLiveLocalRequest()
                 stats = buildResult.stats
                 sourceElapsedMs = sourceTimer.TotalMilliseconds()
                 sourceDiagnostics.Push({ code: LiveLocalText(source.code), name: LiveLocalText(source.name), downloadStatus: "OK", httpCode: 200, m3uValid: true, elapsedMs: sourceElapsedMs, candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls })
-                print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=OK | http=200 | m3u=valida | segundos="; LiveLocalElapsedText(sourceElapsedMs); " | ms="; sourceElapsedMs
-                print "[Praxi][TV] APORTE | fuente="; LiveLocalText(source.code); " | candidatos="; stats.candidates; " | aceptados="; stats.accepted; " | canalesNuevos="; stats.newChannels; " | urlsAlternativas="; stats.alternateUrls; " | segundosTotalFuente="; LiveLocalElapsedText(sourceElapsedMs)
+                PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(source.code), " | descarga=OK | http=200 | m3u=valida | segundos=", LiveLocalElapsedText(sourceElapsedMs), " | ms=", sourceElapsedMs])
+                PraxiLogWriteParts(["[Praxi][TV] APORTE | fuente=", LiveLocalText(source.code), " | candidatos=", stats.candidates, " | aceptados=", stats.accepted, " | canalesNuevos=", stats.newChannels, " | urlsAlternativas=", stats.alternateUrls, " | segundosTotalFuente=", LiveLocalElapsedText(sourceElapsedMs)])
             else
                 failedSources = failedSources + 1
                 sourceDiagnostics.Push({ code: LiveLocalText(source.code), name: LiveLocalText(source.name), downloadStatus: downloadResult.status, httpCode: downloadResult.code, m3uValid: false, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
                 if downloadResult.code = 200
-                    print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=OK | http=200 | m3u=INVALIDA | motivo=vacia_o_sin_entradas | segundos="; LiveLocalElapsedText(downloadResult.elapsedMs); " | ms="; downloadResult.elapsedMs
+                    PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(source.code), " | descarga=OK | http=200 | m3u=INVALIDA | motivo=vacia_o_sin_entradas | segundos=", LiveLocalElapsedText(downloadResult.elapsedMs), " | ms=", downloadResult.elapsedMs])
                 else
-                    print "[Praxi][TV] FUENTE | fuente="; LiveLocalText(source.code); " | descarga=ERROR | http="; downloadResult.code; " | m3u=no_validada | motivo="; downloadResult.status; " | segundos="; LiveLocalElapsedText(downloadResult.elapsedMs); " | ms="; downloadResult.elapsedMs
+                    PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(source.code), " | descarga=ERROR | http=", downloadResult.code, " | m3u=no_validada | motivo=", downloadResult.status, " | segundos=", LiveLocalElapsedText(downloadResult.elapsedMs), " | ms=", downloadResult.elapsedMs])
                 end if
             end if
         end for
     end if
     if m.top.cancelRequested then return
-    print "[Praxi][TV] RESUMEN | fuentesOk="; successfulSources; "/"; sources.Count(); " | fuentesFallidas="; failedSources; " | canalesUnicos="; channels.Count()
+    PraxiLogWriteParts(["[Praxi][TV] RESUMEN | fuentesOk=", successfulSources, "/", sources.Count(), " | fuentesFallidas=", failedSources, " | canalesUnicos=", channels.Count()])
     if successfulSources > 0
         if sourceKey = "popular"
             sortTimer = CreateObject("roTimespan")
             sortTimer.Mark()
             channels = LiveLocalOrderPopularChannels(channels)
-            print "[Praxi][TV Popular] ORDENACION terminada | ms="; sortTimer.TotalMilliseconds(); " | canales="; channels.Count()
+            PraxiLogWriteParts(["[Praxi][TV Popular] ORDENACION terminada | ms=", sortTimer.TotalMilliseconds(), " | canales=", channels.Count()])
         end if
         logoTimer = invalid
         if sourceKey = "popular"
@@ -1055,7 +1055,7 @@ sub runLiveLocalRequest()
             if m.top.cancelRequested then return
             LiveLocalApplyLogos(channels, logos)
         end if
-        if sourceKey = "popular" then print "[Praxi][TV Popular] LOGOTIPOS terminados | ms="; logoTimer.TotalMilliseconds()
+        if sourceKey = "popular" then PraxiLogWriteParts(["[Praxi][TV Popular] LOGOTIPOS terminados | ms=", logoTimer.TotalMilliseconds()])
         if m.top.cancelRequested then return
         categoryTimer = invalid
         if sourceKey = "popular"
@@ -1063,22 +1063,22 @@ sub runLiveLocalRequest()
             categoryTimer.Mark()
         end if
         categories = LiveLocalBuildCategories(channels)
-        if sourceKey = "popular" then print "[Praxi][TV Popular] CATEGORIAS terminadas | ms="; categoryTimer.TotalMilliseconds()
+        if sourceKey = "popular" then PraxiLogWriteParts(["[Praxi][TV Popular] CATEGORIAS terminadas | ms=", categoryTimer.TotalMilliseconds()])
         indexTimer = invalid
         if sourceKey = "popular"
             indexTimer = CreateObject("roTimespan")
             indexTimer.Mark()
         end if
         channelIndexes = LiveLocalBuildChannelIndexes(channels)
-        if sourceKey <> "popular" then print "[Praxi][TV] TAREA completa | segundos="; LiveLocalElapsedText(totalTimer.TotalMilliseconds()); " | ms="; totalTimer.TotalMilliseconds(); " | canales="; channels.Count(); " | fuentesOk="; successfulSources; " | fuentesFallidas="; failedSources
+        if sourceKey <> "popular" then PraxiLogWriteParts(["[Praxi][TV] TAREA completa | segundos=", LiveLocalElapsedText(totalTimer.TotalMilliseconds()), " | ms=", totalTimer.TotalMilliseconds(), " | canales=", channels.Count(), " | fuentesOk=", successfulSources, " | fuentesFallidas=", failedSources])
         if sourceKey = "popular"
-            print "[Praxi][TV Popular] INDICES de canales terminados | ms="; indexTimer.TotalMilliseconds()
-            print "[Praxi][TV Popular] TAREA completa | segundos="; LiveLocalElapsedText(totalTimer.TotalMilliseconds()); " | ms="; totalTimer.TotalMilliseconds(); " | canales="; channels.Count(); " | fuentesOk="; successfulSources; " | fuentesFallidas="; failedSources
+            PraxiLogWriteParts(["[Praxi][TV Popular] INDICES de canales terminados | ms=", indexTimer.TotalMilliseconds()])
+            PraxiLogWriteParts(["[Praxi][TV Popular] TAREA completa | segundos=", LiveLocalElapsedText(totalTimer.TotalMilliseconds()), " | ms=", totalTimer.TotalMilliseconds(), " | canales=", channels.Count(), " | fuentesOk=", successfulSources, " | fuentesFallidas=", failedSources])
         end if
         m.top.result = { ok: true, sourceKey: sourceKey, message: "Catálogo combinado. Fuentes disponibles: " + successfulSources.ToStr() + "; fallidas: " + failedSources.ToStr(), channels: channels, categories: categories, channelIndexes: channelIndexes, source: "combined", successfulSources: successfulSources, failedSources: failedSources, downloadedSources: downloadedSources, sourceDiagnostics: sourceDiagnostics, refreshGeneration: m.top.refreshGeneration, refreshChannelId: m.top.refreshChannelId }
         return
     end if
     if m.top.cancelRequested then return
-    if sourceKey <> "popular" then print "[Praxi][TV] TAREA completa | segundos="; LiveLocalElapsedText(totalTimer.TotalMilliseconds()); " | ms="; totalTimer.TotalMilliseconds(); " | canales="; channels.Count(); " | fuentesOk="; successfulSources; " | fuentesFallidas="; failedSources
+    if sourceKey <> "popular" then PraxiLogWriteParts(["[Praxi][TV] TAREA completa | segundos=", LiveLocalElapsedText(totalTimer.TotalMilliseconds()), " | ms=", totalTimer.TotalMilliseconds(), " | canales=", channels.Count(), " | fuentesOk=", successfulSources, " | fuentesFallidas=", failedSources])
     m.top.result = { ok: false, sourceKey: sourceKey, message: "No se pudo descargar ninguna de las fuentes de TV.", channels: [], categories: [], channelIndexes: {}, source: "combined", successfulSources: 0, failedSources: failedSources, sourceDiagnostics: sourceDiagnostics, refreshGeneration: m.top.refreshGeneration, refreshChannelId: m.top.refreshChannelId }
 end sub

@@ -5,7 +5,8 @@
     <function name="StartIntro" />
     <function name="StopIntro" />
   </interface>
-  <script type="text/brightscript" uri="pkg:/components/IntroScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
+    <script type="text/brightscript" uri="pkg:/components/IntroScreen.brs" />
   <children>
     <Video id="introVideo" width="1920" height="1080" enableUI="false" />
     <Rectangle id="introCover" width="1920" height="1080" color="0x0D242AFF" opacity="1" />

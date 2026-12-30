@@ -136,7 +136,7 @@ end function
 ' Registra la existencia, tipo declarado y valor real del campo length sin modificarlo.
 sub IplLogContentLength(stage as String, node as Dynamic)
     if node = invalid
-        print "[Praxi][YouTube][Inv][TL] contentLength etapa=" + stage + " nodo=invalid"
+        PraxiLogWrite("[Praxi][YouTube][Inv][TL] contentLength etapa=" + stage + " nodo=invalid")
         return
     end if
     hasLength = node.hasField("length")
@@ -144,9 +144,9 @@ sub IplLogContentLength(stage as String, node as Dynamic)
     if hasLength
         fieldType = node.getFieldType("length")
         rawLength = node.getField("length")
-        print "[Praxi][YouTube][Inv][TL] contentLength etapa=" + stage + " subtype=" + nodeType + " hasField=true fieldType=" + fieldType + " valueType=" + Type(rawLength) + " value=" + IplNum(rawLength).ToStr()
+        PraxiLogWrite("[Praxi][YouTube][Inv][TL] contentLength etapa=" + stage + " subtype=" + nodeType + " hasField=true fieldType=" + fieldType + " valueType=" + Type(rawLength) + " value=" + IplNum(rawLength).ToStr())
     else
-        print "[Praxi][YouTube][Inv][TL] contentLength etapa=" + stage + " subtype=" + nodeType + " hasField=false"
+        PraxiLogWrite("[Praxi][YouTube][Inv][TL] contentLength etapa=" + stage + " subtype=" + nodeType + " hasField=false")
     end if
 end sub
 
@@ -593,7 +593,7 @@ function PlayStream(args as Object) as Boolean
     m.sourceClass = IplSourceClass(streamUrl, streamFormat)
     content.url = streamUrl
     content.streamformat = streamFormat
-    print "[Praxi][YouTube][Inv] fuente configurada tipo=" + m.sourceClass + " formato=" + UCase(streamFormat)
+    PraxiLogWrite("[Praxi][YouTube][Inv] fuente configurada tipo=" + m.sourceClass + " formato=" + UCase(streamFormat))
     content.title = IplStr(args.title)
     m.isLive = (args.isLive = true)
     secs = IplNum(args.length)
@@ -612,10 +612,10 @@ function PlayStream(args as Object) as Boolean
     m.vid.notificationInterval = 0.5
     IplLogContentLength("nuevo antes de asignar Video.content", content)
     IplLogContentLength("anterior antes de asignar Video.content", m.vid.content)
-    print "[Praxi][YouTube][Inv][TL] asignacion previa fuente=" + m.sourceClass + " api=" + secs.ToStr() + " videoDurationPrevio=" + IplNum(m.vid.duration).ToStr()
+    PraxiLogWrite("[Praxi][YouTube][Inv][TL] asignacion previa fuente=" + m.sourceClass + " api=" + secs.ToStr() + " videoDurationPrevio=" + IplNum(m.vid.duration).ToStr())
     m.vid.content = content
     IplLogContentLength("Video.content después de asignar", m.vid.content)
-    print "[Praxi][YouTube][Inv][TL] asignacion completada fuente=" + m.sourceClass + " videoDuration=" + IplNum(m.vid.duration).ToStr()
+    PraxiLogWrite("[Praxi][YouTube][Inv][TL] asignacion completada fuente=" + m.sourceClass + " videoDuration=" + IplNum(m.vid.duration).ToStr())
     m.vid.control = "play"
     m.saveTimer.control = "stop"
     m.saveTimer.control = "start"
@@ -714,19 +714,19 @@ end function
 sub OnIplState()
     if m.active <> true then return
     st = IplStr(m.vid.state)
-    print "[Praxi][YouTube][Inv] reproductor estado=" + st
+    PraxiLogWrite("[Praxi][YouTube][Inv] reproductor estado=" + st)
     if st = "buffering" then IplBusyShow()
     if st = "playing"
         playingContentLength = invalid
         if m.vid.content <> invalid then playingContentLength = m.vid.content.length
-        print "[Praxi][YouTube][Inv][TL] playing fuente=" + m.sourceClass + " videoFormat=" + IplStr(m.vid.videoFormat) + " duration=" + IplNum(m.vid.duration).ToStr() + " contentLengthTipo=" + Type(playingContentLength) + " contentLength=" + IplNum(playingContentLength).ToStr() + " api=" + IplNum(m.knownLength).ToStr() + " timeToStartStreaming=" + IplNum(m.vid.timeToStartStreaming).ToStr()
+        PraxiLogWrite("[Praxi][YouTube][Inv][TL] playing fuente=" + m.sourceClass + " videoFormat=" + IplStr(m.vid.videoFormat) + " duration=" + IplNum(m.vid.duration).ToStr() + " contentLengthTipo=" + Type(playingContentLength) + " contentLength=" + IplNum(playingContentLength).ToStr() + " api=" + IplNum(m.knownLength).ToStr() + " timeToStartStreaming=" + IplNum(m.vid.timeToStartStreaming).ToStr())
         if m.resumePending = true
             resumeAt = m.resumeTarget
             m.resumePending = false
             m.seekTarget = resumeAt
             m.seekPendingTicks = 0
             m.vid.seek = resumeAt
-            print "[Praxi][YouTube][Inv][TL] reanudacion solicitada tras playing objetivo=" + resumeAt.ToStr()
+            PraxiLogWrite("[Praxi][YouTube][Inv][TL] reanudacion solicitada tras playing objetivo=" + resumeAt.ToStr())
         end if
     end if
     if st = "playing" or st = "paused" then IplBusyHide()

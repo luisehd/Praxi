@@ -2,6 +2,17 @@ sub init()
     m.top.functionName = "runLiveCatalogCache"
 end sub
 
+sub LiveCatalogCacheWriteStage(stageName as String, totalClock as Object, stageClock as Object, detail = "" as String)
+    stageMs = 0 : totalMs = 0
+    previousStage = SafeStr(m.top.stage)
+    if previousStage = "" then previousStage = "inicio"
+    if stageClock <> invalid then stageMs = Int(stageClock.TotalMilliseconds())
+    if totalClock <> invalid then totalMs = Int(totalClock.TotalMilliseconds())
+    m.top.stage = stageName
+    PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura etapa=" + stageName + " | etapaAnterior=" + previousStage + " | msEtapaAnterior=" + stageMs.ToStr() + " | msTotal=" + totalMs.ToStr() + detail)
+    if stageClock <> invalid then stageClock.Mark()
+end sub
+
 function LiveCatalogCacheIsStringType(valueType as String) as Boolean
     return valueType = "String" or valueType = "roString"
 end function
@@ -414,93 +425,6 @@ function LiveCatalogCacheCloneCategory(category as Object, categoryIndex as Inte
     }
 end function
 
-function LiveCatalogCachePrimitiveKind(value as Dynamic) as String
-    valueType = Type(value)
-    if valueType = "String" or valueType = "roString" then return "string"
-    if valueType = "Boolean" or valueType = "roBoolean" then return "boolean"
-    if valueType = "Integer" or valueType = "roInteger" or valueType = "roInt" then return "integer"
-    if valueType = "LongInteger" or valueType = "roLongInteger" then return "long"
-    if valueType = "Float" or valueType = "roFloat" then return "float"
-    if valueType = "Double" or valueType = "roDouble" then return "double"
-    if Left(valueType, 2) <> "ro" then return ""
-    if GetInterface(value, "ifString") <> invalid then return "string"
-    if GetInterface(value, "ifBoolean") <> invalid then return "boolean"
-    if GetInterface(value, "ifInt") <> invalid then return "integer"
-    if GetInterface(value, "ifLongInt") <> invalid then return "long"
-    if GetInterface(value, "ifFloat") <> invalid then return "float"
-    if GetInterface(value, "ifDouble") <> invalid then return "double"
-    return ""
-end function
-
-function LiveCatalogCacheReferenceInStack(value as Dynamic, state as Object) as Boolean
-    if state.utils = invalid then return false
-    for each ancestor in state.referenceStack
-        if state.utils.IsSameObject(value, ancestor) then return true
-    end for
-    return false
-end function
-
-function LiveCatalogCacheNormalizeDto(value as Dynamic, keyPath as String, depth as Integer, state as Object) as Dynamic
-    if depth > 64
-        state.failed = true
-        state.failureReason = "referencia_circular_o_profundidad_excesiva"
-        state.foundType = Type(value)
-        state.foundPath = keyPath
-        return invalid
-    end if
-    if value = invalid then return invalid
-    valueType = Type(value)
-    if valueType = "roAssociativeArray"
-        if LiveCatalogCacheReferenceInStack(value, state)
-            state.failed = true : state.failureReason = "referencia_circular"
-            state.foundType = valueType : state.foundPath = keyPath
-            return invalid
-        end if
-        state.referenceStack.Push(value)
-        normalizedObject = {}
-        for each childKey in value
-            childName = SafeStr(childKey)
-            normalizedChild = LiveCatalogCacheNormalizeDto(value[childKey], keyPath + "." + childName, depth + 1, state)
-            if state.failed then return invalid
-            normalizedObject[childName] = normalizedChild
-        end for
-        state.referenceStack.Pop()
-        return normalizedObject
-    else if valueType = "roArray"
-        if LiveCatalogCacheReferenceInStack(value, state)
-            state.failed = true : state.failureReason = "referencia_circular"
-            state.foundType = valueType : state.foundPath = keyPath
-            return invalid
-        end if
-        state.referenceStack.Push(value)
-        normalizedArray = []
-        childIndex = 0
-        for each childValue in value
-            normalizedChild = LiveCatalogCacheNormalizeDto(childValue, keyPath + "[" + childIndex.ToStr() + "]", depth + 1, state)
-            if state.failed then return invalid
-            normalizedArray.Push(normalizedChild)
-            childIndex = childIndex + 1
-        end for
-        state.referenceStack.Pop()
-        return normalizedArray
-    end if
-    primitiveKind = LiveCatalogCachePrimitiveKind(value)
-    if primitiveKind = "string" then return Left(value, Len(value))
-    if primitiveKind = "boolean"
-        if value then return true
-        return false
-    end if
-    if primitiveKind = "integer" then return Int(value)
-    if primitiveKind = "long" then return value + 0&
-    if primitiveKind = "float" then return value + 0.0
-    if primitiveKind = "double" then return value + 0#
-    state.failed = true
-    state.failureReason = "tipo_no_serializable"
-    state.foundType = valueType
-    state.foundPath = keyPath
-    return invalid
-end function
-
 function LiveCatalogCacheBuildIndexes(channels as Object) as Object
     byCategory = {}
     byId = {}
@@ -731,72 +655,48 @@ end function
 
 function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as String, expectedValue as Dynamic) as Object
     status = { found: false, key: "clave_ausente", token: "clave_ausente", isInteger: false, matches: false }
-    index = 1
-    while index <= Len(jsonText)
-        if Mid(jsonText, index, 1) = Chr(34)
-            keyStart = index + 1
-            cursor = keyStart
-            while cursor <= Len(jsonText)
-                charValue = Mid(jsonText, cursor, 1)
-                if charValue = Chr(92)
-                    cursor = cursor + 2
-                else if charValue = Chr(34)
-                    exit while
-                else
-                    cursor = cursor + 1
-                end if
-            end while
-            if cursor > Len(jsonText) then exit while
-            keyText = Mid(jsonText, keyStart, cursor - keyStart)
-            afterKey = cursor + 1
-            while afterKey <= Len(jsonText)
-                if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, afterKey, 1)) then exit while
-                afterKey = afterKey + 1
-            end while
-            if afterKey <= Len(jsonText) and Mid(jsonText, afterKey, 1) = ":" and LCase(keyText) = LCase(fieldName)
-                status.found = true
-                status.key = keyText
-                valueStart = afterKey + 1
-                while valueStart <= Len(jsonText)
-                    if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, valueStart, 1)) then exit while
-                    valueStart = valueStart + 1
-                end while
-                if valueStart > Len(jsonText) then return status
-                valueEnd = valueStart
-                if Mid(jsonText, valueStart, 1) = Chr(34)
-                    valueEnd = valueStart + 1
-                    while valueEnd <= Len(jsonText)
-                        charValue = Mid(jsonText, valueEnd, 1)
-                        if charValue = Chr(92)
-                            valueEnd = valueEnd + 2
-                        else if charValue = Chr(34)
-                            exit while
-                        else
-                            valueEnd = valueEnd + 1
-                        end if
-                    end while
-                    if valueEnd <= Len(jsonText) then
-                        status.token = Mid(jsonText, valueStart, valueEnd - valueStart + 1)
-                    else
-                        status.token = Mid(jsonText, valueStart)
-                    end if
-                else
-                    while valueEnd <= Len(jsonText)
-                        charValue = Mid(jsonText, valueEnd, 1)
-                        if charValue = "," or charValue = "}" or charValue = "]" or LiveCatalogCacheJsonWhitespace(charValue) then exit while
-                        valueEnd = valueEnd + 1
-                    end while
-                    status.token = Mid(jsonText, valueStart, valueEnd - valueStart)
-                end if
-                status.isInteger = LiveCatalogCacheJsonTokenIsInteger(status.token)
-                status.matches = status.isInteger and status.token = expectedValue.ToStr()
-                return status
-            end if
-            index = cursor + 1
-        else
-            index = index + 1
-        end if
+    marker = Chr(34) + fieldName + Chr(34)
+    keyStart = Instr(1, jsonText, marker)
+    if keyStart <= 0 then return status
+    previous = keyStart - 1
+    while previous > 0
+        if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, previous, 1)) then exit while
+        previous = previous - 1
     end while
+    if previous <= 0 then return status
+    previousChar = Mid(jsonText, previous, 1)
+    if previousChar <> "{" and previousChar <> "," then return status
+    status.found = true
+    status.key = fieldName
+    cursor = keyStart + Len(marker)
+    while cursor <= Len(jsonText)
+        if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, cursor, 1)) then exit while
+        cursor = cursor + 1
+    end while
+    if cursor > Len(jsonText) then return status
+    if Mid(jsonText, cursor, 1) <> ":" then return status
+    cursor = cursor + 1
+    while cursor <= Len(jsonText)
+        if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, cursor, 1)) then exit while
+        cursor = cursor + 1
+    end while
+    if cursor > Len(jsonText) then return status
+    token = ""
+    tokenLength = 0
+    while cursor <= Len(jsonText) and tokenLength < 32
+        charValue = Mid(jsonText, cursor, 1)
+        if charValue = "," or charValue = "}" or charValue = "]" or LiveCatalogCacheJsonWhitespace(charValue) then exit while
+        token = token + charValue
+        tokenLength = tokenLength + 1
+        cursor = cursor + 1
+    end while
+    status.token = token
+    if tokenLength = 32 and cursor <= Len(jsonText)
+        charValue = Mid(jsonText, cursor, 1)
+        if charValue <> "," and charValue <> "}" and charValue <> "]" and not LiveCatalogCacheJsonWhitespace(charValue) then return status
+    end if
+    status.isInteger = LiveCatalogCacheJsonTokenIsInteger(token)
+    status.matches = status.isInteger and token = expectedValue.ToStr()
     return status
 end function
 
@@ -920,6 +820,11 @@ sub LiveCatalogCacheRead()
 end sub
 
 sub LiveCatalogCacheWrite()
+    writeClock = CreateObject("roTimespan")
+    writeClock.Mark()
+    stageClock = CreateObject("roTimespan")
+    stageClock.Mark()
+    LiveCatalogCacheWriteStage("iniciada", writeClock, stageClock)
     catalog = m.top.catalog
     m.top.catalog = invalid
     path = LiveCatalogCachePath()
@@ -972,9 +877,9 @@ sub LiveCatalogCacheWrite()
         m.top.result = { ok: false, stage: "validar_entrada", reason: "timestamp_invalido", cacheAnterior: cacheAnterior }
         return
     end if
-    writeClock = CreateObject("roTimespan")
-    writeClock.Mark()
-    dtoState = { failed: false, failureReason: "", foundType: "", foundPath: "", referenceStack: [], utils: CreateObject("roUtils") }
+    LiveCatalogCacheWriteStage("normalizar", writeClock, stageClock, " | estrategia=DTO_validado_sin_copia_profunda")
+    dtoState = { failed: false, failureReason: "", foundType: "", foundPath: "" }
+    LiveCatalogCacheWriteStage("construir_dto", writeClock, stageClock)
     safeChannels = []
     optionCount = 0
     channelIndex = 0
@@ -1006,19 +911,9 @@ sub LiveCatalogCacheWrite()
         generatedAtCdmx: generatedCdmx, sourcesFingerprint: SafeStr(m.top.sourcesFingerprint),
         categories: safeCategories, channels: safeChannels
     }
-    normalizedDocument = LiveCatalogCacheNormalizeDto(document, "$", 0, dtoState)
-    if dtoState.failed or normalizedDocument = invalid
-        failureReason = dtoState.failureReason
-        if failureReason = "" then failureReason = "tipo_no_serializable"
-        m.top.result = { ok: false, stage: "validar_dto", reason: failureReason, tipo: dtoState.foundType, ruta: dtoState.foundPath, cacheAnterior: cacheAnterior }
-        document = invalid : normalizedDocument = invalid : catalog = invalid
-        safeChannels = invalid : safeCategories = invalid
-        return
-    end if
-    document = invalid
-    document = normalizedDocument
-    normalizedDocument = invalid
+    normalizedDocument = document
     safeChannels = invalid : safeCategories = invalid
+    LiveCatalogCacheWriteStage("serializando", writeClock, stageClock)
     json = FormatJson(document)
     if json = invalid or json = ""
         serialType = dtoState.foundType : serialPath = dtoState.foundPath
@@ -1028,24 +923,29 @@ sub LiveCatalogCacheWrite()
         json = invalid : document = invalid : catalog = invalid
         return
     end if
+    jsonBytes = CreateObject("roByteArray")
+    jsonBytes.FromAsciiString(json)
+    bytesJson = jsonBytes.Count()
+    jsonBytes = invalid
+    LiveCatalogCacheWriteStage("serializar", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr())
     expectedGeneratedEpoch = LiveCatalogCacheEpoch(document.generatedAtEpoch)
     expectedExpiresEpoch = expectedGeneratedEpoch + 43200&
+    LiveCatalogCacheWriteStage("validar_token", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr())
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "generatedAtEpoch", expectedGeneratedEpoch)
     expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "expiresAtEpoch", expectedExpiresEpoch)
     if not generatedToken.matches
+        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
         m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
     if not expiresToken.matches
+        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
         m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
-    jsonBytes = CreateObject("roByteArray")
-    jsonBytes.FromAsciiString(json)
-    bytesJson = jsonBytes.Count()
-    jsonBytes = invalid
+    LiveCatalogCacheWriteStage("escribir_temporal", writeClock, stageClock)
     if fs.Exists(tempPath) and not fs.Delete(tempPath)
         m.top.result = { ok: false, stage: "limpiar_temporal", reason: "temporal_previo_no_eliminable", bytesJson: bytesJson, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
@@ -1071,6 +971,7 @@ sub LiveCatalogCacheWrite()
         fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
         return
     end if
+    LiveCatalogCacheWriteStage("leer_temporal", writeClock, stageClock)
     verifyText = ReadAsciiFile(tempPath)
     if verifyText = ""
         m.top.result = { ok: false, stage: "leer_temporal", reason: "lectura_vacia", bytesArchivo: bytesFile, cacheAnterior: cacheAnterior }
@@ -1081,18 +982,22 @@ sub LiveCatalogCacheWrite()
     readBytes.FromAsciiString(verifyText)
     bytesRead = readBytes.Count()
     readBytes = invalid
+    LiveCatalogCacheWriteStage("validar_token_temporal", writeClock, stageClock)
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "generatedAtEpoch", expectedGeneratedEpoch)
     expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "expiresAtEpoch", expectedExpiresEpoch)
     if not generatedToken.matches
+        LiveCatalogCacheWriteStage("validar_token_temporal_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
         m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_leido_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
         fs.Delete(tempPath) : verifyText = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
     if not expiresToken.matches
+        LiveCatalogCacheWriteStage("validar_token_temporal_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
         m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_leido_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
         fs.Delete(tempPath) : verifyText = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
+    LiveCatalogCacheWriteStage("validar_dto", writeClock, stageClock)
     verify = ParseJson(verifyText)
     verifyText = invalid
     if verify = invalid or Type(verify) <> "roAssociativeArray"
@@ -1199,6 +1104,7 @@ sub LiveCatalogCacheWrite()
         fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
         return
     end if
+    LiveCatalogCacheWriteStage("promover", writeClock, stageClock)
     if hadOld
         if not MoveFile(path, backupPath)
             m.top.result = { ok: false, stage: "respaldar_definitivo", reason: "movimiento_a_respaldo_fallido", bytesJson: bytesJson, cacheAnterior: "conservada" }
@@ -1242,12 +1148,16 @@ sub LiveCatalogCacheWrite()
                 finalReadBytes.FromAsciiString(finalText)
                 finalReadCount = finalReadBytes.Count()
                 finalReadBytes = invalid
+                LiveCatalogCacheWriteStage("validar_token_definitivo", writeClock, stageClock)
+                LiveCatalogCacheWriteStage("validar_token_definitivo", writeClock, stageClock)
                 finalGeneratedToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "generatedAtEpoch", expectedGeneratedEpoch)
                 finalExpiresToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "expiresAtEpoch", expectedExpiresEpoch)
                 if not finalGeneratedToken.matches
+                    LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + finalGeneratedToken.token)
                     finalFailReason = "generated_at_epoch_json_definitivo_distinto" : finalFailField = "generatedAtEpoch"
                     finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = finalGeneratedToken.token : finalTokenDiagnostic = finalGeneratedToken.token
                 else if not finalExpiresToken.matches
+                    LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + finalExpiresToken.token)
                     finalFailReason = "expires_at_epoch_json_definitivo_distinto" : finalFailField = "expiresAtEpoch"
                     finalExpected = expectedExpiresEpoch.ToStr() : finalActual = finalExpiresToken.token : finalTokenDiagnostic = finalExpiresToken.token
                 end if
@@ -1382,8 +1292,28 @@ end sub
 sub runLiveCatalogCache()
     action = LCase(SafeStr(m.top.action))
     if action = "write"
+        runClock = CreateObject("roTimespan")
+        runClock.Mark()
         LiveCatalogCacheWrite()
+        if m.top.result = invalid
+            m.top.result = { ok: false, stage: SafeStr(m.top.stage), reason: "tarea_sin_resultado", cacheAnterior: "desconocida" }
+        end if
+        elapsedMs = Int(runClock.TotalMilliseconds())
+        finalResult = m.top.result
+        finalResult.ms = elapsedMs
+        m.top.result = finalResult
+        if m.top.result.ok = true
+            PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=ok | msTotal=" + elapsedMs.ToStr())
+        else
+            failureStage = SafeStr(m.top.result.stage)
+            failureReason = SafeStr(m.top.result.reason)
+            failureToken = ""
+            if m.top.result.tokenLeido <> invalid then failureToken = " | tokenLeido=" + SafeStr(m.top.result.tokenLeido)
+            PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + failureToken + " | msTotal=" + elapsedMs.ToStr())
+        end if
+        m.top.stage = "resultado_final"
     else
         LiveCatalogCacheRead()
+        if m.top.result = invalid then m.top.result = { ok: false, exists: false, reason: "tarea_sin_resultado" }
     end if
 end sub

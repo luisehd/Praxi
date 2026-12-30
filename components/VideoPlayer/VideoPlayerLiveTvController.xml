@@ -13,5 +13,6 @@
     <field id="stallSequence" type="integer" value="0" alwaysNotify="true" />
     <field id="timeout" type="assocarray" alwaysNotify="true" />
   </interface>
-  <script type="text/brightscript" uri="pkg:/components/VideoPlayer/VideoPlayerLiveTvController.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
+    <script type="text/brightscript" uri="pkg:/components/VideoPlayer/VideoPlayerLiveTvController.brs" />
 </component>

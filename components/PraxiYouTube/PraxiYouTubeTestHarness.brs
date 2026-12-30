@@ -12,7 +12,7 @@ sub InvTestRun(screen as Object)
     screen.setMessagePort(port)
     scene = screen.CreateScene("PraxiYouTubeTestScene")
     if scene = invalid
-        print "[Praxi][InvTest] No se pudo crear PraxiYouTubeTestScene"
+        PraxiLogWrite("[Praxi][InvTest] No se pudo crear PraxiYouTubeTestScene")
         return
     end if
     screen.show()

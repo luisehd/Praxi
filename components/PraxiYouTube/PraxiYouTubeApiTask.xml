@@ -4,5 +4,6 @@
         <field id="request" type="assocarray" />
         <field id="result" type="assocarray" alwaysNotify="true" />
     </interface>
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeApiTask.brs" />
 </component>

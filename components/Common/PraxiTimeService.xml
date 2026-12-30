@@ -6,11 +6,13 @@
         <field id="ready" type="boolean" value="false" />
         <field id="syncVersion" type="integer" value="0" alwaysNotify="true" />
     </interface>
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
     <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
     <script type="text/brightscript" uri="pkg:/components/Common/PraxiTime.brs" />
     <script type="text/brightscript" uri="pkg:/components/Common/PraxiTimeService.brs" />
     <children>
         <PraxiTimeSyncTask id="syncTask" />
         <Timer id="refreshTimer" duration="900.0" repeat="true" />
+        <Timer id="logStampTimer" duration="1.0" repeat="true" />
     </children>
 </component>

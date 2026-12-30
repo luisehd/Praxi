@@ -288,7 +288,7 @@ sub InvScrListAdd(action as String, data as Object)
     if data.input <> invalid then req.input = InvScrStr(data.input)
     if data.slot <> invalid then req.slot = data.slot
     if data.page <> invalid then req.page = data.page
-    if action = "homerow" and req.slot = 0 and req.page = 1 then print "[Praxi][YouTube][Inv] inicio idioma=" + req.lang + " region=" + req.region
+    if action = "homerow" and req.slot = 0 and req.page = 1 then PraxiLogWrite("[Praxi][YouTube][Inv] inicio idioma=" + req.lang + " region=" + req.region)
     m.listQueue.Push(req)
 end sub
 
@@ -357,7 +357,7 @@ end function
 ' Resumen en el log cuando no quedan filas en vuelo; avisa si la instancia no devolvió categorías.
 sub InvScrHomeSummary()
     if m.homeTimer = invalid then return
-    print "[Praxi][YouTube][Inv] inicio resumen filas_ok=" + m.homeOk.ToStr() + " filas_fallidas=" + m.homeFail.ToStr() + " ms=" + m.homeTimer.TotalMilliseconds().ToStr()
+    PraxiLogWrite("[Praxi][YouTube][Inv] inicio resumen filas_ok=" + m.homeOk.ToStr() + " filas_fallidas=" + m.homeFail.ToStr() + " ms=" + m.homeTimer.TotalMilliseconds().ToStr())
     if m.homeOk = 0 and m.homeFail >= 3 and m.tab = "home"
         m.status.text = "Esta instancia no devolvió categorías. Revisa la instancia en Ajustes de Praxi."
     end if
@@ -557,7 +557,7 @@ sub InvScrRunPendingDash()
     requestedId = m.pendingDashId
     m.pendingDashId = ""
     if requestedId <> m.currentVideoId then return
-    print "[Praxi][YouTube][Inv] consulta diferida id=" + requestedId
+    PraxiLogWrite("[Praxi][YouTube][Inv] consulta diferida id=" + requestedId)
     pendingAction = m.pendingDashAction
     if pendingAction <> "dashbackup" then pendingAction = "dashfiltered"
     InvScrRun(pendingAction, { id: requestedId })
@@ -640,7 +640,7 @@ sub OnInvApiResult()
     res = m.apiTask.result
     if res = invalid then return
     if (InvScrStr(res.action) = "dashfiltered" or InvScrStr(res.action) = "dashbackup") and InvScrStr(res.videoId) <> m.currentVideoId
-        print "[Praxi][YouTube][Inv] respuesta obsoleta descartada solicitado=" + InvScrStr(res.videoId) + " actual=" + m.currentVideoId
+        PraxiLogWrite("[Praxi][YouTube][Inv] respuesta obsoleta descartada solicitado=" + InvScrStr(res.videoId) + " actual=" + m.currentVideoId)
         InvScrRunPendingDash()
         return
     end if
@@ -664,7 +664,7 @@ sub OnInvApiResult()
     end if
     if res.ok <> true
         if res.action = "dashfiltered" or res.action = "dashbackup"
-            print "[Praxi][YouTube][Inv] consulta de reproducción sin flujos válidos codigo=" + InvScrNumText(res.code) + " motivo=" + InvScrStr(res.error)
+            PraxiLogWrite("[Praxi][YouTube][Inv] consulta de reproducción sin flujos válidos codigo=" + InvScrNumText(res.code) + " motivo=" + InvScrStr(res.error))
         end if
         m.status.text = InvScrStr(res.error)
         if res.action = "dashbackup" or (res.action = "dashfiltered" and res.backupAttempted = true)
@@ -730,7 +730,7 @@ end sub
 sub InvScrHandlePopular(res as Object)
     okText = "no"
     if res.ok = true then okText = "si"
-    print "[Praxi][YouTube][Inv] populares ok=" + okText + " items=" + res.items.Count().ToStr() + " error=" + InvScrStr(res.error)
+    PraxiLogWrite("[Praxi][YouTube][Inv] populares ok=" + okText + " items=" + res.items.Count().ToStr() + " error=" + InvScrStr(res.error))
     if m.tab <> "home" then return
     if res.ok = true
         if res.items.Count() = 0

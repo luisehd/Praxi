@@ -636,7 +636,7 @@ sub PraxiMemLog(stage as String)
         end if
     end if
     line = "[MEM] " + stage + " · " + detail
-    print line
+    PraxiLogWrite(line)
     PraxiAppendTvLogEntry(line)
 end sub
 
@@ -681,19 +681,13 @@ sub PraxiAudioTrackLog(message as String, scope = "VOD/Audio" as String)
     if sourceCode = "" then sourceCode = "--"
     if title = "" then title = "--" else title = Left(title, 7)
     line = "[" + sourceCode + "] [" + title + "] " + message
-    print line
+    PraxiLogWrite(line)
     if category = "TV"
         PraxiAppendTvLogEntry(line)
     else
         PraxiAppendLogEntry(line, category)
     end if
 end sub
-
-function PraxiLogTimestamp() as String
-    dt = CreateObject("roDateTime")
-    dt.ToLocalTime()
-    return Right("0" + dt.GetDayOfMonth().ToStr(), 2) + "/" + Right("0" + dt.GetMonth().ToStr(), 2) + " " + Right("0" + dt.GetHours().ToStr(), 2) + ":" + Right("0" + dt.GetMinutes().ToStr(), 2) + ":" + Right("0" + dt.GetSeconds().ToStr(), 2)
-end function
 
 sub PraxiAppendLogEntry(line as String, category = "Peliculas" as String)
     reg = CreateObject("roRegistrySection", "PraxiLogs")
@@ -702,7 +696,7 @@ sub PraxiAppendLogEntry(line as String, category = "Peliculas" as String)
     if seqText <> "" then seq = Val(seqText)
     seq = seq + 1
     slot = seq mod 90
-    stampedLine = PraxiLogTimestamp() + " " + line
+    stampedLine = PraxiLogPrefix() + " " + line
     reg.Write("entry90_" + slot.ToStr(), stampedLine)
     reg.Write("cat90_" + slot.ToStr(), category)
     reg.Write("seq", seq.ToStr())
@@ -715,7 +709,7 @@ sub PraxiAppendTvLogEntry(line as String)
     seqText = reg.Read("seq")
     if seqText <> "" then seq = Val(seqText)
     seq = seq + 1
-    reg.Write("entry_" + (seq mod 200).ToStr(), PraxiLogTimestamp() + " " + PraxiTvLogClean(line))
+    reg.Write("entry_" + (seq mod 200).ToStr(), PraxiLogPrefix() + " " + PraxiTvLogClean(line))
     reg.Write("seq", seq.ToStr())
     reg.Flush()
 end sub
@@ -888,7 +882,7 @@ sub OnVideoState(event as Object)
     if m.osdMode = "live" and m.localLiveActive
         currentState = SafeStr(m.video.state)
         if SafeStr(state) <> currentState
-            print "[Praxi][TV Local] Evento de estado obsoleto descartado | recibido=" + SafeStr(state) + " | actual=" + currentState + " | alternativa=" + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | intento=" + m.localLiveAttempt.ToStr()
+            PraxiLogWrite("[Praxi][TV Local] Evento de estado obsoleto descartado | recibido=" + SafeStr(state) + " | actual=" + currentState + " | alternativa=" + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | intento=" + m.localLiveAttempt.ToStr())
             return
         end if
     end if
@@ -969,7 +963,7 @@ sub OnVideoState(event as Object)
             if errorCode = invalid then errorCode = 0
             fase = "antes de playing"
             if m.localLiveEverPlayed then fase = "posterior a playing"
-            print "[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, m.localLiveIndex) + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | fase=" + fase
+            PraxiLogWrite("[Praxi][TV Local] Falló alternativa " + (m.localLiveIndex + 1).ToStr() + "/" + m.localLiveUrls.Count().ToStr() + " | fuente=" + LocalLiveSourceCodeAt(m.localLiveSourceCodes, m.localLiveIndex) + " | canal=" + SafeStr(m.top.channelName) + " | error=" + errorCode.ToStr() + " | fase=" + fase)
             if TryNextLocalLiveUrl("error", m.localLiveAttemptContext) then return
             FinishLocalLiveFailure(errorCode)
             return

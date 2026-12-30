@@ -27,7 +27,7 @@ function rpHdTaskMovieOption(request as object, answer as object, fetcher as dyn
     provider = orbitText(answer.provider,30)
     if type(rawItem) <> "roAssociativeArray" or provider = "" or provider = "all" then return answer
     if orbitText(rawItem.kind,10) <> "movie" then return answer
-    print "[Praxi][VOD] Tarea iniciada · fuente=" + PraxiProviderLogCode(provider)
+    PraxiLogWrite("[Praxi][VOD] Tarea iniciada · fuente=" + PraxiProviderLogCode(provider))
     queries = []
     cleanT = rpHdTaskCleanTitle(orbitText(rawItem.title,200))
     if cleanT <> "" then queries.push(cleanT)
@@ -35,7 +35,7 @@ function rpHdTaskMovieOption(request as object, answer as object, fetcher as dyn
     if origT <> "" and lcase(origT) <> lcase(cleanT) then queries.push(origT)
     for each qTerm in queries
         if rpHdTaskMovieOptionExpired()
-            print "[Praxi][VOD] Tiempo agotado · fuente=" + PraxiProviderLogCode(provider)
+            PraxiLogWrite("[Praxi][VOD] Tiempo agotado · fuente=" + PraxiProviderLogCode(provider))
             exit for
         end if
         catPage = rpHdTaskCatalogPage(provider,"movie",1,qTerm,fetcher)
@@ -45,7 +45,7 @@ function rpHdTaskMovieOption(request as object, answer as object, fetcher as dyn
                     answer.ok = true
                     answer.item = cand
                     answer.message = ""
-                    print "[Praxi][VOD] Coincidencia encontrada · fuente=" + PraxiProviderLogCode(provider)
+                    PraxiLogWrite("[Praxi][VOD] Coincidencia encontrada · fuente=" + PraxiProviderLogCode(provider))
                     return answer
                 end if
             end for

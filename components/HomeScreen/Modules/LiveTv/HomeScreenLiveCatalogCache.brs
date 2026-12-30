@@ -387,17 +387,64 @@ sub LiveCatalogTryWrite()
     task.generatedAtEpoch = generated
     task.generatedAtCdmx = PraxiTimeCdmxIso(generated)
     task.catalog = m.liveCatalogPendingWrite
+    task.ObserveField("stage", "OnLiveCatalogCacheWriteStage")
     task.ObserveField("result", "OnLiveCatalogCacheWriteResult")
     m.liveCatalogCacheWriteTask = task
+    m.liveCatalogWriteLastStage = "iniciada"
+    m.liveCatalogWriteTimedOut = false
+    m.liveCatalogWriteClock = CreateObject("roTimespan")
+    m.liveCatalogWriteClock.Mark()
+    if m.liveCatalogWriteWatchdogTimer = invalid
+        m.liveCatalogWriteWatchdogTimer = m.top.CreateChild("Timer")
+        if m.liveCatalogWriteWatchdogTimer <> invalid
+            m.liveCatalogWriteWatchdogTimer.duration = 30.0
+            m.liveCatalogWriteWatchdogTimer.repeat = false
+            m.liveCatalogWriteWatchdogTimer.ObserveField("fire", "OnLiveCatalogCacheWriteWatchdog")
+        end if
+    end if
+    if m.liveCatalogWriteWatchdogTimer <> invalid
+        m.liveCatalogWriteWatchdogTimer.control = "stop"
+        m.liveCatalogWriteWatchdogTimer.control = "start"
+    else
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=vigilancia_no_disponible")
+    end if
     task.control = "RUN"
+end sub
+
+sub OnLiveCatalogCacheWriteStage(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.liveCatalogCacheWriteTask = invalid then return
+    if not task.isSameNode(m.liveCatalogCacheWriteTask) then return
+    m.liveCatalogWriteLastStage = SafeStr(event.GetData())
+end sub
+
+sub OnLiveCatalogCacheWriteWatchdog(event as Object)
+    if m.liveCatalogCacheWriteTask = invalid or m.liveCatalogWriteTimedOut = true then return
+    elapsedMs = 0
+    if m.liveCatalogWriteClock <> invalid then elapsedMs = Int(m.liveCatalogWriteClock.TotalMilliseconds())
+    lastStage = SafeStr(m.liveCatalogWriteLastStage)
+    if lastStage = "" then lastStage = "sin_etapa"
+    m.liveCatalogWriteTimedOut = true
+    PraxiProviderLog("TV", "CACHE catálogo | escritura=sin_respuesta | ultimaEtapa=" + lastStage + " | msTranscurridos=" + elapsedMs.ToStr())
 end sub
 
 sub OnLiveCatalogCacheWriteResult(event as Object)
     task = event.GetRoSGNode()
     if task = invalid or m.liveCatalogCacheWriteTask = invalid then return
     if not task.isSameNode(m.liveCatalogCacheWriteTask) then return
-    m.liveCatalogCacheWriteTask = invalid
     result = event.GetData()
+    if m.liveCatalogWriteWatchdogTimer <> invalid then m.liveCatalogWriteWatchdogTimer.control = "stop"
+    elapsedMs = 0
+    if m.liveCatalogWriteClock <> invalid then elapsedMs = Int(m.liveCatalogWriteClock.TotalMilliseconds())
+    wasLate = (m.liveCatalogWriteTimedOut = true)
+    m.liveCatalogCacheWriteTask = invalid
+    if wasLate
+        lateOutcome = "fallida"
+        if result <> invalid and result.ok = true then lateOutcome = "ok"
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=tardia | resultado=" + lateOutcome + " | msTotal=" + elapsedMs.ToStr())
+    end if
+    m.liveCatalogWriteClock = invalid
+    m.liveCatalogWriteTimedOut = false
     if result <> invalid and result.ok = true
         generatedCdmx = SafeStr(result.generatedAtCdmx)
         expiresCdmx = PraxiTimeCdmxIso(Int(result.expiresAtEpoch))

@@ -198,7 +198,7 @@ end function
 
 ' Línea de diagnóstico de una consulta de listas: códigos, cantidades y motivo; nunca URLs ni nombres de instancia.
 sub InvApiLogList(etiqueta as String, ok as Boolean, code as Integer, cantidad as Integer, omitidos as Integer, motivo as String, cronometro as Object)
-    print "[Praxi][YouTube][Inv] " + etiqueta + " ok=" + InvApiSiNo(ok) + " codigo=" + code.ToStr() + " items=" + cantidad.ToStr() + " shorts=" + omitidos.ToStr() + " ms=" + cronometro.TotalMilliseconds().ToStr() + " motivo=" + motivo
+    PraxiLogWrite("[Praxi][YouTube][Inv] " + etiqueta + " ok=" + InvApiSiNo(ok) + " codigo=" + code.ToStr() + " items=" + cantidad.ToStr() + " shorts=" + omitidos.ToStr() + " ms=" + cronometro.TotalMilliseconds().ToStr() + " motivo=" + motivo)
 end sub
 
 ' Añade a items los Shorts de una lista de la API, sin repetir id; devuelve cuántos añadió.
@@ -553,15 +553,15 @@ end function
 
 sub InvApiLogMpd(stage as String, xml as String, apiSecs as Integer)
     if xml = "" then
-        print "[Praxi][YouTube][Inv][MPD] fase=" + stage + " manifiesto=vacío api=" + apiSecs.ToStr()
+        PraxiLogWrite("[Praxi][YouTube][Inv][MPD] fase=" + stage + " manifiesto=vacío api=" + apiSecs.ToStr())
         return
     end if
     mpdTag = InvApiMpdOpenTag(xml, "MPD")
     periodTag = InvApiMpdOpenTag(xml, "Period")
     adaptationTag = InvApiMpdOpenTag(xml, "AdaptationSet")
     representationTag = InvApiMpdOpenTag(xml, "Representation")
-    print "[Praxi][YouTube][Inv][MPD] fase=" + stage + " bytes=" + Len(xml).ToStr() + " api=" + apiSecs.ToStr() + " mpdDuration=" + InvApiMpdAttr(mpdTag, "mediaPresentationDuration") + " mpdType=" + InvApiMpdAttr(mpdTag, "type") + " profiles=" + InvApiMpdAttr(mpdTag, "profiles") + " minBuffer=" + InvApiMpdAttr(mpdTag, "minBufferTime") + " periodDuration=" + InvApiMpdAttr(periodTag, "duration")
-    print "[Praxi][YouTube][Inv][MPD] fase=" + stage + " adaptationMime=" + InvApiMpdAttr(adaptationTag, "mimeType") + " adaptationCodecs=" + InvApiMpdAttr(adaptationTag, "codecs") + " representationMime=" + InvApiMpdAttr(representationTag, "mimeType") + " representationCodecs=" + InvApiMpdAttr(representationTag, "codecs") + " representationSize=" + InvApiMpdAttr(representationTag, "width") + "x" + InvApiMpdAttr(representationTag, "height") + " bandwidth=" + InvApiMpdAttr(representationTag, "bandwidth") + " videoMp4=" + InvApiMpdCount(xml, "mimeType=" + Chr(34) + "video/mp4").ToStr() + " audioMp4=" + InvApiMpdCount(xml, "mimeType=" + Chr(34) + "audio/mp4").ToStr() + " av01=" + InvApiMpdCount(xml, "av01").ToStr() + " avc1=" + InvApiMpdCount(xml, "avc1").ToStr() + " vp09=" + InvApiMpdCount(xml, "vp09").ToStr() + " mp4a=" + InvApiMpdCount(xml, "mp4a").ToStr() + " SegmentBase=" + InvApiMpdCount(xml, "<SegmentBase").ToStr() + " SegmentTemplate=" + InvApiMpdCount(xml, "<SegmentTemplate").ToStr() + " SegmentList=" + InvApiMpdCount(xml, "<SegmentList").ToStr() + " BaseURL=" + InvApiMpdCount(xml, "<BaseURL").ToStr() + " Initialization=" + InvApiMpdCount(xml, "<Initialization").ToStr() + " SegmentURL=" + InvApiMpdCount(xml, "<SegmentURL").ToStr()
+    PraxiLogWrite("[Praxi][YouTube][Inv][MPD] fase=" + stage + " bytes=" + Len(xml).ToStr() + " api=" + apiSecs.ToStr() + " mpdDuration=" + InvApiMpdAttr(mpdTag, "mediaPresentationDuration") + " mpdType=" + InvApiMpdAttr(mpdTag, "type") + " profiles=" + InvApiMpdAttr(mpdTag, "profiles") + " minBuffer=" + InvApiMpdAttr(mpdTag, "minBufferTime") + " periodDuration=" + InvApiMpdAttr(periodTag, "duration"))
+    PraxiLogWrite("[Praxi][YouTube][Inv][MPD] fase=" + stage + " adaptationMime=" + InvApiMpdAttr(adaptationTag, "mimeType") + " adaptationCodecs=" + InvApiMpdAttr(adaptationTag, "codecs") + " representationMime=" + InvApiMpdAttr(representationTag, "mimeType") + " representationCodecs=" + InvApiMpdAttr(representationTag, "codecs") + " representationSize=" + InvApiMpdAttr(representationTag, "width") + "x" + InvApiMpdAttr(representationTag, "height") + " bandwidth=" + InvApiMpdAttr(representationTag, "bandwidth") + " videoMp4=" + InvApiMpdCount(xml, "mimeType=" + Chr(34) + "video/mp4").ToStr() + " audioMp4=" + InvApiMpdCount(xml, "mimeType=" + Chr(34) + "audio/mp4").ToStr() + " av01=" + InvApiMpdCount(xml, "av01").ToStr() + " avc1=" + InvApiMpdCount(xml, "avc1").ToStr() + " vp09=" + InvApiMpdCount(xml, "vp09").ToStr() + " mp4a=" + InvApiMpdCount(xml, "mp4a").ToStr() + " SegmentBase=" + InvApiMpdCount(xml, "<SegmentBase").ToStr() + " SegmentTemplate=" + InvApiMpdCount(xml, "<SegmentTemplate").ToStr() + " SegmentList=" + InvApiMpdCount(xml, "<SegmentList").ToStr() + " BaseURL=" + InvApiMpdCount(xml, "<BaseURL").ToStr() + " Initialization=" + InvApiMpdCount(xml, "<Initialization").ToStr() + " SegmentURL=" + InvApiMpdCount(xml, "<SegmentURL").ToStr())
 end sub
 
 ' Texto de diagnóstico para una condición (sin URLs ni nombres de instancia).
@@ -572,14 +572,14 @@ end function
 
 ' Directo sin HLS en la instancia principal: se pide solo el HLS de la instancia de respaldo, con tiempo límite corto.
 function InvApiLiveHlsBackup(vid as String) as String
-    print "[Praxi][YouTube][Inv] directo sin HLS en la principal; se consulta HLS en el respaldo."
+    PraxiLogWrite("[Praxi][YouTube][Inv] directo sin HLS en la principal; se consulta HLS en el respaldo.")
     info = InvApiDashWait(InvApiBackup(), vid, 8000)
     if info.ok <> true
-        print "[Praxi][YouTube][Inv] HLS de respaldo: sin respuesta o sin flujo válido codigo=" + info.code.ToStr()
+        PraxiLogWrite("[Praxi][YouTube][Inv] HLS de respaldo: sin respuesta o sin flujo válido codigo=" + info.code.ToStr())
         return ""
     end if
     hls = InvApiStr(info.hlsUrl)
-    if hls = "" then print "[Praxi][YouTube][Inv] HLS de respaldo: no disponible."
+    if hls = "" then PraxiLogWrite("[Praxi][YouTube][Inv] HLS de respaldo: no disponible.")
     return hls
 end function
 
@@ -591,16 +591,16 @@ function InvApiLiveManifest(u as String, logs as Boolean) as Object
     end if
     if logs = true then InvApiLogMpd("directo-recibido", man.text, 0)
     if InvApiMpdCount(man.text, "<Representation") = 0
-        if logs = true then print "[Praxi][YouTube][Inv] directo: el manifiesto no contiene representaciones; no se usa DASH."
+        if logs = true then PraxiLogWrite("[Praxi][YouTube][Inv] directo: el manifiesto no contiene representaciones; no se usa DASH.")
         return { ok: false, xml: "", removed: 0, code: man.code, sinRepresentaciones: true }
     end if
     filtered = InvApiStripWebm(man.text)
     if logs = true then InvApiLogMpd("directo-post-filtro", filtered.xml, 0)
     if filtered.removed = 0 or Instr(1, filtered.xml, "video/mp4") = 0 or Instr(1, filtered.xml, "<BaseURL>http") = 0
-        if logs = true then print "[Praxi][YouTube][Inv] directo: sin representaciones WebM aplicables; se conserva el flujo anterior."
+        if logs = true then PraxiLogWrite("[Praxi][YouTube][Inv] directo: sin representaciones WebM aplicables; se conserva el flujo anterior.")
         return { ok: false, xml: "", removed: filtered.removed, code: man.code }
     end if
-    if logs = true then print "[Praxi][YouTube][Inv] directo: manifiesto DASH filtrado; representaciones WebM descartadas=" + filtered.removed.ToStr()
+    if logs = true then PraxiLogWrite("[Praxi][YouTube][Inv] directo: manifiesto DASH filtrado; representaciones WebM descartadas=" + filtered.removed.ToStr())
     return { ok: true, xml: filtered.xml, removed: filtered.removed, code: man.code }
 end function
 
@@ -628,7 +628,7 @@ end function
 
 ' Directo con manifiesto DASH sin representaciones: no hay DASH reproducible. Si existe HLS se conserva; si no, falla para pasar a la instancia de respaldo.
 function InvApiLiveSinDash(res as Object) as Object
-    print "[Praxi][YouTube][Inv] directo: sin manifiesto DASH reproducible; se descarta DASH."
+    PraxiLogWrite("[Praxi][YouTube][Inv] directo: sin manifiesto DASH reproducible; se descarta DASH.")
     res.directUrl = ""
     res.localUrl = ""
     res.url = ""
@@ -659,7 +659,7 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
     if res.isLive = true and InvApiStr(res.hlsUrl) = "" and inst <> InvApiBackup()
         res.hlsUrl = InvApiLiveHlsBackup(vid)
     end if
-    print "[Praxi][YouTube][Inv] flujos: hls=" + InvApiSiNo(InvApiStr(res.hlsUrl) <> "") + " dash=" + InvApiSiNo(res.directUrl <> "") + " directo=" + InvApiSiNo(res.isLive = true) + " respaldo=" + InvApiSiNo(inst = InvApiBackup())
+    PraxiLogWrite("[Praxi][YouTube][Inv] flujos: hls=" + InvApiSiNo(InvApiStr(res.hlsUrl) <> "") + " dash=" + InvApiSiNo(res.directUrl <> "") + " directo=" + InvApiSiNo(res.isLive = true) + " respaldo=" + InvApiSiNo(inst = InvApiBackup()))
     if res.directUrl <> ""
         res.localUrl = InvApiLocalUrl(res.directUrl)
         if res.isLive = true
@@ -675,13 +675,13 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
         man = InvApiGet(InvApiStr(res.localUrl))
         if man.code <> 200 or man.text = "" or Instr(1, man.text, "<MPD") = 0 or InvApiMpdCount(man.text, "<Representation") = 0
             if InvApiStr(res.hlsUrl) <> ""
-                print "[Praxi][YouTube][Inv] manifiesto DASH no válido; se conserva HLS y se omiten alternativas DASH."
+                PraxiLogWrite("[Praxi][YouTube][Inv] manifiesto DASH no válido; se conserva HLS y se omiten alternativas DASH.")
                 res.directUrl = ""
                 res.localUrl = ""
                 res.url = ""
                 return res
             end if
-            print "[Praxi][YouTube][Inv] manifiesto DASH: no válido o bloqueado y no hay HLS. Activando respaldo."
+            PraxiLogWrite("[Praxi][YouTube][Inv] manifiesto DASH: no válido o bloqueado y no hay HLS. Activando respaldo.")
             res.ok = false
             res.error = "Manifiesto no válido y sin flujo HLS en instancia principal."
             return res
@@ -690,10 +690,10 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
         filtered = InvApiStripWebm(man.text)
         InvApiLogMpd("post-filtro", filtered.xml, res.length)
         if filtered.removed = 0 or Instr(1, filtered.xml, "video/mp4") = 0 or Instr(1, filtered.xml, "<BaseURL>http") = 0
-            print "[Praxi][YouTube][Inv] manifiesto DASH: sin cambios aplicables; se conserva el original."
+            PraxiLogWrite("[Praxi][YouTube][Inv] manifiesto DASH: sin cambios aplicables; se conserva el original.")
             return res
         end if
-        print "[Praxi][YouTube][Inv] manifiesto DASH: representaciones WebM descartadas; se prepara la alternativa local."
+        PraxiLogWrite("[Praxi][YouTube][Inv] manifiesto DASH: representaciones WebM descartadas; se prepara la alternativa local.")
         res.xml = InvApiSetDuration(filtered.xml, res.length)
         InvApiLogMpd("entregado-local", res.xml, res.length)
     end if
@@ -707,11 +707,11 @@ function InvApiDashWithBackup(vid as String, wantXml as Boolean) as Object
     principal.instance = InvApiBase()
     principal.backupAttempted = false
     if principal.ok = true then return principal
-    print "[Praxi][YouTube][Inv] API principal sin flujos; se consulta la instancia de respaldo."
+    PraxiLogWrite("[Praxi][YouTube][Inv] API principal sin flujos; se consulta la instancia de respaldo.")
     respaldo = InvApiDashFiltered(InvApiBackup(), vid, wantXml)
     respaldo.instance = InvApiBackup()
     respaldo.backupAttempted = true
-    print "[Praxi][YouTube][Inv] respaldo: ok=" + InvApiSiNo(respaldo.ok = true) + " codigo=" + respaldo.code.ToStr() + " motivo=" + InvApiStr(respaldo.error)
+    PraxiLogWrite("[Praxi][YouTube][Inv] respaldo: ok=" + InvApiSiNo(respaldo.ok = true) + " codigo=" + respaldo.code.ToStr() + " motivo=" + InvApiStr(respaldo.error))
     if respaldo.ok = true then return respaldo
     principal.backupAttempted = true
     return principal

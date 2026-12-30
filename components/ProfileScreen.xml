@@ -5,7 +5,8 @@
     <field id="action" type="string" alwaysNotify="true" />
     <field id="allowBack" type="boolean" value="false" />
   </interface>
-  <script type="text/brightscript" uri="pkg:/components/Common/PraxiTheme.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiTheme.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/PraxiLegend.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/SecurityPin.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/ProfileStore.brs" />

@@ -1,3 +1,4 @@
+Library "pkg:/components/Common/PraxiLog.brs"
 sub Main(args as Dynamic)
     ' Registrar la versión instalada antes de inicializar la pantalla o cualquier módulo.
     appInfo = CreateObject("roAppInfo")
@@ -5,13 +6,13 @@ sub Main(args as Dynamic)
         majorVersion = appInfo.GetValue("major_version")
         minorVersion = appInfo.GetValue("minor_version")
         buildVersion = appInfo.GetValue("build_version")
-        print "[Praxi][Inicio] Iniciando Praxi " + majorVersion + "." + minorVersion + " build " + buildVersion
+        PraxiLogWrite("[Praxi][Inicio] Iniciando Praxi " + majorVersion + "." + minorVersion + " build " + buildVersion)
     else
-        print "[Praxi][Inicio] Iniciando Praxi (versión no disponible)"
+        PraxiLogWrite("[Praxi][Inicio] Iniciando Praxi (versión no disponible)")
     end if
     screen = CreateObject("roSGScreen")
     if screen = invalid
-        print "[Praxi] No se pudo crear roSGScreen"
+        PraxiLogWrite("[Praxi] No se pudo crear roSGScreen")
         return
     end if
 
@@ -22,7 +23,7 @@ sub Main(args as Dynamic)
         screen.setMessagePort(testPort)
         testScene = screen.CreateScene("PraxiYouTubeTestScene")
         if testScene = invalid
-            print "[Praxi][InvTest] No se pudo crear PraxiYouTubeTestScene"
+            PraxiLogWrite("[Praxi][InvTest] No se pudo crear PraxiYouTubeTestScene")
             return
         end if
         screen.show()
@@ -36,14 +37,14 @@ sub Main(args as Dynamic)
 
     m.port = CreateObject("roMessagePort")
     if m.port = invalid
-        print "[Praxi] No se pudo crear MessagePort"
+        PraxiLogWrite("[Praxi] No se pudo crear MessagePort")
         return
     end if
     screen.setMessagePort(m.port)
 
     scene = screen.CreateScene("MainScene")
     if scene = invalid
-        print "[Praxi] No se pudo crear MainScene"
+        PraxiLogWrite("[Praxi] No se pudo crear MainScene")
         return
     end if
 
@@ -71,7 +72,7 @@ sub Main(args as Dynamic)
             field = msg.getField()
             data = msg.getData()
             if field = "exitApp" and data = true
-                print "[Praxi][Salir] exitApp recibido por evento: cerrando app"
+                PraxiLogWrite("[Praxi][Salir] exitApp recibido por evento: cerrando app")
                 exit while
             end if
         end if
@@ -91,7 +92,7 @@ sub Main(args as Dynamic)
         end if
         ' Build 247: el evento no llegaba al puerto; se consulta también el campo en cada vuelta.
         if scene.exitApp = true
-            print "[Praxi][Salir] exitApp leído del campo: cerrando app"
+            PraxiLogWrite("[Praxi][Salir] exitApp leído del campo: cerrando app")
             exit while
         end if
     end while

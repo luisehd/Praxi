@@ -28,7 +28,7 @@ sub init()
         m.top.absoluteDeadlineReady = true
     else
         m.top.absoluteDeadlineReady = false
-        print "[Praxi][TV Local] ERROR: no se pudo crear Timer absoluto de inicio"
+        PraxiLogWrite("[Praxi][TV Local] ERROR: no se pudo crear Timer absoluto de inicio")
     end if
     m.top.ObserveField("lifecycleRequest", "OnLifecycleRequest")
     m.top.ObserveField("watchdogCommand", "OnWatchdogCommand")
@@ -138,29 +138,29 @@ sub OnAbsoluteDeadlineCommand(event as Object)
     end if
     if action = "start"
         if m.top.sessionState <> "ACTIVE"
-            print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=sesion_no_activa"
+            PraxiLogWrite("[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=sesion_no_activa")
             return
         end if
         if command.context = invalid or command.generation = invalid
-            print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=contexto_o_generacion_invalidos"
+            PraxiLogWrite("[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=contexto_o_generacion_invalidos")
             return
         end if
         if command.generation <> m.top.generation
-            print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=generacion_no_vigente"
+            PraxiLogWrite("[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=generacion_no_vigente")
             return
         end if
         if command.context.attempt <= m.absoluteDeadlineBlockedAttempt
-            print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=intento_bloqueado"
+            PraxiLogWrite("[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=intento_bloqueado")
             return
         end if
         if m.absoluteDeadlineActive = true and m.absoluteDeadlineGeneration = command.generation
             if command.context.attempt <= m.absoluteDeadlineContext.attempt
-                print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=intento_duplicado_o_antiguo"
+                PraxiLogWrite("[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=intento_duplicado_o_antiguo")
                 return
             end if
         end if
         if m.absoluteDeadlineTimer = invalid
-            print "[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=timer_no_disponible"
+            PraxiLogWrite("[Praxi][TV Local] VIGILANCIA SIN PLAYING INICIO RECHAZADA | motivo=timer_no_disponible")
             return
         end if
         StopAbsoluteDeadline()
@@ -177,7 +177,7 @@ sub OnAbsoluteDeadlineCommand(event as Object)
         m.absoluteDeadlineTimer.control = "start"
         ctx = command.context
         armedLine = "VIGILANCIA SIN PLAYING INICIO | canal=" + SafeControllerString(ctx.channelName) + " | fuente=" + SafeControllerString(ctx.sourceCode) + " | opción=" + ctx.optionNumber.ToStr() + "/" + ctx.optionCount.ToStr() + " | generación=" + command.generation.ToStr() + " | intento=" + ctx.attempt.ToStr() + " | tipo=" + SafeControllerString(ctx.selectionType) + " | motivo_capturado=" + SafeControllerString(ctx.reason) + " | modo=" + SafeControllerString(ctx.displayMode) + " | plazo=15000ms"
-        print "[Praxi][TV Local] " + armedLine
+        PraxiLogWrite("[Praxi][TV Local] " + armedLine)
         return
     end if
     if action = "pause"

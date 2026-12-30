@@ -1,6 +1,16 @@
 sub init()
     m.syncTask = m.top.FindNode("syncTask")
     m.refreshTimer = m.top.FindNode("refreshTimer")
+    m.logStampTimer = m.top.FindNode("logStampTimer")
+    globalAA = GetGlobalAA()
+    if globalAA <> invalid then globalAA.praxiLogPrefix = "[---- --:--:--]"
+    if m.global <> invalid
+        if m.global.praxiLogPrefix = invalid
+            m.global.AddFields({ praxiLogPrefix: "[---- --:--:--]" })
+        else
+            m.global.praxiLogPrefix = "[---- --:--:--]"
+        end if
+    end if
     m.syncEpoch = 0
     m.syncClock = invalid
     m.syncInFlight = false
@@ -8,6 +18,10 @@ sub init()
     if m.refreshTimer <> invalid
         m.refreshTimer.ObserveField("fire", "OnPraxiTimeRefreshTimer")
         m.refreshTimer.control = "start"
+    end if
+    if m.logStampTimer <> invalid
+        m.logStampTimer.ObserveField("fire", "OnPraxiLogStampTimer")
+        m.logStampTimer.control = "start"
     end if
     SyncIfStale()
 end sub
@@ -30,28 +44,48 @@ sub OnPraxiTimeRefreshTimer(event as Object)
     SyncIfStale()
 end sub
 
+sub OnPraxiLogStampTimer(event as Object)
+    UpdatePraxiLogPrefix()
+end sub
+
+sub UpdatePraxiLogPrefix()
+    epoch = GetNowEpoch()
+    globalAA = GetGlobalAA()
+    if globalAA = invalid and m.global = invalid then return
+    if epoch <= 0
+        if globalAA <> invalid then globalAA.praxiLogPrefix = "[---- --:--:--]"
+        if m.global <> invalid then m.global.praxiLogPrefix = "[---- --:--:--]"
+        return
+    end if
+    parts = PraxiTimeCdmxParts(epoch)
+    prefix = "[" + PraxiTimePad(parts.month, 2) + PraxiTimePad(parts.day, 2) + " " + PraxiTimePad(parts.hour, 2) + ":" + PraxiTimePad(parts.minute, 2) + ":" + PraxiTimePad(parts.second, 2) + "]"
+    if globalAA <> invalid then globalAA.praxiLogPrefix = prefix
+    if m.global <> invalid then m.global.praxiLogPrefix = prefix
+end sub
+
 sub OnPraxiTimeSyncResult(event as Object)
     m.syncInFlight = false
     result = event.GetData()
     if result = invalid or result.ok <> true
         reason = "resultado_invalido"
         if result <> invalid and result.reason <> invalid then reason = result.reason
-        print "[Praxi][Hora] sincronización fallida | motivo=" + reason + " | respaldo=reloj_internet_anterior_si_existe"
+        PraxiLogWrite("[Praxi][Hora] sincronización fallida | motivo=" + reason + " | respaldo=reloj_internet_anterior_si_existe")
         return
     end if
     epoch = Int(result.epoch)
     if epoch < 1577836800 or epoch > 2051222400
-        print "[Praxi][Hora] sincronización rechazada | motivo=epoch_fuera_de_rango"
+        PraxiLogWrite("[Praxi][Hora] sincronización rechazada | motivo=epoch_fuera_de_rango")
         return
     end if
     m.syncEpoch = epoch
     m.syncClock = CreateObject("roTimespan")
     m.syncClock.Mark()
+    UpdatePraxiLogPrefix()
     m.top.ready = true
     m.top.syncVersion = m.top.syncVersion + 1
     source = SafeStr(result.source)
     cdmx = SafeStr(result.cdmx)
     elapsed = 0
     if result.elapsedMs <> invalid then elapsed = result.elapsedMs
-    print "[Praxi][Hora] sincronizada | fuente=" + source + " | epoch=" + epoch.ToStr() + " | CDMX=" + cdmx + " | offset=-06:00 | msSolicitud=" + elapsed.ToStr()
+    PraxiLogWrite("[Praxi][Hora] sincronizada | fuente=" + source + " | epoch=" + epoch.ToStr() + " | CDMX=" + cdmx + " | offset=-06:00 | msSolicitud=" + elapsed.ToStr())
 end sub
