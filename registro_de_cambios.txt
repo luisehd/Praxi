@@ -1,5 +1,5 @@
 ## Build 538 | 29/12/2026 18:44 UTC-6 | Infraestructura de log y caché TV
-Motivo: La escritura del caché no exponía etapas; el token recorría repetidamente el JSON completo y la normalización duplicaba recursivamente el DTO. Los logs no compartían reloj CDMX.
+Motivo: El observador solo recibía el resultado final y la tarea no emitía progreso; por eso el log físico no permite aislar dónde se detuvo. El código sí contenía escaneo carácter a carácter repetido del JSON y copia profunda recursiva del DTO.
 Cambio: Búsqueda única acotada y token máximo de 32 caracteres; DTO serializable sin copia profunda; etapas, resultado y vigilancia de 30 s. Helper común antepone la marca PraxiTime a consola y registros persistentes.
 Archivos: 22 archivos BrightScript con print migrados, 17 XML con helper, components/Common/PraxiLog.brs, PraxiTimeService.brs/xml, LiveCatalogCacheTask.brs/xml, HomeScreenLiveCatalogCache.brs, manifest.
 Validación e impacto: fixtures sintéticos, inventario print y revisión estática/estructural; compilación BrightScript y Roku no comprobados. Cambios funcionales limitados a escritura de caché TV; el resto solo cambia formato de log.
