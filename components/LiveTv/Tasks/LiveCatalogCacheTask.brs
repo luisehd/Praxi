@@ -37,20 +37,50 @@ function LiveCatalogCacheExactInteger(value as Dynamic) as Dynamic
     return invalid
 end function
 
+function LiveCatalogCacheParseLongText(valueText as String) as Dynamic
+    textValue = valueText.Trim()
+    if textValue = "" then return invalid
+    negative = false
+    if Left(textValue, 1) = "-"
+        negative = true
+        textValue = Mid(textValue, 2)
+    end if
+    if textValue = "" then return invalid
+    parsedValue = 0&
+    for digitIndex = 1 to Len(textValue)
+        digit = Instr(1, "0123456789", Mid(textValue, digitIndex, 1)) - 1
+        if digit < 0 then return invalid
+        parsedValue = parsedValue * 10& + digit
+        if parsedValue > 9007199254740991& then return invalid
+    end for
+    if negative then parsedValue = 0& - parsedValue
+    return parsedValue
+end function
+
 function LiveCatalogCacheExactLongStatus(value as Dynamic) as Object
     valueType = Type(value)
     status = { ok: false, value: 0&, valueType: valueType, reason: "tipo_no_entero_exacto" }
     if value = invalid then return status
     if not LiveCatalogCacheIsIntegerType(valueType) and valueType <> "Double" and valueType <> "roDouble" then return status
-    if (valueType = "Double" or valueType = "roDouble") and (value MOD 1) <> 0
-        status.reason = "double_no_entero"
+    if (valueType = "Double" or valueType = "roDouble")
+        if (value MOD 1) <> 0
+            status.reason = "double_no_entero"
+            return status
+        end if
+        if value > 9007199254740991# or value < -9007199254740991#
+            status.reason = "fuera_de_rango_seguro"
+            return status
+        end if
+        normalizedText = value.ToStr("%.0f")
+    else
+        normalizedText = value.ToStr()
+    end if
+    normalizedValue = LiveCatalogCacheParseLongText(normalizedText)
+    if normalizedValue = invalid
+        status.reason = "conversion_longinteger_fallida"
         return status
     end if
-    if value > 9007199254740991# or value < -9007199254740991#
-        status.reason = "fuera_de_rango_seguro"
-        return status
-    end if
-    status.value = value + 0&
+    status.value = normalizedValue
     status.ok = true
     status.reason = ""
     return status
