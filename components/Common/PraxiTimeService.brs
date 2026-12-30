@@ -4,6 +4,7 @@ sub init()
     m.logStampTimer = m.top.FindNode("logStampTimer")
     globalAA = GetGlobalAA()
     if globalAA <> invalid then globalAA.praxiLogPrefix = "[---- --:--:--]"
+    if m.global <> invalid then m.global.praxiLogPrefix = "[---- --:--:--]"
     m.syncEpoch = 0
     m.syncClock = invalid
     m.syncInFlight = false
@@ -44,13 +45,16 @@ end sub
 sub UpdatePraxiLogPrefix()
     epoch = GetNowEpoch()
     globalAA = GetGlobalAA()
-    if globalAA = invalid then return
+    if globalAA = invalid and m.global = invalid then return
     if epoch <= 0
-        globalAA.praxiLogPrefix = "[---- --:--:--]"
+        if globalAA <> invalid then globalAA.praxiLogPrefix = "[---- --:--:--]"
+        if m.global <> invalid then m.global.praxiLogPrefix = "[---- --:--:--]"
         return
     end if
     parts = PraxiTimeCdmxParts(epoch)
-    globalAA.praxiLogPrefix = "[" + PraxiTimePad(parts.month, 2) + PraxiTimePad(parts.day, 2) + " " + PraxiTimePad(parts.hour, 2) + ":" + PraxiTimePad(parts.minute, 2) + ":" + PraxiTimePad(parts.second, 2) + "]"
+    prefix = "[" + PraxiTimePad(parts.month, 2) + PraxiTimePad(parts.day, 2) + " " + PraxiTimePad(parts.hour, 2) + ":" + PraxiTimePad(parts.minute, 2) + ":" + PraxiTimePad(parts.second, 2) + "]"
+    if globalAA <> invalid then globalAA.praxiLogPrefix = prefix
+    if m.global <> invalid then m.global.praxiLogPrefix = prefix
 end sub
 
 sub OnPraxiTimeSyncResult(event as Object)
