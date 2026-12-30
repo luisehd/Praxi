@@ -1,9 +1,9 @@
 {
-  "generated": 1798605191,
-  "generatedUtc": "2026-12-30T04:33:11Z",
+  "generated": 1798637446,
+  "generatedUtc": "2026-12-30T13:30:46Z",
   "source": "EPGShare01 MX1",
   "xmltvChannels": 175,
-  "xmltvProgrammes": 16134,
+  "xmltvProgrammes": 15900,
   "definedAssociations": 96,
   "definedGroupA": 83,
   "definedGroupB": 13,
@@ -109,33 +109,69 @@
   "missingSourceIds": [],
   "excludedXmltvSourceIds": [],
   "offsetXmltvSourceIds": [],
-  "includedChannels": 94,
-  "programmesIncluded": 5108,
-  "channelsWithCurrentProgramme": 94,
+  "includedChannels": 96,
+  "programmesIncluded": 6503,
+  "channelsWithCurrentProgramme": 96,
   "currentProgrammeRatio": 1.0,
   "channelsUnder42Hours": [
     {
       "id": "praxi:bbc_news",
-      "coverageHours": 21.45
+      "coverageHours": 36.49
+    },
+    {
+      "id": "praxi:cartoon_network",
+      "coverageHours": 36.49
+    },
+    {
+      "id": "praxi:cartoonito",
+      "coverageHours": 36.49
     },
     {
       "id": "praxi:discovery_theater",
-      "coverageHours": 22.05
+      "coverageHours": 37.09
     },
     {
       "id": "praxi:discovery_world",
-      "coverageHours": 21.65
+      "coverageHours": 36.69
+    },
+    {
+      "id": "praxi:disney",
+      "coverageHours": 36.49
+    },
+    {
+      "id": "praxi:disney_jr",
+      "coverageHours": 36.49
+    },
+    {
+      "id": "praxi:disney_junior",
+      "coverageHours": 36.49
     },
     {
       "id": "praxi:espn_5",
-      "coverageHours": 21.45
+      "coverageHours": 36.49
+    },
+    {
+      "id": "praxi:golden_premier",
+      "coverageHours": 37.07
     },
     {
       "id": "praxi:hbo_plus",
-      "coverageHours": 22.45
+      "coverageHours": 37.49
+    },
+    {
+      "id": "praxi:nick_jr",
+      "coverageHours": 36.65
+    },
+    {
+      "id": "praxi:nickelodeon",
+      "coverageHours": 36.74
+    },
+    {
+      "id": "praxi:pelicula",
+      "coverageHours": 36.55
     }
   ],
-  "jsonBytes": 303283,
+  "jsonBytes": 383171,
   "validations": {
     "minimum70Channels": true,
     "minimum3000Programmes": true,
