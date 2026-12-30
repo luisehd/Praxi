@@ -7,5 +7,6 @@
         <field id="internetNowEpoch" type="integer" value="0" />
         <field id="result" type="assocarray" alwaysNotify="true" />
     </interface>
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveEpgTask.brs" />
 </component>
