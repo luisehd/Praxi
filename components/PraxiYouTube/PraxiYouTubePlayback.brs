@@ -230,6 +230,28 @@ function InvScrLocalServerOn() as Boolean
     return parsed["dev.invidious_local_server"] <> false
 end function
 
+' Build 542: tope de altura del video en el DASH local. "Automática" usa la resolución de la TV (1080p por defecto);
+' una opción manual fija el tope aunque supere la TV. Sólo afecta al DASH local de video grabado, no a directos ni HLS.
+function InvScrVideoMaxHeight() as Integer
+    tv = 1080
+    calidad = "auto"
+    if m.profileId <> ""
+        section = CreateObject("roRegistrySection", "PraxiYouTube_" + m.profileId)
+        if section <> invalid
+            raw = section.Read("user_prefs")
+            if raw <> invalid and raw <> ""
+                parsed = ParseJson(raw)
+                if parsed <> invalid and Type(parsed) = "roAssociativeArray"
+                    if parsed.DoesExist("playback.tv_max") and parsed["playback.tv_max"] = "2160" then tv = 2160
+                    if parsed.DoesExist("playback.quality") then calidad = InvScrStr(parsed["playback.quality"])
+                end if
+            end if
+        end if
+    end if
+    if calidad = "auto" or calidad = "" then return tv
+    return calidad.ToInt()
+end function
+
 function InvScrAutoplayOn() as Boolean
     if m.profileId = "" then return true
     section = CreateObject("roRegistrySection", "PraxiYouTube_" + m.profileId)

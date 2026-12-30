@@ -143,6 +143,7 @@ sub InvScrObserveAll()
     m.searchKb.ObserveField("focusTopRequested", "OnInvSearchFocusTop")
     m.recentList.ObserveField("itemSelected", "OnInvRecentSelected")
     m.libRows.ObserveField("rowItemSelected", "OnInvLibSelected")
+    m.libRows.ObserveField("rowItemFocused", "OnInvLibFocus")
     m.grid.ObserveField("itemSelected", "OnInvGridSelected")
     m.grid.ObserveField("itemFocused", "OnInvGridFocus")
     InvScrPlaybackObserve()
@@ -165,6 +166,7 @@ sub InvScrUnobserveAll()
     m.searchKb.UnobserveField("focusTopRequested")
     m.recentList.UnobserveField("itemSelected")
     m.libRows.UnobserveField("rowItemSelected")
+    m.libRows.UnobserveField("rowItemFocused")
     m.grid.UnobserveField("itemSelected")
     m.grid.UnobserveField("itemFocused")
     InvScrPlaybackUnobserve()
@@ -438,6 +440,7 @@ sub InvScrHomeFocusLoad()
 end sub
 
 sub OnInvHomeFocus()
+    InvScrZoomHomeRows()
     InvScrHomeFocusLoad()
 end sub
 
@@ -576,7 +579,10 @@ sub InvScrRun(action as String, data as Object)
         req.lang = InvScrContentLang()
     end if
     ' El manifiesto del servidor local sólo se pide cuando la opción de depuración está activa.
-    if action = "dashfiltered" or action = "dashbackup" then req.wantXml = InvScrLocalServerOn()
+    if action = "dashfiltered" or action = "dashbackup"
+        req.wantXml = InvScrLocalServerOn()
+        req.maxHeight = InvScrVideoMaxHeight()
+    end if
     if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)
     if data.id <> invalid then req.id = InvScrStr(data.id)
     if data.input <> invalid then req.input = InvScrStr(data.input)

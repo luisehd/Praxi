@@ -10,24 +10,34 @@
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeEmojiIndex.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeEmojiTitle.brs" />
     <children>
-        <Group id="hcThumb" scaleRotateCenter="[280,157]">
-        <Rectangle id="hcPlaceholder" width="560" height="315" color="0x173F42FF" visible="true" />
-        <Poster id="hcPic" width="560" height="315" loadWidth="560" loadHeight="315" loadDisplayMode="scaleToZoom" />
-        <Poster id="hcMask" uri="pkg:/components/PraxiYouTube/images/mask_560x315.png" width="560" height="315" />
-        <Rectangle id="hcDurationBg" translation="[454,276]" width="94" height="31" color="0x000000D9" visible="false" />
-        <Label id="hcDuration" translation="[460,276]" width="82" height="31" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" visible="false">
-            <Font role="font" uri="font:BoldSystemFontFile" size="20" />
-        </Label>
+        <!-- Cuerpo de la tarjeta (560 × 470 px). La fila enfocada lo escala a 135% según zoomFactor del contenido. -->
+        <Group id="hcBody">
+            <Group id="hcThumb">
+                <Rectangle id="hcPlaceholder" width="560" height="315" color="0x173F42FF" visible="true" />
+                <Poster id="hcPic" width="560" height="315" loadWidth="560" loadHeight="315" loadDisplayMode="scaleToZoom" />
+                <Poster id="hcMask" uri="pkg:/components/PraxiYouTube/images/mask_560x315.png" width="560" height="315" />
+                <Rectangle id="hcDurationBg" translation="[454,276]" width="94" height="31" color="0x000000D9" visible="false" />
+                <Label id="hcDuration" translation="[460,276]" width="82" height="31" horizAlign="center" vertAlign="center" color="0xFFFFFFFF" visible="false">
+                    <Font role="font" uri="font:BoldSystemFontFile" size="20" />
+                </Label>
+            </Group>
+            <Label id="hcTitle" translation="[0,326]" width="560" wrap="true" maxLines="2" ellipsisText="..." color="0xF8F5EEFF">
+                <Font role="font" uri="font:BoldSystemFontFile" size="32" />
+            </Label>
+            <Group id="hcRich" visible="false" />
+            <Label id="hcChannel" translation="[0,410]" width="560" height="30" color="0xB8C4C2FF">
+                <Font role="font" uri="font:SystemFontFile" size="22" />
+            </Label>
+            <Label id="hcMeta" translation="[0,442]" width="560" height="28" color="0x9FB6B4FF">
+                <Font role="font" uri="font:SystemFontFile" size="20" />
+            </Label>
         </Group>
-        <Label id="hcTitle" translation="[0,326]" width="560" wrap="true" maxLines="2" ellipsisText="..." color="0xF8F5EEFF">
-            <Font role="font" uri="font:BoldSystemFontFile" size="32" />
-        </Label>
-        <Group id="hcRich" visible="false" />
-        <Label id="hcChannel" translation="[0,410]" width="560" height="30" color="0xB8C4C2FF">
-            <Font role="font" uri="font:SystemFontFile" size="22" />
-        </Label>
-        <Label id="hcMeta" translation="[0,442]" width="560" height="28" color="0x9FB6B4FF">
-            <Font role="font" uri="font:SystemFontFile" size="20" />
-        </Label>
+        <!-- Marco de foco: 6 px en #7FD1C7 por dentro de la imagen, igual que el foco de TV en vivo. No se escala: sigue sólo a la imagen. -->
+        <Group id="hcFrame" visible="false">
+            <Rectangle id="hcFrameTop" width="560" height="6" color="0x7FD1C7FF" />
+            <Rectangle id="hcFrameBottom" width="560" height="6" color="0x7FD1C7FF" />
+            <Rectangle id="hcFrameLeft" width="6" height="315" color="0x7FD1C7FF" />
+            <Rectangle id="hcFrameRight" width="6" height="315" color="0x7FD1C7FF" />
+        </Group>
     </children>
 </component>

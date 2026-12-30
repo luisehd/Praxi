@@ -511,6 +511,73 @@ function InvApiStripWebm(xml as String) as Object
     return { xml: out, removed: removed }
 end function
 
+' Build 542: tope de calidad. Quita las representaciones de video con altura mayor que maxH.
+' Si ninguna cabe en el tope, conserva la de menor altura para que el manifiesto siga teniendo video.
+' Las representaciones sin atributo height (audio) no se tocan. maxH 0 o menor desactiva el tope.
+function InvApiCapVideoHeight(xml as String, maxH as Integer) as Object
+    if maxH <= 0 then return { xml: xml, removed: 0 }
+    reps = InvApiRepRanges(xml)
+    if reps.Count() = 0 then return { xml: xml, removed: 0 }
+    minH = 0
+    hayBajas = false
+    for each r in reps
+        if r.h > 0
+            if minH = 0 or r.h < minH then minH = r.h
+            if r.h <= maxH then hayBajas = true
+        end if
+    end for
+    if minH = 0 then return { xml: xml, removed: 0 }
+    out = ""
+    cursor = 1
+    removed = 0
+    for each r in reps
+        if r.h > maxH and (hayBajas or r.h > minH)
+            out = out + Mid(xml, cursor, r.s - cursor)
+            cursor = r.e + 1
+            removed = removed + 1
+        end if
+    end for
+    out = out + Mid(xml, cursor)
+    return { xml: out, removed: removed }
+end function
+
+' Posiciones de cada elemento <Representation> (inicio, fin y altura). Soporta forma abreviada y con cierre.
+function InvApiRepRanges(xml as String) as Object
+    lista = []
+    buscar = 1
+    while true
+        s = Instr(buscar, xml, "<Representation")
+        if s = 0 then exit while
+        sig = Mid(xml, s + 15, 1)
+        if sig <> " " and sig <> ">" and sig <> "/" and sig <> Chr(10) and sig <> Chr(13) and sig <> Chr(9)
+            buscar = s + 15
+        else
+            tagEnd = Instr(s, xml, ">")
+            if tagEnd = 0 then exit while
+            tag = Mid(xml, s, tagEnd - s + 1)
+            fin = tagEnd
+            if Mid(xml, tagEnd - 1, 1) <> "/"
+                cierre = Instr(tagEnd, xml, "</Representation>")
+                if cierre = 0 then exit while
+                fin = cierre + 16
+            end if
+            lista.Push({ s: s, e: fin, h: InvApiRepHeight(tag) })
+            buscar = fin + 1
+        end if
+    end while
+    return lista
+end function
+
+' Altura de una representación según su atributo height; sin atributo devuelve 0.
+function InvApiRepHeight(tag as String) as Integer
+    k = Instr(1, tag, " height=" + Chr(34))
+    if k = 0 then return 0
+    ini = k + 9
+    fin = Instr(ini, tag, Chr(34))
+    if fin = 0 then return 0
+    return Mid(tag, ini, fin - ini).ToInt()
+end function
+
 function InvApiLocalUrl(u as String) as String
     if Instr(1, u, "local=") > 0 then return u
     if Instr(1, u, "?") > 0 then return u + "&local=true"
@@ -639,7 +706,7 @@ function InvApiLiveSinDash(res as Object) as Object
     return res
 end function
 
-function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) as Object
+function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean, maxH as Integer) as Object
     res = InvApiDash(inst, vid)
     if res.ok <> true
         res.action = "dashfiltered"
@@ -688,13 +755,15 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean) a
         end if
         InvApiLogMpd("recibido", man.text, res.length)
         filtered = InvApiStripWebm(man.text)
-        InvApiLogMpd("post-filtro", filtered.xml, res.length)
-        if filtered.removed = 0 or Instr(1, filtered.xml, "video/mp4") = 0 or Instr(1, filtered.xml, "<BaseURL>http") = 0
+        tope = InvApiCapVideoHeight(filtered.xml, maxH)
+        InvApiLogMpd("post-filtro", tope.xml, res.length)
+        if filtered.removed + tope.removed = 0 or Instr(1, tope.xml, "video/mp4") = 0 or Instr(1, tope.xml, "<BaseURL>http") = 0
             PraxiLogWrite("[Praxi][YouTube][Inv] manifiesto DASH: sin cambios aplicables; se conserva el original.")
             return res
         end if
-        PraxiLogWrite("[Praxi][YouTube][Inv] manifiesto DASH: representaciones WebM descartadas; se prepara la alternativa local.")
-        res.xml = InvApiSetDuration(filtered.xml, res.length)
+        if filtered.removed > 0 then PraxiLogWrite("[Praxi][YouTube][Inv] manifiesto DASH: representaciones WebM descartadas; se prepara la alternativa local.")
+        if tope.removed > 0 then PraxiLogWrite("[Praxi][YouTube][Inv] tope de calidad " + maxH.ToStr() + "p: representaciones de video descartadas=" + tope.removed.ToStr())
+        res.xml = InvApiSetDuration(tope.xml, res.length)
         InvApiLogMpd("entregado-local", res.xml, res.length)
     end if
     return res
@@ -702,13 +771,13 @@ end function
 
 ' Reproducción: consulta principal y, si la API no entrega flujos, prueba la instancia alternativa.
 ' La pantalla puede solicitar después un segundo intento explícito si los flujos válidos no reproducen.
-function InvApiDashWithBackup(vid as String, wantXml as Boolean) as Object
-    principal = InvApiDashFiltered(InvApiBase(), vid, wantXml)
+function InvApiDashWithBackup(vid as String, wantXml as Boolean, maxH as Integer) as Object
+    principal = InvApiDashFiltered(InvApiBase(), vid, wantXml, maxH)
     principal.instance = InvApiBase()
     principal.backupAttempted = false
     if principal.ok = true then return principal
     PraxiLogWrite("[Praxi][YouTube][Inv] API principal sin flujos; se consulta la instancia de respaldo.")
-    respaldo = InvApiDashFiltered(InvApiBackup(), vid, wantXml)
+    respaldo = InvApiDashFiltered(InvApiBackup(), vid, wantXml, maxH)
     respaldo.instance = InvApiBackup()
     respaldo.backupAttempted = true
     PraxiLogWrite("[Praxi][YouTube][Inv] respaldo: ok=" + InvApiSiNo(respaldo.ok = true) + " codigo=" + respaldo.code.ToStr() + " motivo=" + InvApiStr(respaldo.error))
@@ -718,8 +787,8 @@ function InvApiDashWithBackup(vid as String, wantXml as Boolean) as Object
 end function
 
 ' Consulta directamente la instancia alternativa cuando los flujos de la principal no pudieron reproducirse.
-function InvApiDashBackup(vid as String, wantXml as Boolean) as Object
-    result = InvApiDashFiltered(InvApiBackup(), vid, wantXml)
+function InvApiDashBackup(vid as String, wantXml as Boolean, maxH as Integer) as Object
+    result = InvApiDashFiltered(InvApiBackup(), vid, wantXml, maxH)
     result.instance = InvApiBackup()
     result.backupAttempted = true
     return result
@@ -881,7 +950,7 @@ sub runInvApi()
     end if
     if action = "dashfiltered"
         videoId = InvApiStr(req.id)
-        result = InvApiDashWithBackup(videoId, req.wantXml = true)
+        result = InvApiDashWithBackup(videoId, req.wantXml = true, InvApiIntOf(req.maxHeight))
         result.videoId = videoId
         m.top.result = result
         return
@@ -896,7 +965,7 @@ sub runInvApi()
     end if
     if action = "dashbackup"
         videoId = InvApiStr(req.id)
-        result = InvApiDashBackup(videoId, req.wantXml = true)
+        result = InvApiDashBackup(videoId, req.wantXml = true, InvApiIntOf(req.maxHeight))
         result.action = "dashbackup"
         result.videoId = videoId
         m.top.result = result

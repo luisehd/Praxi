@@ -81,6 +81,8 @@ function YouTubeDefaultValue(key as String) as Dynamic
     if key = "invidious.instance" then return ""
     if key = "dev.invidious_local_server" then return true
     if key = "content.language" or key = "content.location" then return "auto"
+    if key = "playback.quality" then return "auto"
+    if key = "playback.tv_max" then return "1080"
     return invalid
 end function
 
@@ -127,12 +129,43 @@ function BuildYouTubeSettingRows() as Object
     ubicaciones = YouTubeLocationOptions()
     return [
         { title: "Reproducción automática", key: "playback.autoplay", kind: "boolean", section: "REPRODUCCIÓN" }
+        { title: "Calidad de video", key: "playback.quality", kind: "radio", section: "REPRODUCCIÓN", options: YouTubeQualityOptions() }
+        { title: "Resolución máxima de mi TV", key: "playback.tv_max", kind: "radio", section: "REPRODUCCIÓN", options: YouTubeTvMaxOptions() }
         { title: "Idioma", key: "content.language", kind: "radio", section: "CONTENIDO", options: idiomas }
         { title: "Ubicación", key: "content.location", kind: "radio", section: "CONTENIDO", options: ubicaciones }
         { title: "Servidor local para Invidious", key: "dev.invidious_local_server", kind: "boolean", section: "DEPURACIÓN" }
         { title: "Agregar canal a Biblioteca", kind: "action", action: "channelAdd", section: "BIBLIOTECA" }
         { title: "Quitar canal de Biblioteca", kind: "action", action: "channelRemove", section: "BIBLIOTECA" }
     ]
+end function
+
+' Build 542: calidad de video. "Automática" llega hasta la resolución de la TV; una opción manual fija el tope.
+' Una opción por encima de la TV se muestra con aviso, pero se puede elegir.
+function YouTubeQualityOptions() as Object
+    tv = YouTubeTvMaxHeight()
+    texto = tv.ToStr() + "p"
+    opciones = [{ displayText: "Automática · hasta " + texto, value: "auto" }]
+    for each q in [2160, 1440, 1080, 720, 480, 360]
+        etiqueta = q.ToStr() + "p"
+        if q = 2160 then etiqueta = "2160p (4K)"
+        if q = 1080 then etiqueta = "1080p (Full HD)"
+        if q > tv then etiqueta = etiqueta + " · tu TV: " + texto + "; se recomienda " + texto + " o menos"
+        opciones.Push({ displayText: etiqueta, value: q.ToStr() })
+    end for
+    return opciones
+end function
+
+' Build 542: resolución máxima de la TV. El Roku no informa el máximo del panel: por defecto 1080p.
+function YouTubeTvMaxOptions() as Object
+    return [
+        { displayText: "1080p (Full HD), predeterminada", value: "1080" }
+        { displayText: "2160p (4K)", value: "2160" }
+    ]
+end function
+
+function YouTubeTvMaxHeight() as Integer
+    if YouTubePreferenceValue("playback.tv_max") = "2160" then return 2160
+    return 1080
 end function
 
 ' Build 514: idiomas del contenido (parámetro hl del API).

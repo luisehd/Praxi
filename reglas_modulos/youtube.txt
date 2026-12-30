@@ -6,7 +6,9 @@ REGLAS DEL MÓDULO YOUTUBE (PraxiYouTube)
 
 2. MINIATURAS
 - Formato 16:9 de 560 × 315 px en Inicio, listas, búsqueda y la cola del reproductor.
-- En Inicio, la miniatura enfocada crece 15% (644 × 362 px) alrededor de su centro.
+- En Inicio y en Biblioteca, la fila con el foco crece 35%: tarjeta de 756 × 470 px e imagen de 756 × 425 px. Las demás filas miden 560 × 315 px de imagen. Excepción autorizada por el usuario a la regla global 8; la regla global no cambia.
+- La fila enfocada se agranda sin superponerse: desplaza el espacio de las filas de abajo. El cambio es inmediato, sin animación. Se ven dos tarjetas completas y parte de la tercera.
+- El foco se muestra solo sobre la imagen: marco de 6 px en #7FD1C7 por dentro de sus bordes, igual que el foco de TV en vivo. El título, el canal y los datos no cambian de color.
 - La imagen se recorta para llenar el marco y nunca se deforma.
 - Esquinas redondeadas con radio de 24 px (regla global 7).
 - La duración se muestra solo cuando la API la entrega.
@@ -42,6 +44,9 @@ REGLAS DEL MÓDULO YOUTUBE (PraxiYouTube)
 - El reproductor es propio del módulo y no se comparte con otros módulos.
 - Si una fuente no llega a playing en 20 segundos, pasa a la siguiente alternativa y después a la instancia de respaldo.
 - Los errores y los estados de reproducción se registran en el log.
+- Ajustes → YouTube → «Calidad de video»: «Automática» (por defecto) usa como máximo la resolución de la TV. Una opción manual fija el tope aunque supere la TV; en ese caso la opción muestra la resolución de la TV y recomienda 1080p o menos, pero se puede elegir.
+- «Resolución máxima de mi TV» es 1080p por defecto, porque el Roku no informa el máximo del panel. 4K solo si el usuario lo elige.
+- El tope aplica solo al DASH local de video grabado, es decir, con el servidor local activo (dev.invidious_local_server). Los directos y el HLS no tienen tope.
 
 9. LOG Y MEMORIA
 - Los mensajes usan el prefijo [Praxi][YouTube][Inv]. No incluyen URLs ni nombres de instancia.
@@ -58,7 +63,7 @@ REGLAS DEL MÓDULO YOUTUBE (PraxiYouTube)
 - «Ajustes» no es una pestaña del módulo: cierra YouTube y abre Ajustes principal en la categoría YouTube (regla global 2).
 
 12. BIBLIOTECA
-- «Biblioteca» está justo debajo de «Inicio». Muestra una fila por canal fijado, titulada con el nombre del canal; sus tarjetas son las listas públicas del canal, con desplazamiento horizontal.
+- «Biblioteca» está justo debajo de «Inicio». Muestra una fila por canal fijado, titulada con el nombre del canal; sus tarjetas son las listas públicas del canal, con desplazamiento horizontal y el mismo foco de Inicio (§2).
 - Los canales se fijan y se quitan en Ajustes → YouTube, en «Ajustes de la pestaña principal». Máximo 10 por perfil.
 - Al entrar en Biblioteca se piden las listas de cada canal por la cola de listas. Si el canal solo tiene handle, primero se resuelve su ID y se guarda.
 - Al elegir una lista se abre su cuadrícula: 3 columnas con miniaturas de 560 × 315 px y el título debajo. Carga más videos al acercarse al final.
