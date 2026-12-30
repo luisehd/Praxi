@@ -2,7 +2,7 @@ sub init()
     ' Praxi funciona en local: solo existe la pantalla de selección de perfil al inicio.
     m.profileScreen = m.top.FindNode("profileScreen")
     if m.profileScreen = invalid
-        print "[Praxi] Falta la pantalla de selección de perfil"
+        PraxiLogWrite("[Praxi] Falta la pantalla de selección de perfil")
         m.startupReady = false
         return
     end if
@@ -39,7 +39,7 @@ function EnsureIntroScreen() as Boolean
     if m.introScreen <> invalid then return true
     node = CreateObject("roSGNode", "IntroScreen")
     if node = invalid
-        print "[Praxi] No se pudo crear IntroScreen"
+        PraxiLogWrite("[Praxi] No se pudo crear IntroScreen")
         return false
     end if
     m.introScreen = node
@@ -123,7 +123,7 @@ function EnsureHomeScreen() as Boolean
     if m.homeScreen <> invalid then return true
     node = CreateObject("roSGNode", "HomeScreen")
     if node = invalid
-        print "[Praxi] No se pudo crear HomeScreen"
+        PraxiLogWrite("[Praxi] No se pudo crear HomeScreen")
         return false
     end if
     m.homeScreen = node
@@ -138,7 +138,7 @@ end function
 
 sub OnYouTubeAction(event as Object)
     action = SafeStr(event.GetData())
-    print "[Praxi][YouTube][MainScene] evento recibido action=" + action
+    PraxiLogWrite("[Praxi][YouTube][MainScene] evento recibido action=" + action)
     if action <> "open" then return
     OpenInvYouTubeScreen()
 end sub
@@ -160,7 +160,7 @@ sub OpenInvYouTubeScreen()
         m.homeScreen.visible = false
     end if
     if m.invYouTubeScreen = invalid
-        print "[Praxi][InvYouTube] PraxiYouTubeScreen no disponible"
+        PraxiLogWrite("[Praxi][InvYouTube] PraxiYouTubeScreen no disponible")
         return
     end if
     m.invYouTubeScreen.CallFunc("Shutdown")
@@ -303,13 +303,13 @@ sub OnProfileChosen(event as Object)
     DestroyDebugScreen()
     m.profileChosen = true
     m.profileScreen.visible = false
-    print "[Praxi][Navegación] Transición | selector=Perfil | destino=Principal"
+    PraxiLogWrite("[Praxi][Navegación] Transición | selector=Perfil | destino=Principal")
     m.homeScreen.profile = profileId
     m.homeScreen.halt = false
     ' Hacer visible HomeScreen antes de emitir start: OnStart evalúa top.visible
     ' al sincronizar MenuScreen y, si aún es false, deja el menú oculto.
     m.homeScreen.visible = true
-    print "[Praxi][Navegación] HomeScreen visible"
+    PraxiLogWrite("[Praxi][Navegación] HomeScreen visible")
     m.homeScreen.SetFocus(true)
     m.homeScreen.start = true
 end sub
