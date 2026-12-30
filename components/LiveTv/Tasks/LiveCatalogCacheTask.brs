@@ -414,93 +414,6 @@ function LiveCatalogCacheCloneCategory(category as Object, categoryIndex as Inte
     }
 end function
 
-function LiveCatalogCachePrimitiveKind(value as Dynamic) as String
-    valueType = Type(value)
-    if valueType = "String" or valueType = "roString" then return "string"
-    if valueType = "Boolean" or valueType = "roBoolean" then return "boolean"
-    if valueType = "Integer" or valueType = "roInteger" or valueType = "roInt" then return "integer"
-    if valueType = "LongInteger" or valueType = "roLongInteger" then return "long"
-    if valueType = "Float" or valueType = "roFloat" then return "float"
-    if valueType = "Double" or valueType = "roDouble" then return "double"
-    if Left(valueType, 2) <> "ro" then return ""
-    if GetInterface(value, "ifString") <> invalid then return "string"
-    if GetInterface(value, "ifBoolean") <> invalid then return "boolean"
-    if GetInterface(value, "ifInt") <> invalid then return "integer"
-    if GetInterface(value, "ifLongInt") <> invalid then return "long"
-    if GetInterface(value, "ifFloat") <> invalid then return "float"
-    if GetInterface(value, "ifDouble") <> invalid then return "double"
-    return ""
-end function
-
-function LiveCatalogCacheReferenceInStack(value as Dynamic, state as Object) as Boolean
-    if state.utils = invalid then return false
-    for each ancestor in state.referenceStack
-        if state.utils.IsSameObject(value, ancestor) then return true
-    end for
-    return false
-end function
-
-function LiveCatalogCacheNormalizeDto(value as Dynamic, keyPath as String, depth as Integer, state as Object) as Dynamic
-    if depth > 64
-        state.failed = true
-        state.failureReason = "referencia_circular_o_profundidad_excesiva"
-        state.foundType = Type(value)
-        state.foundPath = keyPath
-        return invalid
-    end if
-    if value = invalid then return invalid
-    valueType = Type(value)
-    if valueType = "roAssociativeArray"
-        if LiveCatalogCacheReferenceInStack(value, state)
-            state.failed = true : state.failureReason = "referencia_circular"
-            state.foundType = valueType : state.foundPath = keyPath
-            return invalid
-        end if
-        state.referenceStack.Push(value)
-        normalizedObject = {}
-        for each childKey in value
-            childName = SafeStr(childKey)
-            normalizedChild = LiveCatalogCacheNormalizeDto(value[childKey], keyPath + "." + childName, depth + 1, state)
-            if state.failed then return invalid
-            normalizedObject[childName] = normalizedChild
-        end for
-        state.referenceStack.Pop()
-        return normalizedObject
-    else if valueType = "roArray"
-        if LiveCatalogCacheReferenceInStack(value, state)
-            state.failed = true : state.failureReason = "referencia_circular"
-            state.foundType = valueType : state.foundPath = keyPath
-            return invalid
-        end if
-        state.referenceStack.Push(value)
-        normalizedArray = []
-        childIndex = 0
-        for each childValue in value
-            normalizedChild = LiveCatalogCacheNormalizeDto(childValue, keyPath + "[" + childIndex.ToStr() + "]", depth + 1, state)
-            if state.failed then return invalid
-            normalizedArray.Push(normalizedChild)
-            childIndex = childIndex + 1
-        end for
-        state.referenceStack.Pop()
-        return normalizedArray
-    end if
-    primitiveKind = LiveCatalogCachePrimitiveKind(value)
-    if primitiveKind = "string" then return Left(value, Len(value))
-    if primitiveKind = "boolean"
-        if value then return true
-        return false
-    end if
-    if primitiveKind = "integer" then return Int(value)
-    if primitiveKind = "long" then return value + 0&
-    if primitiveKind = "float" then return value + 0.0
-    if primitiveKind = "double" then return value + 0#
-    state.failed = true
-    state.failureReason = "tipo_no_serializable"
-    state.foundType = valueType
-    state.foundPath = keyPath
-    return invalid
-end function
-
 function LiveCatalogCacheBuildIndexes(channels as Object) as Object
     byCategory = {}
     byId = {}
@@ -731,72 +644,40 @@ end function
 
 function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as String, expectedValue as Dynamic) as Object
     status = { found: false, key: "clave_ausente", token: "clave_ausente", isInteger: false, matches: false }
-    index = 1
-    while index <= Len(jsonText)
-        if Mid(jsonText, index, 1) = Chr(34)
-            keyStart = index + 1
-            cursor = keyStart
-            while cursor <= Len(jsonText)
-                charValue = Mid(jsonText, cursor, 1)
-                if charValue = Chr(92)
-                    cursor = cursor + 2
-                else if charValue = Chr(34)
-                    exit while
-                else
-                    cursor = cursor + 1
-                end if
-            end while
-            if cursor > Len(jsonText) then exit while
-            keyText = Mid(jsonText, keyStart, cursor - keyStart)
-            afterKey = cursor + 1
-            while afterKey <= Len(jsonText)
-                if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, afterKey, 1)) then exit while
-                afterKey = afterKey + 1
-            end while
-            if afterKey <= Len(jsonText) and Mid(jsonText, afterKey, 1) = ":" and LCase(keyText) = LCase(fieldName)
-                status.found = true
-                status.key = keyText
-                valueStart = afterKey + 1
-                while valueStart <= Len(jsonText)
-                    if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, valueStart, 1)) then exit while
-                    valueStart = valueStart + 1
-                end while
-                if valueStart > Len(jsonText) then return status
-                valueEnd = valueStart
-                if Mid(jsonText, valueStart, 1) = Chr(34)
-                    valueEnd = valueStart + 1
-                    while valueEnd <= Len(jsonText)
-                        charValue = Mid(jsonText, valueEnd, 1)
-                        if charValue = Chr(92)
-                            valueEnd = valueEnd + 2
-                        else if charValue = Chr(34)
-                            exit while
-                        else
-                            valueEnd = valueEnd + 1
-                        end if
-                    end while
-                    if valueEnd <= Len(jsonText) then
-                        status.token = Mid(jsonText, valueStart, valueEnd - valueStart + 1)
-                    else
-                        status.token = Mid(jsonText, valueStart)
-                    end if
-                else
-                    while valueEnd <= Len(jsonText)
-                        charValue = Mid(jsonText, valueEnd, 1)
-                        if charValue = "," or charValue = "}" or charValue = "]" or LiveCatalogCacheJsonWhitespace(charValue) then exit while
-                        valueEnd = valueEnd + 1
-                    end while
-                    status.token = Mid(jsonText, valueStart, valueEnd - valueStart)
-                end if
-                status.isInteger = LiveCatalogCacheJsonTokenIsInteger(status.token)
-                status.matches = status.isInteger and status.token = expectedValue.ToStr()
-                return status
-            end if
-            index = cursor + 1
-        else
-            index = index + 1
-        end if
+    marker = Chr(34) + fieldName + Chr(34)
+    keyStart = Instr(1, jsonText, marker)
+    if keyStart <= 0 then return status
+    status.found = true
+    status.key = fieldName
+    cursor = keyStart + Len(marker)
+    while cursor <= Len(jsonText)
+        if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, cursor, 1)) then exit while
+        cursor = cursor + 1
     end while
+    if cursor > Len(jsonText) then return status
+    if Mid(jsonText, cursor, 1) <> ":" then return status
+    cursor = cursor + 1
+    while cursor <= Len(jsonText)
+        if not LiveCatalogCacheJsonWhitespace(Mid(jsonText, cursor, 1)) then exit while
+        cursor = cursor + 1
+    end while
+    if cursor > Len(jsonText) then return status
+    token = ""
+    tokenLength = 0
+    while cursor <= Len(jsonText) and tokenLength < 32
+        charValue = Mid(jsonText, cursor, 1)
+        if charValue = "," or charValue = "}" or charValue = "]" or LiveCatalogCacheJsonWhitespace(charValue) then exit while
+        token = token + charValue
+        tokenLength = tokenLength + 1
+        cursor = cursor + 1
+    end while
+    status.token = token
+    if tokenLength = 32 and cursor <= Len(jsonText)
+        charValue = Mid(jsonText, cursor, 1)
+        if charValue <> "," and charValue <> "}" and charValue <> "]" and not LiveCatalogCacheJsonWhitespace(charValue) then return status
+    end if
+    status.isInteger = LiveCatalogCacheJsonTokenIsInteger(token)
+    status.matches = status.isInteger and token = expectedValue.ToStr()
     return status
 end function
 
