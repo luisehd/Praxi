@@ -36,12 +36,12 @@ sub OnPraxiTimeSyncResult(event as Object)
     if result = invalid or result.ok <> true
         reason = "resultado_invalido"
         if result <> invalid and result.reason <> invalid then reason = result.reason
-        print "[Praxi][Hora] sincronización fallida | motivo=" + reason + " | respaldo=reloj_internet_anterior_si_existe"
+        PraxiLogWrite("[Praxi][Hora] sincronización fallida | motivo=" + reason + " | respaldo=reloj_internet_anterior_si_existe")
         return
     end if
     epoch = Int(result.epoch)
     if epoch < 1577836800 or epoch > 2051222400
-        print "[Praxi][Hora] sincronización rechazada | motivo=epoch_fuera_de_rango"
+        PraxiLogWrite("[Praxi][Hora] sincronización rechazada | motivo=epoch_fuera_de_rango")
         return
     end if
     m.syncEpoch = epoch
@@ -53,5 +53,5 @@ sub OnPraxiTimeSyncResult(event as Object)
     cdmx = SafeStr(result.cdmx)
     elapsed = 0
     if result.elapsedMs <> invalid then elapsed = result.elapsedMs
-    print "[Praxi][Hora] sincronizada | fuente=" + source + " | epoch=" + epoch.ToStr() + " | CDMX=" + cdmx + " | offset=-06:00 | msSolicitud=" + elapsed.ToStr()
+    PraxiLogWrite("[Praxi][Hora] sincronizada | fuente=" + source + " | epoch=" + epoch.ToStr() + " | CDMX=" + cdmx + " | offset=-06:00 | msSolicitud=" + elapsed.ToStr())
 end sub
