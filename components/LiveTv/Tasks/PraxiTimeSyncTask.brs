@@ -115,7 +115,7 @@ sub runPraxiTimeSync()
         third.body = invalid
     end if
     if epoch > 0
-        m.top.result = { ok: true, epoch: epoch, source: source, cdmx: PraxiTimeCdmxIso(epoch), offset: "-06:00", elapsedMs: started.TotalMilliseconds() }
+        m.top.result = { ok: true, epochText: epoch.ToStr(), source: source, offset: "-06:00", elapsedMs: started.TotalMilliseconds() }
     else
         m.top.result = { ok: false, reason: "sin_fuente_de_hora_valida", elapsedMs: started.TotalMilliseconds() }
     end if
