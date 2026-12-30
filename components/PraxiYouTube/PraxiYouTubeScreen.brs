@@ -143,7 +143,6 @@ sub InvScrObserveAll()
     m.searchKb.ObserveField("focusTopRequested", "OnInvSearchFocusTop")
     m.recentList.ObserveField("itemSelected", "OnInvRecentSelected")
     m.libRows.ObserveField("rowItemSelected", "OnInvLibSelected")
-    m.libRows.ObserveField("rowItemFocused", "OnInvLibFocus")
     m.grid.ObserveField("itemSelected", "OnInvGridSelected")
     m.grid.ObserveField("itemFocused", "OnInvGridFocus")
     InvScrPlaybackObserve()
@@ -166,7 +165,6 @@ sub InvScrUnobserveAll()
     m.searchKb.UnobserveField("focusTopRequested")
     m.recentList.UnobserveField("itemSelected")
     m.libRows.UnobserveField("rowItemSelected")
-    m.libRows.UnobserveField("rowItemFocused")
     m.grid.UnobserveField("itemSelected")
     m.grid.UnobserveField("itemFocused")
     InvScrPlaybackUnobserve()
@@ -440,7 +438,6 @@ sub InvScrHomeFocusLoad()
 end sub
 
 sub OnInvHomeFocus()
-    InvScrZoomHomeRows()
     InvScrHomeFocusLoad()
 end sub
 

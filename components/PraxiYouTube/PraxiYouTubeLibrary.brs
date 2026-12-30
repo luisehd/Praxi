@@ -63,7 +63,6 @@ sub InvScrLibRender()
         end for
     end for
     m.libRows.content = contenido
-    InvScrZoomRows(m.libRows)
 end sub
 
 ' Añade al final una fila que llegó después. Las filas llegan en orden, así que no se reconstruye la lista.
@@ -78,7 +77,6 @@ sub InvScrLibAppend(slot as Integer)
     for each it in row.items
         InvScrHomeCardFill(fila.CreateChild("ContentNode"), it)
     end for
-    InvScrZoomRows(m.libRows)
 end sub
 
 sub InvScrHandleLibraryRow(res as Object)
@@ -319,10 +317,5 @@ end sub
 sub InvScrLibHide()
     InvScrGridHide()
     if m.libRows <> invalid then m.libRows.visible = false
-end sub
-
-' Foco de Biblioteca: la fila enfocada pasa a 135% igual que en Inicio.
-sub OnInvLibFocus()
-    InvScrZoomRows(m.libRows)
 end sub
 

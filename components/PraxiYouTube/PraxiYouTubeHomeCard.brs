@@ -13,21 +13,13 @@ sub init()
     m.durationBg = m.top.FindNode("hcDurationBg")
     m.duration = m.top.FindNode("hcDuration")
     m.richTitle = m.top.FindNode("hcRich")
-    m.boundContent = invalid
-    OnCardZoom()
+    ApplyCardScale(1.0)
 end sub
 
 ' Tarjeta de video: miniatura con esquinas redondeadas; título, canal y fecha/vistas debajo.
 sub OnCardContent()
-    if m.boundContent <> invalid then m.boundContent.UnobserveField("zoomFactor")
-    m.boundContent = invalid
     c = m.top.itemContent
-    if c = invalid
-        OnCardZoom()
-        return
-    end if
-    m.boundContent = c
-    c.ObserveField("zoomFactor", "OnCardZoom")
+    if c = invalid then return
     url = ""
     if c.HDPosterUrl <> invalid then url = c.HDPosterUrl
     m.pic.uri = url
@@ -42,23 +34,26 @@ sub OnCardContent()
     if c.durationText <> invalid then m.duration.text = c.durationText
     m.durationBg.visible = (m.duration.text <> "")
     m.duration.visible = (m.duration.text <> "")
-    OnCardZoom()
 end sub
 
-' Tamaño de la tarjeta: la fila enfocada fija zoomFactor en 1.35 y el resto en 1.0. Cambio inmediato, sin animación.
-' El marco se dibuja con medidas de pantalla (6 px) sobre la imagen escalada, para que no se engrose.
-sub OnCardZoom()
+' Tamaño: ZoomRowList anima la altura de la tarjeta durante el movimiento de la fila. 470 px es la tarjeta sin zoom.
+sub OnCardSize()
+    s = 1.0
+    h = m.top.height
+    if h <> invalid and h > 0 then s = h / 470.0
+    ApplyCardScale(s)
+end sub
+
+sub ApplyCardScale(s as Float)
     if m.body = invalid then return
-    z = 1.0
-    if m.boundContent <> invalid and m.boundContent.zoomFactor <> invalid then z = m.boundContent.zoomFactor
-    m.body.scale = [z, z]
-    w = 560.0 * z
-    h = 315.0 * z
+    m.body.scale = [s, s]
+    w = 560.0 * s
+    hh = 315.0 * s
     m.frameTop.width = w
     m.frameBottom.width = w
-    m.frameBottom.translation = [0, h - 6]
-    m.frameLeft.height = h
-    m.frameRight.height = h
+    m.frameBottom.translation = [0, hh - 6]
+    m.frameLeft.height = hh
+    m.frameRight.height = hh
     m.frameRight.translation = [w - 6, 0]
 end sub
 
