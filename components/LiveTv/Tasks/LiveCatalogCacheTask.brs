@@ -4,10 +4,12 @@ end sub
 
 sub LiveCatalogCacheWriteStage(stageName as String, totalClock as Object, stageClock as Object, detail = "" as String)
     stageMs = 0 : totalMs = 0
+    previousStage = SafeStr(m.top.stage)
+    if previousStage = "" then previousStage = "inicio"
     if stageClock <> invalid then stageMs = Int(stageClock.TotalMilliseconds())
     if totalClock <> invalid then totalMs = Int(totalClock.TotalMilliseconds())
     m.top.stage = stageName
-    PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=" + stageName + " | msEtapa=" + stageMs.ToStr() + " | msTotal=" + totalMs.ToStr() + detail)
+    PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura etapa=" + stageName + " | etapaAnterior=" + previousStage + " | msEtapaAnterior=" + stageMs.ToStr() + " | msTotal=" + totalMs.ToStr() + detail)
     if stageClock <> invalid then stageClock.Mark()
 end sub
 
