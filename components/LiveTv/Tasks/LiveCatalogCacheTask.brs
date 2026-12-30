@@ -2,6 +2,15 @@ sub init()
     m.top.functionName = "runLiveCatalogCache"
 end sub
 
+sub LiveCatalogCacheWriteStage(stageName as String, totalClock as Object, stageClock as Object, detail = "" as String)
+    stageMs = 0 : totalMs = 0
+    if stageClock <> invalid then stageMs = Int(stageClock.TotalMilliseconds())
+    if totalClock <> invalid then totalMs = Int(totalClock.TotalMilliseconds())
+    m.top.stage = stageName
+    PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura etapa=" + stageName + " | msEtapa=" + stageMs.ToStr() + " | msTotal=" + totalMs.ToStr() + detail)
+    if stageClock <> invalid then stageClock.Mark()
+end sub
+
 function LiveCatalogCacheIsStringType(valueType as String) as Boolean
     return valueType = "String" or valueType = "roString"
 end function
@@ -801,6 +810,11 @@ sub LiveCatalogCacheRead()
 end sub
 
 sub LiveCatalogCacheWrite()
+    writeClock = CreateObject("roTimespan")
+    writeClock.Mark()
+    stageClock = CreateObject("roTimespan")
+    stageClock.Mark()
+    LiveCatalogCacheWriteStage("iniciada", writeClock, stageClock)
     catalog = m.top.catalog
     m.top.catalog = invalid
     path = LiveCatalogCachePath()
@@ -853,9 +867,8 @@ sub LiveCatalogCacheWrite()
         m.top.result = { ok: false, stage: "validar_entrada", reason: "timestamp_invalido", cacheAnterior: cacheAnterior }
         return
     end if
-    writeClock = CreateObject("roTimespan")
-    writeClock.Mark()
-    dtoState = { failed: false, failureReason: "", foundType: "", foundPath: "", referenceStack: [], utils: CreateObject("roUtils") }
+    LiveCatalogCacheWriteStage("normalizar", writeClock, stageClock, " | estrategia=DTO_validado_sin_copia_profunda")
+    dtoState = { failed: false, failureReason: "", foundType: "", foundPath: "" }
     safeChannels = []
     optionCount = 0
     channelIndex = 0
@@ -887,19 +900,9 @@ sub LiveCatalogCacheWrite()
         generatedAtCdmx: generatedCdmx, sourcesFingerprint: SafeStr(m.top.sourcesFingerprint),
         categories: safeCategories, channels: safeChannels
     }
-    normalizedDocument = LiveCatalogCacheNormalizeDto(document, "$", 0, dtoState)
-    if dtoState.failed or normalizedDocument = invalid
-        failureReason = dtoState.failureReason
-        if failureReason = "" then failureReason = "tipo_no_serializable"
-        m.top.result = { ok: false, stage: "validar_dto", reason: failureReason, tipo: dtoState.foundType, ruta: dtoState.foundPath, cacheAnterior: cacheAnterior }
-        document = invalid : normalizedDocument = invalid : catalog = invalid
-        safeChannels = invalid : safeCategories = invalid
-        return
-    end if
-    document = invalid
-    document = normalizedDocument
-    normalizedDocument = invalid
+    normalizedDocument = document
     safeChannels = invalid : safeCategories = invalid
+    LiveCatalogCacheWriteStage("serializar", writeClock, stageClock)
     json = FormatJson(document)
     if json = invalid or json = ""
         serialType = dtoState.foundType : serialPath = dtoState.foundPath
