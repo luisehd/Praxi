@@ -1,3 +1,8 @@
+## Build 543 | 30/12/2026 03:33 UTC-6 | YouTube · foco doble en tarjetas
+Motivo: En Inicio y Biblioteca las tarjetas mostraban dos márgenes de foco; el de RowList se sumaba al marco de la imagen.
+Cambio: invHomeRows e invLibRows usan focusBitmapUri y focusFootprintBitmapUri transparentes, como las listas y la cuadrícula. Solo queda el marco de 6 px alrededor de la imagen.
+Archivos: components/PraxiYouTube/PraxiYouTubeScreen.xml, reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
+Validación e impacto: XML comprobado en local; no comprobado en Roku. Impacto en otros módulos: ninguno; solo PraxiYouTube.
 ## Build 542 | 30/12/2026 03:11 UTC-6 | YouTube · foco en fila y calidad de video
 Motivo: Pedido del usuario: la fila con el foco en YouTube debe crecer sin superponerse, con imágenes 35% más grandes y un marco como el de TV en vivo; Ajustes debe ofrecer calidad de video con tope según la TV.
 Cambio: Fila enfocada al 135% en Inicio y Biblioteca (dos tarjetas completas y parte de la tercera), cambio inmediato y marco de 6 px sobre la imagen. Ajustes → YouTube: «Calidad de video» (automática hasta la TV, por defecto) y «Resolución máxima de mi TV» (1080p por defecto). El tope aplica al DASH local de video grabado.
