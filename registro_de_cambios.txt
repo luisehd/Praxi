@@ -1,3 +1,8 @@
+## Build 556 | 31/12/2026 11:56 UTC-6 | TV en vivo
+Motivo: El lector rechazó epochs con valor impreso idéntico y la verificación posterior a promover repitió la comparación completa de contenido.
+Cambio: Epochs y schemaVersion se comparan mediante texto decimal canónico exacto en lector y escritura, registrando tipos reales. La verificación definitiva conserva validar_token_definitivo y omite estructura/contenido solo con identidad exacta de bytes.
+Archivos: components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: fixtures sintéticos y revisión estática comprobados; compilación BrightScript/Roku no comprobados. Impacto en otros módulos: ninguno; YouTube y EPG intactos.
 ## Build 555 | 31/12/2026 11:27 UTC-6 | TV en vivo · equivalencia numérica del caché
 Motivo: Build 554 rechazó contenido semánticamente idéntico cuando Float/Double integral se serializó como entero JSON.
 Cambio: La comparación recursiva acepta la familia Integer/LongInteger/Float/Double y alias por valor; enteros y valores integrales usan igualdad exacta segura, con tolerancia solo para decimales no integrales dentro del rango seguro.

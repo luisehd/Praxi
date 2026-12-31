@@ -92,15 +92,12 @@ function LiveCatalogCacheIntegerEqualStatus(expectedValue as Dynamic, actualValu
     return { equal: expected.ok and actual.ok and expected.value = actual.value, expectedOk: expected.ok, actualOk: actual.ok, expectedType: expected.valueType, actualType: actual.valueType, expectedValue: expected.value, actualValue: actual.value, reasonExpected: expected.reason, reasonActual: actual.reason }
 end function
 
-function LiveCatalogCacheEpoch(value as Dynamic) as Integer
-    if value = invalid then return 0
-    valueType = Type(value)
-    if valueType = "Integer" or valueType = "roInteger" or valueType = "roInt" then return Int(value)
-    if valueType = "LongInteger" or valueType = "roLongInteger" then return Int(value)
-    if valueType = "Double" or valueType = "roDouble"
-        if (value MOD 1) = 0 and value <= 2147483647# and value >= -2147483648# then return Int(value)
-    end if
-    return 0
+function LiveCatalogCacheEpoch(value as Dynamic) as Dynamic
+    canonical = LiveCatalogCacheCanonicalIntegerValue(value)
+    if not canonical.ok then return 0&
+    exactEpoch = LiveCatalogCacheParseLongText(canonical.text)
+    if exactEpoch = invalid then return 0&
+    return exactEpoch
 end function
 
 function LiveCatalogCacheIsNumericType(valueType as String) as Boolean
@@ -1016,8 +1013,141 @@ function LiveCatalogCacheJsonTokenIsInteger(token as String) as Boolean
     return true
 end function
 
-function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as String, expectedValue as Dynamic) as Object
-    status = { found: false, key: "clave_ausente", token: "clave_ausente", isInteger: false, matches: false }
+function LiveCatalogCacheNormalizeIntegerText(valueText as String) as Object
+    textValue = valueText.Trim()
+    status = { ok: false, text: "", reason: "texto_no_entero" }
+    if textValue = "" then return status
+    negative = false
+    if Left(textValue, 1) = "-"
+        negative = true
+        textValue = Mid(textValue, 2)
+    end if
+    if textValue = "" then return status
+    for digitIndex = 1 to Len(textValue)
+        if Instr(1, "0123456789", Mid(textValue, digitIndex, 1)) = 0 then return status
+    end for
+    while Len(textValue) > 1 and Left(textValue, 1) = "0"
+        textValue = Mid(textValue, 2)
+    end while
+    if negative and textValue <> "0" then textValue = "-" + textValue
+    status.ok = true
+    status.text = textValue
+    status.reason = ""
+    return status
+end function
+
+function LiveCatalogCacheCanonicalIntegerValue(value as Dynamic) as Object
+    valueType = Type(value)
+    status = { ok: false, text: "", valueType: valueType, reason: "tipo_no_entero" }
+    if value = invalid then return status
+    if LiveCatalogCacheIsStringType(valueType) then return LiveCatalogCacheNormalizeIntegerText(value)
+    if LiveCatalogCacheIsIntegerType(valueType)
+        return LiveCatalogCacheNormalizeIntegerText(value.ToStr())
+    end if
+    if LiveCatalogCacheIsDecimalType(valueType)
+        if (value MOD 1) <> 0
+            status.reason = "decimal_no_integral"
+            return status
+        end if
+        if value > 9007199254740991# or value < -9007199254740991#
+            status.reason = "decimal_fuera_de_rango_seguro"
+            return status
+        end if
+        return LiveCatalogCacheNormalizeIntegerText(value.ToStr("%.0f"))
+    end if
+    return status
+end function
+
+function LiveCatalogCacheJsonIntegerTokenStatus(token as String) as Object
+    status = { ok: false, text: "", reason: "token_no_entero" }
+    tokenText = token.Trim()
+    if tokenText = "" then return status
+    if Left(tokenText, 1) = Chr(34)
+        if Len(tokenText) < 2 or Right(tokenText, 1) <> Chr(34) then return status
+        return LiveCatalogCacheNormalizeIntegerText(Mid(tokenText, 2, Len(tokenText) - 2))
+    end if
+    negative = false
+    if Left(tokenText, 1) = "-"
+        negative = true
+        tokenText = Mid(tokenText, 2)
+    end if
+    if tokenText = "" then return status
+    exponent = 0
+    exponentPosition = Instr(1, LCase(tokenText), "e")
+    if exponentPosition > 0
+        exponentText = Mid(tokenText, exponentPosition + 1)
+        tokenText = Left(tokenText, exponentPosition - 1)
+        exponentNegative = false
+        if Left(exponentText, 1) = "-"
+            exponentNegative = true
+            exponentText = Mid(exponentText, 2)
+        elseif Left(exponentText, 1) = "+"
+            exponentText = Mid(exponentText, 2)
+        end if
+        if exponentText = "" or Len(exponentText) > 2 then return status
+        for exponentIndex = 1 to Len(exponentText)
+            if Instr(1, "0123456789", Mid(exponentText, exponentIndex, 1)) = 0 then return status
+        end for
+        exponent = Val(exponentText)
+        if exponent > 32 then return status
+        if exponentNegative then exponent = 0 - exponent
+    end if
+    decimalPosition = Instr(1, tokenText, ".")
+    integerPart = tokenText
+    fractionPart = ""
+    if decimalPosition > 0
+        if Instr(decimalPosition + 1, tokenText, ".") > 0 then return status
+        integerPart = Left(tokenText, decimalPosition - 1)
+        fractionPart = Mid(tokenText, decimalPosition + 1)
+        if fractionPart = "" then return status
+    end if
+    if integerPart = "" then integerPart = "0"
+    for integerIndex = 1 to Len(integerPart)
+        if Instr(1, "0123456789", Mid(integerPart, integerIndex, 1)) = 0 then return status
+    end for
+    for fractionIndex = 1 to Len(fractionPart)
+        if Instr(1, "0123456789", Mid(fractionPart, fractionIndex, 1)) = 0 then return status
+    end for
+    digitsText = integerPart + fractionPart
+    shift = exponent - Len(fractionPart)
+    if shift < 0
+        removeCount = 0 - shift
+        if removeCount > Len(digitsText) then return status
+        for trailingIndex = Len(digitsText) - removeCount + 1 to Len(digitsText)
+            if Mid(digitsText, trailingIndex, 1) <> "0" then return status
+        end for
+        digitsText = Left(digitsText, Len(digitsText) - removeCount)
+        if digitsText = "" then digitsText = "0"
+    else
+        if Len(digitsText) + shift > 32 then return status
+        for zeroIndex = 1 to shift
+            digitsText = digitsText + "0"
+        end for
+    end if
+    if negative and digitsText <> "0" then digitsText = "-" + digitsText
+    return LiveCatalogCacheNormalizeIntegerText(digitsText)
+end function
+
+function LiveCatalogCacheCanonicalIntegerEqualStatus(expectedValue as Dynamic, actualValue as Dynamic) as Object
+    expected = LiveCatalogCacheCanonicalIntegerValue(expectedValue)
+    actual = LiveCatalogCacheCanonicalIntegerValue(actualValue)
+    expectedLong = 0&
+    actualLong = 0&
+    if expected.ok then expectedLong = LiveCatalogCacheParseLongText(expected.text)
+    if actual.ok then actualLong = LiveCatalogCacheParseLongText(actual.text)
+    return {
+        equal: expected.ok and actual.ok and expected.text = actual.text,
+        expectedType: Type(expectedValue), actualType: Type(actualValue),
+        expectedText: expected.text, actualText: actual.text,
+        expectedValue: expectedLong, actualValue: actualLong,
+        expectedOk: expected.ok, actualOk: actual.ok
+    }
+end function
+
+function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as String, expectedValue as Dynamic, actualValue as Dynamic) as Object
+    actualType = Type(actualValue)
+    expectedType = Type(expectedValue)
+    status = { found: false, key: "clave_ausente", token: "clave_ausente", isInteger: false, matches: false, typeTokenLeido: actualType, typeExpected: expectedType }
     marker = Chr(34) + fieldName + Chr(34)
     actualKey = fieldName
     keyStart = Instr(1, jsonText, marker)
@@ -1052,7 +1182,7 @@ function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as
     if cursor > Len(jsonText) then return status
     token = ""
     tokenLength = 0
-    while cursor <= Len(jsonText) and tokenLength < 32
+    while cursor <= Len(jsonText) and tokenLength < 64
         charValue = Mid(jsonText, cursor, 1)
         if charValue = "," or charValue = "}" or charValue = "]" or LiveCatalogCacheJsonWhitespace(charValue) then exit while
         token = token + charValue
@@ -1060,12 +1190,18 @@ function LiveCatalogCacheJsonIntegerFieldStatus(jsonText as String, fieldName as
         cursor = cursor + 1
     end while
     status.token = token
-    if tokenLength = 32 and cursor <= Len(jsonText)
+    if tokenLength = 64 and cursor <= Len(jsonText)
         charValue = Mid(jsonText, cursor, 1)
         if charValue <> "," and charValue <> "}" and charValue <> "]" and not LiveCatalogCacheJsonWhitespace(charValue) then return status
     end if
-    status.isInteger = LiveCatalogCacheJsonTokenIsInteger(token)
-    status.matches = status.isInteger and token = expectedValue.ToStr()
+    tokenCanonical = LiveCatalogCacheJsonIntegerTokenStatus(token)
+    expectedCanonical = LiveCatalogCacheCanonicalIntegerValue(expectedValue)
+    actualCanonical = LiveCatalogCacheCanonicalIntegerValue(actualValue)
+    status.isInteger = tokenCanonical.ok
+    status.matches = status.found and tokenCanonical.ok and expectedCanonical.ok and actualCanonical.ok
+    if status.matches
+        status.matches = tokenCanonical.text = expectedCanonical.text and actualCanonical.text = expectedCanonical.text
+    end if
     return status
 end function
 
@@ -1098,17 +1234,16 @@ function LiveCatalogCacheFileDocumentValid(path as String, fs as Object, expecte
     expiresValue = parsedValue.expiresAtEpoch
     generatedEpoch = LiveCatalogCacheEpoch(generatedValue)
     expiresEpoch = LiveCatalogCacheEpoch(expiresValue)
-    schemaComparison = LiveCatalogCacheIntegerEqualStatus(expectedSchema, parsedValue.schemaVersion)
-    generatedComparison = LiveCatalogCacheExactLongStatus(generatedValue)
-    expiresComparison = LiveCatalogCacheExactLongStatus(expiresValue)
-    valid = schemaComparison.equal
+    schemaComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(expectedSchema, parsedValue.schemaVersion)
+    generatedComparison = LiveCatalogCacheCanonicalIntegerValue(generatedValue)
+    expiresComparison = LiveCatalogCacheCanonicalIntegerValue(expiresValue)
+    schemaToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "schemaVersion", expectedSchema, parsedValue.schemaVersion)
+    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "generatedAtEpoch", generatedEpoch, generatedValue)
+    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "expiresAtEpoch", generatedEpoch + 43200&, expiresValue)
+    valid = schemaComparison.equal and schemaToken.matches
     valid = valid and LiveCatalogCacheChannelsValid(parsedValue.channels) and LiveCatalogCacheCategoriesValid(parsedValue.categories)
     valid = valid and generatedComparison.ok and expiresComparison.ok
-    valid = valid and generatedEpoch > 0 and expiresComparison.value = generatedComparison.value + 43200&
-    deltaFileComparison = LiveCatalogCacheIntegerEqualStatus(expiresEpoch - generatedEpoch, 43200)
-    valid = valid and deltaFileComparison.equal
-    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "generatedAtEpoch", generatedEpoch)
-    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "expiresAtEpoch", expiresEpoch)
+    valid = valid and generatedEpoch > 0 and expiresEpoch = generatedEpoch + 43200&
     valid = valid and generatedToken.matches and expiresToken.matches
     textValue = invalid : parsedValue = invalid
     return valid
@@ -1152,9 +1287,11 @@ sub LiveCatalogCacheRead()
         m.top.result = { ok: false, exists: true, reason: "json_corrupto", bytes: bytes, readMs: readMs, parseMs: parseMs }
         return
     end if
-    schemaReadComparison = LiveCatalogCacheIntegerEqualStatus(m.top.schemaVersion, parsed.schemaVersion)
-    if not schemaReadComparison.equal
-        m.top.result = { ok: false, exists: true, reason: "schema_incompatible", tipoEsperado: schemaReadComparison.expectedType, tipoLeido: schemaReadComparison.actualType, bytes: bytes, readMs: readMs, parseMs: parseMs }
+    schemaReadComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(m.top.schemaVersion, parsed.schemaVersion)
+    schemaToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "schemaVersion", m.top.schemaVersion, parsed.schemaVersion)
+    if not schemaReadComparison.equal or not schemaToken.matches
+        m.top.result = { ok: false, exists: true, stage: "validar_schemaVersion_json_leido", reason: "schema_incompatible", campo: "schemaVersion", esperado: SafeStr(m.top.schemaVersion), leido: schemaToken.token, tokenLeido: schemaToken.token, tipoEsperado: schemaToken.typeExpected, tipoLeido: schemaToken.typeTokenLeido, tipoTokenLeido: schemaToken.typeTokenLeido, bytes: bytes, readMs: readMs, parseMs: parseMs }
+        raw = invalid : parsed = invalid
         return
     end if
     if SafeStr(parsed.sourcesFingerprint) <> SafeStr(m.top.sourcesFingerprint)
@@ -1165,23 +1302,25 @@ sub LiveCatalogCacheRead()
     expiresValue = parsed.expiresAtEpoch
     parsedGenerated = LiveCatalogCacheEpoch(generatedValue)
     parsedExpires = LiveCatalogCacheEpoch(expiresValue)
-    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "generatedAtEpoch", parsedGenerated)
-    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "expiresAtEpoch", parsedExpires)
-    if not generatedToken.matches
-        m.top.result = { ok: false, exists: true, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: parsedGenerated.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, bytes: bytes, readMs: readMs, parseMs: parseMs }
+    expectedExpiresEpoch = parsedGenerated + 43200&
+    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "generatedAtEpoch", parsedGenerated, generatedValue)
+    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "expiresAtEpoch", expectedExpiresEpoch, expiresValue)
+    PraxiLogWrite("[Praxi][TV] CACHE catálogo | lectura tipos | schemaVersion tipoEsperado=" + Type(m.top.schemaVersion) + " tipoTokenLeido=" + schemaToken.typeTokenLeido + " | generatedAtEpoch tipoEsperado=" + Type(parsedGenerated) + " tipoTokenLeido=" + generatedToken.typeTokenLeido + " | expiresAtEpoch tipoEsperado=" + Type(expectedExpiresEpoch) + " tipoTokenLeido=" + expiresToken.typeTokenLeido)
+    if not generatedToken.matches or parsedGenerated <= 0
+        m.top.result = { ok: false, exists: true, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: parsedGenerated.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, tipoEsperado: generatedToken.typeExpected, tipoLeido: generatedToken.typeTokenLeido, tipoTokenLeido: generatedToken.typeTokenLeido, bytes: bytes, readMs: readMs, parseMs: parseMs }
         raw = invalid : parsed = invalid
         return
     end if
     if not expiresToken.matches
-        m.top.result = { ok: false, exists: true, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: (parsedGenerated + 43200).ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, bytes: bytes, readMs: readMs, parseMs: parseMs }
+        m.top.result = { ok: false, exists: true, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, tipoEsperado: expiresToken.typeExpected, tipoLeido: expiresToken.typeTokenLeido, tipoTokenLeido: expiresToken.typeTokenLeido, bytes: bytes, readMs: readMs, parseMs: parseMs }
         raw = invalid : parsed = invalid
         return
     end if
-    generatedReadExact = LiveCatalogCacheExactLongStatus(generatedValue)
-    expiresReadExact = LiveCatalogCacheExactLongStatus(expiresValue)
-    deltaReadComparison = LiveCatalogCacheIntegerEqualStatus(parsedExpires - parsedGenerated, 43200)
+    generatedReadExact = LiveCatalogCacheCanonicalIntegerValue(generatedValue)
+    expiresReadExact = LiveCatalogCacheCanonicalIntegerValue(expiresValue)
+    deltaReadComparison = LiveCatalogCacheIntegerEqualStatus(parsedExpires - parsedGenerated, 43200&)
     if not generatedReadExact.ok or not expiresReadExact.ok or parsedGenerated <= 0 or not deltaReadComparison.equal
-        m.top.result = { ok: false, exists: true, stage: "validar_diferenciaEpoch", reason: "diferencia_epoch_distinta", campo: "expiresAtEpoch-generatedAtEpoch", esperado: "43200", leido: (parsedExpires - parsedGenerated).ToStr(), tipoEsperado: "Integer", tipoLeido: Type(expiresValue), bytes: bytes, readMs: readMs, parseMs: parseMs }
+        m.top.result = { ok: false, exists: true, stage: "validar_diferenciaEpoch", reason: "diferencia_epoch_distinta", campo: "expiresAtEpoch-generatedAtEpoch", esperado: "43200", leido: (parsedExpires - parsedGenerated).ToStr(), tipoEsperado: "LongInteger", tipoLeido: Type(expiresValue), tipoTokenLeido: Type(expiresValue), bytes: bytes, readMs: readMs, parseMs: parseMs }
         raw = invalid : parsed = invalid
         return
     end if
@@ -1344,7 +1483,6 @@ sub LiveCatalogCacheWrite()
         return
     end if
     clavesPrimerNivelJson = LiveCatalogCacheTopLevelKeys(parsedJson)
-    parsedJson = invalid
     jsonBytes = CreateObject("roByteArray")
     jsonBytes.FromAsciiString(json)
     bytesJson = jsonBytes.Count()
@@ -1353,20 +1491,28 @@ sub LiveCatalogCacheWrite()
     expectedGeneratedEpoch = LiveCatalogCacheEpoch(document.generatedAtEpoch)
     expectedExpiresEpoch = expectedGeneratedEpoch + 43200
     LiveCatalogCacheWriteStage("validar_token", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr() + " | clavesPrimerNivelDto=" + clavesPrimerNivelDto + " | clavesPrimerNivelJson=" + clavesPrimerNivelJson)
-    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "generatedAtEpoch", expectedGeneratedEpoch)
-    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "expiresAtEpoch", expectedExpiresEpoch)
+    schemaToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "schemaVersion", m.top.schemaVersion, parsedJson.schemaVersion)
+    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "generatedAtEpoch", expectedGeneratedEpoch, parsedJson.generatedAtEpoch)
+    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "expiresAtEpoch", expectedExpiresEpoch, parsedJson.expiresAtEpoch)
+    if not schemaToken.matches
+        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=schemaVersion | tokenLeido=" + schemaToken.token)
+        m.top.result = { ok: false, stage: "validar_schemaVersion_json", reason: "schema_version_json_distinto", campo: "schemaVersion", esperado: SafeStr(m.top.schemaVersion), leido: schemaToken.token, tokenLeido: schemaToken.token, tipoEsperado: schemaToken.typeExpected, tipoLeido: schemaToken.typeTokenLeido, tipoTokenLeido: schemaToken.typeTokenLeido, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
+        parsedJson = invalid : json = invalid : document = invalid : catalog = invalid
+        return
+    end if
     if not generatedToken.matches
-        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token + " | clavesPrimerNivelDto=" + clavesPrimerNivelDto + " | clavesPrimerNivelJson=" + clavesPrimerNivelJson)
-        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
-        json = invalid : document = invalid : catalog = invalid
+        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
+        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, tipoEsperado: generatedToken.typeExpected, tipoLeido: generatedToken.typeTokenLeido, tipoTokenLeido: generatedToken.typeTokenLeido, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
+        parsedJson = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
     if not expiresToken.matches
-        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token + " | clavesPrimerNivelDto=" + clavesPrimerNivelDto + " | clavesPrimerNivelJson=" + clavesPrimerNivelJson)
-        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
-        json = invalid : document = invalid : catalog = invalid
+        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
+        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, tipoEsperado: expiresToken.typeExpected, tipoLeido: expiresToken.typeTokenLeido, tipoTokenLeido: expiresToken.typeTokenLeido, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
+        parsedJson = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
+    parsedJson = invalid
     LiveCatalogCacheWriteStage("escribir_temporal", writeClock, stageClock)
     ' El temporal nunca se considera caché: se elimina antes de crear el archivo nuevo.
     if fs.Exists(tempPath) and not fs.Delete(tempPath)
@@ -1406,32 +1552,39 @@ sub LiveCatalogCacheWrite()
     bytesRead = readBytes.Count()
     readBytes = invalid
     LiveCatalogCacheWriteStage("validar_token_temporal", writeClock, stageClock)
-    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "generatedAtEpoch", expectedGeneratedEpoch)
-    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "expiresAtEpoch", expectedExpiresEpoch)
+    verify = ParseJson(verifyText)
+    if verify = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(verify))
+        m.top.result = { ok: false, stage: "parsear_temporal", reason: "json_invalido", tipoLeido: "invalid_o_no_AA", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        verifyText = invalid : json = invalid : document = invalid : catalog = invalid
+        return
+    end if
+    schemaToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "schemaVersion", m.top.schemaVersion, verify.schemaVersion)
+    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "generatedAtEpoch", expectedGeneratedEpoch, verify.generatedAtEpoch)
+    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "expiresAtEpoch", expectedExpiresEpoch, verify.expiresAtEpoch)
+    if not schemaToken.matches
+        LiveCatalogCacheWriteStage("validar_token_temporal_fallido", writeClock, stageClock, " | campo=schemaVersion | tokenLeido=" + schemaToken.token)
+        m.top.result = { ok: false, stage: "validar_schemaVersion_json_leido", reason: "schema_version_json_leido_distinto", campo: "schemaVersion", esperado: SafeStr(m.top.schemaVersion), leido: schemaToken.token, tokenLeido: schemaToken.token, tipoEsperado: schemaToken.typeExpected, tipoLeido: schemaToken.typeTokenLeido, tipoTokenLeido: schemaToken.typeTokenLeido, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
+        fs.Delete(tempPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
+        return
+    end if
     if not generatedToken.matches
         LiveCatalogCacheWriteStage("validar_token_temporal_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
-        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_leido_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
-        fs.Delete(tempPath) : verifyText = invalid : json = invalid : document = invalid : catalog = invalid
+        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_leido_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, tipoEsperado: generatedToken.typeExpected, tipoLeido: generatedToken.typeTokenLeido, tipoTokenLeido: generatedToken.typeTokenLeido, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
+        fs.Delete(tempPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
     if not expiresToken.matches
         LiveCatalogCacheWriteStage("validar_token_temporal_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
-        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_leido_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
-        fs.Delete(tempPath) : verifyText = invalid : json = invalid : document = invalid : catalog = invalid
+        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_leido_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, tipoEsperado: expiresToken.typeExpected, tipoLeido: expiresToken.typeTokenLeido, tipoTokenLeido: expiresToken.typeTokenLeido, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
+        fs.Delete(tempPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
-    verify = ParseJson(verifyText)
     verifyText = invalid
-    if verify = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(verify))
-        m.top.result = { ok: false, stage: "parsear_temporal", reason: "json_invalido", tipoLeido: "invalid_o_no_AA", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
-        if fs.Exists(tempPath) then fs.Delete(tempPath)
-        json = invalid : document = invalid : catalog = invalid
-        return
-    end if
     LiveCatalogCacheWriteStage("validar_dto", writeClock, stageClock, " | schemaVersion_tipoEsperado=" + Type(m.top.schemaVersion) + " | schemaVersion_tipoLeido=" + LiveCatalogCacheSafeFieldType(verify, "schemaVersion") + " | generatedAtEpoch_tipoEsperado=" + Type(document.generatedAtEpoch) + " | generatedAtEpoch_tipoLeido=" + LiveCatalogCacheSafeFieldType(verify, "generatedAtEpoch") + " | expiresAtEpoch_tipoEsperado=" + Type(document.expiresAtEpoch) + " | expiresAtEpoch_tipoLeido=" + LiveCatalogCacheSafeFieldType(verify, "expiresAtEpoch"))
     failStage = "" : failReason = "" : failField = "" : expectedValue = "" : actualValue = ""
     diagnosticExpectedType = "" : diagnosticActualType = ""
-    schemaDtoComparison = LiveCatalogCacheIntegerEqualStatus(m.top.schemaVersion, verify.schemaVersion)
+    schemaDtoComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(m.top.schemaVersion, verify.schemaVersion)
     if not schemaDtoComparison.equal
         failStage = "validar_schemaVersion" : failReason = "schema_version_distinto" : failField = "schemaVersion"
         expectedValue = SafeStr(m.top.schemaVersion) : actualValue = SafeStr(verify.schemaVersion)
@@ -1447,8 +1600,8 @@ sub LiveCatalogCacheWrite()
     verifyExpiresValue = verify.expiresAtEpoch
     expectedGeneratedValue = document.generatedAtEpoch
     expectedExpiresValue = document.expiresAtEpoch
-    generatedDtoComparison = LiveCatalogCacheIntegerEqualStatus(expectedGeneratedValue, verifyGeneratedValue)
-    expiresDtoComparison = LiveCatalogCacheIntegerEqualStatus(expectedExpiresValue, verifyExpiresValue)
+    generatedDtoComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(expectedGeneratedValue, verifyGeneratedValue)
+    expiresDtoComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(expectedExpiresValue, verifyExpiresValue)
     if failStage = "" then
         if not generatedDtoComparison.equal
             failStage = "validar_generatedAtEpoch" : failReason = "generated_at_epoch_distinto" : failField = "generatedAtEpoch"
@@ -1563,6 +1716,8 @@ sub LiveCatalogCacheWrite()
         return
     end if
     finalFailReason = "" : finalFailField = "" : finalExpected = "" : finalActual = "" : finalTokenDiagnostic = invalid
+    finalTokenExpectedType = "" : finalTokenActualType = ""
+    finalBytesIdentical = false
     finalBytes = 0 : finalReadBytes = 0 : finalReadCount = 0 : finalParsed = invalid
     if fs.Exists(path) <> true
         finalFailReason = "definitivo_ausente" : finalFailField = "exists"
@@ -1585,32 +1740,41 @@ sub LiveCatalogCacheWrite()
                 finalReadBytes.FromAsciiString(finalText)
                 finalReadCount = finalReadBytes.Count()
                 finalReadBytes = invalid
+                finalBytesIdentical = (finalReadCount = bytesJson and finalText = json)
                 LiveCatalogCacheWriteStage("validar_token_definitivo", writeClock, stageClock)
-                LiveCatalogCacheWriteStage("validar_token_definitivo", writeClock, stageClock)
-                finalGeneratedToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "generatedAtEpoch", expectedGeneratedEpoch)
-                finalExpiresToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "expiresAtEpoch", expectedExpiresEpoch)
-                if not finalGeneratedToken.matches
-                    LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + finalGeneratedToken.token)
-                    finalFailReason = "generated_at_epoch_json_definitivo_distinto" : finalFailField = "generatedAtEpoch"
-                    finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = finalGeneratedToken.token : finalTokenDiagnostic = finalGeneratedToken.token
-                elseif not finalExpiresToken.matches
-                    LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + finalExpiresToken.token)
-                    finalFailReason = "expires_at_epoch_json_definitivo_distinto" : finalFailField = "expiresAtEpoch"
-                    finalExpected = expectedExpiresEpoch.ToStr() : finalActual = finalExpiresToken.token : finalTokenDiagnostic = finalExpiresToken.token
-                end if
                 finalParsed = ParseJson(finalText)
-                finalText = invalid
                 if finalParsed = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(finalParsed))
                     finalFailReason = "json_definitivo_invalido" : finalFailField = "parse"
                     finalExpected = "roAssociativeArray" : finalActual = "invalido"
                     finalDiagnosticActualType = "invalid_o_no_AA"
+                else
+                    finalSchemaToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "schemaVersion", m.top.schemaVersion, finalParsed.schemaVersion)
+                    finalGeneratedToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "generatedAtEpoch", expectedGeneratedEpoch, finalParsed.generatedAtEpoch)
+                    finalExpiresToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "expiresAtEpoch", expectedExpiresEpoch, finalParsed.expiresAtEpoch)
+                    if not finalSchemaToken.matches
+                        LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=schemaVersion | tokenLeido=" + finalSchemaToken.token)
+                        finalFailReason = "schema_version_json_definitivo_distinto" : finalFailField = "schemaVersion"
+                        finalExpected = SafeStr(m.top.schemaVersion) : finalActual = finalSchemaToken.token : finalTokenDiagnostic = finalSchemaToken.token
+                        finalTokenExpectedType = finalSchemaToken.typeExpected : finalTokenActualType = finalSchemaToken.typeTokenLeido
+                    elseif not finalGeneratedToken.matches
+                        LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + finalGeneratedToken.token)
+                        finalFailReason = "generated_at_epoch_json_definitivo_distinto" : finalFailField = "generatedAtEpoch"
+                        finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = finalGeneratedToken.token : finalTokenDiagnostic = finalGeneratedToken.token
+                        finalTokenExpectedType = finalGeneratedToken.typeExpected : finalTokenActualType = finalGeneratedToken.typeTokenLeido
+                    elseif not finalExpiresToken.matches
+                        LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + finalExpiresToken.token)
+                        finalFailReason = "expires_at_epoch_json_definitivo_distinto" : finalFailField = "expiresAtEpoch"
+                        finalExpected = expectedExpiresEpoch.ToStr() : finalActual = finalExpiresToken.token : finalTokenDiagnostic = finalExpiresToken.token
+                        finalTokenExpectedType = finalExpiresToken.typeExpected : finalTokenActualType = finalExpiresToken.typeTokenLeido
+                    end if
                 end if
+                finalText = invalid
             end if
         end if
     end if
     finalDiagnosticExpectedType = "" : finalDiagnosticActualType = ""
     if finalFailReason = "" then
-        finalSchemaComparison = LiveCatalogCacheIntegerEqualStatus(m.top.schemaVersion, finalParsed.schemaVersion)
+        finalSchemaComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(m.top.schemaVersion, finalParsed.schemaVersion)
         if not finalSchemaComparison.equal
             finalFailReason = "schema_version_definitivo_distinto" : finalFailField = "schemaVersion"
             finalExpected = SafeStr(m.top.schemaVersion) : finalActual = SafeStr(finalParsed.schemaVersion)
@@ -1626,8 +1790,8 @@ sub LiveCatalogCacheWrite()
     if finalFailReason = "" then
         finalGeneratedValue = finalParsed.generatedAtEpoch
         finalExpiresValue = finalParsed.expiresAtEpoch
-        finalGeneratedComparison = LiveCatalogCacheIntegerEqualStatus(document.generatedAtEpoch, finalGeneratedValue)
-        finalExpiresComparison = LiveCatalogCacheIntegerEqualStatus(document.expiresAtEpoch, finalExpiresValue)
+        finalGeneratedComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(document.generatedAtEpoch, finalGeneratedValue)
+        finalExpiresComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(document.expiresAtEpoch, finalExpiresValue)
         if not finalGeneratedComparison.equal
             finalFailReason = "generated_at_epoch_definitivo_distinto" : finalFailField = "generatedAtEpoch"
             finalExpected = SafeStr(document.generatedAtEpoch) : finalActual = SafeStr(finalGeneratedValue) : finalTokenDiagnostic = finalGeneratedToken.token
@@ -1656,7 +1820,11 @@ sub LiveCatalogCacheWrite()
         end if
     end if
     finalStructureDiagnostic = { indiceCanal: invalid, indiceCategoria: invalid, campo: "", detalle: "", tipoEsperado: "", tipoLeido: "", clavesCanalDto: "", clavesCanalJson: "", clavesOpcionDto: "", clavesOpcionJson: "" }
-    if finalFailReason = "" then
+    if finalFailReason = "" and finalBytesIdentical
+        LiveCatalogCacheWriteStage("validar_estructura_definitiva_aprobada_por_identidad", writeClock, stageClock, " | bytesComparados=" + finalReadCount.ToStr())
+        LiveCatalogCacheWriteStage("validar_contenido_definitivo_aprobado_por_identidad", writeClock, stageClock, " | bytesComparados=" + finalReadCount.ToStr())
+    end if
+    if finalFailReason = "" and finalBytesIdentical <> true then
         LiveCatalogCacheWriteStage("validar_estructura_categorias_definitivo", writeClock, stageClock)
         finalCategoryStructure = LiveCatalogCacheCategoriesStatus(finalParsed.categories, LiveCatalogCacheSafeArrayCount(finalParsed.categories))
         if not finalCategoryStructure.ok
@@ -1670,7 +1838,7 @@ sub LiveCatalogCacheWrite()
             LiveCatalogCacheWriteStage("validar_estructura_categorias_definitivo_aprobada", writeClock, stageClock)
         end if
     end if
-    if finalFailReason = "" then
+    if finalFailReason = "" and finalBytesIdentical <> true then
         LiveCatalogCacheWriteStage("validar_estructura_canales_definitivo", writeClock, stageClock)
         finalChannelStructure = LiveCatalogCacheChannelsStatus(finalParsed.channels, LiveCatalogCacheSafeArrayCount(finalParsed.channels), LiveCatalogCacheOptionCount(finalParsed.channels))
         if not finalChannelStructure.ok
@@ -1698,7 +1866,7 @@ sub LiveCatalogCacheWrite()
         end if
     end if
     finalContentDiagnostic = invalid
-    if finalFailReason = "" then
+    if finalFailReason = "" and finalBytesIdentical <> true then
         finalContentDiagnostic = LiveCatalogCacheFirstDifference(document.channels, finalParsed.channels, "channels", 0, -1, -1)
         if not finalContentDiagnostic.equal
             finalFailReason = "contenido_canales_definitivo_distinto" : finalFailField = finalContentDiagnostic.campo
@@ -1706,7 +1874,7 @@ sub LiveCatalogCacheWrite()
             finalDiagnosticExpectedType = finalContentDiagnostic.tipoDto : finalDiagnosticActualType = finalContentDiagnostic.tipoJson
         end if
     end if
-    if finalFailReason = "" then
+    if finalFailReason = "" and finalBytesIdentical <> true then
         finalContentDiagnostic = LiveCatalogCacheFirstDifference(document.categories, finalParsed.categories, "categories", 0, -1, -1)
         if not finalContentDiagnostic.equal
             finalFailReason = "contenido_categorias_definitivo_distinto" : finalFailField = finalContentDiagnostic.campo
@@ -1733,7 +1901,7 @@ sub LiveCatalogCacheWrite()
             finalOptionsJsonCount = LiveCatalogCacheChannelOptionCount(finalParsed.channels, finalContentDiagnostic.indiceCanal)
             m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, detalle: finalContentDiagnostic.detalle, indiceCanal: finalContentDiagnostic.indiceCanal, indiceCategoria: finalContentDiagnostic.indiceCategoria, tipoDto: finalContentDiagnostic.tipoDto, tipoJson: finalContentDiagnostic.tipoJson, tipoEsperado: finalContentDiagnostic.tipoDto, tipoLeido: finalContentDiagnostic.tipoJson, canalesDto: finalChannelsDtoCount, canalesJson: finalChannelsJsonCount, opcionesDto: finalOptionsDtoCount, opcionesJson: finalOptionsJsonCount, categoriasDto: finalCategoriesDtoCount, categoriasJson: finalCategoriesJsonCount, tokenLeido: finalTokenDiagnostic, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
         else
-            m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, detalle: finalStructureDiagnostic.detalle, indiceCanal: finalStructureDiagnostic.indiceCanal, indiceCategoria: finalStructureDiagnostic.indiceCategoria, tipoEsperado: finalDiagnosticExpectedType, tipoLeido: finalDiagnosticActualType, clavesCanalDto: finalStructureDiagnostic.clavesCanalDto, clavesCanalJson: finalStructureDiagnostic.clavesCanalJson, clavesOpcionDto: finalStructureDiagnostic.clavesOpcionDto, clavesOpcionJson: finalStructureDiagnostic.clavesOpcionJson, tokenLeido: finalTokenDiagnostic, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
+            m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, detalle: finalStructureDiagnostic.detalle, indiceCanal: finalStructureDiagnostic.indiceCanal, indiceCategoria: finalStructureDiagnostic.indiceCategoria, tipoEsperado: finalTokenExpectedType, tipoLeido: finalTokenActualType, tipoTokenLeido: finalTokenActualType, clavesCanalDto: finalStructureDiagnostic.clavesCanalDto, clavesCanalJson: finalStructureDiagnostic.clavesCanalJson, clavesOpcionDto: finalStructureDiagnostic.clavesOpcionDto, clavesOpcionJson: finalStructureDiagnostic.clavesOpcionJson, tokenLeido: finalTokenDiagnostic, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
         end if
         json = invalid : document = invalid : catalog = invalid
         return
@@ -1775,6 +1943,7 @@ sub runLiveCatalogCache()
             if m.top.result.detalle <> invalid and SafeStr(m.top.result.detalle) <> "" then failureToken = failureToken + " | detalle=" + SafeStr(m.top.result.detalle)
             if m.top.result.tipoEsperado <> invalid and SafeStr(m.top.result.tipoEsperado) <> "" then failureToken = failureToken + " | tipoEsperado=" + SafeStr(m.top.result.tipoEsperado)
             if m.top.result.tipoLeido <> invalid and SafeStr(m.top.result.tipoLeido) <> "" then failureToken = failureToken + " | tipoLeido=" + SafeStr(m.top.result.tipoLeido)
+            if m.top.result.tipoTokenLeido <> invalid and SafeStr(m.top.result.tipoTokenLeido) <> "" then failureToken = failureToken + " | tipoTokenLeido=" + SafeStr(m.top.result.tipoTokenLeido)
             if m.top.result.clavesCanalDto <> invalid then failureToken = failureToken + " | clavesCanalDto=" + SafeStr(m.top.result.clavesCanalDto)
             if m.top.result.clavesCanalJson <> invalid then failureToken = failureToken + " | clavesCanalJson=" + SafeStr(m.top.result.clavesCanalJson)
             if m.top.result.clavesOpcionDto <> invalid then failureToken = failureToken + " | clavesOpcionDto=" + SafeStr(m.top.result.clavesOpcionDto)

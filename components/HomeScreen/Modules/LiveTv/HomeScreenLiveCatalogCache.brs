@@ -142,6 +142,7 @@ sub OnLiveCatalogCacheReadResult(event as Object)
             if result.readMs <> invalid then readMs = result.readMs
             if result.parseMs <> invalid then parseMs = result.parseMs
             if result.tipoEsperado <> invalid then tokenDetail = " | tipoEsperado=" + SafeStr(result.tipoEsperado)
+            if result.tipoTokenLeido <> invalid then tokenDetail = tokenDetail + " | tipoTokenLeido=" + SafeStr(result.tipoTokenLeido)
             if result.tipoLeido <> invalid then tokenDetail = tokenDetail + " | tipoLeido=" + SafeStr(result.tipoLeido)
             if result.tokenLeido <> invalid then tokenDetail = tokenDetail + " | tokenLeido=" + SafeStr(result.tokenLeido)
             if result.stage <> invalid then tokenDetail = " | etapa=" + SafeStr(result.stage) + tokenDetail
@@ -486,6 +487,7 @@ sub OnLiveCatalogCacheWriteResult(event as Object)
             if result.detalle <> invalid and SafeStr(result.detalle) <> "" then detail = detail + " | detalle=" + SafeStr(result.detalle)
             if result.tipoEsperado <> invalid and SafeStr(result.tipoEsperado) <> "" then detail = detail + " | tipoEsperado=" + SafeStr(result.tipoEsperado)
             if result.tipoLeido <> invalid and SafeStr(result.tipoLeido) <> "" then detail = detail + " | tipoLeido=" + SafeStr(result.tipoLeido)
+            if result.tipoTokenLeido <> invalid and SafeStr(result.tipoTokenLeido) <> "" then detail = detail + " | tipoTokenLeido=" + SafeStr(result.tipoTokenLeido)
             if result.tipoDto <> invalid and SafeStr(result.tipoDto) <> "" then detail = detail + " | tipoDto=" + SafeStr(result.tipoDto)
             if result.tipoJson <> invalid and SafeStr(result.tipoJson) <> "" then detail = detail + " | tipoJson=" + SafeStr(result.tipoJson)
             if result.canalesDto <> invalid then detail = detail + " | canalesDto=" + SafeStr(result.canalesDto)
