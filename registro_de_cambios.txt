@@ -1,3 +1,9 @@
+## Build 553 | 31/12/2026 10:52 UTC-6 | TV en vivo · validación semántica del caché
+Motivo: Build 550 rechazaba el contenido tras ParseJson sin localizar la primera diferencia y comparaba representaciones de BrightScript como si fueran idénticas.
+Cambio: Comparación recursiva del DTO serializado contra el JSON parseado; equivalencia de tipos, claves sin distinguir mayúsculas, enteros exactos, decimales con tolerancia y omisión JSON de invalid. Diagnóstico seguro de primera diferencia para canales, opciones y categorías, también tras promover.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: auditoría estática y fixtures semánticos/negativos; BrightScript, FormatJson/ParseJson real y Roku no comprobados. Impacto en otros módulos: ninguno; YouTube y EPG sin cambios.
+
 ## Build 552 | 31/12/2026 06:58 UTC-6 | YouTube · nombres sin palabras reservadas
 Motivo: Los campos tab y sub del módulo YouTube usaban palabras reservadas de BrightScript, y AGENTS.md prohíbe esos nombres en .brs modificados.
 Cambio: m.tab pasa a m.tabActual y el campo m.sub de ListItem pasa a m.subLinea. La clave de datos "sub" de los ítems no cambia y se lee con sintaxis de índice; sin cambio de comportamiento.

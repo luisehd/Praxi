@@ -497,8 +497,7 @@ function LiveCatalogCacheBuildIndexes(channels as Object) as Object
             if bucket = "" then bucket = "otros"
             items = byCategory[bucket]
             if items = invalid then items = []
-            items.Push(channel)
-            byCategory[bucket] = items
+            items.Push(channel)            byCategory[bucket] = items
             key = SafeStr(channel.id).Trim()
             if key = "" then key = SafeStr(channel.channelCode).Trim()
             if key <> "" then byId[LCase(key)] = channel
@@ -788,74 +787,190 @@ function LiveCatalogCacheOptionCount(channels as Object) as Integer
     return total
 end function
 
-function LiveCatalogCacheValuesEqual(leftValue as Dynamic, rightValue as Dynamic, depth as Integer) as Boolean
-    if depth > 64 then return false
-    if leftValue = invalid or rightValue = invalid then return leftValue = invalid and rightValue = invalid
-    leftType = Type(leftValue) : rightType = Type(rightValue)
-    leftNumeric = LiveCatalogCacheIsNumericType(leftType)
-    rightNumeric = LiveCatalogCacheIsNumericType(rightType)
-    if leftNumeric and rightNumeric
-        leftInteger = LiveCatalogCacheIsIntegerType(leftType)
-        rightInteger = LiveCatalogCacheIsIntegerType(rightType)
-        if leftInteger or rightInteger
-            comparison = LiveCatalogCacheIntegerEqualStatus(leftValue, rightValue)
-            return comparison.equal
-        end if
-        if leftType = "Double" or leftType = "roDouble" or rightType = "Double" or rightType = "roDouble"
-            leftExact = LiveCatalogCacheExactLongStatus(leftValue)
-            rightExact = LiveCatalogCacheExactLongStatus(rightValue)
-            if leftExact.ok and rightExact.ok then return leftExact.value = rightExact.value
-        end if
-        return leftValue = rightValue
-    end if
-    if LiveCatalogCacheIsBooleanType(leftType) and LiveCatalogCacheIsBooleanType(rightType) then return LiveCatalogCacheBool(leftValue) = LiveCatalogCacheBool(rightValue)
-    leftIsAA = LiveCatalogCacheIsAssociativeArrayType(leftType)
-    rightIsAA = LiveCatalogCacheIsAssociativeArrayType(rightType)
-    if leftIsAA or rightIsAA
-        if not leftIsAA or not rightIsAA then return false
-        countComparison = LiveCatalogCacheIntegerEqualStatus(leftValue.Count(), rightValue.Count())
-        if not countComparison.equal then return false
-        for each compareKey in leftValue
-            if not rightValue.DoesExist(compareKey) then return false
-            if not LiveCatalogCacheValuesEqual(leftValue[compareKey], rightValue[compareKey], depth + 1) then return false
-        end for
-        return true
-    end if
-    leftIsArray = LiveCatalogCacheIsArrayType(leftType)
-    rightIsArray = LiveCatalogCacheIsArrayType(rightType)
-    if leftIsArray or rightIsArray
-        if not leftIsArray or not rightIsArray then return false
-        if leftValue.Count() <> rightValue.Count() then return false
-        for compareIndex = 0 to leftValue.Count() - 1
-            if not LiveCatalogCacheValuesEqual(leftValue[compareIndex], rightValue[compareIndex], depth + 1) then return false
-        end for
-        return true
-    end if
-    if leftType <> rightType then return false
-    if leftType = "String" or leftType = "roString" then return SafeStr(leftValue) = SafeStr(rightValue)
-    return leftValue = rightValue
+function LiveCatalogCacheCompareSuccess() as Object
+    return { equal: true, campo: "", detalle: "", tipoDto: "equivalente", tipoJson: "equivalente", indiceCanal: -1, indiceCategoria: -1, valorDto: "", valorJson: "" }
 end function
 
-function LiveCatalogCacheCategoryOrderMatches(leftCategories as Object, rightCategories as Object) as Boolean
-    categoryCountComparison = LiveCatalogCacheIntegerEqualStatus(leftCategories.Count(), rightCategories.Count())
-    if not categoryCountComparison.equal then return false
-    for i = 0 to leftCategories.Count() - 1
-        if SafeStr(leftCategories[i].id) <> SafeStr(rightCategories[i].id) then return false
+function LiveCatalogCacheCompareType(value as Dynamic, exists as Boolean) as String
+    if not exists then return "ausente"
+    if value = invalid then return "invalid"
+    return Type(value)
+end function
+
+function LiveCatalogCacheFindKeyInsensitive(value as Object, keyName as String) as Object
+    wanted = LCase(keyName)
+    for each candidateKey in value
+        if LCase(SafeStr(candidateKey)) = wanted then return { found: true, key: SafeStr(candidateKey) }
     end for
-    return true
+    return { found: false, key: "" }
 end function
 
-function LiveCatalogCacheIdentityEndsMatch(leftChannels as Object, rightChannels as Object) as Boolean
-    identityCountComparison = LiveCatalogCacheIntegerEqualStatus(leftChannels.Count(), rightChannels.Count())
-    if not identityCountComparison.equal then return false
-    firstLeft = SafeStr(leftChannels[0].id) : firstRight = SafeStr(rightChannels[0].id)
-    lastIndex = leftChannels.Count() - 1
-    lastLeft = SafeStr(leftChannels[lastIndex].id) : lastRight = SafeStr(rightChannels[lastIndex].id)
-    if firstLeft = "" then firstLeft = SafeStr(leftChannels[0].channelCode)
-    if firstRight = "" then firstRight = SafeStr(rightChannels[0].channelCode)
-    if lastLeft = "" then lastLeft = SafeStr(leftChannels[lastIndex].channelCode)
-    if lastRight = "" then lastRight = SafeStr(rightChannels[lastIndex].channelCode)
-    return firstLeft = firstRight and lastLeft = lastRight
+function LiveCatalogCacheValueSummary(value as Dynamic, fieldPath as String) as String
+    if value = invalid then return "invalid"
+    loweredPath = LCase(fieldPath)
+    sensitive = Instr(1, loweredPath, "url") > 0 or Instr(1, loweredPath, "headers") > 0 or Instr(1, loweredPath, "useragent") > 0 or Instr(1, loweredPath, "token") > 0 or Instr(1, loweredPath, "cookie") > 0 or Instr(1, loweredPath, "password") > 0 or Instr(1, loweredPath, "secret") > 0
+    if sensitive then return "longitud=" + Len(SafeStr(value)).ToStr()
+    valueType = Type(value)
+    if LiveCatalogCacheIsAssociativeArrayType(valueType) then return "claves=" + value.Count().ToStr()
+    if LiveCatalogCacheIsArrayType(valueType) then return "elementos=" + value.Count().ToStr()
+    summary = SafeStr(value)
+    if Len(summary) > 48 then summary = Left(summary, 48) + "..."
+    return summary
+end function
+
+function LiveCatalogCacheCompareFailure(fieldPath as String, detailText as String, dtoType as String, jsonType as String, channelIndex as Integer, categoryIndex as Integer, dtoValue as Dynamic, jsonValue as Dynamic) as Object
+    if dtoType = "" then dtoType = "tipo_dto_no_disponible"
+    if jsonType = "" then jsonType = "tipo_json_no_disponible"
+    return {
+        equal: false, campo: fieldPath, detalle: detailText,
+        tipoDto: dtoType, tipoJson: jsonType,
+        indiceCanal: channelIndex, indiceCategoria: categoryIndex,
+        valorDto: LiveCatalogCacheValueSummary(dtoValue, fieldPath),
+        valorJson: LiveCatalogCacheValueSummary(jsonValue, fieldPath)
+    }
+end function
+
+function LiveCatalogCacheNumbersEquivalent(dtoValue as Dynamic, jsonValue as Dynamic) as Boolean
+    dtoType = Type(dtoValue) : jsonType = Type(jsonValue)
+    dtoInteger = LiveCatalogCacheIsIntegerType(dtoType)
+    jsonInteger = LiveCatalogCacheIsIntegerType(jsonType)
+    if dtoInteger or jsonInteger
+        dtoExact = LiveCatalogCacheExactLongStatus(dtoValue)
+        jsonExact = LiveCatalogCacheExactLongStatus(jsonValue)
+        if dtoExact.ok and jsonExact.ok then return dtoExact.value = jsonExact.value
+        if dtoInteger or jsonInteger then return false
+    end if
+    dtoWhole = (dtoValue MOD 1) = 0
+    jsonWhole = (jsonValue MOD 1) = 0
+    if dtoWhole and jsonWhole
+        dtoExactWhole = LiveCatalogCacheExactLongStatus(dtoValue)
+        jsonExactWhole = LiveCatalogCacheExactLongStatus(jsonValue)
+        if dtoExactWhole.ok and jsonExactWhole.ok then return dtoExactWhole.value = jsonExactWhole.value
+        return dtoValue = jsonValue
+    end if
+    difference = dtoValue - jsonValue
+    if difference < 0 then difference = 0 - difference
+    magnitude = dtoValue
+    if magnitude < 0 then magnitude = 0 - magnitude
+    jsonMagnitude = jsonValue
+    if jsonMagnitude < 0 then jsonMagnitude = 0 - jsonMagnitude
+    if jsonMagnitude > magnitude then magnitude = jsonMagnitude
+    tolerance = 0.000001
+    if magnitude > 1 then tolerance = magnitude * 0.000000000001
+    return difference <= tolerance
+end function
+
+function LiveCatalogCacheFirstDifference(dtoValue as Dynamic, jsonValue as Dynamic, fieldPath as String, depth as Integer, channelIndex as Integer, categoryIndex as Integer) as Object
+    if depth > 64
+        return LiveCatalogCacheCompareFailure(fieldPath, "tipo_distinto", LiveCatalogCacheCompareType(dtoValue, true), LiveCatalogCacheCompareType(jsonValue, true), channelIndex, categoryIndex, dtoValue, jsonValue)
+    end if
+    if dtoValue = invalid or jsonValue = invalid
+        if dtoValue = invalid and jsonValue = invalid then return LiveCatalogCacheCompareSuccess()
+        return LiveCatalogCacheCompareFailure(fieldPath, "tipo_distinto", LiveCatalogCacheCompareType(dtoValue, true), LiveCatalogCacheCompareType(jsonValue, true), channelIndex, categoryIndex, dtoValue, jsonValue)
+    end if
+    dtoType = Type(dtoValue) : jsonType = Type(jsonValue)
+    dtoString = LiveCatalogCacheIsStringType(dtoType) : jsonString = LiveCatalogCacheIsStringType(jsonType)
+    if dtoString or jsonString
+        if not dtoString or not jsonString
+            return LiveCatalogCacheCompareFailure(fieldPath, "tipo_distinto", dtoType, jsonType, channelIndex, categoryIndex, dtoValue, jsonValue)
+        end if
+        if SafeStr(dtoValue) <> SafeStr(jsonValue)
+            return LiveCatalogCacheCompareFailure(fieldPath, "valor_distinto", dtoType, jsonType, channelIndex, categoryIndex, dtoValue, jsonValue)
+        end if
+        return LiveCatalogCacheCompareSuccess()
+    end if
+    dtoNumeric = LiveCatalogCacheIsNumericType(dtoType) : jsonNumeric = LiveCatalogCacheIsNumericType(jsonType)
+    if dtoNumeric or jsonNumeric
+        if not dtoNumeric or not jsonNumeric
+            return LiveCatalogCacheCompareFailure(fieldPath, "tipo_distinto", dtoType, jsonType, channelIndex, categoryIndex, dtoValue, jsonValue)
+        end if
+        if not LiveCatalogCacheNumbersEquivalent(dtoValue, jsonValue)
+            return LiveCatalogCacheCompareFailure(fieldPath, "valor_distinto", dtoType, jsonType, channelIndex, categoryIndex, dtoValue, jsonValue)
+        end if
+        return LiveCatalogCacheCompareSuccess()
+    end if
+    dtoBoolean = LiveCatalogCacheIsBooleanType(dtoType) : jsonBoolean = LiveCatalogCacheIsBooleanType(jsonType)
+    if dtoBoolean or jsonBoolean
+        if not dtoBoolean or not jsonBoolean
+            return LiveCatalogCacheCompareFailure(fieldPath, "tipo_distinto", dtoType, jsonType, channelIndex, categoryIndex, dtoValue, jsonValue)
+        end if
+        if LiveCatalogCacheBool(dtoValue) <> LiveCatalogCacheBool(jsonValue)
+            return LiveCatalogCacheCompareFailure(fieldPath, "valor_distinto", dtoType, jsonType, channelIndex, categoryIndex, dtoValue, jsonValue)
+        end if
+        return LiveCatalogCacheCompareSuccess()
+    end if
+    dtoAA = LiveCatalogCacheIsAssociativeArrayType(dtoType) : jsonAA = LiveCatalogCacheIsAssociativeArrayType(jsonType)
+    if dtoAA or jsonAA
+        if not dtoAA or not jsonAA
+            return LiveCatalogCacheCompareFailure(fieldPath, "tipo_distinto", dtoType, jsonType, channelIndex, categoryIndex, dtoValue, jsonValue)
+        end if
+        for each dtoKey in dtoValue
+            keyText = SafeStr(dtoKey)
+            jsonKey = LiveCatalogCacheFindKeyInsensitive(jsonValue, keyText)
+            dtoChild = dtoValue[dtoKey]
+            if jsonKey.found
+                jsonChild = jsonValue[jsonKey.key]
+                childDiff = LiveCatalogCacheFirstDifference(dtoChild, jsonChild, fieldPath + "." + keyText, depth + 1, channelIndex, categoryIndex)
+                if not childDiff.equal then return childDiff
+            else if dtoChild <> invalid
+                return LiveCatalogCacheCompareFailure(fieldPath + "." + keyText, "ausente_en_json", LiveCatalogCacheCompareType(dtoChild, true), "ausente", channelIndex, categoryIndex, dtoChild, invalid)
+            end if
+        end for
+        for each jsonKeyName in jsonValue
+            keyText = SafeStr(jsonKeyName)
+            dtoKey = LiveCatalogCacheFindKeyInsensitive(dtoValue, keyText)
+            if not dtoKey.found
+                jsonChild = jsonValue[jsonKeyName]
+                if jsonChild <> invalid
+                    return LiveCatalogCacheCompareFailure(fieldPath + "." + keyText, "ausente_en_dto", "ausente", LiveCatalogCacheCompareType(jsonChild, true), channelIndex, categoryIndex, invalid, jsonChild)
+                end if
+            end if
+        end for
+        return LiveCatalogCacheCompareSuccess()
+    end if
+    dtoArray = LiveCatalogCacheIsArrayType(dtoType) : jsonArray = LiveCatalogCacheIsArrayType(jsonType)
+    if dtoArray or jsonArray
+        if not dtoArray or not jsonArray
+            return LiveCatalogCacheCompareFailure(fieldPath, "tipo_distinto", dtoType, jsonType, channelIndex, categoryIndex, dtoValue, jsonValue)
+        end if
+        dtoCount = dtoValue.Count() : jsonCount = jsonValue.Count()
+        if dtoCount <> jsonCount
+            mismatchIndex = dtoCount
+            if jsonCount < mismatchIndex then mismatchIndex = jsonCount
+            nextChannel = channelIndex : nextCategory = categoryIndex
+            if fieldPath = "channels" then nextChannel = mismatchIndex
+            if fieldPath = "categories" then nextCategory = mismatchIndex
+            return LiveCatalogCacheCompareFailure(fieldPath + ".Count", "conteo_distinto", dtoType, jsonType, nextChannel, nextCategory, dtoCount, jsonCount)
+        end if
+        for arrayIndex = 0 to dtoCount - 1
+            nextChannel = channelIndex : nextCategory = categoryIndex
+            if fieldPath = "channels" then nextChannel = arrayIndex
+            if fieldPath = "categories" then nextCategory = arrayIndex
+            childDiff = LiveCatalogCacheFirstDifference(dtoValue[arrayIndex], jsonValue[arrayIndex], fieldPath + "[" + arrayIndex.ToStr() + "]", depth + 1, nextChannel, nextCategory)
+            if not childDiff.equal then return childDiff
+        end for
+        return LiveCatalogCacheCompareSuccess()
+    end if
+    if dtoType <> jsonType
+        return LiveCatalogCacheCompareFailure(fieldPath, "tipo_distinto", dtoType, jsonType, channelIndex, categoryIndex, dtoValue, jsonValue)
+    end if
+    if SafeStr(dtoValue) <> SafeStr(jsonValue)
+        return LiveCatalogCacheCompareFailure(fieldPath, "valor_distinto", dtoType, jsonType, channelIndex, categoryIndex, dtoValue, jsonValue)
+    end if
+    return LiveCatalogCacheCompareSuccess()
+end function
+
+function LiveCatalogCacheSafeArrayCount(value as Dynamic) as Integer
+    if value = invalid or not LiveCatalogCacheIsArrayType(Type(value)) then return 0
+    return value.Count()
+end function
+
+function LiveCatalogCacheChannelOptionCount(channels as Dynamic, channelIndex as Integer) as Integer
+    if channels = invalid or not LiveCatalogCacheIsArrayType(Type(channels)) then return 0
+    if channelIndex < 0 or channelIndex >= channels.Count() then return 0
+    channel = channels[channelIndex]
+    if channel = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(channel)) then return 0
+    return LiveCatalogCacheSafeArrayCount(channel.options)
 end function
 
 function LiveCatalogCacheJsonWhitespace(charValue as String) as Boolean
@@ -997,8 +1112,7 @@ sub LiveCatalogCacheRead()
     end if
     if Len(raw) > 12000000
         m.top.result = { ok: false, exists: true, reason: "cache_supera_12MB", bytes: Len(raw), readMs: readMs }
-        raw = invalid
-        return
+        raw = invalid        return
     end if
     parseClock = CreateObject("roTimespan")
     parseClock.Mark()
@@ -1336,7 +1450,7 @@ sub LiveCatalogCacheWrite()
     end if
     if failStage = "" then
         LiveCatalogCacheWriteStage("validar_estructura_categorias", writeClock, stageClock)
-        categoryStructure = LiveCatalogCacheCategoriesStatus(verify.categories, document.categories.Count())
+        categoryStructure = LiveCatalogCacheCategoriesStatus(verify.categories, LiveCatalogCacheSafeArrayCount(verify.categories))
         if not categoryStructure.ok
             m.top.result = { ok: false, stage: "validar_estructura_categorias", reason: "categorias_estructura_invalida", indiceCategoria: categoryStructure.indiceCanal, campo: categoryStructure.campo, detalle: categoryStructure.detalle, tipoEsperado: categoryStructure.tipoEsperado, tipoLeido: categoryStructure.tipoLeido, bytesJson: bytesJson, cacheAnterior: cacheAnterior }
             fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
@@ -1346,7 +1460,7 @@ sub LiveCatalogCacheWrite()
     end if
     if failStage = "" then
         LiveCatalogCacheWriteStage("validar_estructura_canales", writeClock, stageClock)
-        channelStructure = LiveCatalogCacheChannelsStatus(verify.channels, document.channels.Count(), optionCount)
+        channelStructure = LiveCatalogCacheChannelsStatus(verify.channels, LiveCatalogCacheSafeArrayCount(verify.channels), LiveCatalogCacheOptionCount(verify.channels))
         if not channelStructure.ok
             firstDtoChannel = invalid : firstJsonChannel = invalid : firstDtoOption = invalid : firstJsonOption = invalid
             if LiveCatalogCacheIsArrayType(Type(document.channels)) and document.channels.Count() > 0 then firstDtoChannel = document.channels[0]
@@ -1363,61 +1477,41 @@ sub LiveCatalogCacheWrite()
         end if
         LiveCatalogCacheWriteStage("validar_estructura_canales_aprobada", writeClock, stageClock)
     end if
+    contentDiagnostic = invalid
     if failStage = "" then
-        categoryCountComparison = LiveCatalogCacheIntegerEqualStatus(document.categories.Count(), verify.categories.Count())
-        if not categoryCountComparison.equal
-            failStage = "validar_conteo_categorias" : failReason = "categorias_conteo_distinto" : failField = "categories.Count"
-            expectedValue = document.categories.Count().ToStr() : actualValue = verify.categories.Count().ToStr()
-            diagnosticExpectedType = categoryCountComparison.expectedType : diagnosticActualType = categoryCountComparison.actualType
+        contentDiagnostic = LiveCatalogCacheFirstDifference(document.channels, verify.channels, "channels", 0, -1, -1)
+        if not contentDiagnostic.equal
+            failStage = "validar_contenido_canales" : failReason = "contenido_canales_distinto" : failField = contentDiagnostic.campo
+            expectedValue = contentDiagnostic.valorDto : actualValue = contentDiagnostic.valorJson
+            diagnosticExpectedType = contentDiagnostic.tipoDto : diagnosticActualType = contentDiagnostic.tipoJson
         end if
     end if
     if failStage = "" then
-        channelCountComparison = LiveCatalogCacheIntegerEqualStatus(document.channels.Count(), verify.channels.Count())
-        if not channelCountComparison.equal
-            failStage = "validar_conteo_canales" : failReason = "canales_conteo_distinto" : failField = "channels.Count"
-            expectedValue = document.channels.Count().ToStr() : actualValue = verify.channels.Count().ToStr()
-            diagnosticExpectedType = channelCountComparison.expectedType : diagnosticActualType = channelCountComparison.actualType
+        contentDiagnostic = LiveCatalogCacheFirstDifference(document.categories, verify.categories, "categories", 0, -1, -1)
+        if not contentDiagnostic.equal
+            failStage = "validar_contenido_categorias" : failReason = "contenido_categorias_distinto" : failField = contentDiagnostic.campo
+            expectedValue = contentDiagnostic.valorDto : actualValue = contentDiagnostic.valorJson
+            diagnosticExpectedType = contentDiagnostic.tipoDto : diagnosticActualType = contentDiagnostic.tipoJson
+        else
+            contentDiagnostic = invalid
         end if
     end if
-    if failStage = "" then
-        parsedOptionCount = LiveCatalogCacheOptionCount(verify.channels)
-        optionCountComparison = LiveCatalogCacheIntegerEqualStatus(optionCount, parsedOptionCount)
-        if not optionCountComparison.equal
-            failStage = "validar_conteo_opciones" : failReason = "opciones_conteo_distinto" : failField = "options.Count"
-            expectedValue = optionCount.ToStr() : actualValue = parsedOptionCount.ToStr()
-            diagnosticExpectedType = optionCountComparison.expectedType : diagnosticActualType = optionCountComparison.actualType
-        end if
-    end if
-    if failStage = "" then
-        if not LiveCatalogCacheCategoryOrderMatches(document.categories, verify.categories)
-            failStage = "validar_orden_categorias" : failReason = "ids_categoria_fuera_de_orden" : failField = "categories[].id"
-            expectedValue = "coincide" : actualValue = "no"
-        end if
-    end if
-    if failStage = "" then
-        if not LiveCatalogCacheIdentityEndsMatch(document.channels, verify.channels)
-            failStage = "validar_identidad_canales" : failReason = "identidad_inicial_o_final_distinta" : failField = "channels.first_last_identity"
-            expectedValue = "coincide" : actualValue = "no"
-        end if
-    end if
-    if failStage = "" then
-        if not LiveCatalogCacheValuesEqual(verify.channels, document.channels, 0)
-            failStage = "validar_contenido_canales" : failReason = "contenido_canales_distinto" : failField = "channels.content"
-            expectedValue = "coincide" : actualValue = "no"
-        end if
-    end if
-    if failStage = "" then
-        if not LiveCatalogCacheValuesEqual(verify.categories, document.categories, 0)
-            failStage = "validar_contenido_categorias" : failReason = "contenido_categorias_distinto" : failField = "categories.content"
-            expectedValue = "coincide" : actualValue = "no"
-        end if
-    end if
-    verify = invalid
     if failStage <> ""
-        m.top.result = { ok: false, stage: failStage, reason: failReason, campo: failField, esperado: expectedValue, leido: actualValue, tipoEsperado: diagnosticExpectedType, tipoLeido: diagnosticActualType, bytesJson: bytesJson, cacheAnterior: cacheAnterior }
+        if contentDiagnostic <> invalid
+            channelsDtoCount = LiveCatalogCacheSafeArrayCount(document.channels)
+            channelsJsonCount = LiveCatalogCacheSafeArrayCount(verify.channels)
+            categoriesDtoCount = LiveCatalogCacheSafeArrayCount(document.categories)
+            categoriesJsonCount = LiveCatalogCacheSafeArrayCount(verify.categories)
+            optionsDtoCount = LiveCatalogCacheChannelOptionCount(document.channels, contentDiagnostic.indiceCanal)
+            optionsJsonCount = LiveCatalogCacheChannelOptionCount(verify.channels, contentDiagnostic.indiceCanal)
+            m.top.result = { ok: false, stage: failStage, reason: failReason, campo: failField, esperado: expectedValue, leido: actualValue, detalle: contentDiagnostic.detalle, indiceCanal: contentDiagnostic.indiceCanal, indiceCategoria: contentDiagnostic.indiceCategoria, tipoDto: contentDiagnostic.tipoDto, tipoJson: contentDiagnostic.tipoJson, tipoEsperado: contentDiagnostic.tipoDto, tipoLeido: contentDiagnostic.tipoJson, canalesDto: channelsDtoCount, canalesJson: channelsJsonCount, opcionesDto: optionsDtoCount, opcionesJson: optionsJsonCount, categoriasDto: categoriesDtoCount, categoriasJson: categoriesJsonCount, bytesJson: bytesJson, cacheAnterior: cacheAnterior }
+        else
+            m.top.result = { ok: false, stage: failStage, reason: failReason, campo: failField, esperado: expectedValue, leido: actualValue, tipoEsperado: diagnosticExpectedType, tipoLeido: diagnosticActualType, bytesJson: bytesJson, cacheAnterior: cacheAnterior }
+        end if
         fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
         return
     end if
+    verify = invalid
     LiveCatalogCacheWriteStage("promover", writeClock, stageClock)
     if hadOld
         if not MoveFile(path, backupPath)
@@ -1497,8 +1591,7 @@ sub LiveCatalogCacheWrite()
     if finalFailReason = "" then
         if SafeStr(finalParsed.sourcesFingerprint) <> SafeStr(m.top.sourcesFingerprint)
             finalFailReason = "sources_fingerprint_definitivo_distinto" : finalFailField = "sourcesFingerprint"
-            finalExpected = "coincide" : finalActual = "no"
-        end if
+            finalExpected = "coincide" : finalActual = "no"        end if
     end if
     if finalFailReason = "" then
         finalGeneratedValue = finalParsed.generatedAtEpoch
@@ -1535,7 +1628,7 @@ sub LiveCatalogCacheWrite()
     finalStructureDiagnostic = { indiceCanal: invalid, indiceCategoria: invalid, campo: "", detalle: "", tipoEsperado: "", tipoLeido: "", clavesCanalDto: "", clavesCanalJson: "", clavesOpcionDto: "", clavesOpcionJson: "" }
     if finalFailReason = "" then
         LiveCatalogCacheWriteStage("validar_estructura_categorias_definitivo", writeClock, stageClock)
-        finalCategoryStructure = LiveCatalogCacheCategoriesStatus(finalParsed.categories, document.categories.Count())
+        finalCategoryStructure = LiveCatalogCacheCategoriesStatus(finalParsed.categories, LiveCatalogCacheSafeArrayCount(finalParsed.categories))
         if not finalCategoryStructure.ok
             finalFailReason = "estructura_categorias_definitivo_invalida" : finalFailField = finalCategoryStructure.campo
             finalExpected = finalCategoryStructure.tipoEsperado : finalActual = finalCategoryStructure.tipoLeido
@@ -1549,7 +1642,7 @@ sub LiveCatalogCacheWrite()
     end if
     if finalFailReason = "" then
         LiveCatalogCacheWriteStage("validar_estructura_canales_definitivo", writeClock, stageClock)
-        finalChannelStructure = LiveCatalogCacheChannelsStatus(finalParsed.channels, document.channels.Count(), optionCount)
+        finalChannelStructure = LiveCatalogCacheChannelsStatus(finalParsed.channels, LiveCatalogCacheSafeArrayCount(finalParsed.channels), LiveCatalogCacheOptionCount(finalParsed.channels))
         if not finalChannelStructure.ok
             finalFailReason = "estructura_canales_definitivo_invalida" : finalFailField = finalChannelStructure.campo
             finalExpected = finalChannelStructure.tipoEsperado : finalActual = finalChannelStructure.tipoLeido
@@ -1574,56 +1667,25 @@ sub LiveCatalogCacheWrite()
             LiveCatalogCacheWriteStage("validar_estructura_canales_definitivo_aprobada", writeClock, stageClock)
         end if
     end if
+    finalContentDiagnostic = invalid
     if finalFailReason = "" then
-        finalCategoryCountComparison = LiveCatalogCacheIntegerEqualStatus(document.categories.Count(), finalParsed.categories.Count())
-        if not finalCategoryCountComparison.equal
-            finalFailReason = "conteo_categorias_definitivo_distinto" : finalFailField = "categories.Count"
-            finalExpected = document.categories.Count().ToStr() : finalActual = finalParsed.categories.Count().ToStr()
-            finalDiagnosticExpectedType = finalCategoryCountComparison.expectedType : finalDiagnosticActualType = finalCategoryCountComparison.actualType
+        finalContentDiagnostic = LiveCatalogCacheFirstDifference(document.channels, finalParsed.channels, "channels", 0, -1, -1)
+        if not finalContentDiagnostic.equal
+            finalFailReason = "contenido_canales_definitivo_distinto" : finalFailField = finalContentDiagnostic.campo
+            finalExpected = finalContentDiagnostic.valorDto : finalActual = finalContentDiagnostic.valorJson
+            finalDiagnosticExpectedType = finalContentDiagnostic.tipoDto : finalDiagnosticActualType = finalContentDiagnostic.tipoJson
         end if
     end if
     if finalFailReason = "" then
-        finalChannelCountComparison = LiveCatalogCacheIntegerEqualStatus(document.channels.Count(), finalParsed.channels.Count())
-        if not finalChannelCountComparison.equal
-            finalFailReason = "conteo_canales_definitivo_distinto" : finalFailField = "channels.Count"
-            finalExpected = document.channels.Count().ToStr() : finalActual = finalParsed.channels.Count().ToStr()
-            finalDiagnosticExpectedType = finalChannelCountComparison.expectedType : finalDiagnosticActualType = finalChannelCountComparison.actualType
+        finalContentDiagnostic = LiveCatalogCacheFirstDifference(document.categories, finalParsed.categories, "categories", 0, -1, -1)
+        if not finalContentDiagnostic.equal
+            finalFailReason = "contenido_categorias_definitivo_distinto" : finalFailField = finalContentDiagnostic.campo
+            finalExpected = finalContentDiagnostic.valorDto : finalActual = finalContentDiagnostic.valorJson
+            finalDiagnosticExpectedType = finalContentDiagnostic.tipoDto : finalDiagnosticActualType = finalContentDiagnostic.tipoJson
+        else
+            finalContentDiagnostic = invalid
         end if
     end if
-    if finalFailReason = "" then
-        finalParsedOptionCount = LiveCatalogCacheOptionCount(finalParsed.channels)
-        finalOptionCountComparison = LiveCatalogCacheIntegerEqualStatus(optionCount, finalParsedOptionCount)
-        if not finalOptionCountComparison.equal
-            finalFailReason = "conteo_opciones_definitivo_distinto" : finalFailField = "options.Count"
-            finalExpected = optionCount.ToStr() : finalActual = finalParsedOptionCount.ToStr()
-            finalDiagnosticExpectedType = finalOptionCountComparison.expectedType : finalDiagnosticActualType = finalOptionCountComparison.actualType
-        end if
-    end if
-    if finalFailReason = "" then
-        if not LiveCatalogCacheCategoryOrderMatches(document.categories, finalParsed.categories)
-            finalFailReason = "orden_categorias_definitivo_distinto" : finalFailField = "categories[].id"
-            finalExpected = "coincide" : finalActual = "no"
-        end if
-    end if
-    if finalFailReason = "" then
-        if not LiveCatalogCacheIdentityEndsMatch(document.channels, finalParsed.channels)
-            finalFailReason = "identidad_canales_definitivo_distinta" : finalFailField = "channels.first_last_identity"
-            finalExpected = "coincide" : finalActual = "no"
-        end if
-    end if
-    if finalFailReason = "" then
-        if not LiveCatalogCacheValuesEqual(finalParsed.channels, document.channels, 0)
-            finalFailReason = "contenido_canales_definitivo_distinto" : finalFailField = "channels.content"
-            finalExpected = "coincide" : finalActual = "no"
-        end if
-    end if
-    if finalFailReason = "" then
-        if not LiveCatalogCacheValuesEqual(finalParsed.categories, document.categories, 0)
-            finalFailReason = "contenido_categorias_definitivo_distinto" : finalFailField = "categories.content"
-            finalExpected = "coincide" : finalActual = "no"
-        end if
-    end if
-    finalParsed = invalid
     if finalFailReason <> ""
         if fs.Exists(path) then fs.Delete(path)
         restoredFinal = false
@@ -1632,10 +1694,21 @@ sub LiveCatalogCacheWrite()
         failureCacheFinal = "ausente"
         if fs.Exists(backupPath) then failureCacheFinal = "conservada"
         if hadOld and restoredFinal then failureCacheFinal = "conservada"
-        m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, detalle: finalStructureDiagnostic.detalle, indiceCanal: finalStructureDiagnostic.indiceCanal, indiceCategoria: finalStructureDiagnostic.indiceCategoria, tipoEsperado: finalDiagnosticExpectedType, tipoLeido: finalDiagnosticActualType, clavesCanalDto: finalStructureDiagnostic.clavesCanalDto, clavesCanalJson: finalStructureDiagnostic.clavesCanalJson, clavesOpcionDto: finalStructureDiagnostic.clavesOpcionDto, clavesOpcionJson: finalStructureDiagnostic.clavesOpcionJson, tokenLeido: finalTokenDiagnostic, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
+        if finalContentDiagnostic <> invalid
+            finalChannelsDtoCount = LiveCatalogCacheSafeArrayCount(document.channels)
+            finalChannelsJsonCount = LiveCatalogCacheSafeArrayCount(finalParsed.channels)
+            finalCategoriesDtoCount = LiveCatalogCacheSafeArrayCount(document.categories)
+            finalCategoriesJsonCount = LiveCatalogCacheSafeArrayCount(finalParsed.categories)
+            finalOptionsDtoCount = LiveCatalogCacheChannelOptionCount(document.channels, finalContentDiagnostic.indiceCanal)
+            finalOptionsJsonCount = LiveCatalogCacheChannelOptionCount(finalParsed.channels, finalContentDiagnostic.indiceCanal)
+            m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, detalle: finalContentDiagnostic.detalle, indiceCanal: finalContentDiagnostic.indiceCanal, indiceCategoria: finalContentDiagnostic.indiceCategoria, tipoDto: finalContentDiagnostic.tipoDto, tipoJson: finalContentDiagnostic.tipoJson, tipoEsperado: finalContentDiagnostic.tipoDto, tipoLeido: finalContentDiagnostic.tipoJson, canalesDto: finalChannelsDtoCount, canalesJson: finalChannelsJsonCount, opcionesDto: finalOptionsDtoCount, opcionesJson: finalOptionsJsonCount, categoriasDto: finalCategoriesDtoCount, categoriasJson: finalCategoriesJsonCount, tokenLeido: finalTokenDiagnostic, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
+        else
+            m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, detalle: finalStructureDiagnostic.detalle, indiceCanal: finalStructureDiagnostic.indiceCanal, indiceCategoria: finalStructureDiagnostic.indiceCategoria, tipoEsperado: finalDiagnosticExpectedType, tipoLeido: finalDiagnosticActualType, clavesCanalDto: finalStructureDiagnostic.clavesCanalDto, clavesCanalJson: finalStructureDiagnostic.clavesCanalJson, clavesOpcionDto: finalStructureDiagnostic.clavesOpcionDto, clavesOpcionJson: finalStructureDiagnostic.clavesOpcionJson, tokenLeido: finalTokenDiagnostic, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
+        end if
         json = invalid : document = invalid : catalog = invalid
         return
     end if
+    finalParsed = invalid
     if fs.Exists(backupPath) then fs.Delete(backupPath)
     writeMs = writeClock.TotalMilliseconds()
     m.top.result = {
