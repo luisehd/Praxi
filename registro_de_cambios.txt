@@ -1,3 +1,8 @@
+## Build 555 | 31/12/2026 11:27 UTC-6 | TV en vivo · equivalencia numérica del caché
+Motivo: Build 554 rechazó contenido semánticamente idéntico cuando Float/Double integral se serializó como entero JSON.
+Cambio: La comparación recursiva acepta la familia Integer/LongInteger/Float/Double y alias por valor; enteros y valores integrales usan igualdad exacta segura, con tolerancia solo para decimales no integrales dentro del rango seguro.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: fixtures numéricos/negativos y revisión estática; BrightScript/Roku no comprobados. Impacto en otros módulos: ninguno; YouTube y EPG intactos.
 ## Build 554 | 31/12/2026 11:17 UTC-6 | TV en vivo · corrección de sintaxis
 Motivo: Build 553 no compiló en Roku por tres líneas con instrucciones BrightScript concatenadas sin separador; el compilador también señaló dos líneas posteriores durante la recuperación del análisis.
 Cambio: Separadas las tres instrucciones en líneas BrightScript independientes, sin alterar condiciones, operaciones ni flujo de validación.

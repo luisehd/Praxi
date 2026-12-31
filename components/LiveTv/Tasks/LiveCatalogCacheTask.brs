@@ -222,7 +222,7 @@ function LiveCatalogCacheCopyBoolArray(sourceArray as Dynamic, state as Object, 
     for each sourceValue in sourceArray
         if sourceValue = invalid
             copied.Push(false)
-        else if LiveCatalogCacheIsBooleanType(Type(sourceValue))
+        elseif LiveCatalogCacheIsBooleanType(Type(sourceValue))
             if sourceValue then copied.Push(true) else copied.Push(false)
         else
             state.failed = true
@@ -310,7 +310,7 @@ function LiveCatalogCacheBuildOptions(channel as Object, channelIndex as Integer
             state.foundType = "Invalid"
             state.foundPath = "channels[" + channelIndex.ToStr() + "].options[" + optionIndex.ToStr() + "].url"
             return options
-        else if LiveCatalogCacheIsStringType(Type(urlValue))
+        elseif LiveCatalogCacheIsStringType(Type(urlValue))
             urlText = LiveCatalogCacheString(urlValue, "")
         else
             state.failed = true
@@ -831,23 +831,49 @@ function LiveCatalogCacheCompareFailure(fieldPath as String, detailText as Strin
     }
 end function
 
+function LiveCatalogCacheExactNumericWholeStatus(value as Dynamic) as Object
+    valueType = Type(value)
+    status = { ok: false, value: 0&, reason: "no_entero_exacto" }
+    if value = invalid then return status
+    if LiveCatalogCacheIsIntegerType(valueType) then return LiveCatalogCacheExactLongStatus(value)
+    if not LiveCatalogCacheIsDecimalType(valueType) then return status
+    if (value MOD 1) <> 0 then return status
+    if value > 9007199254740991# or value < -9007199254740991# then return status
+    normalizedText = value.ToStr("%.0f")
+    normalizedValue = LiveCatalogCacheParseLongText(normalizedText)
+    if normalizedValue = invalid then return status
+    status.ok = true
+    status.value = normalizedValue
+    status.reason = ""
+    return status
+end function
+
 function LiveCatalogCacheNumbersEquivalent(dtoValue as Dynamic, jsonValue as Dynamic) as Boolean
     dtoType = Type(dtoValue) : jsonType = Type(jsonValue)
     dtoInteger = LiveCatalogCacheIsIntegerType(dtoType)
     jsonInteger = LiveCatalogCacheIsIntegerType(jsonType)
-    if dtoInteger or jsonInteger
+    if dtoInteger and jsonInteger
         dtoExact = LiveCatalogCacheExactLongStatus(dtoValue)
         jsonExact = LiveCatalogCacheExactLongStatus(jsonValue)
         if dtoExact.ok and jsonExact.ok then return dtoExact.value = jsonExact.value
-        if dtoInteger or jsonInteger then return false
+        return dtoValue = jsonValue
     end if
     dtoWhole = (dtoValue MOD 1) = 0
     jsonWhole = (jsonValue MOD 1) = 0
     if dtoWhole and jsonWhole
-        dtoExactWhole = LiveCatalogCacheExactLongStatus(dtoValue)
-        jsonExactWhole = LiveCatalogCacheExactLongStatus(jsonValue)
+        dtoExactWhole = LiveCatalogCacheExactNumericWholeStatus(dtoValue)
+        jsonExactWhole = LiveCatalogCacheExactNumericWholeStatus(jsonValue)
         if dtoExactWhole.ok and jsonExactWhole.ok then return dtoExactWhole.value = jsonExactWhole.value
+        if dtoInteger or jsonInteger then return false
         return dtoValue = jsonValue
+    end if
+    if dtoInteger
+        dtoExact = LiveCatalogCacheExactLongStatus(dtoValue)
+        if not dtoExact.ok then return false
+    end if
+    if jsonInteger
+        jsonExact = LiveCatalogCacheExactLongStatus(jsonValue)
+        if not jsonExact.ok then return false
     end if
     difference = dtoValue - jsonValue
     if difference < 0 then difference = 0 - difference
@@ -856,6 +882,7 @@ function LiveCatalogCacheNumbersEquivalent(dtoValue as Dynamic, jsonValue as Dyn
     jsonMagnitude = jsonValue
     if jsonMagnitude < 0 then jsonMagnitude = 0 - jsonMagnitude
     if jsonMagnitude > magnitude then magnitude = jsonMagnitude
+    if magnitude > 9007199254740991# then return dtoValue = jsonValue
     tolerance = 0.000001
     if magnitude > 1 then tolerance = magnitude * 0.000000000001
     return difference <= tolerance
@@ -913,7 +940,7 @@ function LiveCatalogCacheFirstDifference(dtoValue as Dynamic, jsonValue as Dynam
                 jsonChild = jsonValue[jsonKey.key]
                 childDiff = LiveCatalogCacheFirstDifference(dtoChild, jsonChild, fieldPath + "." + keyText, depth + 1, channelIndex, categoryIndex)
                 if not childDiff.equal then return childDiff
-            else if dtoChild <> invalid
+            elseif dtoChild <> invalid
                 return LiveCatalogCacheCompareFailure(fieldPath + "." + keyText, "ausente_en_json", LiveCatalogCacheCompareType(dtoChild, true), "ausente", channelIndex, categoryIndex, dtoChild, invalid)
             end if
         end for
@@ -1229,7 +1256,7 @@ sub LiveCatalogCacheWrite()
                 return
             end if
             hadBackup = false
-        else if LiveCatalogCacheFileDocumentValid(backupPath, fs, Int(m.top.schemaVersion))
+        elseif LiveCatalogCacheFileDocumentValid(backupPath, fs, Int(m.top.schemaVersion))
             if fs.Delete(path) and MoveFile(backupPath, path)
                 hadBackup = false
                 hadOld = true
@@ -1566,7 +1593,7 @@ sub LiveCatalogCacheWrite()
                     LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + finalGeneratedToken.token)
                     finalFailReason = "generated_at_epoch_json_definitivo_distinto" : finalFailField = "generatedAtEpoch"
                     finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = finalGeneratedToken.token : finalTokenDiagnostic = finalGeneratedToken.token
-                else if not finalExpiresToken.matches
+                elseif not finalExpiresToken.matches
                     LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + finalExpiresToken.token)
                     finalFailReason = "expires_at_epoch_json_definitivo_distinto" : finalFailField = "expiresAtEpoch"
                     finalExpected = expectedExpiresEpoch.ToStr() : finalActual = finalExpiresToken.token : finalTokenDiagnostic = finalExpiresToken.token
