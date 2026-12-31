@@ -654,6 +654,7 @@ end function
 function InvApiLiveManifest(u as String, logs as Boolean) as Object
     man = InvApiGetWait(u, 8000)
     if man.code <> 200 or man.text = "" or Instr(1, man.text, "<MPD") = 0
+        if logs = true then PraxiLogWrite("[Praxi][YouTube][Inv] directo: MPD no descargado codigo=" + man.code.ToStr() + " mpd=" + InvApiSiNo(Instr(1, man.text, "<MPD") > 0))
         return { ok: false, xml: "", removed: 0, code: man.code }
     end if
     if logs = true then InvApiLogMpd("directo-recibido", man.text, 0)
@@ -664,7 +665,15 @@ function InvApiLiveManifest(u as String, logs as Boolean) as Object
     filtered = InvApiStripWebm(man.text)
     if logs = true then InvApiLogMpd("directo-post-filtro", filtered.xml, 0)
     if filtered.removed = 0 or Instr(1, filtered.xml, "video/mp4") = 0 or Instr(1, filtered.xml, "<BaseURL>http") = 0
-        if logs = true then PraxiLogWrite("[Praxi][YouTube][Inv] directo: sin representaciones WebM aplicables; se conserva el flujo anterior.")
+        if logs = true
+            if filtered.removed = 0
+                PraxiLogWrite("[Praxi][YouTube][Inv] directo: sin representaciones WebM que descartar; se conserva el flujo anterior.")
+            else if Instr(1, filtered.xml, "video/mp4") = 0
+                PraxiLogWrite("[Praxi][YouTube][Inv] directo: sin video mp4 tras descartar WebM; se conserva el flujo anterior.")
+            else
+                PraxiLogWrite("[Praxi][YouTube][Inv] directo: sin BaseURL absoluta tras filtrar; se conserva el flujo anterior.")
+            end if
+        end if
         return { ok: false, xml: "", removed: filtered.removed, code: man.code }
     end if
     if logs = true then PraxiLogWrite("[Praxi][YouTube][Inv] directo: manifiesto DASH filtrado; representaciones WebM descartadas=" + filtered.removed.ToStr())

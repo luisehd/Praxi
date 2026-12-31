@@ -1,3 +1,8 @@
+## Build 557 | 31/12/2026 17:41 UTC-6 | YouTube · diagnóstico de directos
+Motivo: Los logs de directos no indicaban si el MPD no se descargó ni qué condición de filtrado falló.
+Cambio: Se registra el código HTTP cuando no se obtiene el MPD de directo y un mensaje distinto para cada condición de filtrado; la reproducción no cambia.
+Archivos: components/PraxiYouTube/PraxiYouTubeApiTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: comprobado en local (diff limitado a los archivos previstos, balance de bloques, palabras reservadas y literales de log); compilación BrightScript y Roku no comprobados. Impacto en otros módulos: ninguno; solo PraxiYouTube.
 ## Build 556 | 31/12/2026 11:56 UTC-6 | TV en vivo
 Motivo: El lector rechazó epochs con valor impreso idéntico y la verificación posterior a promover repitió la comparación completa de contenido.
 Cambio: Epochs y schemaVersion se comparan mediante texto decimal canónico exacto en lector y escritura, registrando tipos reales. La verificación definitiva conserva validar_token_definitivo y omite estructura/contenido solo con identidad exacta de bytes.
