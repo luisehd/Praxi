@@ -1,3 +1,8 @@
+## Build 554 | 31/12/2026 11:17 UTC-6 | TV en vivo · corrección de sintaxis
+Motivo: Build 553 no compiló en Roku por tres líneas con instrucciones BrightScript concatenadas sin separador; el compilador también señaló dos líneas posteriores durante la recuperación del análisis.
+Cambio: Separadas las tres instrucciones en líneas BrightScript independientes, sin alterar condiciones, operaciones ni flujo de validación.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: diff y revisión estática de sintaxis; compilador Roku y ejecución física no comprobados. Impacto en otros módulos: ninguno; YouTube y EPG intactos.
 ## Build 553 | 31/12/2026 10:52 UTC-6 | TV en vivo · validación semántica del caché
 Motivo: Build 550 rechazaba el contenido tras ParseJson sin localizar la primera diferencia y comparaba representaciones de BrightScript como si fueran idénticas.
 Cambio: Comparación recursiva del DTO serializado contra el JSON parseado; equivalencia de tipos, claves sin distinguir mayúsculas, enteros exactos, decimales con tolerancia y omisión JSON de invalid. Diagnóstico seguro de primera diferencia para canales, opciones y categorías, también tras promover.

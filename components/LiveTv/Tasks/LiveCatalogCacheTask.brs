@@ -497,7 +497,8 @@ function LiveCatalogCacheBuildIndexes(channels as Object) as Object
             if bucket = "" then bucket = "otros"
             items = byCategory[bucket]
             if items = invalid then items = []
-            items.Push(channel)            byCategory[bucket] = items
+            items.Push(channel)
+            byCategory[bucket] = items
             key = SafeStr(channel.id).Trim()
             if key = "" then key = SafeStr(channel.channelCode).Trim()
             if key <> "" then byId[LCase(key)] = channel
@@ -1112,7 +1113,8 @@ sub LiveCatalogCacheRead()
     end if
     if Len(raw) > 12000000
         m.top.result = { ok: false, exists: true, reason: "cache_supera_12MB", bytes: Len(raw), readMs: readMs }
-        raw = invalid        return
+        raw = invalid
+        return
     end if
     parseClock = CreateObject("roTimespan")
     parseClock.Mark()
@@ -1591,7 +1593,8 @@ sub LiveCatalogCacheWrite()
     if finalFailReason = "" then
         if SafeStr(finalParsed.sourcesFingerprint) <> SafeStr(m.top.sourcesFingerprint)
             finalFailReason = "sources_fingerprint_definitivo_distinto" : finalFailField = "sourcesFingerprint"
-            finalExpected = "coincide" : finalActual = "no"        end if
+            finalExpected = "coincide" : finalActual = "no"
+        end if
     end if
     if finalFailReason = "" then
         finalGeneratedValue = finalParsed.generatedAtEpoch
