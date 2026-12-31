@@ -16,7 +16,7 @@ function InvScrTabIndex(name as String) as Integer
 end function
 
 sub InvScrSetTabHighlight()
-    m.menuIndex = InvScrTabIndex(m.tab)
+    m.menuIndex = InvScrTabIndex(m.tabActual)
     InvScrApplyMenuWidth()
     InvScrMenuRefresh()
     InvScrMenuFocusRows()
@@ -26,7 +26,7 @@ sub InvScrMenuRefresh()
     if m.menuCatalog = invalid or m.menuRows = invalid then return
     keys = InvScrMenuKeys()
     m.menuVisibleKeys = keys
-    selectedKey = m.tab
+    selectedKey = m.tabActual
     found = false
     for each key in keys
         if key = selectedKey then found = true
@@ -88,7 +88,7 @@ end sub
 sub InvScrFocusMenu()
     m.tabFocus = true
     m.searchKb.CallFunc("SetActive", false)
-    m.menuIndex = InvScrTabIndex(m.tab)
+    m.menuIndex = InvScrTabIndex(m.tabActual)
     InvScrSetTabHighlight()
     InvScrMenuFocusRows()
     m.focusSink.SetFocus(true)
@@ -123,7 +123,7 @@ end sub
 sub InvScrFocusContent()
     if m.maintenanceGroup.visible = true
         m.maintenanceGroup.SetFocus(true)
-    else if m.tab = "search"
+    else if m.tabActual = "search"
         InvScrFocusKeyboard()
     else if m.grid.visible = true
         m.grid.SetFocus(true)
@@ -212,20 +212,20 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
         return true
     end if
     if key = "up"
-        if m.tab = "search" and m.list.hasFocus() and m.list.itemFocused <= 0
+        if m.tabActual = "search" and m.list.hasFocus() and m.list.itemFocused <= 0
             InvScrFocusKeyboard()
             return true
         end if
-        if m.tab = "search" and m.recentList.hasFocus()
+        if m.tabActual = "search" and m.recentList.hasFocus()
             InvScrFocusKeyboard()
             return true
         end if
-        if m.tab = "search" and m.homeRows.hasFocus()
+        if m.tabActual = "search" and m.homeRows.hasFocus()
             InvScrFocusKeyboard()
             return true
         end if
     end if
-    if key = "left" and m.tab = "search" and m.recentList.hasFocus()
+    if key = "left" and m.tabActual = "search" and m.recentList.hasFocus()
         InvScrFocusKeyboard()
         return true
     end if

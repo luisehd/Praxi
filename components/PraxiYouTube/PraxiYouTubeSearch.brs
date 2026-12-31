@@ -53,11 +53,11 @@ end sub
 
 sub InvScrSearchResult(res as Object)
     if res.ok <> true
-        if m.tab = "search" then m.status.text = InvScrStr(res.error)
+        if m.tabActual = "search" then m.status.text = InvScrStr(res.error)
         return
     end if
     ' Si el usuario cambió de pestaña durante la consulta, los resultados se guardan para la búsqueda.
-    if m.tab <> "search"
+    if m.tabActual <> "search"
         m.tabSaves["search"] = { items: res.items, stack: [], mode: "search", title: InvScrStr(m.nowTitle), status: "" }
         if res.items.Count() > 0 then m.rowsByTab["search"] = [{ title: "Resultados", items: res.items }]
         return

@@ -71,7 +71,7 @@ sub InvScrLibAppend(slot as Integer)
     row = m.libData[slot]
     if row.items.Count() = 0 then return
     m.libShown.Push(slot)
-    if m.tab <> "library" then return
+    if m.tabActual <> "library" then return
     if m.libRows.content = invalid then m.libRows.content = CreateObject("roSGNode", "ContentNode")
     fila = m.libRows.content.CreateChild("ContentNode")
     fila.title = row.name
@@ -101,7 +101,7 @@ sub InvScrHandleLibraryRow(res as Object)
         row.error = ""
         PraxiLogWrite("[Praxi][YouTube][Inv] biblioteca fila listas=" + res.items.Count().ToStr())
         InvScrLibAppend(slot)
-        if m.tab = "library" and m.libPending <= 0
+        if m.tabActual = "library" and m.libPending <= 0
             if m.libShown.Count() = 0
                 m.status.text = "Ninguno de tus canales tiene listas públicas."
             else if m.status.text = "Cargando listas de tus canales..."
@@ -111,7 +111,7 @@ sub InvScrHandleLibraryRow(res as Object)
     else
         row.error = InvScrStr(res.error)
         PraxiLogWrite("[Praxi][YouTube][Inv] biblioteca fila sin listas codigo=" + InvScrNumText(res.code))
-        if m.tab = "library" then m.status.text = "No se cargaron las listas de " + row.name + ": " + row.error
+        if m.tabActual = "library" then m.status.text = "No se cargaron las listas de " + row.name + ": " + row.error
     end if
 end sub
 
@@ -212,7 +212,7 @@ end sub
 sub InvScrGridFill(cn as Object, it as Object)
     cn.HDPosterUrl = InvScrStr(it.thumb)
     cn.title = InvScrStr(it.title)
-    cn.shortDescriptionLine1 = InvScrStr(it.sub)
+    cn.shortDescriptionLine1 = InvScrStr(it["sub"])
     cn.shortDescriptionLine2 = InvScrStr(it.meta)
     cn.AddFields({ durationText: InvScrStr(it.duration), itemKind: "video" })
 end sub

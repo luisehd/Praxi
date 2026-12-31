@@ -117,7 +117,7 @@ sub init()
     m.queryLabel = m.top.FindNode("invQueryLabel")
     m.recentTitle = m.top.FindNode("invRecentTitle")
     m.recentList = m.top.FindNode("invRecentList")
-    m.tab = ""
+    m.tabActual = ""
     m.tabFocus = false
     InvScrMenuRefresh()
     m.tabSaves = {}
@@ -192,7 +192,7 @@ function Open() as Boolean
     InvScrObserveAll()
     InvScrMemLog("entrar")
     InvScrStartServer()
-    m.tab = ""
+    m.tabActual = ""
     m.tabFocus = false
     m.tabSaves = {}
     m.recents = InvScrRecentsLoad()
@@ -215,7 +215,7 @@ function Shutdown() as Boolean
         return true
     end if
     InvScrUnobserveAll()
-    if m.tab = "home" then InvScrMemLog("inicio salir")
+    if m.tabActual = "home" then InvScrMemLog("inicio salir")
     InvScrStopAll()
     InvScrStopServer()
     InvScrMemLog("salir")
@@ -293,7 +293,7 @@ sub InvScrStopAll()
     m.rowsByTab = {}
     m.tabSaves = {}
     m.recents = []
-    m.tab = ""
+    m.tabActual = ""
     m.tabFocus = false
     m.mode = ""
     m.currentIndex = -1
@@ -374,7 +374,7 @@ sub InvScrHandleHomeRow(res as Object)
     if m.homeRowsInFlight > 0 then m.homeRowsInFlight = m.homeRowsInFlight - 1
     if res.ok = true
         m.homeOk = m.homeOk + 1
-        if m.tab = "home" then m.status.text = ""
+        if m.tabActual = "home" then m.status.text = ""
         InvScrHomeAppendRow(res)
     else
         m.homeFail = m.homeFail + 1
@@ -400,7 +400,7 @@ end function
 sub InvScrHomeSummary()
     if m.homeTimer = invalid then return
     PraxiLogWrite("[Praxi][YouTube][Inv] inicio resumen filas_ok=" + m.homeOk.ToStr() + " filas_fallidas=" + m.homeFail.ToStr() + " ms=" + m.homeTimer.TotalMilliseconds().ToStr())
-    if m.homeOk = 0 and m.homeFail >= 3 and m.tab = "home"
+    if m.homeOk = 0 and m.homeFail >= 3 and m.tabActual = "home"
         m.status.text = "Esta instancia no devolvió categorías. Revisa la instancia en Ajustes de Praxi."
     end if
 end sub
@@ -438,7 +438,7 @@ end sub
 
 ' Lee el foco de Inicio y pide lo que haga falta: la siguiente fila o la segunda página de una búsqueda.
 sub InvScrHomeFocusLoad()
-    if m.tab <> "home" then return
+    if m.tabActual <> "home" then return
     foco = m.homeRows.rowItemFocused
     if type(foco) <> "roArray" then return
     if foco.Count() < 2 then return
@@ -454,10 +454,10 @@ end sub
 sub InvScrHandleShorts(res as Object)
     m.shortsPending = false
     if res.ok <> true
-        if m.tab = "shorts" then m.status.text = "No se pudieron cargar los Shorts: " + InvScrStr(res.error)
+        if m.tabActual = "shorts" then m.status.text = "No se pudieron cargar los Shorts: " + InvScrStr(res.error)
         return
     end if
-    if m.tab = "shorts"
+    if m.tabActual = "shorts"
         InvScrShowShorts(res.items)
     else if res.items.Count() > 0
         m.rowsByTab["shorts"] = [{ title: "Shorts", items: res.items }]
@@ -761,7 +761,7 @@ sub InvScrStartLoad()
     if m.channel = invalid or InvScrStr(m.channel.id) = "" then return
     m.bgLoad = true
     m.loadNext = "videos"
-    if m.tab <> "home" then m.status.text = "Cargando videos y listas del canal..."
+    if m.tabActual <> "home" then m.status.text = "Cargando videos y listas del canal..."
     m.invLoadTimer.control = "stop"
     m.invLoadTimer.control = "start"
 end sub
@@ -778,7 +778,7 @@ sub InvScrHandlePopular(res as Object)
     okText = "no"
     if res.ok = true then okText = "si"
     PraxiLogWrite("[Praxi][YouTube][Inv] populares ok=" + okText + " items=" + res.items.Count().ToStr() + " error=" + InvScrStr(res.error))
-    if m.tab <> "home" then return
+    if m.tabActual <> "home" then return
     if res.ok = true
         if res.items.Count() = 0
             m.status.text = "Esta instancia no devolvió videos populares."
@@ -801,7 +801,7 @@ end sub
 sub InvScrHandleLoad(res as Object)
     if res.ok <> true
         m.bgLoad = false
-        if m.tab = "lists" then m.status.text = "No se pudo cargar el canal: " + InvScrStr(res.error)
+        if m.tabActual = "lists" then m.status.text = "No se pudo cargar el canal: " + InvScrStr(res.error)
         return
     end if
     if res.action = "videos"
@@ -814,7 +814,7 @@ sub InvScrHandleLoad(res as Object)
     if res.action = "playlists"
         m.cachePlaylists = res.items
         m.bgLoad = false
-        if m.tab = "lists"
+        if m.tabActual = "lists"
             if m.mode = "menu" then InvScrShowMainMenu()
             m.status.text = InvScrChannelLine()
         end if

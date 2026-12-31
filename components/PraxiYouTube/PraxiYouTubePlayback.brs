@@ -335,7 +335,7 @@ function InvScrQueue() as Object
     while i < m.menuItems.Count() and cola.Count() < 10
         it = m.menuItems[i]
         if InvScrStr(it.kind) = "video"
-            cola.Push({ id: InvScrStr(it.id), title: InvScrStr(it.title), thumb: InvScrStr(it.thumb), author: InvScrStr(it.sub), meta: InvScrStr(it.meta), index: i })
+            cola.Push({ id: InvScrStr(it.id), title: InvScrStr(it.title), thumb: InvScrStr(it.thumb), author: InvScrStr(it["sub"]), meta: InvScrStr(it.meta), index: i })
         end if
         i = i + 1
     end while

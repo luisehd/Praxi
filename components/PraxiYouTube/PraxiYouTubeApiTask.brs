@@ -172,7 +172,7 @@ function InvApiHomeRow(inst as String, q as String, label as String, trend as St
             if InvApiIsShort(v)
                 omitidos = omitidos + 1
             else
-                items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
+                items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), "sub": InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
             end if
         end if
         if items.Count() >= limite then exit for
@@ -210,7 +210,7 @@ function InvApiAddShorts(list as Object, inst as String, items as Object, vistos
             if vid <> "" and InvApiIsShort(v)
                 if not vistos.DoesExist(vid)
                     vistos[vid] = true
-                    items.Push({ kind: "video", id: vid, title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
+                    items.Push({ kind: "video", id: vid, title: InvApiStr(v.title), "sub": InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
                     agregados = agregados + 1
                 end if
             end if
@@ -278,7 +278,7 @@ function InvApiVideoItems(list as Dynamic, inst as String) as Object
         if type(v) = "roAssociativeArray" and v.videoId <> invalid
             ' Las listas de canal no muestran Shorts; tienen su propia pestaña.
             if not InvApiIsShort(v)
-                items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
+                items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), "sub": InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
             end if
         end if
     end for
@@ -311,7 +311,7 @@ function InvApiList(action as String, url as String) as Object
         if type(list) = "roArray"
             for each p in list
                 if type(p) = "roAssociativeArray" and p.playlistId <> invalid
-                    items.Push({ kind: "playlist", id: InvApiStr(p.playlistId), title: InvApiStr(p.title), sub: InvApiStr(p.videoCount) + " videos" })
+                    items.Push({ kind: "playlist", id: InvApiStr(p.playlistId), title: InvApiStr(p.title), "sub": InvApiStr(p.videoCount) + " videos" })
                 end if
             end for
         end if
@@ -350,7 +350,7 @@ function InvApiSearch(inst as String, input as String, region as String, lang as
             if InvApiIsShort(v)
                 omitidos = omitidos + 1
             else
-                items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
+                items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), "sub": InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds) })
             end if
         end if
     end for
@@ -363,7 +363,7 @@ function InvApiSearch(inst as String, input as String, region as String, lang as
         if type(cparsed) = "roArray"
             for each c in cparsed
                 if type(c) = "roAssociativeArray" and c.authorId <> invalid
-                    items.Push({ kind: "channel", id: InvApiStr(c.authorId), title: InvApiStr(c.author), sub: "Canal", thumb: "", meta: "" })
+                    items.Push({ kind: "channel", id: InvApiStr(c.authorId), title: InvApiStr(c.author), "sub": "Canal", thumb: "", meta: "" })
                 end if
             end for
         end if
@@ -844,7 +844,7 @@ function InvApiLibraryRow(inst as String, channelId as String, input as String) 
                 cuenta = InvApiIntOf(p.videoCount)
                 subtitulo = ""
                 if cuenta > 0 then subtitulo = cuenta.ToStr() + " videos"
-                items.Push({ kind: "playlist", id: InvApiStr(p.playlistId), title: InvApiStr(p.title), sub: subtitulo, thumb: InvApiPlaylistThumb(inst, p), meta: "", duration: "", count: cuenta })
+                items.Push({ kind: "playlist", id: InvApiStr(p.playlistId), title: InvApiStr(p.title), "sub": subtitulo, thumb: InvApiPlaylistThumb(inst, p), meta: "", duration: "", count: cuenta })
             end if
         end for
     end if
@@ -881,7 +881,7 @@ function InvApiPlaylistPage(inst as String, listId as String, pagina as Integer)
                 if InvApiIsShort(v)
                     omitidos = omitidos + 1
                 else
-                    items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), sub: InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds), posicion: InvApiIntOf(v.index) })
+                    items.Push({ kind: "video", id: InvApiStr(v.videoId), title: InvApiStr(v.title), "sub": InvApiStr(v.author), thumb: InvApiThumb(inst, v), meta: InvApiMeta(v), duration: InvApiDurationText(v.lengthSeconds), posicion: InvApiIntOf(v.index) })
                 end if
             end if
         end for

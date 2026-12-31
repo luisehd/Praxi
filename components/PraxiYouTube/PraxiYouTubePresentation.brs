@@ -10,7 +10,7 @@ sub InvScrSetItems(items as Object)
     if conMiniatura
         m.list.itemSize = [m.contentW, 480]
         m.list.numRows = 2
-    else if m.tab = "search"
+    else if m.tabActual = "search"
         m.list.itemSize = [m.contentW, 64]
         m.list.numRows = 6
     else
@@ -23,7 +23,7 @@ sub InvScrSetItems(items as Object)
         if InvScrStr(it.thumb) <> ""
             row.HDPosterUrl = InvScrStr(it.thumb)
             row.title = InvScrStr(it.title)
-            row.shortDescriptionLine1 = InvScrStr(it.sub)
+            row.shortDescriptionLine1 = InvScrStr(it["sub"])
             row.shortDescriptionLine2 = InvScrStr(it.meta)
         else
             row.title = it.label
@@ -80,7 +80,7 @@ sub InvScrShowHomeRows(on as Boolean)
 end sub
 
 sub InvScrRowsSave()
-    if m.homeData <> invalid then m.rowsByTab[m.tab] = m.homeData
+    if m.homeData <> invalid then m.rowsByTab[m.tabActual] = m.homeData
 end sub
 
 sub InvScrRowsLoad(name as String)
@@ -132,7 +132,7 @@ sub InvScrHomeAddRow(label as String, items as Object)
     if type(rows) <> "roArray" then rows = []
     rows.Push({ title: label, items: items })
     m.rowsByTab["home"] = rows
-    if m.tab = "home"
+    if m.tabActual = "home"
         m.homeData = rows
         InvScrHomeRender()
     end if
@@ -158,7 +158,7 @@ end sub
 sub InvScrHomeCardFill(cn as Object, it as Object)
     cn.HDPosterUrl = InvScrStr(it.thumb)
     cn.title = InvScrStr(it.title)
-    cn.shortDescriptionLine1 = InvScrStr(it.sub)
+    cn.shortDescriptionLine1 = InvScrStr(it["sub"])
     cn.shortDescriptionLine2 = InvScrStr(it.meta)
     cn.AddFields({ durationText: InvScrStr(it.duration), zoomFactor: 1.0 })
 end sub
@@ -186,7 +186,7 @@ sub InvScrHomeAppendRow(res as Object)
     if type(rows) <> "roArray" then rows = []
     rows.Push(fila)
     m.rowsByTab["home"] = rows
-    if m.tab <> "home" then return
+    if m.tabActual <> "home" then return
     m.homeData = rows
     if m.homeRows.content = invalid
         InvScrHomeRender()
@@ -229,7 +229,7 @@ sub InvScrHomePageAppend(res as Object)
     for each it in nuevos
         fila.items.Push(it)
     end for
-    if m.tab <> "home" then return
+    if m.tabActual <> "home" then return
     m.homeData = rows
     if m.homeRows.content = invalid
         InvScrHomeRender()
@@ -252,8 +252,8 @@ sub InvScrPresent(title as String, results as Object, mode as String)
     items = []
     for each r in results
         label = InvScrStr(r.title)
-        if InvScrStr(r.sub) <> "" then label = label + "  ·  " + InvScrStr(r.sub)
-        items.Push({ kind: InvScrStr(r.kind), label: label, id: InvScrStr(r.id), thumb: InvScrStr(r.thumb), title: InvScrStr(r.title), sub: InvScrStr(r.sub), meta: InvScrStr(r.meta), duration: InvScrStr(r.duration) })
+        if InvScrStr(r["sub"]) <> "" then label = label + "  ·  " + InvScrStr(r["sub"])
+        items.Push({ kind: InvScrStr(r.kind), label: label, id: InvScrStr(r.id), thumb: InvScrStr(r.thumb), title: InvScrStr(r.title), "sub": InvScrStr(r["sub"]), meta: InvScrStr(r.meta), duration: InvScrStr(r.duration) })
     end for
     if items.Count() = 0
         if mode = "search"
@@ -268,19 +268,19 @@ sub InvScrPresent(title as String, results as Object, mode as String)
 end sub
 
 sub InvScrSaveTab()
-    if m.tab = "" then return
+    if m.tabActual = "" then return
     savedStatus = InvScrStr(m.status.text)
-    if (m.tab = "home" or m.tab = "shorts") and m.listBusy = true then savedStatus = ""
-    m.tabSaves[m.tab] = { items: m.menuItems, stack: m.stack, mode: m.mode, title: InvScrStr(m.title.text), status: savedStatus }
+    if (m.tabActual = "home" or m.tabActual = "shorts") and m.listBusy = true then savedStatus = ""
+    m.tabSaves[m.tabActual] = { items: m.menuItems, stack: m.stack, mode: m.mode, title: InvScrStr(m.title.text), status: savedStatus }
 end sub
 
 sub InvScrSwitchTab(name as String)
-    if m.tab = name then return
-    if m.tab = "home" then InvScrMemLog("inicio salir")
+    if m.tabActual = name then return
+    if m.tabActual = "home" then InvScrMemLog("inicio salir")
     InvScrGridHide()
     InvScrSaveTab()
     InvScrRowsSave()
-    m.tab = name
+    m.tabActual = name
     if name = "home" then InvScrMemLog("inicio entrar")
     InvScrRowsLoad(name)
     InvScrSetTabHighlight()
