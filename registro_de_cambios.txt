@@ -1,3 +1,9 @@
+## Build 551 | 31/12/2026 06:47 UTC-6 | YouTube · animación de la fila con foco
+Motivo: La fila con foco de Inicio y Biblioteca debía subir a la posición fija y crecer 35% sin superponerse a las filas de abajo.
+Cambio: La fila enfocada crece en 250 ms durante el desplazamiento y la anterior se encoge; el tamaño final aparece sin animación al cargar o cambiar de pestaña. Regla §2 y §3 corregidas a la tarjeta real de 756 × 634.5 px.
+Archivos: components/PraxiYouTube/PraxiYouTubeRowZoom.brs (nuevo), PraxiYouTubeScreen.brs, PraxiYouTubeScreen.xml, PraxiYouTubePresentation.brs, PraxiYouTubeLibrary.brs, PraxiYouTubeHomeCard.brs (comentario), reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
+Validación e impacto: comprobado: estructura de bloques, XML, temporizador y observadores, sin referencias a funciones retiradas; no comprobado en Roku: animación, navegación vertical durante la animación y rendimiento. Impacto en otros módulos: ninguno; solo YouTube.
+
 ## Build 550 | 30/12/2026 05:04 UTC-6 | TV en vivo · contrato del caché
 Motivo: Build 549 no encontró popularCatalogOrder tras ParseJson y el log de escritura no propagó el diagnóstico estructural.
 Cambio: Se escriben explícitamente los tres órdenes públicos, con popularCatalogOrder respaldado por el índice de catálogo cuando falta el origen; lector y validador conservan esos campos; isLock también se serializa para reconstruir índices con el mismo filtro. Diagnóstico de rechazo completo en Task y HomeScreen.

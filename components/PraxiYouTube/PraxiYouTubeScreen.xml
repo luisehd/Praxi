@@ -11,6 +11,7 @@
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubePlayback.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeNavigation.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubePresentation.brs" />
+    <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeRowZoom.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeSearch.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeRecents.brs" />
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeProfiles.brs" />
@@ -72,5 +73,6 @@
         <Timer id="liveTimer" repeat="true" duration="5" />
         <Timer id="invLoadTimer" repeat="false" duration="0.2" />
         <Timer id="invBufferTimer" repeat="false" duration="20" />
+        <Timer id="invZoomTimer" repeat="true" duration="0.02" />
     </children>
 </component>

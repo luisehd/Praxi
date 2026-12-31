@@ -45,7 +45,7 @@ sub OnCardContent()
     OnCardZoom()
 end sub
 
-' Tamaño de la tarjeta: la fila enfocada fija zoomFactor en 1.35 y el resto en 1.0. Cambio inmediato, sin animación.
+' Tamaño de la tarjeta: la fila enfocada fija zoomFactor en 1.35 y el resto en 1.0. PraxiYouTubeRowZoom.brs anima ese valor.
 ' El marco se dibuja con medidas de pantalla (6 px) sobre la imagen escalada, para que no se engrose.
 sub OnCardZoom()
     if m.body = invalid then return
