@@ -1,6 +1,6 @@
 {
-  "generated": 1798672258,
-  "generatedUtc": "2026-12-30T23:10:58Z",
+  "generated": 1798692044,
+  "generatedUtc": "2026-12-31T04:40:44Z",
   "source": "EPGShare01 MX1",
   "xmltvChannels": 175,
   "xmltvProgrammes": 15900,
@@ -110,76 +110,76 @@
   "excludedXmltvSourceIds": [],
   "offsetXmltvSourceIds": [],
   "includedChannels": 96,
-  "programmesIncluded": 5455,
+  "programmesIncluded": 4886,
   "channelsWithCurrentProgramme": 96,
   "currentProgrammeRatio": 1.0,
   "channelsUnder42Hours": [
     {
       "id": "praxi:bbc_news",
-      "coverageHours": 26.82
+      "coverageHours": 21.32
     },
     {
       "id": "praxi:cartoon_network",
-      "coverageHours": 26.82
+      "coverageHours": 21.32
     },
     {
       "id": "praxi:cartoonito",
-      "coverageHours": 26.82
+      "coverageHours": 21.32
     },
     {
       "id": "praxi:discovery_theater",
-      "coverageHours": 27.42
+      "coverageHours": 21.92
     },
     {
       "id": "praxi:discovery_world",
-      "coverageHours": 27.02
+      "coverageHours": 21.52
     },
     {
       "id": "praxi:disney",
-      "coverageHours": 26.82
+      "coverageHours": 21.32
     },
     {
       "id": "praxi:disney_jr",
-      "coverageHours": 26.82
+      "coverageHours": 21.32
     },
     {
       "id": "praxi:disney_junior",
-      "coverageHours": 26.82
+      "coverageHours": 21.32
     },
     {
       "id": "praxi:espn_5",
-      "coverageHours": 26.82
+      "coverageHours": 21.32
     },
     {
       "id": "praxi:film_arts",
-      "coverageHours": 34.82
+      "coverageHours": 29.32
     },
     {
       "id": "praxi:golden_premier",
-      "coverageHours": 27.4
+      "coverageHours": 21.9
     },
     {
       "id": "praxi:hbo_plus",
-      "coverageHours": 27.82
+      "coverageHours": 22.32
     },
     {
       "id": "praxi:nick_jr",
-      "coverageHours": 26.98
+      "coverageHours": 21.49
     },
     {
       "id": "praxi:nickelodeon",
-      "coverageHours": 27.07
+      "coverageHours": 21.57
     },
     {
       "id": "praxi:panico",
-      "coverageHours": 33.35
+      "coverageHours": 27.85
     },
     {
       "id": "praxi:pelicula",
-      "coverageHours": 26.88
+      "coverageHours": 21.39
     }
   ],
-  "jsonBytes": 322822,
+  "jsonBytes": 289725,
   "validations": {
     "minimum70Channels": true,
     "minimum3000Programmes": true,
