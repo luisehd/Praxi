@@ -78,15 +78,31 @@ end sub
 sub OnPraxiTimeSyncResult(event as Object)
     m.syncInFlight = false
     result = event.GetData()
+    if result <> invalid
+        primaryStatus = SafeStr(result.primaryStatus)
+        if primaryStatus = "sincronizada"
+            PraxiLogWrite("[Praxi][Hora] intento | fuente=cloudflare_trace | resultado=ok")
+        else
+            PraxiLogWrite("[Praxi][Hora] intento | fuente=cloudflare_trace | resultado=fallida | motivo=" + primaryStatus)
+        end if
+        if SafeStr(result.fallbackStatus) <> "no_intentado" and SafeStr(result.fallbackStatus) <> ""
+            PraxiLogWrite("[Praxi][Hora] paso a segunda fuente | motivo=" + SafeStr(result.fallbackReason))
+            PraxiLogWrite("[Praxi][Hora] intento | fuente=google_generate_204_date_gmt | resultado=" + SafeStr(result.fallbackStatus) + Tern(SafeStr(result.fallbackStatus) = "fallida", " | motivo=" + SafeStr(result.fallbackReason), ""))
+        end if
+    end if
     if result = invalid or result.ok <> true
         reason = "resultado_invalido"
         if result <> invalid and result.reason <> invalid then reason = result.reason
-        PraxiLogWrite("[Praxi][Hora] sincronización fallida | motivo=" + reason + " | respaldo=reloj_internet_anterior_si_existe")
+        conserva = "no"
+        if m.syncClock <> invalid then conserva = "si"
+        PraxiLogWrite("[Praxi][Hora] sincronización fallida | motivo=" + reason + " | conserva_anterior=" + conserva)
         return
     end if
     epoch = PraxiTimeServiceParseEpochText(SafeStr(result.epochText))
     if epoch < 1577836800 or epoch > 2051222400
-        PraxiLogWrite("[Praxi][Hora] sincronización rechazada | motivo=epoch_fuera_de_rango")
+        conserva = "no"
+        if m.syncClock <> invalid then conserva = "si"
+        PraxiLogWrite("[Praxi][Hora] sincronización rechazada | motivo=epoch_fuera_de_rango | conserva_anterior=" + conserva)
         return
     end if
     m.syncEpoch = epoch

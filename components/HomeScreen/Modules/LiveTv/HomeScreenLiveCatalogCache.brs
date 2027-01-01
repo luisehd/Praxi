@@ -125,6 +125,7 @@ sub StartLiveCatalogCacheDecision()
     end if
     task.action = "read"
     task.schemaVersion = 2
+    task.nowEpoch = PraxiTimeNowEpoch()
     task.sourcesFingerprint = LiveCatalogSourcesFingerprint()
     task.ObserveField("result", "OnLiveCatalogCacheReadResult")
     m.liveCatalogCacheTask = task
@@ -198,7 +199,7 @@ sub LiveCatalogEvaluatePendingCache(forceProvisional as Boolean)
         m.liveCatalogCacheGeneratedAt = result.generatedAtEpoch
         m.liveCatalogCacheExpiresAt = result.expiresAtEpoch
         LiveCatalogApplyCachedResult(result, "provisional")
-        PraxiProviderLog("TV", "CACHE catálogo | validez=desconocida_sin_hora_internet | decisión=usar_provisional_y_actualizar | bytes=" + SafeStr(result.bytes) + " | lecturaMs=" + SafeStr(result.readMs) + " | parseoMs=" + SafeStr(result.parseMs))
+        PraxiProviderLog("TV", "CACHE catálogo | origen=" + SafeStr(result.origin) + " | validez=desconocida_sin_hora_internet | decisión=usar_provisional_y_actualizar | bytes=" + SafeStr(result.bytes) + " | lecturaMs=" + SafeStr(result.readMs) + " | parseoMs=" + SafeStr(result.parseMs))
         StartLiveCatalogRefreshIfAllowed()
         return
     end if
@@ -221,7 +222,7 @@ sub LiveCatalogEvaluatePendingCache(forceProvisional as Boolean)
     m.liveCatalogCacheGeneratedAt = generated
     m.liveCatalogCacheExpiresAt = expires
     LiveCatalogApplyCachedResult(result, "valido")
-    PraxiProviderLog("TV", "CACHE catálogo | decisión=usar_y_actualizar | validez=valido | edadSeg=" + age.ToStr() + " | bytes=" + SafeStr(result.bytes) + " | lecturaMs=" + SafeStr(result.readMs) + " | parseoMs=" + SafeStr(result.parseMs) + " | canales=" + SafeStr(result.channelCount) + " | categorias=" + SafeStr(result.categoryCount))
+    PraxiProviderLog("TV", "CACHE catálogo | decisión=usar_y_actualizar | origen=" + SafeStr(result.origin) + " | validez=valido | edadSeg=" + age.ToStr() + " | bytes=" + SafeStr(result.bytes) + " | lecturaMs=" + SafeStr(result.readMs) + " | parseoMs=" + SafeStr(result.parseMs) + " | canales=" + SafeStr(result.channelCount) + " | categorias=" + SafeStr(result.categoryCount))
     StartLiveCatalogRefreshIfAllowed()
 end sub
 
@@ -401,6 +402,7 @@ sub LiveCatalogTryWrite()
     end if
     task.action = "write"
     task.schemaVersion = 2
+    task.nowEpoch = nowEpoch
     task.sourcesFingerprint = LiveCatalogSourcesFingerprint()
     task.generatedAtEpoch = generated
     task.generatedAtCdmx = PraxiTimeCdmxIso(generated)
@@ -475,7 +477,7 @@ sub OnLiveCatalogCacheWriteResult(event as Object)
         if result.expiresAtJsonKey <> invalid and result.expiresAtJsonToken <> invalid
             epochJsonDetail = epochJsonDetail + " | expiresAtJsonKey=" + SafeStr(result.expiresAtJsonKey) + " | expiresAtToken=" + SafeStr(result.expiresAtJsonToken)
         end if
-        PraxiProviderLog("TV", "CACHE catálogo | escritura=ok | bytes=" + SafeStr(result.bytes) + " | canales=" + SafeStr(result.channels) + " | categorias=" + SafeStr(result.categories) + epochJsonDetail + " | generadoCDMX=" + generatedCdmx + " | venceCDMX=" + expiresCdmx + " | ms=" + writeMs.ToStr())
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=ok | Cache=" + SafeStr(result.cacheFinal) + " | Nuevo=" + SafeStr(result.nuevoFinal) + " | bytes=" + SafeStr(result.bytes) + " | canales=" + SafeStr(result.channels) + " | categorias=" + SafeStr(result.categories) + epochJsonDetail + " | generadoCDMX=" + generatedCdmx + " | venceCDMX=" + expiresCdmx + " | ms=" + writeMs.ToStr())
         m.liveCatalogPendingWrite = invalid
         m.liveCatalogWriteCompletionClock = invalid
     else

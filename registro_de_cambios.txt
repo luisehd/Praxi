@@ -1,3 +1,9 @@
+## Build 560 | 31/12/2026 23:09 UTC-6 | Hora global y caché TV
+Motivo: La sincronización dependía de una sola fuente primaria y la escritura del catálogo podía sustituir el definitivo antes de confirmar un Nuevo íntegro.
+Cambio: Respaldo horario por Date GMT de Google; caché Cache/Nuevo con selección por generatedAtEpoch, rescate heredado y reemplazo reversible con máximo dos copias.
+Archivos: PraxiTimeService.brs, PraxiTimeSyncTask.brs, LiveCatalogCacheTask.brs/.xml, HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: fixtures de fecha GMT y selección/rescate; revisión estática de reemplazo y estados de archivo; compilación y Roku no comprobados. Impacto: hora global compartida; persistencia TV, YouTube intacto.
+
 ## Build 559 | 31/12/2026 18:23 UTC-6 | YouTube · diagnóstico HLS de directos
 Motivo: Los directos por HLS fallan con error -5 y los logs no indican si falla la playlist, la variante o el primer segmento.
 Cambio: Al abrir un directo por HLS se consultan en segundo plano la playlist maestra, la primera variante y el inicio del primer segmento; se registran códigos HTTP, variantes y codecs. La reproducción no cambia.

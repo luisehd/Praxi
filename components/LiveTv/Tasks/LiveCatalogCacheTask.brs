@@ -1241,31 +1241,78 @@ function LiveCatalogCacheFileDocumentValid(path as String, fs as Object, expecte
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "generatedAtEpoch", generatedEpoch, generatedValue)
     expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "expiresAtEpoch", expiresEpoch, expiresValue)
     valid = schemaComparison.equal and schemaToken.matches
+    valid = valid and SafeStr(parsedValue.sourcesFingerprint) = SafeStr(m.top.sourcesFingerprint)
     valid = valid and LiveCatalogCacheChannelsValid(parsedValue.channels) and LiveCatalogCacheCategoriesValid(parsedValue.categories)
     valid = valid and generatedComparison.ok and expiresComparison.ok
     valid = valid and generatedEpoch > 0 and expiresEpoch > generatedEpoch
     valid = valid and ((expiresEpoch - generatedEpoch) = 43200& or (expiresEpoch - generatedEpoch) = 86400&)
     valid = valid and generatedToken.matches and expiresToken.matches
+    if valid and m.top.nowEpoch > 0
+        valid = m.top.nowEpoch < expiresEpoch and generatedEpoch <= m.top.nowEpoch + 300
+    end if
     textValue = invalid : parsedValue = invalid
     return valid
 end function
 
+function LiveCatalogCacheDocumentGenerated(path as String) as Dynamic
+    textValue = ReadAsciiFile(path)
+    if textValue = "" then return 0&
+    parsedValue = ParseJson(textValue)
+    if not LiveCatalogCacheIsAssociativeArrayType(Type(parsedValue)) then return 0&
+    generated = LiveCatalogCacheEpoch(parsedValue.generatedAtEpoch)
+    parsedValue = invalid : textValue = invalid
+    return generated
+end function
+
 sub LiveCatalogCacheRead()
-    path = LiveCatalogCachePath()
+    cachePath = LiveCatalogCachePath()
+    newPath = cachePath + "_nuevo"
+    backupPath = "cachefs:/praxi_tv_catalog_cache.bak"
     fs = CreateObject("roFileSystem")
     if fs = invalid
         m.top.result = { ok: false, exists: false, reason: "filesystem_no_disponible" }
         return
     end if
-    if fs.Exists(path) <> true
-        backupPath = "cachefs:/praxi_tv_catalog_cache.bak"
-        if fs.Exists(backupPath) = true
-            path = backupPath
-        else
-            m.top.result = { ok: false, exists: false, reason: "ausente" }
-            return
-        end if
+    cacheExists = fs.Exists(cachePath) = true
+    newExists = fs.Exists(newPath) = true
+    backupExists = fs.Exists(backupPath) = true
+    cacheValid = LiveCatalogCacheFileDocumentValid(cachePath, fs, Int(m.top.schemaVersion))
+    newValid = LiveCatalogCacheFileDocumentValid(newPath, fs, Int(m.top.schemaVersion))
+    backupValid = false
+    if not cacheValid and not newValid then backupValid = LiveCatalogCacheFileDocumentValid(backupPath, fs, Int(m.top.schemaVersion))
+    cacheGenerated = 0& : newGenerated = 0& : backupGenerated = 0&
+    if cacheValid then cacheGenerated = LiveCatalogCacheDocumentGenerated(cachePath)
+    if newValid then newGenerated = LiveCatalogCacheDocumentGenerated(newPath)
+    if backupValid then backupGenerated = LiveCatalogCacheDocumentGenerated(backupPath)
+    path = "" : origin = "" : selectedGenerated = 0&
+    if cacheValid
+        path = cachePath : origin = "cache" : selectedGenerated = cacheGenerated
     end if
+    if newValid and (path = "" or newGenerated > selectedGenerated)
+        path = newPath : origin = "nuevo_cache_rescatado" : selectedGenerated = newGenerated
+    end if
+    if path = "" and backupValid
+        path = backupPath : origin = "respaldo_heredado_rescatado" : selectedGenerated = backupGenerated
+    end if
+    nowEpoch = m.top.nowEpoch
+    if cacheExists
+        candidateAge = "desconocida"
+        if nowEpoch > 0 and cacheGenerated > 0 then candidateAge = (nowEpoch - cacheGenerated).ToStr()
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=Cache | generated=" + cacheGenerated.ToStr() + " | edadSeg=" + candidateAge + " | validez=" + Tern(cacheValid, "valido", "invalido"))
+    end if
+    if newExists
+        candidateAge = "desconocida"
+        if nowEpoch > 0 and newGenerated > 0 then candidateAge = (nowEpoch - newGenerated).ToStr()
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=Nuevo | generated=" + newGenerated.ToStr() + " | edadSeg=" + candidateAge + " | validez=" + Tern(newValid, "valido", "invalido"))
+    end if
+    if path = "" and backupExists
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=respaldo_heredado | generated=" + backupGenerated.ToStr() + " | validez=" + Tern(backupValid, "valido", "invalido"))
+    end if
+    if path = ""
+        m.top.result = { ok: false, exists: cacheExists or newExists or backupExists, reason: Tern(cacheExists or newExists or backupExists, "ningun_cache_valido", "ausente") }
+        return
+    end if
+    PraxiLogWrite("[Praxi][TV] CACHE catálogo | archivo_elegido=" + origin + " | generated=" + selectedGenerated.ToStr() + " | edadSeg=" + Tern(nowEpoch > 0, (nowEpoch - selectedGenerated).ToStr(), "desconocida") + " | validez=valido")
     readClock = CreateObject("roTimespan")
     readClock.Mark()
     raw = ReadAsciiFile(path)
@@ -1366,7 +1413,7 @@ sub LiveCatalogCacheRead()
         generatedAtEpoch: generatedAt, expiresAtEpoch: parsedExpires, generatedAtCdmx: generatedCdmx,
         channels: channels, categories: categories, channelIndexes: indexes,
         bytes: bytes, readMs: readMs, parseMs: parseMs,
-        channelCount: channels.Count(), categoryCount: categories.Count()
+        channelCount: channels.Count(), categoryCount: categories.Count(), origin: origin
     }
 end sub
 
@@ -1379,6 +1426,7 @@ sub LiveCatalogCacheWrite()
     catalog = m.top.catalog
     m.top.catalog = invalid
     path = LiveCatalogCachePath()
+    newPath = path + "_nuevo"
     tempPath = "cachefs:/praxi_tv_catalog_cache.tmp"
     backupPath = "cachefs:/praxi_tv_catalog_cache.bak"
     fs = CreateObject("roFileSystem")
@@ -1386,29 +1434,51 @@ sub LiveCatalogCacheWrite()
         m.top.result = { ok: false, stage: "preparar", reason: "filesystem_no_disponible", cacheAnterior: "desconocida" }
         return
     end if
-    hadOld = (fs.Exists(path) = true)
-    hadBackup = (fs.Exists(backupPath) = true)
+    LiveCatalogCacheWriteStage("seleccionar_cache_anterior", writeClock, stageClock)
+    cacheValid = LiveCatalogCacheFileDocumentValid(path, fs, Int(m.top.schemaVersion))
+    newValid = LiveCatalogCacheFileDocumentValid(newPath, fs, Int(m.top.schemaVersion))
+    backupValid = LiveCatalogCacheFileDocumentValid(backupPath, fs, Int(m.top.schemaVersion))
+    cacheGenerated = 0& : newGenerated = 0& : backupGenerated = 0&
+    if cacheValid then cacheGenerated = LiveCatalogCacheDocumentGenerated(path)
+    if newValid then newGenerated = LiveCatalogCacheDocumentGenerated(newPath)
+    if backupValid then backupGenerated = LiveCatalogCacheDocumentGenerated(backupPath)
+    selectedPath = "" : selectedGenerated = 0&
+    if cacheValid
+        selectedPath = path : selectedGenerated = cacheGenerated
+    end if
+    if newValid and (selectedPath = "" or newGenerated > selectedGenerated)
+        selectedPath = newPath : selectedGenerated = newGenerated
+    end if
+    if backupValid and (selectedPath = "" or backupGenerated > selectedGenerated)
+        selectedPath = backupPath : selectedGenerated = backupGenerated
+    end if
     cacheAnterior = "ausente"
-    if hadOld or hadBackup then cacheAnterior = "conservada"
-    if hadOld and hadBackup
-        if LiveCatalogCacheFileDocumentValid(path, fs, Int(m.top.schemaVersion))
-            if not fs.Delete(backupPath)
-                m.top.result = { ok: false, stage: "preparar_respaldo", reason: "respaldo_obsoleto_no_eliminable", cacheAnterior: "conservada" }
+    if selectedPath <> "" then cacheAnterior = "conservada"
+    if fs.Exists(tempPath) and not fs.Delete(tempPath)
+        m.top.result = { ok: false, stage: "limpiar_temporal_heredado", reason: "temporal_no_eliminable", cacheAnterior: cacheAnterior }
+        return
+    end if
+    for each candidatePath in [path, newPath, backupPath]
+        if candidatePath <> selectedPath and fs.Exists(candidatePath)
+            if not fs.Delete(candidatePath)
+                m.top.result = { ok: false, stage: "limpiar_cache_redundante", reason: "archivo_redundante_no_eliminable", cacheAnterior: cacheAnterior }
                 return
             end if
-            hadBackup = false
-        elseif LiveCatalogCacheFileDocumentValid(backupPath, fs, Int(m.top.schemaVersion))
-            if fs.Delete(path) and MoveFile(backupPath, path)
-                hadBackup = false
-                hadOld = true
-            else
-                m.top.result = { ok: false, stage: "restaurar_respaldo_previo", reason: "respaldo_valido_no_restaurable", cacheAnterior: "conservada" }
-                return
-            end if
-        else
-            m.top.result = { ok: false, stage: "preparar_respaldo", reason: "definitivo_y_respaldo_no_verificables", cacheAnterior: "conservada" }
+        end if
+    end for
+    if selectedPath = newPath
+        if not MoveFile(newPath, path)
+            m.top.result = { ok: false, stage: "rescatar_nuevo_previo", reason: "nuevo_previo_no_restaurable", cacheAnterior: "conservada" }
             return
         end if
+        selectedPath = path
+    end if
+    if selectedPath = path then hadOld = true else hadOld = false
+    if selectedPath = backupPath then hadOld = true
+    if hadOld
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | cache_anterior=conservada | archivo=" + Tern(selectedPath = path, "Cache", "respaldo_heredado") + " | generated=" + selectedGenerated.ToStr())
+    else
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | cache_anterior=ausente")
     end if
     if catalog = invalid
         m.top.result = { ok: false, stage: "validar_entrada", reason: "catalogo_invalid", cacheAnterior: cacheAnterior }
@@ -1515,49 +1585,49 @@ sub LiveCatalogCacheWrite()
         return
     end if
     parsedJson = invalid
-    LiveCatalogCacheWriteStage("escribir_temporal", writeClock, stageClock)
+    LiveCatalogCacheWriteStage("escribir_nuevo", writeClock, stageClock)
     ' El temporal nunca se considera caché: se elimina antes de crear el archivo nuevo.
-    if fs.Exists(tempPath) and not fs.Delete(tempPath)
+    if fs.Exists(newPath) and not fs.Delete(newPath)
         m.top.result = { ok: false, stage: "limpiar_temporal", reason: "temporal_previo_no_eliminable", bytesJson: bytesJson, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
-    wrote = WriteAsciiFile(tempPath, json)
+    wrote = WriteAsciiFile(newPath, json)
     if wrote <> true
-        m.top.result = { ok: false, stage: "escribir_temporal", reason: "writeasciifile_false", bytesJson: bytesJson, resultado: SafeStr(wrote), cacheAnterior: cacheAnterior }
-        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        m.top.result = { ok: false, stage: "escribir_nuevo", reason: "writeasciifile_false", bytesJson: bytesJson, resultado: SafeStr(wrote), cacheAnterior: cacheAnterior }
+        if fs.Exists(newPath) then fs.Delete(newPath)
         json = invalid : document = invalid : catalog = invalid
         return
     end if
-    tempStat = fs.Stat(tempPath)
+    tempStat = fs.Stat(newPath)
     bytesFile = 0
     if tempStat <> invalid and tempStat.type = "file" then bytesFile = Int(tempStat.size)
-    if fs.Exists(tempPath) <> true
+    if fs.Exists(newPath) <> true
         m.top.result = { ok: false, stage: "verificar_temporal_existencia", reason: "temporal_ausente", bytesJson: bytesJson, bytesArchivo: bytesFile, cacheAnterior: cacheAnterior }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
     if bytesFile <> bytesJson
         m.top.result = { ok: false, stage: "verificar_temporal_tamano", reason: "tamano_temporal_fuera_de_rango", bytesJson: bytesJson, bytesArchivo: bytesFile, cacheAnterior: cacheAnterior }
-        fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
+        fs.Delete(newPath) : json = invalid : document = invalid : catalog = invalid
         return
     end if
     LiveCatalogCacheWriteStage("leer_temporal", writeClock, stageClock)
-    verifyText = ReadAsciiFile(tempPath)
+    verifyText = ReadAsciiFile(newPath)
     if verifyText = ""
         m.top.result = { ok: false, stage: "leer_temporal", reason: "lectura_vacia", bytesArchivo: bytesFile, cacheAnterior: cacheAnterior }
-        fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
+        fs.Delete(newPath) : json = invalid : document = invalid : catalog = invalid
         return
     end if
     readBytes = CreateObject("roByteArray")
     readBytes.FromAsciiString(verifyText)
     bytesRead = readBytes.Count()
     readBytes = invalid
-    LiveCatalogCacheWriteStage("validar_token_temporal", writeClock, stageClock)
+    LiveCatalogCacheWriteStage("validar_token_nuevo", writeClock, stageClock)
     verify = ParseJson(verifyText)
     if verify = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(verify))
-        m.top.result = { ok: false, stage: "parsear_temporal", reason: "json_invalido", tipoLeido: "invalid_o_no_AA", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
-        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        m.top.result = { ok: false, stage: "parsear_nuevo", reason: "json_invalido", tipoLeido: "invalid_o_no_AA", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
+        if fs.Exists(newPath) then fs.Delete(newPath)
         verifyText = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
@@ -1565,21 +1635,21 @@ sub LiveCatalogCacheWrite()
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "generatedAtEpoch", expectedGeneratedEpoch, verify.generatedAtEpoch)
     expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "expiresAtEpoch", expectedExpiresEpoch, verify.expiresAtEpoch)
     if not schemaToken.matches
-        LiveCatalogCacheWriteStage("validar_token_temporal_fallido", writeClock, stageClock, " | campo=schemaVersion | tokenLeido=" + schemaToken.token)
+        LiveCatalogCacheWriteStage("validar_token_nuevo_fallido", writeClock, stageClock, " | campo=schemaVersion | tokenLeido=" + schemaToken.token)
         m.top.result = { ok: false, stage: "validar_schemaVersion_json_leido", reason: "schema_version_json_leido_distinto", campo: "schemaVersion", esperado: SafeStr(m.top.schemaVersion), leido: schemaToken.token, tokenLeido: schemaToken.token, tipoEsperado: schemaToken.typeExpected, tipoLeido: schemaToken.typeTokenLeido, tipoTokenLeido: schemaToken.typeTokenLeido, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
-        fs.Delete(tempPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
+        fs.Delete(newPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
     if not generatedToken.matches
-        LiveCatalogCacheWriteStage("validar_token_temporal_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
+        LiveCatalogCacheWriteStage("validar_token_nuevo_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
         m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_leido_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, tipoEsperado: generatedToken.typeExpected, tipoLeido: generatedToken.typeTokenLeido, tipoTokenLeido: generatedToken.typeTokenLeido, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
-        fs.Delete(tempPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
+        fs.Delete(newPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
     if not expiresToken.matches
-        LiveCatalogCacheWriteStage("validar_token_temporal_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
+        LiveCatalogCacheWriteStage("validar_token_nuevo_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
         m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_leido_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, tipoEsperado: expiresToken.typeExpected, tipoLeido: expiresToken.typeTokenLeido, tipoTokenLeido: expiresToken.typeTokenLeido, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
-        fs.Delete(tempPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
+        fs.Delete(newPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
         return
     end if
     verifyText = invalid
@@ -1637,7 +1707,7 @@ sub LiveCatalogCacheWrite()
         categoryStructure = LiveCatalogCacheCategoriesStatus(verify.categories, LiveCatalogCacheSafeArrayCount(verify.categories))
         if not categoryStructure.ok
             m.top.result = { ok: false, stage: "validar_estructura_categorias", reason: "categorias_estructura_invalida", indiceCategoria: categoryStructure.indiceCanal, campo: categoryStructure.campo, detalle: categoryStructure.detalle, tipoEsperado: categoryStructure.tipoEsperado, tipoLeido: categoryStructure.tipoLeido, bytesJson: bytesJson, cacheAnterior: cacheAnterior }
-            fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
+            fs.Delete(newPath) : json = invalid : document = invalid : catalog = invalid
             return
         end if
         LiveCatalogCacheWriteStage("validar_estructura_categorias_aprobada", writeClock, stageClock)
@@ -1656,7 +1726,7 @@ sub LiveCatalogCacheWrite()
                 if LiveCatalogCacheIsArrayType(Type(firstJsonChannel.options)) and firstJsonChannel.options.Count() > 0 then firstJsonOption = firstJsonChannel.options[0]
             end if
             m.top.result = { ok: false, stage: "validar_estructura_canales", reason: "canales_estructura_invalida", indiceCanal: channelStructure.indiceCanal, campo: channelStructure.campo, detalle: channelStructure.detalle, tipoEsperado: channelStructure.tipoEsperado, tipoLeido: channelStructure.tipoLeido, clavesCanalDto: LiveCatalogCacheStructureKeys(firstDtoChannel), clavesCanalJson: LiveCatalogCacheStructureKeys(firstJsonChannel), clavesOpcionDto: LiveCatalogCacheStructureKeys(firstDtoOption), clavesOpcionJson: LiveCatalogCacheStructureKeys(firstJsonOption), bytesJson: bytesJson, cacheAnterior: cacheAnterior }
-            fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
+            fs.Delete(newPath) : json = invalid : document = invalid : catalog = invalid
             return
         end if
         LiveCatalogCacheWriteStage("validar_estructura_canales_aprobada", writeClock, stageClock)
@@ -1692,28 +1762,40 @@ sub LiveCatalogCacheWrite()
         else
             m.top.result = { ok: false, stage: failStage, reason: failReason, campo: failField, esperado: expectedValue, leido: actualValue, tipoEsperado: diagnosticExpectedType, tipoLeido: diagnosticActualType, bytesJson: bytesJson, cacheAnterior: cacheAnterior }
         end if
-        fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
+        fs.Delete(newPath) : json = invalid : document = invalid : catalog = invalid
         return
     end if
     verify = invalid
-    LiveCatalogCacheWriteStage("promover", writeClock, stageClock)
-    if hadOld
+    LiveCatalogCacheWriteStage("reemplazar_cache", writeClock, stageClock, " | origen=Nuevo")
+    priorInBackup = false
+    if hadOld and selectedPath = path
         if not MoveFile(path, backupPath)
-            m.top.result = { ok: false, stage: "respaldar_definitivo", reason: "movimiento_a_respaldo_fallido", bytesJson: bytesJson, cacheAnterior: "conservada" }
-            fs.Delete(tempPath) : json = invalid : document = invalid : catalog = invalid
+            PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=fallido | Cache_anterior=conservada | Nuevo=conservado")
+            m.top.result = { ok: false, stage: "respaldar_cache", reason: "cache_no_se_pudo_resguardar", bytesJson: bytesJson, cacheAnterior: "conservada" }
+            json = invalid : document = invalid : catalog = invalid
             return
         end if
+        priorInBackup = true
+    elseif hadOld and selectedPath = backupPath
+        if not MoveFile(backupPath, path)
+            PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=fallido | Cache_anterior=conservada | Nuevo=conservado")
+            m.top.result = { ok: false, stage: "preparar_reemplazo_respaldo", reason: "respaldo_no_se_pudo_mover_a_cache", bytesJson: bytesJson, cacheAnterior: "conservada" }
+            json = invalid : document = invalid : catalog = invalid
+            return
+        end if
+        if not MoveFile(path, backupPath)
+            PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=fallido | Cache_anterior=conservada | Nuevo=conservado")
+            m.top.result = { ok: false, stage: "preparar_reemplazo_respaldo", reason: "respaldo_no_se_pudo_reubicar", bytesJson: bytesJson, cacheAnterior: "conservada" }
+            json = invalid : document = invalid : catalog = invalid
+            return
+        end if
+        priorInBackup = true
     end if
-    moved = MoveFile(tempPath, path)
+    moved = MoveFile(newPath, path)
     if not moved
-        restored = false
-        if hadOld then restored = MoveFile(backupPath, path)
-        if not restored and hadOld then restored = CopyFile(backupPath, path)
-        if fs.Exists(tempPath) then fs.Delete(tempPath)
-        failureCache = "ausente"
-        if fs.Exists(backupPath) then failureCache = "conservada"
-        if hadOld and restored then failureCache = "conservada"
-        m.top.result = { ok: false, stage: "sustituir_definitivo", reason: "movimiento_temporal_fallido", bytesJson: bytesJson, cacheAnterior: failureCache }
+        if priorInBackup and fs.Exists(path) <> true then MoveFile(backupPath, path)
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=fallido | Cache_anterior=" + Tern(hadOld, "conservada", "ausente") + " | Nuevo=conservado")
+        m.top.result = { ok: false, stage: "reemplazar_cache", reason: "movimiento_nuevo_fallido", bytesJson: bytesJson, cacheAnterior: Tern(hadOld, "conservada", "ausente") }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
@@ -1887,13 +1969,14 @@ sub LiveCatalogCacheWrite()
         end if
     end if
     if finalFailReason <> ""
-        if fs.Exists(path) then fs.Delete(path)
+        newPreserved = false
+        if fs.Exists(path) then newPreserved = MoveFile(path, newPath)
         restoredFinal = false
-        if hadOld then restoredFinal = MoveFile(backupPath, path)
-        if not restoredFinal and hadOld then restoredFinal = CopyFile(backupPath, path)
+        if hadOld and priorInBackup and newPreserved then restoredFinal = MoveFile(backupPath, path)
+        if hadOld and priorInBackup and not restoredFinal and fs.Exists(path) <> true then restoredFinal = MoveFile(backupPath, path)
         failureCacheFinal = "ausente"
-        if fs.Exists(backupPath) then failureCacheFinal = "conservada"
-        if hadOld and restoredFinal then failureCacheFinal = "conservada"
+        if fs.Exists(backupPath) or (hadOld and restoredFinal) then failureCacheFinal = "conservada"
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=fallido | Cache_anterior=" + failureCacheFinal + " | Nuevo=" + Tern(newPreserved, "conservado", "no_disponible") )
         if finalContentDiagnostic <> invalid
             finalChannelsDtoCount = LiveCatalogCacheSafeArrayCount(document.channels)
             finalChannelsJsonCount = LiveCatalogCacheSafeArrayCount(finalParsed.channels)
@@ -1909,13 +1992,18 @@ sub LiveCatalogCacheWrite()
         return
     end if
     finalParsed = invalid
-    if fs.Exists(backupPath) then fs.Delete(backupPath)
+    backupCleanup = "ok"
+    if fs.Exists(backupPath) and not fs.Delete(backupPath) then backupCleanup = "fallida_no_critica"
+    newCleanup = "ok"
+    if fs.Exists(newPath) and not fs.Delete(newPath) then newCleanup = "fallida_no_critica"
+    PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=confirmado | Cache=validado | Nuevo=" + Tern(fs.Exists(newPath), "conservado", "limpio") + " | respaldo=" + backupCleanup)
     writeMs = writeClock.TotalMilliseconds()
     m.top.result = {
         ok: true, bytes: finalBytes, channels: document.channels.Count(), categories: document.categories.Count(),
         options: optionCount, generatedAtEpoch: expectedGeneratedEpoch, generatedAtCdmx: generatedCdmx,
         expiresAtEpoch: expectedExpiresEpoch, generatedAtJsonKey: generatedToken.key, generatedAtJsonToken: generatedToken.token,
-        expiresAtJsonKey: expiresToken.key, expiresAtJsonToken: expiresToken.token, ms: writeMs
+        expiresAtJsonKey: expiresToken.key, expiresAtJsonToken: expiresToken.token, ms: writeMs,
+        cacheFinal: "validado", nuevoFinal: Tern(fs.Exists(newPath), "conservado", "limpio"), respaldoCleanup: backupCleanup
     }
     json = invalid : document = invalid : catalog = invalid
     safeChannels = invalid : safeCategories = invalid : dtoState = invalid
@@ -1952,7 +2040,17 @@ sub runLiveCatalogCache()
             if m.top.result.clavesOpcionJson <> invalid then failureToken = failureToken + " | clavesOpcionJson=" + SafeStr(m.top.result.clavesOpcionJson)
             if m.top.result.tokenLeido <> invalid then failureToken = failureToken + " | tokenLeido=" + SafeStr(m.top.result.tokenLeido)
             if m.top.result.clavesPrimerNivel <> invalid then failureToken = failureToken + " | clavesPrimerNivel=" + SafeStr(m.top.result.clavesPrimerNivel)
-            PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + failureToken + " | msTotal=" + elapsedMs.ToStr())
+            fsFinal = CreateObject("roFileSystem")
+            cacheFinalState = "desconocido" : newFinalState = "desconocido" : backupFinalState = "desconocido"
+            if fsFinal <> invalid
+                cacheFinalState = "ausente" : newFinalState = "ausente" : backupFinalState = "ausente"
+                if fsFinal.Exists(LiveCatalogCachePath()) then cacheFinalState = "presente"
+                if fsFinal.Exists(LiveCatalogCachePath() + "_nuevo") then newFinalState = "presente"
+                if fsFinal.Exists("cachefs:/praxi_tv_catalog_cache.bak") then backupFinalState = "presente"
+            end if
+            cacheAnteriorFinal = "desconocida"
+            if m.top.result.cacheAnterior <> invalid then cacheAnteriorFinal = SafeStr(m.top.result.cacheAnterior)
+            PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + failureToken + " | cache_anterior=" + cacheAnteriorFinal + " | Cache=" + cacheFinalState + " | Nuevo=" + newFinalState + " | respaldo=" + backupFinalState + " | msTotal=" + elapsedMs.ToStr())
         end if
         m.top.stage = "resultado_final"
     else
