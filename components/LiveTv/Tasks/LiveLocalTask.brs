@@ -1030,8 +1030,12 @@ sub runLiveLocalParity568Request()
         return
     end if
     reference = ParseJson(referenceDownload.content)
-    if reference = invalid or reference.fixtureHashes = invalid or reference.fixtureBytes = invalid or reference.sourceMetrics = invalid
+    if reference = invalid or reference.fixtureHashes = invalid or reference.fixtureBytes = invalid or reference.sourceMetrics = invalid or reference.summaryMetrics = invalid
         LiveParity568Abort("python_reference_invalid", "REFERENCE", "", "", 0, LiveParity568ByteCount(referenceDownload.content), referenceDownload.code)
+        return
+    end if
+    if LiveLocalText(reference.praxiMainSha) <> "83d47fc3ee314bd2d0bffcd9ebbb4768a645a3db"
+        LiveParity568Abort("reference_not_generated_from_build_567", "REFERENCE", "83d47fc3ee314bd2d0bffcd9ebbb4768a645a3db", LiveLocalText(reference.praxiMainSha), 0, 0, 200)
         return
     end if
 
