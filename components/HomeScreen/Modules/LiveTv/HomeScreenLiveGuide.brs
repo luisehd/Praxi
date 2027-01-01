@@ -1059,7 +1059,7 @@ sub LiveGuideStoreSource(sourceKey as String, result as Object)
     if sourceKey = "spa" or sourceKey = "all" then m.liveGuideCategoryData = categories
 end sub
 
-' Caché de fuentes en memoria: vale 6 horas mientras la app esté abierta.
+' Caché de fuentes en memoria: 6 horas; catálogo popular de TV: 24 horas mientras la app esté abierta.
 function LiveSourceCacheFresh(sourceKey as String) as Boolean
     return LiveSourceCacheGet(sourceKey) <> invalid
 end function
@@ -1072,7 +1072,7 @@ function LiveSourceCacheGet(sourceKey as String) as Object
     if nowEpoch <= 0 then return invalid
     if Int(entry.fetchedAt) <= 0 then return invalid
     ttl = 21600
-    if sourceKey = "popular" then ttl = 43200
+    if sourceKey = "popular" then ttl = 86400
     age = nowEpoch - Int(entry.fetchedAt)
     if age >= 0 and age < ttl then return entry
     return invalid
