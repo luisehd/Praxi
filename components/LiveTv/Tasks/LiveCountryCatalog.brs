@@ -50,12 +50,6 @@ function LiveSourceList(sourceKey as String) as Object
             filterCountry: false
         })
         sources.Push({
-            code: "S4",
-            name: "TecnoTV Master",
-            url: "https://tecnotv.club/489m/listamaster.m3u",
-            filterCountry: false
-        })
-        sources.Push({
             code: "S5",
             name: "Cat Latinoamérica",
             url: "https://raw.githubusercontent.com/luisehd/Praxi/main/Cat/all_latin_america.m3u8",

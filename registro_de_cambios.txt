@@ -1,3 +1,9 @@
+## Build 567 | 01/01/2027 17:37 UTC-6 | TV en vivo · retirada de TecnoTV Master
+Motivo: La fuente TecnoTV Master dejó de estar disponible y se elimina del conjunto preset de TV.
+Cambio: Se retira S4 sin renumerar S1, S2, S3 ni S5; la huella del catálogo cambia y el umbral de actualización pasa a 3 de 4 fuentes para evitar conservar una caché del conjunto anterior.
+Archivos: components/LiveTv/Tasks/LiveCountryCatalog.brs, components/LiveTv/Tasks/LiveLocalTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: revisión estática de referencias y coherencia de caché; compilación y Roku no comprobados. Impacto limitado a fuentes y persistencia del catálogo TV; EPG y demás módulos sin cambios.
+
 ## Build 565 | 01/01/2027 14:56 UTC-6 | TV en vivo · actualización global del caché
 
 Motivo: La actualización del catálogo popular dependía de abrir el módulo TV y sus mensajes no tenían una identificación global uniforme.

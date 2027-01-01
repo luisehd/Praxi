@@ -90,16 +90,16 @@ sub OnLiveCatalogGlobalRefreshResult(event as Object)
     previous = m.liveSourceCache["popular"]
     if previous <> invalid and previous.channels <> invalid then previousCount = previous.channels.Count()
     newCount = result.channels.Count()
-    if successful < 4 or (previousCount > 0 and newCount * 100 < previousCount * 80)
+    if successful < 3 or (previousCount > 0 and newCount * 100 < previousCount * 80)
         reason = "fuentes_insuficientes"
-        if successful >= 4 then reason = "canales_menores_al_80_por_ciento"
+        if successful >= 3 then reason = "canales_menores_al_80_por_ciento"
         PraxiCacheTvLog("actualización fallida | etapa=validar_catalogo | motivo=" + reason + " | fuentesOk=" + successful.ToStr() + "/5 | canalesAnteriores=" + previousCount.ToStr() + " | canalesNuevos=" + newCount.ToStr() + " | decisión=conservar_cache")
         m.liveCatalogGlobalProcess = false
         return
     end if
     LiveCatalogApplyRefreshResult(result)
     if m.liveGuideActive = true then HideLiveEntryOverlay("cache_actualizado_global")
-    PraxiCacheTvLog("actualización completada | canales=" + newCount.ToStr() + " | fuentesOk=" + successful.ToStr() + "/5")
+    PraxiCacheTvLog("actualización completada | canales=" + newCount.ToStr() + " | fuentesOk=" + successful.ToStr() + "/4")
     LiveCatalogQueueCacheWrite(result)
 end sub
 
@@ -114,15 +114,15 @@ function LiveCatalogSourcesFingerprint() as String
     bytes = CreateObject("roByteArray")
     bytes.FromAsciiString(sourceText)
     digest = CreateObject("roEVPDigest")
-    if digest = invalid or digest.Setup("sha256") <> 0 then return "schema1:S1-S5"
+    if digest = invalid or digest.Setup("sha256") <> 0 then return "schema1:S1-S3-S5"
     hashed = digest.Process(bytes)
-    if hashed = invalid then return "schema1:S1-S5"
+    if hashed = invalid then return "schema1:S1-S3-S5"
     hashedType = Type(hashed)
-    if hashedType <> "String" and hashedType <> "roString" then return "schema1:S1-S5"
-    if Len(hashed) <> 64 then return "schema1:S1-S5"
+    if hashedType <> "String" and hashedType <> "roString" then return "schema1:S1-S3-S5"
+    if Len(hashed) <> 64 then return "schema1:S1-S3-S5"
     hexChars = "0123456789abcdefABCDEF"
     for i = 1 to Len(hashed)
-        if Instr(1, hexChars, Mid(hashed, i, 1)) = 0 then return "schema1:S1-S5"
+        if Instr(1, hexChars, Mid(hashed, i, 1)) = 0 then return "schema1:S1-S3-S5"
     end for
     return "schema1:" + LCase(hashed)
 end function
@@ -415,7 +415,7 @@ sub OnLiveCatalogRefreshResult(event as Object)
         m.liveCatalogRetryClock = CreateObject("roTimespan")
         m.liveCatalogRetryClock.Mark()
         reason = "fuentes_insuficientes"
-        if successful >= 4 then reason = "canales_menores_al_80_por_ciento"
+        if successful >= 3 then reason = "canales_menores_al_80_por_ciento"
         PraxiProviderLog("TV", "CACHE catálogo | refresco=degradado | motivo=" + reason + " | fuentesOk=" + successful.ToStr() + "/5 | canalesAnteriores=" + previousCount.ToStr() + " | canalesNuevos=" + newCount.ToStr() + " | decisión=conservar_catalogo_y_timestamp")
         return
     end if
@@ -475,7 +475,7 @@ sub LiveCatalogQueueCacheWrite(result as Object)
     successful = 0
     if result.successfulSources <> invalid then successful = result.successfulSources
     if successful < 4
-        PraxiProviderLog("TV", "CACHE catálogo | escritura=omitida | motivo=menos_de_4_fuentes_correctas | fuentesOk=" + successful.ToStr() + "/5")
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=omitida | motivo=menos_de_4_fuentes_correctas | fuentesOk=" + successful.ToStr() + "/4")
         return
     end if
     m.liveCatalogPendingWrite = { channels: result.channels, categories: result.categories }

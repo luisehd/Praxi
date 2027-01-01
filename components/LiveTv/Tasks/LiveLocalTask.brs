@@ -474,7 +474,6 @@ function LiveLocalSourceRank(sourceCode as String) as Integer
     if code = "S1" then return 1
     if code = "S2" then return 2
     if code = "S3" then return 3
-    if code = "S4" then return 4
     if code = "S5" then return 5
     return 99
 end function
