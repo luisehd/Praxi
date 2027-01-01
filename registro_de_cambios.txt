@@ -1,3 +1,9 @@
+## Build 561 | 31/12/2026 19:16 UTC-6 | TV · helpers locales
+Motivo: Las tareas de caché TV y hora global llamaban Tern(), no definido ni importado en sus componentes.
+Cambio: Las 12 llamadas pasan a helpers locales LiveCatalogCacheTern y PraxiTimeServiceTern; se conserva el resultado condicional y no cambia la lógica de hora ni de caché.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/Common/PraxiTimeService.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: auditoría de helpers y ramas lectoras; compilación BrightScript y Roku no comprobados. Impacto: solo funciones internas de TV y hora; YouTube y EPG intactos.
+
 ## Build 560 | 31/12/2026 23:09 UTC-6 | Hora global y caché TV
 Motivo: La sincronización dependía de una sola fuente primaria y la escritura del catálogo podía sustituir el definitivo antes de confirmar un Nuevo íntegro.
 Cambio: Respaldo horario por Date GMT de Google; caché Cache/Nuevo con selección por generatedAtEpoch, rescate heredado y reemplazo reversible con máximo dos copias.

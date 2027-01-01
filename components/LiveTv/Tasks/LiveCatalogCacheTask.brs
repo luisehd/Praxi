@@ -2,6 +2,12 @@ sub init()
     m.top.functionName = "runLiveCatalogCache"
 end sub
 
+function LiveCatalogCacheTern(condition as Boolean, trueValue as String, falseValue as String) as String
+    if condition then return trueValue
+    return falseValue
+end function
+
+
 sub LiveCatalogCacheWriteStage(stageName as String, totalClock as Object, stageClock as Object, detail = "" as String)
     stageMs = 0 : totalMs = 0
     previousStage = SafeStr(m.top.stage)
@@ -1298,21 +1304,21 @@ sub LiveCatalogCacheRead()
     if cacheExists
         candidateAge = "desconocida"
         if nowEpoch > 0 and cacheGenerated > 0 then candidateAge = (nowEpoch - cacheGenerated).ToStr()
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=Cache | generated=" + cacheGenerated.ToStr() + " | edadSeg=" + candidateAge + " | validez=" + Tern(cacheValid, "valido", "invalido"))
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=Cache | generated=" + cacheGenerated.ToStr() + " | edadSeg=" + candidateAge + " | validez=" + LiveCatalogCacheTern(cacheValid, "valido", "invalido"))
     end if
     if newExists
         candidateAge = "desconocida"
         if nowEpoch > 0 and newGenerated > 0 then candidateAge = (nowEpoch - newGenerated).ToStr()
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=Nuevo | generated=" + newGenerated.ToStr() + " | edadSeg=" + candidateAge + " | validez=" + Tern(newValid, "valido", "invalido"))
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=Nuevo | generated=" + newGenerated.ToStr() + " | edadSeg=" + candidateAge + " | validez=" + LiveCatalogCacheTern(newValid, "valido", "invalido"))
     end if
     if path = "" and backupExists
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=respaldo_heredado | generated=" + backupGenerated.ToStr() + " | validez=" + Tern(backupValid, "valido", "invalido"))
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=respaldo_heredado | generated=" + backupGenerated.ToStr() + " | validez=" + LiveCatalogCacheTern(backupValid, "valido", "invalido"))
     end if
     if path = ""
-        m.top.result = { ok: false, exists: cacheExists or newExists or backupExists, reason: Tern(cacheExists or newExists or backupExists, "ningun_cache_valido", "ausente") }
+        m.top.result = { ok: false, exists: cacheExists or newExists or backupExists, reason: LiveCatalogCacheTern(cacheExists or newExists or backupExists, "ningun_cache_valido", "ausente") }
         return
     end if
-    PraxiLogWrite("[Praxi][TV] CACHE catálogo | archivo_elegido=" + origin + " | generated=" + selectedGenerated.ToStr() + " | edadSeg=" + Tern(nowEpoch > 0, (nowEpoch - selectedGenerated).ToStr(), "desconocida") + " | validez=valido")
+    PraxiLogWrite("[Praxi][TV] CACHE catálogo | archivo_elegido=" + origin + " | generated=" + selectedGenerated.ToStr() + " | edadSeg=" + LiveCatalogCacheTern(nowEpoch > 0, (nowEpoch - selectedGenerated).ToStr(), "desconocida") + " | validez=valido")
     readClock = CreateObject("roTimespan")
     readClock.Mark()
     raw = ReadAsciiFile(path)
@@ -1476,7 +1482,7 @@ sub LiveCatalogCacheWrite()
     if selectedPath = path then hadOld = true else hadOld = false
     if selectedPath = backupPath then hadOld = true
     if hadOld
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | cache_anterior=conservada | archivo=" + Tern(selectedPath = path, "Cache", "respaldo_heredado") + " | generated=" + selectedGenerated.ToStr())
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | cache_anterior=conservada | archivo=" + LiveCatalogCacheTern(selectedPath = path, "Cache", "respaldo_heredado") + " | generated=" + selectedGenerated.ToStr())
     else
         PraxiLogWrite("[Praxi][TV] CACHE catálogo | cache_anterior=ausente")
     end if
@@ -1794,8 +1800,8 @@ sub LiveCatalogCacheWrite()
     moved = MoveFile(newPath, path)
     if not moved
         if priorInBackup and fs.Exists(path) <> true then MoveFile(backupPath, path)
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=fallido | Cache_anterior=" + Tern(hadOld, "conservada", "ausente") + " | Nuevo=conservado")
-        m.top.result = { ok: false, stage: "reemplazar_cache", reason: "movimiento_nuevo_fallido", bytesJson: bytesJson, cacheAnterior: Tern(hadOld, "conservada", "ausente") }
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=fallido | Cache_anterior=" + LiveCatalogCacheTern(hadOld, "conservada", "ausente") + " | Nuevo=conservado")
+        m.top.result = { ok: false, stage: "reemplazar_cache", reason: "movimiento_nuevo_fallido", bytesJson: bytesJson, cacheAnterior: LiveCatalogCacheTern(hadOld, "conservada", "ausente") }
         json = invalid : document = invalid : catalog = invalid
         return
     end if
@@ -1976,7 +1982,7 @@ sub LiveCatalogCacheWrite()
         if hadOld and priorInBackup and not restoredFinal and fs.Exists(path) <> true then restoredFinal = MoveFile(backupPath, path)
         failureCacheFinal = "ausente"
         if fs.Exists(backupPath) or (hadOld and restoredFinal) then failureCacheFinal = "conservada"
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=fallido | Cache_anterior=" + failureCacheFinal + " | Nuevo=" + Tern(newPreserved, "conservado", "no_disponible") )
+        PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=fallido | Cache_anterior=" + failureCacheFinal + " | Nuevo=" + LiveCatalogCacheTern(newPreserved, "conservado", "no_disponible") )
         if finalContentDiagnostic <> invalid
             finalChannelsDtoCount = LiveCatalogCacheSafeArrayCount(document.channels)
             finalChannelsJsonCount = LiveCatalogCacheSafeArrayCount(finalParsed.channels)
@@ -1996,14 +2002,14 @@ sub LiveCatalogCacheWrite()
     if fs.Exists(backupPath) and not fs.Delete(backupPath) then backupCleanup = "fallida_no_critica"
     newCleanup = "ok"
     if fs.Exists(newPath) and not fs.Delete(newPath) then newCleanup = "fallida_no_critica"
-    PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=confirmado | Cache=validado | Nuevo=" + Tern(fs.Exists(newPath), "conservado", "limpio") + " | respaldo=" + backupCleanup)
+    PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=confirmado | Cache=validado | Nuevo=" + LiveCatalogCacheTern(fs.Exists(newPath), "conservado", "limpio") + " | respaldo=" + backupCleanup)
     writeMs = writeClock.TotalMilliseconds()
     m.top.result = {
         ok: true, bytes: finalBytes, channels: document.channels.Count(), categories: document.categories.Count(),
         options: optionCount, generatedAtEpoch: expectedGeneratedEpoch, generatedAtCdmx: generatedCdmx,
         expiresAtEpoch: expectedExpiresEpoch, generatedAtJsonKey: generatedToken.key, generatedAtJsonToken: generatedToken.token,
         expiresAtJsonKey: expiresToken.key, expiresAtJsonToken: expiresToken.token, ms: writeMs,
-        cacheFinal: "validado", nuevoFinal: Tern(fs.Exists(newPath), "conservado", "limpio"), respaldoCleanup: backupCleanup
+        cacheFinal: "validado", nuevoFinal: LiveCatalogCacheTern(fs.Exists(newPath), "conservado", "limpio"), respaldoCleanup: backupCleanup
     }
     json = invalid : document = invalid : catalog = invalid
     safeChannels = invalid : safeCategories = invalid : dtoState = invalid

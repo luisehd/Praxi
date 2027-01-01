@@ -26,6 +26,12 @@ sub init()
     SyncIfStale()
 end sub
 
+function PraxiTimeServiceTern(condition as Boolean, trueValue as String, falseValue as String) as String
+    if condition then return trueValue
+    return falseValue
+end function
+
+
 function PraxiTimeServiceParseEpochText(value as String) as Integer
     textValue = value.Trim()
     if Len(textValue) <> 10 then return 0
@@ -87,7 +93,7 @@ sub OnPraxiTimeSyncResult(event as Object)
         end if
         if SafeStr(result.fallbackStatus) <> "no_intentado" and SafeStr(result.fallbackStatus) <> ""
             PraxiLogWrite("[Praxi][Hora] paso a segunda fuente | motivo=" + SafeStr(result.fallbackReason))
-            PraxiLogWrite("[Praxi][Hora] intento | fuente=google_generate_204_date_gmt | resultado=" + SafeStr(result.fallbackStatus) + Tern(SafeStr(result.fallbackStatus) = "fallida", " | motivo=" + SafeStr(result.fallbackReason), ""))
+            PraxiLogWrite("[Praxi][Hora] intento | fuente=google_generate_204_date_gmt | resultado=" + SafeStr(result.fallbackStatus) + PraxiTimeServiceTern(SafeStr(result.fallbackStatus) = "fallida", " | motivo=" + SafeStr(result.fallbackReason), ""))
         end if
     end if
     if result = invalid or result.ok <> true
