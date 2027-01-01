@@ -1,3 +1,8 @@
+## Build 558 | 31/12/2026 18:07 UTC-6 | TV en vivo · vigencia de caché 24 horas
+Motivo: La vigencia del catálogo popular se amplía sin modificar el vencimiento guardado en cachés heredados.
+Cambio: Escritura nueva a 86400 s; lector conserva expiresAtEpoch heredado de 43200 s o nuevo de 86400 s y decide por el vencimiento guardado; memoria popular usa 24 horas.
+Archivos: components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuide.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: fixtures de vigencia y revisión estática/estructural; BrightScript/Roku no comprobados. Impacto en otros módulos: ninguno; YouTube, EPG y otras vigencias intactos.
 ## Build 557 | 31/12/2026 17:41 UTC-6 | YouTube · diagnóstico de directos
 Motivo: Los logs de directos no indicaban si el MPD no se descargó ni qué condición de filtrado falló.
 Cambio: Se registra el código HTTP cuando no se obtiene el MPD de directo y un mensaje distinto para cada condición de filtrado; la reproducción no cambia.
