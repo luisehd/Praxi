@@ -1239,11 +1239,12 @@ function LiveCatalogCacheFileDocumentValid(path as String, fs as Object, expecte
     expiresComparison = LiveCatalogCacheCanonicalIntegerValue(expiresValue)
     schemaToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "schemaVersion", expectedSchema, parsedValue.schemaVersion)
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "generatedAtEpoch", generatedEpoch, generatedValue)
-    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "expiresAtEpoch", generatedEpoch + 43200&, expiresValue)
+    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(textValue, "expiresAtEpoch", expiresEpoch, expiresValue)
     valid = schemaComparison.equal and schemaToken.matches
     valid = valid and LiveCatalogCacheChannelsValid(parsedValue.channels) and LiveCatalogCacheCategoriesValid(parsedValue.categories)
     valid = valid and generatedComparison.ok and expiresComparison.ok
-    valid = valid and generatedEpoch > 0 and expiresEpoch = generatedEpoch + 43200&
+    valid = valid and generatedEpoch > 0 and expiresEpoch > generatedEpoch
+    valid = valid and ((expiresEpoch - generatedEpoch) = 43200& or (expiresEpoch - generatedEpoch) = 86400&)
     valid = valid and generatedToken.matches and expiresToken.matches
     textValue = invalid : parsedValue = invalid
     return valid
@@ -1302,7 +1303,7 @@ sub LiveCatalogCacheRead()
     expiresValue = parsed.expiresAtEpoch
     parsedGenerated = LiveCatalogCacheEpoch(generatedValue)
     parsedExpires = LiveCatalogCacheEpoch(expiresValue)
-    expectedExpiresEpoch = parsedGenerated + 43200&
+    expectedExpiresEpoch = parsedExpires
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "generatedAtEpoch", parsedGenerated, generatedValue)
     expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "expiresAtEpoch", expectedExpiresEpoch, expiresValue)
     PraxiLogWrite("[Praxi][TV] CACHE catálogo | lectura tipos | schemaVersion tipoEsperado=" + Type(m.top.schemaVersion) + " tipoTokenLeido=" + schemaToken.typeTokenLeido + " | generatedAtEpoch tipoEsperado=" + Type(parsedGenerated) + " tipoTokenLeido=" + generatedToken.typeTokenLeido + " | expiresAtEpoch tipoEsperado=" + Type(expectedExpiresEpoch) + " tipoTokenLeido=" + expiresToken.typeTokenLeido)
@@ -1318,9 +1319,10 @@ sub LiveCatalogCacheRead()
     end if
     generatedReadExact = LiveCatalogCacheCanonicalIntegerValue(generatedValue)
     expiresReadExact = LiveCatalogCacheCanonicalIntegerValue(expiresValue)
-    deltaReadComparison = LiveCatalogCacheIntegerEqualStatus(parsedExpires - parsedGenerated, 43200&)
-    if not generatedReadExact.ok or not expiresReadExact.ok or parsedGenerated <= 0 or not deltaReadComparison.equal
-        m.top.result = { ok: false, exists: true, stage: "validar_diferenciaEpoch", reason: "diferencia_epoch_distinta", campo: "expiresAtEpoch-generatedAtEpoch", esperado: "43200", leido: (parsedExpires - parsedGenerated).ToStr(), tipoEsperado: "LongInteger", tipoLeido: Type(expiresValue), tipoTokenLeido: Type(expiresValue), bytes: bytes, readMs: readMs, parseMs: parseMs }
+    deltaReadSeconds = parsedExpires - parsedGenerated
+    deltaReadValid = (deltaReadSeconds = 43200& or deltaReadSeconds = 86400&)
+    if not generatedReadExact.ok or not expiresReadExact.ok or parsedGenerated <= 0 or not deltaReadValid
+        m.top.result = { ok: false, exists: true, stage: "validar_diferenciaEpoch", reason: "diferencia_epoch_distinta", campo: "expiresAtEpoch-generatedAtEpoch", esperado: "duracion_permitida", leido: deltaReadSeconds.ToStr(), tipoEsperado: "LongInteger", tipoLeido: Type(expiresValue), tipoTokenLeido: Type(expiresValue), bytes: bytes, readMs: readMs, parseMs: parseMs }
         raw = invalid : parsed = invalid
         return
     end if
@@ -1361,7 +1363,7 @@ sub LiveCatalogCacheRead()
     m.top.result = {
         ok: true, exists: true, reason: "",
         schemaVersion: m.top.schemaVersion, sourcesFingerprint: m.top.sourcesFingerprint,
-        generatedAtEpoch: generatedAt, generatedAtCdmx: generatedCdmx,
+        generatedAtEpoch: generatedAt, expiresAtEpoch: parsedExpires, generatedAtCdmx: generatedCdmx,
         channels: channels, categories: categories, channelIndexes: indexes,
         bytes: bytes, readMs: readMs, parseMs: parseMs,
         channelCount: channels.Count(), categoryCount: categories.Count()
@@ -1458,7 +1460,7 @@ sub LiveCatalogCacheWrite()
     document = {
         "schemaVersion": LiveCatalogCacheInt(m.top.schemaVersion),
         "generatedAtEpoch": epoch,
-        "expiresAtEpoch": epoch + 43200,
+        "expiresAtEpoch": epoch + 86400,
         "generatedAtCdmx": generatedCdmx,
         "sourcesFingerprint": SafeStr(m.top.sourcesFingerprint),
         "categories": safeCategories,
@@ -1489,7 +1491,7 @@ sub LiveCatalogCacheWrite()
     jsonBytes = invalid
     LiveCatalogCacheWriteStage("serializar", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr())
     expectedGeneratedEpoch = LiveCatalogCacheEpoch(document.generatedAtEpoch)
-    expectedExpiresEpoch = expectedGeneratedEpoch + 43200
+    expectedExpiresEpoch = expectedGeneratedEpoch + 86400
     LiveCatalogCacheWriteStage("validar_token", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr() + " | clavesPrimerNivelDto=" + clavesPrimerNivelDto + " | clavesPrimerNivelJson=" + clavesPrimerNivelJson)
     schemaToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "schemaVersion", m.top.schemaVersion, parsedJson.schemaVersion)
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "generatedAtEpoch", expectedGeneratedEpoch, parsedJson.generatedAtEpoch)
@@ -1617,10 +1619,10 @@ sub LiveCatalogCacheWrite()
         end if
     end if
     if failStage = "" then
-        deltaDtoComparison = LiveCatalogCacheIntegerEqualStatus(expiresDtoComparison.actualValue - generatedDtoComparison.actualValue, 43200&)
-        if not deltaDtoComparison.equal
+        deltaDtoSeconds = expiresDtoComparison.actualValue - generatedDtoComparison.actualValue
+        if deltaDtoSeconds <> 86400&
             failStage = "validar_diferenciaEpoch" : failReason = "diferencia_epoch_distinta" : failField = "expiresAtEpoch-generatedAtEpoch"
-            expectedValue = "43200" : actualValue = (expiresDtoComparison.actualValue - generatedDtoComparison.actualValue).ToStr()
+            expectedValue = "86400" : actualValue = deltaDtoSeconds.ToStr()
             diagnosticExpectedType = "LongInteger" : diagnosticActualType = "LongInteger"
         end if
     end if
@@ -1805,10 +1807,10 @@ sub LiveCatalogCacheWrite()
             end if
         end if
         if finalFailReason = "" then
-            finalDeltaComparison = LiveCatalogCacheIntegerEqualStatus(finalExpiresComparison.actualValue - finalGeneratedComparison.actualValue, 43200&)
-            if not finalDeltaComparison.equal
+            finalDeltaSeconds = finalExpiresComparison.actualValue - finalGeneratedComparison.actualValue
+            if finalDeltaSeconds <> 86400&
                 finalFailReason = "diferencia_epoch_definitiva_distinta" : finalFailField = "expiresAtEpoch-generatedAtEpoch"
-                finalExpected = "43200" : finalActual = (finalExpiresComparison.actualValue - finalGeneratedComparison.actualValue).ToStr()
+                finalExpected = "86400" : finalActual = finalDeltaSeconds.ToStr()
                 finalDiagnosticExpectedType = "LongInteger" : finalDiagnosticActualType = "LongInteger"
             end if
         end if
