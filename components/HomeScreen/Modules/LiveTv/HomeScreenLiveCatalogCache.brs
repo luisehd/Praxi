@@ -57,9 +57,12 @@ sub OnPraxiTimeSynchronized()
         LiveCatalogEvaluatePendingCache(false)
     else if m.liveCatalogCacheProvisional = true and nowEpoch > 0
         generated = m.liveCatalogCacheGeneratedAt
+        expires = m.liveCatalogCacheExpiresAt
+        if expires = invalid then expires = generated + 86400
+        if expires <= generated then expires = generated + 86400
         age = nowEpoch - generated
-        if age >= 43200 or age < -300
-            PraxiProviderLog("TV", "CACHE catálogo provisional revalidado | validez=desconocida_sin_hora_internet | resultado=" + Tern(age >= 43200, "vencido", "timestamp_futuro") + " | canales=conservados_durante_actualizacion")
+        if nowEpoch >= expires or age < -300
+            PraxiProviderLog("TV", "CACHE catálogo provisional revalidado | validez=desconocida_sin_hora_internet | resultado=" + Tern(nowEpoch >= expires, "vencido", "timestamp_futuro") + " | canales=conservados_durante_actualizacion")
         else
             if age < 0 then age = 0
             PraxiProviderLog("TV", "CACHE catálogo provisional revalidado | validez=vigente | edadSeg=" + age.ToStr())
@@ -83,6 +86,8 @@ sub StartLiveCatalogCacheDecision()
         HideLiveEntryOverlay("cache_en_memoria")
         memoryEntry = m.liveSourceCache["popular"]
         memoryAge = PraxiTimeNowEpoch() - Int(memoryEntry.fetchedAt)
+        m.liveCatalogCacheGeneratedAt = Int(memoryEntry.fetchedAt)
+        m.liveCatalogCacheExpiresAt = Int(memoryEntry.fetchedAt) + 86400
         if memoryAge < 0 then memoryAge = 0
         PraxiProviderLog("TV", "CACHE catálogo | origen=memoria | decisión=usar_y_actualizar | validez=valido | edadSeg=" + memoryAge.ToStr() + " | canales=" + m.allPortalLiveChannels.Count().ToStr())
         m.liveCatalogCacheApplied = true
@@ -96,7 +101,7 @@ sub StartLiveCatalogCacheDecision()
             m.liveCatalogPendingCache = {
                 ok: true, channels: entry.channels, categories: entry.categories,
                 channelIndexes: { byCategory: entry.byCategory, byId: entry.byId },
-                generatedAtEpoch: entry.fetchedAt, channelCount: entry.channels.Count(),
+                generatedAtEpoch: entry.fetchedAt, expiresAtEpoch: Int(entry.fetchedAt) + 86400, channelCount: entry.channels.Count(),
                 categoryCount: 0, bytes: 0, readMs: 0, parseMs: 0
             }
             if entry.categories <> invalid then m.liveCatalogPendingCache.categoryCount = entry.categories.Count()
@@ -191,20 +196,22 @@ sub LiveCatalogEvaluatePendingCache(forceProvisional as Boolean)
         m.liveCatalogExpiredFallback = invalid
         m.liveCatalogCacheProvisional = true
         m.liveCatalogCacheGeneratedAt = result.generatedAtEpoch
+        m.liveCatalogCacheExpiresAt = result.expiresAtEpoch
         LiveCatalogApplyCachedResult(result, "provisional")
         PraxiProviderLog("TV", "CACHE catálogo | validez=desconocida_sin_hora_internet | decisión=usar_provisional_y_actualizar | bytes=" + SafeStr(result.bytes) + " | lecturaMs=" + SafeStr(result.readMs) + " | parseoMs=" + SafeStr(result.parseMs))
         StartLiveCatalogRefreshIfAllowed()
         return
     end if
     generated = result.generatedAtEpoch
+    expires = result.expiresAtEpoch
     age = nowEpoch - generated
-    if generated <= 0 or age < -300
+    if generated <= 0 or expires <= generated or age < -300
         PraxiProviderLog("TV", "CACHE catálogo | decisión=procesar_desde_cero | motivo=timestamp_futuro_o_invalido")
         if m.liveGuideActive = true then StartLiveLocalTask("popular")
         return
     end if
     if age < 0 then age = 0
-    if age >= 43200
+    if nowEpoch >= expires
         m.liveCatalogExpiredFallback = result
         PraxiProviderLog("TV", "CACHE catálogo | decisión=procesar_desde_cero | validez=vencido | edadSeg=" + age.ToStr() + " | canales=" + SafeStr(result.channelCount) + " | categorias=" + SafeStr(result.categoryCount))
         if m.liveGuideActive = true then StartLiveLocalTask("popular")
@@ -212,6 +219,7 @@ sub LiveCatalogEvaluatePendingCache(forceProvisional as Boolean)
     end if
     m.liveCatalogCacheProvisional = false
     m.liveCatalogCacheGeneratedAt = generated
+    m.liveCatalogCacheExpiresAt = expires
     LiveCatalogApplyCachedResult(result, "valido")
     PraxiProviderLog("TV", "CACHE catálogo | decisión=usar_y_actualizar | validez=valido | edadSeg=" + age.ToStr() + " | bytes=" + SafeStr(result.bytes) + " | lecturaMs=" + SafeStr(result.readMs) + " | parseoMs=" + SafeStr(result.parseMs) + " | canales=" + SafeStr(result.channelCount) + " | categorias=" + SafeStr(result.categoryCount))
     StartLiveCatalogRefreshIfAllowed()
