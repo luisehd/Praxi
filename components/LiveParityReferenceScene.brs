@@ -85,6 +85,7 @@ sub OnParity568Result(event as Object)
         failedSources: result.failedSources
         channelCount: rows.Count()
         summaryMetrics: result.summaryMetrics
+        metricDefinitions: result.metricDefinitions
         uniqueChannelsBeforeOrdering: result.uniqueChannelsBeforeOrdering
         identitySha256: Parity568Text(result.identitySha256)
     }

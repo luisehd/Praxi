@@ -1127,6 +1127,7 @@ sub runLiveLocalParity568Request()
         failedSources: 0,
         sourceDiagnostics: diagnostics,
         summaryMetrics: summaryMetrics,
+        metricDefinitions: reference.metricDefinitions,
         uniqueChannelsBeforeOrdering: uniqueBeforeOrdering,
         identitySha256: identityHash,
         fixtureHashes: sourceHashes,
