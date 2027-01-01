@@ -183,6 +183,7 @@ sub InvScrPlayLive(hls as String, direct as String, localUrl as String, localRea
         InvScrRetryAdd(localUrl, "dash", hls)
         InvScrRetryAdd(direct, "dash", hls)
         InvScrPlay(hls, "hls")
+        InvScrHlsDiag(hls)
         return
     end if
     if localReady
@@ -203,6 +204,21 @@ sub InvScrPlayLive(hls as String, direct as String, localUrl as String, localRea
         return
     end if
     m.status.text = "La emisión no tiene un flujo HLS o DASH válido."
+end sub
+
+' Diagnóstico de HLS de directos (build 559): una consulta en segundo plano; no cambia la reproducción.
+sub InvScrHlsDiag(hls as String)
+    InvScrHlsDiagStop()
+    m.invDiagTask = CreateObject("roSGNode", "PraxiYouTubeApiTask")
+    m.invDiagTask.request = { action: "hlsdiag", url: hls }
+    m.invDiagTask.control = "RUN"
+end sub
+
+sub InvScrHlsDiagStop()
+    if m.invDiagTask <> invalid
+        m.invDiagTask.control = "STOP"
+        m.invDiagTask = invalid
+    end if
 end sub
 
 sub InvScrMemLog(etapa as String)

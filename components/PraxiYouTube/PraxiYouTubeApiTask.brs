@@ -899,6 +899,136 @@ function InvApiPlaylistPage(inst as String, listId as String, pagina as Integer)
     return { action: "playlistpage", ok: true, items: items, url: "", channelId: "", error: "", code: 200, page: pagina, crudos: crudos, total: InvApiIntOf(parsed.videoCount) }
 end function
 
+' Diagnóstico de HLS de directos (build 559): solo registra; no cambia la reproducción.
+' Pide la playlist maestra, la primera variante y el inicio del primer segmento (rango de 1 KB).
+sub InvApiHlsDiag(master as String)
+    if master = "" then return
+    r = InvApiGetWait(master, 8000)
+    lineas = InvApiHlsLines(r.text)
+    variantes = 0
+    for i = 0 to lineas.Count() - 1
+        if Instr(1, lineas[i], "#EXT-X-STREAM-INF") = 1 then variantes = variantes + 1
+    end for
+    PraxiLogWrite("[Praxi][YouTube][Inv] HLS directo diag: maestra HTTP=" + r.code.ToStr() + " bytes=" + Len(r.text).ToStr() + " variantes=" + variantes.ToStr())
+    if r.code <> 200 or variantes = 0
+        PraxiLogWrite("[Praxi][YouTube][Inv] HLS directo diag: sin variantes utilizables; no se piden más partes.")
+        return
+    end if
+    n = 0
+    primera = ""
+    for i = 0 to lineas.Count() - 1
+        if Instr(1, lineas[i], "#EXT-X-STREAM-INF") = 1
+            n = n + 1
+            if n <= 8 then PraxiLogWrite("[Praxi][YouTube][Inv] HLS directo diag: variante " + n.ToStr() + " codecs=" + InvApiHlsAttr(lineas[i], "CODECS") + " resolucion=" + InvApiHlsAttr(lineas[i], "RESOLUTION"))
+            if primera = ""
+                j = i + 1
+                while j < lineas.Count()
+                    if Left(lineas[j], 1) <> "#" then exit while
+                    j = j + 1
+                end while
+                if j < lineas.Count() then primera = lineas[j]
+            end if
+        end if
+    end for
+    if primera = ""
+        PraxiLogWrite("[Praxi][YouTube][Inv] HLS directo diag: no se encontró URI de la primera variante; no se pide.")
+        return
+    end if
+    urlVar = InvApiHlsResolve(master, primera)
+    if urlVar = ""
+        PraxiLogWrite("[Praxi][YouTube][Inv] HLS directo diag: URI de la primera variante no válida; no se pide.")
+        return
+    end if
+    v = InvApiGetWait(urlVar, 8000)
+    vl = InvApiHlsLines(v.text)
+    segmentos = 0
+    primerSeg = ""
+    mapa = "no"
+    for i = 0 to vl.Count() - 1
+        if Instr(1, vl[i], "#EXT-X-MAP") = 1 then mapa = "si"
+        if Left(vl[i], 1) <> "#"
+            segmentos = segmentos + 1
+            if primerSeg = "" then primerSeg = vl[i]
+        end if
+    end for
+    PraxiLogWrite("[Praxi][YouTube][Inv] HLS directo diag: primera variante HTTP=" + v.code.ToStr() + " bytes=" + Len(v.text).ToStr() + " segmentos=" + segmentos.ToStr() + " mapa=" + mapa)
+    if v.code <> 200 or primerSeg = ""
+        PraxiLogWrite("[Praxi][YouTube][Inv] HLS directo diag: la primera variante no lista segmentos utilizables; no se pide el segmento.")
+        return
+    end if
+    urlSeg = InvApiHlsResolve(urlVar, primerSeg)
+    if urlSeg = ""
+        PraxiLogWrite("[Praxi][YouTube][Inv] HLS directo diag: URI del primer segmento no válida; no se pide.")
+        return
+    end if
+    s = InvApiHlsRange(urlSeg, 8000)
+    PraxiLogWrite("[Praxi][YouTube][Inv] HLS directo diag: primer segmento HTTP=" + s.code.ToStr())
+end sub
+
+' Líneas no vacías de una playlist HLS, sin retorno de carro.
+function InvApiHlsLines(texto as String) as Object
+    lineas = []
+    for each parte in texto.Tokenize(Chr(10))
+        limpia = parte.Trim()
+        if limpia <> "" then lineas.Push(limpia)
+    end for
+    return lineas
+end function
+
+' Valor de un atributo HLS (CODECS, RESOLUTION): entre comillas o hasta la siguiente coma. "-" si no existe.
+function InvApiHlsAttr(linea as String, nombre as String) as String
+    p = Instr(1, linea, nombre + "=")
+    if p = 0 then return "-"
+    resto = Mid(linea, p + Len(nombre) + 1)
+    if Left(resto, 1) = Chr(34)
+        resto = Mid(resto, 2)
+        q = Instr(1, resto, Chr(34))
+        if q = 0 then return resto
+        return Left(resto, q - 1)
+    end if
+    q = Instr(1, resto, ",")
+    if q = 0 then return resto
+    return Left(resto, q - 1)
+end function
+
+' URL absoluta de una URI de playlist: absoluta, de ruta (/...) o relativa a la playlist base, sin query.
+function InvApiHlsResolve(base as String, uri as String) as String
+    if LCase(Left(uri, 4)) = "http" then return uri
+    b = base
+    qp = Instr(1, b, "?")
+    if qp > 0 then b = Left(b, qp - 1)
+    if Left(uri, 1) = "/"
+        p = Instr(9, b, "/")
+        if p = 0 then return ""
+        return Left(b, p - 1) + uri
+    end if
+    p = 0
+    q = Instr(1, b, "/")
+    while q > 0
+        p = q
+        q = Instr(p + 1, b, "/")
+    end while
+    if p = 0 then return ""
+    return Left(b, p) + uri
+end function
+
+' Pide solo el inicio de un recurso (cabecera Range) para comprobar el acceso sin bajar el segmento completo.
+function InvApiHlsRange(url as String, ms as Integer) as Object
+    transfer = CreateObject("roUrlTransfer")
+    port = CreateObject("roMessagePort")
+    transfer.setMessagePort(port)
+    transfer.setCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.initClientCertificates()
+    transfer.addHeader("User-Agent", InvApiUa())
+    transfer.addHeader("Range", "bytes=0-1023")
+    transfer.SetUrl(url)
+    transfer.AsyncGetToString()
+    msg = wait(ms, port)
+    if type(msg) = "roUrlEvent" then return { code: msg.GetResponseCode() }
+    transfer.AsyncCancel()
+    return { code: -1 }
+end function
+
 sub runInvApi()
     req = m.top.request
     if type(req) <> "roAssociativeArray" then return
@@ -978,6 +1108,11 @@ sub runInvApi()
         result.action = "dashbackup"
         result.videoId = videoId
         m.top.result = result
+        return
+    end if
+    ' Diagnóstico de HLS de directos: solo escribe en el log; no devuelve resultado a la reproducción.
+    if action = "hlsdiag"
+        InvApiHlsDiag(InvApiStr(req.url))
         return
     end if
     ch = InvApiStr(req.channelId)

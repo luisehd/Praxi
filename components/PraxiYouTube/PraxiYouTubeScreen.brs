@@ -229,6 +229,7 @@ sub InvScrStopAll()
     if m.apiTask <> invalid then m.apiTask.control = "STOP"
     if m.liveApiTask <> invalid then m.liveApiTask.control = "STOP"
     if m.listTask <> invalid then m.listTask.control = "STOP"
+    InvScrHlsDiagStop()
     if m.memTimer <> invalid then m.memTimer.control = "stop"
     if m.liveTimer <> invalid then m.liveTimer.control = "stop"
     if m.invLoadTimer <> invalid then m.invLoadTimer.control = "stop"

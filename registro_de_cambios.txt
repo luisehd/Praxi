@@ -1,3 +1,8 @@
+## Build 559 | 31/12/2026 18:23 UTC-6 | YouTube · diagnóstico HLS de directos
+Motivo: Los directos por HLS fallan con error -5 y los logs no indican si falla la playlist, la variante o el primer segmento.
+Cambio: Al abrir un directo por HLS se consultan en segundo plano la playlist maestra, la primera variante y el inicio del primer segmento; se registran códigos HTTP, variantes y codecs. La reproducción no cambia.
+Archivos: components/PraxiYouTube/PraxiYouTubeApiTask.brs, components/PraxiYouTube/PraxiYouTubePlayback.brs, components/PraxiYouTube/PraxiYouTubeScreen.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: comprobado en local (diff limitado a los archivos previstos, balance de bloques, palabras reservadas y literales de log); compilación BrightScript y Roku no comprobados. Impacto en otros módulos: ninguno; solo PraxiYouTube, sin tocar TV.
 ## Build 558 | 31/12/2026 18:07 UTC-6 | TV en vivo · vigencia de caché 24 horas
 Motivo: La vigencia del catálogo popular se amplía sin modificar el vencimiento guardado en cachés heredados.
 Cambio: Escritura nueva a 86400 s; lector conserva expiresAtEpoch heredado de 43200 s o nuevo de 86400 s y decide por el vencimiento guardado; memoria popular usa 24 horas.
