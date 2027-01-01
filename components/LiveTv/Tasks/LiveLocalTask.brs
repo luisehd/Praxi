@@ -1052,7 +1052,7 @@ sub runLiveLocalParity568Request()
         expectedHash = LiveLocalText(reference.fixtureHashes[source.code])
         expectedBytes = reference.fixtureBytes[source.code]
         hashMatches = actualHash <> "" and actualHash = expectedHash and actualBytes = expectedBytes
-        PraxiLogWriteParts(["[Praxi][Parity568][HASH] fuente=", LiveLocalText(source.code), " | sha256=", actualHash, " | bytes=", actualBytes, " | hashEsperado=", expectedHash, " | bytesEsperados=", expectedBytes, " | coincide=", LiveParity568BoolText(hashMatches)])
+        PraxiLogWriteParts(["[Praxi][Parity568][HASH] ", FormatJson({ code: LiveLocalText(source.code), sha256: actualHash, bytes: actualBytes, expectedSha256: expectedHash, expectedBytes: expectedBytes, match: hashMatches })])
         if not hashMatches
             LiveParity568Abort("fixture_hash_or_size_mismatch", LiveLocalText(source.code), expectedHash, actualHash, expectedBytes, actualBytes, download.code)
             return
