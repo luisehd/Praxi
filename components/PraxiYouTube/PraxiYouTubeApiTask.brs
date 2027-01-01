@@ -744,6 +744,9 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean, m
         res.hlsUrl = InvApiLiveHlsBackup(vid)
         if InvApiStr(res.hlsUrl) <> "" then res.hlsRole = "respaldo"
     end if
+    ' Build 564: en directos con HLS, la misma playlist con local=true es la primera alternativa tras el HLS directo.
+    res.hlsLocalUrl = ""
+    if res.isLive = true and InvApiStr(res.hlsUrl) <> "" then res.hlsLocalUrl = InvApiLocalUrl(InvApiStr(res.hlsUrl))
     PraxiLogWrite("[Praxi][YouTube][Inv] flujos: hls=" + InvApiSiNo(InvApiStr(res.hlsUrl) <> "") + " dash=" + InvApiSiNo(res.directUrl <> "") + " directo=" + InvApiSiNo(res.isLive = true) + " respaldo=" + InvApiSiNo(inst = InvApiBackup()))
     if res.directUrl <> ""
         res.localUrl = InvApiLocalUrl(res.directUrl)
@@ -918,6 +921,24 @@ sub InvApiDiagLive(hls as String, direct as String, ua as String)
     if direct = "" then return
     man = InvApiHlsGet(direct, 8000, ua)
     PraxiLogWrite("[Praxi][YouTube][Inv] DASH directo diag: manifiesto HTTP=" + man.code.ToStr() + " bytes=" + Len(man.text).ToStr() + " representaciones=" + InvApiMpdCount(man.text, "<Representation").ToStr() + " destino=" + InvApiDestino(direct))
+end sub
+
+' Diagnóstico de video grabado (build 564): solo escribe en el log; no cambia la reproducción ni devuelve resultados.
+' Sondea el HLS directo y con local=true (si existe) y los manifiestos DASH directo y con local=true.
+sub InvApiDiagVod(hls as String, direct as String, localUrl as String, ua as String)
+    if hls <> ""
+        InvApiHlsDiag(hls, "VOD directo", ua)
+        InvApiHlsDiag(InvApiLocalUrl(hls), "VOD local=true", ua)
+    end if
+    InvApiDiagDash(direct, "VOD DASH directo", ua)
+    InvApiDiagDash(localUrl, "VOD DASH local=true", ua)
+end sub
+
+' Manifiesto DASH de diagnóstico: código HTTP, tamaño, si es MPD y representaciones. Nunca registra la URL.
+sub InvApiDiagDash(url as String, etiqueta as String, ua as String)
+    if url = "" then return
+    man = InvApiHlsGet(url, 8000, ua)
+    PraxiLogWrite("[Praxi][YouTube][Inv] " + etiqueta + " diag: manifiesto HTTP=" + man.code.ToStr() + " bytes=" + Len(man.text).ToStr() + " mpd=" + InvApiSiNo(Instr(1, man.text, "<MPD") > 0) + " representaciones=" + InvApiMpdCount(man.text, "<Representation").ToStr() + " destino=" + InvApiDestino(url))
 end sub
 
 ' Diagnóstico de un HLS de directo: playlist maestra, primera variante y cabecera del primer segmento (rango de 1 KB).
@@ -1176,6 +1197,11 @@ sub runInvApi()
     ' Diagnóstico de directos: solo escribe en el log; no devuelve resultado a la reproducción.
     if action = "livediag"
         InvApiDiagLive(InvApiStr(req.url), InvApiStr(req.directUrl), InvApiStr(req.ua))
+        return
+    end if
+    ' Diagnóstico de video grabado (build 564): solo escribe en el log; no devuelve resultado a la reproducción.
+    if action = "voddiag"
+        InvApiDiagVod(InvApiStr(req.url), InvApiStr(req.directUrl), InvApiStr(req.localUrl), InvApiStr(req.ua))
         return
     end if
     ch = InvApiStr(req.channelId)

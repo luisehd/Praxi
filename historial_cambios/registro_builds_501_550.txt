@@ -1,3 +1,58 @@
+## Build 544 | 30/12/2026 03:45 UTC-6 | YouTube · foco fijo y zoom animado
+Motivo: Pedido del usuario: el foco debe quedar siempre arriba a la izquierda y la fila debe moverse hacia el foco, creciendo mientras se mueve y no después.
+Cambio: invHomeRows e invLibRows pasan a ZoomRowList: foco fijo en el origen, zoom animado de la fila enfocada (rowHeight 540 → 704.5, tarjeta 470 → 634.5 px de alto, ancho por rowItemAspectRatio 1.191489). La tarjeta escala según su altura. Se retiró el zoom manual de builds 542 y 543.
+Archivos: components/PraxiYouTube/PraxiYouTubeScreen.xml/.brs, PraxiYouTubeHomeCard.xml/.brs, PraxiYouTubePresentation.brs, PraxiYouTubeLibrary.brs, reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
+Validación e impacto: XML y bloques BrightScript comprobados en local; no comprobado en Roku (disponibilidad de ZoomRowList, alineación del título y del ancho por aspect ratio). Impacto en otros módulos: ninguno; solo PraxiYouTube.
+## Build 543 | 30/12/2026 03:33 UTC-6 | YouTube · foco doble en tarjetas
+Motivo: En Inicio y Biblioteca las tarjetas mostraban dos márgenes de foco; el de RowList se sumaba al marco de la imagen.
+Cambio: invHomeRows e invLibRows usan focusBitmapUri y focusFootprintBitmapUri transparentes, como las listas y la cuadrícula. Solo queda el marco de 6 px alrededor de la imagen.
+Archivos: components/PraxiYouTube/PraxiYouTubeScreen.xml, reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
+Validación e impacto: XML comprobado en local; no comprobado en Roku. Impacto en otros módulos: ninguno; solo PraxiYouTube.
+## Build 542 | 30/12/2026 03:11 UTC-6 | YouTube · foco en fila y calidad de video
+Motivo: Pedido del usuario: la fila con el foco en YouTube debe crecer sin superponerse, con imágenes 35% más grandes y un marco como el de TV en vivo; Ajustes debe ofrecer calidad de video con tope según la TV.
+Cambio: Fila enfocada al 135% en Inicio y Biblioteca (dos tarjetas completas y parte de la tercera), cambio inmediato y marco de 6 px sobre la imagen. Ajustes → YouTube: «Calidad de video» (automática hasta la TV, por defecto) y «Resolución máxima de mi TV» (1080p por defecto). El tope aplica al DASH local de video grabado.
+Archivos: components/PraxiYouTube/PraxiYouTubeHomeCard.xml/.brs, PraxiYouTubePresentation.brs, PraxiYouTubeLibrary.brs, PraxiYouTubeScreen.brs, PraxiYouTubeApiTask.brs, PraxiYouTubePlayback.brs, PraxiYouTubeSettings.brs, reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt, historial_cambios/registro_builds_501_550.txt.
+Validación e impacto: comprobado en local (bloques BrightScript, palabras reservadas, XML, referencias y observadores emparejados); no comprobado en Roku. Impacto en otros módulos: ninguno; sin referencias fuera de PraxiYouTube.
+## Build 541 | 29/12/2026 23:15 UTC-6 | YouTube · Biblioteca y cuadrícula de listas
+Motivo: Pedido del usuario: ver las listas públicas de los canales fijados en una pestaña Biblioteca y recorrer listas largas en cuadrícula. Los canales se fijan ahora en Ajustes → YouTube.
+Cambio: Pestaña Biblioteca bajo Inicio con una fila por canal y sus listas; cuadrícula de 3 columnas con carga por páginas, «Video N de M» y saltos de 50 con retroceso y avance rápido. Ajustes del menú abre Ajustes principal en YouTube. Máximo 10 canales por perfil.
+Archivos: components/PraxiYouTube/PraxiYouTubeLibrary.brs (nuevo), PraxiYouTubeScreen.brs/.xml, PraxiYouTubeNavigation.brs, PraxiYouTubePresentation.brs, PraxiYouTubeApiTask.brs, PraxiYouTubeProfiles.brs, PraxiYouTubeSettings.brs, components/MainScene.brs, components/SettingsScreen.brs/.xml, reglas_globales_del_proyecto.txt, reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
+Validación e impacto: comprobado en local (bloques BrightScript, palabras reservadas, XML, referencias y observadores emparejados); no comprobado en Roku. Impacto: Ajustes (categoría inicial y carga de perfiles de YouTube) y MainScene (entrada desde YouTube); el resto sin cambios.
+## Build 540 | 29/12/2026 19:22 UTC-6 | TV en vivo · claves JSON y epoch exacto
+Motivo: Build 539 reportó generatedAtEpoch como clave_ausente; el DTO usaba claves no entrecomilladas y epochs LongInteger, y PraxiTime transfería el epoch entre tareas como número.
+Cambio: Claves de timestamp entrecomilladas; epochs de caché Integer; auditoría de claves y muestras FormatJson LongInteger/Integer; PraxiTime transporta el epoch como texto decimal y lo reconstruye como Integer exacto.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, components/LiveTv/Tasks/PraxiTimeSyncTask.brs, components/Common/PraxiTimeService.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: fixtures sintéticos y revisión estática/estructural; FormatJson real, compilación y Roku no comprobados. Sin cambios de lógica en otros módulos; PraxiTime compartido solo corrige la precisión del reloj.
+## Build 539 | 29/12/2026 18:59 UTC-6 | Corrección de arranque · helper de log
+Motivo: source/main.brs intentaba cargar un script del paquete mediante Library, directiva reservada para bibliotecas de plataforma.
+Cambio: Retirado el Library inválido y agregado un emisor del hilo principal que consulta la marca compartida de PraxiTime; helper SceneGraph sin cambios.
+Archivos: source/main.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: directiva contrastada con documentación oficial Roku; revisión estática de alcance y estructura. Compilación física no comprobada. Impacto en módulos: ninguno.
+## Build 538 | 29/12/2026 18:44 UTC-6 | Infraestructura de log y caché TV
+Motivo: El observador solo recibía el resultado final y la tarea no emitía progreso; por eso el log físico no permite aislar dónde se detuvo. El código sí contenía escaneo carácter a carácter repetido del JSON y copia profunda recursiva del DTO.
+Cambio: Búsqueda única acotada y token máximo de 32 caracteres; DTO serializable sin copia profunda; etapas, resultado y vigilancia de 30 s. Helper común antepone la marca PraxiTime a consola y registros persistentes.
+Archivos: 22 archivos BrightScript con print migrados, 17 XML con helper, components/Common/PraxiLog.brs, PraxiTimeService.brs/xml, LiveCatalogCacheTask.brs/xml, HomeScreenLiveCatalogCache.brs, manifest.
+Validación e impacto: 199 sitios print en 22 BRS migrados; cero directos en esos archivos y un print interno en PraxiLog.brs. Excepción: 5 prints de herramientas CLI en tools/epg/build_epg.py y audit_aliases.py, no son logs de ejecución Roku ni usan PraxiTime. Fixtures sintéticos y revisión estática/XML; compilación BrightScript y Roku no comprobados. Cambios funcionales limitados a escritura de caché TV; el resto solo cambia formato de log.
+## Build 537 | 29/12/2026 18:03 UTC-6 | TV en vivo · epoch exacto y token JSON
+Motivo: La hora Cloudflare se convertía con Val() a Float; el verificador buscaba la clave con mayúsculas exactas y no exponía el token leído.
+Cambio: Parseo de ts separando segundos/fracción con acumulación entera; token JSON localizado sin distinguir mayúsculas y con espacios opcionales, validado como entero plano y reportado literalmente. Se registra clave/token en escritura correcta.
+Archivos: components/LiveTv/Tasks/PraxiTimeSyncTask.brs, components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: Fixtures sintéticos y auditoría estática/estructural; FormatJson/ParseJson BrightScript y prueba Roku no comprobadas. PraxiTime compartido solo cambia el parseo exacto del epoch; EPG y demás lógica sin cambios.
+## Build 536 | 29/12/2026 17:41 UTC-6 | TV en vivo · enteros exactos del caché de catálogo
+Motivo: La validación de expiresAtEpoch redondeó 64 segundos porque LiveCatalogCacheInt convertía mediante Val(), que devuelve Float de 32 bits.
+Cambio: Enteros y LongInteger se conservan sin Val/Float; se verifican los dígitos epoch en JSON y tras ParseJson. Validación independiente de generatedAtEpoch, expiresAtEpoch y delta exacta de 43200 s; expiración derivada del epoch del DTO.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: Fixture numérico exacto, casos límite, mezcla de tipos y caso negativo +1 s; auditoría estática/estructural. FormatJson/ParseJson BrightScript y prueba física Roku no comprobadas. Solo caché del catálogo TV; schemaVersion=2, EPG y otros módulos sin cambios.
+## Build 535 | 29/12/2026 17:01 UTC-6 | TV en vivo · normalización del DTO de caché
+Motivo: Build 534 rechazó popularSourceOrder con Type=roInteger; la clasificación previa no cubría todas las formas primitivas BrightScript.
+Cambio: Se normaliza recursivamente el DTO a nuevos arreglos/objetos y primitivos JSON, con clasificación por Type e interfaces; se rechazan objetos no serializables y ciclos/profundidad excesiva con ruta.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: Fixture sintético de todos los tipos documentados/observados y revisión estructural; ejecución BrightScript y prueba Roku no comprobadas. Impacto en otros módulos: ninguno; solo serialización del DTO de caché TV.
+## Build 534 | 29/12/2026 16:02 UTC-6 | TV en vivo · DTO de caché
+Motivo: La escritura de build 533 rechazó spanishTag como roBoolean, aunque es un booleano JSON válido.
+Cambio: El validador recursivo acepta los primitivos BrightScript encajonados y el DTO normaliza explícitamente textos, booleanos, enteros y decimales; conserva el rechazo de objetos no serializables.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: Fixture JSON y revisión estática; compilación/ejecución BrightScript y prueba Roku no comprobadas. Impacto en otros módulos: ninguno; solo escritura/lectura de caché TV.
 ## Build 533 | 29/12/2026 15:03 UTC-6 | YouTube
 Motivo: Decisiones del usuario sobre tamaño de miniaturas, máscara PNG y ciclo de vida del módulo al salir.
 Cambio: Miniaturas de Inicio crecen 15% con foco, desde 560 × 315 px. Al salir se desconectan los observadores del módulo y al entrar se vuelven a conectar. La máscara PNG se mantiene: no encontré en este código una forma sencilla de redondear miniaturas sin ella.

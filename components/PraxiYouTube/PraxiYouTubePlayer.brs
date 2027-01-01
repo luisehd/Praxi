@@ -554,6 +554,11 @@ sub IplTogglePause()
     end if
 end sub
 
+' Segmentos descargados de la ruta actual (build 564). Solo lo consulta Playback para el log de video grabado.
+function IplDownloadedCount() as Integer
+    return IplInt(m.downloadedSegmentEventCount)
+end function
+
 function PlayStream(args as Object) as Boolean
     if m.active = true then IplSaveNow()
     m.active = true

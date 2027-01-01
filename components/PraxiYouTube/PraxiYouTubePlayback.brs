@@ -12,6 +12,7 @@ sub InvScrPlaybackInitialize()
     m.liveManifestUrl = ""
     m.liveRefreshFailed = false
     m.liveInstance = ""
+    m.routeOrigin = ""
 end sub
 
 
@@ -43,7 +44,9 @@ sub InvScrPlay(url as String, streamFormat as String)
         m.status.text = "No hay URL de reproducción."
         return
     end if
-    PraxiLogWrite("[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " formato=" + UCase(streamFormat) + " origen=" + InvScrOrigenText(url, streamFormat) + " instancia=" + InvScrPapel(streamFormat))
+    origenRuta = InvScrOrigenText(url, streamFormat)
+    m.routeOrigin = origenRuta
+    PraxiLogWrite("[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " formato=" + UCase(streamFormat) + " origen=" + origenRuta + " instancia=" + InvScrPapel(streamFormat))
     ua = InvScrPlayerUa()
     desc = ""
     related = []
@@ -61,6 +64,8 @@ sub InvScrPlay(url as String, streamFormat as String)
     m.bufferAttemptFormat = streamFormat
     if url = InvScrLocalManifestUrl()
         m.bufferAttemptOrigin = "local"
+    else if Instr(1, LCase(url), "local=true") > 0
+        m.bufferAttemptOrigin = "instancia local=true"
     else
         m.bufferAttemptOrigin = "instancia"
     end if
@@ -138,6 +143,7 @@ sub InvScrPlayFiltered(res as Object)
     m.currentInfo = { title: InvScrStr(res.title), description: InvScrStr(res.description), related: res.related, queue: InvScrQueue(), length: liveLength }
     xmlText = InvScrStr(res.xml)
     hls = InvScrStr(res.hlsUrl)
+    hlsLocal = InvScrStr(res.hlsLocalUrl)
     direct = InvScrStr(res.directUrl)
     localUrl = InvScrStr(res.localUrl)
     if direct = "" then direct = InvScrStr(res.url)
@@ -163,7 +169,7 @@ sub InvScrPlayFiltered(res as Object)
     end if
 
     if m.currentIsLive
-        InvScrPlayLive(hls, direct, localUrl, localReady, localManifest)
+        InvScrPlayLive(hls, hlsLocal, direct, localUrl, localReady, localManifest)
         return
     end if
 
@@ -173,22 +179,27 @@ sub InvScrPlayFiltered(res as Object)
         InvScrRetryAdd(direct, "dash", localManifest)
         InvScrRetryAdd(localUrl, "dash", localManifest)
         InvScrPlay(localManifest, "dash")
+        InvScrVodDiag(hls, direct, localUrl)
         return
     end if
     if hls <> ""
         InvScrRetryAdd(direct, "dash", hls)
         InvScrRetryAdd(localUrl, "dash", hls)
         InvScrPlay(hls, "hls")
+        InvScrVodDiag(hls, direct, localUrl)
         return
     end if
 
     InvScrRetryAdd(localUrl, "dash", direct)
     InvScrPlay(direct, "dash")
+    InvScrVodDiag(hls, direct, localUrl)
 end sub
 
-' Directo: HLS primero (principal o respaldo) y después DASH. Sin HLS: DASH filtrado en 127.0.0.1 si existe, después local=true y el enlace directo.
-sub InvScrPlayLive(hls as String, direct as String, localUrl as String, localReady as Boolean, localManifest as String)
+' Directo: HLS primero (principal o respaldo), después HLS con local=true y luego DASH. Sin HLS: DASH filtrado en 127.0.0.1 si existe, después local=true y el enlace directo.
+sub InvScrPlayLive(hls as String, hlsLocal as String, direct as String, localUrl as String, localReady as Boolean, localManifest as String)
     if hls <> ""
+        ' Build 564: tras fallar el HLS directo, la misma playlist con local=true va antes de las alternativas DASH.
+        InvScrRetryAdd(hlsLocal, "hls", hls)
         if localReady then InvScrRetryAdd(localManifest, "dash", hls)
         InvScrRetryAdd(localUrl, "dash", hls)
         InvScrRetryAdd(direct, "dash", hls)
@@ -231,6 +242,20 @@ sub InvScrHlsDiagStop()
     end if
 end sub
 
+' Diagnóstico de video grabado (build 564): sondas en segundo plano que solo registran; no cambian la reproducción.
+sub InvScrVodDiag(hls as String, direct as String, localUrl as String)
+    InvScrHlsDiagStop()
+    m.invDiagTask = CreateObject("roSGNode", "PraxiYouTubeApiTask")
+    m.invDiagTask.request = { action: "voddiag", url: hls, directUrl: direct, localUrl: localUrl, ua: InvScrPlayerUa() }
+    m.invDiagTask.control = "RUN"
+end sub
+
+' Segmentos descargados por la ruta actual del reproductor (build 564). Solo video grabado; los directos no se cuentan.
+sub InvScrLogVodRoute(estado as String)
+    if m.currentIsLive = true or m.player = invalid then return
+    PraxiLogWrite("[Praxi][YouTube][Inv][VOD] segmentos descargados en la ruta=" + InvScrNumText(m.player.CallFunc("IplDownloadedCount")) + " formato=" + UCase(InvScrStr(m.bufferAttemptFormat)) + " origen=" + InvScrStr(m.routeOrigin) + " estado=" + estado)
+end sub
+
 ' User-Agent del reproductor. La reproducción y las sondas de diagnóstico usan el mismo valor.
 function InvScrPlayerUa() as String
     return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -238,7 +263,10 @@ end function
 
 ' Origen de una fuente para el log, sin URL: servidor local, Invidious con local=true, Invidious directo o HLS.
 function InvScrOrigenText(url as String, streamFormat as String) as String
-    if LCase(streamFormat) = "hls" then return "Invidious HLS"
+    if LCase(streamFormat) = "hls"
+        if Instr(1, LCase(url), "local=true") > 0 then return "Invidious HLS local=true"
+        return "Invidious HLS"
+    end if
     if Instr(1, LCase(url), "127.0.0.1:8899/dash.mpd") > 0 then return "local 127.0.0.1"
     if Instr(1, LCase(url), "local=true") > 0 then return "Invidious local=true"
     return "Invidious directo"
@@ -479,12 +507,14 @@ sub OnInvPlayerState()
     PraxiLogWrite("[Praxi][YouTube][Inv] estado=" + st + " titulo=" + InvScrStr(m.nowTitle) + " codigo=" + m.player.errorCode.ToStr() + " mensaje=" + InvScrStr(m.player.errorMessage))
     if st = "playing" or st = "error" or st = "finished" then m.invBufferTimer.control = "stop"
     if st = "playing"
+        if m.streamReachedPlaying <> true then InvScrLogVodRoute("playing")
         m.streamReachedPlaying = true
         PraxiLogWrite("[Praxi][YouTube][Inv] reproduccion confirmada id=" + m.currentVideoId)
         return
     end if
     if st = "finished" and m.streamReachedPlaying <> true
         PraxiLogWrite("[Praxi][YouTube][Inv] finalizacion prematura; el flujo nunca llego a playing id=" + m.currentVideoId)
+        InvScrLogVodRoute("finalizacion sin playing")
         if InvScrRetryNext() then return
         if InvScrTryBackup() then return
         m.status.text = "El flujo terminó antes de iniciar la reproducción."
@@ -497,6 +527,7 @@ sub OnInvPlayerState()
             InvScrStopPlayer()
             return
         end if
+        InvScrLogVodRoute("error")
         if InvScrRetryNext() then return
         if InvScrTryBackup() then return
         m.status.text = "No se pudo reproducir el video (código " + m.player.errorCode.ToStr() + ")."
@@ -528,6 +559,7 @@ sub OnInvBufferTimeout()
         sistema = InvScrStr(dev.GetVersion())
     end if
     PraxiLogWrite("[Praxi][YouTube][Inv] sin playing tras 20 s; estado=" + InvScrStr(m.player.state) + " origen=" + InvScrStr(m.bufferAttemptOrigin) + " formato=" + UCase(InvScrStr(m.bufferAttemptFormat)) + " modelo=" + modelo + " sistema=" + sistema)
+    InvScrLogVodRoute("sin playing en 20 s")
     if InvScrRetryNext() then return
     if InvScrTryBackup() then return
     m.status.text = "No se pudo iniciar la reproducción. Intenta de nuevo."
