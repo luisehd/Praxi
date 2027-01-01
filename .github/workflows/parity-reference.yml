@@ -1,0 +1,52 @@
+name: Build BrightScript parity reference 568
+
+on:
+  push:
+    branches: [parity-reference-568]
+    paths:
+      - "manifest"
+      - "source/main.brs"
+      - "components/LiveTv/Tasks/LiveLocalTask.brs"
+      - "components/LiveTv/Tasks/LiveLocalTask.xml"
+      - "components/LiveParityReferenceScene.*"
+      - ".github/workflows/parity-reference.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parity-reference-568-package
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout parity reference branch
+        uses: actions/checkout@v4
+      - name: Package test-only Roku application
+        run: |
+          set -euo pipefail
+          rm -f Praxi-Parity-Reference-568.zip
+          zip -r Praxi-Parity-Reference-568.zip . \
+            -x ".git/*" ".github/*" "AGENTS.md" "reglas_*" \
+               "registro_de_cambios.txt" "*.md" "tools/*" "tests/*" \
+               "docs/*" "*.zip"
+          unzip -t Praxi-Parity-Reference-568.zip
+          python - <<'PY'
+          from zipfile import ZipFile
+          with ZipFile("Praxi-Parity-Reference-568.zip") as z:
+              names = z.namelist()
+              assert "manifest" in names
+              assert not any(name.startswith(".github/") or name.endswith("AGENTS.md") for name in names)
+              assert "components/LiveParityReferenceScene.brs" in names
+              assert "components/LiveParityReferenceScene.xml" in names
+          PY
+      - name: Upload test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Praxi-Parity-Reference-568
+          path: Praxi-Parity-Reference-568.zip
+          retention-days: 7

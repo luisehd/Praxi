@@ -973,8 +973,175 @@ function DownloadLiveLocalM3u(m3uUrl as String, sourceIndex as Integer) as Objec
     return result
 end function
 
+
+function LiveParity568Hex(value as Dynamic) as String
+    if value = invalid then return ""
+    if Type(value) = "String" or Type(value) = "roString"
+        hexValue = LCase(value.ToStr())
+        if Len(hexValue) = 64 then return hexValue
+        return ""
+    end if
+    output = ""
+    for byteIndex = 0 to value.Count() - 1
+        output = output + Right("0" + StrI(value[byteIndex], 16), 2)
+    end for
+    if Len(output) <> 64 then return ""
+    return LCase(output)
+end function
+
+function LiveParity568Digest(value as String) as String
+    bytes = CreateObject("roByteArray")
+    if bytes = invalid then return ""
+    bytes.FromAsciiString(value)
+    digest = CreateObject("roEVPDigest")
+    if digest = invalid or digest.Setup("sha256") <> 0 then return ""
+    result = digest.Process(bytes)
+    return LiveParity568Hex(result)
+end function
+
+function LiveParity568ByteCount(value as String) as Integer
+    bytes = CreateObject("roByteArray")
+    if bytes = invalid then return -1
+    bytes.FromAsciiString(value)
+    return bytes.Count()
+end function
+
+function LiveParity568FixtureSources() as Object
+    baseUrl = "https://raw.githubusercontent.com/luisehd/Praxi-Datos/6e0d8448571086ee9850e7a5f2a1305184646e0d/fixtures/"
+    return [
+        { code: "S1", name: "S1", url: baseUrl + "S1.m3u", filterCountry: false },
+        { code: "S2", name: "S2", url: baseUrl + "S2.m3u", filterCountry: false },
+        { code: "S3", name: "S3", url: baseUrl + "S3.m3u", filterCountry: false },
+        { code: "S5", name: "S5", url: baseUrl + "S5.m3u", filterCountry: false }
+    ]
+end function
+
+sub LiveParity568Abort(reason as String, sourceCode as String, expectedHash as String, actualHash as String, expectedBytes as Integer, actualBytes as Integer, httpCode as Integer)
+    PraxiLogWriteParts(["[Praxi][Parity568][ABORT] motivo=", reason, " | fuente=", sourceCode, " | http=", httpCode, " | shaEsperado=", expectedHash, " | shaRecibido=", actualHash, " | bytesEsperados=", expectedBytes, " | bytesRecibidos=", actualBytes])
+    m.top.result = { ok: false, sourceKey: "popular", message: reason, channels: [], categories: [], channelIndexes: {}, successfulSources: 0, failedSources: 1, sourceDiagnostics: [] }
+end sub
+
+sub runLiveLocalParity568Request()
+    totalTimer = CreateObject("roTimespan")
+    totalTimer.Mark()
+    referenceDownload = DownloadLiveLocalM3u(LiveLocalText(m.top.parityReferenceUrl), 90)
+    if referenceDownload.code <> 200 or referenceDownload.content = ""
+        LiveParity568Abort("python_reference_unavailable", "REFERENCE", "", "", 0, LiveParity568ByteCount(referenceDownload.content), referenceDownload.code)
+        return
+    end if
+    reference = ParseJson(referenceDownload.content)
+    if reference = invalid or reference.fixtureHashes = invalid or reference.fixtureBytes = invalid or reference.sourceMetrics = invalid
+        LiveParity568Abort("python_reference_invalid", "REFERENCE", "", "", 0, LiveParity568ByteCount(referenceDownload.content), referenceDownload.code)
+        return
+    end if
+
+    sources = LiveParity568FixtureSources()
+    fixtureContents = {}
+    sourceHashes = {}
+    sourceBytes = {}
+    for sourceIndex = 0 to sources.Count() - 1
+        if m.top.cancelRequested then return
+        source = sources[sourceIndex]
+        download = DownloadLiveLocalM3u(LiveLocalText(source.url), sourceIndex)
+        if download.code <> 200 or download.content = ""
+            LiveParity568Abort("fixture_download_failed", LiveLocalText(source.code), LiveLocalText(reference.fixtureHashes[source.code]), "", reference.fixtureBytes[source.code], LiveParity568ByteCount(download.content), download.code)
+            return
+        end if
+        actualHash = LiveParity568Digest(download.content)
+        actualBytes = LiveParity568ByteCount(download.content)
+        expectedHash = LiveLocalText(reference.fixtureHashes[source.code])
+        expectedBytes = reference.fixtureBytes[source.code]
+        hashMatches = actualHash <> "" and actualHash = expectedHash and actualBytes = expectedBytes
+        PraxiLogWriteParts(["[Praxi][Parity568][HASH] fuente=", LiveLocalText(source.code), " | sha256=", actualHash, " | bytes=", actualBytes, " | hashEsperado=", expectedHash, " | bytesEsperados=", expectedBytes, " | coincide=", LiveParity568BoolText(hashMatches)])
+        if not hashMatches
+            LiveParity568Abort("fixture_hash_or_size_mismatch", LiveLocalText(source.code), expectedHash, actualHash, expectedBytes, actualBytes, download.code)
+            return
+        end if
+        fixtureContents[source.code] = download.content
+        sourceHashes[source.code] = actualHash
+        sourceBytes[source.code] = actualBytes
+    end for
+
+    ' La compuerta queda cerrada hasta validar los cuatro contenidos; solo ahora se ejecuta el parser.
+    popularIndex = LivePopularBuildIndex()
+    channels = []
+    seenIds = {}
+    categoryCounts = {}
+    diagnostics = []
+    candidatesTotal = 0
+    acceptedTotal = 0
+    alternativesTotal = 0
+    for sourceIndex = 0 to sources.Count() - 1
+        source = sources[sourceIndex]
+        content = fixtureContents[source.code]
+        buildResult = BuildLiveLocalM3uChannels(content, {}, "", channels, seenIds, false, LiveLocalText(source.name), popularIndex, LiveLocalText(source.code), sourceIndex, categoryCounts)
+        stats = buildResult.stats
+        candidatesTotal = candidatesTotal + stats.candidates
+        acceptedTotal = acceptedTotal + stats.accepted
+        alternativesTotal = alternativesTotal + stats.alternateUrls
+        diagnostics.Push({
+            code: LiveLocalText(source.code),
+            downloadStatus: "OK",
+            httpCode: 200,
+            m3uValid: true,
+            sha256: sourceHashes[source.code],
+            bytes: sourceBytes[source.code],
+            hashMatch: true,
+            candidates: stats.candidates,
+            excludedPortuguese: stats.excludedPortuguese,
+            excludedOther: stats.excludedOther,
+            accepted: stats.accepted,
+            newChannels: stats.newChannels,
+            alternateUrls: stats.alternateUrls
+        })
+    end for
+    uniqueBeforeOrdering = channels.Count()
+    channels = LiveLocalOrderPopularChannels(channels)
+    finalAfterOrdering = channels.Count()
+    summaryMetrics = {
+        candidates: candidatesTotal,
+        accepted: acceptedTotal,
+        uniqueChannelsBeforeOrdering: uniqueBeforeOrdering,
+        alternatives: alternativesTotal,
+        finalChannelsAfterOrdering: finalAfterOrdering
+    }
+    categories = LiveLocalBuildCategories(channels)
+    channelIndexes = LiveLocalBuildChannelIndexes(channels)
+    identityText = ""
+    for identityIndex = 0 to channels.Count() - 1
+        if identityIndex > 0 then identityText = identityText + Chr(10)
+        identityText = identityText + LiveLocalText(channels[identityIndex].id)
+    end for
+    identityHash = LiveParity568Digest(identityText)
+    m.top.result = {
+        ok: true,
+        sourceKey: "popular",
+        channels: channels,
+        categories: categories,
+        channelIndexes: channelIndexes,
+        successfulSources: sources.Count(),
+        failedSources: 0,
+        sourceDiagnostics: diagnostics,
+        summaryMetrics: summaryMetrics,
+        uniqueChannelsBeforeOrdering: uniqueBeforeOrdering,
+        identitySha256: identityHash,
+        fixtureHashes: sourceHashes,
+        fixtureBytes: sourceBytes
+    }
+    PraxiLogWriteParts(["[Praxi][Parity568] PROCESAMIENTO completo | ms=", totalTimer.TotalMilliseconds(), " | canalesAntesOrden=", uniqueBeforeOrdering, " | canalesFinales=", finalAfterOrdering])
+end sub
+
+function LiveParity568BoolText(value as Boolean) as String
+    if value then return "true"
+    return "false"
+end function
+
 sub runLiveLocalRequest()
     if m.top.cancelRequested then return
+    if m.top.parityTestMode = true
+        runLiveLocalParity568Request()
+        return
+    end if
     totalTimer = CreateObject("roTimespan")
     totalTimer.Mark()
     sourceKey = LCase(LiveLocalText(m.top.sourceKey).Trim())
