@@ -1,3 +1,9 @@
+## Build 562 | 01/01/2027 03:59 UTC-6 | YouTube · origen y sondas de directos
+Motivo: La build 559 no distinguía qué instancia y qué ruta sirvieron cada directo, ni si la consulta de respaldo se intentó.
+Cambio: El log registra ajustes, origen e instancia de cada fuente y el motivo de no usar el servidor local; los fallos VOD añaden código y presencia del MPD. Sondas de solo lectura del HLS y DASH de directos, sin cambiar el orden de reproducción.
+Archivos: components/PraxiYouTube/PraxiYouTubeApiTask.brs, PraxiYouTubePlayback.brs, PraxiYouTubeScreen.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: comprobado diff limitado a 4 archivos, balance de bloques, palabras reservadas, colisiones y ausencia de URLs en el log; compilación BrightScript y prueba en Roku no comprobadas. Impacto en otros módulos: ninguno (solo PraxiYouTube).
+
 ## Build 561 | 31/12/2026 19:16 UTC-6 | TV · helpers locales
 Motivo: Las tareas de caché TV y hora global llamaban Tern(), no definido ni importado en sus componentes.
 Cambio: Las 12 llamadas pasan a helpers locales LiveCatalogCacheTern y PraxiTimeServiceTern; se conserva el resultado condicional y no cambia la lógica de hora ni de caché.

@@ -43,8 +43,8 @@ sub InvScrPlay(url as String, streamFormat as String)
         m.status.text = "No hay URL de reproducción."
         return
     end if
-    PraxiLogWrite("[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " formato=" + UCase(streamFormat))
-    ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    PraxiLogWrite("[Praxi][YouTube][Inv] reproduce titulo=" + InvScrStr(m.nowTitle) + " formato=" + UCase(streamFormat) + " origen=" + InvScrOrigenText(url, streamFormat) + " instancia=" + InvScrPapel(streamFormat))
+    ua = InvScrPlayerUa()
     desc = ""
     related = []
     queue = []
@@ -142,6 +142,16 @@ sub InvScrPlayFiltered(res as Object)
     localUrl = InvScrStr(res.localUrl)
     if direct = "" then direct = InvScrStr(res.url)
     localReady = (InvScrLocalServerOn() and xmlText <> "" and m.server.listening = true)
+    m.streamRole = InvScrStr(res.instanceRole)
+    m.hlsRole = InvScrStr(res.hlsRole)
+    PraxiLogWrite("[Praxi][YouTube][Inv] ajustes: servidor local=" + InvScrEstadoServidor() + "; instancia personalizada=" + InvScrInstanciaPersonalizada())
+    if InvScrLocalServerOn() and localReady <> true
+        if xmlText = ""
+            PraxiLogWrite("[Praxi][YouTube][Inv] servidor local: no se usa; motivo=sin manifiesto DASH")
+        else
+            PraxiLogWrite("[Praxi][YouTube][Inv] servidor local: no se usa; motivo=el servidor no escucha")
+        end if
+    end if
     localManifest = InvScrLocalManifestUrl()
     if localReady then m.server.manifestText = xmlText
     m.liveManifestUrl = ""
@@ -183,7 +193,7 @@ sub InvScrPlayLive(hls as String, direct as String, localUrl as String, localRea
         InvScrRetryAdd(localUrl, "dash", hls)
         InvScrRetryAdd(direct, "dash", hls)
         InvScrPlay(hls, "hls")
-        InvScrHlsDiag(hls)
+        InvScrHlsDiag(hls, direct)
         return
     end if
     if localReady
@@ -206,11 +216,11 @@ sub InvScrPlayLive(hls as String, direct as String, localUrl as String, localRea
     m.status.text = "La emisión no tiene un flujo HLS o DASH válido."
 end sub
 
-' Diagnóstico de HLS de directos (build 559): una consulta en segundo plano; no cambia la reproducción.
-sub InvScrHlsDiag(hls as String)
+' Diagnóstico de directos (build 562): una consulta en segundo plano que solo registra; no cambia la reproducción.
+sub InvScrHlsDiag(hls as String, direct as String)
     InvScrHlsDiagStop()
     m.invDiagTask = CreateObject("roSGNode", "PraxiYouTubeApiTask")
-    m.invDiagTask.request = { action: "hlsdiag", url: hls }
+    m.invDiagTask.request = { action: "livediag", url: hls, directUrl: direct, ua: InvScrPlayerUa() }
     m.invDiagTask.control = "RUN"
 end sub
 
@@ -220,6 +230,47 @@ sub InvScrHlsDiagStop()
         m.invDiagTask = invalid
     end if
 end sub
+
+' User-Agent del reproductor. La reproducción y las sondas de diagnóstico usan el mismo valor.
+function InvScrPlayerUa() as String
+    return "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+end function
+
+' Origen de una fuente para el log, sin URL: servidor local, Invidious con local=true, Invidious directo o HLS.
+function InvScrOrigenText(url as String, streamFormat as String) as String
+    if LCase(streamFormat) = "hls" then return "Invidious HLS"
+    if Instr(1, LCase(url), "127.0.0.1:8899/dash.mpd") > 0 then return "local 127.0.0.1"
+    if Instr(1, LCase(url), "local=true") > 0 then return "Invidious local=true"
+    return "Invidious directo"
+end function
+
+' Papel de la instancia que dio la fuente: principal o respaldo. El HLS puede venir de otra instancia que el DASH.
+function InvScrPapel(streamFormat as String) as String
+    papel = InvScrStr(m.streamRole)
+    if LCase(streamFormat) = "hls" then papel = InvScrStr(m.hlsRole)
+    if papel = "" then return "n/d"
+    return papel
+end function
+
+' Solo indica si los ajustes guardan una instancia personalizada; nunca registra su valor.
+function InvScrInstanciaPersonalizada() as String
+    if m.profileId = "" then return "no guardada"
+    section = CreateObject("roRegistrySection", "PraxiYouTube_" + m.profileId)
+    if section = invalid then return "no guardada"
+    raw = section.Read("user_prefs")
+    if raw = invalid or raw = "" then return "no guardada"
+    parsed = ParseJson(raw)
+    if parsed = invalid or Type(parsed) <> "roAssociativeArray" then return "no guardada"
+    if parsed.DoesExist("invidious.instance") <> true then return "no guardada"
+    if InvScrStr(parsed["invidious.instance"]) = "" then return "no guardada"
+    return "guardada (sin uso)"
+end function
+
+' Estado del servidor local según el ajuste del usuario.
+function InvScrEstadoServidor() as String
+    if InvScrLocalServerOn() then return "activado"
+    return "desactivado"
+end function
 
 sub InvScrMemLog(etapa as String)
     mon = CreateObject("roAppMemoryMonitor")

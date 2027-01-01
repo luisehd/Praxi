@@ -711,7 +711,11 @@ sub OnInvApiResult()
     end if
     if res.ok <> true
         if res.action = "dashfiltered" or res.action = "dashbackup"
-            PraxiLogWrite("[Praxi][YouTube][Inv] consulta de reproducción sin flujos válidos codigo=" + InvScrNumText(res.code) + " motivo=" + InvScrStr(res.error))
+            papel = InvScrStr(res.instanceRole)
+            if papel = "" then papel = "n/d"
+            intento = "no"
+            if res.backupAttempted = true then intento = "si"
+            PraxiLogWrite("[Praxi][YouTube][Inv] consulta de reproducción sin flujos válidos codigo=" + InvScrNumText(res.code) + " motivo=" + InvScrStr(res.error) + " instancia=" + papel + " respaldo intentado=" + intento)
         end if
         m.status.text = InvScrStr(res.error)
         if res.action = "dashbackup" or (res.action = "dashfiltered" and res.backupAttempted = true)
