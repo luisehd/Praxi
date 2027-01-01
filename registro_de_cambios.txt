@@ -1,3 +1,10 @@
+## Build 565 | 01/01/2027 14:56 UTC-6 | TV en vivo · actualización global del caché
+
+Motivo: La actualización del catálogo popular dependía de abrir el módulo TV y sus mensajes no tenían una identificación global uniforme.
+Cambio: HomeScreen inicia la actualización al arrancar y la repite cada 6 horas; lee el caché previo, valida el resultado y conserva la protección contra catálogos degradados. Los logs del proceso usan [Praxi][Cache TV] y colorean únicamente Cache/CACHE mediante el helper central.
+Archivos: components/Common/PraxiLog.brs, components/HomeScreen/Modules/HomeScreenDiagnostics.brs, HomeScreen.brs/.xml, HomeScreenLiveCatalogCache.brs, HomeScreenLiveState.brs, LiveCatalogCacheTask.brs/.xml, manifest, registro_de_cambios.txt.
+Validación e impacto: balance de bloques BrightScript y referencias del flujo comprobados estáticamente; XML revisado estructuralmente; compilación BrightScript y Roku no comprobados. Impacto en otros módulos: ninguno previsto; coordinación en HomeScreen y persistencia compartida de TV, sin cambios en YouTube ni EPG.
+
 ## Build 564 | 01/01/2027 14:08 UTC-6 | YouTube · HLS local en directos y sondas VOD
 Motivo: En directos con HLS, un fallo del HLS directo pasaba a DASH sin probar el mismo HLS con local=true. En video grabado no se sabía cuántos segmentos llegaban a cada ruta antes de fallar.
 Cambio: Tras el HLS directo se prueba el HLS con local=true antes de las alternativas DASH. En video grabado se registran sondas HLS y DASH directas y con local=true, y los segmentos descargados de cada ruta al llegar a playing, fallar, terminar sin playing o agotar 20 s. El orden de reproducción de video grabado no cambia.

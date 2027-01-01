@@ -95,6 +95,8 @@ sub init()
     InitializeHomeScreenMoviesState()
     InitializeHomeScreenVodState()
     InitializeHomeScreenLiveTvState()
+    m.liveCatalogGlobalTimer = m.top.FindNode("liveCatalogGlobalTimer")
+    if m.liveCatalogGlobalTimer <> invalid then m.liveCatalogGlobalTimer.ObserveField("fire", "OnLiveCatalogGlobalTimer")
     m.top.ObserveField("start", "OnStart")
     m.top.ObserveField("halt",  "OnHalt")
     m.profileSwitchTimer = m.top.FindNode("profileSwitchTimer")
@@ -251,6 +253,9 @@ sub OnStart(event as Object)
     if event.GetData() <> true then return
     if m.started then return
     m.started = true
+    if m.liveCatalogGlobalTimer <> invalid then m.liveCatalogGlobalTimer.control = "start"
+    PraxiCacheTvLog("próxima actualización programada | intervalo=21600s")
+    StartLiveCatalogGlobalRefresh("inicio_app")
     if m.hardwareDetectTimer <> invalid and m.top.hardwareInfo = invalid then m.hardwareDetectTimer.control = "start"
     m.top.SetFocus(true)
     ' La entrada después de elegir perfil siempre abre el menú principal de Praxi.
@@ -278,6 +283,17 @@ end sub
 sub OnHalt(event as Object)
     if event.GetData() <> true then return
     if m.profileSwitchTimer <> invalid then m.profileSwitchTimer.control = "stop"
+    if m.liveCatalogGlobalTimer <> invalid then m.liveCatalogGlobalTimer.control = "stop"
+    if m.liveCatalogGlobalCacheTask <> invalid
+        m.liveCatalogGlobalCacheTask.control = "STOP"
+        m.liveCatalogGlobalCacheTask = invalid
+    end if
+    if m.liveCatalogGlobalTask <> invalid
+        m.liveCatalogGlobalTask.cancelRequested = true
+        m.liveCatalogGlobalTask.control = "STOP"
+        m.liveCatalogGlobalTask = invalid
+    end if
+    m.liveCatalogGlobalProcess = false
     if m.hardwareDetectTimer <> invalid then m.hardwareDetectTimer.control = "stop"
     if m.uiNoticeTimer <> invalid then m.uiNoticeTimer.control = "stop"
     if m.liveReconnectTimer <> invalid then m.liveReconnectTimer.control = "stop"

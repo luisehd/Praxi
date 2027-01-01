@@ -34,6 +34,10 @@ function PraxiMemNumText(value as Dynamic) as String
 end function
 
 sub PraxiProviderLog(providerId as String, message as String, category = "" as String)
+    if m.liveCatalogGlobalProcess = true and UCase(providerId) = "TV" and Left(message, 16) = "CACHE catálogo | "
+        PraxiCacheTvLog(Mid(message, 17))
+        return
+    end if
     if category = ""
         if UCase(providerId) = "TV"
             category = "TV"

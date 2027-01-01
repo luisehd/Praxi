@@ -2,6 +2,16 @@ sub init()
     m.top.functionName = "runLiveCatalogCache"
 end sub
 
+sub LiveCatalogCacheTaskLog(message as String)
+    if m.top.globalProcess = true
+        marker = "[Praxi][TV] CACHE catálogo | "
+        if Left(message, Len(marker)) = marker then message = Mid(message, Len(marker) + 1)
+        PraxiCacheTvLog(message)
+    else
+        PraxiLogWrite(message)
+    end if
+end sub
+
 function LiveCatalogCacheTern(condition as Boolean, trueValue as String, falseValue as String) as String
     if condition then return trueValue
     return falseValue
@@ -15,7 +25,7 @@ sub LiveCatalogCacheWriteStage(stageName as String, totalClock as Object, stageC
     if stageClock <> invalid then stageMs = Int(stageClock.TotalMilliseconds())
     if totalClock <> invalid then totalMs = Int(totalClock.TotalMilliseconds())
     m.top.stage = stageName
-    PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura etapa=" + stageName + " | etapaAnterior=" + previousStage + " | msEtapaAnterior=" + stageMs.ToStr() + " | msTotal=" + totalMs.ToStr() + detail)
+    LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | escritura etapa=" + stageName + " | etapaAnterior=" + previousStage + " | msEtapaAnterior=" + stageMs.ToStr() + " | msTotal=" + totalMs.ToStr() + detail)
     if stageClock <> invalid then stageClock.Mark()
 end sub
 
@@ -1299,7 +1309,7 @@ sub LiveCatalogCacheLogFileSnapshot(stageName as String, snapshot as Object)
     detail = LiveCatalogCacheFileStateText("Cache", snapshot.cache)
     detail = detail + " | " + LiveCatalogCacheFileStateText("Nuevo", snapshot.nuevo)
     detail = detail + " | " + LiveCatalogCacheFileStateText("respaldo", snapshot.respaldo)
-    PraxiLogWrite("[Praxi][TV] CACHE catálogo | archivos=" + stageName + " | " + detail)
+    LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | archivos=" + stageName + " | " + detail)
 end sub
 
 function LiveCatalogCacheBestPrevious(snapshot as Object) as String
@@ -1348,21 +1358,21 @@ sub LiveCatalogCacheRead()
     if cacheExists
         candidateAge = "desconocida"
         if nowEpoch > 0 and cacheGenerated > 0 then candidateAge = (nowEpoch - cacheGenerated).ToStr()
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=Cache | generated=" + cacheGenerated.ToStr() + " | edadSeg=" + candidateAge + " | validez=" + LiveCatalogCacheTern(cacheValid, "valido", "invalido"))
+        LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=Cache | generated=" + cacheGenerated.ToStr() + " | edadSeg=" + candidateAge + " | validez=" + LiveCatalogCacheTern(cacheValid, "valido", "invalido"))
     end if
     if newExists
         candidateAge = "desconocida"
         if nowEpoch > 0 and newGenerated > 0 then candidateAge = (nowEpoch - newGenerated).ToStr()
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=Nuevo | generated=" + newGenerated.ToStr() + " | edadSeg=" + candidateAge + " | validez=" + LiveCatalogCacheTern(newValid, "valido", "invalido"))
+        LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=Nuevo | generated=" + newGenerated.ToStr() + " | edadSeg=" + candidateAge + " | validez=" + LiveCatalogCacheTern(newValid, "valido", "invalido"))
     end if
     if path = "" and backupExists
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=respaldo_heredado | generated=" + backupGenerated.ToStr() + " | validez=" + LiveCatalogCacheTern(backupValid, "valido", "invalido"))
+        LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | candidato_lectura | archivo=respaldo_heredado | generated=" + backupGenerated.ToStr() + " | validez=" + LiveCatalogCacheTern(backupValid, "valido", "invalido"))
     end if
     if path = ""
         m.top.result = { ok: false, exists: cacheExists or newExists or backupExists, reason: LiveCatalogCacheTern(cacheExists or newExists or backupExists, "ningun_cache_valido", "ausente") }
         return
     end if
-    PraxiLogWrite("[Praxi][TV] CACHE catálogo | archivo_elegido=" + origin + " | generated=" + selectedGenerated.ToStr() + " | edadSeg=" + LiveCatalogCacheTern(nowEpoch > 0, (nowEpoch - selectedGenerated).ToStr(), "desconocida") + " | validez=valido")
+    LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | archivo_elegido=" + origin + " | generated=" + selectedGenerated.ToStr() + " | edadSeg=" + LiveCatalogCacheTern(nowEpoch > 0, (nowEpoch - selectedGenerated).ToStr(), "desconocida") + " | validez=valido")
     if fs.Exists(path) <> true
         m.top.result = { ok: false, exists: true, reason: "candidato_desaparecio_antes_de_leer" }
         return
@@ -1407,7 +1417,7 @@ sub LiveCatalogCacheRead()
     expectedExpiresEpoch = parsedExpires
     generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "generatedAtEpoch", parsedGenerated, generatedValue)
     expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "expiresAtEpoch", expectedExpiresEpoch, expiresValue)
-    PraxiLogWrite("[Praxi][TV] CACHE catálogo | lectura tipos | schemaVersion tipoEsperado=" + Type(m.top.schemaVersion) + " tipoTokenLeido=" + schemaToken.typeTokenLeido + " | generatedAtEpoch tipoEsperado=" + Type(parsedGenerated) + " tipoTokenLeido=" + generatedToken.typeTokenLeido + " | expiresAtEpoch tipoEsperado=" + Type(expectedExpiresEpoch) + " tipoTokenLeido=" + expiresToken.typeTokenLeido)
+    LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | lectura tipos | schemaVersion tipoEsperado=" + Type(m.top.schemaVersion) + " tipoTokenLeido=" + schemaToken.typeTokenLeido + " | generatedAtEpoch tipoEsperado=" + Type(parsedGenerated) + " tipoTokenLeido=" + generatedToken.typeTokenLeido + " | expiresAtEpoch tipoEsperado=" + Type(expectedExpiresEpoch) + " tipoTokenLeido=" + expiresToken.typeTokenLeido)
     if not generatedToken.matches or parsedGenerated <= 0
         m.top.result = { ok: false, exists: true, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: parsedGenerated.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, tipoEsperado: generatedToken.typeExpected, tipoLeido: generatedToken.typeTokenLeido, tipoTokenLeido: generatedToken.typeTokenLeido, bytes: bytes, readMs: readMs, parseMs: parseMs }
         raw = invalid : parsed = invalid
@@ -1549,10 +1559,10 @@ sub LiveCatalogCacheWrite()
     end if
     if hadOld
         cacheAnterior = "Cache"
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | cache_anterior=conservada | archivo=Cache | generated=" + preparedSnapshot.cache.generated.ToStr())
+        LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | cache_anterior=conservada | archivo=Cache | generated=" + preparedSnapshot.cache.generated.ToStr())
     else
         cacheAnterior = "ausente"
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | cache_anterior=ausente")
+        LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | cache_anterior=ausente")
     end if
     if catalog = invalid
         m.top.result = { ok: false, stage: "validar_entrada", reason: "catalogo_invalid", cacheAnterior: cacheAnterior }
@@ -2127,7 +2137,7 @@ sub LiveCatalogCacheWrite()
         if not failureSnapshot.cache.valid then failureCacheFinal = "ausente"
         if hadOld and failureSnapshot.respaldo.valid then failureCacheFinal = "respaldo"
         if failureSnapshot.cache.valid then failureCacheFinal = "Cache"
-        PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=fallido | cache_anterior=" + failureCacheFinal)
+        LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | reemplazo=fallido | cache_anterior=" + failureCacheFinal)
         if finalContentDiagnostic <> invalid
             finalChannelsDtoCount = LiveCatalogCacheSafeArrayCount(document.channels)
             finalChannelsJsonCount = LiveCatalogCacheSafeArrayCount(finalParsed.channels)
@@ -2157,7 +2167,7 @@ sub LiveCatalogCacheWrite()
         m.top.result = { ok: false, stage: "confirmar_estado_final", reason: "estado_final_no_coincide", cacheAnterior: LiveCatalogCacheBestPrevious(finalSnapshot) }
         return
     end if
-    PraxiLogWrite("[Praxi][TV] CACHE catálogo | reemplazo=confirmado | Cache=validado | Nuevo=limpio | respaldo=" + LiveCatalogCacheTern(finalSnapshot.respaldo.exists, backupCleanup, "limpio"))
+    LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | reemplazo=confirmado | Cache=validado | Nuevo=limpio | respaldo=" + LiveCatalogCacheTern(finalSnapshot.respaldo.exists, backupCleanup, "limpio"))
     writeMs = writeClock.TotalMilliseconds()
     m.top.result = {
         ok: true, bytes: finalBytes, channels: document.channels.Count(), categories: document.categories.Count(),
@@ -2184,7 +2194,7 @@ sub runLiveCatalogCache()
         finalResult.ms = elapsedMs
         m.top.result = finalResult
         if m.top.result.ok = true
-            PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=ok | msTotal=" + elapsedMs.ToStr())
+            LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | escritura=ok | msTotal=" + elapsedMs.ToStr())
         else
             failureStage = SafeStr(m.top.result.stage)
             failureReason = SafeStr(m.top.result.reason)
@@ -2222,7 +2232,7 @@ sub runLiveCatalogCache()
             end if
             finalResult.cacheAnterior = cacheAnteriorFinal
             m.top.result = finalResult
-            PraxiLogWrite("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + failureToken + " | cache_anterior=" + cacheAnteriorFinal + " | " + cacheFinalState + " | " + newFinalState + " | " + backupFinalState + " | msTotal=" + elapsedMs.ToStr())
+            LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + failureToken + " | cache_anterior=" + cacheAnteriorFinal + " | " + cacheFinalState + " | " + newFinalState + " | " + backupFinalState + " | msTotal=" + elapsedMs.ToStr())
         end if
         m.top.stage = "resultado_final"
     else

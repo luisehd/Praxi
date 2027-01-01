@@ -106,4 +106,9 @@ sub InitializeHomeScreenLiveTvState()
     m.liveCatalogCacheWriteTask = invalid
     m.liveCatalogPendingWrite = invalid
     m.liveCatalogWriteCompletionClock = invalid
+    m.liveCatalogGlobalTimer = invalid
+    m.liveCatalogGlobalCacheTask = invalid
+    m.liveCatalogGlobalTask = invalid
+    m.liveCatalogGlobalProcess = false
+    m.liveCatalogGlobalReason = ""
 end sub

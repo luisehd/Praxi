@@ -2,6 +2,7 @@
 <component name="LiveCatalogCacheTask" extends="Task">
     <interface>
         <field id="action" type="string" value="read" />
+        <field id="globalProcess" type="boolean" value="false" />
         <field id="schemaVersion" type="integer" value="1" />
         <field id="sourcesFingerprint" type="string" value="" />
         <field id="catalog" type="assocarray" />
