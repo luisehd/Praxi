@@ -36,6 +36,7 @@
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuideRing.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveFullPanel.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveEpg.brs" />
+  <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveOverlay.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveState.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveChannels.brs" />
   <script type="text/brightscript" uri="pkg:/components/HomeScreen/Modules/LiveTv/HomeScreenLiveProbe.brs" />

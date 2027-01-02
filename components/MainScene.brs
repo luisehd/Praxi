@@ -145,6 +145,12 @@ function PublishPublishedCatalogSnapshot(result as Object, origin as String, pub
     if snapshotHash = "" then snapshotHash = SafeStr(result.catalogSha256)
     snapshotBytes = result.bytes
     if snapshotBytes = invalid then snapshotBytes = result.catalogBytes
+    ' Índice runtime asignado tras validar/obtener SHA y antes de exponer el snapshot.
+    ' No forma parte del DTO serializado por LiveCatalogCacheTask.
+    for snapshotIndex = 0 to result.channels.Count() - 1
+        channel = result.channels[snapshotIndex]
+        if channel <> invalid then channel["_snapshotIndex"] = snapshotIndex
+    end for
     snapshot = {
         channels: result.channels,
         categories: result.categories,

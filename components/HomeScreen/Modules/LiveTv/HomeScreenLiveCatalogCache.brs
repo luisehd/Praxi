@@ -105,9 +105,15 @@ sub StartLiveCatalogCacheDecision()
     if m.global.GetField("publishedCatalogSnapshot") <> invalid then snapshot = m.global.publishedCatalogSnapshot
     m.livePublishedCatalogSnapshotRef = snapshot
     if snapshot <> invalid and snapshot.channels <> invalid and snapshot.categories <> invalid and snapshot.channelIndexes <> invalid
+        profileId = ""
+        if m.global.GetField("praxiProfileId") <> invalid then profileId = SafeStr(m.global.praxiProfileId)
+        LiveChannelStateEnsure(SafeStr(snapshot.sha256), profileId)
         started = CreateObject("roTimespan")
         if started <> invalid then started.Mark()
         consumerSnapshot = LiveCatalogBuildConsumerSnapshot(snapshot)
+        cloneMs = 0
+        if started <> invalid then cloneMs = Int(started.TotalMilliseconds())
+        PraxiProviderLog("TV", "[Cache TV] etapa=clonar | ms=" + cloneMs.ToStr() + " | canales=" + snapshot.channels.Count().ToStr() + " | overlay=" + LiveChannelStateCount().ToStr())
         if consumerSnapshot = invalid then return
         result = {
             ok: true,
@@ -123,10 +129,13 @@ sub StartLiveCatalogCacheDecision()
             categoryCount: snapshot.categories.Count(),
             origin: "memoria_global"
         }
+        applyClock = CreateObject("roTimespan")
+        if applyClock <> invalid then applyClock.Mark()
         LiveCatalogApplyCachedResult(result, "global")
         elapsedMs = 0
-        if started <> invalid then elapsedMs = Int(started.TotalMilliseconds())
-        PraxiProviderLog("TV", "CACHE catálogo | origen=memoria_global | decisión=usar_snapshot | canales=" + snapshot.channels.Count().ToStr() + " | ms=" + elapsedMs.ToStr())
+        if applyClock <> invalid then elapsedMs = Int(applyClock.TotalMilliseconds())
+        PraxiProviderLog("TV", "[Cache TV] etapa=total_aplicacion | ms=" + (cloneMs + elapsedMs).ToStr() + " | canales=" + snapshot.channels.Count().ToStr() + " | overlay=" + LiveChannelStateCount().ToStr())
+        PraxiProviderLog("TV", "CACHE catálogo | origen=memoria_global | decisión=usar_snapshot | canales=" + snapshot.channels.Count().ToStr() + " | ms=" + (cloneMs + elapsedMs).ToStr())
         m.liveCatalogCacheGeneratedAt = Int(snapshot.generatedAtEpoch)
         m.liveCatalogCacheExpiresAt = Int(snapshot.expiresAtEpoch)
         m.liveCatalogCacheProvisional = false
@@ -162,6 +171,8 @@ end sub
 
 sub LiveCatalogApplyCachedResult(result as Object, validity as String)
     if result = invalid then return
+    applyClock = CreateObject("roTimespan")
+    if applyClock <> invalid then applyClock.Mark()
     channels = result.channels
     categories = result.categories
     indexes = result.channelIndexes
@@ -185,7 +196,15 @@ sub LiveCatalogApplyCachedResult(result as Object, validity as String)
     m.liveCatalogCacheApplied = true
     m.liveCatalogCacheMode = true
     m.livePopularTotalChannels = channels.Count()
+    listMs = 0
+    if applyClock <> invalid then listMs = Int(applyClock.TotalMilliseconds())
+    PraxiProviderLog("TV", "[Cache TV] etapa=preparar_listas | ms=" + listMs.ToStr() + " | canales=" + channels.Count().ToStr() + " | overlay=" + LiveChannelStateCount().ToStr())
+    categoryClock = CreateObject("roTimespan")
+    if categoryClock <> invalid then categoryClock.Mark()
     LivePopularUpdateFinalCategoryCounts({ channelIndexes: indexes })
+    categoryMs = 0
+    if categoryClock <> invalid then categoryMs = Int(categoryClock.TotalMilliseconds())
+    PraxiProviderLog("TV", "[Cache TV] etapa=aplicar_categorias | ms=" + categoryMs.ToStr() + " | canales=" + channels.Count().ToStr() + " | overlay=" + LiveChannelStateCount().ToStr())
     if m.liveGuideActive = true
         m.liveGuideSubtitle.text = "Canales disponibles · Actualizando fuentes…"
         HideLiveEntryOverlay("cache_" + validity)

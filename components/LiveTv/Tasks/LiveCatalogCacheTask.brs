@@ -373,7 +373,17 @@ function LiveCatalogCacheBuildOptions(channel as Object, channelIndex as Integer
     return options
 end function
 
+function LiveCatalogCacheCopyWithoutRuntimeFields(channel as Object) as Object
+    if channel = invalid then return invalid
+    copied = {}
+    for each fieldName in channel
+        if fieldName <> "_snapshotIndex" then copied[fieldName] = channel[fieldName]
+    end for
+    return copied
+end function
+
 function LiveCatalogCacheCloneChannel(channel as Object, channelIndex as Integer, state as Object) as Object
+    channel = LiveCatalogCacheCopyWithoutRuntimeFields(channel)
     if channel = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(channel))
         state.failed = true
         state.foundType = Type(channel)
@@ -1417,6 +1427,14 @@ sub LiveCatalogCacheRead()
     if not LiveCatalogCacheIsAssociativeArrayType(Type(parsed))
         m.top.result = { ok: false, exists: true, reason: "json_corrupto", bytes: bytes, readMs: readMs, parseMs: parseMs }
         return
+    end if
+    ' Elimina residuos runtime de cachés de prueba antes de validar el DTO.
+    if LiveCatalogCacheIsArrayType(Type(parsed.channels))
+        for each parsedChannel in parsed.channels
+            if LiveCatalogCacheIsAssociativeArrayType(Type(parsedChannel)) and parsedChannel.DoesExist("_snapshotIndex")
+                parsedChannel.Delete("_snapshotIndex")
+            end if
+        end for
     end if
     schemaReadComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(m.top.schemaVersion, parsed.schemaVersion)
     schemaToken = LiveCatalogCacheJsonIntegerFieldStatus(raw, "schemaVersion", m.top.schemaVersion, parsed.schemaVersion)
