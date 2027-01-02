@@ -365,7 +365,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
     end if
-    newCount = Int(result.channelCount)
+    newCount = result.channels.Count()
     if nowEpoch > 0 and nowEpoch - generated > 691200
         PraxiCacheTvLog("publicación rechazada | motivo=manifiesto_mayor_a_8_días")
         if m.global.publishedCatalogSnapshot = invalid
