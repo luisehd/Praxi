@@ -2,7 +2,9 @@
 Motivo: La decisión de aspecto conservaba SAR y DAR, pero el nodo Video mantenía rectángulos fijos sin corregir la geometría de píxel.
 Cambio: Viewport con recorte centrado; el Video aplica SAR explícito sin reiniciar reproducción ni mover foco. Se elimina la geometría embedded duplicada al salir de fullscreen y se registra el rectángulo aplicado.
 Archivos: components/VideoPlayer.xml, components/VideoPlayer/VideoPlayerCore.brs, components/VideoPlayer/VideoPlayerLiveTv.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLivePlayback.brs, tools/validation/validate_structure.py, manifest, registro_de_cambios.txt.
-Validación e impacto: fixtures de geometría y estructura en CI; reproducción física Roku no comprobada. Impacto limitado a la geometría de VideoPlayer para TV en vivo; YouTube, EPG y otros módulos sin cambios.
+Validación: PR #21 CI run 53271552970 success; main push validation run 53271654281 success. XML 46, manifest build_version=582, fixtures de geometría 6/6 y filtro local 4/4. BrighterScript conserva 8 errores preexistentes del baseline, sin diagnósticos nuevos.
+Publicación: package run 53271654279 success; Praxi-7.3.582.zip, 47,726,209 bytes, SHA-256 9ccb389c899a68324a85cfb1a3d3ed1116a5edd46742d8c66fd32d3dc17284ef.
+Impacto limitado a la geometría de VideoPlayer para TV en vivo; YouTube, EPG y otros módulos sin cambios. Prueba física Roku pendiente.
 
 ## Build 581 | 02/01/2027 02:13 UTC-6 | YouTube · filas fijas con cambio de imágenes
 Motivo: Las filas de Inicio y Biblioteca se desplazaban y animaban el zoom; el usuario pidió que las filas no se muevan y solo cambien las imágenes.
