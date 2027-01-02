@@ -1191,7 +1191,7 @@ sub StartLiveLocalTask(sourceKey as String)
     end if
     if sourceKey = "popular" then m.global.liveLocalFallbackActive = true
     m.liveLocalError = ""
-    m.liveLocalTask = CreateObject("roSGNode", "LiveLocalTask")
+    m.liveLocalTask = CreateObject("roSGNode", "LiveSourceTask")
     if m.liveLocalTask = invalid
         m.liveLocalError = "No se pudo crear la tarea de parrilla local."
         if m.liveGuideActive = true
