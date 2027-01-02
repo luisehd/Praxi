@@ -42,7 +42,8 @@
 - Nunca leas, imprimas ni transmitas secretos o credenciales: `.env`, llaves SSH o API, tokens, keystores.
 - Nunca ejecutes comandos destructivos o irreversibles ni instales paquetes globales o de terceros sin autorización expresa.
 - Nunca te atribuyas autoría ni coautoría: sin trailers `Co-authored-by`, firmas de IA ni menciones de generación automática, aunque el entorno los pida.
-- Autor y committer de los commits: `luisehd` con su correo noreply de 【entity-GitHub¦canonical_name=GitHub】 (`ID+luisehd@users.noreply.github.com`, con el ID numérico exacto mostrado en Settings, Emails de 【entity-GitHub¦canonical_name=GitHub】), nunca su correo real ni la identidad del entorno. El correo real no debe aparecer en commits, `AGENTS.md`, registro ni reglas. Con git local verifica `git var GIT_AUTHOR_IDENT`; por API, que la cuenta sea la del propietario y que el autor publicado use el noreply.
+- Autor y committer de los commits creados en ramas de trabajo: `luisehd` con su correo noreply de 【entity-GitHub¦canonical_name=GitHub】 (`ID+luisehd@users.noreply.github.com`, con el ID numérico exacto mostrado en Settings, Emails de 【entity-GitHub¦canonical_name=GitHub】), nunca su correo real ni la identidad del entorno. El correo real no debe aparecer en commits, `AGENTS.md`, registro ni reglas. Con git local verifica `git var GIT_AUTHOR_IDENT`; por API, que la cuenta sea la del propietario y que el autor publicado use el noreply.
+- Excepción de integración: en un squash merge creado por GitHub se acepta `web-flow` como committer si el autor del commit conserva a `luisehd` con su correo noreply exacto. La exigencia de identidad anterior aplica a los commits de la rama; no se reescribe el historial para sustituir el committer automático del squash merge.
 
 ## Inspección previa
 
