@@ -20,11 +20,10 @@ jobs:
       - name: Configurar Node LTS
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
-          cache: npm
+          node-version: "24"
 
       - name: Instalar dependencias fijadas
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Verificar XML y manifest
         run: python3 tools/validation/validate_structure.py
