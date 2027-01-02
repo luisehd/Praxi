@@ -50,7 +50,7 @@ function Parity569SerializerSelfTest() as Object
     if parsed.parentheses <> "Canal (LatAm)" then return { ok: false, reason: "parentesis" }
     if parsed.controls <> controlsValue then return { ok: false, reason: "caracteres_control" }
     if Instr(1, json, "México") = 0 then return { ok: false, reason: "utf8_no_preservado" }
-    return { ok: true, reason: "roundtrip_completo", utf8: true }
+    return { ok: true, reason: "roundtrip_completo", utf8: true, serialized: json }
 end function
 
 sub OnParity569Result(event as Object)
@@ -61,7 +61,7 @@ sub OnParity569Result(event as Object)
         m.top.exitApp = true
         return
     end if
-    PraxiLogWriteParts(["[Praxi][Parity569][SERIALIZER] ", Parity569SerializeJson(serializerTest)])
+    PraxiLogWriteParts(["[Praxi][Parity569][SERIALIZER] ", Parity569Text(serializerTest.serialized)])
 
     result = event.GetData()
     if result = invalid or result.ok <> true
