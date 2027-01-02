@@ -31,18 +31,31 @@ sub OnPraxiTimeSyncVersionChanged(event as Object)
     end if
 end sub
 
+function LiveCatalogDeepCloneValue(value as Dynamic) as Dynamic
+    if value = invalid then return invalid
+    valueType = Type(value)
+    if valueType = "roArray"
+        copiedArray = []
+        for each item in value
+            copiedArray.Push(LiveCatalogDeepCloneValue(item))
+        end for
+        return copiedArray
+    else if valueType = "roAssociativeArray"
+        copiedObject = {}
+        for each fieldName in value
+            copiedObject[fieldName] = LiveCatalogDeepCloneValue(value[fieldName])
+        end for
+        return copiedObject
+    end if
+    return value
+end function
+
 function LiveCatalogBuildConsumerSnapshot(snapshot as Object) as Object
     if snapshot = invalid or snapshot.channels = invalid or snapshot.categories = invalid or snapshot.channelIndexes = invalid then return invalid
     channels = []
     localById = {}
     for each sourceChannel in snapshot.channels
-        copied = LivePopularDeltaCloneChannel(sourceChannel)
-        if copied = invalid and sourceChannel <> invalid
-            copied = {}
-            for each fieldName in sourceChannel
-                copied[fieldName] = sourceChannel[fieldName]
-            end for
-        end if
+        copied = LiveCatalogDeepCloneValue(sourceChannel)
         if copied <> invalid
             channels.Push(copied)
             key = SafeStr(copied.id).Trim()
@@ -52,15 +65,7 @@ function LiveCatalogBuildConsumerSnapshot(snapshot as Object) as Object
     end for
     categories = []
     for each sourceCategory in snapshot.categories
-        if sourceCategory <> invalid and Type(sourceCategory) = "roAssociativeArray"
-            copiedCategory = {}
-            for each fieldName in sourceCategory
-                copiedCategory[fieldName] = sourceCategory[fieldName]
-            end for
-            categories.Push(copiedCategory)
-        else
-            categories.Push(sourceCategory)
-        end if
+        categories.Push(LiveCatalogDeepCloneValue(sourceCategory))
     end for
     byCategory = {}
     sourceByCategory = snapshot.channelIndexes.byCategory
