@@ -2,7 +2,7 @@
 Motivo: Al abrir Favoritos se consultaba la caché "all", ausente en el consumidor del snapshot, y eso disparaba la descarga combinada S1/S2/S3/S5.
 Cambio: Favoritos y Todos los canales leen el snapshot publicado; lista de favoritos resuelta en memoria con overlay, sintéticos inactivos, refresco inmediato y bloqueo de generación local "all".
 Archivos: components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuide.brs, HomeScreenLiveFavorites.brs, HomeScreenLiveProbe.brs, HomeScreenLiveCatalogCache.brs, manifest y registro_de_cambios.txt.
-Validación e impacto: cambios limitados a TV; Actions push y pull_request en verde en el commit final. Prueba física Roku no comprobada.
+Validación e impacto: cambios limitados a TV; Actions push y pull_request en verde. Prueba física Roku aprobada: HBO Xtreme previo activo por clave directa; MTV agregada con tarea_local=no y retirada con activos=1; reinicio sin reinstalar, caché leída de 1,017 canales sin descarga, HBO Xtreme persistente, MTV ausente y sha_igual=si.
 
 ## Build 577 | 02/01/2027 00:04 UTC-6 | TV en vivo · snapshot inmutable y reconexión por índice
 Motivo: La aplicación del catálogo global debía compartir los canales sin permitir mutaciones del snapshot ni perder identidad al sondear, buscar o reconectar.
