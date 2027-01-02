@@ -96,6 +96,13 @@ function PublishedCatalogValidateSources(manifest as Object) as Object
     return result
 end function
 
+function PublishedCatalogSourceAllowed(sourceCode as String) as Boolean
+    for each allowedSource in ["S1", "S2", "S3", "S5"]
+        if sourceCode = allowedSource then return true
+    end for
+    return false
+end function
+
 function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Object) as Object
     result = { ok: false, reason: "catalogo_invalido", channelCount: 0, categoryCount: 0, sourceCount: 0 }
     if manifest = invalid or catalog = invalid then return result
@@ -110,6 +117,7 @@ function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Obj
     end for
     sourceStatus = PublishedCatalogValidateSources(manifest)
     if not sourceStatus.ok then result.reason = sourceStatus.reason : return result
+    if manifest.counts = invalid or Type(manifest.counts) <> "roAssociativeArray" then result.reason = "manifiesto_conteo_invalido" : return result
     if not PublishedCatalogInteger(manifest.counts.publicChannels) or manifest.counts.publicChannels <= 0 then result.reason = "manifiesto_conteo_invalido" : return result
     if not PublishedCatalogInteger(catalog.schemaVersion) or catalog.schemaVersion <> 2 then result.reason = "catalogo_schema_invalido" : return result
     channels = catalog.channels
@@ -142,7 +150,7 @@ function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Obj
         for optionIndex = 0 to urls.Count() - 1
             if not PublishedCatalogSafeUrl(urls[optionIndex]) then result.reason = "url_alternativa_invalida" : return result
             sourceCode = SafeStr(sources[optionIndex])
-            if allowedSources.Index(sourceCode) < 0 then result.reason = "fuente_alternativa_invalida" : return result
+            if not PublishedCatalogSourceAllowed(sourceCode) then result.reason = "fuente_alternativa_invalida" : return result
             headerStatus = PublishedCatalogHeaderMap(headersList[optionIndex])
             if not headerStatus.ok then result.reason = headerStatus.reason : return result
             headersList[optionIndex] = headerStatus.headers
