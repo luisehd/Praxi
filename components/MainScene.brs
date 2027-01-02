@@ -11,6 +11,8 @@ sub init()
     if m.global.GetField("liveLocalFallbackActive") = invalid then m.global.AddField("liveLocalFallbackActive", "boolean", true)
     m.global.publishedCatalogRefreshActive = false
     m.global.liveLocalFallbackActive = false
+    m.global.ObserveField("liveLocalFallbackActive", "OnLiveLocalFallbackActiveChanged")
+    m.publishedCatalogRefreshDeferred = false
     m.startupReady = true
     m.startupStarted = false
     m.publishedCatalogCacheReadTask = invalid
@@ -144,6 +146,7 @@ end sub
 
 sub StartPublishedCatalogRefresh(reason as String)
     if m.global.liveLocalFallbackActive = true
+        m.publishedCatalogRefreshDeferred = true
         PraxiCacheTvLog("refresco pospuesto | motivo=generacion_local_en_curso")
         return
     end if
@@ -167,6 +170,13 @@ end sub
 
 sub OnPublishedCatalogRefreshTimer(event as Object)
     StartPublishedCatalogRefresh("programada_6h")
+end sub
+
+sub OnLiveLocalFallbackActiveChanged(event as Object)
+    if event.GetData() = true then return
+    if m.publishedCatalogRefreshDeferred <> true then return
+    m.publishedCatalogRefreshDeferred = false
+    StartPublishedCatalogRefresh("reprogramada_tras_respaldo_local")
 end sub
 
 sub OnPublishedCatalogRefreshResult(event as Object)
