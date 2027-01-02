@@ -94,6 +94,7 @@ function StartLiveGuide() as Boolean
     m.livePendingIdx = 0
     m.liveEntryTitle.text = "Buscando canales populares"
     m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
+    PraxiTimeSyncIfStale()
     LiveGuideLoadPopularCache()
     m.liveEpgAwaitingChannels = true
     StartLiveEpgIfNeeded()
