@@ -329,7 +329,6 @@ sub OnHalt(event as Object)
         m.liveLocalTask = invalid
     end if
     m.liveCatalogLocalFallbackPending = false
-    m.global.liveLocalFallbackActive = false
     if m.player <> invalid and m.player.visible then ClosePlayer()
     StopSectionTasks()
     if m.liveGuideActive = true then ResetLiveScreenForMenu()
