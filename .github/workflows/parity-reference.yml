@@ -1,4 +1,4 @@
-name: Build BrightScript parity reference 569
+name: Build BrightScript parity reference 569 · serializer round-trip
 
 on:
   push:
