@@ -1,9 +1,9 @@
 {
-  "generated": 1798864102,
-  "generatedUtc": "2027-01-02T04:28:22Z",
+  "generated": 1798894400,
+  "generatedUtc": "2027-01-02T12:53:20Z",
   "source": "EPGShare01 MX1",
   "xmltvChannels": 175,
-  "xmltvProgrammes": 14982,
+  "xmltvProgrammes": 13328,
   "definedAssociations": 96,
   "definedGroupA": 83,
   "definedGroupB": 13,
@@ -109,41 +109,81 @@
   "missingSourceIds": [],
   "excludedXmltvSourceIds": [],
   "offsetXmltvSourceIds": [],
-  "includedChannels": 86,
-  "programmesIncluded": 4596,
-  "channelsWithCurrentProgramme": 86,
+  "includedChannels": 88,
+  "programmesIncluded": 5590,
+  "channelsWithCurrentProgramme": 88,
   "currentProgrammeRatio": 1.0,
   "channelsUnder42Hours": [
     {
-      "id": "praxi:amc",
-      "coverageHours": 29.53
+      "id": "praxi:adrenalina_sports_network",
+      "coverageHours": 37.53
+    },
+    {
+      "id": "praxi:babyfirst",
+      "coverageHours": 37.61
     },
     {
       "id": "praxi:bbc_news",
-      "coverageHours": 21.53
+      "coverageHours": 13.11
     },
     {
       "id": "praxi:discovery_theater",
-      "coverageHours": 22.13
+      "coverageHours": 13.71
     },
     {
       "id": "praxi:discovery_world",
-      "coverageHours": 21.73
+      "coverageHours": 13.31
     },
     {
       "id": "praxi:espn_5",
-      "coverageHours": 21.53
+      "coverageHours": 13.11
+    },
+    {
+      "id": "praxi:foro",
+      "coverageHours": 38.11
     },
     {
       "id": "praxi:hbo_plus",
-      "coverageHours": 22.53
+      "coverageHours": 14.11
     },
     {
-      "id": "praxi:history",
-      "coverageHours": 27.58
+      "id": "praxi:history_2",
+      "coverageHours": 37.19
+    },
+    {
+      "id": "praxi:hola",
+      "coverageHours": 37.61
+    },
+    {
+      "id": "praxi:mtv",
+      "coverageHours": 37.53
+    },
+    {
+      "id": "praxi:unicable",
+      "coverageHours": 37.11
+    },
+    {
+      "id": "praxi:universal",
+      "coverageHours": 37.61
+    },
+    {
+      "id": "praxi:universal_cinema",
+      "coverageHours": 38.11
+    },
+    {
+      "id": "praxi:universal_comedy",
+      "coverageHours": 37.44
+    },
+    {
+      "id": "praxi:universal_premiere",
+      "coverageHours": 37.53
+    },
+    {
+      "id": "praxi:usa_network",
+      "coverageHours": 37.11
     }
   ],
-  "jsonBytes": 270905,
+  "jsonBytes": 326931,
   "validations": {
     "minimum70Channels": true,
     "minimum3000Programmes": true,
