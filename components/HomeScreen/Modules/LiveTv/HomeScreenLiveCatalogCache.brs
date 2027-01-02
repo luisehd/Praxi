@@ -103,6 +103,7 @@ end function
 sub StartLiveCatalogCacheDecision()
     snapshot = invalid
     if m.global.GetField("publishedCatalogSnapshot") <> invalid then snapshot = m.global.publishedCatalogSnapshot
+    m.livePublishedCatalogSnapshotRef = snapshot
     if snapshot <> invalid and snapshot.channels <> invalid and snapshot.categories <> invalid and snapshot.channelIndexes <> invalid
         consumerSnapshot = LiveCatalogBuildConsumerSnapshot(snapshot)
         if consumerSnapshot = invalid then return
