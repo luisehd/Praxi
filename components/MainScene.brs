@@ -186,16 +186,17 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
         generated = Int(result.generatedAtEpoch)
         expires = Int(result.expiresAtEpoch)
         cacheFresh = (generated > 0 and expires > generated and nowEpoch > 0 and nowEpoch < expires and nowEpoch - generated >= -300)
+        registry = CreateObject("roRegistrySection", "PraxiTvCatalog")
+        if registry <> invalid
+            storedCheck = Int(Val(registry.Read("lastCheckEpoch")))
+            if storedCheck > Int(result.lastCheckEpoch) then result.lastCheckEpoch = storedCheck
+        end if
+        m.publishedCatalogLastCheckEpoch = Int(result.lastCheckEpoch)
+        m.global.publishedCatalogLastCheckEpoch = m.publishedCatalogLastCheckEpoch
         cacheOrigin = SafeStr(result.origin)
         if cacheOrigin = "" then cacheOrigin = "cachefs"
         snapshot = PublishPublishedCatalogSnapshot(result, cacheOrigin, cacheFresh)
         if cacheFresh
-            registry = CreateObject("roRegistrySection", "PraxiTvCatalog")
-            if registry <> invalid and m.publishedCatalogPreviousHash <> ""
-                storedCheck = Int(Val(registry.Read("lastCheckEpoch")))
-                if storedCheck > m.publishedCatalogLastCheckEpoch then m.publishedCatalogLastCheckEpoch = storedCheck
-            end if
-            m.global.publishedCatalogLastCheckEpoch = m.publishedCatalogLastCheckEpoch
             m.global.publishedCatalogCacheValidity = "si"
             m.global.publishedCatalogCacheValid = true
             m.publishedCatalogCacheValid = true
