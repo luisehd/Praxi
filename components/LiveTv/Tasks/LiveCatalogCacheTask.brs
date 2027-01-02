@@ -1251,7 +1251,10 @@ function LiveCatalogCacheFileDocumentStatus(path as String, fs as Object, expect
         return status
     end if
     parsedValue = ParseJson(textValue)
-    if parsedValue = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(parsedValue)) then return status
+    if parsedValue = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(parsedValue))
+        status.reason = "json_invalido"
+        return status
+    end if
     generatedValue = parsedValue.generatedAtEpoch
     expiresValue = parsedValue.expiresAtEpoch
     generatedEpoch = LiveCatalogCacheEpoch(generatedValue)

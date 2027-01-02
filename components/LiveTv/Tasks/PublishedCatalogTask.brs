@@ -38,7 +38,13 @@ function PublishedCatalogFetchText(url as String) as Object
         PublishedCatalogLogDownloadFailure("manifiesto", "tiempo_espera_agotado_10s", 0)
         return { ok: false, reason: "tiempo_espera_agotado_10s", httpCode: 0, body: "" }
     end if
-    if Type(event) <> "roUrlEvent" or event.GetSourceIdentity() <> transfer.GetIdentity()
+    if Type(event) <> "roUrlEvent"
+        transfer.AsyncCancel()
+        transfer = invalid : port = invalid : event = invalid
+        PublishedCatalogLogDownloadFailure("manifiesto", "evento_tipo_invalido", 0)
+        return { ok: false, reason: "evento_tipo_invalido", httpCode: 0, body: "" }
+    end if
+    if event.GetSourceIdentity() <> transfer.GetIdentity()
         transfer.AsyncCancel()
         transfer = invalid : port = invalid : event = invalid
         PublishedCatalogLogDownloadFailure("manifiesto", "evento_identidad_no_coincidente", 0)
@@ -300,7 +306,15 @@ sub runPublishedCatalog()
         m.top.result = { ok: false, reason: "tiempo_espera_agotado_20s", httpCode: 0 }
         return
     end if
-    if Type(event) <> "roUrlEvent" or event.GetSourceIdentity() <> transfer.GetIdentity()
+    if Type(event) <> "roUrlEvent"
+        transfer.AsyncCancel()
+        transfer = invalid : port = invalid : event = invalid
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        PublishedCatalogLogDownloadFailure("catalogo", "evento_tipo_invalido", 0)
+        m.top.result = { ok: false, reason: "evento_tipo_invalido", httpCode: 0 }
+        return
+    end if
+    if event.GetSourceIdentity() <> transfer.GetIdentity()
         transfer.AsyncCancel()
         transfer = invalid : port = invalid : event = invalid
         if fs.Exists(tempPath) then fs.Delete(tempPath)
