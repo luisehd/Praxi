@@ -109,8 +109,6 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
         if registry <> invalid
             storedCheck = Int(Val(registry.Read("lastCheckEpoch")))
             if storedCheck > m.publishedCatalogLastCheckEpoch then m.publishedCatalogLastCheckEpoch = storedCheck
-            storedHash = registry.Read("catalogSha256")
-            if storedHash <> "" then m.publishedCatalogPreviousHash = storedHash
         end if
         m.publishedCatalogMeta = { lastUpdateEpoch: result.generatedAtEpoch, hash: m.publishedCatalogPreviousHash, count: m.publishedCatalogPreviousCount, bytes: Int(result.catalogBytes) }
         PraxiCacheTvLog("caché disponible | canales=" + m.publishedCatalogPreviousCount.ToStr() + " | edadMax=8d | origen=" + SafeStr(result.origin))
