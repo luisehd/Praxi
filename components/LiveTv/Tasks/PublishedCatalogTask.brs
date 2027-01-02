@@ -179,6 +179,25 @@ function PublishedCatalogValidateManifest(manifest as Object) as Object
     return result
 end function
 
+function PublishedCatalogBuildIndexes(channels as Object) as Object
+    byCategory = {}
+    byId = {}
+    for each channel in channels
+        if channel <> invalid and channel.isLock <> true and SafeStr(channel.restricted) <> "1"
+            bucket = LCase(SafeStr(channel.categoryName).Trim())
+            if bucket = "" then bucket = "otros"
+            items = byCategory[bucket]
+            if items = invalid then items = []
+            items.Push(channel)
+            byCategory[bucket] = items
+            key = SafeStr(channel.id).Trim()
+            if key = "" then key = SafeStr(channel.channelCode).Trim()
+            if key <> "" then byId[LCase(key)] = channel
+        end if
+    end for
+    return { byCategory: byCategory, byId: byId }
+end function
+
 function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Object) as Object
     result = { ok: false, reason: "catalogo_invalido", channelCount: 0, categoryCount: 0, sourceCount: 0 }
     manifestStatus = PublishedCatalogValidateManifest(manifest)
@@ -378,12 +397,16 @@ sub runPublishedCatalog()
         m.top.result = { ok: false, reason: catalogCheck.reason }
         return
     end if
+    indexes = PublishedCatalogBuildIndexes(catalog.channels)
     m.top.result = {
-        ok: true, reason: "", catalog: catalog,
+        ok: true, motivo: "", reason: "", channels: catalog.channels, categories: catalog.categories,
+        channelIndexes: indexes, catalog: catalog,
         generatedAtEpoch: manifest.generatedAtEpoch,
+        expiresAtEpoch: manifest.generatedAtEpoch + 691200,
+        lastCheckEpoch: 0,
         generatedAt: SafeStr(manifest.generatedAt),
-        catalogSha256: expectedSha,
-        catalogBytes: actualBytes,
+        sha256: expectedSha, catalogSha256: expectedSha,
+        bytes: actualBytes, catalogBytes: actualBytes,
         channelCount: catalogCheck.channelCount,
         categoryCount: catalogCheck.categoryCount,
         sourceCount: catalogCheck.sourceCount,
