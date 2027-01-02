@@ -9,9 +9,32 @@ function InvApiBase() as String
     return "https://yt.chocolatemoo53.com"
 end function
 
-' Instancia de respaldo (Canadá) para la reproducción cuando la principal falla.
-function InvApiBackup() as String
-    return "https://invidious.nerdvpn.de"
+' Instancias de respaldo (build 565), en orden de prueba: solo instancias públicas de la lista oficial, distintas de la principal.
+' La instancia de respaldo anterior devolvía 401 en las pruebas y se retiró de la lista.
+function InvApiRespaldos() as Object
+    return ["https://invidious.tiekoetter.com"]
+end function
+
+' ¿La instancia pertenece a la lista de respaldo? Compara la URL completa.
+function InvApiEsRespaldo(inst as String) as Boolean
+    lista = InvApiRespaldos()
+    for each alt in lista
+        if inst = alt then return true
+    end for
+    return false
+end function
+
+' Instancia guardada en Ajustes: solo http(s) sin espacios, sin barra final, y distinta de la principal y de los respaldos. Vacía si no es válida.
+function InvApiPersonalizada(raw as String) as String
+    u = raw.Trim()
+    while Right(u, 1) = "/"
+        u = Left(u, Len(u) - 1)
+    end while
+    if u = "" then return ""
+    if not (Left(LCase(u), 8) = "https://" or Left(LCase(u), 7) = "http://") then return ""
+    if Instr(1, u, " ") > 0 then return ""
+    if u = InvApiBase() or InvApiEsRespaldo(u) then return ""
+    return u
 end function
 
 function InvApiUa() as String
@@ -637,17 +660,20 @@ function InvApiSiNo(condicion as Boolean) as String
     return "no"
 end function
 
-' Directo sin HLS en la instancia principal: se pide solo el HLS de la instancia de respaldo, con tiempo límite corto.
+' Directo sin HLS en la instancia principal: se piden HLS a las instancias de respaldo en orden, con tiempo límite corto por instancia.
 function InvApiLiveHlsBackup(vid as String) as String
     PraxiLogWrite("[Praxi][YouTube][Inv] directo sin HLS en la principal; se consulta HLS en el respaldo.")
-    info = InvApiDashWait(InvApiBackup(), vid, 8000)
-    if info.ok <> true
-        PraxiLogWrite("[Praxi][YouTube][Inv] HLS de respaldo: sin respuesta o sin flujo válido codigo=" + info.code.ToStr())
-        return ""
-    end if
-    hls = InvApiStr(info.hlsUrl)
-    if hls = "" then PraxiLogWrite("[Praxi][YouTube][Inv] HLS de respaldo: no disponible.")
-    return hls
+    lista = InvApiRespaldos()
+    n = 0
+    for each alt in lista
+        n = n + 1
+        info = InvApiDashWait(alt, vid, 8000)
+        hls = InvApiStr(info.hlsUrl)
+        if info.ok = true and hls <> "" then return hls
+        PraxiLogWrite("[Praxi][YouTube][Inv] HLS respaldo" + n.ToStr() + ": sin flujo HLS válido codigo=" + info.code.ToStr())
+    end for
+    PraxiLogWrite("[Praxi][YouTube][Inv] HLS de respaldo: no disponible.")
+    return ""
 end function
 
 ' Manifiesto DASH de directo: descarta las representaciones WebM como en VOD. ok=false si no hay cambios aplicables.
@@ -715,10 +741,11 @@ function InvApiLiveSinDash(res as Object) as Object
     return res
 end function
 
-' Papel de la instancia que dio el resultado, para el log: principal o respaldo.
+' Papel de la instancia que dio el resultado, para el log: principal, respaldo o personalizada (guardada en Ajustes).
 function InvApiPapel(inst as String) as String
-    if inst = InvApiBackup() then return "respaldo"
-    return "principal"
+    if InvApiEsRespaldo(inst) then return "respaldo"
+    if inst = InvApiBase() then return "principal"
+    return "personalizada"
 end function
 
 function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean, maxH as Integer) as Object
@@ -740,14 +767,14 @@ function InvApiDashFiltered(inst as String, vid as String, wantXml as Boolean, m
     end if
     
     res.hlsRole = res.instanceRole
-    if res.isLive = true and InvApiStr(res.hlsUrl) = "" and inst <> InvApiBackup()
+    if res.isLive = true and InvApiStr(res.hlsUrl) = "" and inst = InvApiBase()
         res.hlsUrl = InvApiLiveHlsBackup(vid)
         if InvApiStr(res.hlsUrl) <> "" then res.hlsRole = "respaldo"
     end if
     ' Build 564: en directos con HLS, la misma playlist con local=true es la primera alternativa tras el HLS directo.
     res.hlsLocalUrl = ""
     if res.isLive = true and InvApiStr(res.hlsUrl) <> "" then res.hlsLocalUrl = InvApiLocalUrl(InvApiStr(res.hlsUrl))
-    PraxiLogWrite("[Praxi][YouTube][Inv] flujos: hls=" + InvApiSiNo(InvApiStr(res.hlsUrl) <> "") + " dash=" + InvApiSiNo(res.directUrl <> "") + " directo=" + InvApiSiNo(res.isLive = true) + " respaldo=" + InvApiSiNo(inst = InvApiBackup()))
+    PraxiLogWrite("[Praxi][YouTube][Inv] flujos: hls=" + InvApiSiNo(InvApiStr(res.hlsUrl) <> "") + " dash=" + InvApiSiNo(res.directUrl <> "") + " directo=" + InvApiSiNo(res.isLive = true) + " respaldo=" + InvApiSiNo(InvApiEsRespaldo(inst)))
     if res.directUrl <> ""
         res.localUrl = InvApiLocalUrl(res.directUrl)
         if res.isLive = true
@@ -792,27 +819,47 @@ end function
 
 ' Reproducción: consulta principal y, si la API no entrega flujos, prueba la instancia alternativa.
 ' La pantalla puede solicitar después un segundo intento explícito si los flujos válidos no reproducen.
-function InvApiDashWithBackup(vid as String, wantXml as Boolean, maxH as Integer) as Object
+function InvApiDashWithBackup(vid as String, wantXml as Boolean, maxH as Integer, guardada as String) as Object
+    personal = InvApiPersonalizada(guardada)
+    if personal <> ""
+        res = InvApiDashFiltered(personal, vid, wantXml, maxH)
+        res.instance = personal
+        res.backupAttempted = false
+        PraxiLogWrite("[Praxi][YouTube][Inv] personalizada: ok=" + InvApiSiNo(res.ok = true) + " codigo=" + res.code.ToStr() + " motivo=" + InvApiStr(res.error))
+        if res.ok = true then return res
+    end if
     principal = InvApiDashFiltered(InvApiBase(), vid, wantXml, maxH)
     principal.instance = InvApiBase()
     principal.backupAttempted = false
     if principal.ok = true then return principal
     PraxiLogWrite("[Praxi][YouTube][Inv] API principal sin flujos; se consulta la instancia de respaldo.")
-    respaldo = InvApiDashFiltered(InvApiBackup(), vid, wantXml, maxH)
-    respaldo.instance = InvApiBackup()
-    respaldo.backupAttempted = true
-    PraxiLogWrite("[Praxi][YouTube][Inv] respaldo: ok=" + InvApiSiNo(respaldo.ok = true) + " codigo=" + respaldo.code.ToStr() + " motivo=" + InvApiStr(respaldo.error))
+    respaldo = InvApiDashRespaldos(vid, wantXml, maxH)
     if respaldo.ok = true then return respaldo
     principal.backupAttempted = true
     return principal
 end function
 
+' Prueba las instancias de respaldo en orden y devuelve la primera con flujos válidos. Si ninguna sirve, devuelve la última consultada con backupAttempted=true.
+' Los logs usan el número de respaldo, nunca la URL.
+function InvApiDashRespaldos(vid as String, wantXml as Boolean, maxH as Integer) as Object
+    ultimo = { ok: false, code: 0, error: "No hay instancias de respaldo configuradas.", instance: "", backupAttempted: true }
+    lista = InvApiRespaldos()
+    n = 0
+    for each alt in lista
+        n = n + 1
+        res = InvApiDashFiltered(alt, vid, wantXml, maxH)
+        res.instance = alt
+        res.backupAttempted = true
+        PraxiLogWrite("[Praxi][YouTube][Inv] respaldo" + n.ToStr() + ": ok=" + InvApiSiNo(res.ok = true) + " codigo=" + res.code.ToStr() + " motivo=" + InvApiStr(res.error))
+        if res.ok = true then return res
+        ultimo = res
+    end for
+    return ultimo
+end function
+
 ' Consulta directamente la instancia alternativa cuando los flujos de la principal no pudieron reproducirse.
 function InvApiDashBackup(vid as String, wantXml as Boolean, maxH as Integer) as Object
-    result = InvApiDashFiltered(InvApiBackup(), vid, wantXml, maxH)
-    result.instance = InvApiBackup()
-    result.backupAttempted = true
-    return result
+    return InvApiDashRespaldos(vid, wantXml, maxH)
 end function
 
 ' Entero de un valor de la API o de la petición; ausente o no numérico da 0.
@@ -1109,7 +1156,11 @@ function InvApiDestino(u as String) as String
     if u = "" then return "n/d"
     if Instr(1, LCase(u), "googlevideo.com") > 0 then return "googlevideo"
     host = InvApiHostOf(u)
-    if host = InvApiHostOf(InvApiBase()) or host = InvApiHostOf(InvApiBackup()) then return "instancia"
+    if host = InvApiHostOf(InvApiBase()) then return "instancia"
+    lista = InvApiRespaldos()
+    for each alt in lista
+        if host = InvApiHostOf(alt) then return "instancia"
+    end for
     return "otro"
 end function
 
@@ -1173,7 +1224,7 @@ sub runInvApi()
     end if
     if action = "dashfiltered"
         videoId = InvApiStr(req.id)
-        result = InvApiDashWithBackup(videoId, req.wantXml = true, InvApiIntOf(req.maxHeight))
+        result = InvApiDashWithBackup(videoId, req.wantXml = true, InvApiIntOf(req.maxHeight), InvApiStr(req.customInstance))
         result.videoId = videoId
         m.top.result = result
         return

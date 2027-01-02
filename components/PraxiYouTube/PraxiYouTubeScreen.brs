@@ -591,6 +591,7 @@ sub InvScrRun(action as String, data as Object)
         req.wantXml = InvScrLocalServerOn()
         req.maxHeight = InvScrVideoMaxHeight()
     end if
+    if action = "dashfiltered" then req.customInstance = InvScrValorInstanciaPersonalizada()
     if data.channelId <> invalid then req.channelId = InvScrStr(data.channelId)
     if data.id <> invalid then req.id = InvScrStr(data.id)
     if data.input <> invalid then req.input = InvScrStr(data.input)
@@ -707,7 +708,7 @@ sub OnInvApiResult()
         return
     end if
     if res.action = "dashfiltered" or res.action = "dashbackup"
-        if res.backupAttempted = true or InvScrStr(res.instance) = "https://invidious.nerdvpn.de" then m.backupAttempted = true
+        if res.backupAttempted = true then m.backupAttempted = true
     end if
     if res.ok <> true
         if res.action = "dashfiltered" or res.action = "dashbackup"

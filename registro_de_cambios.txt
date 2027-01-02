@@ -1,3 +1,9 @@
+## Build 573 | 01/01/2027 21:40 UTC-6 | YouTube · respaldo con varias instancias
+Motivo: El respaldo era una única instancia fija que devolvía 401 en las pruebas, y la instancia guardada en Ajustes no se usaba.
+Cambio: La instancia guardada en Ajustes se prueba primero en reproducción; luego la principal y una lista de respaldo en orden. El HLS de directos usa la misma lista. Se quita la comprobación fija de host en reproducción y pantalla.
+Archivos: components/PraxiYouTube/PraxiYouTubeApiTask.brs, components/PraxiYouTube/PraxiYouTubePlayback.brs, components/PraxiYouTube/PraxiYouTubeScreen.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: comprobado en estático: balance de bloques, palabras reservadas, llamadas nuevas definidas, firma de InvApiDashWithBackup en sus usos, diff limitado a PraxiYouTube, manifest y registro, sin URLs en logs nuevos; BrightScript y Roku no comprobados; la instancia de respaldo no está verificada. Impacto en otros módulos: ninguno; solo PraxiYouTube.
+
 ## Build 572 | 01/01/2027 | TV en vivo · catálogo publicado global
 
 Base: build 567, commit 83d47fc3ee314bd2d0bffcd9ebbb4768a645a3db; rama creada desde main después del commit documental 83e77f462ae59bd2c72ff73e21fa6d26d8ab3be7. El salto 568–571 es intencional: fueron pruebas de paridad y no se integran.

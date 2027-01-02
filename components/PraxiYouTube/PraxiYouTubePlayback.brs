@@ -135,7 +135,7 @@ end sub
 sub InvScrPlayFiltered(res as Object)
     m.retryQueue = []
     m.retryIndex = 0
-    if res.backupAttempted = true or InvScrStr(res.instance) = "https://invidious.nerdvpn.de" then m.backupAttempted = true
+    if res.backupAttempted = true then m.backupAttempted = true
     if InvScrStr(m.nowTitle) = "" then m.nowTitle = InvScrStr(res.title)
     m.currentIsLive = (res.isLive = true)
     liveLength = res.length
@@ -280,18 +280,24 @@ function InvScrPapel(streamFormat as String) as String
     return papel
 end function
 
+' Valor de la instancia personalizada guardada en Ajustes; vacío si no hay ninguna. La tarea de API la valida antes de usarla.
+function InvScrValorInstanciaPersonalizada() as String
+    if m.profileId = "" then return ""
+    section = CreateObject("roRegistrySection", "PraxiYouTube_" + m.profileId)
+    if section = invalid then return ""
+    raw = section.Read("user_prefs")
+    if raw = invalid or raw = "" then return ""
+    parsed = ParseJson(raw)
+    if parsed = invalid or Type(parsed) <> "roAssociativeArray" then return ""
+    if parsed.DoesExist("invidious.instance") <> true then return ""
+    valor = InvScrStr(parsed["invidious.instance"])
+    return valor.Trim()
+end function
+
 ' Solo indica si los ajustes guardan una instancia personalizada; nunca registra su valor.
 function InvScrInstanciaPersonalizada() as String
-    if m.profileId = "" then return "no guardada"
-    section = CreateObject("roRegistrySection", "PraxiYouTube_" + m.profileId)
-    if section = invalid then return "no guardada"
-    raw = section.Read("user_prefs")
-    if raw = invalid or raw = "" then return "no guardada"
-    parsed = ParseJson(raw)
-    if parsed = invalid or Type(parsed) <> "roAssociativeArray" then return "no guardada"
-    if parsed.DoesExist("invidious.instance") <> true then return "no guardada"
-    if InvScrStr(parsed["invidious.instance"]) = "" then return "no guardada"
-    return "guardada (sin uso)"
+    if InvScrValorInstanciaPersonalizada() = "" then return "no guardada"
+    return "guardada (se prueba primero en reproducción)"
 end function
 
 ' Estado del servidor local según el ajuste del usuario.
