@@ -329,6 +329,8 @@ sub LiveFavoritesFinalizePage()
 end sub
 
 sub LiveFavoritesRebuildContent()
+    nodeClock = CreateObject("roTimespan")
+    if nodeClock <> invalid then nodeClock.Mark()
     selectedKey = ""
     if m.liveTvScreen <> invalid
         oldIndex = m.liveTvScreen.selectedIndex
@@ -395,6 +397,9 @@ sub LiveFavoritesRebuildContent()
         end if
         m.liveTvScreen.selectedIndex = newIndex
     end if
+    nodeMs = 0
+    if nodeClock <> invalid then nodeMs = Int(nodeClock.TotalMilliseconds())
+    PraxiProviderLog("TV", "[Cache TV] etapa=construir_nodos | ms=" + nodeMs.ToStr() + " | categoria_inicial=favoritos | nodos=" + m.items.Count().ToStr() + " | overlay=" + LiveChannelStateCount().ToStr())
 end sub
 
 sub ToggleLiveFavoriteForCurrentChannel()
