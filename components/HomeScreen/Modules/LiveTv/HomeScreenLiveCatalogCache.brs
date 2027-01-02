@@ -31,15 +31,73 @@ sub OnPraxiTimeSyncVersionChanged(event as Object)
     end if
 end sub
 
+function LiveCatalogBuildConsumerSnapshot(snapshot as Object) as Object
+    if snapshot = invalid or snapshot.channels = invalid or snapshot.categories = invalid or snapshot.channelIndexes = invalid then return invalid
+    channels = []
+    localById = {}
+    for each sourceChannel in snapshot.channels
+        copied = LivePopularDeltaCloneChannel(sourceChannel)
+        if copied = invalid and sourceChannel <> invalid
+            copied = {}
+            for each fieldName in sourceChannel
+                copied[fieldName] = sourceChannel[fieldName]
+            end for
+        end if
+        if copied <> invalid
+            channels.Push(copied)
+            key = SafeStr(copied.id).Trim()
+            if key = "" then key = SafeStr(copied.channelCode).Trim()
+            if key <> "" then localById[LCase(key)] = copied
+        end if
+    end for
+    categories = []
+    for each sourceCategory in snapshot.categories
+        if sourceCategory <> invalid and Type(sourceCategory) = "roAssociativeArray"
+            copiedCategory = {}
+            for each fieldName in sourceCategory
+                copiedCategory[fieldName] = sourceCategory[fieldName]
+            end for
+            categories.Push(copiedCategory)
+        else
+            categories.Push(sourceCategory)
+        end if
+    end for
+    byCategory = {}
+    sourceByCategory = snapshot.channelIndexes.byCategory
+    if sourceByCategory <> invalid
+        for each categoryKey in sourceByCategory
+            ordered = []
+            for each sourceChannel in sourceByCategory[categoryKey]
+                key = SafeStr(sourceChannel.id).Trim()
+                if key = "" then key = SafeStr(sourceChannel.channelCode).Trim()
+                if key <> "" and localById.DoesExist(LCase(key)) then ordered.Push(localById[LCase(key)])
+            end for
+            byCategory[categoryKey] = ordered
+        end for
+    else
+        for each channel in channels
+            categoryKey = LCase(SafeStr(channel.categoryName).Trim())
+            if categoryKey = "" then categoryKey = "otros"
+            ordered = byCategory[categoryKey]
+            if ordered = invalid then ordered = []
+            ordered.Push(channel)
+            byCategory[categoryKey] = ordered
+        end for
+    end if
+    return { channels: channels, categories: categories, channelIndexes: { byCategory: byCategory, byId: localById } }
+end function
+
 sub StartLiveCatalogCacheDecision()
     snapshot = invalid
     if m.global.GetField("publishedCatalogSnapshot") <> invalid then snapshot = m.global.publishedCatalogSnapshot
     if snapshot <> invalid and snapshot.channels <> invalid and snapshot.categories <> invalid and snapshot.channelIndexes <> invalid
+        consumerSnapshot = LiveCatalogBuildConsumerSnapshot(snapshot)
+        if consumerSnapshot = invalid then return
         result = {
             ok: true,
-            channels: snapshot.channels,
-            categories: snapshot.categories,
-            channelIndexes: snapshot.channelIndexes,
+            channels: consumerSnapshot.channels,
+            categories: consumerSnapshot.categories,
+            channelIndexes: consumerSnapshot.channelIndexes,
             generatedAtEpoch: snapshot.generatedAtEpoch,
             expiresAtEpoch: snapshot.expiresAtEpoch,
             lastCheckEpoch: snapshot.lastCheckEpoch,
