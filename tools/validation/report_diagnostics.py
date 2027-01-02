@@ -9,7 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 log_path = pathlib.Path(sys.argv[1])
 baseline_path = ROOT / "tools/validation/brighterscript-baseline.json"
 text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.exists() else ""
-pattern = re.compile(r"^(?P<file>.+?\\.brs):(?P<line>\\d+):(?P<column>\\d+) - (?P<severity>error|warning) (?P<code>BS\\d+): (?P<message>.*)$")
+pattern = re.compile(r"^(?P<file>.+?\.brs):(?P<line>\d+):(?P<column>\d+) - (?P<severity>error|warning) (?P<code>BS\d+): (?P<message>.*)$")
 actual = []
 for raw in text.splitlines():
     line = re.sub(r"^.*?Z ", "", raw)
@@ -42,7 +42,7 @@ if missing:
         if missing[key(item)] > 0:
             print(f"  {item['file']}:{item['line']}:{item['column']} {item['code']} {item['message']}", file=sys.stderr)
 
-found = re.search(r"Found (\\d+) errors?", text)
+found = re.search(r"Found (\d+) errors?", text)
 if found and int(found.group(1)) != len(actual):
     print(f"El compilador informó {found.group(1)} errores, pero se analizaron {len(actual)} diagnósticos.", file=sys.stderr)
     sys.exit(2)
