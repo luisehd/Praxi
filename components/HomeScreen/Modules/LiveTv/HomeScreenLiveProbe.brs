@@ -1182,13 +1182,15 @@ end sub
 ' Descarga y combina las fuentes registradas para "spa" o para el código de un país.
 sub StartLiveLocalTask(sourceKey as String)
     if m.liveLocalTask <> invalid then return
-    if sourceKey = "popular" and m.global.publishedCatalogRefreshActive = true
-        m.liveCatalogLocalFallbackPending = true
+    if sourceKey = "popular"
+        if m.global.GetField("publishedCatalogRefreshRequest") <> invalid
+            m.global.publishedCatalogRefreshRequest = { reason: "TV_respaldo_local_solicitado" }
+        end if
+        PraxiProviderLog("TV", "CACHE catálogo | respaldo_local=solicitado_al_coordinador | origen=MainScene")
         return
     end if
-    if sourceKey = "popular" then m.global.liveLocalFallbackActive = true
     m.liveLocalError = ""
-    m.liveLocalTask = CreateObject("roSGNode", "LiveLocalTask")
+    m.liveLocalTask = CreateObject("roSGNode", "LiveSourceTask")
     if m.liveLocalTask = invalid
         m.liveLocalError = "No se pudo crear la tarea de parrilla local."
         if m.liveGuideActive = true
@@ -1197,7 +1199,6 @@ sub StartLiveLocalTask(sourceKey as String)
             SetGridError("TV en vivo", m.liveLocalError)
         end if
         PraxiProviderLog("TV", "GUÍA: no se pudo crear LiveLocalTask")
-        if sourceKey = "popular" then m.global.liveLocalFallbackActive = false
         return
     end if
     m.liveLocalTask.sourceKey = sourceKey
@@ -1270,7 +1271,6 @@ sub OnLiveLocalTaskResult(event as Object)
     if m.liveLocalTask <> invalid then localSourceKey = SafeStr(m.liveLocalTask.sourceKey)
     m.liveLocalTaskClock = invalid
     m.liveLocalTask = invalid
-    if localSourceKey = "popular" then m.global.liveLocalFallbackActive = false
     channelCount = 0
     categoryCount = 0
     sourceName = "local"
@@ -1316,7 +1316,7 @@ sub OnLiveLocalTaskResult(event as Object)
         if loadedKey = "popular"
             LiveGuideStoreSource(loadedKey, result)
             m.liveCatalogExpiredFallback = invalid
-            LiveCatalogQueueCacheWrite(result)
+            ' El catálogo publicado se persiste exclusivamente desde MainScene.
             m.allPortalLiveChannels = result.channels
             if m.allPortalLiveChannels = invalid then m.allPortalLiveChannels = []
             m.liveChannelsByCategory = {}

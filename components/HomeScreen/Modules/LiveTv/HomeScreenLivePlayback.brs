@@ -240,7 +240,7 @@ end sub
 function StartLiveLocalRefresh(idx as Integer) as Boolean
     if idx < 0 or idx >= m.items.Count() then return false
     CancelLiveLocalRefresh()
-    task = CreateObject("roSGNode", "LiveLocalTask")
+    task = CreateObject("roSGNode", "LiveSourceTask")
     if task = invalid
         PraxiProviderLog("TV", "RECONEXIÓN: no se pudo crear tarea de actualización de fuentes; se usará la fuente actual")
         return false
