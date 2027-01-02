@@ -1189,7 +1189,6 @@ sub StartLiveLocalTask(sourceKey as String)
         PraxiProviderLog("TV", "CACHE catálogo | respaldo_local=solicitado_al_coordinador | origen=MainScene")
         return
     end if
-    if sourceKey = "popular" then m.global.liveLocalFallbackActive = true
     m.liveLocalError = ""
     m.liveLocalTask = CreateObject("roSGNode", "LiveSourceTask")
     if m.liveLocalTask = invalid
