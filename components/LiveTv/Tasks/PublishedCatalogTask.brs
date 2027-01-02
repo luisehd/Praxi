@@ -29,8 +29,11 @@ function PublishedCatalogSafeUrl(value as Dynamic) as Boolean
     if Type(value) <> "String" and Type(value) <> "roString" then return false
     url = value.Trim()
     if url = "" or url <> value then return false
+    if Instr(1, url, " ") > 0 or Instr(1, url, Chr(10)) > 0 or Instr(1, url, Chr(13)) > 0 then return false
     lowerUrl = LCase(url)
-    return Left(lowerUrl, 7) = "http://" or Left(lowerUrl, 8) = "https://"
+    if Left(lowerUrl, 7) <> "http://" and Left(lowerUrl, 8) <> "https://" then return false
+    if Instr(1, lowerUrl, "token=") > 0 or Instr(1, lowerUrl, "access_token=") > 0 then return false
+    return true
 end function
 
 function PublishedCatalogSafeHeaderValue(value as Dynamic) as Boolean
@@ -174,6 +177,9 @@ function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Obj
             if not PublishedCatalogSafeUrl(urls[optionIndex]) then result.reason = "url_alternativa_invalida" : return result
             sourceCode = SafeStr(sources[optionIndex])
             if not PublishedCatalogSourceAllowed(sourceCode) then result.reason = "fuente_alternativa_invalida" : return result
+            sourceMap = manifest.sources
+            sourceEntry = sourceMap[sourceCode]
+            if sourceEntry = invalid or sourceEntry.metrics = invalid or sourceEntry.metrics.available <> true then result.reason = "fuente_alternativa_no_disponible" : return result
             headerStatus = PublishedCatalogHeaderMap(headersList[optionIndex])
             if not headerStatus.ok then result.reason = headerStatus.reason : return result
             headersList[optionIndex] = headerStatus.headers

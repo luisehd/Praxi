@@ -1303,6 +1303,8 @@ sub ExitLiveGuideToMenu()
     end if
     m.liveCatalogPendingCache = invalid
     m.liveCatalogExpiredFallback = invalid
+    m.liveCatalogPendingWrite = invalid
+    m.liveCatalogWriteCompletionClock = invalid
     if m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular") then m.liveSourceCache.Delete("popular")
     m.allPortalLiveChannels = invalid
     m.liveChannelsByCategory = {}
@@ -1312,6 +1314,17 @@ sub ExitLiveGuideToMenu()
     m.livePopularCategoryPositions = {}
     m.livePopularEditorialPositions = {}
     m.livePopularTotalChannels = 0
+    m.liveProbeQueue = []
+    m.liveProbeOk = {}
+    m.liveProbeInFlight = {}
+    m.liveProbeOrphans = []
+    m.liveProbeResultCache = {}
+    m.livePlaybackScores = {}
+    m.liveProbeLoadedKeys = {}
+    m.liveProbeRetryQueue = []
+    m.liveProbeRetryInFlight = {}
+    m.liveProbeReasons = {}
+    m.liveGuideCategoryCounts = {}
     m.liveLocalLoaded = false
     m.liveCatalogCacheApplied = false
     m.liveCatalogCacheMode = false

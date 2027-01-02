@@ -20,6 +20,7 @@ sub init()
     m.publishedCatalogCacheValid = false
     m.publishedCatalogPreviousCount = 0
     m.publishedCatalogPreviousHash = ""
+    m.publishedCatalogPreviousGeneratedAt = 0
     m.publishedCatalogLastCheckEpoch = 0
     m.publishedCatalogStartupReady = false
     m.publishedCatalogRefreshTimer = m.top.FindNode("publishedCatalogRefreshTimer")
@@ -104,6 +105,7 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
         m.publishedCatalogCacheValid = true
         m.publishedCatalogPreviousCount = Int(result.channelCount)
         m.publishedCatalogPreviousHash = SafeStr(result.catalogSha256)
+        m.publishedCatalogPreviousGeneratedAt = Int(result.generatedAtEpoch)
         m.publishedCatalogLastCheckEpoch = Int(result.lastCheckEpoch)
         registry = CreateObject("roRegistrySection", "PraxiTvCatalog")
         if registry <> invalid and m.publishedCatalogPreviousHash <> ""
@@ -199,9 +201,9 @@ sub OnPublishedCatalogRefreshResult(event as Object)
         return
     end if
     newHash = SafeStr(result.catalogSha256)
-    if m.publishedCatalogCacheValid and newHash <> "" and newHash = m.publishedCatalogPreviousHash
+    if m.publishedCatalogCacheValid and newHash <> "" and newHash = m.publishedCatalogPreviousHash and generated <= m.publishedCatalogPreviousGeneratedAt
         m.global.publishedCatalogRefreshActive = false
-        if nowEpoch > 0 then MainScenePersistCatalogMeta(generated, newHash, Int(result.catalogBytes), newCount, nowEpoch)
+        if nowEpoch > 0 then MainScenePersistCatalogMeta(m.publishedCatalogPreviousGeneratedAt, newHash, Int(result.catalogBytes), newCount, nowEpoch)
         m.publishedCatalogLastCheckEpoch = nowEpoch
         PraxiCacheTvLog("sin cambios | canales=" + newCount.ToStr() + " | sha256=coincidente | caché=conservada")
         result.catalog = invalid
@@ -249,6 +251,7 @@ sub OnPublishedCatalogWriteResult(event as Object)
         m.publishedCatalogCacheValid = true
         m.publishedCatalogPreviousCount = pending.count
         m.publishedCatalogPreviousHash = pending.sha256
+        m.publishedCatalogPreviousGeneratedAt = pending.generatedAtEpoch
         m.publishedCatalogLastCheckEpoch = pending.lastCheckEpoch
         m.publishedCatalogMeta = { lastUpdateEpoch: pending.generatedAtEpoch, hash: pending.sha256, count: pending.count, bytes: pending.bytes }
         MainScenePersistCatalogMeta(pending.generatedAtEpoch, pending.sha256, pending.bytes, pending.count, pending.lastCheckEpoch)
