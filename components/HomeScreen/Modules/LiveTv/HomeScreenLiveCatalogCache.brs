@@ -210,7 +210,7 @@ sub StartLiveCatalogCacheDecision()
     task = CreateObject("roSGNode", "LiveCatalogCacheTask")
     if task = invalid
         PraxiProviderLog("TV", "CACHE catálogo | lectura=no_disponible | decisión=procesar_desde_cero")
-        if m.liveGuideActive = true then StartLiveLocalTask("popular")
+        if m.liveGuideActive = true then StartLiveCatalogLocalFallbackIfNeeded()
         return
     end if
     task.action = "read"
@@ -254,7 +254,7 @@ sub OnLiveCatalogCacheReadResult(event as Object)
             if result.esperado <> invalid then tokenDetail = tokenDetail + " | esperado=" + SafeStr(result.esperado)
         end if
         PraxiProviderLog("TV", "CACHE catálogo | existe=" + Tern(result <> invalid and result.exists = true, "si", "no") + " | decisión=procesar_desde_cero | motivo=" + reason + tokenDetail + " | bytes=" + bytes.ToStr() + " | lecturaMs=" + readMs.ToStr() + " | parseoMs=" + parseMs.ToStr())
-        if m.liveGuideActive = true then StartLiveLocalTask("popular")
+        if m.liveGuideActive = true then StartLiveCatalogLocalFallbackIfNeeded()
         return
     end if
     m.liveCatalogPendingCache = result
@@ -298,14 +298,14 @@ sub LiveCatalogEvaluatePendingCache(forceProvisional as Boolean)
     age = nowEpoch - generated
     if generated <= 0 or expires <= generated or age < -300
         PraxiProviderLog("TV", "CACHE catálogo | decisión=procesar_desde_cero | motivo=timestamp_futuro_o_invalido")
-        if m.liveGuideActive = true then StartLiveLocalTask("popular")
+        if m.liveGuideActive = true then StartLiveCatalogLocalFallbackIfNeeded()
         return
     end if
     if age < 0 then age = 0
     if nowEpoch >= expires
         m.liveCatalogExpiredFallback = result
         PraxiProviderLog("TV", "CACHE catálogo | decisión=procesar_desde_cero | validez=vencido | edadSeg=" + age.ToStr() + " | canales=" + SafeStr(result.channelCount) + " | categorias=" + SafeStr(result.categoryCount))
-        if m.liveGuideActive = true then StartLiveLocalTask("popular")
+        if m.liveGuideActive = true then StartLiveCatalogLocalFallbackIfNeeded()
         return
     end if
     m.liveCatalogCacheProvisional = false
@@ -350,6 +350,26 @@ sub LiveCatalogApplyCachedResult(result as Object, validity as String)
         if m.player <> invalid then UpdateLivePreviewInfo()
         StartLiveEpgIfNeeded()
     end if
+end sub
+
+sub StartLiveCatalogLocalFallbackIfNeeded()
+    if m.liveGlobalFallbackPending = true then return
+    if m.liveLocalTask <> invalid then return
+    if m.global.publishedCatalogRefreshActive = true
+        m.liveCatalogLocalFallbackPending = true
+        PraxiProviderLog("TV", "CACHE catálogo | respaldo_local=esperando_descarga_publicada")
+        return
+    end if
+    m.liveCatalogLocalFallbackPending = false
+    StartLiveLocalTask("popular")
+end sub
+
+sub OnPublishedCatalogRefreshActiveChanged(event as Object)
+    if event.GetData() = true then return
+    if m.liveCatalogLocalFallbackPending <> true or m.liveGuideActive <> true then return
+    m.liveCatalogLocalFallbackPending = false
+    PraxiProviderLog("TV", "CACHE catálogo | respaldo_local=revalidar_cache_tras_refresco")
+    StartLiveCatalogCacheDecision()
 end sub
 
 sub StartLiveCatalogRefreshIfAllowed()

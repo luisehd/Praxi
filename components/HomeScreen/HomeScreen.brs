@@ -96,6 +96,17 @@ sub init()
     InitializeHomeScreenVodState()
     InitializeHomeScreenLiveTvState()
     m.liveCatalogGlobalTimer = invalid
+    m.liveCatalogLocalFallbackPending = false
+    if m.global.GetField("publishedCatalogRefreshActive") <> invalid
+        m.global.ObserveField("publishedCatalogRefreshActive", "OnPublishedCatalogRefreshActiveChanged")
+    end if
+    catalogRegistry = CreateObject("roRegistrySection", "PraxiTvCatalog")
+    if catalogRegistry <> invalid
+        savedCount = Int(Val(catalogRegistry.Read("channelCount")))
+        if savedCount > 0
+            m.liveCatalogMeta = { lastUpdateEpoch: Int(Val(catalogRegistry.Read("generatedAtEpoch"))), hash: catalogRegistry.Read("catalogSha256"), count: savedCount, bytes: Int(Val(catalogRegistry.Read("catalogBytes"))) }
+        end if
+    end if
     m.top.ObserveField("start", "OnStart")
     m.top.ObserveField("halt",  "OnHalt")
     m.profileSwitchTimer = m.top.FindNode("profileSwitchTimer")

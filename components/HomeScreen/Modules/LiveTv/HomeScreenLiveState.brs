@@ -99,6 +99,7 @@ sub InitializeHomeScreenLiveTvState()
     m.liveCatalogCacheApplied = false
     m.liveCatalogCacheMode = false
     m.liveCatalogCacheProvisional = false
+    m.liveCatalogLocalFallbackPending = false
     m.liveCatalogMeta = { lastUpdateEpoch: 0, hash: "", count: 0, bytes: 0 }
     m.liveCatalogCacheGeneratedAt = "0"
     m.liveCatalogRefreshTask = invalid

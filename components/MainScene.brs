@@ -7,6 +7,10 @@ sub init()
         return
     end if
 
+    if m.global.GetField("publishedCatalogRefreshActive") = invalid then m.global.AddField("publishedCatalogRefreshActive", "boolean", true)
+    if m.global.GetField("liveLocalFallbackActive") = invalid then m.global.AddField("liveLocalFallbackActive", "boolean", true)
+    m.global.publishedCatalogRefreshActive = false
+    m.global.liveLocalFallbackActive = false
     m.startupReady = true
     m.startupStarted = false
     m.publishedCatalogCacheReadTask = invalid
@@ -139,12 +143,18 @@ sub CompletePublishedCatalogStartup()
 end sub
 
 sub StartPublishedCatalogRefresh(reason as String)
+    if m.global.liveLocalFallbackActive = true
+        PraxiCacheTvLog("refresco pospuesto | motivo=generacion_local_en_curso")
+        return
+    end if
     if m.publishedCatalogTask <> invalid or m.publishedCatalogWriteTask <> invalid
         PraxiCacheTvLog("refresco omitido | motivo=en_curso | solicitud=" + reason)
         return
     end if
+    m.global.publishedCatalogRefreshActive = true
     task = CreateObject("roSGNode", "PublishedCatalogTask")
     if task = invalid
+        m.global.publishedCatalogRefreshActive = false
         PraxiCacheTvLog("refresco fallido | etapa=crear_tarea | motivo=tarea_no_disponible")
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
@@ -166,6 +176,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     m.publishedCatalogTask = invalid
     result = event.GetData()
     if result = invalid or result.ok <> true
+        m.global.publishedCatalogRefreshActive = false
         reason = "resultado_invalido"
         if result <> invalid then reason = SafeStr(result.reason)
         PraxiCacheTvLog("descarga fallida | motivo=" + reason + " | cacheAnterior=" + MainSceneTern(m.publishedCatalogCacheValid, "conservada", "ausente") + " | respaldoLocal=al_entrar_a_TV")
@@ -175,6 +186,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     nowEpoch = MainSceneNowEpoch()
     generated = Int(result.generatedAtEpoch)
     if generated <= 0 or (nowEpoch > 0 and generated > nowEpoch + 300)
+        m.global.publishedCatalogRefreshActive = false
         PraxiCacheTvLog("publicación rechazada | motivo=fecha_generacion_futura_o_invalida")
         result.catalog = invalid
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
@@ -182,6 +194,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     end if
     newCount = Int(result.channelCount)
     if m.publishedCatalogPreviousCount > 0 and newCount * 100 < m.publishedCatalogPreviousCount * 90
+        m.global.publishedCatalogRefreshActive = false
         PraxiCacheTvLog("publicación rechazada | motivo=caida_mayor_al_10_por_ciento | canalesAnteriores=" + m.publishedCatalogPreviousCount.ToStr() + " | canalesNuevos=" + newCount.ToStr())
         result.catalog = invalid
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
@@ -189,6 +202,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     end if
     newHash = SafeStr(result.catalogSha256)
     if m.publishedCatalogCacheValid and newHash <> "" and newHash = m.publishedCatalogPreviousHash
+        m.global.publishedCatalogRefreshActive = false
         if nowEpoch > 0 then MainScenePersistCatalogMeta(generated, newHash, Int(result.catalogBytes), newCount, nowEpoch)
         m.publishedCatalogLastCheckEpoch = nowEpoch
         PraxiCacheTvLog("sin cambios | canales=" + newCount.ToStr() + " | sha256=coincidente | caché=conservada")
@@ -198,6 +212,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     if nowEpoch <= 0 then nowEpoch = generated
     cacheTask = CreateObject("roSGNode", "LiveCatalogCacheTask")
     if cacheTask = invalid
+        m.global.publishedCatalogRefreshActive = false
         PraxiCacheTvLog("escritura fallida | etapa=crear_tarea | motivo=tarea_no_disponible")
         result.catalog = invalid
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
@@ -228,6 +243,7 @@ sub OnPublishedCatalogWriteResult(event as Object)
     if task = invalid or m.publishedCatalogWriteTask = invalid then return
     if not task.isSameNode(m.publishedCatalogWriteTask) then return
     m.publishedCatalogWriteTask = invalid
+    m.global.publishedCatalogRefreshActive = false
     result = event.GetData()
     pending = m.publishedCatalogPendingMeta
     m.publishedCatalogPendingMeta = invalid

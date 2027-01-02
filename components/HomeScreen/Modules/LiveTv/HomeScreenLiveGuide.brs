@@ -1277,6 +1277,8 @@ sub ExitLiveGuideToMenu()
     ReleaseLiveEntryOverlayTimeout()
     StopLiveChannelProbe()
     CancelLiveGuideLocalTask()
+    m.liveCatalogLocalFallbackPending = false
+    m.global.liveLocalFallbackActive = false
     HideLiveEntryOverlay("back")
     m.liveGuideActive = false
     m.liveGuideGenreSelected = false

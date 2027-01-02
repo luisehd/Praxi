@@ -1182,6 +1182,11 @@ end sub
 ' Descarga y combina las fuentes registradas para "spa" o para el código de un país.
 sub StartLiveLocalTask(sourceKey as String)
     if m.liveLocalTask <> invalid then return
+    if sourceKey = "popular" and m.global.publishedCatalogRefreshActive = true
+        m.liveCatalogLocalFallbackPending = true
+        return
+    end if
+    if sourceKey = "popular" then m.global.liveLocalFallbackActive = true
     m.liveLocalError = ""
     m.liveLocalTask = CreateObject("roSGNode", "LiveLocalTask")
     if m.liveLocalTask = invalid
@@ -1192,6 +1197,7 @@ sub StartLiveLocalTask(sourceKey as String)
             SetGridError("TV en vivo", m.liveLocalError)
         end if
         PraxiProviderLog("TV", "GUÍA: no se pudo crear LiveLocalTask")
+        if sourceKey = "popular" then m.global.liveLocalFallbackActive = false
         return
     end if
     m.liveLocalTask.sourceKey = sourceKey
@@ -1260,8 +1266,11 @@ sub OnLiveLocalTaskResult(event as Object)
     end if
     elapsedSeconds = 0
     if m.liveLocalTaskClock <> invalid then elapsedSeconds = Int(m.liveLocalTaskClock.TotalMilliseconds() / 1000)
+    localSourceKey = ""
+    if m.liveLocalTask <> invalid then localSourceKey = SafeStr(m.liveLocalTask.sourceKey)
     m.liveLocalTaskClock = invalid
     m.liveLocalTask = invalid
+    if localSourceKey = "popular" then m.global.liveLocalFallbackActive = false
     channelCount = 0
     categoryCount = 0
     sourceName = "local"
