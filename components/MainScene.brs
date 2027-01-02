@@ -11,6 +11,8 @@ sub init()
     if m.global.GetField("liveLocalFallbackActive") = invalid then m.global.AddField("liveLocalFallbackActive", "boolean", true)
     if m.global.GetField("publishedCatalogCacheValid") = invalid then m.global.AddField("publishedCatalogCacheValid", "boolean", true)
     if m.global.GetField("publishedCatalogState") = invalid then m.global.AddField("publishedCatalogState", "string", true)
+    if m.global.GetField("publishedCatalogSnapshot") = invalid then m.global.AddField("publishedCatalogSnapshot", "assocarray", true)
+    if m.global.GetField("publishedCatalogEmergencySnapshot") = invalid then m.global.AddField("publishedCatalogEmergencySnapshot", "assocarray", true)
     m.global.publishedCatalogRefreshActive = false
     m.global.publishedCatalogCacheValid = false
     m.global.publishedCatalogState = "cargando"
@@ -117,28 +119,49 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
     if not task.isSameNode(m.publishedCatalogCacheReadTask) then return
     m.publishedCatalogCacheReadTask = invalid
     result = event.GetData()
-    if result <> invalid and result.ok = true
-        m.publishedCatalogCacheValid = true
-        m.global.publishedCatalogCacheValid = true
-        SetPublishedCatalogState("listo")
-        m.publishedCatalogPreviousCount = Int(result.channelCount)
-        m.publishedCatalogPreviousHash = SafeStr(result.catalogSha256)
-        m.publishedCatalogPreviousGeneratedAt = Int(result.generatedAtEpoch)
-        m.publishedCatalogLastCheckEpoch = Int(result.lastCheckEpoch)
-        registry = CreateObject("roRegistrySection", "PraxiTvCatalog")
-        if registry <> invalid and m.publishedCatalogPreviousHash <> ""
-            storedCheck = Int(Val(registry.Read("lastCheckEpoch")))
-            if storedCheck > m.publishedCatalogLastCheckEpoch then m.publishedCatalogLastCheckEpoch = storedCheck
+    if result <> invalid and result.ok = true and result.channels <> invalid and result.categories <> invalid and result.channelIndexes <> invalid
+        nowEpoch = MainSceneNowEpoch()
+        generated = Int(result.generatedAtEpoch)
+        expires = Int(result.expiresAtEpoch)
+        snapshot = {
+            channels: result.channels,
+            categories: result.categories,
+            channelIndexes: result.channelIndexes,
+            generatedAtEpoch: generated,
+            expiresAtEpoch: expires,
+            lastCheckEpoch: Int(result.lastCheckEpoch),
+            sha256: SafeStr(result.catalogSha256),
+            bytes: Int(result.bytes),
+            origin: SafeStr(result.origin)
+        }
+        m.global.publishedCatalogEmergencySnapshot = snapshot
+        cacheFresh = (generated > 0 and expires > generated and nowEpoch > 0 and nowEpoch < expires and nowEpoch - generated >= -300)
+        if cacheFresh
+            m.global.publishedCatalogSnapshot = snapshot
+            m.publishedCatalogCacheValid = true
+            m.global.publishedCatalogCacheValid = true
+            m.publishedCatalogPreviousCount = result.channels.Count()
+            m.publishedCatalogPreviousHash = snapshot.sha256
+            m.publishedCatalogPreviousGeneratedAt = generated
+            m.publishedCatalogLastCheckEpoch = snapshot.lastCheckEpoch
+            registry = CreateObject("roRegistrySection", "PraxiTvCatalog")
+            if registry <> invalid and m.publishedCatalogPreviousHash <> ""
+                storedCheck = Int(Val(registry.Read("lastCheckEpoch")))
+                if storedCheck > m.publishedCatalogLastCheckEpoch then m.publishedCatalogLastCheckEpoch = storedCheck
+            end if
+            m.publishedCatalogMeta = { lastUpdateEpoch: generated, hash: m.publishedCatalogPreviousHash, count: m.publishedCatalogPreviousCount, bytes: snapshot.bytes }
+            PraxiCacheTvLog("caché disponible | canales=" + m.publishedCatalogPreviousCount.ToStr() + " | edadMax=8d | origen=" + snapshot.origin)
+            SetPublishedCatalogState("listo")
+        else
+            m.publishedCatalogCacheValid = false
+            m.global.publishedCatalogCacheValid = false
+            PraxiCacheTvLog("caché estructural conservada como emergencia | canales=" + result.channels.Count().ToStr() + " | origen=" + snapshot.origin + " | decisión=no_publicar_vencido")
+            SetPublishedCatalogState("cargando")
         end if
-        m.publishedCatalogMeta = { lastUpdateEpoch: result.generatedAtEpoch, hash: m.publishedCatalogPreviousHash, count: m.publishedCatalogPreviousCount, bytes: Int(result.catalogBytes) }
-        PraxiCacheTvLog("caché disponible | canales=" + m.publishedCatalogPreviousCount.ToStr() + " | edadMax=8d | origen=" + SafeStr(result.origin))
-        result.channels = invalid
-        result.categories = invalid
-        result.channelIndexes = invalid
         nowEpoch = MainSceneNowEpoch()
         lastCheck = m.publishedCatalogLastCheckEpoch
         CompletePublishedCatalogStartup()
-        if lastCheck <= 0 or nowEpoch <= 0 or nowEpoch - lastCheck >= 21600 or nowEpoch < lastCheck - 300
+        if not cacheFresh or lastCheck <= 0 or nowEpoch <= 0 or nowEpoch - lastCheck >= 21600 or nowEpoch < lastCheck - 300
             StartPublishedCatalogRefresh("inicio_app")
         end if
     else
@@ -146,6 +169,8 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
         if result <> invalid then reason = SafeStr(result.reason)
         m.publishedCatalogCacheValid = false
         m.global.publishedCatalogCacheValid = false
+        m.global.publishedCatalogSnapshot = invalid
+        m.global.publishedCatalogEmergencySnapshot = invalid
         m.publishedCatalogPreviousCount = 0
         m.publishedCatalogPreviousHash = ""
         PraxiCacheTvLog("sin caché vigente | motivo=" + reason + " | decisión=descargar_en_segundo_plano")
