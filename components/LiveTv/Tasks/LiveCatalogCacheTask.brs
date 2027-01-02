@@ -1831,7 +1831,8 @@ function LiveCatalogCacheNormalizeResult(rawResult as Object) as Object
         generated = LiveCatalogCacheEpoch(rawResult.generatedAtEpoch)
         expires = LiveCatalogCacheEpoch(rawResult.expiresAtEpoch)
         lastCheck = LiveCatalogCacheEpoch(rawResult.lastCheckEpoch)
-        bytes = LiveCatalogCacheInt(rawResult.bytes)
+        bytes = LiveCatalogCacheInt(rawResult.catalogBytes)
+        if bytes <= 0 then bytes = LiveCatalogCacheInt(rawResult.bytes)
         sha = SafeStr(rawResult.sha256)
         if sha = "" then sha = SafeStr(rawResult.catalogSha256)
         reason = ""
