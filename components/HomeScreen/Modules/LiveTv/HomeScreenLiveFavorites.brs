@@ -189,14 +189,21 @@ end function
 function LiveFavoritesFindCurrentChannel(record as Object) as Object
     if record = invalid then return invalid
     sourceChannels = m.liveFavoritesSourceChannels
-    if sourceChannels = invalid or sourceChannels.Count() = 0
+    if sourceChannels = invalid
         if m.livePublishedCatalogSnapshotRef <> invalid then sourceChannels = m.livePublishedCatalogSnapshotRef.channels
     end if
-    if (sourceChannels = invalid or sourceChannels.Count() = 0) and m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular")
-        publishedCache = m.liveSourceCache["popular"]
-        if publishedCache <> invalid then sourceChannels = publishedCache.channels
+    if sourceChannels <> invalid
+        if sourceChannels.Count() = 0
+            if m.livePublishedCatalogSnapshotRef <> invalid then sourceChannels = m.livePublishedCatalogSnapshotRef.channels
+        end if
     end if
-    if sourceChannels = invalid or sourceChannels.Count() = 0 then sourceChannels = m.allPortalLiveChannels
+    if sourceChannels = invalid or (sourceChannels <> invalid and sourceChannels.Count() = 0)
+        if m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular")
+            publishedCache = m.liveSourceCache["popular"]
+            if publishedCache <> invalid then sourceChannels = publishedCache.channels
+        end if
+    end if
+    if sourceChannels = invalid then sourceChannels = m.allPortalLiveChannels
     if sourceChannels = invalid then return invalid
     fallback = invalid
     savedKey = SafeStr(record.favoriteKey)
@@ -300,6 +307,9 @@ sub LiveFavoritesPreparePage()
             PraxiProviderLog("TV", "[Cache TV] favorito_resuelto | canal=" + SafeStr(record.name) + " | resultado=activo | resolucion=" + resolution + " | clave_guardada=" + SafeStr(record.favoriteKey) + " | clave_snapshot=" + matchedKey)
         end if
     end for
+    pageInput = m.liveFavoritesPageEnd - m.liveFavoritesPageStart
+    pageOutput = m.liveFavoritesCurrentPageMatches.Count() + m.liveFavoritesCurrentPageInactive.Count()
+    PraxiProviderLog("TV", "[Cache TV] etapa=filtrar | categoria_inicial=favoritos | entrada=" + pageInput.ToStr() + " | salida=" + pageOutput.ToStr() + " | activos=" + m.liveFavoritesCurrentPageMatches.Count().ToStr() + " | inactivos=" + m.liveFavoritesCurrentPageInactive.Count().ToStr() + " | overlay=" + LiveChannelStateCount().ToStr())
 end sub
 
 sub LiveFavoritesLoadNextPage()
