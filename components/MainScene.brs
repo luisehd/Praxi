@@ -47,6 +47,11 @@ sub StartApp()
     StartPublishedCatalogStartup()
 end sub
 
+function MainSceneTern(condition as Boolean, trueValue as String, falseValue as String) as String
+    if condition then return trueValue
+    return falseValue
+end function
+
 sub StartPublishedCatalogStartup()
     PraxiCacheTvLog("inicio | comprobando caché global | vigencia=691200s | refresco=21600s")
     service = m.top.FindNode("praxiTimeService")
@@ -70,7 +75,7 @@ sub StartPublishedCatalogCacheRead()
     task = CreateObject("roSGNode", "LiveCatalogCacheTask")
     if task = invalid
         PraxiCacheTvLog("lectura inicial fallida | motivo=tarea_no_disponible")
-        m.publishedCatalogLoading.visible = true
+        if m.publishedCatalogLoading <> invalid then m.publishedCatalogLoading.visible = true
         StartPublishedCatalogRefresh("inicio_sin_cache")
         return
     end if
@@ -163,7 +168,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     if result = invalid or result.ok <> true
         reason = "resultado_invalido"
         if result <> invalid then reason = SafeStr(result.reason)
-        PraxiCacheTvLog("descarga fallida | motivo=" + reason + " | cacheAnterior=" + Tern(m.publishedCatalogCacheValid, "conservada", "ausente") + " | respaldoLocal=al_entrar_a_TV")
+        PraxiCacheTvLog("descarga fallida | motivo=" + reason + " | cacheAnterior=" + MainSceneTern(m.publishedCatalogCacheValid, "conservada", "ausente") + " | respaldoLocal=al_entrar_a_TV")
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
     end if
@@ -237,7 +242,7 @@ sub OnPublishedCatalogWriteResult(event as Object)
     else
         reason = "resultado_invalido"
         if result <> invalid then reason = SafeStr(result.reason)
-        PraxiCacheTvLog("escritura=fallida | motivo=" + reason + " | cacheAnterior=" + Tern(m.publishedCatalogCacheValid, "conservada", "ausente"))
+        PraxiCacheTvLog("escritura=fallida | motivo=" + reason + " | cacheAnterior=" + MainSceneTern(m.publishedCatalogCacheValid, "conservada", "ausente"))
     end if
     if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
 end sub
