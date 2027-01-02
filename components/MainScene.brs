@@ -268,6 +268,7 @@ sub StartPublishedCatalogRefresh(reason as String)
         return
     end if
     if m.publishedCatalogLocalTask <> invalid
+        m.publishedCatalogRefreshDeferred = true
         PraxiCacheTvLog("solicitud_coalescida | operación=respaldo_local | motivo=" + reason)
         return
     end if
@@ -275,13 +276,18 @@ sub StartPublishedCatalogRefresh(reason as String)
     lastCheck = m.publishedCatalogLastCheckEpoch
     due = (lastCheck <= 0 or nowEpoch <= 0 or nowEpoch - lastCheck >= 21600 or nowEpoch < lastCheck - 300)
     nextEpoch = lastCheck + 21600
+    if lastCheck <= 0 and nowEpoch > 0 then nextEpoch = nowEpoch + 21600
     m.publishedCatalogNextRefreshEpoch = nextEpoch
     m.global.publishedCatalogNextRefreshEpoch = nextEpoch
     if not due and m.global.publishedCatalogSnapshot <> invalid
-        PraxiCacheTvLog("decisión=no_toca | motivo=" + reason + " | nextRefreshEpoch=" + nextEpoch.ToStr() + " | nextRefreshCDMX=" + PraxiTimeCdmxIso(nextEpoch))
+        nextCdmx = "desconocida"
+        if nextEpoch > 0 then nextCdmx = PraxiTimeCdmxIso(nextEpoch)
+        PraxiCacheTvLog("decisión=no_toca | motivo=" + reason + " | nextRefreshEpoch=" + nextEpoch.ToStr() + " | nextRefreshCDMX=" + nextCdmx)
         return
     end if
-    PraxiCacheTvLog("decisión=toca | motivo=" + reason + " | nextRefreshEpoch=" + nextEpoch.ToStr() + " | nextRefreshCDMX=" + PraxiTimeCdmxIso(nextEpoch))
+    nextCdmx = "desconocida"
+    if nextEpoch > 0 then nextCdmx = PraxiTimeCdmxIso(nextEpoch)
+    PraxiCacheTvLog("decisión=toca | motivo=" + reason + " | nextRefreshEpoch=" + nextEpoch.ToStr() + " | nextRefreshCDMX=" + nextCdmx)
     m.global.publishedCatalogRefreshActive = true
     m.global.publishedCatalogRefreshing = true
     if m.global.publishedCatalogSnapshot = invalid then SetPublishedCatalogState("descargando")
@@ -290,9 +296,11 @@ sub StartPublishedCatalogRefresh(reason as String)
         m.global.publishedCatalogRefreshActive = false
         m.global.publishedCatalogRefreshing = false
         PraxiCacheTvLog("refresco fallido | etapa=crear_tarea | motivo=tarea_no_disponible")
-        if m.global.publishedCatalogSnapshot = invalid
-            SetPublishedCatalogState("fallido")
-            StartPublishedCatalogLocalFallback()
+        if not PublishEmergencyPublishedCatalogSnapshot("tarea_descarga_no_disponible")
+            if m.global.publishedCatalogSnapshot = invalid
+                SetPublishedCatalogState("fallido")
+                StartPublishedCatalogLocalFallback()
+            end if
         end if
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
@@ -422,6 +430,14 @@ sub OnPublishedCatalogWriteResult(event as Object)
     pending = m.publishedCatalogPendingMeta
     m.publishedCatalogPendingMeta = invalid
     if result <> invalid and result.ok = true and pending <> invalid
+        m.publishedCatalogCacheValid = true
+        m.global.publishedCatalogCacheValid = true
+        m.global.publishedCatalogCacheValidity = "si"
+        m.publishedCatalogPreviousCount = pending.count
+        m.publishedCatalogPreviousHash = pending.sha256
+        m.publishedCatalogPreviousGeneratedAt = pending.generatedAtEpoch
+        m.publishedCatalogLastCheckEpoch = pending.lastCheckEpoch
+        m.global.publishedCatalogLastCheckEpoch = pending.lastCheckEpoch
         m.publishedCatalogMeta = { lastUpdateEpoch: pending.generatedAtEpoch, hash: pending.sha256, count: pending.count, bytes: pending.bytes }
         PraxiCacheTvLog("persistencia confirmada | canales=" + pending.count.ToStr() + " | sha256=" + Left(pending.sha256, 12))
     else
@@ -438,6 +454,24 @@ sub OnPublishedCatalogWriteResult(event as Object)
         StartPublishedCatalogCacheWrite(nextSnapshot)
     end if
 end sub
+
+function PublishEmergencyPublishedCatalogSnapshot(reason as String) as Boolean
+    if m.global.publishedCatalogSnapshot <> invalid then return false
+    emergency = m.global.publishedCatalogEmergencySnapshot
+    if emergency = invalid then return false
+    nowEpoch = MainSceneNowEpoch()
+    emergency.lastCheckEpoch = nowEpoch
+    snapshot = PublishPublishedCatalogSnapshot(emergency, "cache_vencido_emergencia", true)
+    if snapshot = invalid then return false
+    m.publishedCatalogCacheValid = false
+    m.global.publishedCatalogCacheValid = false
+    m.global.publishedCatalogCacheValidity = "no"
+    m.global.publishedCatalogRefreshing = false
+    m.global.publishedCatalogRefreshActive = false
+    SetPublishedCatalogState("listo")
+    PraxiCacheTvLog("emergencia publicada | origen=cache_vencido | motivo=" + reason + " | decisión=evitar_respaldo_local")
+    return true
+end function
 
 sub StartPublishedCatalogLocalFallback()
     if m.global.publishedCatalogSnapshot <> invalid then return
