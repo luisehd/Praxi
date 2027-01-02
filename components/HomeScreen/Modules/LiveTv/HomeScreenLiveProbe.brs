@@ -1182,8 +1182,11 @@ end sub
 ' Descarga y combina las fuentes registradas para "spa" o para el código de un país.
 sub StartLiveLocalTask(sourceKey as String)
     if m.liveLocalTask <> invalid then return
-    if sourceKey = "popular" and m.global.publishedCatalogRefreshActive = true
-        m.liveCatalogLocalFallbackPending = true
+    if sourceKey = "popular"
+        if m.global.GetField("publishedCatalogRefreshRequest") <> invalid
+            m.global.publishedCatalogRefreshRequest = { reason: "TV_respaldo_local_solicitado" }
+        end if
+        PraxiProviderLog("TV", "CACHE catálogo | respaldo_local=solicitado_al_coordinador | origen=MainScene")
         return
     end if
     if sourceKey = "popular" then m.global.liveLocalFallbackActive = true
@@ -1316,7 +1319,7 @@ sub OnLiveLocalTaskResult(event as Object)
         if loadedKey = "popular"
             LiveGuideStoreSource(loadedKey, result)
             m.liveCatalogExpiredFallback = invalid
-            LiveCatalogQueueCacheWrite(result)
+            ' El catálogo publicado se persiste exclusivamente desde MainScene.
             m.allPortalLiveChannels = result.channels
             if m.allPortalLiveChannels = invalid then m.allPortalLiveChannels = []
             m.liveChannelsByCategory = {}
