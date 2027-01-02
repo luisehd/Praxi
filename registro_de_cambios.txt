@@ -1,3 +1,9 @@
+## Build 577 | 02/01/2027 00:04 UTC-6 | TV en vivo · snapshot inmutable y reconexión por índice
+Motivo: La aplicación del catálogo global debía compartir los canales sin permitir mutaciones del snapshot ni perder identidad al sondear, buscar o reconectar.
+Cambio: Estado por índice/perfil para favoritos, sondeo y reconexión; listas/mapas propios con referencias de canal; búsqueda resuelta al índice del snapshot; auditoría de EPG, ocultos, tareas y serialización.
+Archivos: components/MainScene.brs, components/HomeScreen/Modules/LiveTv/*, components/HomeScreen/HomeScreen.brs, components/LiveTv/Tasks/*, manifest, registro_de_cambios.txt.
+Validación e impacto: Actions push y pull_request de la rama en verde; validación física Roku y latencia real no comprobadas.
+
 ## Build 576 | 01/01/2027 | TV en vivo · snapshot global y coordinador único
 
 Base: main build 575, commit 614d52e5ec03e27e4a0276e381a52816dfcf4340.

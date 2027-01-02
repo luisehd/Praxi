@@ -446,24 +446,25 @@ sub OpenSearchScreen()
     PraxiMemLog("Búsqueda: entrada")
 end sub
 
-function LiveSearchResolveSnapshotChannel(searchChannel as Object) as Object
-    if searchChannel = invalid or m.allPortalLiveChannels = invalid then return invalid
+function LiveSearchResolveSnapshotIndex(searchChannel as Object) as Integer
+    if searchChannel = invalid or m.allPortalLiveChannels = invalid then return -1
     favoriteKey = LiveReconnectIdentityKey(searchChannel)
     tvgId = LCase(SafeStr(searchChannel.tvgId).Trim())
     channelId = LCase(SafeStr(searchChannel.id).Trim())
     originalCode = LCase(SafeStr(searchChannel.channelCode).Trim())
     for each candidate in m.allPortalLiveChannels
-        if candidate <> invalid
-            if favoriteKey <> "" and LiveReconnectIdentityKey(candidate) = favoriteKey then return candidate
+        if candidate <> invalid and candidate._snapshotIndex <> invalid
+            matches = (favoriteKey <> "" and LiveReconnectIdentityKey(candidate) = favoriteKey)
             candidateTvgId = LCase(SafeStr(candidate.tvgId).Trim())
             candidateId = LCase(SafeStr(candidate.id).Trim())
             candidateCode = LCase(SafeStr(candidate.channelCode).Trim())
-            if tvgId <> "" and candidateTvgId = tvgId then return candidate
-            if channelId <> "" and candidateId = channelId then return candidate
-            if originalCode <> "" and candidateCode = originalCode then return candidate
+            if not matches and tvgId <> "" and candidateTvgId = tvgId then matches = true
+            if not matches and channelId <> "" and candidateId = channelId then matches = true
+            if not matches and originalCode <> "" and candidateCode = originalCode then matches = true
+            if matches then return Int(candidate._snapshotIndex)
         end if
     end for
-    return invalid
+    return -1
 end function
 
 sub OnSearchScreenItemSelected(event as Object)
@@ -510,7 +511,18 @@ sub OnSearchScreenItemSelected(event as Object)
         }
         LiveCatalogApplyCachedResult(catalogResult, "global")
         LiveGuideStoreSource("all", catalogResult)
-        resolvedChannel = LiveSearchResolveSnapshotChannel(raw)
+        resolvedSnapshotIndex = LiveSearchResolveSnapshotIndex(raw)
+        resolvedChannel = invalid
+        if resolvedSnapshotIndex >= 0
+            for each candidate in m.allPortalLiveChannels
+                if candidate <> invalid and candidate._snapshotIndex <> invalid
+                    if Int(candidate._snapshotIndex) = resolvedSnapshotIndex
+                        resolvedChannel = candidate
+                        exit for
+                    end if
+                end if
+            end for
+        end if
         if resolvedChannel = invalid
             PraxiProviderLog("SEARCH", "Canal no abierto | motivo=identidad_ausente_en_snapshot")
             ShowUiNotice("El canal ya no está disponible en el catálogo de TV.")
