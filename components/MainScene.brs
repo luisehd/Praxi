@@ -193,6 +193,13 @@ sub OnPublishedCatalogRefreshResult(event as Object)
         return
     end if
     newCount = Int(result.channelCount)
+    if nowEpoch > 0 and nowEpoch - generated > 691200
+        m.global.publishedCatalogRefreshActive = false
+        PraxiCacheTvLog("publicación rechazada | motivo=manifiesto_mayor_a_8_días")
+        result.catalog = invalid
+        if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
+        return
+    end if
     if m.publishedCatalogPreviousCount > 0 and newCount * 100 < m.publishedCatalogPreviousCount * 90
         m.global.publishedCatalogRefreshActive = false
         PraxiCacheTvLog("publicación rechazada | motivo=caida_mayor_al_10_por_ciento | canalesAnteriores=" + m.publishedCatalogPreviousCount.ToStr() + " | canalesNuevos=" + newCount.ToStr())

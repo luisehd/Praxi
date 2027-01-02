@@ -738,7 +738,7 @@ function LocalLiveSegmentAspectRequestHeaders(index as Integer) as Object
             requestHeaders["Referer"] = value
         end if
     end for
-    if originalCount = 0 then userAgent = LocalLiveBrowserUserAgent()
+    if userAgent = "" then userAgent = LocalLiveBrowserUserAgent()
     return { headers: requestHeaders, userAgent: userAgent }
 end function
 

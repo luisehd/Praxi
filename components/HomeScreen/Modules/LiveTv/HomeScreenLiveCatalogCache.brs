@@ -501,7 +501,7 @@ sub LiveCatalogQueueCacheWrite(result as Object)
     end if
     previousCount = 0
     if m.liveCatalogMeta <> invalid then previousCount = Int(m.liveCatalogMeta.count)
-    if previousCount > 0 and result.channels.Count() * 100 < previousCount * 90
+    if m.liveCatalogCacheApplied = true and previousCount > 0 and result.channels.Count() * 100 < previousCount * 90
         PraxiProviderLog("TV", "CACHE catálogo | escritura=omitida | motivo=caida_mayor_al_10_por_ciento | canalesAnteriores=" + previousCount.ToStr() + " | canalesNuevos=" + result.channels.Count().ToStr())
         return
     end if
