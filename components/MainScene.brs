@@ -115,6 +115,8 @@ end sub
 
 function PublishPublishedCatalogSnapshot(result as Object, origin as String, publish as Boolean) as Object
     if result = invalid or result.channels = invalid or result.categories = invalid or result.channelIndexes = invalid then return invalid
+    snapshotHash = SafeStr(result.sha256)
+    if snapshotHash = "" then snapshotHash = SafeStr(result.catalogSha256)
     snapshot = {
         channels: result.channels,
         categories: result.categories,
@@ -122,7 +124,7 @@ function PublishPublishedCatalogSnapshot(result as Object, origin as String, pub
         generatedAtEpoch: Int(result.generatedAtEpoch),
         expiresAtEpoch: Int(result.expiresAtEpoch),
         lastCheckEpoch: Int(result.lastCheckEpoch),
-        sha256: SafeStr(result.sha256),
+        sha256: snapshotHash,
         bytes: Int(result.bytes),
         origin: origin
     }
