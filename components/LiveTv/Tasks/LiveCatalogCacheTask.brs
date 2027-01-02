@@ -1557,23 +1557,15 @@ function LiveCatalogCacheRestoreBackup(fs as Object, path as String, newPath as 
     LiveCatalogCacheWriteStage("restaurar_respaldo", writeClock, stageClock)
     if fs = invalid then return { ok: false, reason: "filesystem_no_disponible" }
     if hadOld
-        if fs.Exists(path) and fs.Exists(backupPath)
-            currentNew = LiveCatalogCacheVerifyFile(path, fs, expectedBytes, expectedSha)
-            if currentNew.ok
-                fs.Delete(path)
-            else
-                fs.Delete(backupPath)
+        if fs.Exists(backupPath)
+            if fs.Exists(path) and not fs.Delete(path) then return { ok: false, reason: "cache_nuevo_no_eliminable" }
+            if fs.Exists(path) <> true
+                if not MoveFile(backupPath, path) then return { ok: false, reason: "mover_respaldo_fallo" }
             end if
-        end if
-        if fs.Exists(path) <> true and fs.Exists(backupPath)
-            if not MoveFile(backupPath, path) then return { ok: false, reason: "mover_respaldo_fallo" }
         end if
         if fs.Exists(path) <> true then return { ok: false, reason: "cache_anterior_no_restaurada" }
     else
-        if fs.Exists(path)
-            currentNew = LiveCatalogCacheVerifyFile(path, fs, expectedBytes, expectedSha)
-            if currentNew.ok then fs.Delete(path)
-        end if
+        if fs.Exists(path) and not fs.Delete(path) then return { ok: false, reason: "cache_sin_respaldo_no_eliminable" }
     end if
     if fs.Exists(newPath) and not fs.Delete(newPath) then return { ok: false, reason: "nuevo_no_eliminable" }
     return { ok: true, reason: "restaurado" }
