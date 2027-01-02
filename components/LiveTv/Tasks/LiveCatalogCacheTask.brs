@@ -1609,6 +1609,14 @@ sub LiveCatalogCacheWrite()
     end if
     cacheAnterior = "ausente"
     if selectedPath <> "" then cacheAnterior = "conservada"
+    priorCacheText = ""
+    if cacheValid and fs.Exists(path)
+        priorCacheText = ReadAsciiFile(path)
+        if priorCacheText = ""
+            m.top.result = { ok: false, stage: "respaldar_cache_anterior", reason: "cache_anterior_no_legible", cacheAnterior: "Cache" }
+            return
+        end if
+    end if
     if fs.Exists(tempPath) and not fs.Delete(tempPath)
         currentSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
         LiveCatalogCacheLogFileSnapshot("fallo_limpiar_temporal", currentSnapshot)
@@ -1620,6 +1628,7 @@ sub LiveCatalogCacheWrite()
             if not fs.Delete(candidatePath)
                 currentSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
                 LiveCatalogCacheLogFileSnapshot("fallo_limpiar_redundante", currentSnapshot)
+                if priorCacheText <> "" and fs.Exists(path) <> true then WriteAsciiFile(path, priorCacheText)
                 m.top.result = { ok: false, stage: "limpiar_cache_redundante", reason: "archivo_redundante_no_eliminable", cacheAnterior: LiveCatalogCacheBestPrevious(currentSnapshot) }
                 return
             end if
@@ -1636,6 +1645,10 @@ sub LiveCatalogCacheWrite()
         if not movedPrior or fs.Exists(path) <> true
             currentSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
             LiveCatalogCacheLogFileSnapshot("fallo_rescatar_cache_anterior", currentSnapshot)
+            if priorCacheText <> ""
+                if fs.Exists(path) then fs.Delete(path)
+                WriteAsciiFile(path, priorCacheText)
+            end if
             m.top.result = { ok: false, stage: "rescatar_cache_anterior", reason: "movimiento_previo_fallido", cacheAnterior: LiveCatalogCacheBestPrevious(currentSnapshot) }
             return
         end if
@@ -1644,6 +1657,10 @@ sub LiveCatalogCacheWrite()
     LiveCatalogCacheLogFileSnapshot("seleccion_preparada", preparedSnapshot)
     hadOld = preparedSnapshot.cache.valid = true
     if selectedPath <> "" and hadOld <> true
+        if priorCacheText <> ""
+            if fs.Exists(path) then fs.Delete(path)
+            WriteAsciiFile(path, priorCacheText)
+        end if
         m.top.result = { ok: false, stage: "preparar_cache_anterior", reason: "cache_anterior_no_valido_tras_seleccion", cacheAnterior: LiveCatalogCacheBestPrevious(preparedSnapshot) }
         return
     end if
