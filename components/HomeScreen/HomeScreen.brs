@@ -446,11 +446,74 @@ sub OpenSearchScreen()
     PraxiMemLog("Búsqueda: entrada")
 end sub
 
+function LiveSearchResolveSnapshotChannel(searchChannel as Object) as Object
+    if searchChannel = invalid or m.allPortalLiveChannels = invalid then return invalid
+    favoriteKey = LiveFavoriteKey(searchChannel)
+    tvgId = LCase(SafeStr(searchChannel.tvgId).Trim())
+    channelId = LCase(SafeStr(searchChannel.id).Trim())
+    originalCode = LCase(SafeStr(searchChannel.channelCode).Trim())
+    for each candidate in m.allPortalLiveChannels
+        if candidate <> invalid
+            if favoriteKey <> "" and LiveFavoriteKey(candidate) = favoriteKey then return candidate
+            candidateTvgId = LCase(SafeStr(candidate.tvgId).Trim())
+            candidateId = LCase(SafeStr(candidate.id).Trim())
+            candidateCode = LCase(SafeStr(candidate.channelCode).Trim())
+            if tvgId <> "" and candidateTvgId = tvgId then return candidate
+            if channelId <> "" and candidateId = channelId then return candidate
+            if originalCode <> "" and candidateCode = originalCode then return candidate
+        end if
+    end for
+    return invalid
+end function
+
 sub OnSearchScreenItemSelected(event as Object)
     raw = event.GetData()
     if raw = invalid then return
     item = raw
     if raw._searchHd = true then item = ConvertHdOnlineItem(raw)
+    if raw._isLiveHit = true
+        snapshot = invalid
+        if m.global.GetField("publishedCatalogSnapshot") <> invalid then snapshot = m.global.publishedCatalogSnapshot
+        if snapshot = invalid or snapshot.channels = invalid or snapshot.categories = invalid or snapshot.channelIndexes = invalid
+            PraxiProviderLog("SEARCH", "Canal no abierto | motivo=snapshot_publicado_no_disponible")
+            ShowUiNotice("El catálogo de TV no está disponible.")
+            return
+        end if
+        profileId = ""
+        if m.global.GetField("praxiProfileId") <> invalid then profileId = SafeStr(m.global.praxiProfileId)
+        snapshotSha = SafeStr(snapshot.sha256)
+        if snapshotSha = "" then snapshotSha = SafeStr(snapshot.runtimeSha256)
+        LiveChannelStateEnsure(snapshotSha, profileId)
+        consumerSnapshot = LiveCatalogBuildConsumerSnapshot(snapshot)
+        if consumerSnapshot = invalid
+            PraxiProviderLog("SEARCH", "Canal no abierto | motivo=snapshot_no_aplicable")
+            ShowUiNotice("No se pudo preparar el canal de TV.")
+            return
+        end if
+        m.livePublishedCatalogSnapshotRef = snapshot
+        catalogResult = {
+            ok: true,
+            channels: consumerSnapshot.channels,
+            categories: consumerSnapshot.categories,
+            channelIndexes: consumerSnapshot.channelIndexes,
+            generatedAtEpoch: snapshot.generatedAtEpoch,
+            expiresAtEpoch: snapshot.expiresAtEpoch,
+            lastCheckEpoch: snapshot.lastCheckEpoch,
+            catalogSha256: snapshot.sha256,
+            catalogBytes: snapshot.bytes,
+            channelCount: snapshot.channels.Count(),
+            categoryCount: snapshot.categories.Count(),
+            origin: "memoria_global"
+        }
+        LiveCatalogApplyCachedResult(catalogResult, "global")
+        resolvedChannel = LiveSearchResolveSnapshotChannel(raw)
+        if resolvedChannel = invalid
+            PraxiProviderLog("SEARCH", "Canal no abierto | motivo=identidad_ausente_en_snapshot")
+            ShowUiNotice("El canal ya no está disponible en el catálogo de TV.")
+            return
+        end if
+        item = resolvedChannel
+    end if
     if not EnsurePlayer()
         PraxiProviderLog("SEARCH", "No se pudo preparar el reproductor para reproducir")
         return
@@ -459,14 +522,6 @@ sub OnSearchScreenItemSelected(event as Object)
         if not EnsureLiveTvScreen()
             PraxiProviderLog("SEARCH", "No se pudo preparar la pantalla de TV para el canal")
             return
-        end if
-        catalog = m.searchScreen.liveCatalog
-        if catalog <> invalid then LiveGuideStoreSource("all", catalog)
-        cache = LiveSourceCacheGet("all")
-        if cache <> invalid
-            m.allPortalLiveChannels = cache.channels
-            m.liveChannelsByCategory = cache.byCategory
-            m.liveChannelsById = cache.byId
         end if
         m.categories = [{ id: 76182, columnId: 76182, name: "Búsqueda" }]
         m.catIdx = 0
@@ -482,7 +537,7 @@ sub OnSearchScreenItemSelected(event as Object)
         liveNode = CreateObject("roSGNode", "ContentNode")
         if liveNode = invalid then return
         liveNode.title = SafeStr(item.name)
-        liveNode.hdPosterUrl = FirstImageUrl(item)
+        liveNode.hdPosterUrl = LiveChannelEffectiveImageUrl(item)
         liveNode.shortDescriptionLine1 = "EN VIVO"
         m.liveGuideContentNode.AppendChild(liveNode)
         m.liveTvScreen.content = m.liveGuideContentNode
