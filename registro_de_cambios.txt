@@ -1,3 +1,9 @@
+## Build 571 | 02/01/2027 00:15 UTC-6 | TV en vivo · corrección del diagnóstico SHA-256
+Motivo: Build 570 se detuvo porque roEVPDigest.Process devuelve el SHA-256 hexadecimal como String, no un arreglo con Count().
+Cambio: Se consume directamente el hexadecimal devuelto por Process, se normaliza a minúsculas y se valida su longitud de 64 caracteres; marcadores y JSON crudo pasan a Parity571.
+Archivos: components/LiveParityReferenceScene.brs, source/main.brs, manifest, .github/workflows/parity-reference.yml, registro_de_cambios.txt.
+Validación e impacto: revisión estática y estructura BrightScript; compilación/Roku y parser JSON externo pendientes. Impacto en otros módulos: ninguno; solo referencia aislada, main, filtros, fixtures, identidad y producción intactos.
+
 ## Build 570 | 01/01/2027 18:10 UTC-6 | TV en vivo · diagnóstico de serialización
 Motivo: Build 569 no permitió determinar si las barras inválidas procedían de FormatJson o de la emisión/captura del log.
 Cambio: Se instrumentan el nombre UTF-8 y el JSON de SERIALIZER y del canal 179 con longitud, SHA-256 y Base64; cada JSON diagnóstico se emite también en crudo en la línea siguiente. Se elimina ParseJson como criterio de validación del serializador.

@@ -1,4 +1,4 @@
-name: Build BrightScript parity reference 570 · UTF-8 serialization diagnostics
+name: Build BrightScript parity reference 571 · UTF-8 serialization diagnostics
 
 on:
   push:
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: parity-reference-570-package
+  group: parity-reference-571-package
   cancel-in-progress: true
 
 jobs:
@@ -29,16 +29,16 @@ jobs:
       - name: Package test-only Roku application
         run: |
           set -euo pipefail
-          rm -f Praxi-Parity-Reference-570.zip
-          zip -r Praxi-Parity-Reference-570.zip . \
+          rm -f Praxi-Parity-Reference-571.zip
+          zip -r Praxi-Parity-Reference-571.zip . \
             -x ".git/*" ".github/*" "AGENTS.md" "reglas_*" "reglas_modulos/*" "reglas_modulos/**" \
                "reglas_globales_del_proyecto.txt" "registro_de_cambios.txt" \
                "historial_cambios/*" "historial_cambios/**" ".gitattributes" "*.DS_Store" \
                "LEEME.txt" "*.md" "tools/*" "tests/*" "docs/*" "*.zip"
-          unzip -t Praxi-Parity-Reference-570.zip
+          unzip -t Praxi-Parity-Reference-571.zip
           python - <<'PY'
           from zipfile import ZipFile
-          with ZipFile("Praxi-Parity-Reference-570.zip") as z:
+          with ZipFile("Praxi-Parity-Reference-571.zip") as z:
               names = z.namelist()
               assert "manifest" in names
               assert not any(
@@ -56,6 +56,6 @@ jobs:
       - name: Upload test package
         uses: actions/upload-artifact@v4
         with:
-          name: Praxi-Parity-Reference-570
-          path: Praxi-Parity-Reference-570.zip
+          name: Praxi-Parity-Reference-571
+          path: Praxi-Parity-Reference-571.zip
           retention-days: 7

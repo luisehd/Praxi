@@ -46,7 +46,7 @@ sub Main(args as Dynamic)
         return
     end if
 
-    ' Build 570: referencia de prueba para diagnostico UTF-8 y emision JSON.
+    ' Build 571: referencia de prueba para diagnostico UTF-8 y emision JSON.
     parityPort = CreateObject("roMessagePort")
     screen.setMessagePort(parityPort)
     parityScene = screen.CreateScene("LiveParityReferenceScene")
