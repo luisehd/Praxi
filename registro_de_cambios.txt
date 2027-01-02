@@ -1,3 +1,17 @@
+## Build 572 | 01/01/2027 | TV en vivo · catálogo publicado global
+
+Base: build 567, commit 83d47fc3ee314bd2d0bffcd9ebbb4768a645a3db; rama creada desde main después del commit documental 83e77f462ae59bd2c72ff73e21fa6d26d8ab3be7. El salto 568–571 es intencional: fueron pruebas de paridad y no se integran.
+
+Motivo: el catálogo de TV dependía de la entrada al módulo y no consumía como fuente principal el catálogo publicado de Praxi-Datos.
+
+Cambio: MainScene consulta el caché global antes de mostrar perfiles; si no hay caché vigente, espera la descarga con indicador. Descarga primero manifiesto y valida schemaVersion 2, fecha, conteos, tamaño, SHA-256 y disponibilidad de fuentes; después descarga el catálogo como bytes, comprueba tamaño y SHA-256 antes de ParseJson, valida categorías, alternativas, fuentes y cabeceras. Persiste mediante el reemplazo atómico Cache/Nuevo existente con vigencia de ocho días; refresca al inicio cuando la última comprobación supera seis horas y después cada seis horas desde MainScene, independientemente de la entrada a TV. El generador local queda como respaldo cuando no existe caché válida o esta venció; exige S1 y S2 y al menos tres de cuatro fuentes. Un catálogo nuevo que reduce más del 10 % de canales no reemplaza un caché vigente. El catálogo es global entre perfiles; al salir de TV se liberan arrays e índices y al reentrar se vuelve a leer cachefs. La reproducción aplica candidateHeaders por alternativa y solo admite Referer/User-Agent, rechazando CR/LF.
+
+Herramienta y validación: workflow BrighterScript con Node 24 y brighterscript 0.73.10 fijado; bsconfig apunta a source y components y no genera paquete. XML de components y manifest se validan en CI. Línea base build 567 sin filtros: 115 errores y una advertencia; tras filtros estrechos y documentados para la colisión de eNum: ocho errores semánticos preexistentes (cinco BS1001 y tres BS1140) y una advertencia BS1013. La ejecución 35 pasó sin diagnósticos nuevos. La ejecución final de esta revisión y el empaquetado Roku quedan asociados a los workflows de la rama/main.
+
+Archivos: .github/workflows/brightscript-validate.yml, .github/workflows/roku-package.yml, bsconfig.json, package.json, tools/validation/, components/MainScene.brs/.xml, components/LiveTv/Tasks/PublishedCatalogTask.brs/.xml, LiveCatalogCacheTask.brs/.xml, LiveLocalTask.brs, LiveChannelProbeTask.brs, components/HomeScreen/HomeScreen.brs/.xml, HomeScreenLiveCatalogCache.brs, HomeScreenLiveState.brs, HomeScreenLiveGuide.brs, HomeScreenLiveProbe.brs, components/VideoPlayer/VideoPlayerLiveTv.brs, manifest y registro_de_cambios.txt.
+
+Validación e impacto: compilación BrighterScript sin errores de sintaxis nuevos y sin ampliación de la línea base; comprobación estructural XML/manifest y validación estática del catálogo publicado de 1,017 canales, nueve categorías y cuatro fuentes disponibles. No se modifican YouTube ni EPG. La compilación y ejecución física final quedan pendientes de la prueba en Roku.
+
 ## Build 567 | 01/01/2027 17:37 UTC-6 | TV en vivo · retirada de TecnoTV Master
 Motivo: La fuente TecnoTV Master dejó de estar disponible y se elimina del conjunto preset de TV.
 Cambio: Se retira S4 sin renumerar S1, S2, S3 ni S5; la huella del catálogo cambia y el umbral de actualización pasa a 3 de 4 fuentes para evitar conservar una caché del conjunto anterior.
