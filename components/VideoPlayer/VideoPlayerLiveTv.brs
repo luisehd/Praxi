@@ -702,22 +702,40 @@ function LocalLiveSegmentAspectUrlInfo(url as String) as Object
     return { extension: extension }
 end function
 
-function LocalLiveSegmentAspectRequestHeaders(index as Integer) as Object
+function LocalLivePlaybackHeaders(index as Integer) as Object
+    requestHeaders = {}
     sourceHeaders = {}
     if m.localLiveHeaders <> invalid and index >= 0 and index < m.localLiveHeaders.Count()
         if type(m.localLiveHeaders[index]) = "roAssociativeArray" then sourceHeaders = m.localLiveHeaders[index]
     end if
+    for each rawName in sourceHeaders
+        key = LCase(SafeStr(rawName).Trim())
+        rawValue = sourceHeaders[rawName]
+        if Type(rawValue) <> "String" and Type(rawValue) <> "roString" then continue for
+        value = rawValue
+        if value.Trim() = "" or Len(value) > 2048 then continue for
+        if Instr(1, value, Chr(10)) > 0 or Instr(1, value, Chr(13)) > 0 then continue for
+        if key = "user-agent" or key = "http-user-agent"
+            requestHeaders["User-Agent"] = value
+        else if key = "referer" or key = "referrer" or key = "http-referrer" or key = "http-referer"
+            requestHeaders["Referer"] = value
+        end if
+    end for
+    return requestHeaders
+end function
+
+function LocalLiveSegmentAspectRequestHeaders(index as Integer) as Object
+    sourceHeaders = LocalLivePlaybackHeaders(index)
     requestHeaders = {}
     userAgent = ""
     originalCount = sourceHeaders.Count()
     for each headerName in sourceHeaders
         key = SafeStr(headerName).Trim()
         value = SafeStr(sourceHeaders[headerName])
-        lowerKey = LCase(key)
-        if lowerKey = "user-agent"
+        if LCase(key) = "user-agent"
             userAgent = value
-        else if lowerKey <> "range" and key <> "" and value <> ""
-            requestHeaders[key] = value
+        else if LCase(key) = "referer"
+            requestHeaders["Referer"] = value
         end if
     end for
     if originalCount = 0 then userAgent = LocalLiveBrowserUserAgent()
@@ -1272,16 +1290,11 @@ sub PlayLocalLiveUrlAt(index as Integer, selectionType = "automatico" as String,
     m.video.content = invalid
     m.video.opacity = 0.0
     agent = CreateObject("roHttpAgent")
-    headers = invalid
-    if m.localLiveHeaders <> invalid and index < m.localLiveHeaders.Count()
-        headers = m.localLiveHeaders[index]
-    end if
-    declaredHeaderCount = 0
-    if type(headers) = "roAssociativeArray" then declaredHeaderCount = headers.Count()
+    headers = LocalLivePlaybackHeaders(index)
+    declaredHeaderCount = headers.Count()
     uaSource = "declarado"
     if declaredHeaderCount = 0
         uaSource = "navegador"
-        headers = {}
         headers["User-Agent"] = LocalLiveBrowserUserAgent()
     end if
     agent.SetHeaders(headers)

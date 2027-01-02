@@ -199,25 +199,32 @@ sub LiveLocalApplyVlcHeader(headers as Object, optionText as String)
         headerName = "User-Agent"
     else if optionName = "http-referrer" or optionName = "http-referer"
         headerName = "Referer"
-    else if optionName = "http-origin"
-        headerName = "Origin"
-    else if optionName = "http-cookie"
-        headerName = "Cookie"
-    else if optionName = "http-authorization"
-        headerName = "Authorization"
     end if
-    safeValue = LiveLocalSafeHeaderValue(optionValue)
-    if headerName <> "" and safeValue <> "" then headers[headerName] = safeValue
+    if headerName <> "" and LiveLocalHeaderValueIsSafe(optionValue) then headers[headerName] = optionValue
 end sub
+
+function LiveLocalHeaderValueIsSafe(value as Dynamic) as Boolean
+    if value = invalid then return false
+    if Type(value) <> "String" and Type(value) <> "roString" then return false
+    if value.Trim() = "" or Len(value) > 2048 then return false
+    if Instr(1, value, Chr(10)) > 0 or Instr(1, value, Chr(13)) > 0 then return false
+    return true
+end function
 
 sub LiveLocalApplyExtHttp(headers as Object, jsonText as String)
     parsed = ParseJSON(jsonText)
     if type(parsed) <> "roAssociativeArray" then return
     for each headerName in parsed
-        safeName = LiveLocalSafeHeaderValue(headerName)
-        safeValue = LiveLocalSafeHeaderValue(parsed[headerName])
-        if safeName <> "" and safeValue <> "" and Len(safeName) <= 128
-            headers[safeName] = safeValue
+        lowerName = LCase(SafeStr(headerName).Trim())
+        canonicalName = ""
+        if lowerName = "user-agent" or lowerName = "http-user-agent"
+            canonicalName = "User-Agent"
+        else if lowerName = "referer" or lowerName = "referrer" or lowerName = "http-referrer" or lowerName = "http-referer"
+            canonicalName = "Referer"
+        end if
+        rawValue = parsed[headerName]
+        if canonicalName <> "" and LiveLocalHeaderValueIsSafe(rawValue)
+            headers[canonicalName] = rawValue
         end if
     end for
 end sub

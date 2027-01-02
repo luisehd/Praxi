@@ -5,6 +5,25 @@ sub init()
     m.top.functionName = "runLiveChannelProbe"
 end sub
 
+function LiveProbeSafeCandidateHeaders(sourceHeaders as Dynamic) as Object
+    result = {}
+    if sourceHeaders = invalid or Type(sourceHeaders) <> "roAssociativeArray" then return result
+    for each rawName in sourceHeaders
+        key = LCase(SafeProbeString(rawName).Trim())
+        rawValue = sourceHeaders[rawName]
+        if Type(rawValue) <> "String" and Type(rawValue) <> "roString" then continue for
+        value = rawValue
+        if value.Trim() = "" or Len(value) > 2048 then continue for
+        if Instr(1, value, Chr(10)) > 0 or Instr(1, value, Chr(13)) > 0 then continue for
+        if key = "user-agent" or key = "http-user-agent"
+            result["User-Agent"] = value
+        else if key = "referer" or key = "referrer" or key = "http-referrer" or key = "http-referer"
+            result["Referer"] = value
+        end if
+    end for
+    return result
+end function
+
 function SafeProbeString(value as Dynamic) as String
     if value = invalid then return ""
     return value.ToStr()
@@ -85,6 +104,7 @@ sub runLiveChannelProbe()
                 if candidateHeaders <> invalid and index < candidateHeaders.Count()
                     if type(candidateHeaders[index]) = "roAssociativeArray" then requestHeaders = candidateHeaders[index]
                 end if
+                requestHeaders = LiveProbeSafeCandidateHeaders(requestHeaders)
                 if not LiveProbeHasHeader(requestHeaders, "User-Agent")
                     transfer.AddHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
                 end if
