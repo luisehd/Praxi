@@ -128,9 +128,9 @@ sub InvScrFocusContent()
     else if m.grid.visible = true
         m.grid.SetFocus(true)
     else if m.libRows.visible = true
-        m.libRows.SetFocus(true)
+        m.libRows.focusTarget.SetFocus(true)
     else if m.homeRows.visible = true
-        m.homeRows.SetFocus(true)
+        m.homeRows.focusTarget.SetFocus(true)
     else
         m.list.SetFocus(true)
     end if
@@ -220,7 +220,7 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
             InvScrFocusKeyboard()
             return true
         end if
-        if m.tabActual = "search" and m.homeRows.hasFocus()
+        if m.tabActual = "search" and m.homeRows.focusTarget.hasFocus()
             InvScrFocusKeyboard()
             return true
         end if
@@ -229,7 +229,7 @@ function OnKeyEvent(key as String, press as Boolean) as Boolean
         InvScrFocusKeyboard()
         return true
     end if
-    if key = "left" and (m.list.hasFocus() or m.recentList.hasFocus() or m.homeRows.hasFocus() or m.libRows.hasFocus() or m.grid.hasFocus() or m.maintenanceGroup.hasFocus())
+    if key = "left" and (m.list.hasFocus() or m.recentList.hasFocus() or m.homeRows.focusTarget.hasFocus() or m.libRows.focusTarget.hasFocus() or m.grid.hasFocus() or m.maintenanceGroup.hasFocus())
         InvScrFocusMenu()
         return true
     end if

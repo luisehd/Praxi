@@ -15,7 +15,7 @@ sub OnInvSearchFocusResults(event as Object)
     m.searchKb.focusResultsRequested = false
     if m.homeFlat = invalid or m.homeFlat.Count() = 0 then return
     m.searchKb.CallFunc("SetActive", false)
-    m.homeRows.SetFocus(true)
+    m.homeRows.focusTarget.SetFocus(true)
 end sub
 
 sub OnInvSearchFocusRecent(event as Object)

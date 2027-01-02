@@ -1,7 +1,18 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<component name="PraxiYouTubeRowList" extends="RowList">
+<!-- Filas de Inicio y Biblioteca con dos posiciones fijas (build 581). Las filas no se desplazan: cambia su contenido. -->
+<component name="PraxiYouTubeRowList" extends="Group">
     <interface>
-        <field id="predictedRow" type="assocarray" />
+        <field id="content" type="node" onChange="OnSlotsContent" />
+        <field id="rowItemFocused" type="array" />
+        <field id="rowItemSelected" type="array" />
+        <field id="focusTarget" type="node" />
+        <function name="InvSlotsRefresh" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/PraxiYouTube/PraxiYouTubeRowList.brs" />
+    <children>
+        <!-- Posición de arriba: fila con el foco en tarjetas grandes (756 × 634.5 px) y su título. -->
+        <RowList id="slotTop" translation="[0,0]" itemSize="[1760,700]" numRows="1" rowItemSize="[[756,634.5]]" rowItemSpacing="[[40,0]]" showRowLabel="[true]" itemComponentName="PraxiYouTubeHomeCard" focusBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" focusFootprintBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" rowFocusAnimationStyle="fixedFocus" vertFocusAnimationStyle="fixedFocus" focusXOffset="[0]" />
+        <!-- Posición de abajo: asomo de la fila siguiente en tarjetas pequeñas (560 × 470 px). No recibe el foco. -->
+        <RowList id="slotPeek" translation="[0,700]" itemSize="[1760,470]" numRows="1" rowItemSize="[[560,470]]" rowItemSpacing="[[40,0]]" showRowLabel="[true]" itemComponentName="PraxiYouTubeHomeCard" focusBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" focusFootprintBitmapUri="pkg:/components/PraxiYouTube/images/focus_transparent.png" rowFocusAnimationStyle="fixedFocus" vertFocusAnimationStyle="fixedFocus" focusXOffset="[0]" />
+    </children>
 </component>

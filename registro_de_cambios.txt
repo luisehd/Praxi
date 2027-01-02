@@ -1,3 +1,9 @@
+## Build 581 | 02/01/2027 02:13 UTC-6 | YouTube · filas fijas con cambio de imágenes
+Motivo: Las filas de Inicio y Biblioteca se desplazaban y animaban el zoom; el usuario pidió que las filas no se muevan y solo cambien las imágenes.
+Cambio: Inicio y Biblioteca muestran dos posiciones fijas: la fila enfocada en grande arriba y un asomo de la siguiente abajo. Al subir o bajar, el contenido de las posiciones cambia de inmediato; se quitan la animación de zoom y su temporizador.
+Archivos: components/PraxiYouTube/PraxiYouTubeRowList.xml, PraxiYouTubeRowList.brs, PraxiYouTubeRowZoom.brs, PraxiYouTubeScreen.xml, PraxiYouTubeScreen.brs, PraxiYouTubeLibrary.brs, PraxiYouTubeNavigation.brs, PraxiYouTubeSearch.brs, reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
+Validación e impacto: comprobado en estático: balance de bloques, palabras reservadas, llamadas, XML y diff; BrightScript y Roku no comprobados. Impacto en otros módulos: ninguno; solo PraxiYouTube.
+
 ## Build 580 | 02/01/2027 01:41 UTC-6 | TV en vivo · filtro de URLs locales con tokens
 Motivo: El parser local aceptaba alternativas con token= y access_token= que el catálogo publicado rechaza.
 Cambio: Las listas locales excluyen esas alternativas antes de agregar canales; conservan respaldos limpios y registran el conteo excluido sin imprimir URLs. Se limita el empaquetado automático a pushes a main que cambian manifest y se documenta la identidad del squash merge.

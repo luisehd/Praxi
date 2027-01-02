@@ -312,22 +312,12 @@ sub InvScrGridBack()
     m.title.text = "Biblioteca"
     m.status.text = ""
     m.libRows.visible = true
-    m.libRows.SetFocus(true)
+    m.libRows.focusTarget.SetFocus(true)
 end sub
 
 ' Oculta Biblioteca y su cuadrícula al cambiar de pestaña. Los datos cargados se conservan hasta salir del módulo.
 sub InvScrLibHide()
     InvScrGridHide()
     if m.libRows <> invalid then m.libRows.visible = false
-end sub
-
-' Foco de Biblioteca: la fila enfocada crece igual que en Inicio, animada durante el desplazamiento.
-sub OnInvLibFocus()
-    InvZoomFocusChanged(m.zoomLib)
-end sub
-
-' Tecla arriba o abajo en Biblioteca, antes del movimiento de la lista: el zoom arranca con ella.
-sub OnInvLibPredict()
-    InvZoomPredict(m.zoomLib, m.libRows.predictedRow)
 end sub
 

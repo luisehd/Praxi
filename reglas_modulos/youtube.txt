@@ -6,8 +6,9 @@ REGLAS DEL MÓDULO YOUTUBE (PraxiYouTube)
 
 2. MINIATURAS
 - Formato 16:9 de 560 × 315 px en Inicio, listas, búsqueda y la cola del reproductor.
-- En Inicio y en Biblioteca, la fila con el foco crece 35%: tarjeta de 756 × 634.5 px (560 × 470 px escaladas 1.35) e imagen de 756 × 425 px. Las demás filas miden 560 × 315 px de imagen. Excepción autorizada por el usuario a la regla global 8; la regla global no cambia.
-- El foco queda fijo arriba a la izquierda (RowList con rowFocusAnimationStyle y vertFocusAnimationStyle fixedFocus, focusXOffset 0). La fila enfocada sube a esa posición y crece 35% durante el desplazamiento vertical, en 250 ms con curva de salida; la fila anterior se encoge en el mismo tiempo. Las filas de abajo se empujan sin superponerse. Moverse dentro de una fila no cambia su tamaño. Al cargar contenido o cambiar de pestaña, el tamaño final aparece sin animación. Se ven dos tarjetas completas y parte de la tercera.
+- Inicio y Biblioteca muestran dos posiciones fijas: arriba, la fila con el foco en tarjetas grandes (tarjeta de 756 × 634.5 px, es decir 560 × 470 px escaladas 1.35; imagen de 756 × 425 px); abajo, un asomo de la fila siguiente en tarjetas de 560 × 315 px de imagen. Excepción autorizada por el usuario a la regla global 8; la regla global no cambia.
+- Las filas no se mueven ni se animan. Al presionar arriba o abajo, la posición de arriba pasa a mostrar la fila de destino y la de abajo la siguiente, de inmediato y sin transición. Dentro de una fila, izquierda y derecha mueven el foco sin cambiar tamaños. Al volver a una fila, el foco regresa a la última tarjeta de esa fila.
+- Los cambios de contenido, la paginación y el regreso a la pantalla no usan animación.
 - El foco se muestra solo sobre la imagen: marco de 6 px en #7FD1C7 por dentro de sus bordes, igual que el foco de TV en vivo. Las filas de Inicio y Biblioteca no dibujan un borde propio de RowList (focusBitmapUri transparente). El título, el canal y los datos no cambian de color.
 - La imagen se recorta para llenar el marco y nunca se deforma.
 - Esquinas redondeadas con radio de 24 px (regla global 7).

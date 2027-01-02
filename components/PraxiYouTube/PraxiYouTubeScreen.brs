@@ -22,10 +22,8 @@ sub init()
     m.listTask = m.top.FindNode("invHomeTask")
     m.libRows = m.top.FindNode("invLibRows")
     m.grid = m.top.FindNode("invGrid")
-    m.zoomTimer = m.top.FindNode("invZoomTimer")
     m.zoomHome = InvZoomNew(m.homeRows)
     m.zoomLib = InvZoomNew(m.libRows)
-    m.zoomStates = [m.zoomHome, m.zoomLib]
     InvScrPlaybackInitialize()
     m.invLoadTimer = m.top.FindNode("invLoadTimer")
     m.pendingDashAction = "dashfiltered"
@@ -134,7 +132,6 @@ sub InvScrObserveAll()
     m.list.ObserveField("itemSelected", "OnInvListSelected")
     m.homeRows.ObserveField("rowItemSelected", "OnInvHomeSelected")
     m.homeRows.ObserveField("rowItemFocused", "OnInvHomeFocus")
-    m.homeRows.ObserveField("predictedRow", "OnInvHomePredict")
     m.keyboard.ObserveField("result", "OnInvKeyboardResult")
     m.apiTask.ObserveField("result", "OnInvApiResult")
     m.apiTask.ObserveField("state", "OnInvApiTaskState")
@@ -148,9 +145,6 @@ sub InvScrObserveAll()
     m.searchKb.ObserveField("focusTopRequested", "OnInvSearchFocusTop")
     m.recentList.ObserveField("itemSelected", "OnInvRecentSelected")
     m.libRows.ObserveField("rowItemSelected", "OnInvLibSelected")
-    m.libRows.ObserveField("rowItemFocused", "OnInvLibFocus")
-    m.libRows.ObserveField("predictedRow", "OnInvLibPredict")
-    m.zoomTimer.ObserveField("fire", "OnInvZoomTick")
     m.grid.ObserveField("itemSelected", "OnInvGridSelected")
     m.grid.ObserveField("itemFocused", "OnInvGridFocus")
     InvScrPlaybackObserve()
@@ -160,7 +154,6 @@ sub InvScrUnobserveAll()
     m.list.UnobserveField("itemSelected")
     m.homeRows.UnobserveField("rowItemSelected")
     m.homeRows.UnobserveField("rowItemFocused")
-    m.homeRows.UnobserveField("predictedRow")
     m.keyboard.UnobserveField("result")
     m.apiTask.UnobserveField("result")
     m.apiTask.UnobserveField("state")
@@ -174,9 +167,6 @@ sub InvScrUnobserveAll()
     m.searchKb.UnobserveField("focusTopRequested")
     m.recentList.UnobserveField("itemSelected")
     m.libRows.UnobserveField("rowItemSelected")
-    m.libRows.UnobserveField("rowItemFocused")
-    m.libRows.UnobserveField("predictedRow")
-    m.zoomTimer.UnobserveField("fire")
     m.grid.UnobserveField("itemSelected")
     m.grid.UnobserveField("itemFocused")
     InvScrPlaybackUnobserve()
@@ -238,7 +228,6 @@ sub InvScrStopAll()
     if m.liveTimer <> invalid then m.liveTimer.control = "stop"
     if m.invLoadTimer <> invalid then m.invLoadTimer.control = "stop"
     if m.invBufferTimer <> invalid then m.invBufferTimer.control = "stop"
-    if m.zoomTimer <> invalid then InvZoomStop()
     if m.menuAnim <> invalid then m.menuAnim.control = "stop"
     if m.contentAnim <> invalid then m.contentAnim.control = "stop"
     m.bgLoad = false
@@ -452,13 +441,7 @@ sub InvScrHomeFocusLoad()
 end sub
 
 sub OnInvHomeFocus()
-    InvZoomFocusChanged(m.zoomHome)
     InvScrHomeFocusLoad()
-end sub
-
-' Tecla arriba o abajo en Inicio, antes del movimiento de la lista: el zoom arranca con ella.
-sub OnInvHomePredict()
-    InvZoomPredict(m.zoomHome, m.homeRows.predictedRow)
 end sub
 
 sub InvScrHandleShorts(res as Object)
