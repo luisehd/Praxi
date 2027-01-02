@@ -215,7 +215,7 @@ sub LiveLocalApplyExtHttp(headers as Object, jsonText as String)
     parsed = ParseJSON(jsonText)
     if type(parsed) <> "roAssociativeArray" then return
     for each headerName in parsed
-        lowerName = LCase(SafeStr(headerName).Trim())
+        lowerName = LCase(LiveLocalText(headerName).Trim())
         canonicalName = ""
         if lowerName = "user-agent" or lowerName = "http-user-agent"
             canonicalName = "User-Agent"
