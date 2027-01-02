@@ -84,7 +84,15 @@ function LiveCatalogBuildConsumerSnapshot(snapshot as Object) as Object
             byCategory[categoryKey] = ordered
         end for
     end if
-    return { channels: channels, categories: categories, channelIndexes: { byCategory: byCategory, byId: localById } }
+    byId = {}
+    sourceById = snapshot.channelIndexes.byId
+    if sourceById <> invalid
+        for each key in sourceById
+            normalizedKey = LCase(SafeStr(key).Trim())
+            if normalizedKey <> "" and localById.DoesExist(normalizedKey) then byId[normalizedKey] = localById[normalizedKey]
+        end for
+    end if
+    return { channels: channels, categories: categories, channelIndexes: { byCategory: byCategory, byId: byId } }
 end function
 
 sub StartLiveCatalogCacheDecision()
