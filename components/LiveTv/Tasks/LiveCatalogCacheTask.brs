@@ -1638,6 +1638,7 @@ sub LiveCatalogCacheWrite()
         if fs.Exists(selectedPath) <> true
             currentSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
             LiveCatalogCacheLogFileSnapshot("fallo_preparar_cache_anterior", currentSnapshot)
+            if priorCacheText <> "" and fs.Exists(path) <> true then WriteAsciiFile(path, priorCacheText)
             m.top.result = { ok: false, stage: "rescatar_cache_anterior", reason: "candidato_seleccionado_ausente", cacheAnterior: LiveCatalogCacheBestPrevious(currentSnapshot) }
             return
         end if
@@ -1671,6 +1672,7 @@ sub LiveCatalogCacheWrite()
         cacheAnterior = "ausente"
         LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | cache_anterior=ausente")
     end if
+    priorCacheText = invalid
     if catalog = invalid
         m.top.result = { ok: false, stage: "validar_entrada", reason: "catalogo_invalid", cacheAnterior: cacheAnterior }
         return
