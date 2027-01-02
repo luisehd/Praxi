@@ -31,16 +31,25 @@ jobs:
           set -euo pipefail
           rm -f Praxi-Parity-Reference-570.zip
           zip -r Praxi-Parity-Reference-570.zip . \
-            -x ".git/*" ".github/*" "AGENTS.md" "reglas_*" \
-               "registro_de_cambios.txt" "*.md" "tools/*" "tests/*" \
-               "docs/*" "*.zip"
+            -x ".git/*" ".github/*" "AGENTS.md" "reglas_*" "reglas_modulos/*" "reglas_modulos/**" \
+               "reglas_globales_del_proyecto.txt" "registro_de_cambios.txt" \
+               "historial_cambios/*" "historial_cambios/**" ".gitattributes" "*.DS_Store" \
+               "LEEME.txt" "*.md" "tools/*" "tests/*" "docs/*" "*.zip"
           unzip -t Praxi-Parity-Reference-570.zip
           python - <<'PY'
           from zipfile import ZipFile
           with ZipFile("Praxi-Parity-Reference-570.zip") as z:
               names = z.namelist()
               assert "manifest" in names
-              assert not any(name.startswith(".github/") or name.endswith("AGENTS.md") for name in names)
+              assert not any(
+                  name.startswith((".github/", "reglas_modulos/", "historial_cambios/"))
+                  or name in {
+                      "AGENTS.md", "reglas_globales_del_proyecto.txt",
+                      "registro_de_cambios.txt", ".gitattributes", "LEEME.txt"
+                  }
+                  or name.endswith((".md", ".DS_Store"))
+                  for name in names
+              )
               assert "components/LiveParityReferenceScene.brs" in names
               assert "components/LiveParityReferenceScene.xml" in names
           PY
