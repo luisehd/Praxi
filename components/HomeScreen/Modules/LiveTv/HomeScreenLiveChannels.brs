@@ -128,7 +128,7 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
     end if
     card = list.CreateChild("Group")
     card.translation = [(index mod 3) * 596, y]
-    playing = (m.player.visible and SafeStr(m.player.channelCode) <> "" and SafeStr(channel.channelCode) = SafeStr(m.player.channelCode))
+    playing = (m.player.visible and SafeStr(m.player.channelCode) <> "" and LiveProbeEffectiveChannelCode(channel) = SafeStr(m.player.channelCode))
     focused = (m.region = "grid" and index = m.gridIdx)
     bg = card.CreateChild("Rectangle")
     bg.width = 564 : bg.height = 200

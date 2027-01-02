@@ -84,7 +84,8 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.localLiveUrls = []
     m.player.localLiveHeaders = []
     m.player.localLiveSourceCodes = []
-    if it._isLocalLive = true and it.candidateUrls <> invalid and it.candidateUrls.Count() > 0
+    effectiveCandidateUrls = LiveProbeChannelField(it, "candidateUrls")
+    if it._isLocalLive = true and effectiveCandidateUrls <> invalid and effectiveCandidateUrls.Count() > 0
         playbackOptions = LiveApplyPlaybackScoreOrder(it)
         m.player.localLiveChannelKey = LiveProbeKeyOf(it)
         if playbackOptions <> invalid

@@ -381,6 +381,7 @@ function BuildLiveProbeCandidates() as Object
             filteredCount = filteredCount + 1
         end if
     end for
+    filteredCount = sourceCount - out.Count()
     filterMs = 0
     if filterClock <> invalid then filterMs = Int(filterClock.TotalMilliseconds())
     categoryLabel = SafeStr(m.liveActivePopularCategory)

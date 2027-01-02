@@ -143,6 +143,37 @@ function PublishedCatalogIsRuntimeField(fieldName as String) as Boolean
     return (fieldName = "_snapshotIndex" or fieldName = "_favoriteKey" or fieldName = "_favoriteInactive" or fieldName = "probeBand" or fieldName = "probeElapsed" or fieldName = "probeSpanish" or fieldName = "probeHeight" or fieldName = "probeQuality" or fieldName = "probeAspectRank" or fieldName = "candidateSourceIndexes" or fieldName = "playbackSourceOrder" or fieldName = "effectiveChannelCode" or fieldName = "_effectiveChannel")
 end function
 
+function PublishedCatalogCanonicalValue(value as Dynamic) as Dynamic
+    valueType = Type(value)
+    if valueType = "roArray"
+        copiedArray = []
+        for each item in value
+            copiedArray.Push(PublishedCatalogCanonicalValue(item))
+        end for
+        return copiedArray
+    else if valueType = "roAssociativeArray"
+        keys = []
+        for each key in value
+            keys.Push(key)
+        end for
+        for i = 0 to keys.Count() - 2
+            for j = i + 1 to keys.Count() - 1
+                if LCase(SafeStr(keys[j])) < LCase(SafeStr(keys[i]))
+                    swapKey = keys[i]
+                    keys[i] = keys[j]
+                    keys[j] = swapKey
+                end if
+            end for
+        end for
+        copiedObject = {}
+        for each key in keys
+            copiedObject[key] = PublishedCatalogCanonicalValue(value[key])
+        end for
+        return copiedObject
+    end if
+    return value
+end function
+
 function PublishedCatalogRuntimeContentSha(result as Object) as String
     if result = invalid or result.channels = invalid or result.categories = invalid then return ""
     cleanChannels = []
@@ -155,7 +186,7 @@ function PublishedCatalogRuntimeContentSha(result as Object) as String
             cleanChannels.Push(cleanChannel)
         end if
     end for
-    payload = FormatJson({ channels: cleanChannels, categories: result.categories })
+    payload = FormatJson(PublishedCatalogCanonicalValue({ channels: cleanChannels, categories: result.categories }))
     if payload = invalid or payload = "" then return ""
     bytes = CreateObject("roByteArray")
     digest = CreateObject("roEVPDigest")
