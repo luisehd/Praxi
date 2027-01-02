@@ -1,5 +1,36 @@
 ' Consumidor del snapshot global de catálogo publicado. No accede a cachefs ni crea tareas.
 
+function PraxiTimeServiceNode() as Object
+    scene = m.top.getScene()
+    if scene = invalid then return invalid
+    return scene.FindNode("praxiTimeService")
+end function
+
+function PraxiTimeNowEpoch() as Integer
+    service = PraxiTimeServiceNode()
+    if service = invalid then return 0
+    epoch = service.CallFunc("GetNowEpoch")
+    if epoch = invalid then return 0
+    return Int(epoch)
+end function
+
+sub PraxiTimeSyncIfStale()
+    service = PraxiTimeServiceNode()
+    if service = invalid then return
+    if m.praxiTimeObserverAdded <> true
+        service.ObserveField("syncVersion", "OnPraxiTimeSyncVersionChanged")
+        m.praxiTimeObserverAdded = true
+    end if
+    service.CallFunc("SyncIfStale")
+end sub
+
+sub OnPraxiTimeSyncVersionChanged(event as Object)
+    if m.liveGuideActive = true
+        StartLiveEpgIfNeeded()
+        if m.player <> invalid then UpdateLivePreviewInfo()
+    end if
+end sub
+
 sub StartLiveCatalogCacheDecision()
     snapshot = invalid
     if m.global.GetField("publishedCatalogSnapshot") <> invalid then snapshot = m.global.publishedCatalogSnapshot
