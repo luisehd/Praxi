@@ -7,6 +7,8 @@
         <field id="playbackGeneration" type="integer" value="-1" />
         <field id="refreshChannelId" type="string" value="" />
         <field id="sourceKey" type="string" value="spa" />
+        <field id="parityTestMode" type="boolean" value="false" />
+        <field id="parityReferenceUrl" type="string" value="" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
     <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/LiveLocalTask.brs" />

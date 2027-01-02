@@ -46,6 +46,21 @@ sub Main(args as Dynamic)
         return
     end if
 
+    parityPort = CreateObject("roMessagePort")
+    screen.setMessagePort(parityPort)
+    parityScene = screen.CreateScene("LiveParityReferenceScene")
+    if parityScene = invalid
+        PraxiLogWrite("[Praxi][Parity569] No se pudo crear LiveParityReferenceScene")
+        return
+    end if
+    screen.show()
+    while true
+        parityMsg = wait(250, parityPort)
+        if type(parityMsg) = "roSGScreenEvent" and parityMsg.isScreenClosed() then exit while
+        if parityScene.exitApp = true then exit while
+    end while
+    return
+
     ' Build 350: prueba de fase 0 de Invidious, solo con contentId = "invtest".
     ' Las funciones de components/ no son visibles desde source/, por eso la comprobación va aquí.
     if type(args) = "roAssociativeArray" and args.contentId = "invtest"

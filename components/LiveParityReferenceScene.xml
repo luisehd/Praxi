@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LiveParityReferenceScene" extends="Scene">
+    <interface>
+        <field id="exitApp" type="boolean" value="false" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveParityReferenceScene.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x0D242AFF" />
+        <Label
+            translation="[120, 120]"
+            width="1680"
+            height="100"
+            text="Praxi · referencia BrightScript de equivalencia TV"
+            color="0xFFFFFFFF"
+            font="font:LargeBoldSystemFont" />
+        <Label
+            translation="[120, 230]"
+            width="1680"
+            height="80"
+            text="Validando y procesando únicamente fixtures M3U S1, S2, S3 y S5."
+            color="0xFFFFFFFF"
+            font="font:MediumSystemFont" />
+        <LiveLocalTask id="parityTask" />
+    </children>
+</component>
