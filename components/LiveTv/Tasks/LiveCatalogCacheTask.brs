@@ -1901,15 +1901,17 @@ sub runLiveCatalogCache()
     if m.top.result = invalid then m.top.result = { ok: false, stage: SafeStr(m.top.stage), reason: "tarea_sin_resultado" }
     elapsedMs = 0
     if runClock <> invalid then elapsedMs = Int(runClock.TotalMilliseconds())
-    finalResult = LiveCatalogCacheNormalizeResult(m.top.result)
+    rawResult = m.top.result
+    failureStage = SafeStr(rawResult.stage)
+    failureReason = SafeStr(rawResult.motivo)
+    if failureReason = "" then failureReason = SafeStr(rawResult.reason)
+    cacheAnterior = SafeStr(rawResult.cacheAnterior)
+    finalResult = LiveCatalogCacheNormalizeResult(rawResult)
     if action = "write"
-        finalResult.ms = elapsedMs
         if finalResult.ok = true
             LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | escritura=ok | msTotal=" + elapsedMs.ToStr())
         else
-            failureStage = SafeStr(finalResult.stage)
-            failureReason = SafeStr(finalResult.motivo)
-            LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + " | cache_anterior=" + SafeStr(finalResult.cacheAnterior) + " | msTotal=" + elapsedMs.ToStr())
+            LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + " | cache_anterior=" + cacheAnterior + " | msTotal=" + elapsedMs.ToStr())
         end if
         m.top.stage = "resultado_final"
     end if
