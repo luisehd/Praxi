@@ -66,7 +66,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.visible = true
     if fullscreen then m.top.SetFocus(true)
     m.player.channelName = SafeStr(it.name)
-    m.player.channelLogo = FirstImageUrl(it)
+    m.player.channelLogo = LiveChannelEffectiveImageUrl(it)
     catName = "TV en vivo"
     columnId = 76182
     if m.catIdx >= 0 and m.catIdx < m.categories.Count()
@@ -255,8 +255,7 @@ function StartLiveLocalRefresh(idx as Integer) as Boolean
     refreshSource = SafeStr(m.items[idx].countryCode)
     if refreshSource = "" then refreshSource = "spa"
     task.sourceKey = refreshSource
-    task.refreshChannelId = SafeStr(m.items[idx].id)
-    if task.refreshChannelId = "" then task.refreshChannelId = SafeStr(m.items[idx].tvgId)
+    task.refreshChannelId = LiveFavoriteKey(m.items[idx])
     task.cancelRequested = false
     task.ObserveField("result", "OnLiveLocalRefreshResult")
     m.liveLocalRefreshTask = task
@@ -294,7 +293,7 @@ sub LiveReconnectApplyDelta(existingChannel as Object, refreshedChannel as Objec
         LiveChannelRuntimeSet(existingChannel, "playbackSourceOrder", LiveProbeCopyArray(sourceIndexes))
         LiveChannelRuntimeSet(existingChannel, "effectiveChannelCode", "DIRECT_MULTI:" + SafeStr(refreshedChannel.candidateUrls[0]))
     end if
-    if FirstImageUrl(existingChannel) = ""
+    if LiveChannelEffectiveImageUrl(existingChannel) = ""
         refreshedImage = FirstImageUrl(refreshedChannel)
         if refreshedImage <> "" then LiveChannelRuntimeSet(existingChannel, "effectiveImageUrl", refreshedImage)
     end if
@@ -313,8 +312,7 @@ sub OnLiveLocalRefreshResult(event as Object)
     idx = -1
     if wantedId <> ""
         for itemIndex = 0 to m.items.Count() - 1
-            currentId = SafeStr(m.items[itemIndex].id)
-            if currentId = "" then currentId = SafeStr(m.items[itemIndex].tvgId)
+            currentId = LiveFavoriteKey(m.items[itemIndex])
             if LCase(currentId) = LCase(wantedId)
                 idx = itemIndex
                 exit for
@@ -331,8 +329,7 @@ sub OnLiveLocalRefreshResult(event as Object)
     refreshed = invalid
     if result <> invalid and result.ok = true and result.channels <> invalid
         for each candidate in result.channels
-            candidateId = SafeStr(candidate.id)
-            if candidateId = "" then candidateId = SafeStr(candidate.tvgId)
+            candidateId = LiveFavoriteKey(candidate)
             if wantedId <> "" and LCase(candidateId) = LCase(wantedId)
                 refreshed = candidate
                 exit for
