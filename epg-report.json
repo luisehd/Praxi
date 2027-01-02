@@ -1,6 +1,6 @@
 {
-  "generated": 1798844865,
-  "generatedUtc": "2027-01-01T23:07:45Z",
+  "generated": 1798864102,
+  "generatedUtc": "2027-01-02T04:28:22Z",
   "source": "EPGShare01 MX1",
   "xmltvChannels": 175,
   "xmltvProgrammes": 14982,
@@ -109,53 +109,41 @@
   "missingSourceIds": [],
   "excludedXmltvSourceIds": [],
   "offsetXmltvSourceIds": [],
-  "includedChannels": 89,
-  "programmesIncluded": 5084,
-  "channelsWithCurrentProgramme": 89,
+  "includedChannels": 86,
+  "programmesIncluded": 4596,
+  "channelsWithCurrentProgramme": 86,
   "currentProgrammeRatio": 1.0,
   "channelsUnder42Hours": [
     {
       "id": "praxi:amc",
-      "coverageHours": 34.87
-    },
-    {
-      "id": "praxi:amc_series",
-      "coverageHours": 3.54
+      "coverageHours": 29.53
     },
     {
       "id": "praxi:bbc_news",
-      "coverageHours": 26.87
-    },
-    {
-      "id": "praxi:cartoon_network",
-      "coverageHours": 4.87
-    },
-    {
-      "id": "praxi:cartoonito",
-      "coverageHours": 4.62
+      "coverageHours": 21.53
     },
     {
       "id": "praxi:discovery_theater",
-      "coverageHours": 27.47
+      "coverageHours": 22.13
     },
     {
       "id": "praxi:discovery_world",
-      "coverageHours": 27.07
+      "coverageHours": 21.73
     },
     {
       "id": "praxi:espn_5",
-      "coverageHours": 26.87
+      "coverageHours": 21.53
     },
     {
       "id": "praxi:hbo_plus",
-      "coverageHours": 27.87
+      "coverageHours": 22.53
     },
     {
       "id": "praxi:history",
-      "coverageHours": 32.92
+      "coverageHours": 27.58
     }
   ],
-  "jsonBytes": 299299,
+  "jsonBytes": 270905,
   "validations": {
     "minimum70Channels": true,
     "minimum3000Programmes": true,
