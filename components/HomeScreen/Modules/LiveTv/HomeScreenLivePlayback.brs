@@ -255,7 +255,7 @@ function StartLiveLocalRefresh(idx as Integer) as Boolean
     refreshSource = SafeStr(m.items[idx].countryCode)
     if refreshSource = "" then refreshSource = "spa"
     task.sourceKey = refreshSource
-    task.refreshChannelId = LiveFavoriteKey(m.items[idx])
+    task.refreshChannelId = LiveReconnectIdentityKey(m.items[idx])
     task.cancelRequested = false
     task.ObserveField("result", "OnLiveLocalRefreshResult")
     m.liveLocalRefreshTask = task
@@ -272,6 +272,18 @@ sub CancelLiveLocalRefresh()
         m.liveLocalRefreshTask = invalid
     end if
 end sub
+
+function LiveReconnectIdentityKey(channel as Object) as String
+    if channel = invalid then return ""
+    normalizedName = LiveFavoriteNormalizeName(SafeStr(channel.name))
+    region = LiveFavoriteRegion(channel)
+    if normalizedName <> "" then return "name:" + normalizedName + ":" + region
+    tvgId = LCase(SafeStr(channel.tvgId).Trim())
+    if tvgId <> "" then return "tvg:" + tvgId
+    channelId = LCase(SafeStr(channel.id).Trim())
+    if channelId <> "" then return "id:" + channelId
+    return ""
+end function
 
 sub LiveReconnectApplyDelta(existingChannel as Object, refreshedChannel as Object)
     if existingChannel = invalid or refreshedChannel = invalid then return
@@ -312,7 +324,7 @@ sub OnLiveLocalRefreshResult(event as Object)
     idx = -1
     if wantedId <> ""
         for itemIndex = 0 to m.items.Count() - 1
-            currentId = LiveFavoriteKey(m.items[itemIndex])
+            currentId = LiveReconnectIdentityKey(m.items[itemIndex])
             if LCase(currentId) = LCase(wantedId)
                 idx = itemIndex
                 exit for
@@ -329,7 +341,7 @@ sub OnLiveLocalRefreshResult(event as Object)
     refreshed = invalid
     if result <> invalid and result.ok = true and result.channels <> invalid
         for each candidate in result.channels
-            candidateId = LiveFavoriteKey(candidate)
+            candidateId = LiveReconnectIdentityKey(candidate)
             if wantedId <> "" and LCase(candidateId) = LCase(wantedId)
                 refreshed = candidate
                 exit for
