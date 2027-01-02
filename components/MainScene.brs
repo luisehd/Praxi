@@ -255,11 +255,11 @@ sub OnPublishedCatalogWriteResult(event as Object)
         m.publishedCatalogLastCheckEpoch = pending.lastCheckEpoch
         m.publishedCatalogMeta = { lastUpdateEpoch: pending.generatedAtEpoch, hash: pending.sha256, count: pending.count, bytes: pending.bytes }
         MainScenePersistCatalogMeta(pending.generatedAtEpoch, pending.sha256, pending.bytes, pending.count, pending.lastCheckEpoch)
-        PraxiCacheTvLog("escritura=ok | canales=" + pending.count.ToStr() + " | categorías=" + pending.categoryCount.ToStr() + " | sha256=" + Left(pending.sha256, 12) + " | vigencia=8d")
+        PraxiCacheTvLog("catálogo publicado persistido | canales=" + pending.count.ToStr() + " | categorías=" + pending.categoryCount.ToStr() + " | sha256=" + Left(pending.sha256, 12) + " | vigencia=8d")
     else
         reason = "resultado_invalido"
         if result <> invalid then reason = SafeStr(result.reason)
-        PraxiCacheTvLog("escritura=fallida | motivo=" + reason + " | cacheAnterior=" + MainSceneTern(m.publishedCatalogCacheValid, "conservada", "ausente"))
+        PraxiCacheTvLog("persistencia publicada no confirmada | motivo=" + reason + " | cacheAnterior=" + MainSceneTern(m.publishedCatalogCacheValid, "conservada", "ausente"))
     end if
     if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
 end sub

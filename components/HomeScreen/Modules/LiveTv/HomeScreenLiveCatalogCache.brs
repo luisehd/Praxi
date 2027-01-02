@@ -530,7 +530,7 @@ sub LiveCatalogTryWrite()
     m.liveCatalogCacheGeneratedAt = generated
     task = CreateObject("roSGNode", "LiveCatalogCacheTask")
     if task = invalid
-        PraxiProviderLog("TV", "CACHE catálogo | escritura=fallida | etapa=crear_tarea | motivo=tarea_no_disponible | cache_anterior=no_modificada")
+        PraxiCacheTvLog("escritura=fallida | etapa=crear_tarea | motivo=tarea_no_disponible | cache_anterior=no_modificada")
         if m.liveCatalogGlobalProcess = true then m.liveCatalogGlobalProcess = false
         return
     end if
@@ -544,7 +544,7 @@ sub LiveCatalogTryWrite()
     task.catalogBytes = 0
     task.lastCheckEpoch = nowEpoch
     task.catalog = m.liveCatalogPendingWrite
-    task.globalProcess = (m.liveCatalogGlobalProcess = true)
+    task.globalProcess = true
     task.ObserveField("stage", "OnLiveCatalogCacheWriteStage")
     task.ObserveField("result", "OnLiveCatalogCacheWriteResult")
     m.liveCatalogCacheWriteTask = task
@@ -583,7 +583,7 @@ sub OnLiveCatalogCacheWriteWatchdog(event as Object)
     lastStage = SafeStr(m.liveCatalogWriteLastStage)
     if lastStage = "" then lastStage = "sin_etapa"
     m.liveCatalogWriteTimedOut = true
-    PraxiProviderLog("TV", "CACHE catálogo | escritura=sin_respuesta | ultimaEtapa=" + lastStage + " | msTranscurridos=" + elapsedMs.ToStr())
+    PraxiCacheTvLog("escritura=sin_respuesta | ultimaEtapa=" + lastStage + " | msTranscurridos=" + elapsedMs.ToStr())
 end sub
 
 sub OnLiveCatalogCacheWriteResult(event as Object)
@@ -615,7 +615,7 @@ sub OnLiveCatalogCacheWriteResult(event as Object)
         if result.expiresAtJsonKey <> invalid and result.expiresAtJsonToken <> invalid
             epochJsonDetail = epochJsonDetail + " | expiresAtJsonKey=" + SafeStr(result.expiresAtJsonKey) + " | expiresAtToken=" + SafeStr(result.expiresAtJsonToken)
         end if
-        PraxiProviderLog("TV", "CACHE catálogo | escritura=ok | Cache=" + SafeStr(result.cacheFinal) + " | Nuevo=" + SafeStr(result.nuevoFinal) + " | bytes=" + SafeStr(result.bytes) + " | canales=" + SafeStr(result.channels) + " | categorias=" + SafeStr(result.categories) + epochJsonDetail + " | generadoCDMX=" + generatedCdmx + " | venceCDMX=" + expiresCdmx + " | ms=" + writeMs.ToStr())
+        PraxiCacheTvLog("persistencia local completada | Cache=" + SafeStr(result.cacheFinal) + " | Nuevo=" + SafeStr(result.nuevoFinal) + " | bytes=" + SafeStr(result.bytes) + " | canales=" + SafeStr(result.channels) + " | categorias=" + SafeStr(result.categories) + epochJsonDetail + " | generadoCDMX=" + generatedCdmx + " | venceCDMX=" + expiresCdmx + " | ms=" + writeMs.ToStr())
         m.liveCatalogPendingWrite = invalid
         m.liveCatalogWriteCompletionClock = invalid
         if m.liveCatalogGlobalProcess = true then m.liveCatalogGlobalProcess = false
@@ -661,7 +661,7 @@ sub OnLiveCatalogCacheWriteResult(event as Object)
             if result.bytesLeidos <> invalid then detail = detail + " | bytesLeidos=" + SafeStr(result.bytesLeidos)
             if result.resultado <> invalid then detail = detail + " | resultado=" + SafeStr(result.resultado)
         end if
-        PraxiProviderLog("TV", "CACHE catálogo | escritura=fallida | etapa=" + stage + " | motivo=" + reason + detail + " | cache_anterior=" + cacheAnterior)
+        PraxiCacheTvLog("detalle de persistencia | etapa=" + stage + " | motivo=" + reason + detail + " | cache_anterior=" + cacheAnterior)
         if m.liveCatalogGlobalProcess = true then m.liveCatalogGlobalProcess = false
     end if
 end sub
