@@ -186,7 +186,9 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
         generated = Int(result.generatedAtEpoch)
         expires = Int(result.expiresAtEpoch)
         cacheFresh = (generated > 0 and expires > generated and nowEpoch > 0 and nowEpoch < expires and nowEpoch - generated >= -300)
-        snapshot = PublishPublishedCatalogSnapshot(result, SafeStr(result.origin), cacheFresh)
+        cacheOrigin = SafeStr(result.origin)
+        if cacheOrigin = "" then cacheOrigin = "cachefs"
+        snapshot = PublishPublishedCatalogSnapshot(result, cacheOrigin, cacheFresh)
         if cacheFresh
             registry = CreateObject("roRegistrySection", "PraxiTvCatalog")
             if registry <> invalid and m.publishedCatalogPreviousHash <> ""
