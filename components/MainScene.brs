@@ -51,7 +51,7 @@ sub init()
     m.publishedCatalogPreviousGeneratedAt = 0
     m.publishedCatalogLastCheckEpoch = 0
     m.publishedCatalogStartupReady = false
-    m.publishedCatalogState = "cargando"
+    m.publishedCatalogState = "sin_iniciar"
     m.publishedCatalogRefreshTimer = m.top.FindNode("publishedCatalogRefreshTimer")
     m.publishedCatalogLoading = m.top.FindNode("publishedCatalogLoading")
     if m.publishedCatalogRefreshTimer <> invalid then m.publishedCatalogRefreshTimer.ObserveField("fire", "OnPublishedCatalogRefreshTimer")
