@@ -1715,6 +1715,17 @@ sub LiveCatalogCacheWrite()
         cacheAnterior = "ausente"
         LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | cache_anterior=ausente")
     end if
+    oldCacheBytes = 0
+    oldCacheSha = ""
+    if hadOld
+        oldCacheIdentity = LiveCatalogCacheHashFile(path, fs)
+        if not oldCacheIdentity.ok
+            m.top.result = { ok: false, stage: "respaldar_cache_anterior", reason: oldCacheIdentity.reason, cacheAnterior: "Cache" }
+            return
+        end if
+        oldCacheBytes = oldCacheIdentity.bytes
+        oldCacheSha = oldCacheIdentity.sha256
+    end if
     priorCacheText = invalid
     if catalog = invalid
         m.top.result = { ok: false, stage: "validar_entrada", reason: "catalogo_invalid", cacheAnterior: cacheAnterior }
@@ -1836,7 +1847,7 @@ sub LiveCatalogCacheWrite()
         end if
         movedBackup = MoveFile(path, backupPath)
         if not movedBackup or fs.Exists(path) or fs.Exists(backupPath) <> true
-            restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+            restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, oldCacheBytes, oldCacheSha, writeClock, stageClock)
             m.top.result = { ok: false, stage: "mover_cache_respaldo", reason: "movimiento_respaldo_fallido", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
             return
         end if
@@ -1845,7 +1856,7 @@ sub LiveCatalogCacheWrite()
     LiveCatalogCacheWriteStage("mover_nuevo_cache", writeClock, stageClock)
     movedCache = MoveFile(newPath, path)
     if not movedCache or fs.Exists(newPath) or fs.Exists(path) <> true
-        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, oldCacheBytes, oldCacheSha, writeClock, stageClock)
         m.top.result = { ok: false, stage: "mover_nuevo_cache", reason: "promocion_nuevo_fallida", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
         return
     end if
@@ -1853,26 +1864,26 @@ sub LiveCatalogCacheWrite()
     LiveCatalogCacheWriteStage("verificar_cache", writeClock, stageClock)
     cacheVerification = LiveCatalogCacheVerifyFile(path, fs, bytesJson, expectedJsonSha)
     if not cacheVerification.ok
-        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, oldCacheBytes, oldCacheSha, writeClock, stageClock)
         m.top.result = { ok: false, stage: "verificar_cache", reason: cacheVerification.reason, restaurado: restoreResult.ok, detalle: restoreResult.reason, bytesEsperados: bytesJson, bytesArchivo: cacheVerification.bytes, sha256Esperado: expectedJsonSha, sha256Leido: cacheVerification.sha256, cacheAnterior: cacheAnterior }
         return
     end if
 
     LiveCatalogCacheWriteStage("limpiar_respaldo", writeClock, stageClock)
     if fs.Exists(backupPath) and not fs.Delete(backupPath)
-        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, oldCacheBytes, oldCacheSha, writeClock, stageClock)
         m.top.result = { ok: false, stage: "limpiar_respaldo", reason: "respaldo_no_eliminable", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
         return
     end if
     if fs.Exists(newPath)
         if not fs.Delete(newPath)
-            restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+            restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, oldCacheBytes, oldCacheSha, writeClock, stageClock)
             m.top.result = { ok: false, stage: "limpiar_respaldo", reason: "nuevo_residual_no_eliminable", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
             return
         end if
     end if
     if fs.Exists(newPath) or fs.Exists(backupPath)
-        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, oldCacheBytes, oldCacheSha, writeClock, stageClock)
         m.top.result = { ok: false, stage: "limpiar_respaldo", reason: "archivos_residuales_no_eliminados", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
         return
     end if
