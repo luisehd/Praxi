@@ -1,3 +1,21 @@
+## Build 576 | 01/01/2027 | TV en vivo · snapshot global y coordinador único
+
+Base: main build 575, commit 614d52e5ec03e27e4a0276e381a52816dfcf4340.
+
+Motivo: HomeScreen mantenía lecturas, refrescos y persistencia propios del catálogo publicado; el estado no tenía un snapshot global completo y atómico.
+
+Cambio: MainScene queda como único coordinador de lectura cachefs, descarga, publicación, refresco y persistencia. Expone fases sin_iniciar/leyendo_cache/descargando/listo/fallido, snapshot completo, origen, generatedAtEpoch, sha256, cacheValido, refrescando, persistiendo, lastCheckEpoch y nextRefreshEpoch. Lecturas y descargas son single-flight y las solicitudes concurrentes se coalescen. El estado listo se publica antes de iniciar la persistencia; un refresco con snapshot vigente no abandona listo.
+
+Persistencia: cola de un elemento que conserva el snapshot pendiente más reciente. Nuevo y Cache se verifican por tamaño y SHA-256 del JSON serializado; la promoción usa respaldo y restaura el caché anterior si falla. Se instrumentan verificar_nuevo, mover_cache_respaldo, mover_nuevo_cache, verificar_cache, limpiar_respaldo y restaurar_respaldo con milisegundos. lastCheckEpoch se registra aunque falle la persistencia. Un caché vencido estructuralmente válido queda disponible como emergencia si falla la descarga; el respaldo local solo se inicia con estado fallido y sin snapshot.
+
+Consumidor: TV captura la referencia del snapshot al entrar, clona profundamente canales/categorías/índices para no mutarlo y registra origen=memoria_global con duración en ms. HomeScreen no lee ni escribe el caché publicado. LiveLocalTask y LiveCatalogCacheTask quedan bajo MainScene; las tareas independientes de búsqueda, fuentes y reconexión usan LiveSourceTask.
+
+Contrato: DTO único ok/motivo/channels/categories/channelIndexes/generatedAtEpoch/expiresAtEpoch/lastCheckEpoch/sha256/bytes. Se completa reglas_modulos/tv.txt y se elimina el prefijo duplicado de migración heredada.
+
+Archivos: components/MainScene.brs, components/HomeScreen/HomeScreen.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuide.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLivePlayback.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveProbe.brs, components/SearchScreen/Modules/SearchScreenSources.brs, components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/LiveTv/Tasks/LiveSourceTask.xml, components/LiveTv/Tasks/PublishedCatalogTask.brs, reglas_modulos/tv.txt, manifest y registro_de_cambios.txt.
+
+Validación e impacto: Actions push y pull_request en verde; XML 45/45 válido; BrighterScript sin diagnósticos nuevos (8 errores y 1 warning preexistentes de línea base). No se realizó prueba física en Roku. Sin cambios funcionales en YouTube ni EPG.
+
 ## Build 575 | 01/01/2027 21:55 UTC-6 | TV en vivo · desacoplar arranque
 
 Motivo: La validación y persistencia del catálogo publicado bloqueaban intro y perfiles cuando no había caché vigente.
