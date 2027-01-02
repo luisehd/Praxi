@@ -1192,6 +1192,8 @@ sub OpenLiveChannelList(title as String, idx as Integer, snapshotFavorites as Bo
     m.liveTuneOverlay.visible = false
     RenderHeader()
     if snapshotFavorites
+        StopLivePreview()
+        StopLiveChannelProbe()
         LiveFavoritesFinalizePage()
     else
         StartLiveChannelProbe(false)
