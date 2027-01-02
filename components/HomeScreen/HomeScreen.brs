@@ -448,13 +448,13 @@ end sub
 
 function LiveSearchResolveSnapshotChannel(searchChannel as Object) as Object
     if searchChannel = invalid or m.allPortalLiveChannels = invalid then return invalid
-    favoriteKey = LiveFavoriteKey(searchChannel)
+    favoriteKey = LiveReconnectIdentityKey(searchChannel)
     tvgId = LCase(SafeStr(searchChannel.tvgId).Trim())
     channelId = LCase(SafeStr(searchChannel.id).Trim())
     originalCode = LCase(SafeStr(searchChannel.channelCode).Trim())
     for each candidate in m.allPortalLiveChannels
         if candidate <> invalid
-            if favoriteKey <> "" and LiveFavoriteKey(candidate) = favoriteKey then return candidate
+            if favoriteKey <> "" and LiveReconnectIdentityKey(candidate) = favoriteKey then return candidate
             candidateTvgId = LCase(SafeStr(candidate.tvgId).Trim())
             candidateId = LCase(SafeStr(candidate.id).Trim())
             candidateCode = LCase(SafeStr(candidate.channelCode).Trim())
@@ -491,6 +491,9 @@ sub OnSearchScreenItemSelected(event as Object)
             return
         end if
         m.livePublishedCatalogSnapshotRef = snapshot
+        m.liveGuideActive = false
+        m.liveGuideGenreSelected = false
+        m.liveFavoritesMode = false
         catalogResult = {
             ok: true,
             channels: consumerSnapshot.channels,
