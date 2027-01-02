@@ -1,5 +1,6 @@
 sub init()
     m.video       = m.top.FindNode("video")
+    m.videoViewport = m.top.FindNode("videoViewport")
     m.playerBg    = m.top.FindNode("playerBg")
     m.spinner     = m.top.FindNode("spinner")
     m.liveTvView = m.top.FindNode("liveTvView")
@@ -412,6 +413,8 @@ sub OnDisplayMode(event as Object)
         m.playerBg.translation = [0, 0]
         m.playerBg.width = 966
         m.playerBg.height = 703
+        m.videoViewport.translation = [0, 0]
+        m.videoViewport.clippingRect = [0, 0, 966, 703]
         m.video.translation = [0, 0]
         m.video.width = 966
         m.video.height = 703
@@ -422,7 +425,9 @@ sub OnDisplayMode(event as Object)
         m.playerBg.translation = [80, 216]
         m.playerBg.width = 1056
         m.playerBg.height = 440
-        m.video.translation = [80, 216]
+        m.videoViewport.translation = [80, 216]
+        m.videoViewport.clippingRect = [0, 0, 1056, 440]
+        m.video.translation = [0, 0]
         m.video.width = 1056
         m.video.height = 440
         m.spinner.translation = [568, 386]
@@ -432,11 +437,14 @@ sub OnDisplayMode(event as Object)
         m.playerBg.translation = [0, 0]
         m.playerBg.width = 1920
         m.playerBg.height = 1080
+        m.videoViewport.translation = [0, 0]
+        m.videoViewport.clippingRect = [0, 0, 1920, 1080]
         m.video.translation = [0, 0]
         m.video.width = 1920
         m.video.height = 1080
         m.spinner.translation = [920, 490]
     end if
+    ApplyLocalLiveAspectGeometry()
     if mode <> "fullscreen"
         CancelTvControlLegend()
     else if m.osdMode = "live" and m.video.state = "playing"

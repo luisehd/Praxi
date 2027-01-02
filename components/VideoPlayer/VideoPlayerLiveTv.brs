@@ -49,6 +49,7 @@ sub InitializeVideoPlayerLiveTv()
     m.localLiveAspectTimerExpiredPending = false
     m.localLiveAspectLastSarWidth = 1
     m.localLiveAspectLastSarHeight = 1
+    m.localLiveAspectLastSarPresent = false
     m.localLiveAspectCoverActive = false
     m.localLiveAspectTimer = CreateObject("roSGNode", "Timer")
     m.localLiveAspectTimerStarted = false
@@ -1152,6 +1153,7 @@ sub LocalLiveAspectLog(decision as String, width as Float, height as Float, rati
 end sub
 
 sub LocalLiveAspectReveal()
+    if m.localLiveAspectDecision then ApplyLocalLiveAspectGeometry()
     if m.localLiveAspectCoverActive
         m.localLiveAspectCoverActive = false
         m.video.visible = true
@@ -1250,6 +1252,8 @@ sub PlayLocalLiveUrlAt(index as Integer, selectionType = "automatico" as String,
     m.localLiveAspectTimerContext = invalid
     m.localLiveAspectLastSarWidth = 1
     m.localLiveAspectLastSarHeight = 1
+    m.localLiveAspectLastSarPresent = false
+    ApplyLocalLiveAspectGeometry()
     m.localLiveSegmentGeneration = selectionContext.generation
     m.localLiveSegmentAttempt = selectionContext.attempt
     m.localLiveSegmentAspectQueue = []
@@ -1477,6 +1481,61 @@ end sub
 
 
 
+' Aplica SAR explícito sin reiniciar el stream ni alterar el foco.
+' El Video node usa la geometría de píxel codificada (DAR/SAR); el padre recorta al viewport.
+' El rectángulo visual final conserva el DAR declarado.
+sub ApplyLocalLiveAspectGeometry()
+    if m.video = invalid or m.videoViewport = invalid then return
+    mode = SafeStr(m.top.displayMode)
+    containerWidth = 1920
+    containerHeight = 1080
+    if mode = "preview"
+        containerWidth = 966
+        containerHeight = 703
+    else if mode = "embedded"
+        containerWidth = 1056
+        containerHeight = 440
+    end if
+    m.videoViewport.clippingRect = [0, 0, containerWidth, containerHeight]
+    sarWidth = m.localLiveAspectLastSarWidth
+    sarHeight = m.localLiveAspectLastSarHeight
+    sarPresent = (m.localLiveAspectLastSarPresent = true)
+    if not m.localLiveAspectDecision or not sarPresent or sarWidth <= 0 or sarHeight <= 0 or m.localLiveAspectLastRatio <= 0 or sarWidth = sarHeight
+        m.video.translation = [0, 0]
+        m.video.width = containerWidth
+        m.video.height = containerHeight
+        m.video.scaleRotateCenter = [0, 0]
+        m.video.scale = [1.0, 1.0]
+        return
+    end if
+    sar = sarWidth / sarHeight
+    dar = m.localLiveAspectLastRatio
+    displayWidth = containerWidth
+    displayHeight = containerWidth / dar
+    displayX = 0.0
+    displayY = (containerHeight - displayHeight) / 2.0
+    if dar < 1.60
+        displayHeight = containerHeight
+        displayWidth = containerHeight * dar
+        displayX = (containerWidth - displayWidth) / 2.0
+        displayY = 0.0
+    end if
+    nodeWidth = displayWidth / sar
+    nodeHeight = displayHeight
+    nodeX = displayX + ((displayWidth - nodeWidth) / 2.0)
+    nodeY = displayY
+    m.video.translation = [nodeX, nodeY]
+    m.video.width = nodeWidth
+    m.video.height = nodeHeight
+    m.video.scaleRotateCenter = [nodeWidth / 2.0, nodeHeight / 2.0]
+    m.video.scale = [sar, 1.0]
+    decision = m.localLiveAspectLastKind
+    if decision = "valid" then decision = "panoramica"
+    if decision = "narrow" then decision = "estrecha"
+    line = "GEOMETRIA ASPECTO TV | decisión=" + decision + " | guardado=" + Int(m.localLiveAspectLastWidth).ToStr() + "x" + Int(m.localLiveAspectLastHeight).ToStr() + " | SAR=" + sarWidth.ToStr() + ":" + sarHeight.ToStr() + " | DAR=" + dar.ToStr() + " | contenedor=" + containerWidth.ToStr() + "x" + containerHeight.ToStr() + " | rectFinal=" + Int(displayX).ToStr() + "," + Int(displayY).ToStr() + "," + Int(displayWidth).ToStr() + "," + Int(displayHeight).ToStr() + " | nodoVideo=" + Int(nodeX).ToStr() + "," + Int(nodeY).ToStr() + "," + Int(nodeWidth).ToStr() + "," + Int(nodeHeight).ToStr() + " | scaleX=" + sar.ToStr()
+    PraxiLogWrite("[Praxi][TV Local] " + line)
+end sub
+
 sub LocalLiveAspectCheck(width as Float, height as Float, ratio as Float, sarWidth as Integer, sarHeight as Integer, sarPresent as Boolean, origin as String, ctx as Dynamic)
     if not LocalLiveAttemptContextCurrent(ctx) or m.localLiveAspectDecision then return
     m.localLiveAspectLastWidth = width
@@ -1484,6 +1543,7 @@ sub LocalLiveAspectCheck(width as Float, height as Float, ratio as Float, sarWid
     m.localLiveAspectLastRatio = ratio
     m.localLiveAspectLastSarWidth = sarWidth
     m.localLiveAspectLastSarHeight = sarHeight
+    m.localLiveAspectLastSarPresent = (sarPresent = true)
     if sarPresent <> true or ratio <= 0
         m.localLiveAspectLastKind = "unknown"
         return

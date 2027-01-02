@@ -1,3 +1,9 @@
+## Build 582 | 02/01/2027 02:19 UTC-6 | TV en vivo · geometría anamórfica
+Motivo: La decisión de aspecto conservaba SAR y DAR, pero el nodo Video mantenía rectángulos fijos sin corregir la geometría de píxel.
+Cambio: Viewport con recorte centrado; el Video aplica SAR explícito sin reiniciar reproducción ni mover foco. Se elimina la geometría embedded duplicada al salir de fullscreen y se registra el rectángulo aplicado.
+Archivos: components/VideoPlayer.xml, components/VideoPlayer/VideoPlayerCore.brs, components/VideoPlayer/VideoPlayerLiveTv.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLivePlayback.brs, tools/validation/validate_structure.py, manifest, registro_de_cambios.txt.
+Validación e impacto: fixtures de geometría y estructura en CI; reproducción física Roku no comprobada. Impacto limitado a la geometría de VideoPlayer para TV en vivo; YouTube, EPG y otros módulos sin cambios.
+
 ## Build 581 | 02/01/2027 02:13 UTC-6 | YouTube · filas fijas con cambio de imágenes
 Motivo: Las filas de Inicio y Biblioteca se desplazaban y animaban el zoom; el usuario pidió que las filas no se muevan y solo cambien las imágenes.
 Cambio: Inicio y Biblioteca muestran dos posiciones fijas: la fila enfocada en grande arriba y un asomo de la siguiente abajo. Al subir o bajar, el contenido de las posiciones cambia de inmediato; se quitan la animación de zoom y su temporizador.
