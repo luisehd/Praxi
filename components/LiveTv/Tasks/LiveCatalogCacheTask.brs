@@ -1553,17 +1553,60 @@ function LiveCatalogCacheVerifyFile(path as String, fs as Object, expectedBytes 
     return status
 end function
 
-function LiveCatalogCacheRestoreBackup(fs as Object, path as String, newPath as String, backupPath as String, hadOld as Boolean, expectedBytes as Integer, expectedSha as String, writeClock as Object, stageClock as Object) as Object
+function LiveCatalogCacheHashFile(path as String, fs as Object) as Object
+    status = { ok: false, reason: "archivo_ausente", bytes: 0, sha256: "" }
+    if fs = invalid or fs.Exists(path) <> true then return status
+    stat = fs.Stat(path)
+    if stat = invalid or stat.type <> "file"
+        status.reason = "stat_invalido"
+        return status
+    end if
+    content = ReadAsciiFile(path)
+    if content = ""
+        status.reason = "lectura_vacia"
+        return status
+    end if
+    bytes = CreateObject("roByteArray")
+    if bytes = invalid
+        status.reason = "bytearray_no_disponible"
+        return status
+    end if
+    bytes.FromAsciiString(content)
+    if bytes.Count() <> Int(stat.size)
+        status.reason = "bytes_leidos_distintos"
+        return status
+    end if
+    digest = CreateObject("roEVPDigest")
+    if digest = invalid or digest.Setup("sha256") <> 0
+        status.reason = "sha256_no_disponible"
+        return status
+    end if
+    status.bytes = bytes.Count()
+    status.sha256 = LCase(SafeStr(digest.Process(bytes)))
+    if status.sha256 = ""
+        status.reason = "sha256_vacio"
+        return status
+    end if
+    status.ok = true
+    status.reason = "hash_calculado"
+    return status
+end function
+
+function LiveCatalogCacheRestoreBackup(fs as Object, path as String, newPath as String, backupPath as String, hadOld as Boolean, oldBytes as Integer, oldSha as String, writeClock as Object, stageClock as Object) as Object
     LiveCatalogCacheWriteStage("restaurar_respaldo", writeClock, stageClock)
     if fs = invalid then return { ok: false, reason: "filesystem_no_disponible" }
     if hadOld
         if fs.Exists(backupPath)
+            backupVerification = LiveCatalogCacheVerifyFile(backupPath, fs, oldBytes, oldSha)
+            if not backupVerification.ok then return { ok: false, reason: "respaldo_sha256_invalido" }
             if fs.Exists(path) and not fs.Delete(path) then return { ok: false, reason: "cache_nuevo_no_eliminable" }
-            if fs.Exists(path) <> true
-                if not MoveFile(backupPath, path) then return { ok: false, reason: "mover_respaldo_fallo" }
-            end if
+            if not MoveFile(backupPath, path) then return { ok: false, reason: "mover_respaldo_fallo" }
+            restoredVerification = LiveCatalogCacheVerifyFile(path, fs, oldBytes, oldSha)
+            if not restoredVerification.ok then return { ok: false, reason: "cache_restaurado_no_verificado" }
+        else
+            currentVerification = LiveCatalogCacheVerifyFile(path, fs, oldBytes, oldSha)
+            if not currentVerification.ok then return { ok: false, reason: "respaldo_ausente_y_cache_anterior_no_verificado" }
         end if
-        if fs.Exists(path) <> true then return { ok: false, reason: "cache_anterior_no_restaurada" }
     else
         if fs.Exists(path) and not fs.Delete(path) then return { ok: false, reason: "cache_sin_respaldo_no_eliminable" }
     end if
