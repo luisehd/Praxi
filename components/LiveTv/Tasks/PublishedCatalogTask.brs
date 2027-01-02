@@ -135,7 +135,7 @@ function PublishedCatalogValidateManifest(manifest as Object) as Object
     if not sourceStatus.ok then result.reason = sourceStatus.reason : return result
     result.ok = true
     result.reason = ""
-    result.sourceCount = manifestStatus.sourceCount
+    result.sourceCount = sourceStatus.available
     return result
 end function
 
@@ -208,7 +208,7 @@ function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Obj
     result.reason = ""
     result.channelCount = channels.Count()
     result.categoryCount = categories.Count()
-    result.sourceCount = sourceStatus.available
+    result.sourceCount = manifestStatus.sourceCount
     return result
 end function
 
