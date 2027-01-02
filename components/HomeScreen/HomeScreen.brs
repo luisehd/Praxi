@@ -97,9 +97,6 @@ sub init()
     InitializeHomeScreenLiveTvState()
     m.liveCatalogGlobalTimer = invalid
     m.liveCatalogLocalFallbackPending = false
-    if m.global.GetField("publishedCatalogRefreshActive") <> invalid
-        m.global.ObserveField("publishedCatalogRefreshActive", "OnPublishedCatalogRefreshActiveChanged")
-    end if
     if m.global.GetField("publishedCatalogState") <> invalid
         m.global.ObserveField("publishedCatalogState", "OnPublishedCatalogStateChanged")
     end if
