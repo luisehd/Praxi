@@ -9,6 +9,19 @@ sub init()
 
     m.startupReady = true
     m.startupStarted = false
+    m.publishedCatalogCacheReadTask = invalid
+    m.publishedCatalogTask = invalid
+    m.publishedCatalogWriteTask = invalid
+    m.publishedCatalogPendingMeta = invalid
+    m.publishedCatalogCacheValid = false
+    m.publishedCatalogPreviousCount = 0
+    m.publishedCatalogPreviousHash = ""
+    m.publishedCatalogLastCheckEpoch = 0
+    m.publishedCatalogStartupReady = false
+    m.publishedCatalogRefreshTimer = m.top.FindNode("publishedCatalogRefreshTimer")
+    m.publishedCatalogLoading = m.top.FindNode("publishedCatalogLoading")
+    if m.publishedCatalogRefreshTimer <> invalid then m.publishedCatalogRefreshTimer.ObserveField("fire", "OnPublishedCatalogRefreshTimer")
+    if m.publishedCatalogLoading <> invalid then m.publishedCatalogLoading.visible = false
     m.homeScreen = invalid
     m.introScreen = invalid
     m.debugScreen = invalid
@@ -31,7 +44,213 @@ end sub
 sub StartApp()
     if m.startupReady <> true or m.startupStarted = true then return
     m.startupStarted = true
+    StartPublishedCatalogStartup()
+end sub
+
+sub StartPublishedCatalogStartup()
+    PraxiCacheTvLog("inicio | comprobando caché global | vigencia=691200s | refresco=21600s")
+    service = m.top.FindNode("praxiTimeService")
+    if service <> invalid then service.CallFunc("SyncIfStale")
+    if m.publishedCatalogRefreshTimer <> invalid then m.publishedCatalogRefreshTimer.control = "start"
+    StartPublishedCatalogCacheRead()
+end sub
+
+function MainSceneNowEpoch() as Integer
+    service = m.top.FindNode("praxiTimeService")
+    if service <> invalid
+        epoch = service.CallFunc("GetNowEpoch")
+        if epoch <> invalid and epoch > 0 then return Int(epoch)
+    end if
+    dateTime = CreateObject("roDateTime")
+    if dateTime = invalid then return 0
+    return Int(dateTime.AsSeconds())
+end function
+
+sub StartPublishedCatalogCacheRead()
+    task = CreateObject("roSGNode", "LiveCatalogCacheTask")
+    if task = invalid
+        PraxiCacheTvLog("lectura inicial fallida | motivo=tarea_no_disponible")
+        m.publishedCatalogLoading.visible = true
+        StartPublishedCatalogRefresh("inicio_sin_cache")
+        return
+    end if
+    task.action = "read"
+    task.globalProcess = true
+    task.schemaVersion = 2
+    task.nowEpoch = MainSceneNowEpoch()
+    task.sourcesFingerprint = "published:schema2"
+    task.legacySourcesFingerprint = "schema1:b1a3a820dafb20fffde7df46908b068dc5cf521f42fdfdb6020ce78fe0ea9efd"
+    task.ObserveField("result", "OnPublishedCatalogCacheReadResult")
+    m.publishedCatalogCacheReadTask = task
+    task.control = "RUN"
+end sub
+
+sub OnPublishedCatalogCacheReadResult(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.publishedCatalogCacheReadTask = invalid then return
+    if not task.isSameNode(m.publishedCatalogCacheReadTask) then return
+    m.publishedCatalogCacheReadTask = invalid
+    result = event.GetData()
+    if result <> invalid and result.ok = true
+        m.publishedCatalogCacheValid = true
+        m.publishedCatalogPreviousCount = Int(result.channelCount)
+        m.publishedCatalogPreviousHash = SafeStr(result.catalogSha256)
+        m.publishedCatalogLastCheckEpoch = Int(result.lastCheckEpoch)
+        registry = CreateObject("roRegistrySection", "PraxiTvCatalog")
+        if registry <> invalid
+            storedCheck = Int(Val(registry.Read("lastCheckEpoch")))
+            if storedCheck > m.publishedCatalogLastCheckEpoch then m.publishedCatalogLastCheckEpoch = storedCheck
+            storedHash = registry.Read("catalogSha256")
+            if storedHash <> "" then m.publishedCatalogPreviousHash = storedHash
+        end if
+        m.publishedCatalogMeta = { lastUpdateEpoch: result.generatedAtEpoch, hash: m.publishedCatalogPreviousHash, count: m.publishedCatalogPreviousCount, bytes: Int(result.catalogBytes) }
+        PraxiCacheTvLog("caché disponible | canales=" + m.publishedCatalogPreviousCount.ToStr() + " | edadMax=8d | origen=" + SafeStr(result.origin))
+        result.channels = invalid
+        result.categories = invalid
+        result.channelIndexes = invalid
+        nowEpoch = MainSceneNowEpoch()
+        lastCheck = m.publishedCatalogLastCheckEpoch
+        CompletePublishedCatalogStartup()
+        if lastCheck <= 0 or nowEpoch <= 0 or nowEpoch - lastCheck >= 21600 or nowEpoch < lastCheck - 300
+            StartPublishedCatalogRefresh("inicio_app")
+        end if
+    else
+        reason = "resultado_invalido"
+        if result <> invalid then reason = SafeStr(result.reason)
+        m.publishedCatalogCacheValid = false
+        m.publishedCatalogPreviousCount = 0
+        m.publishedCatalogPreviousHash = ""
+        PraxiCacheTvLog("sin caché vigente | motivo=" + reason + " | decisión=descargar_antes_de_perfiles")
+        if m.publishedCatalogLoading <> invalid then m.publishedCatalogLoading.visible = true
+        StartPublishedCatalogRefresh("inicio_sin_cache")
+    end if
+end sub
+
+sub CompletePublishedCatalogStartup()
+    if m.publishedCatalogStartupReady then return
+    m.publishedCatalogStartupReady = true
+    if m.publishedCatalogLoading <> invalid then m.publishedCatalogLoading.visible = false
     ShowIntro()
+end sub
+
+sub StartPublishedCatalogRefresh(reason as String)
+    if m.publishedCatalogTask <> invalid or m.publishedCatalogWriteTask <> invalid
+        PraxiCacheTvLog("refresco omitido | motivo=en_curso | solicitud=" + reason)
+        return
+    end if
+    task = CreateObject("roSGNode", "PublishedCatalogTask")
+    if task = invalid
+        PraxiCacheTvLog("refresco fallido | etapa=crear_tarea | motivo=tarea_no_disponible")
+        if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
+        return
+    end if
+    task.ObserveField("result", "OnPublishedCatalogRefreshResult")
+    m.publishedCatalogTask = task
+    PraxiCacheTvLog("descarga iniciada | motivo=" + reason)
+    task.control = "RUN"
+end sub
+
+sub OnPublishedCatalogRefreshTimer(event as Object)
+    StartPublishedCatalogRefresh("programada_6h")
+end sub
+
+sub OnPublishedCatalogRefreshResult(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.publishedCatalogTask = invalid then return
+    if not task.isSameNode(m.publishedCatalogTask) then return
+    m.publishedCatalogTask = invalid
+    result = event.GetData()
+    if result = invalid or result.ok <> true
+        reason = "resultado_invalido"
+        if result <> invalid then reason = SafeStr(result.reason)
+        PraxiCacheTvLog("descarga fallida | motivo=" + reason + " | cacheAnterior=" + Tern(m.publishedCatalogCacheValid, "conservada", "ausente") + " | respaldoLocal=al_entrar_a_TV")
+        if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
+        return
+    end if
+    nowEpoch = MainSceneNowEpoch()
+    generated = Int(result.generatedAtEpoch)
+    if generated <= 0 or (nowEpoch > 0 and generated > nowEpoch + 300)
+        PraxiCacheTvLog("publicación rechazada | motivo=fecha_generacion_futura_o_invalida")
+        result.catalog = invalid
+        if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
+        return
+    end if
+    newCount = Int(result.channelCount)
+    if m.publishedCatalogPreviousCount > 0 and newCount * 100 < m.publishedCatalogPreviousCount * 90
+        PraxiCacheTvLog("publicación rechazada | motivo=caida_mayor_al_10_por_ciento | canalesAnteriores=" + m.publishedCatalogPreviousCount.ToStr() + " | canalesNuevos=" + newCount.ToStr())
+        result.catalog = invalid
+        if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
+        return
+    end if
+    newHash = SafeStr(result.catalogSha256)
+    if m.publishedCatalogCacheValid and newHash <> "" and newHash = m.publishedCatalogPreviousHash
+        if nowEpoch > 0 then MainScenePersistCatalogMeta(generated, newHash, Int(result.catalogBytes), newCount, nowEpoch)
+        m.publishedCatalogLastCheckEpoch = nowEpoch
+        PraxiCacheTvLog("sin cambios | canales=" + newCount.ToStr() + " | sha256=coincidente | caché=conservada")
+        result.catalog = invalid
+        return
+    end if
+    if nowEpoch <= 0 then nowEpoch = generated
+    cacheTask = CreateObject("roSGNode", "LiveCatalogCacheTask")
+    if cacheTask = invalid
+        PraxiCacheTvLog("escritura fallida | etapa=crear_tarea | motivo=tarea_no_disponible")
+        result.catalog = invalid
+        if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
+        return
+    end if
+    cacheTask.action = "write"
+    cacheTask.globalProcess = true
+    cacheTask.schemaVersion = 2
+    cacheTask.nowEpoch = nowEpoch
+    cacheTask.sourcesFingerprint = "published:schema2"
+    cacheTask.legacySourcesFingerprint = "schema1:b1a3a820dafb20fffde7df46908b068dc5cf521f42fdfdb6020ce78fe0ea9efd"
+    cacheTask.generatedAtEpoch = generated
+    cacheTask.generatedAtCdmx = PraxiTimeCdmxIso(generated)
+    cacheTask.lastCheckEpoch = nowEpoch
+    cacheTask.catalogSha256 = newHash
+    cacheTask.catalogBytes = Int(result.catalogBytes)
+    cacheTask.catalog = result.catalog
+    result.catalog = invalid
+    m.publishedCatalogPendingMeta = { generatedAtEpoch: generated, sha256: newHash, bytes: Int(result.catalogBytes), count: newCount, categoryCount: Int(result.categoryCount), sourceCount: Int(result.sourceCount), lastCheckEpoch: nowEpoch }
+    cacheTask.ObserveField("result", "OnPublishedCatalogWriteResult")
+    m.publishedCatalogWriteTask = cacheTask
+    PraxiCacheTvLog("catálogo verificado | canales=" + newCount.ToStr() + " | categorías=" + SafeStr(result.categoryCount) + " | fuentes=" + SafeStr(result.sourceCount) + "/4 | bytes=" + SafeStr(result.catalogBytes) + " | persistencia=iniciada")
+    cacheTask.control = "RUN"
+end sub
+
+sub OnPublishedCatalogWriteResult(event as Object)
+    task = event.GetRoSGNode()
+    if task = invalid or m.publishedCatalogWriteTask = invalid then return
+    if not task.isSameNode(m.publishedCatalogWriteTask) then return
+    m.publishedCatalogWriteTask = invalid
+    result = event.GetData()
+    pending = m.publishedCatalogPendingMeta
+    m.publishedCatalogPendingMeta = invalid
+    if result <> invalid and result.ok = true and pending <> invalid
+        m.publishedCatalogCacheValid = true
+        m.publishedCatalogPreviousCount = pending.count
+        m.publishedCatalogPreviousHash = pending.sha256
+        m.publishedCatalogLastCheckEpoch = pending.lastCheckEpoch
+        m.publishedCatalogMeta = { lastUpdateEpoch: pending.generatedAtEpoch, hash: pending.sha256, count: pending.count, bytes: pending.bytes }
+        MainScenePersistCatalogMeta(pending.generatedAtEpoch, pending.sha256, pending.bytes, pending.count, pending.lastCheckEpoch)
+        PraxiCacheTvLog("escritura=ok | canales=" + pending.count.ToStr() + " | categorías=" + pending.categoryCount.ToStr() + " | sha256=" + Left(pending.sha256, 12) + " | vigencia=8d")
+    else
+        reason = "resultado_invalido"
+        if result <> invalid then reason = SafeStr(result.reason)
+        PraxiCacheTvLog("escritura=fallida | motivo=" + reason + " | cacheAnterior=" + Tern(m.publishedCatalogCacheValid, "conservada", "ausente"))
+    end if
+    if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
+end sub
+
+sub MainScenePersistCatalogMeta(generated as Integer, sha256 as String, bytes as Integer, count as Integer, lastCheck as Integer)
+    registry = CreateObject("roRegistrySection", "PraxiTvCatalog")
+    if registry = invalid then return
+    registry.Write("generatedAtEpoch", generated.ToStr())
+    registry.Write("catalogSha256", sha256)
+    registry.Write("catalogBytes", bytes.ToStr())
+    registry.Write("channelCount", count.ToStr())
+    registry.Write("lastCheckEpoch", lastCheck.ToStr())
+    registry.Flush()
 end sub
 
 ' Intro de inicio: se muestra en cada apertura antes del selector de perfiles.

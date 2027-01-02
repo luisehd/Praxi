@@ -14,6 +14,7 @@
     <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/SecurityPin.brs" />
   <script type="text/brightscript" uri="pkg:/components/Common/NumericUtils.brs" />
+  <script type="text/brightscript" uri="pkg:/components/Common/PraxiTime.brs" />
   <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
   <children>
     <Rectangle id="background" width="1920" height="1080" color="0x0D242AFF" />
@@ -27,5 +28,12 @@
     </Animation>
     <PraxiYouTubeScreen id="invYouTubeScreen" visible="false" />
     <PraxiTimeService id="praxiTimeService" visible="false" />
+    <Timer id="publishedCatalogRefreshTimer" duration="21600" repeat="true" />
+    <Group id="publishedCatalogLoading" visible="false">
+      <Rectangle width="1920" height="1080" color="0x07191FEF" />
+      <Label text="Preparando catálogo de TV…" translation="[0,500]" width="1920" height="64" horizAlign="center" vertAlign="center" color="0xF8F5EEFF">
+        <Font role="font" uri="font:BoldSystemFontFile" size="30" />
+      </Label>
+    </Group>
   </children>
 </component>
