@@ -1815,63 +1815,49 @@ sub LiveCatalogCacheWrite()
     safeChannels = invalid : safeCategories = invalid : dtoState = invalid
 end sub
 
+function LiveCatalogCacheNormalizeResult(result as Object) as Object
+    if result = invalid then result = {}
+    if result.ok = invalid then result.ok = false
+    if result.motivo = invalid or SafeStr(result.motivo) = "" then result.motivo = SafeStr(result.reason)
+    if result.reason = invalid or SafeStr(result.reason) = "" then result.reason = SafeStr(result.motivo)
+    if result.channels = invalid or not LiveCatalogCacheIsArrayType(Type(result.channels)) then result.channels = []
+    if result.categories = invalid or not LiveCatalogCacheIsArrayType(Type(result.categories)) then result.categories = []
+    if result.channelIndexes = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(result.channelIndexes))
+        result.channelIndexes = LiveCatalogCacheBuildIndexes(result.channels)
+    end if
+    if result.generatedAtEpoch = invalid then result.generatedAtEpoch = 0
+    if result.expiresAtEpoch = invalid then result.expiresAtEpoch = 0
+    if result.lastCheckEpoch = invalid then result.lastCheckEpoch = 0
+    if result.sha256 = invalid or SafeStr(result.sha256) = "" then result.sha256 = SafeStr(result.catalogSha256)
+    if result.catalogSha256 = invalid then result.catalogSha256 = SafeStr(result.sha256)
+    if result.bytes = invalid then result.bytes = LiveCatalogCacheInt(result.catalogBytes)
+    if result.catalogBytes = invalid then result.catalogBytes = LiveCatalogCacheInt(result.bytes)
+    return result
+end function
+
 sub runLiveCatalogCache()
     action = LCase(SafeStr(m.top.action))
+    runClock = CreateObject("roTimespan")
+    if runClock <> invalid then runClock.Mark()
     if action = "write"
-        runClock = CreateObject("roTimespan")
-        runClock.Mark()
         LiveCatalogCacheWrite()
-        if m.top.result = invalid
-            m.top.result = { ok: false, stage: SafeStr(m.top.stage), reason: "tarea_sin_resultado", cacheAnterior: "desconocida" }
-        end if
-        elapsedMs = Int(runClock.TotalMilliseconds())
-        finalResult = m.top.result
-        finalResult.ms = elapsedMs
-        m.top.result = finalResult
-        if m.top.result.ok = true
-            LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | escritura=ok | msTotal=" + elapsedMs.ToStr())
-        else
-            failureStage = SafeStr(m.top.result.stage)
-            failureReason = SafeStr(m.top.result.reason)
-            failureToken = ""
-            if m.top.result.indiceCanal <> invalid then failureToken = failureToken + " | indiceCanal=" + SafeStr(m.top.result.indiceCanal)
-            if m.top.result.campo <> invalid and SafeStr(m.top.result.campo) <> "" then failureToken = failureToken + " | campo=" + SafeStr(m.top.result.campo)
-            if m.top.result.detalle <> invalid and SafeStr(m.top.result.detalle) <> "" then failureToken = failureToken + " | detalle=" + SafeStr(m.top.result.detalle)
-            if m.top.result.tipoEsperado <> invalid and SafeStr(m.top.result.tipoEsperado) <> "" then failureToken = failureToken + " | tipoEsperado=" + SafeStr(m.top.result.tipoEsperado)
-            if m.top.result.tipoLeido <> invalid and SafeStr(m.top.result.tipoLeido) <> "" then failureToken = failureToken + " | tipoLeido=" + SafeStr(m.top.result.tipoLeido)
-            if m.top.result.tipoTokenLeido <> invalid and SafeStr(m.top.result.tipoTokenLeido) <> "" then failureToken = failureToken + " | tipoTokenLeido=" + SafeStr(m.top.result.tipoTokenLeido)
-            if m.top.result.clavesCanalDto <> invalid then failureToken = failureToken + " | clavesCanalDto=" + SafeStr(m.top.result.clavesCanalDto)
-            if m.top.result.clavesCanalJson <> invalid then failureToken = failureToken + " | clavesCanalJson=" + SafeStr(m.top.result.clavesCanalJson)
-            if m.top.result.clavesOpcionDto <> invalid then failureToken = failureToken + " | clavesOpcionDto=" + SafeStr(m.top.result.clavesOpcionDto)
-            if m.top.result.clavesOpcionJson <> invalid then failureToken = failureToken + " | clavesOpcionJson=" + SafeStr(m.top.result.clavesOpcionJson)
-            if m.top.result.tokenLeido <> invalid then failureToken = failureToken + " | tokenLeido=" + SafeStr(m.top.result.tokenLeido)
-            if m.top.result.clavesPrimerNivel <> invalid then failureToken = failureToken + " | clavesPrimerNivel=" + SafeStr(m.top.result.clavesPrimerNivel)
-            fsFinal = CreateObject("roFileSystem")
-            cacheAnteriorFinal = "desconocida"
-            cacheFinalState = "Cache=no_disponible"
-            newFinalState = "Nuevo=no_disponible"
-            backupFinalState = "respaldo=no_disponible"
-            if fsFinal <> invalid
-                finalSnapshot = LiveCatalogCacheFileSnapshot(fsFinal, LiveCatalogCachePath(), LiveCatalogCachePath() + "_nuevo", "cachefs:/praxi_tv_catalog_cache.bak", Int(m.top.schemaVersion))
-                LiveCatalogCacheLogFileSnapshot("resultado_final_fallido", finalSnapshot)
-                cacheFinalState = LiveCatalogCacheFileStateText("Cache", finalSnapshot.cache)
-                newFinalState = LiveCatalogCacheFileStateText("Nuevo", finalSnapshot.nuevo)
-                backupFinalState = LiveCatalogCacheFileStateText("respaldo", finalSnapshot.respaldo)
-                cacheAnteriorFinal = LiveCatalogCacheBestPrevious(finalSnapshot)
-                if m.top.result.cacheAnterior <> invalid
-                    preferredPrevious = SafeStr(m.top.result.cacheAnterior)
-                    if preferredPrevious = "Cache" and finalSnapshot.cache.valid then cacheAnteriorFinal = "Cache"
-                    if preferredPrevious = "Nuevo" and finalSnapshot.nuevo.valid then cacheAnteriorFinal = "Nuevo"
-                    if preferredPrevious = "respaldo" and finalSnapshot.respaldo.valid then cacheAnteriorFinal = "respaldo"
-                end if
-            end if
-            finalResult.cacheAnterior = cacheAnteriorFinal
-            m.top.result = finalResult
-            LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + failureToken + " | cache_anterior=" + cacheAnteriorFinal + " | " + cacheFinalState + " | " + newFinalState + " | " + backupFinalState + " | msTotal=" + elapsedMs.ToStr())
-        end if
-        m.top.stage = "resultado_final"
     else
         LiveCatalogCacheRead()
-        if m.top.result = invalid then m.top.result = { ok: false, exists: false, reason: "tarea_sin_resultado" }
     end if
+    if m.top.result = invalid then m.top.result = { ok: false, stage: SafeStr(m.top.stage), reason: "tarea_sin_resultado" }
+    elapsedMs = 0
+    if runClock <> invalid then elapsedMs = Int(runClock.TotalMilliseconds())
+    finalResult = LiveCatalogCacheNormalizeResult(m.top.result)
+    if action = "write"
+        finalResult.ms = elapsedMs
+        if finalResult.ok = true
+            LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | escritura=ok | msTotal=" + elapsedMs.ToStr())
+        else
+            failureStage = SafeStr(finalResult.stage)
+            failureReason = SafeStr(finalResult.motivo)
+            LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | escritura=fallida | etapa=" + failureStage + " | motivo=" + failureReason + " | cache_anterior=" + SafeStr(finalResult.cacheAnterior) + " | msTotal=" + elapsedMs.ToStr())
+        end if
+        m.top.stage = "resultado_final"
+    end if
+    m.top.result = finalResult
 end sub
