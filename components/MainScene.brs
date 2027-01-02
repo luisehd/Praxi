@@ -346,7 +346,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
             if m.publishedCatalogPreviousHash <> ""
                 previousBytes = 0
                 if m.publishedCatalogMeta <> invalid then previousBytes = Int(m.publishedCatalogMeta.bytes)
-                MainScenePersistCatalogMeta(m.publishedCatalogPreviousGeneratedAt, m.publishedCatalogPreviousHash, previousBytes, m.publishedCatalogPreviousCount, nowEpoch)
+                MainScenePersistLastCheckEpoch(nowEpoch)
             end if
         end if
         PraxiCacheTvLog("descarga fallida | motivo=" + reason + " | cacheAnterior=" + MainSceneTern(m.publishedCatalogCacheValid, "conservada", "ausente"))
@@ -416,7 +416,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     m.global.publishedCatalogRefreshActive = false
     m.global.publishedCatalogRefreshing = false
     m.publishedCatalogMeta = { lastUpdateEpoch: generated, hash: newHash, count: newCount, bytes: Int(result.bytes) }
-    MainScenePersistCatalogMeta(generated, newHash, Int(result.bytes), newCount, nowEpoch)
+    MainScenePersistLastCheckEpoch(nowEpoch)
     SetPublishedCatalogState("listo")
     PraxiCacheTvLog("snapshot publicado | canales=" + newCount.ToStr() + " | sha256=" + Left(newHash, 12) + " | persistencia=asíncrona")
     QueuePublishedCatalogPersistence(snapshot)
@@ -442,6 +442,7 @@ sub OnPublishedCatalogWriteResult(event as Object)
         m.publishedCatalogLastCheckEpoch = pending.lastCheckEpoch
         m.global.publishedCatalogLastCheckEpoch = pending.lastCheckEpoch
         m.publishedCatalogMeta = { lastUpdateEpoch: pending.generatedAtEpoch, hash: pending.sha256, count: pending.count, bytes: pending.bytes }
+        MainScenePersistCatalogMeta(pending.generatedAtEpoch, pending.sha256, pending.bytes, pending.count, pending.lastCheckEpoch)
         PraxiCacheTvLog("persistencia confirmada | canales=" + pending.count.ToStr() + " | sha256=" + Left(pending.sha256, 12))
     else
         reason = "resultado_invalido"
@@ -576,6 +577,14 @@ sub StartPublishedCatalogCacheWrite(snapshot as Object)
     m.global.publishedCatalogPersisting = true
     PraxiCacheTvLog("persistencia iniciada | canales=" + snapshot.channels.Count().ToStr() + " | origen=" + snapshot.origin)
     task.control = "RUN"
+end sub
+
+sub MainScenePersistLastCheckEpoch(lastCheck as Integer)
+    if lastCheck <= 0 then return
+    registry = CreateObject("roRegistrySection", "PraxiTvCatalog")
+    if registry = invalid then return
+    registry.Write("lastCheckEpoch", lastCheck.ToStr())
+    registry.Flush()
 end sub
 
 sub MainScenePersistCatalogMeta(generated as Integer, sha256 as String, bytes as Integer, count as Integer, lastCheck as Integer)
