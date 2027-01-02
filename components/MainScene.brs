@@ -363,11 +363,13 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     generated = Int(result.generatedAtEpoch)
     if generated <= 0 or (nowEpoch > 0 and generated > nowEpoch + 300)
         PraxiCacheTvLog("publicación rechazada | motivo=fecha_generacion_futura_o_invalida")
-        if m.global.publishedCatalogSnapshot = invalid
-            SetPublishedCatalogState("fallido")
-            StartPublishedCatalogLocalFallback()
-        else
-            SetPublishedCatalogState("listo")
+        if not PublishEmergencyPublishedCatalogSnapshot("fecha_generacion_invalida")
+            if m.global.publishedCatalogSnapshot = invalid
+                SetPublishedCatalogState("fallido")
+                StartPublishedCatalogLocalFallback()
+            else
+                SetPublishedCatalogState("listo")
+            end if
         end if
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
@@ -375,22 +377,26 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     newCount = result.channels.Count()
     if nowEpoch > 0 and nowEpoch - generated > 691200
         PraxiCacheTvLog("publicación rechazada | motivo=manifiesto_mayor_a_8_días")
-        if m.global.publishedCatalogSnapshot = invalid
-            SetPublishedCatalogState("fallido")
-            StartPublishedCatalogLocalFallback()
-        else
-            SetPublishedCatalogState("listo")
+        if not PublishEmergencyPublishedCatalogSnapshot("manifiesto_vencido")
+            if m.global.publishedCatalogSnapshot = invalid
+                SetPublishedCatalogState("fallido")
+                StartPublishedCatalogLocalFallback()
+            else
+                SetPublishedCatalogState("listo")
+            end if
         end if
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
     end if
     if m.publishedCatalogCacheValid and m.publishedCatalogPreviousCount > 0 and newCount * 100 < m.publishedCatalogPreviousCount * 90
         PraxiCacheTvLog("publicación rechazada | motivo=caida_mayor_al_10_por_ciento | canalesAnteriores=" + m.publishedCatalogPreviousCount.ToStr() + " | canalesNuevos=" + newCount.ToStr())
-        if m.global.publishedCatalogSnapshot = invalid
-            SetPublishedCatalogState("fallido")
-            StartPublishedCatalogLocalFallback()
-        else
-            SetPublishedCatalogState("listo")
+        if not PublishEmergencyPublishedCatalogSnapshot("caida_catalogo_degradada")
+            if m.global.publishedCatalogSnapshot = invalid
+                SetPublishedCatalogState("fallido")
+                StartPublishedCatalogLocalFallback()
+            else
+                SetPublishedCatalogState("listo")
+            end if
         end if
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
