@@ -1,0 +1,9 @@
+{
+  "rootDir": ".",
+  "sourceDirs": [
+    "source",
+    "components"
+  ],
+  "createPackage": false,
+  "copyToStaging": false
+}

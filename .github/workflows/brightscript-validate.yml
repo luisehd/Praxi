@@ -1,0 +1,49 @@
+name: Validar BrightScript
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Instalar dependencias fijadas
+        run: npm ci
+
+      - name: Verificar XML y manifest
+        run: python3 tools/validation/validate_structure.py
+
+      - name: Compilar y validar BrightScript
+        shell: bash
+        run: |
+          set +e
+          npx bsc --create-package false --copy-to-staging false 2>&1 | tee brighterscript.log
+          BSC_STATUS=${PIPESTATUS[0]}
+          echo "BSC_EXIT_CODE=$BSC_STATUS"
+          python3 tools/validation/report_diagnostics.py brighterscript.log
+          exit "$BSC_STATUS"
+
+      - name: Guardar diagnóstico de línea base
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brighterscript-diagnostics-${{ github.sha }}
+          path: brighterscript.log
+          if-no-files-found: ignore
+          retention-days: 30

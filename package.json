@@ -1,0 +1,8 @@
+{
+  "name": "praxi-brightscript-validation",
+  "private": true,
+  "version": "1.0.0",
+  "devDependencies": {
+    "brighterscript": "0.73.10"
+  }
+}
