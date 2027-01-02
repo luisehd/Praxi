@@ -1733,549 +1733,91 @@ sub LiveCatalogCacheWrite()
         json = invalid : document = invalid : catalog = invalid
         return
     end if
-    parsedJson = ParseJson(json)
-    if parsedJson = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(parsedJson))
-        m.top.result = { ok: false, stage: "parsear_json_serializado", reason: "json_serializado_no_parseable", clavesPrimerNivel: clavesPrimerNivelDto, cacheAnterior: cacheAnterior }
-        json = invalid : document = invalid : catalog = invalid
-        return
-    end if
-    clavesPrimerNivelJson = LiveCatalogCacheTopLevelKeys(parsedJson)
-    jsonBytes = CreateObject("roByteArray")
-    jsonBytes.FromAsciiString(json)
-    bytesJson = jsonBytes.Count()
-    jsonBytes = invalid
-    LiveCatalogCacheWriteStage("serializar", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr())
     expectedGeneratedEpoch = LiveCatalogCacheEpoch(document.generatedAtEpoch)
     expectedExpiresEpoch = expectedGeneratedEpoch + 691200&
-    LiveCatalogCacheWriteStage("validar_token", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr() + " | clavesPrimerNivelDto=" + clavesPrimerNivelDto + " | clavesPrimerNivelJson=" + clavesPrimerNivelJson)
-    schemaToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "schemaVersion", m.top.schemaVersion, parsedJson.schemaVersion)
-    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "generatedAtEpoch", expectedGeneratedEpoch, parsedJson.generatedAtEpoch)
-    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(json, "expiresAtEpoch", expectedExpiresEpoch, parsedJson.expiresAtEpoch)
-    if not schemaToken.matches
-        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=schemaVersion | tokenLeido=" + schemaToken.token)
-        m.top.result = { ok: false, stage: "validar_schemaVersion_json", reason: "schema_version_json_distinto", campo: "schemaVersion", esperado: SafeStr(m.top.schemaVersion), leido: schemaToken.token, tokenLeido: schemaToken.token, tipoEsperado: schemaToken.typeExpected, tipoLeido: schemaToken.typeTokenLeido, tipoTokenLeido: schemaToken.typeTokenLeido, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
-        parsedJson = invalid : json = invalid : document = invalid : catalog = invalid
-        return
-    end if
-    if not generatedToken.matches
-        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
-        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json", reason: "generated_at_epoch_json_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, tipoEsperado: generatedToken.typeExpected, tipoLeido: generatedToken.typeTokenLeido, tipoTokenLeido: generatedToken.typeTokenLeido, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
-        parsedJson = invalid : json = invalid : document = invalid : catalog = invalid
-        return
-    end if
-    if not expiresToken.matches
-        LiveCatalogCacheWriteStage("validar_token_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
-        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json", reason: "expires_at_epoch_json_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, tipoEsperado: expiresToken.typeExpected, tipoLeido: expiresToken.typeTokenLeido, tipoTokenLeido: expiresToken.typeTokenLeido, clavesPrimerNivel: clavesPrimerNivelDto + " | JSON=" + clavesPrimerNivelJson, cacheAnterior: cacheAnterior }
-        parsedJson = invalid : json = invalid : document = invalid : catalog = invalid
-        return
-    end if
-    parsedJson = invalid
     LiveCatalogCacheWriteStage("escribir_nuevo", writeClock, stageClock)
-    ' El temporal nunca se considera caché: se elimina antes de crear el archivo nuevo.
     if fs.Exists(newPath) and not fs.Delete(newPath)
-        m.top.result = { ok: false, stage: "limpiar_temporal", reason: "temporal_previo_no_eliminable", bytesJson: bytesJson, cacheAnterior: cacheAnterior }
-        json = invalid : document = invalid : catalog = invalid
+        m.top.result = { ok: false, stage: "escribir_nuevo", reason: "nuevo_previo_no_eliminable", cacheAnterior: cacheAnterior }
         return
     end if
     wrote = WriteAsciiFile(newPath, json)
     if wrote <> true
-        m.top.result = { ok: false, stage: "escribir_nuevo", reason: "writeasciifile_false", bytesJson: bytesJson, resultado: SafeStr(wrote), cacheAnterior: cacheAnterior }
+        m.top.result = { ok: false, stage: "escribir_nuevo", reason: "writeasciifile_false", cacheAnterior: cacheAnterior }
         if fs.Exists(newPath) then fs.Delete(newPath)
-        json = invalid : document = invalid : catalog = invalid
         return
     end if
-    tempStat = fs.Stat(newPath)
-    bytesFile = 0
-    if tempStat <> invalid and tempStat.type = "file" then bytesFile = Int(tempStat.size)
-    if fs.Exists(newPath) <> true
-        m.top.result = { ok: false, stage: "verificar_temporal_existencia", reason: "temporal_ausente", bytesJson: bytesJson, bytesArchivo: bytesFile, cacheAnterior: cacheAnterior }
-        json = invalid : document = invalid : catalog = invalid
-        return
-    end if
-    if bytesFile <> bytesJson
-        m.top.result = { ok: false, stage: "verificar_temporal_tamano", reason: "tamano_temporal_fuera_de_rango", bytesJson: bytesJson, bytesArchivo: bytesFile, cacheAnterior: cacheAnterior }
-        fs.Delete(newPath) : json = invalid : document = invalid : catalog = invalid
-        return
-    end if
-    LiveCatalogCacheWriteStage("leer_temporal", writeClock, stageClock)
-    verifyText = ReadAsciiFile(newPath)
-    if verifyText = ""
-        m.top.result = { ok: false, stage: "leer_temporal", reason: "lectura_vacia", bytesArchivo: bytesFile, cacheAnterior: cacheAnterior }
-        fs.Delete(newPath) : json = invalid : document = invalid : catalog = invalid
-        return
-    end if
-    readBytes = CreateObject("roByteArray")
-    readBytes.FromAsciiString(verifyText)
-    bytesRead = readBytes.Count()
-    readBytes = invalid
-    LiveCatalogCacheWriteStage("validar_token_nuevo", writeClock, stageClock)
-    verify = ParseJson(verifyText)
-    if verify = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(verify))
-        m.top.result = { ok: false, stage: "parsear_nuevo", reason: "json_invalido", tipoLeido: "invalid_o_no_AA", bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
+    LiveCatalogCacheWriteStage("verificar_nuevo", writeClock, stageClock)
+    newVerification = LiveCatalogCacheVerifyFile(newPath, fs, bytesJson, expectedJsonSha)
+    if not newVerification.ok
         if fs.Exists(newPath) then fs.Delete(newPath)
-        verifyText = invalid : json = invalid : document = invalid : catalog = invalid
+        m.top.result = { ok: false, stage: "verificar_nuevo", reason: newVerification.reason, bytesEsperados: bytesJson, bytesArchivo: newVerification.bytes, sha256Esperado: expectedJsonSha, sha256Leido: newVerification.sha256, cacheAnterior: cacheAnterior }
         return
     end if
-    schemaToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "schemaVersion", m.top.schemaVersion, verify.schemaVersion)
-    generatedToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "generatedAtEpoch", expectedGeneratedEpoch, verify.generatedAtEpoch)
-    expiresToken = LiveCatalogCacheJsonIntegerFieldStatus(verifyText, "expiresAtEpoch", expectedExpiresEpoch, verify.expiresAtEpoch)
-    if not schemaToken.matches
-        LiveCatalogCacheWriteStage("validar_token_nuevo_fallido", writeClock, stageClock, " | campo=schemaVersion | tokenLeido=" + schemaToken.token)
-        m.top.result = { ok: false, stage: "validar_schemaVersion_json_leido", reason: "schema_version_json_leido_distinto", campo: "schemaVersion", esperado: SafeStr(m.top.schemaVersion), leido: schemaToken.token, tokenLeido: schemaToken.token, tipoEsperado: schemaToken.typeExpected, tipoLeido: schemaToken.typeTokenLeido, tipoTokenLeido: schemaToken.typeTokenLeido, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
-        fs.Delete(newPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
-        return
-    end if
-    if not generatedToken.matches
-        LiveCatalogCacheWriteStage("validar_token_nuevo_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + generatedToken.token)
-        m.top.result = { ok: false, stage: "validar_generatedAtEpoch_json_leido", reason: "generated_at_epoch_json_leido_distinto", campo: "generatedAtEpoch", esperado: expectedGeneratedEpoch.ToStr(), leido: generatedToken.token, tokenLeido: generatedToken.token, tipoEsperado: generatedToken.typeExpected, tipoLeido: generatedToken.typeTokenLeido, tipoTokenLeido: generatedToken.typeTokenLeido, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
-        fs.Delete(newPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
-        return
-    end if
-    if not expiresToken.matches
-        LiveCatalogCacheWriteStage("validar_token_nuevo_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + expiresToken.token)
-        m.top.result = { ok: false, stage: "validar_expiresAtEpoch_json_leido", reason: "expires_at_epoch_json_leido_distinto", campo: "expiresAtEpoch", esperado: expectedExpiresEpoch.ToStr(), leido: expiresToken.token, tokenLeido: expiresToken.token, tipoEsperado: expiresToken.typeExpected, tipoLeido: expiresToken.typeTokenLeido, tipoTokenLeido: expiresToken.typeTokenLeido, bytesLeidos: bytesRead, cacheAnterior: cacheAnterior }
-        fs.Delete(newPath) : verifyText = invalid : verify = invalid : json = invalid : document = invalid : catalog = invalid
-        return
-    end if
-    verifyText = invalid
-    LiveCatalogCacheWriteStage("validar_dto", writeClock, stageClock, " | schemaVersion_tipoEsperado=" + Type(m.top.schemaVersion) + " | schemaVersion_tipoLeido=" + LiveCatalogCacheSafeFieldType(verify, "schemaVersion") + " | generatedAtEpoch_tipoEsperado=" + Type(document.generatedAtEpoch) + " | generatedAtEpoch_tipoLeido=" + LiveCatalogCacheSafeFieldType(verify, "generatedAtEpoch") + " | expiresAtEpoch_tipoEsperado=" + Type(document.expiresAtEpoch) + " | expiresAtEpoch_tipoLeido=" + LiveCatalogCacheSafeFieldType(verify, "expiresAtEpoch"))
-    failStage = "" : failReason = "" : failField = "" : expectedValue = "" : actualValue = ""
-    diagnosticExpectedType = "" : diagnosticActualType = ""
-    schemaDtoComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(m.top.schemaVersion, verify.schemaVersion)
-    if not schemaDtoComparison.equal
-        failStage = "validar_schemaVersion" : failReason = "schema_version_distinto" : failField = "schemaVersion"
-        expectedValue = SafeStr(m.top.schemaVersion) : actualValue = SafeStr(verify.schemaVersion)
-        diagnosticExpectedType = schemaDtoComparison.expectedType : diagnosticActualType = schemaDtoComparison.actualType
-    end if
-    if failStage = "" then
-        if SafeStr(verify.sourcesFingerprint) <> SafeStr(m.top.sourcesFingerprint)
-            failStage = "validar_sourcesFingerprint" : failReason = "sources_fingerprint_distinto" : failField = "sourcesFingerprint"
-            expectedValue = "coincide" : actualValue = "no"
-        end if
-    end if
-    verifyGeneratedValue = verify.generatedAtEpoch
-    verifyExpiresValue = verify.expiresAtEpoch
-    expectedGeneratedValue = document.generatedAtEpoch
-    expectedExpiresValue = document.expiresAtEpoch
-    generatedDtoComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(expectedGeneratedValue, verifyGeneratedValue)
-    expiresDtoComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(expectedExpiresValue, verifyExpiresValue)
-    if failStage = "" then
-        if not generatedDtoComparison.equal
-            failStage = "validar_generatedAtEpoch" : failReason = "generated_at_epoch_distinto" : failField = "generatedAtEpoch"
-            expectedValue = SafeStr(expectedGeneratedValue) : actualValue = SafeStr(verifyGeneratedValue)
-            diagnosticExpectedType = generatedDtoComparison.expectedType : diagnosticActualType = generatedDtoComparison.actualType
-        end if
-    end if
-    if failStage = "" then
-        if not expiresDtoComparison.equal
-            failStage = "validar_expiresAtEpoch" : failReason = "expires_at_epoch_distinto" : failField = "expiresAtEpoch"
-            expectedValue = SafeStr(expectedExpiresValue) : actualValue = SafeStr(verifyExpiresValue)
-            diagnosticExpectedType = expiresDtoComparison.expectedType : diagnosticActualType = expiresDtoComparison.actualType
-        end if
-    end if
-    if failStage = "" then
-        deltaDtoSeconds = expiresDtoComparison.actualValue - generatedDtoComparison.actualValue
-        if deltaDtoSeconds <> 691200&
-            failStage = "validar_diferenciaEpoch" : failReason = "diferencia_epoch_distinta" : failField = "expiresAtEpoch-generatedAtEpoch"
-            expectedValue = "691200" : actualValue = deltaDtoSeconds.ToStr()
-            diagnosticExpectedType = "LongInteger" : diagnosticActualType = "LongInteger"
-        end if
-    end if
-    if failStage = "" then
-        if SafeStr(verify.generatedAtCdmx) <> generatedCdmx
-            failStage = "validar_generatedAtCdmx" : failReason = "generated_at_cdmx_distinto" : failField = "generatedAtCdmx"
-            expectedValue = generatedCdmx : actualValue = SafeStr(verify.generatedAtCdmx)
-        end if
-    end if
-    if failStage = "" then
-        LiveCatalogCacheWriteStage("validar_estructura_categorias", writeClock, stageClock)
-        categoryStructure = LiveCatalogCacheCategoriesStatus(verify.categories, LiveCatalogCacheSafeArrayCount(verify.categories))
-        if not categoryStructure.ok
-            m.top.result = { ok: false, stage: "validar_estructura_categorias", reason: "categorias_estructura_invalida", indiceCategoria: categoryStructure.indiceCanal, campo: categoryStructure.campo, detalle: categoryStructure.detalle, tipoEsperado: categoryStructure.tipoEsperado, tipoLeido: categoryStructure.tipoLeido, bytesJson: bytesJson, cacheAnterior: cacheAnterior }
-            fs.Delete(newPath) : json = invalid : document = invalid : catalog = invalid
-            return
-        end if
-        LiveCatalogCacheWriteStage("validar_estructura_categorias_aprobada", writeClock, stageClock)
-    end if
-    if failStage = "" then
-        LiveCatalogCacheWriteStage("validar_estructura_canales", writeClock, stageClock)
-        channelStructure = LiveCatalogCacheChannelsStatus(verify.channels, LiveCatalogCacheSafeArrayCount(verify.channels), LiveCatalogCacheOptionCount(verify.channels))
-        if not channelStructure.ok
-            firstDtoChannel = invalid : firstJsonChannel = invalid : firstDtoOption = invalid : firstJsonOption = invalid
-            if LiveCatalogCacheIsArrayType(Type(document.channels)) and document.channels.Count() > 0 then firstDtoChannel = document.channels[0]
-            if LiveCatalogCacheIsArrayType(Type(verify.channels)) and verify.channels.Count() > 0 then firstJsonChannel = verify.channels[0]
-            if firstDtoChannel <> invalid and LiveCatalogCacheIsAssociativeArrayType(Type(firstDtoChannel))
-                if LiveCatalogCacheIsArrayType(Type(firstDtoChannel.options)) and firstDtoChannel.options.Count() > 0 then firstDtoOption = firstDtoChannel.options[0]
-            end if
-            if firstJsonChannel <> invalid and LiveCatalogCacheIsAssociativeArrayType(Type(firstJsonChannel))
-                if LiveCatalogCacheIsArrayType(Type(firstJsonChannel.options)) and firstJsonChannel.options.Count() > 0 then firstJsonOption = firstJsonChannel.options[0]
-            end if
-            m.top.result = { ok: false, stage: "validar_estructura_canales", reason: "canales_estructura_invalida", indiceCanal: channelStructure.indiceCanal, campo: channelStructure.campo, detalle: channelStructure.detalle, tipoEsperado: channelStructure.tipoEsperado, tipoLeido: channelStructure.tipoLeido, clavesCanalDto: LiveCatalogCacheStructureKeys(firstDtoChannel), clavesCanalJson: LiveCatalogCacheStructureKeys(firstJsonChannel), clavesOpcionDto: LiveCatalogCacheStructureKeys(firstDtoOption), clavesOpcionJson: LiveCatalogCacheStructureKeys(firstJsonOption), bytesJson: bytesJson, cacheAnterior: cacheAnterior }
-            fs.Delete(newPath) : json = invalid : document = invalid : catalog = invalid
-            return
-        end if
-        LiveCatalogCacheWriteStage("validar_estructura_canales_aprobada", writeClock, stageClock)
-    end if
-    contentDiagnostic = invalid
-    if failStage = "" then
-        contentDiagnostic = LiveCatalogCacheFirstDifference(document.channels, verify.channels, "channels", 0, -1, -1)
-        if not contentDiagnostic.equal
-            failStage = "validar_contenido_canales" : failReason = "contenido_canales_distinto" : failField = contentDiagnostic.campo
-            expectedValue = contentDiagnostic.valorDto : actualValue = contentDiagnostic.valorJson
-            diagnosticExpectedType = contentDiagnostic.tipoDto : diagnosticActualType = contentDiagnostic.tipoJson
-        end if
-    end if
-    if failStage = "" then
-        contentDiagnostic = LiveCatalogCacheFirstDifference(document.categories, verify.categories, "categories", 0, -1, -1)
-        if not contentDiagnostic.equal
-            failStage = "validar_contenido_categorias" : failReason = "contenido_categorias_distinto" : failField = contentDiagnostic.campo
-            expectedValue = contentDiagnostic.valorDto : actualValue = contentDiagnostic.valorJson
-            diagnosticExpectedType = contentDiagnostic.tipoDto : diagnosticActualType = contentDiagnostic.tipoJson
-        else
-            contentDiagnostic = invalid
-        end if
-    end if
-    if failStage <> ""
-        if contentDiagnostic <> invalid
-            channelsDtoCount = LiveCatalogCacheSafeArrayCount(document.channels)
-            channelsJsonCount = LiveCatalogCacheSafeArrayCount(verify.channels)
-            categoriesDtoCount = LiveCatalogCacheSafeArrayCount(document.categories)
-            categoriesJsonCount = LiveCatalogCacheSafeArrayCount(verify.categories)
-            optionsDtoCount = LiveCatalogCacheChannelOptionCount(document.channels, contentDiagnostic.indiceCanal)
-            optionsJsonCount = LiveCatalogCacheChannelOptionCount(verify.channels, contentDiagnostic.indiceCanal)
-            m.top.result = { ok: false, stage: failStage, reason: failReason, campo: failField, esperado: expectedValue, leido: actualValue, detalle: contentDiagnostic.detalle, indiceCanal: contentDiagnostic.indiceCanal, indiceCategoria: contentDiagnostic.indiceCategoria, tipoDto: contentDiagnostic.tipoDto, tipoJson: contentDiagnostic.tipoJson, tipoEsperado: contentDiagnostic.tipoDto, tipoLeido: contentDiagnostic.tipoJson, canalesDto: channelsDtoCount, canalesJson: channelsJsonCount, opcionesDto: optionsDtoCount, opcionesJson: optionsJsonCount, categoriasDto: categoriesDtoCount, categoriasJson: categoriesJsonCount, bytesJson: bytesJson, cacheAnterior: cacheAnterior }
-        else
-            m.top.result = { ok: false, stage: failStage, reason: failReason, campo: failField, esperado: expectedValue, leido: actualValue, tipoEsperado: diagnosticExpectedType, tipoLeido: diagnosticActualType, bytesJson: bytesJson, cacheAnterior: cacheAnterior }
-        end if
-        fs.Delete(newPath) : json = invalid : document = invalid : catalog = invalid
-        return
-    end if
-    verify = invalid
-    beforeReplaceSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-    LiveCatalogCacheLogFileSnapshot("antes_reemplazar", beforeReplaceSnapshot)
-    if beforeReplaceSnapshot.nuevo.valid <> true
-        m.top.result = { ok: false, stage: "reemplazar_cache", reason: "nuevo_no_valido_antes_de_reemplazar", cacheAnterior: LiveCatalogCacheBestPrevious(beforeReplaceSnapshot) }
-        return
-    end if
-    priorCacheText = ""
-    if hadOld
-        if fs.Exists(path) <> true
-            m.top.result = { ok: false, stage: "respaldar_cache", reason: "cache_anterior_ausente_antes_de_resguardar", cacheAnterior: LiveCatalogCacheBestPrevious(beforeReplaceSnapshot) }
-            return
-        end if
-        priorCacheText = ReadAsciiFile(path)
-        if priorCacheText = ""
-            failedSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-            LiveCatalogCacheLogFileSnapshot("fallo_leer_cache_anterior", failedSnapshot)
-            m.top.result = { ok: false, stage: "respaldar_cache", reason: "cache_anterior_no_legible_antes_de_resguardar", cacheAnterior: LiveCatalogCacheBestPrevious(failedSnapshot) }
-            return
-        end if
-    end if
-    LiveCatalogCacheWriteStage("reemplazar_cache", writeClock, stageClock, " | origen=Nuevo")
-    priorInBackup = false
+
+    LiveCatalogCacheWriteStage("mover_cache_respaldo", writeClock, stageClock)
     if hadOld
         if fs.Exists(backupPath)
-            occupiedSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-            LiveCatalogCacheLogFileSnapshot("respaldo_ocupado", occupiedSnapshot)
-            m.top.result = { ok: false, stage: "respaldar_cache", reason: "respaldo_ocupado_inesperado", cacheAnterior: LiveCatalogCacheBestPrevious(occupiedSnapshot) }
+            m.top.result = { ok: false, stage: "mover_cache_respaldo", reason: "respaldo_ocupado", cacheAnterior: cacheAnterior }
+            if fs.Exists(newPath) then fs.Delete(newPath)
             return
         end if
         movedBackup = MoveFile(path, backupPath)
-        backupSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-        if not movedBackup or backupSnapshot.cache.exists or backupSnapshot.respaldo.valid <> true
-            if backupSnapshot.cache.valid and backupSnapshot.respaldo.valid
-                fs.Delete(backupPath)
-            else if backupSnapshot.cache.exists and backupSnapshot.cache.valid <> true and backupSnapshot.respaldo.valid
-                fs.Delete(path)
-                if fs.Exists(path) <> true then MoveFile(backupPath, path)
-            else if backupSnapshot.cache.exists <> true and backupSnapshot.respaldo.valid
-                MoveFile(backupPath, path)
-            else if backupSnapshot.respaldo.exists and backupSnapshot.respaldo.valid <> true
-                fs.Delete(backupPath)
-            end if
-            currentCacheState = LiveCatalogCacheFileDocumentStatus(path, fs, Int(m.top.schemaVersion))
-            if currentCacheState.exists and currentCacheState.valid <> true then fs.Delete(path)
-            if fs.Exists(path) <> true and fs.Exists(backupPath) <> true and priorCacheText <> ""
-                WriteAsciiFile(path, priorCacheText)
-            end if
-            if fs.Exists(path) and fs.Exists(backupPath) and fs.Exists(newPath)
-                if currentCacheState.valid
-                    if not fs.Delete(backupPath) then fs.Delete(newPath)
-                else
-                    if not fs.Delete(newPath) then fs.Delete(path)
-                end if
-            end if
-            failureSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-            LiveCatalogCacheLogFileSnapshot("fallo_resguardar", failureSnapshot)
-            m.top.result = { ok: false, stage: "respaldar_cache", reason: "cache_no_se_pudo_resguardar", bytesJson: bytesJson, cacheAnterior: LiveCatalogCacheBestPrevious(failureSnapshot) }
-            priorCacheText = invalid : json = invalid : document = invalid : catalog = invalid
+        if not movedBackup or fs.Exists(path) or fs.Exists(backupPath) <> true
+            restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+            m.top.result = { ok: false, stage: "mover_cache_respaldo", reason: "movimiento_respaldo_fallido", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
             return
         end if
-        priorInBackup = true
     end if
-    moved = MoveFile(newPath, path)
-    afterMoveSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-    if afterMoveSnapshot.cache.valid and afterMoveSnapshot.cache.generated = expectedGeneratedEpoch and afterMoveSnapshot.nuevo.exists
-        if fs.Delete(newPath)
-            afterMoveSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-        else
-            if priorInBackup and fs.Delete(path) and fs.Exists(backupPath)
-                MoveFile(backupPath, path)
-            end if
-            afterMoveSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-        end if
-    end if
-    promotionConfirmed = afterMoveSnapshot.cache.valid and afterMoveSnapshot.cache.generated = expectedGeneratedEpoch and afterMoveSnapshot.nuevo.exists <> true
-    if not promotionConfirmed
-        if priorInBackup and afterMoveSnapshot.cache.exists and afterMoveSnapshot.cache.valid <> true and afterMoveSnapshot.respaldo.valid
-            fs.Delete(path)
-        end if
-        if priorInBackup and fs.Exists(path) <> true and fs.Exists(backupPath)
-            MoveFile(backupPath, path)
-        end if
-        if priorInBackup and fs.Exists(path) <> true and fs.Exists(backupPath) <> true and priorCacheText <> ""
-            WriteAsciiFile(path, priorCacheText)
-        end if
-        if fs.Exists(path) and fs.Exists(backupPath) and fs.Exists(newPath)
-            if afterMoveSnapshot.cache.valid
-                if not fs.Delete(backupPath) then fs.Delete(newPath)
-            else
-                if not fs.Delete(newPath) then fs.Delete(path)
-            end if
-        end if
-        failureSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-        LiveCatalogCacheLogFileSnapshot("fallo_promover_nuevo", failureSnapshot)
-        m.top.result = { ok: false, stage: "reemplazar_cache", reason: "movimiento_nuevo_fallido", bytesJson: bytesJson, cacheAnterior: LiveCatalogCacheBestPrevious(failureSnapshot) }
-        priorCacheText = invalid : json = invalid : document = invalid : catalog = invalid
+
+    LiveCatalogCacheWriteStage("mover_nuevo_cache", writeClock, stageClock)
+    movedCache = MoveFile(newPath, path)
+    if not movedCache or fs.Exists(newPath) or fs.Exists(path) <> true
+        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+        m.top.result = { ok: false, stage: "mover_nuevo_cache", reason: "promocion_nuevo_fallida", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
         return
     end if
-    LiveCatalogCacheLogFileSnapshot("despues_promover_nuevo", afterMoveSnapshot)
-    finalFailReason = "" : finalFailField = "" : finalExpected = "" : finalActual = "" : finalTokenDiagnostic = invalid
-    finalTokenExpectedType = "" : finalTokenActualType = ""
-    finalBytesIdentical = false
-    finalBytes = 0 : finalReadBytes = 0 : finalReadCount = 0 : finalParsed = invalid
-    if fs.Exists(path) <> true
-        finalFailReason = "definitivo_ausente" : finalFailField = "exists"
-        finalExpected = "si" : finalActual = "no"
-    else
-        finalStat = fs.Stat(path)
-        if finalStat <> invalid
-            if finalStat.type = "file" then finalBytes = Int(finalStat.size)
-        end if
-        if finalBytes <> bytesJson
-            finalFailReason = "tamano_definitivo_distinto" : finalFailField = "size"
-            finalExpected = bytesJson.ToStr() : finalActual = finalBytes.ToStr()
-        else
-            finalText = ReadAsciiFile(path)
-            if finalText = ""
-                finalFailReason = "lectura_definitivo_vacia" : finalFailField = "read"
-                finalExpected = "contenido" : finalActual = "vacio"
-            else
-                finalReadBytes = CreateObject("roByteArray")
-                finalReadBytes.FromAsciiString(finalText)
-                finalReadCount = finalReadBytes.Count()
-                finalReadBytes = invalid
-                finalBytesIdentical = (finalReadCount = bytesJson and finalText = json)
-                LiveCatalogCacheWriteStage("validar_token_definitivo", writeClock, stageClock)
-                finalParsed = ParseJson(finalText)
-                if finalParsed = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(finalParsed))
-                    finalFailReason = "json_definitivo_invalido" : finalFailField = "parse"
-                    finalExpected = "roAssociativeArray" : finalActual = "invalido"
-                    finalDiagnosticActualType = "invalid_o_no_AA"
-                else
-                    finalSchemaToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "schemaVersion", m.top.schemaVersion, finalParsed.schemaVersion)
-                    finalGeneratedToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "generatedAtEpoch", expectedGeneratedEpoch, finalParsed.generatedAtEpoch)
-                    finalExpiresToken = LiveCatalogCacheJsonIntegerFieldStatus(finalText, "expiresAtEpoch", expectedExpiresEpoch, finalParsed.expiresAtEpoch)
-                    if not finalSchemaToken.matches
-                        LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=schemaVersion | tokenLeido=" + finalSchemaToken.token)
-                        finalFailReason = "schema_version_json_definitivo_distinto" : finalFailField = "schemaVersion"
-                        finalExpected = SafeStr(m.top.schemaVersion) : finalActual = finalSchemaToken.token : finalTokenDiagnostic = finalSchemaToken.token
-                        finalTokenExpectedType = finalSchemaToken.typeExpected : finalTokenActualType = finalSchemaToken.typeTokenLeido
-                    elseif not finalGeneratedToken.matches
-                        LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=generatedAtEpoch | tokenLeido=" + finalGeneratedToken.token)
-                        finalFailReason = "generated_at_epoch_json_definitivo_distinto" : finalFailField = "generatedAtEpoch"
-                        finalExpected = expectedGeneratedEpoch.ToStr() : finalActual = finalGeneratedToken.token : finalTokenDiagnostic = finalGeneratedToken.token
-                        finalTokenExpectedType = finalGeneratedToken.typeExpected : finalTokenActualType = finalGeneratedToken.typeTokenLeido
-                    elseif not finalExpiresToken.matches
-                        LiveCatalogCacheWriteStage("validar_token_definitivo_fallido", writeClock, stageClock, " | campo=expiresAtEpoch | tokenLeido=" + finalExpiresToken.token)
-                        finalFailReason = "expires_at_epoch_json_definitivo_distinto" : finalFailField = "expiresAtEpoch"
-                        finalExpected = expectedExpiresEpoch.ToStr() : finalActual = finalExpiresToken.token : finalTokenDiagnostic = finalExpiresToken.token
-                        finalTokenExpectedType = finalExpiresToken.typeExpected : finalTokenActualType = finalExpiresToken.typeTokenLeido
-                    end if
-                end if
-                finalText = invalid
-            end if
-        end if
-    end if
-    finalDiagnosticExpectedType = "" : finalDiagnosticActualType = ""
-    if finalFailReason = "" then
-        finalSchemaComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(m.top.schemaVersion, finalParsed.schemaVersion)
-        if not finalSchemaComparison.equal
-            finalFailReason = "schema_version_definitivo_distinto" : finalFailField = "schemaVersion"
-            finalExpected = SafeStr(m.top.schemaVersion) : finalActual = SafeStr(finalParsed.schemaVersion)
-            finalDiagnosticExpectedType = finalSchemaComparison.expectedType : finalDiagnosticActualType = finalSchemaComparison.actualType
-        end if
-    end if
-    if finalFailReason = "" then
-        if SafeStr(finalParsed.sourcesFingerprint) <> SafeStr(m.top.sourcesFingerprint)
-            finalFailReason = "sources_fingerprint_definitivo_distinto" : finalFailField = "sourcesFingerprint"
-            finalExpected = "coincide" : finalActual = "no"
-        end if
-    end if
-    if finalFailReason = "" then
-        finalGeneratedValue = finalParsed.generatedAtEpoch
-        finalExpiresValue = finalParsed.expiresAtEpoch
-        finalGeneratedComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(document.generatedAtEpoch, finalGeneratedValue)
-        finalExpiresComparison = LiveCatalogCacheCanonicalIntegerEqualStatus(document.expiresAtEpoch, finalExpiresValue)
-        if not finalGeneratedComparison.equal
-            finalFailReason = "generated_at_epoch_definitivo_distinto" : finalFailField = "generatedAtEpoch"
-            finalExpected = SafeStr(document.generatedAtEpoch) : finalActual = SafeStr(finalGeneratedValue) : finalTokenDiagnostic = finalGeneratedToken.token
-            finalDiagnosticExpectedType = finalGeneratedComparison.expectedType : finalDiagnosticActualType = finalGeneratedComparison.actualType
-        end if
-        if finalFailReason = "" then
-            if not finalExpiresComparison.equal
-                finalFailReason = "expires_at_epoch_definitivo_distinto" : finalFailField = "expiresAtEpoch"
-                finalExpected = SafeStr(document.expiresAtEpoch) : finalActual = SafeStr(finalExpiresValue) : finalTokenDiagnostic = finalExpiresToken.token
-                finalDiagnosticExpectedType = finalExpiresComparison.expectedType : finalDiagnosticActualType = finalExpiresComparison.actualType
-            end if
-        end if
-        if finalFailReason = "" then
-            finalDeltaSeconds = finalExpiresComparison.actualValue - finalGeneratedComparison.actualValue
-            if finalDeltaSeconds <> 691200&
-                finalFailReason = "diferencia_epoch_definitiva_distinta" : finalFailField = "expiresAtEpoch-generatedAtEpoch"
-                finalExpected = "691200" : finalActual = finalDeltaSeconds.ToStr()
-                finalDiagnosticExpectedType = "LongInteger" : finalDiagnosticActualType = "LongInteger"
-            end if
-        end if
-    end if
-    if finalFailReason = "" then
-        if SafeStr(finalParsed.generatedAtCdmx) <> generatedCdmx
-            finalFailReason = "generated_at_cdmx_definitivo_distinto" : finalFailField = "generatedAtCdmx"
-            finalExpected = generatedCdmx : finalActual = SafeStr(finalParsed.generatedAtCdmx)
-        end if
-    end if
-    finalStructureDiagnostic = { indiceCanal: invalid, indiceCategoria: invalid, campo: "", detalle: "", tipoEsperado: "", tipoLeido: "", clavesCanalDto: "", clavesCanalJson: "", clavesOpcionDto: "", clavesOpcionJson: "" }
-    if finalFailReason = "" and finalBytesIdentical
-        LiveCatalogCacheWriteStage("validar_estructura_definitiva_aprobada_por_identidad", writeClock, stageClock, " | bytesComparados=" + finalReadCount.ToStr())
-        LiveCatalogCacheWriteStage("validar_contenido_definitivo_aprobado_por_identidad", writeClock, stageClock, " | bytesComparados=" + finalReadCount.ToStr())
-    end if
-    if finalFailReason = "" and finalBytesIdentical <> true then
-        LiveCatalogCacheWriteStage("validar_estructura_categorias_definitivo", writeClock, stageClock)
-        finalCategoryStructure = LiveCatalogCacheCategoriesStatus(finalParsed.categories, LiveCatalogCacheSafeArrayCount(finalParsed.categories))
-        if not finalCategoryStructure.ok
-            finalFailReason = "estructura_categorias_definitivo_invalida" : finalFailField = finalCategoryStructure.campo
-            finalExpected = finalCategoryStructure.tipoEsperado : finalActual = finalCategoryStructure.tipoLeido
-            finalDiagnosticExpectedType = finalCategoryStructure.tipoEsperado : finalDiagnosticActualType = finalCategoryStructure.tipoLeido
-            finalStructureDiagnostic.campo = finalCategoryStructure.campo : finalStructureDiagnostic.detalle = finalCategoryStructure.detalle
-            finalStructureDiagnostic.tipoEsperado = finalCategoryStructure.tipoEsperado : finalStructureDiagnostic.tipoLeido = finalCategoryStructure.tipoLeido
-            finalStructureDiagnostic.indiceCategoria = finalCategoryStructure.indiceCanal
-        else
-            LiveCatalogCacheWriteStage("validar_estructura_categorias_definitivo_aprobada", writeClock, stageClock)
-        end if
-    end if
-    if finalFailReason = "" and finalBytesIdentical <> true then
-        LiveCatalogCacheWriteStage("validar_estructura_canales_definitivo", writeClock, stageClock)
-        finalChannelStructure = LiveCatalogCacheChannelsStatus(finalParsed.channels, LiveCatalogCacheSafeArrayCount(finalParsed.channels), LiveCatalogCacheOptionCount(finalParsed.channels))
-        if not finalChannelStructure.ok
-            finalFailReason = "estructura_canales_definitivo_invalida" : finalFailField = finalChannelStructure.campo
-            finalExpected = finalChannelStructure.tipoEsperado : finalActual = finalChannelStructure.tipoLeido
-            finalDiagnosticExpectedType = finalChannelStructure.tipoEsperado : finalDiagnosticActualType = finalChannelStructure.tipoLeido
-            finalStructureDiagnostic.indiceCanal = finalChannelStructure.indiceCanal
-            finalStructureDiagnostic.campo = finalChannelStructure.campo : finalStructureDiagnostic.detalle = finalChannelStructure.detalle
-            finalStructureDiagnostic.tipoEsperado = finalChannelStructure.tipoEsperado : finalStructureDiagnostic.tipoLeido = finalChannelStructure.tipoLeido
-            firstDtoChannel = invalid : firstJsonChannel = invalid : firstDtoOption = invalid : firstJsonOption = invalid
-            if LiveCatalogCacheIsArrayType(Type(document.channels)) and document.channels.Count() > 0 then firstDtoChannel = document.channels[0]
-            if LiveCatalogCacheIsArrayType(Type(finalParsed.channels)) and finalParsed.channels.Count() > 0 then firstJsonChannel = finalParsed.channels[0]
-            if firstDtoChannel <> invalid and LiveCatalogCacheIsAssociativeArrayType(Type(firstDtoChannel))
-                if LiveCatalogCacheIsArrayType(Type(firstDtoChannel.options)) and firstDtoChannel.options.Count() > 0 then firstDtoOption = firstDtoChannel.options[0]
-            end if
-            if firstJsonChannel <> invalid and LiveCatalogCacheIsAssociativeArrayType(Type(firstJsonChannel))
-                if LiveCatalogCacheIsArrayType(Type(firstJsonChannel.options)) and firstJsonChannel.options.Count() > 0 then firstJsonOption = firstJsonChannel.options[0]
-            end if
-            finalStructureDiagnostic.clavesCanalDto = LiveCatalogCacheStructureKeys(firstDtoChannel)
-            finalStructureDiagnostic.clavesCanalJson = LiveCatalogCacheStructureKeys(firstJsonChannel)
-            finalStructureDiagnostic.clavesOpcionDto = LiveCatalogCacheStructureKeys(firstDtoOption)
-            finalStructureDiagnostic.clavesOpcionJson = LiveCatalogCacheStructureKeys(firstJsonOption)
-        else
-            LiveCatalogCacheWriteStage("validar_estructura_canales_definitivo_aprobada", writeClock, stageClock)
-        end if
-    end if
-    finalContentDiagnostic = invalid
-    if finalFailReason = "" and finalBytesIdentical <> true then
-        finalContentDiagnostic = LiveCatalogCacheFirstDifference(document.channels, finalParsed.channels, "channels", 0, -1, -1)
-        if not finalContentDiagnostic.equal
-            finalFailReason = "contenido_canales_definitivo_distinto" : finalFailField = finalContentDiagnostic.campo
-            finalExpected = finalContentDiagnostic.valorDto : finalActual = finalContentDiagnostic.valorJson
-            finalDiagnosticExpectedType = finalContentDiagnostic.tipoDto : finalDiagnosticActualType = finalContentDiagnostic.tipoJson
-        end if
-    end if
-    if finalFailReason = "" and finalBytesIdentical <> true then
-        finalContentDiagnostic = LiveCatalogCacheFirstDifference(document.categories, finalParsed.categories, "categories", 0, -1, -1)
-        if not finalContentDiagnostic.equal
-            finalFailReason = "contenido_categorias_definitivo_distinto" : finalFailField = finalContentDiagnostic.campo
-            finalExpected = finalContentDiagnostic.valorDto : finalActual = finalContentDiagnostic.valorJson
-            finalDiagnosticExpectedType = finalContentDiagnostic.tipoDto : finalDiagnosticActualType = finalContentDiagnostic.tipoJson
-        else
-            finalContentDiagnostic = invalid
-        end if
-    end if
-    if finalFailReason <> ""
-        newPreserved = false
-        if fs.Exists(path) then newPreserved = MoveFile(path, newPath)
-        if fs.Exists(path) and fs.Exists(backupPath) then fs.Delete(path)
-        if hadOld and priorInBackup and fs.Exists(path) <> true and fs.Exists(backupPath)
-            MoveFile(backupPath, path)
-        end if
-        if hadOld and priorInBackup and fs.Exists(path) <> true and fs.Exists(backupPath) <> true and priorCacheText <> ""
-            WriteAsciiFile(path, priorCacheText)
-        end if
-        if fs.Exists(path) and fs.Exists(backupPath) and fs.Exists(newPath)
-            if not fs.Delete(path) then fs.Delete(newPath)
-        end if
-        failureSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-        LiveCatalogCacheLogFileSnapshot("fallo_validacion_final", failureSnapshot)
-        failureCacheFinal = "Cache"
-        if not failureSnapshot.cache.valid then failureCacheFinal = "ausente"
-        if hadOld and failureSnapshot.respaldo.valid then failureCacheFinal = "respaldo"
-        if failureSnapshot.cache.valid then failureCacheFinal = "Cache"
-        LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | reemplazo=fallido | cache_anterior=" + failureCacheFinal)
-        if finalContentDiagnostic <> invalid
-            finalChannelsDtoCount = LiveCatalogCacheSafeArrayCount(document.channels)
-            finalChannelsJsonCount = LiveCatalogCacheSafeArrayCount(finalParsed.channels)
-            finalCategoriesDtoCount = LiveCatalogCacheSafeArrayCount(document.categories)
-            finalCategoriesJsonCount = LiveCatalogCacheSafeArrayCount(finalParsed.categories)
-            finalOptionsDtoCount = LiveCatalogCacheChannelOptionCount(document.channels, finalContentDiagnostic.indiceCanal)
-            finalOptionsJsonCount = LiveCatalogCacheChannelOptionCount(finalParsed.channels, finalContentDiagnostic.indiceCanal)
-            m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, detalle: finalContentDiagnostic.detalle, indiceCanal: finalContentDiagnostic.indiceCanal, indiceCategoria: finalContentDiagnostic.indiceCategoria, tipoDto: finalContentDiagnostic.tipoDto, tipoJson: finalContentDiagnostic.tipoJson, tipoEsperado: finalContentDiagnostic.tipoDto, tipoLeido: finalContentDiagnostic.tipoJson, canalesDto: finalChannelsDtoCount, canalesJson: finalChannelsJsonCount, opcionesDto: finalOptionsDtoCount, opcionesJson: finalOptionsJsonCount, categoriasDto: finalCategoriesDtoCount, categoriasJson: finalCategoriesJsonCount, tokenLeido: finalTokenDiagnostic, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
-        else
-            m.top.result = { ok: false, stage: "verificar_definitivo", reason: finalFailReason, campo: finalFailField, esperado: finalExpected, leido: finalActual, detalle: finalStructureDiagnostic.detalle, indiceCanal: finalStructureDiagnostic.indiceCanal, indiceCategoria: finalStructureDiagnostic.indiceCategoria, tipoEsperado: finalTokenExpectedType, tipoLeido: finalTokenActualType, tipoTokenLeido: finalTokenActualType, clavesCanalDto: finalStructureDiagnostic.clavesCanalDto, clavesCanalJson: finalStructureDiagnostic.clavesCanalJson, clavesOpcionDto: finalStructureDiagnostic.clavesOpcionDto, clavesOpcionJson: finalStructureDiagnostic.clavesOpcionJson, tokenLeido: finalTokenDiagnostic, bytesEsperados: bytesJson, bytesArchivo: finalBytes, bytesLeidos: finalReadCount, cacheAnterior: failureCacheFinal }
-        end if
-        priorCacheText = invalid
-        json = invalid : document = invalid : catalog = invalid
+
+    LiveCatalogCacheWriteStage("verificar_cache", writeClock, stageClock)
+    cacheVerification = LiveCatalogCacheVerifyFile(path, fs, bytesJson, expectedJsonSha)
+    if not cacheVerification.ok
+        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+        m.top.result = { ok: false, stage: "verificar_cache", reason: cacheVerification.reason, restaurado: restoreResult.ok, detalle: restoreResult.reason, bytesEsperados: bytesJson, bytesArchivo: cacheVerification.bytes, sha256Esperado: expectedJsonSha, sha256Leido: cacheVerification.sha256, cacheAnterior: cacheAnterior }
         return
     end if
-    finalParsed = invalid
-    priorCacheText = invalid
-    preCleanupSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-    LiveCatalogCacheLogFileSnapshot("reemplazo_validado_antes_limpieza", preCleanupSnapshot)
-    backupCleanup = "ok"
-    if fs.Exists(backupPath) and not fs.Delete(backupPath) then backupCleanup = "fallida_no_critica"
-    newCleanup = "ok"
-    if fs.Exists(newPath) and not fs.Delete(newPath) then newCleanup = "fallida_no_critica"
-    finalSnapshot = LiveCatalogCacheFileSnapshot(fs, path, newPath, backupPath, Int(m.top.schemaVersion))
-    LiveCatalogCacheLogFileSnapshot("despues_reemplazar", finalSnapshot)
-    if finalSnapshot.cache.valid <> true or finalSnapshot.nuevo.exists
-        m.top.result = { ok: false, stage: "confirmar_estado_final", reason: "estado_final_no_coincide", cacheAnterior: LiveCatalogCacheBestPrevious(finalSnapshot) }
+
+    LiveCatalogCacheWriteStage("limpiar_respaldo", writeClock, stageClock)
+    if fs.Exists(backupPath) and not fs.Delete(backupPath)
+        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+        m.top.result = { ok: false, stage: "limpiar_respaldo", reason: "respaldo_no_eliminable", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
         return
     end if
-    LiveCatalogCacheTaskLog("[Praxi][TV] CACHE catálogo | reemplazo=confirmado | Cache=validado | Nuevo=limpio | respaldo=" + LiveCatalogCacheTern(finalSnapshot.respaldo.exists, backupCleanup, "limpio"))
-    writeMs = writeClock.TotalMilliseconds()
+    if fs.Exists(newPath)
+        if not fs.Delete(newPath)
+            restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+            m.top.result = { ok: false, stage: "limpiar_respaldo", reason: "nuevo_residual_no_eliminable", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
+            return
+        end if
+    end if
+    finalVerification = LiveCatalogCacheVerifyFile(path, fs, bytesJson, expectedJsonSha)
+    if not finalVerification.ok or fs.Exists(newPath) or fs.Exists(backupPath)
+        restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
+        m.top.result = { ok: false, stage: "limpiar_respaldo", reason: "estado_final_no_confirmado", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
+        return
+    end if
+
+    writeMs = Int(writeClock.TotalMilliseconds())
     m.top.result = {
-        ok: true, bytes: finalBytes, channels: document.channels.Count(), categories: document.categories.Count(),
-        options: optionCount, generatedAtEpoch: expectedGeneratedEpoch, generatedAtCdmx: generatedCdmx,
-        expiresAtEpoch: expectedExpiresEpoch, generatedAtJsonKey: generatedToken.key, generatedAtJsonToken: generatedToken.token,
-        expiresAtJsonKey: expiresToken.key, expiresAtJsonToken: expiresToken.token, ms: writeMs,
-        cacheFinal: LiveCatalogCacheTern(finalSnapshot.cache.valid, "validado", "no_validado"), nuevoFinal: LiveCatalogCacheTern(finalSnapshot.nuevo.exists, "presente", "limpio"), respaldoCleanup: backupCleanup
+        ok: true, motivo: "", reason: "",
+        channels: document.channels, categories: document.categories,
+        channelIndexes: LiveCatalogCacheBuildIndexes(document.channels),
+        generatedAtEpoch: expectedGeneratedEpoch, expiresAtEpoch: expectedExpiresEpoch,
+        lastCheckEpoch: LiveCatalogCacheEpoch(m.top.lastCheckEpoch),
+        sha256: SafeStr(m.top.catalogSha256), catalogSha256: SafeStr(m.top.catalogSha256),
+        bytes: bytesJson, catalogBytes: LiveCatalogCacheInt(m.top.catalogBytes),
+        channelCount: document.channels.Count(), categoryCount: document.categories.Count(),
+        options: optionCount, generatedAtCdmx: generatedCdmx,
+        cacheFileSha256: expectedJsonSha, ms: writeMs,
+        cacheFinal: "validado", nuevoFinal: "limpio", respaldoCleanup: "ok"
     }
     json = invalid : document = invalid : catalog = invalid
     safeChannels = invalid : safeCategories = invalid : dtoState = invalid
