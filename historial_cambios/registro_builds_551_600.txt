@@ -1,0 +1,20 @@
+## Build 554 | 31/12/2026 11:17 UTC-6 | TV en vivo · corrección de sintaxis
+Motivo: Build 553 no compiló en Roku por tres líneas con instrucciones BrightScript concatenadas sin separador; el compilador también señaló dos líneas posteriores durante la recuperación del análisis.
+Cambio: Separadas las tres instrucciones en líneas BrightScript independientes, sin alterar condiciones, operaciones ni flujo de validación.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: diff y revisión estática de sintaxis; compilador Roku y ejecución física no comprobados. Impacto en otros módulos: ninguno; YouTube y EPG intactos.
+## Build 553 | 31/12/2026 10:52 UTC-6 | TV en vivo · validación semántica del caché
+Motivo: Build 550 rechazaba el contenido tras ParseJson sin localizar la primera diferencia y comparaba representaciones de BrightScript como si fueran idénticas.
+Cambio: Comparación recursiva del DTO serializado contra el JSON parseado; equivalencia de tipos, claves sin distinguir mayúsculas, enteros exactos, decimales con tolerancia y omisión JSON de invalid. Diagnóstico seguro de primera diferencia para canales, opciones y categorías, también tras promover.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: auditoría estática y fixtures semánticos/negativos; BrightScript, FormatJson/ParseJson real y Roku no comprobados. Impacto en otros módulos: ninguno; YouTube y EPG sin cambios.
+## Build 552 | 31/12/2026 06:58 UTC-6 | YouTube · nombres sin palabras reservadas
+Motivo: Los campos tab y sub del módulo YouTube usaban palabras reservadas de BrightScript, y AGENTS.md prohíbe esos nombres en .brs modificados.
+Cambio: m.tab pasa a m.tabActual y el campo m.sub de ListItem pasa a m.subLinea. La clave de datos "sub" de los ítems no cambia y se lee con sintaxis de índice; sin cambio de comportamiento.
+Archivos: components/PraxiYouTube/ (PraxiYouTubeScreen, PraxiYouTubeLibrary, PraxiYouTubePresentation, PraxiYouTubeNavigation, PraxiYouTubeSearch, PraxiYouTubeApiTask, PraxiYouTubePlayback y PraxiYouTubeListItem, .brs), manifest, registro_de_cambios.txt, historial_cambios/registro_builds_501_550.txt (rotación de builds 523 a 533).
+Validación e impacto: comprobado: sin palabras reservadas en los .brs del módulo, bloques y referencias correctos, 61 líneas equivalentes al build 551 al revertir solo los reemplazos, y rotación sin pérdida de texto; no comprobado en Roku: pestañas, búsqueda, listas, reproducción y subtítulos de ítems. Impacto en otros módulos: ninguno; solo YouTube.
+## Build 551 | 31/12/2026 06:47 UTC-6 | YouTube · animación de la fila con foco
+Motivo: La fila con foco de Inicio y Biblioteca debía subir a la posición fija y crecer 35% sin superponerse a las filas de abajo.
+Cambio: La fila enfocada crece en 250 ms durante el desplazamiento y la anterior se encoge; el tamaño final aparece sin animación al cargar o cambiar de pestaña. Regla §2 y §3 corregidas a la tarjeta real de 756 × 634.5 px.
+Archivos: components/PraxiYouTube/PraxiYouTubeRowZoom.brs (nuevo), PraxiYouTubeScreen.brs, PraxiYouTubeScreen.xml, PraxiYouTubePresentation.brs, PraxiYouTubeLibrary.brs, PraxiYouTubeHomeCard.brs (comentario), reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
+Validación e impacto: comprobado: estructura de bloques, XML, temporizador y observadores, sin referencias a funciones retiradas; no comprobado en Roku: animación, navegación vertical durante la animación y rendimiento. Impacto en otros módulos: ninguno; solo YouTube.

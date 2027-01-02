@@ -60,7 +60,17 @@ sub InvZoomFocusChanged(zs as Object)
         return
     end if
     fe = InvZoomFocusedRow(lista, total)
+    if zs.tecla <> invalid
+        PraxiLogWrite("[Praxi][YouTube][Inv] zoom: foco confirmado tras " + zs.tecla.TotalMilliseconds().ToStr() + " ms")
+        zs.tecla = invalid
+    end if
     if fe = zs.focused then return
+    InvZoomStart(zs, fe)
+end sub
+
+' Arranca la animación hacia la fila fe: la nueva crece y la anterior se encoge durante el desplazamiento.
+sub InvZoomStart(zs as Object, fe)
+    total = zs.zoom.Count()
     zs.focused = fe
     zs.reloj = CreateObject("roTimespan")
     zs.inicio = []
@@ -74,6 +84,21 @@ sub InvZoomFocusChanged(zs as Object)
         if InvZoomDistinto(zs.zoom[i], meta) then zs.activos.Push(i)
     end for
     if zs.activos.Count() > 0 then m.zoomTimer.control = "start"
+end sub
+
+' Aviso anticipado de la tecla arriba o abajo, antes del movimiento de la lista (PraxiYouTubeRowList).
+' Arranca la animación hacia la fila de destino; el foco confirmado después no la repite.
+sub InvZoomPredict(zs as Object, datos as Dynamic)
+    if zs = invalid then return
+    if type(datos) <> "roAssociativeArray" then return
+    if datos.destino = invalid then return
+    lista = zs.list
+    if lista = invalid then return
+    if lista.content = invalid then return
+    if zs.zoom.Count() <> lista.content.GetChildCount() then return
+    zs.tecla = CreateObject("roTimespan")
+    PraxiLogWrite("[Praxi][YouTube][Inv] zoom anticipado: fila=" + datos.actual.ToStr() + " destino=" + datos.destino.ToStr())
+    InvZoomStart(zs, datos.destino)
 end sub
 
 ' Un paso de la animación. El temporizador lo llama cada 20 ms mientras alguna fila cambia de tamaño.

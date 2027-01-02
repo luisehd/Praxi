@@ -42,7 +42,7 @@ REGLAS DEL MÓDULO YOUTUBE (PraxiYouTube)
 
 8. REPRODUCCIÓN
 - El reproductor es propio del módulo y no se comparte con otros módulos.
-- Si una fuente no llega a playing en 20 segundos, pasa a la siguiente alternativa y después a la instancia de respaldo.
+- Si una fuente no llega a playing en 20 segundos, pasa a la siguiente alternativa y después a las instancias de respaldo, en orden. La instancia guardada en Ajustes, si es válida, se prueba primero en la reproducción.
 - Los errores y los estados de reproducción se registran en el log.
 - Ajustes → YouTube → «Calidad de video»: «Automática» (por defecto) usa como máximo la resolución de la TV. Una opción manual fija el tope aunque supere la TV; en ese caso la opción muestra la resolución de la TV y recomienda 1080p o menos, pero se puede elegir.
 - «Resolución máxima de mi TV» es 1080p por defecto, porque el Roku no informa el máximo del panel. 4K solo si el usuario lo elige.

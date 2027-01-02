@@ -326,3 +326,8 @@ sub OnInvLibFocus()
     InvZoomFocusChanged(m.zoomLib)
 end sub
 
+' Tecla arriba o abajo en Biblioteca, antes del movimiento de la lista: el zoom arranca con ella.
+sub OnInvLibPredict()
+    InvZoomPredict(m.zoomLib, m.libRows.predictedRow)
+end sub
+

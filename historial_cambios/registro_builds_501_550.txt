@@ -1,3 +1,38 @@
+## Build 550 | 30/12/2026 05:04 UTC-6 | TV en vivo · contrato del caché
+Motivo: Build 549 no encontró popularCatalogOrder tras ParseJson y el log de escritura no propagó el diagnóstico estructural.
+Cambio: Se escriben explícitamente los tres órdenes públicos, con popularCatalogOrder respaldado por el índice de catálogo cuando falta el origen; lector y validador conservan esos campos; isLock también se serializa para reconstruir índices con el mismo filtro. Diagnóstico de rechazo completo en Task y HomeScreen.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: contrato auditado y fixtures sintéticos/estructura estática; FormatJson/ParseJson BrightScript, compilación y Roku no comprobados. Impacto en otros módulos: ninguno; solo caché TV.
+## Build 549 | 30/12/2026 04:55 UTC-6 | TV en vivo · validación estructural del caché
+Motivo: Build 548 rechazó la estructura del catálogo sin identificar la primera condición incumplida; el validador solo devolvía un booleano y exigía etiquetas exactas para arreglos y AA.
+Cambio: Equivalencia explícita de tipos, validación detallada de campos y conteos, diagnóstico del primer rechazo y claves camelCase explícitas; lectura y verificación definitiva usan el mismo criterio.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: auditoría estática y fixtures de lógica; FormatJson/ParseJson BrightScript, compilación y Roku no comprobados. Impacto en otros módulos: ninguno; solo caché TV.
+## Build 547 | 30/12/2026 04:19 UTC-6 | TV en vivo · igualdad entera exacta
+## Build 549 | 30/12/2026 04:55 UTC-6 | TV en vivo · validación estructural del caché
+Motivo: Build 548 rechazó la estructura del catálogo sin identificar la primera condición incumplida; las comprobaciones de contenedores exigían etiquetas de tipo exactas.
+Cambio: Equivalencia explícita de tipos para arreglos, AA, texto, booleanos y enteros; validación detallada de campos y conteos, diagnóstico del primer rechazo y grafía camelCase explícita en claves serializadas.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: auditoría estática y fixtures de lógica; FormatJson/ParseJson BrightScript, compilación y Roku no comprobados. Impacto en otros módulos: ninguno; solo escritura/lectura del caché TV.
+## Build 548 | 30/12/2026 10:40 UTC-6 | TV en vivo · validación segura del caché
+Motivo: Build 547 accedía a verify.schemaVersion antes de ParseJson, provocando un crash por referencia no inicializada.
+Cambio: ParseJson y validación de roAssociativeArray preceden al log validar_dto; tipos de campos se obtienen con acceso seguro. La validación final conserva guardia antes de acceder a finalParsed; temporal inválido se elimina y falla en parsear_temporal.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: auditoría estática de accesos y fixtures sintéticos; BrightScript/Roku no comprobados. Impacto en otros módulos: ninguno; solo escritura del caché TV.
+Motivo: La validación del caché rechazó expiresAtEpoch aunque esperado y leído coincidían, por mezcla de tipos numéricos.
+Cambio: Helper de igualdad entera exacta con normalización LongInteger; acepta Integer/LongInteger/Double entero seguro y rechaza Float o decimales. Migradas comparaciones de schema, epochs, delta, conteos y contenido; retirado muestra_FormatJson y añadidos tipos Type() al diagnóstico.
+Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: fixtures sintéticos y revisión estructural/estática; compilación BrightScript y Roku no comprobados. Impacto en otros módulos: ninguno; solo validación del caché TV.
+## Build 546 | 30/12/2026 03:59 UTC-6 | YouTube · vuelta a RowList con foco fijo
+Motivo: ZoomRowList daba la vuelta al llegar al final de la fila, impedía llegar al menú lateral y no subía la fila enfocada a la posición de foco.
+Cambio: invHomeRows e invLibRows vuelven a RowList con rowFocusAnimationStyle, vertFocusAnimationStyle fixedFocus y focusXOffset 0: foco fijo arriba a la izquierda y sin bucle. La fila enfocada crece 35% de forma instantánea, con el código de zoom de build 543.
+Archivos: components/PraxiYouTube/PraxiYouTubeScreen.xml/.brs, PraxiYouTubeHomeCard.xml/.brs, PraxiYouTubePresentation.brs, PraxiYouTubeLibrary.brs, reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
+Validación e impacto: XML y bloques BrightScript comprobados en local; no comprobado en Roku. Impacto en otros módulos: ninguno; solo PraxiYouTube.
+## Build 545 | 30/12/2026 03:55 UTC-6 | YouTube · movimiento vertical y recorte
+Motivo: Con ZoomRowList las filas no subían a la posición de foco al bajar, y una barra cortaba la fila siguiente.
+Cambio: Al cambiar de fila se fija animateToRow con la fila enfocada en Inicio y Biblioteca. itemClippingRect explícito (x -120, y -60, 1760 × 780) en ambas listas, en lugar de la heurística por defecto.
+Archivos: components/PraxiYouTube/PraxiYouTubeScreen.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: bloques BrightScript comprobados en local; no comprobado en Roku. Impacto en otros módulos: ninguno; solo PraxiYouTube.
 ## Build 544 | 30/12/2026 03:45 UTC-6 | YouTube · foco fijo y zoom animado
 Motivo: Pedido del usuario: el foco debe quedar siempre arriba a la izquierda y la fila debe moverse hacia el foco, creciendo mientras se mueve y no después.
 Cambio: invHomeRows e invLibRows pasan a ZoomRowList: foco fijo en el origen, zoom animado de la fila enfocada (rowHeight 540 → 704.5, tarjeta 470 → 634.5 px de alto, ancho por rowItemAspectRatio 1.191489). La tarjeta escala según su altura. Se retiró el zoom manual de builds 542 y 543.

@@ -1,3 +1,9 @@
+## Build 579 | 02/01/2027 01:40 UTC-6 | YouTube · zoom de filas con tecla anticipada
+Motivo: El zoom de las filas de Inicio y Biblioteca empezaba después del movimiento de la lista; debe crecer al mismo tiempo.
+Cambio: Componente de RowList que anticipa la fila de destino al presionar arriba o abajo y arranca el zoom antes del movimiento; logs de diagnóstico del tiempo hasta el foco confirmado. Regla de YouTube: respaldos en orden, instancia guardada primero.
+Archivos: components/PraxiYouTube/PraxiYouTubeRowList.brs, PraxiYouTubeRowList.xml, PraxiYouTubeRowZoom.brs, PraxiYouTubeScreen.brs, PraxiYouTubeScreen.xml, PraxiYouTubeLibrary.brs, reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
+Validación e impacto: comprobado en estático: balance de bloques, palabras reservadas, llamadas nuevas, XML válido, diff limitado a PraxiYouTube, manifest, registro y regla; BrightScript y Roku no comprobados; si la lista recibe la tecla antes del movimiento lo debe mostrar el log. Impacto en otros módulos: ninguno; solo PraxiYouTube.
+
 ## Build 578 | 02/01/2027 06:31 UTC-6 | TV en vivo · Favoritos desde snapshot publicado
 Motivo: Al abrir Favoritos se consultaba la caché "all", ausente en el consumidor del snapshot, y eso disparaba la descarga combinada S1/S2/S3/S5.
 Cambio: Favoritos y Todos los canales leen el snapshot publicado; lista de favoritos resuelta en memoria con overlay, sintéticos inactivos, refresco inmediato y bloqueo de generación local "all".
@@ -50,7 +56,6 @@ Archivos: components/LiveTv/Tasks/PublishedCatalogTask.brs, components/LiveTv/Ta
 Validación e impacto: BrighterScript comparado con línea base documentada, sin diagnósticos nuevos; auditoría estática de llamadas HTTP y verificación XML/manifest mediante GitHub Actions. No se modifican otros módulos, PraxiYouTube ni EPG. La presencia o ausencia del caché heredado en el Roku solo puede confirmarse con los nuevos logs de dispositivo; el repositorio no contiene evidencia del estado físico de cachefs. Si las tres rutas reportan existe=no, la migración queda como ruta defensiva y no se afirmará que un archivo anterior existía ni que fue eliminado.
 
 Reprueba física prioritaria: arranque limpio sin caché vigente, verificando manifiesto, catálogo, persistencia y continuación a perfiles; después timeout de manifiesto/catálogo, fallo HTTP y arranque con caché heredado o vigente.
-
 
 ## Build 573 | 01/01/2027 21:40 UTC-6 | YouTube · respaldo con varias instancias
 Motivo: El respaldo era una única instancia fija que devolvía 401 en las pruebas, y la instancia guardada en Ajustes no se usaba.
@@ -120,84 +125,27 @@ Motivo: Los directos por HLS fallan con error -5 y los logs no indican si falla 
 Cambio: Al abrir un directo por HLS se consultan en segundo plano la playlist maestra, la primera variante y el inicio del primer segmento; se registran códigos HTTP, variantes y codecs. La reproducción no cambia.
 Archivos: components/PraxiYouTube/PraxiYouTubeApiTask.brs, components/PraxiYouTube/PraxiYouTubePlayback.brs, components/PraxiYouTube/PraxiYouTubeScreen.brs, manifest, registro_de_cambios.txt.
 Validación e impacto: comprobado en local (diff limitado a los archivos previstos, balance de bloques, palabras reservadas y literales de log); compilación BrightScript y Roku no comprobados. Impacto en otros módulos: ninguno; solo PraxiYouTube, sin tocar TV.
+
 ## Build 558 | 31/12/2026 18:07 UTC-6 | TV en vivo · vigencia de caché 24 horas
 Motivo: La vigencia del catálogo popular se amplía sin modificar el vencimiento guardado en cachés heredados.
 Cambio: Escritura nueva a 86400 s; lector conserva expiresAtEpoch heredado de 43200 s o nuevo de 86400 s y decide por el vencimiento guardado; memoria popular usa 24 horas.
 Archivos: components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveGuide.brs, manifest, registro_de_cambios.txt.
 Validación e impacto: fixtures de vigencia y revisión estática/estructural; BrightScript/Roku no comprobados. Impacto en otros módulos: ninguno; YouTube, EPG y otras vigencias intactos.
+
 ## Build 557 | 31/12/2026 17:41 UTC-6 | YouTube · diagnóstico de directos
 Motivo: Los logs de directos no indicaban si el MPD no se descargó ni qué condición de filtrado falló.
 Cambio: Se registra el código HTTP cuando no se obtiene el MPD de directo y un mensaje distinto para cada condición de filtrado; la reproducción no cambia.
 Archivos: components/PraxiYouTube/PraxiYouTubeApiTask.brs, manifest, registro_de_cambios.txt.
 Validación e impacto: comprobado en local (diff limitado a los archivos previstos, balance de bloques, palabras reservadas y literales de log); compilación BrightScript y Roku no comprobados. Impacto en otros módulos: ninguno; solo PraxiYouTube.
+
 ## Build 556 | 31/12/2026 11:56 UTC-6 | TV en vivo
 Motivo: El lector rechazó epochs con valor impreso idéntico y la verificación posterior a promover repitió la comparación completa de contenido.
 Cambio: Epochs y schemaVersion se comparan mediante texto decimal canónico exacto en lector y escritura, registrando tipos reales. La verificación definitiva conserva validar_token_definitivo y omite estructura/contenido solo con identidad exacta de bytes.
 Archivos: components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
 Validación e impacto: fixtures sintéticos y revisión estática comprobados; compilación BrightScript/Roku no comprobados. Impacto en otros módulos: ninguno; YouTube y EPG intactos.
+
 ## Build 555 | 31/12/2026 11:27 UTC-6 | TV en vivo · equivalencia numérica del caché
 Motivo: Build 554 rechazó contenido semánticamente idéntico cuando Float/Double integral se serializó como entero JSON.
 Cambio: La comparación recursiva acepta la familia Integer/LongInteger/Float/Double y alias por valor; enteros y valores integrales usan igualdad exacta segura, con tolerancia solo para decimales no integrales dentro del rango seguro.
 Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
 Validación e impacto: fixtures numéricos/negativos y revisión estática; BrightScript/Roku no comprobados. Impacto en otros módulos: ninguno; YouTube y EPG intactos.
-## Build 554 | 31/12/2026 11:17 UTC-6 | TV en vivo · corrección de sintaxis
-Motivo: Build 553 no compiló en Roku por tres líneas con instrucciones BrightScript concatenadas sin separador; el compilador también señaló dos líneas posteriores durante la recuperación del análisis.
-Cambio: Separadas las tres instrucciones en líneas BrightScript independientes, sin alterar condiciones, operaciones ni flujo de validación.
-Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
-Validación e impacto: diff y revisión estática de sintaxis; compilador Roku y ejecución física no comprobados. Impacto en otros módulos: ninguno; YouTube y EPG intactos.
-## Build 553 | 31/12/2026 10:52 UTC-6 | TV en vivo · validación semántica del caché
-Motivo: Build 550 rechazaba el contenido tras ParseJson sin localizar la primera diferencia y comparaba representaciones de BrightScript como si fueran idénticas.
-Cambio: Comparación recursiva del DTO serializado contra el JSON parseado; equivalencia de tipos, claves sin distinguir mayúsculas, enteros exactos, decimales con tolerancia y omisión JSON de invalid. Diagnóstico seguro de primera diferencia para canales, opciones y categorías, también tras promover.
-Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
-Validación e impacto: auditoría estática y fixtures semánticos/negativos; BrightScript, FormatJson/ParseJson real y Roku no comprobados. Impacto en otros módulos: ninguno; YouTube y EPG sin cambios.
-
-## Build 552 | 31/12/2026 06:58 UTC-6 | YouTube · nombres sin palabras reservadas
-Motivo: Los campos tab y sub del módulo YouTube usaban palabras reservadas de BrightScript, y AGENTS.md prohíbe esos nombres en .brs modificados.
-Cambio: m.tab pasa a m.tabActual y el campo m.sub de ListItem pasa a m.subLinea. La clave de datos "sub" de los ítems no cambia y se lee con sintaxis de índice; sin cambio de comportamiento.
-Archivos: components/PraxiYouTube/ (PraxiYouTubeScreen, PraxiYouTubeLibrary, PraxiYouTubePresentation, PraxiYouTubeNavigation, PraxiYouTubeSearch, PraxiYouTubeApiTask, PraxiYouTubePlayback y PraxiYouTubeListItem, .brs), manifest, registro_de_cambios.txt, historial_cambios/registro_builds_501_550.txt (rotación de builds 523 a 533).
-Validación e impacto: comprobado: sin palabras reservadas en los .brs del módulo, bloques y referencias correctos, 61 líneas equivalentes al build 551 al revertir solo los reemplazos, y rotación sin pérdida de texto; no comprobado en Roku: pestañas, búsqueda, listas, reproducción y subtítulos de ítems. Impacto en otros módulos: ninguno; solo YouTube.
-
-## Build 551 | 31/12/2026 06:47 UTC-6 | YouTube · animación de la fila con foco
-Motivo: La fila con foco de Inicio y Biblioteca debía subir a la posición fija y crecer 35% sin superponerse a las filas de abajo.
-Cambio: La fila enfocada crece en 250 ms durante el desplazamiento y la anterior se encoge; el tamaño final aparece sin animación al cargar o cambiar de pestaña. Regla §2 y §3 corregidas a la tarjeta real de 756 × 634.5 px.
-Archivos: components/PraxiYouTube/PraxiYouTubeRowZoom.brs (nuevo), PraxiYouTubeScreen.brs, PraxiYouTubeScreen.xml, PraxiYouTubePresentation.brs, PraxiYouTubeLibrary.brs, PraxiYouTubeHomeCard.brs (comentario), reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
-Validación e impacto: comprobado: estructura de bloques, XML, temporizador y observadores, sin referencias a funciones retiradas; no comprobado en Roku: animación, navegación vertical durante la animación y rendimiento. Impacto en otros módulos: ninguno; solo YouTube.
-
-## Build 550 | 30/12/2026 05:04 UTC-6 | TV en vivo · contrato del caché
-Motivo: Build 549 no encontró popularCatalogOrder tras ParseJson y el log de escritura no propagó el diagnóstico estructural.
-Cambio: Se escriben explícitamente los tres órdenes públicos, con popularCatalogOrder respaldado por el índice de catálogo cuando falta el origen; lector y validador conservan esos campos; isLock también se serializa para reconstruir índices con el mismo filtro. Diagnóstico de rechazo completo en Task y HomeScreen.
-Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
-Validación e impacto: contrato auditado y fixtures sintéticos/estructura estática; FormatJson/ParseJson BrightScript, compilación y Roku no comprobados. Impacto en otros módulos: ninguno; solo caché TV.
-
-## Build 549 | 30/12/2026 04:55 UTC-6 | TV en vivo · validación estructural del caché
-Motivo: Build 548 rechazó la estructura del catálogo sin identificar la primera condición incumplida; el validador solo devolvía un booleano y exigía etiquetas exactas para arreglos y AA.
-Cambio: Equivalencia explícita de tipos, validación detallada de campos y conteos, diagnóstico del primer rechazo y claves camelCase explícitas; lectura y verificación definitiva usan el mismo criterio.
-Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
-Validación e impacto: auditoría estática y fixtures de lógica; FormatJson/ParseJson BrightScript, compilación y Roku no comprobados. Impacto en otros módulos: ninguno; solo caché TV.
-
-## Build 547 | 30/12/2026 04:19 UTC-6 | TV en vivo · igualdad entera exacta
-
-## Build 549 | 30/12/2026 04:55 UTC-6 | TV en vivo · validación estructural del caché
-Motivo: Build 548 rechazó la estructura del catálogo sin identificar la primera condición incumplida; las comprobaciones de contenedores exigían etiquetas de tipo exactas.
-Cambio: Equivalencia explícita de tipos para arreglos, AA, texto, booleanos y enteros; validación detallada de campos y conteos, diagnóstico del primer rechazo y grafía camelCase explícita en claves serializadas.
-Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
-Validación e impacto: auditoría estática y fixtures de lógica; FormatJson/ParseJson BrightScript, compilación y Roku no comprobados. Impacto en otros módulos: ninguno; solo escritura/lectura del caché TV.
-## Build 548 | 30/12/2026 10:40 UTC-6 | TV en vivo · validación segura del caché
-Motivo: Build 547 accedía a verify.schemaVersion antes de ParseJson, provocando un crash por referencia no inicializada.
-Cambio: ParseJson y validación de roAssociativeArray preceden al log validar_dto; tipos de campos se obtienen con acceso seguro. La validación final conserva guardia antes de acceder a finalParsed; temporal inválido se elimina y falla en parsear_temporal.
-Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
-Validación e impacto: auditoría estática de accesos y fixtures sintéticos; BrightScript/Roku no comprobados. Impacto en otros módulos: ninguno; solo escritura del caché TV.
-Motivo: La validación del caché rechazó expiresAtEpoch aunque esperado y leído coincidían, por mezcla de tipos numéricos.
-Cambio: Helper de igualdad entera exacta con normalización LongInteger; acepta Integer/LongInteger/Double entero seguro y rechaza Float o decimales. Migradas comparaciones de schema, epochs, delta, conteos y contenido; retirado muestra_FormatJson y añadidos tipos Type() al diagnóstico.
-Archivos: components/LiveTv/Tasks/LiveCatalogCacheTask.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, manifest, registro_de_cambios.txt.
-Validación e impacto: fixtures sintéticos y revisión estructural/estática; compilación BrightScript y Roku no comprobados. Impacto en otros módulos: ninguno; solo validación del caché TV.
-## Build 546 | 30/12/2026 03:59 UTC-6 | YouTube · vuelta a RowList con foco fijo
-Motivo: ZoomRowList daba la vuelta al llegar al final de la fila, impedía llegar al menú lateral y no subía la fila enfocada a la posición de foco.
-Cambio: invHomeRows e invLibRows vuelven a RowList con rowFocusAnimationStyle, vertFocusAnimationStyle fixedFocus y focusXOffset 0: foco fijo arriba a la izquierda y sin bucle. La fila enfocada crece 35% de forma instantánea, con el código de zoom de build 543.
-Archivos: components/PraxiYouTube/PraxiYouTubeScreen.xml/.brs, PraxiYouTubeHomeCard.xml/.brs, PraxiYouTubePresentation.brs, PraxiYouTubeLibrary.brs, reglas_modulos/youtube.txt, manifest, registro_de_cambios.txt.
-Validación e impacto: XML y bloques BrightScript comprobados en local; no comprobado en Roku. Impacto en otros módulos: ninguno; solo PraxiYouTube.
-## Build 545 | 30/12/2026 03:55 UTC-6 | YouTube · movimiento vertical y recorte
-Motivo: Con ZoomRowList las filas no subían a la posición de foco al bajar, y una barra cortaba la fila siguiente.
-Cambio: Al cambiar de fila se fija animateToRow con la fila enfocada en Inicio y Biblioteca. itemClippingRect explícito (x -120, y -60, 1760 × 780) en ambas listas, en lugar de la heurística por defecto.
-Archivos: components/PraxiYouTube/PraxiYouTubeScreen.brs, manifest, registro_de_cambios.txt.
-Validación e impacto: bloques BrightScript comprobados en local; no comprobado en Roku. Impacto en otros módulos: ninguno; solo PraxiYouTube.
