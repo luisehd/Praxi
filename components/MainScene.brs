@@ -221,7 +221,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
     end if
-    if m.publishedCatalogPreviousCount > 0 and newCount * 100 < m.publishedCatalogPreviousCount * 90
+    if m.publishedCatalogCacheValid = true and m.publishedCatalogPreviousCount > 0 and newCount * 100 < m.publishedCatalogPreviousCount * 90
         m.global.publishedCatalogRefreshActive = false
         PraxiCacheTvLog("publicación rechazada | motivo=caida_mayor_al_10_por_ciento | canalesAnteriores=" + m.publishedCatalogPreviousCount.ToStr() + " | canalesNuevos=" + newCount.ToStr())
         result.catalog = invalid
