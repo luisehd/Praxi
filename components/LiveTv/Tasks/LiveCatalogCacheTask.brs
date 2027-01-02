@@ -377,7 +377,7 @@ function LiveCatalogCacheCopyWithoutRuntimeFields(channel as Object) as Object
     if channel = invalid then return invalid
     copied = {}
     for each fieldName in channel
-        isRuntimeField = (fieldName = "_snapshotIndex" or fieldName = "_favoriteKey" or fieldName = "_favoriteInactive" or fieldName = "probeBand" or fieldName = "probeElapsed" or fieldName = "probeSpanish" or fieldName = "probeHeight" or fieldName = "probeQuality" or fieldName = "probeAspectRank" or fieldName = "candidateSourceIndexes" or fieldName = "playbackSourceOrder" or fieldName = "effectiveChannelCode" or fieldName = "_effectiveChannel")
+        isRuntimeField = (fieldName = "_snapshotIndex" or fieldName = "_favoriteKey" or fieldName = "_favoriteInactive" or fieldName = "probeBand" or fieldName = "probeElapsed" or fieldName = "probeSpanish" or fieldName = "probeHeight" or fieldName = "probeQuality" or fieldName = "probeAspectRank" or fieldName = "candidateSourceIndexes" or fieldName = "playbackSourceOrder" or fieldName = "effectiveChannelCode" or fieldName = "effectiveImageUrl" or fieldName = "_effectiveChannel")
         if not isRuntimeField then copied[fieldName] = channel[fieldName]
     end for
     return copied
