@@ -183,7 +183,6 @@ sub StartLiveCatalogCacheDecision()
         PraxiProviderLog("TV", "CACHE catálogo | origen=memoria | decisión=usar_y_actualizar | validez=valido | edadSeg=" + memoryAge.ToStr() + " | canales=" + m.allPortalLiveChannels.Count().ToStr())
         m.liveCatalogCacheApplied = true
         m.liveCatalogCacheMode = true
-        StartLiveCatalogRefreshIfAllowed()
         return
     end if
     if PraxiTimeNowEpoch() <= 0 and m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular")
@@ -292,8 +291,7 @@ sub LiveCatalogEvaluatePendingCache(forceProvisional as Boolean)
         m.liveCatalogCacheExpiresAt = result.expiresAtEpoch
         LiveCatalogApplyCachedResult(result, "provisional")
         PraxiProviderLog("TV", "CACHE catálogo | origen=" + SafeStr(result.origin) + " | validez=desconocida_sin_hora_internet | decisión=usar_provisional_y_actualizar | bytes=" + SafeStr(result.bytes) + " | lecturaMs=" + SafeStr(result.readMs) + " | parseoMs=" + SafeStr(result.parseMs))
-        StartLiveCatalogRefreshIfAllowed()
-        return
+            return
     end if
     generated = result.generatedAtEpoch
     expires = result.expiresAtEpoch
@@ -330,6 +328,7 @@ sub LiveCatalogApplyCachedResult(result as Object, validity as String)
     if byId = invalid then byId = {}
     generated = result.generatedAtEpoch
     m.liveSourceCache["popular"] = { channels: channels, byCategory: byCategory, byId: byId, categories: categories, fetchedAt: generated }
+    m.liveCatalogMeta = { lastUpdateEpoch: generated, hash: SafeStr(result.catalogSha256), count: channels.Count(), bytes: Int(result.catalogBytes) }
     m.allPortalLiveChannels = channels
     m.liveChannelsByCategory = byCategory
     m.liveChannelsById = byId
@@ -427,6 +426,7 @@ sub LiveCatalogApplyRefreshResult(result as Object)
     m.livePopularLastDeltaSequence = 0
     m.liveLocalLoaded = true
     m.livePopularTotalChannels = m.allPortalLiveChannels.Count()
+    m.liveCatalogMeta = { lastUpdateEpoch: PraxiTimeNowEpoch(), hash: "", count: m.livePopularTotalChannels, bytes: 0 }
     LivePopularUpdateFinalCategoryCounts(result)
     if m.liveGuideActive = true
         if m.region = "liveList"
@@ -460,8 +460,30 @@ sub LiveCatalogQueueCacheWrite(result as Object)
     if result = invalid or result.channels = invalid or result.categories = invalid then return
     successful = 0
     if result.successfulSources <> invalid then successful = result.successfulSources
-    if successful < 4
-        PraxiProviderLog("TV", "CACHE catálogo | escritura=omitida | motivo=menos_de_4_fuentes_correctas | fuentesOk=" + successful.ToStr() + "/4")
+    if successful < 3
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=omitida | motivo=menos_de_3_fuentes_correctas | fuentesOk=" + successful.ToStr() + "/4")
+        return
+    end if
+    diagnostics = result.sourceDiagnostics
+    hasS1 = false : hasS2 = false : validatedSources = 0
+    if diagnostics <> invalid
+        for each sourceDiag in diagnostics
+            if sourceDiag <> invalid and SafeStr(sourceDiag.downloadStatus) = "OK" and sourceDiag.m3uValid = true
+                sourceCode = SafeStr(sourceDiag.code)
+                if sourceCode = "S1" then hasS1 = true
+                if sourceCode = "S2" then hasS2 = true
+                if sourceCode = "S1" or sourceCode = "S2" or sourceCode = "S3" or sourceCode = "S5" then validatedSources = validatedSources + 1
+            end if
+        end for
+    end if
+    if not hasS1 or not hasS2 or validatedSources < 3
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=omitida | motivo=fuentes_base_no_disponibles | S1=" + Tern(hasS1, "si", "no") + " | S2=" + Tern(hasS2, "si", "no") + " | fuentesOk=" + validatedSources.ToStr() + "/4")
+        return
+    end if
+    previousCount = 0
+    if m.liveCatalogMeta <> invalid then previousCount = Int(m.liveCatalogMeta.count)
+    if previousCount > 0 and result.channels.Count() * 100 < previousCount * 90
+        PraxiProviderLog("TV", "CACHE catálogo | escritura=omitida | motivo=caida_mayor_al_10_por_ciento | canalesAnteriores=" + previousCount.ToStr() + " | canalesNuevos=" + result.channels.Count().ToStr())
         return
     end if
     m.liveCatalogPendingWrite = { channels: result.channels, categories: result.categories }

@@ -1295,6 +1295,24 @@ sub ExitLiveGuideToMenu()
     m.menuVisible = false
     if m.menu <> invalid then m.menu.visible = false
     ResetLiveScreenForMenu()
+    if m.liveCatalogCacheTask <> invalid
+        m.liveCatalogCacheTask.control = "STOP"
+        m.liveCatalogCacheTask = invalid
+    end if
+    m.liveCatalogPendingCache = invalid
+    m.liveCatalogExpiredFallback = invalid
+    if m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular") then m.liveSourceCache.Delete("popular")
+    m.allPortalLiveChannels = invalid
+    m.liveChannelsByCategory = {}
+    m.liveChannelsById = {}
+    m.liveGuideCategoryData = []
+    m.livePopularChannelPositions = {}
+    m.livePopularCategoryPositions = {}
+    m.livePopularEditorialPositions = {}
+    m.livePopularTotalChannels = 0
+    m.liveLocalLoaded = false
+    m.liveCatalogCacheApplied = false
+    m.liveCatalogCacheMode = false
     SyncMenuVisibility()
     if m.menuHintLabel <> invalid then m.menuHintLabel.visible = true
 end sub

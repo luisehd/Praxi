@@ -95,8 +95,7 @@ sub init()
     InitializeHomeScreenMoviesState()
     InitializeHomeScreenVodState()
     InitializeHomeScreenLiveTvState()
-    m.liveCatalogGlobalTimer = m.top.FindNode("liveCatalogGlobalTimer")
-    if m.liveCatalogGlobalTimer <> invalid then m.liveCatalogGlobalTimer.ObserveField("fire", "OnLiveCatalogGlobalTimer")
+    m.liveCatalogGlobalTimer = invalid
     m.top.ObserveField("start", "OnStart")
     m.top.ObserveField("halt",  "OnHalt")
     m.profileSwitchTimer = m.top.FindNode("profileSwitchTimer")
@@ -253,9 +252,6 @@ sub OnStart(event as Object)
     if event.GetData() <> true then return
     if m.started then return
     m.started = true
-    if m.liveCatalogGlobalTimer <> invalid then m.liveCatalogGlobalTimer.control = "start"
-    PraxiCacheTvLog("próxima actualización programada | intervalo=21600s")
-    StartLiveCatalogGlobalRefresh("inicio_app")
     if m.hardwareDetectTimer <> invalid and m.top.hardwareInfo = invalid then m.hardwareDetectTimer.control = "start"
     m.top.SetFocus(true)
     ' La entrada después de elegir perfil siempre abre el menú principal de Praxi.

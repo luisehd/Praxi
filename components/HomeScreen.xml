@@ -54,7 +54,6 @@
     <Timer id="hardwareDetectTimer" duration="0.05" repeat="false" />
     <Timer id="profileSwitchTimer" duration="0.05" repeat="false" />
     <Timer id="fxScaleTimer" duration="0.03" repeat="true" />
-    <Timer id="liveCatalogGlobalTimer" duration="21600" repeat="true" />
     <Rectangle id="bgShade" width="1920" height="1080" color="0x0D242A59" />
     <Rectangle id="liveBackground" width="1920" height="1080" color="0x0D242AFF" visible="false" />
     <Group id="content" translation="[0,0]">
