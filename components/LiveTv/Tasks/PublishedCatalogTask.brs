@@ -9,17 +9,51 @@ function PublishedCatalogInteger(value as Dynamic) as Boolean
     return (value MOD 1) = 0
 end function
 
+sub PublishedCatalogLogDownloadFailure(stage as String, reason as String, httpCode as Integer)
+    codeText = "no_disponible"
+    if httpCode <> 0 then codeText = httpCode.ToStr()
+    PraxiCacheTvLog("descarga fallida | etapa=" + stage + " | motivo=" + reason + " | http=" + codeText)
+end sub
+
 function PublishedCatalogFetchText(url as String) as Object
     transfer = CreateObject("roUrlTransfer")
-    if transfer = invalid then return { ok: false, reason: "transfer_no_disponible", httpCode: 0, body: "" }
+    port = CreateObject("roMessagePort")
+    if transfer = invalid or port = invalid
+        PublishedCatalogLogDownloadFailure("manifiesto", "objetos_http_no_disponibles", 0)
+        return { ok: false, reason: "objetos_http_no_disponibles", httpCode: 0, body: "" }
+    end if
+    transfer.SetMessagePort(port)
     transfer.SetUrl(url)
     transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.InitClientCertificates()
-    body = transfer.GetToString()
-    code = transfer.GetResponseCode()
-    transfer = invalid
-    if code <> 200 or body = invalid or body = ""
-        return { ok: false, reason: "descarga_http", httpCode: code, body: "" }
+    if transfer.AsyncGetToString() <> true
+        transfer = invalid : port = invalid
+        PublishedCatalogLogDownloadFailure("manifiesto", "solicitud_no_iniciada", 0)
+        return { ok: false, reason: "solicitud_no_iniciada", httpCode: 0, body: "" }
+    end if
+    event = wait(10000, port)
+    if event = invalid
+        transfer.AsyncCancel()
+        transfer = invalid : port = invalid
+        PublishedCatalogLogDownloadFailure("manifiesto", "tiempo_espera_agotado_10s", 0)
+        return { ok: false, reason: "tiempo_espera_agotado_10s", httpCode: 0, body: "" }
+    end if
+    if Type(event) <> "roUrlEvent" or event.GetSourceIdentity() <> transfer.GetIdentity()
+        transfer.AsyncCancel()
+        transfer = invalid : port = invalid : event = invalid
+        PublishedCatalogLogDownloadFailure("manifiesto", "evento_identidad_no_coincidente", 0)
+        return { ok: false, reason: "evento_identidad_no_coincidente", httpCode: 0, body: "" }
+    end if
+    code = event.GetResponseCode()
+    body = event.GetString()
+    transfer = invalid : port = invalid : event = invalid
+    if code <> 200
+        PublishedCatalogLogDownloadFailure("manifiesto", "http_no_200", code)
+        return { ok: false, reason: "http_no_200", httpCode: code, body: "" }
+    end if
+    if body = invalid or body = ""
+        PublishedCatalogLogDownloadFailure("manifiesto", "cuerpo_vacio", code)
+        return { ok: false, reason: "cuerpo_vacio", httpCode: code, body: "" }
     end if
     return { ok: true, reason: "", httpCode: code, body: body }
 end function
@@ -239,19 +273,49 @@ sub runPublishedCatalog()
         return
     end if
     transfer = CreateObject("roUrlTransfer")
-    if transfer = invalid
-        m.top.result = { ok: false, reason: "transfer_no_disponible" }
+    port = CreateObject("roMessagePort")
+    if transfer = invalid or port = invalid
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        PublishedCatalogLogDownloadFailure("catalogo", "objetos_http_no_disponibles", 0)
+        m.top.result = { ok: false, reason: "objetos_http_no_disponibles", httpCode: 0 }
         return
     end if
+    transfer.SetMessagePort(port)
     transfer.SetUrl(catalogUrl)
     transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
     transfer.InitClientCertificates()
-    downloaded = transfer.GetToFile(tempPath)
-    httpCode = transfer.GetResponseCode()
-    transfer = invalid
-    if not downloaded or httpCode <> 200 or fs.Exists(tempPath) <> true
+    if transfer.AsyncGetToFile(tempPath) <> true
+        transfer = invalid : port = invalid
         if fs.Exists(tempPath) then fs.Delete(tempPath)
-        m.top.result = { ok: false, reason: "catalogo_descarga_fallida", httpCode: httpCode }
+        PublishedCatalogLogDownloadFailure("catalogo", "solicitud_no_iniciada", 0)
+        m.top.result = { ok: false, reason: "solicitud_no_iniciada", httpCode: 0 }
+        return
+    end if
+    event = wait(20000, port)
+    if event = invalid
+        transfer.AsyncCancel()
+        transfer = invalid : port = invalid
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        PublishedCatalogLogDownloadFailure("catalogo", "tiempo_espera_agotado_20s", 0)
+        m.top.result = { ok: false, reason: "tiempo_espera_agotado_20s", httpCode: 0 }
+        return
+    end if
+    if Type(event) <> "roUrlEvent" or event.GetSourceIdentity() <> transfer.GetIdentity()
+        transfer.AsyncCancel()
+        transfer = invalid : port = invalid : event = invalid
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        PublishedCatalogLogDownloadFailure("catalogo", "evento_identidad_no_coincidente", 0)
+        m.top.result = { ok: false, reason: "evento_identidad_no_coincidente", httpCode: 0 }
+        return
+    end if
+    httpCode = event.GetResponseCode()
+    transfer = invalid : port = invalid : event = invalid
+    if httpCode <> 200 or fs.Exists(tempPath) <> true
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        failureReason = "http_no_200"
+        if httpCode = 200 then failureReason = "archivo_no_creado"
+        PublishedCatalogLogDownloadFailure("catalogo", failureReason, httpCode)
+        m.top.result = { ok: false, reason: failureReason, httpCode: httpCode }
         return
     end if
     bytes = CreateObject("roByteArray")

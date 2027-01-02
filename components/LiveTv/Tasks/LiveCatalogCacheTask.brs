@@ -1349,6 +1349,14 @@ sub LiveCatalogCacheRead()
     if not cacheValid and not newValid then backupCandidate = LiveCatalogCacheFileDocumentStatus(backupPath, fs, Int(m.top.schemaVersion))
     backupExists = backupCandidate.exists
     backupValid = backupCandidate.valid
+    LiveCatalogCacheTaskLog("[Praxi][Cache TV] ruta heredada | cache=" + cachePath + " | existe=" + LiveCatalogCacheTern(cacheExists, "si", "no") + " | motivo=" + cacheCandidate.reason)
+    LiveCatalogCacheTaskLog("[Praxi][Cache TV] ruta heredada | nuevo=" + newPath + " | existe=" + LiveCatalogCacheTern(newExists, "si", "no") + " | motivo=" + newCandidate.reason)
+    LiveCatalogCacheTaskLog("[Praxi][Cache TV] ruta heredada | respaldo=" + backupPath + " | existe=" + LiveCatalogCacheTern(backupExists, "si", "no") + " | motivo=" + backupCandidate.reason)
+    if not cacheExists and not newExists and not backupExists
+        LiveCatalogCacheTaskLog("[Praxi][Cache TV] migración heredada no aplicada | motivo=ningun_archivo_en_rutas_conocidas | acción=no_borrar")
+    else if not cacheValid and not newValid and not backupValid
+        LiveCatalogCacheTaskLog("[Praxi][Cache TV] migración heredada no aplicada | motivo=archivos_presentes_pero_invalidos | acción=no_borrar")
+    end if
     cacheGenerated = cacheCandidate.generated
     newGenerated = newCandidate.generated
     backupGenerated = backupCandidate.generated

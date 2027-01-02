@@ -1,3 +1,20 @@
+## Build 574 | 01/01/2027 | TV en vivo · descargas asíncronas y diagnóstico de caché heredado
+
+Base: main build 573, commit 8885a6f665dab5fb7887675ff26d4ad009d4f26a. Conserva íntegro el cambio de PraxiYouTube de build 573. Build 574 corrige el runtime error &hf4 de build 572; no se reutiliza el número 573.
+
+Motivo: PublishedCatalogTask invocaba GetResponseCode() sobre roUrlTransfer, método inexistente. El arranque sin caché caía durante la descarga del manifiesto y podía interrumpir la puerta de inicio.
+
+Cambio: La descarga del manifiesto usa roMessagePort propio, SetMessagePort, AsyncGetToString y wait limitado a 10 s. La descarga del catálogo usa el mismo patrón con AsyncGetToFile y límite de 20 s. Ambas validan tipo roUrlEvent e identidad GetSourceIdentity contra GetIdentity del transfer; el código HTTP y el cuerpo se leen del evento. Ante timeout o evento ajeno se ejecuta AsyncCancel; ante fallo se elimina únicamente el temporal de descarga y se devuelve resultado controlado para continuar el respaldo local. Los fallos registran [Cache TV], etapa, motivo y código HTTP cuando existe. La lectura del caché registra rutas Cache, Nuevo y respaldo heredado, existencia y motivo; no elimina archivos y documenta explícitamente cuando no encuentra ningún archivo en las rutas conocidas.
+
+Auditoría: búsqueda de GetResponseCode en el repositorio. Las coincidencias de red restantes corresponden a variables de evento roUrlEvent (msg/event); las dos invocaciones sobre roUrlTransfer estaban únicamente en PublishedCatalogTask y quedan sustituidas. Los demás métodos de roUrlTransfer usados por la tarea son SetMessagePort, SetUrl, SetCertificatesFile, InitClientCertificates, AsyncGetToString, AsyncGetToFile, GetIdentity y AsyncCancel.
+
+Archivos: components/LiveTv/Tasks/PublishedCatalogTask.brs, components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+
+Validación e impacto: BrighterScript comparado con línea base documentada, sin diagnósticos nuevos; auditoría estática de llamadas HTTP y verificación XML/manifest mediante GitHub Actions. No se modifican otros módulos, PraxiYouTube ni EPG. La presencia o ausencia del caché heredado en el Roku solo puede confirmarse con los nuevos logs de dispositivo; el repositorio no contiene evidencia del estado físico de cachefs. Si las tres rutas reportan existe=no, la migración queda como ruta defensiva y no se afirmará que un archivo anterior existía ni que fue eliminado.
+
+Reprueba física prioritaria: arranque limpio sin caché vigente, verificando manifiesto, catálogo, persistencia y continuación a perfiles; después timeout de manifiesto/catálogo, fallo HTTP y arranque con caché heredado o vigente.
+
+
 ## Build 573 | 01/01/2027 21:40 UTC-6 | YouTube · respaldo con varias instancias
 Motivo: El respaldo era una única instancia fija que devolvía 401 en las pruebas, y la instancia guardada en Ajustes no se usaba.
 Cambio: La instancia guardada en Ajustes se prueba primero en reproducción; luego la principal y una lista de respaldo en orden. El HLS de directos usa la misma lista. Se quita la comprobación fija de host en reproducción y pantalla.
