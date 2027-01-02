@@ -660,7 +660,9 @@ sub SelectLiveGuideGenre(idx as Integer)
         if tile.isLiveSearchEntry = true
             ShowLiveChannelSearchDialog()
         else if tile.isAllChannelsEntry = true
-            if not LiveGuideOpenSnapshotSelection("allChannels", idx) then ShowLiveSourceFailed("snapshot_no_disponible")
+            if not LiveGuideOpenSnapshotSelection("allChannels", idx)
+                ShowLiveSourceFailed("snapshot_no_disponible")
+            end if
         else if tile.isPopularCategory = true
             SelectLivePopularCategory(tile, idx)
         end if
@@ -901,7 +903,7 @@ sub SelectLiveAllChannelCategory(tile as Object, idx as Integer)
     m.liveEntryTitle.text = "Cargando canales..."
     m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     ShowLiveEntryOverlay()
-    OpenLiveChannelList(SafeStr(tile.name), idx)
+    OpenLiveChannelList(SafeStr(tile.name), idx, false)
 end sub
 
 ' Abre una tarjeta: si su fuente ya está en memoria se abre al instante; si no, se descarga primero.
@@ -987,7 +989,7 @@ sub OpenLivePartialPopularCategory(categoryId as String, idx as Integer)
     m.livePendingPopularCategory = categoryId
     m.livePendingIdx = idx
     LiveGuidePreparePopularListRestore(categoryId)
-    OpenLiveChannelList(title, idx)
+    OpenLiveChannelList(title, idx, false)
 end sub
 
 sub LiveGuideRememberPopularListSelection()
@@ -1042,7 +1044,7 @@ sub OpenLivePendingSelection()
             end if
         end for
         LiveGuidePreparePopularListRestore(categoryId)
-        OpenLiveChannelList(title, idx)
+        OpenLiveChannelList(title, idx, false)
         return
     else if m.livePendingKind = "allChannels"
         HideLiveEntryOverlay("categorias listas")
@@ -1054,7 +1056,7 @@ sub OpenLivePendingSelection()
         m.liveActivePopularCategory = ""
         m.categories = []
         m.catIdx = 0
-        OpenLiveChannelList(LiveCountryName(m.livePendingSource), idx)
+        OpenLiveChannelList(LiveCountryName(m.livePendingSource), idx, false)
         return
     else if m.livePendingKind = "favorites"
         OpenLiveFavoritesList(idx, cache)
@@ -1064,12 +1066,12 @@ sub OpenLivePendingSelection()
         m.liveActivePopularCategory = ""
         m.categories = []
         m.catIdx = 0
-        OpenLiveChannelList("Resultados: " + SafeStr(m.lastLiveSearch), idx)
+        OpenLiveChannelList("Resultados: " + SafeStr(m.lastLiveSearch), idx, false)
         return
     else
         return
     end if
-    OpenLiveChannelList(title, idx)
+    OpenLiveChannelList(title, idx, false)
 end sub
 
 ' Guarda los catálogos generales y conserva una caché independiente por cada país.
@@ -1128,7 +1130,7 @@ sub ShowLiveSourceFailed(reason as String)
 end sub
 
 ' Abre la lista de canales de la tarjeta elegida (la fuente ya está cargada).
-sub OpenLiveChannelList(title as String, idx as Integer, snapshotFavorites as Boolean = false)
+sub OpenLiveChannelList(title as String, idx as Integer, snapshotFavorites as Boolean)
     preservePreview = (m.livePreviewHandoff = true and m.player <> invalid and m.player.visible = true)
     m.livePreviewHandoff = false
     if preservePreview

@@ -600,7 +600,7 @@ sub RunLiveChannelSearch(term as String)
     m.liveEntryTitle.text = "Preparando la búsqueda"
     m.liveEntrySubtitle.text = "Estamos cargando el contenido, por favor espera."
     ShowLiveEntryOverlay()
-    OpenLiveChannelList("Resultados: " + term, m.liveGuideSelectedIndex)
+    OpenLiveChannelList("Resultados: " + term, m.liveGuideSelectedIndex, false)
 end sub
 
 sub MakeLiveBrowser()
