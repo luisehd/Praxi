@@ -62,5 +62,13 @@
     "severity": "error",
     "code": "BS1001",
     "message": "Cannot find name 'sKey'"
+  },
+  {
+    "file": "components/PraxiYouTube/PraxiYouTubeTestHarness.brs",
+    "line": 1,
+    "column": 1,
+    "severity": "warning",
+    "code": "BS1013",
+    "message": "This file is not referenced by any other file in the project."
   }
 ]

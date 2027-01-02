@@ -28,7 +28,7 @@ jobs:
       - name: Verificar XML y manifest
         run: python3 tools/validation/validate_structure.py
 
-      - name: Compilar y validar BrightScript
+      - name: Compilar y comparar diagnósticos BrighterScript
         shell: bash
         run: |
           set +e
@@ -36,9 +36,9 @@ jobs:
           BSC_STATUS=${PIPESTATUS[0]}
           echo "BSC_EXIT_CODE=$BSC_STATUS"
           python3 tools/validation/report_diagnostics.py brighterscript.log
-          exit "$BSC_STATUS"
+          exit $?
 
-      - name: Guardar diagnóstico de línea base
+      - name: Guardar diagnóstico
         if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -12,7 +12,8 @@ text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.exists
 pattern = re.compile(r"^(?P<file>.+?\.brs):(?P<line>\d+):(?P<column>\d+) - (?P<severity>error|warning) (?P<code>BS\d+): (?P<message>.*)$")
 actual = []
 for raw in text.splitlines():
-    line = re.sub(r"^.*?Z ", "", raw)
+    clean = re.sub(r"\x1b\[[0-9;]*m", "", raw)
+    line = re.sub(r"^.*?Z ", "", clean)
     match = pattern.match(line)
     if match:
         item = match.groupdict()
@@ -35,17 +36,18 @@ if new:
     print("Diagnósticos nuevos:", file=sys.stderr)
     for item in actual:
         if new[key(item)] > 0:
-            print(f"  {item['file']}:{item['line']}:{item['column']} {item['code']} {item['message']}", file=sys.stderr)
+            print(f"  {item['file']}:{item['line']}:{item['column']} {item['severity']} {item['code']} {item['message']}", file=sys.stderr)
 if missing:
     print("Diagnósticos de línea base que ya no aparecen:", file=sys.stderr)
     for item in baseline:
         if missing[key(item)] > 0:
-            print(f"  {item['file']}:{item['line']}:{item['column']} {item['code']} {item['message']}", file=sys.stderr)
+            print(f"  {item['file']}:{item['line']}:{item['column']} {item['severity']} {item['code']} {item['message']}", file=sys.stderr)
 
 found = re.search(r"Found (\d+) errors?", text)
-if found and int(found.group(1)) != len(actual):
-    print(f"El compilador informó {found.group(1)} errores, pero se analizaron {len(actual)} diagnósticos.", file=sys.stderr)
+actual_errors = sum(1 for d in actual if d["severity"] == "error")
+if found and int(found.group(1)) != actual_errors:
+    print(f"El compilador informó {found.group(1)} errores, pero se analizaron {actual_errors} errores.", file=sys.stderr)
     sys.exit(2)
 if new or missing:
     sys.exit(1)
-print("Sin diagnósticos nuevos; todos los errores de línea base son semánticos y están documentados.")
+print("Sin diagnósticos nuevos; los errores semánticos y la advertencia preexistentes están documentados.")
