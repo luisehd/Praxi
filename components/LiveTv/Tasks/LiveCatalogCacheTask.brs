@@ -1815,24 +1815,39 @@ sub LiveCatalogCacheWrite()
     safeChannels = invalid : safeCategories = invalid : dtoState = invalid
 end sub
 
-function LiveCatalogCacheNormalizeResult(result as Object) as Object
-    if result = invalid then result = {}
-    if result.ok = invalid then result.ok = false
-    if result.motivo = invalid or SafeStr(result.motivo) = "" then result.motivo = SafeStr(result.reason)
-    if result.reason = invalid or SafeStr(result.reason) = "" then result.reason = SafeStr(result.motivo)
-    if result.channels = invalid or not LiveCatalogCacheIsArrayType(Type(result.channels)) then result.channels = []
-    if result.categories = invalid or not LiveCatalogCacheIsArrayType(Type(result.categories)) then result.categories = []
-    if result.channelIndexes = invalid or not LiveCatalogCacheIsAssociativeArrayType(Type(result.channelIndexes))
-        result.channelIndexes = LiveCatalogCacheBuildIndexes(result.channels)
+function LiveCatalogCacheNormalizeResult(rawResult as Object) as Object
+    ok = (rawResult <> invalid and rawResult.ok = true)
+    reason = "resultado_invalido"
+    if rawResult <> invalid
+        reason = SafeStr(rawResult.motivo)
+        if reason = "" then reason = SafeStr(rawResult.reason)
     end if
-    if result.generatedAtEpoch = invalid then result.generatedAtEpoch = 0
-    if result.expiresAtEpoch = invalid then result.expiresAtEpoch = 0
-    if result.lastCheckEpoch = invalid then result.lastCheckEpoch = 0
-    if result.sha256 = invalid or SafeStr(result.sha256) = "" then result.sha256 = SafeStr(result.catalogSha256)
-    if result.catalogSha256 = invalid then result.catalogSha256 = SafeStr(result.sha256)
-    if result.bytes = invalid then result.bytes = LiveCatalogCacheInt(result.catalogBytes)
-    if result.catalogBytes = invalid then result.catalogBytes = LiveCatalogCacheInt(result.bytes)
-    return result
+    channels = [] : categories = [] : indexes = {}
+    generated = 0 : expires = 0 : lastCheck = 0 : bytes = 0 : sha = ""
+    if ok
+        if LiveCatalogCacheIsArrayType(Type(rawResult.channels)) then channels = rawResult.channels
+        if LiveCatalogCacheIsArrayType(Type(rawResult.categories)) then categories = rawResult.categories
+        if LiveCatalogCacheIsAssociativeArrayType(Type(rawResult.channelIndexes)) then indexes = rawResult.channelIndexes else indexes = LiveCatalogCacheBuildIndexes(channels)
+        generated = LiveCatalogCacheEpoch(rawResult.generatedAtEpoch)
+        expires = LiveCatalogCacheEpoch(rawResult.expiresAtEpoch)
+        lastCheck = LiveCatalogCacheEpoch(rawResult.lastCheckEpoch)
+        bytes = LiveCatalogCacheInt(rawResult.bytes)
+        sha = SafeStr(rawResult.sha256)
+        if sha = "" then sha = SafeStr(rawResult.catalogSha256)
+        reason = ""
+    end if
+    return {
+        ok: ok,
+        motivo: reason,
+        channels: channels,
+        categories: categories,
+        channelIndexes: indexes,
+        generatedAtEpoch: generated,
+        expiresAtEpoch: expires,
+        lastCheckEpoch: lastCheck,
+        sha256: sha,
+        bytes: bytes
+    }
 end function
 
 sub runLiveCatalogCache()
