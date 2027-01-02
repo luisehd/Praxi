@@ -105,6 +105,8 @@ sub StartLiveCatalogCacheDecision()
     if m.global.GetField("publishedCatalogSnapshot") <> invalid then snapshot = m.global.publishedCatalogSnapshot
     m.livePublishedCatalogSnapshotRef = snapshot
     if snapshot <> invalid and snapshot.channels <> invalid and snapshot.categories <> invalid and snapshot.channelIndexes <> invalid
+        started = CreateObject("roTimespan")
+        if started <> invalid then started.Mark()
         consumerSnapshot = LiveCatalogBuildConsumerSnapshot(snapshot)
         if consumerSnapshot = invalid then return
         result = {
@@ -121,8 +123,6 @@ sub StartLiveCatalogCacheDecision()
             categoryCount: snapshot.categories.Count(),
             origin: "memoria_global"
         }
-        started = CreateObject("roTimespan")
-        if started <> invalid then started.Mark()
         LiveCatalogApplyCachedResult(result, "global")
         elapsedMs = 0
         if started <> invalid then elapsedMs = Int(started.TotalMilliseconds())
