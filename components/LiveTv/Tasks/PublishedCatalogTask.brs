@@ -116,9 +116,9 @@ function PublishedCatalogSourceAllowed(sourceCode as String) as Boolean
     return false
 end function
 
-function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Object) as Object
-    result = { ok: false, reason: "catalogo_invalido", channelCount: 0, categoryCount: 0, sourceCount: 0 }
-    if manifest = invalid or catalog = invalid then return result
+function PublishedCatalogValidateManifest(manifest as Object) as Object
+    result = { ok: false, reason: "manifiesto_invalido", sourceCount: 0 }
+    if manifest = invalid or Type(manifest) <> "roAssociativeArray" then return result
     if not PublishedCatalogInteger(manifest.schemaVersion) or manifest.schemaVersion <> 2 then result.reason = "manifiesto_schema_invalido" : return result
     if not PublishedCatalogInteger(manifest.generatedAtEpoch) or manifest.generatedAtEpoch <= 0 then result.reason = "manifiesto_fecha_invalida" : return result
     generatedText = SafeStr(manifest.generatedAt)
@@ -129,10 +129,21 @@ function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Obj
     for digestIndex = 1 to Len(digestText)
         if Instr(1, "0123456789abcdef", Mid(digestText, digestIndex, 1)) = 0 then result.reason = "manifiesto_sha_invalido" : return result
     end for
-    sourceStatus = PublishedCatalogValidateSources(manifest)
-    if not sourceStatus.ok then result.reason = sourceStatus.reason : return result
     if manifest.counts = invalid or Type(manifest.counts) <> "roAssociativeArray" then result.reason = "manifiesto_conteo_invalido" : return result
     if not PublishedCatalogInteger(manifest.counts.publicChannels) or manifest.counts.publicChannels <= 0 then result.reason = "manifiesto_conteo_invalido" : return result
+    sourceStatus = PublishedCatalogValidateSources(manifest)
+    if not sourceStatus.ok then result.reason = sourceStatus.reason : return result
+    result.ok = true
+    result.reason = ""
+    result.sourceCount = manifestStatus.sourceCount
+    return result
+end function
+
+function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Object) as Object
+    result = { ok: false, reason: "catalogo_invalido", channelCount: 0, categoryCount: 0, sourceCount: 0 }
+    manifestStatus = PublishedCatalogValidateManifest(manifest)
+    if not manifestStatus.ok then result.reason = manifestStatus.reason : return result
+    if catalog = invalid or Type(catalog) <> "roAssociativeArray" then return result
     if not PublishedCatalogInteger(catalog.schemaVersion) or catalog.schemaVersion <> 2 then result.reason = "catalogo_schema_invalido" : return result
     channels = catalog.channels
     categories = catalog.categories
@@ -222,7 +233,7 @@ sub runPublishedCatalog()
         m.top.result = { ok: false, reason: "manifiesto_json_invalido" }
         return
     end if
-    manifestCheck = PublishedCatalogValidateSources(manifest)
+    manifestCheck = PublishedCatalogValidateManifest(manifest)
     if not manifestCheck.ok
         m.top.result = { ok: false, reason: manifestCheck.reason }
         return
