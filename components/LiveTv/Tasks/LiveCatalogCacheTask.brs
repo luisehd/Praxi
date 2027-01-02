@@ -1595,14 +1595,21 @@ end function
 function LiveCatalogCacheRestoreBackup(fs as Object, path as String, newPath as String, backupPath as String, hadOld as Boolean, oldBytes as Integer, oldSha as String, writeClock as Object, stageClock as Object) as Object
     LiveCatalogCacheWriteStage("restaurar_respaldo", writeClock, stageClock)
     if fs = invalid then return { ok: false, reason: "filesystem_no_disponible" }
+    nuevoLimpio = true
+    if fs.Exists(newPath) then nuevoLimpio = fs.Delete(newPath)
     if hadOld
         if fs.Exists(backupPath)
             backupVerification = LiveCatalogCacheVerifyFile(backupPath, fs, oldBytes, oldSha)
-            if not backupVerification.ok then return { ok: false, reason: "respaldo_sha256_invalido" }
-            if fs.Exists(path) and not fs.Delete(path) then return { ok: false, reason: "cache_nuevo_no_eliminable" }
-            if not MoveFile(backupPath, path) then return { ok: false, reason: "mover_respaldo_fallo" }
-            restoredVerification = LiveCatalogCacheVerifyFile(path, fs, oldBytes, oldSha)
-            if not restoredVerification.ok then return { ok: false, reason: "cache_restaurado_no_verificado" }
+            if backupVerification.ok
+                if fs.Exists(path) and not fs.Delete(path) then return { ok: false, reason: "cache_nuevo_no_eliminable" }
+                if not MoveFile(backupPath, path) then return { ok: false, reason: "mover_respaldo_fallo" }
+                restoredVerification = LiveCatalogCacheVerifyFile(path, fs, oldBytes, oldSha)
+                if not restoredVerification.ok then return { ok: false, reason: "cache_restaurado_no_verificado" }
+            else
+                currentVerification = LiveCatalogCacheVerifyFile(path, fs, oldBytes, oldSha)
+                if not currentVerification.ok then return { ok: false, reason: "respaldo_sha256_invalido_y_cache_anterior_ausente" }
+                fs.Delete(backupPath)
+            end if
         else
             currentVerification = LiveCatalogCacheVerifyFile(path, fs, oldBytes, oldSha)
             if not currentVerification.ok then return { ok: false, reason: "respaldo_ausente_y_cache_anterior_no_verificado" }
@@ -1610,7 +1617,7 @@ function LiveCatalogCacheRestoreBackup(fs as Object, path as String, newPath as 
     else
         if fs.Exists(path) and not fs.Delete(path) then return { ok: false, reason: "cache_sin_respaldo_no_eliminable" }
     end if
-    if fs.Exists(newPath) and not fs.Delete(newPath) then return { ok: false, reason: "nuevo_no_eliminable" }
+    if not nuevoLimpio then return { ok: false, reason: "nuevo_no_eliminable" }
     return { ok: true, reason: "restaurado" }
 end function
 
