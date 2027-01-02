@@ -178,7 +178,7 @@ sub StartLiveCatalogCacheDecision()
         memoryEntry = m.liveSourceCache["popular"]
         memoryAge = PraxiTimeNowEpoch() - Int(memoryEntry.fetchedAt)
         m.liveCatalogCacheGeneratedAt = Int(memoryEntry.fetchedAt)
-        m.liveCatalogCacheExpiresAt = Int(memoryEntry.fetchedAt) + 86400
+        m.liveCatalogCacheExpiresAt = Int(memoryEntry.fetchedAt) + 691200
         if memoryAge < 0 then memoryAge = 0
         PraxiProviderLog("TV", "CACHE catálogo | origen=memoria | decisión=usar_y_actualizar | validez=valido | edadSeg=" + memoryAge.ToStr() + " | canales=" + m.allPortalLiveChannels.Count().ToStr())
         m.liveCatalogCacheApplied = true
@@ -191,7 +191,7 @@ sub StartLiveCatalogCacheDecision()
             m.liveCatalogPendingCache = {
                 ok: true, channels: entry.channels, categories: entry.categories,
                 channelIndexes: { byCategory: entry.byCategory, byId: entry.byId },
-                generatedAtEpoch: entry.fetchedAt, expiresAtEpoch: Int(entry.fetchedAt) + 86400, channelCount: entry.channels.Count(),
+                generatedAtEpoch: entry.fetchedAt, expiresAtEpoch: Int(entry.fetchedAt) + 691200, channelCount: entry.channels.Count(),
                 categoryCount: 0, bytes: 0, readMs: 0, parseMs: 0
             }
             if entry.categories <> invalid then m.liveCatalogPendingCache.categoryCount = entry.categories.Count()
@@ -353,7 +353,7 @@ sub LiveCatalogApplyCachedResult(result as Object, validity as String)
 end sub
 
 sub StartLiveCatalogLocalFallbackIfNeeded()
-    if m.liveGlobalFallbackPending = true then return
+    if m.liveCatalogLocalFallbackPending = true then return
     if m.liveLocalTask <> invalid then return
     if m.global.publishedCatalogRefreshActive = true
         m.liveCatalogLocalFallbackPending = true
