@@ -187,14 +187,32 @@ function LiveFavoriteMatches(record as Object, channel as Object) as Boolean
 end function
 
 function LiveFavoritesFindCurrentChannel(record as Object) as Object
-    if record = invalid or m.liveFavoritesSourceChannels = invalid then return invalid
+    if record = invalid then return invalid
+    sourceChannels = m.liveFavoritesSourceChannels
+    if sourceChannels = invalid
+        if m.livePublishedCatalogSnapshotRef <> invalid then sourceChannels = m.livePublishedCatalogSnapshotRef.channels
+    end if
+    if sourceChannels <> invalid
+        if sourceChannels.Count() = 0
+            if m.livePublishedCatalogSnapshotRef <> invalid then sourceChannels = m.livePublishedCatalogSnapshotRef.channels
+        end if
+    end if
+    if sourceChannels = invalid or (sourceChannels <> invalid and sourceChannels.Count() = 0)
+        if m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular")
+            publishedCache = m.liveSourceCache["popular"]
+            if publishedCache <> invalid then sourceChannels = publishedCache.channels
+        end if
+    end if
+    if sourceChannels = invalid then sourceChannels = m.allPortalLiveChannels
+    if sourceChannels = invalid then return invalid
     fallback = invalid
-    for each channel in m.liveFavoritesSourceChannels
-        if channel <> invalid and LiveFavoriteMatches(record, channel)
-            if fallback = invalid then fallback = channel
-            if not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name), "", "")
-                if channel.candidateUrls <> invalid and channel.candidateUrls.Count() > 0 then return channel
-                fallback = channel
+    savedKey = SafeStr(record.favoriteKey)
+    for each channel in sourceChannels
+        if channel <> invalid
+            if savedKey <> "" and LiveFavoriteKey(channel) = savedKey then return channel
+            if LiveFavoriteMatches(record, channel)
+                if fallback = invalid then fallback = channel
+                if not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name), "", "") then return channel
             end if
         end if
     end for
@@ -240,7 +258,8 @@ sub OpenLiveFavoritesList(idx as Integer, cache as Object)
     m.catIdx = 0
     m.allPortalLiveChannels = m.liveFavoritesSourceChannels
     if m.liveFavoritesRecords.Count() > 0 then LiveFavoritesPreparePage()
-    OpenLiveChannelList("Favoritos", idx)
+    m.liveFavoritesCurrentPageActive = m.liveFavoritesCurrentPageMatches
+    OpenLiveChannelList("Favoritos", idx, true)
 end sub
 
 sub LiveFavoritesPreparePage()
@@ -267,24 +286,69 @@ sub LiveFavoritesPreparePage()
         end if
         if isInactive
             if channel <> invalid
+                matchedKey = LiveFavoriteKey(channel)
                 LiveChannelRuntimeSet(channel, "favoriteKey", SafeStr(record.favoriteKey))
                 LiveFavoriteSetInactive(channel, true)
+                resolution = "identidad_compatible"
+                if matchedKey = SafeStr(record.favoriteKey) then resolution = "clave_directa"
+                PraxiProviderLog("TV", "[Cache TV] favorito_resuelto | canal=" + SafeStr(record.name) + " | resultado=inactivo_en_snapshot | resolucion=" + resolution + " | clave_guardada=" + SafeStr(record.favoriteKey) + " | clave_snapshot=" + matchedKey)
+            else
+                PraxiProviderLog("TV", "[Cache TV] favorito_resuelto | canal=" + SafeStr(record.name) + " | resultado=ausente_snapshot | resolucion=sin_coincidencia | clave_guardada=" + SafeStr(record.favoriteKey))
             end if
             inactive = LiveFavoriteInactiveSnapshot(record)
             if inactive <> invalid then m.liveFavoritesCurrentPageInactive.Push(inactive)
         else
+            matchedKey = LiveFavoriteKey(channel)
             LiveChannelRuntimeSet(channel, "favoriteKey", SafeStr(record.favoriteKey))
             LiveFavoriteSetInactive(channel, false)
             m.liveFavoritesCurrentPageMatches.Push(channel)
+            resolution = "identidad_compatible"
+            if matchedKey = SafeStr(record.favoriteKey) then resolution = "clave_directa"
+            PraxiProviderLog("TV", "[Cache TV] favorito_resuelto | canal=" + SafeStr(record.name) + " | resultado=activo | resolucion=" + resolution + " | clave_guardada=" + SafeStr(record.favoriteKey) + " | clave_snapshot=" + matchedKey)
         end if
     end for
+    pageInput = m.liveFavoritesPageEnd - m.liveFavoritesPageStart
+    pageOutput = m.liveFavoritesCurrentPageMatches.Count() + m.liveFavoritesCurrentPageInactive.Count()
+    PraxiProviderLog("TV", "[Cache TV] etapa=filtrar | categoria_inicial=favoritos | entrada=" + pageInput.ToStr() + " | salida=" + pageOutput.ToStr() + " | activos=" + m.liveFavoritesCurrentPageMatches.Count().ToStr() + " | inactivos=" + m.liveFavoritesCurrentPageInactive.Count().ToStr() + " | overlay=" + LiveChannelStateCount().ToStr())
 end sub
 
 sub LiveFavoritesLoadNextPage()
     if m.liveFavoritesMode <> true or m.liveFavoritesRecords = invalid then return
     if m.liveFavoritesPageEnd >= m.liveFavoritesRecords.Count() then return
     LiveFavoritesPreparePage()
-    StartLiveChannelProbe(true)
+    m.liveFavoritesCurrentPageActive = m.liveFavoritesCurrentPageMatches
+    LiveFavoritesFinalizePage()
+end sub
+
+sub LiveFavoritesRefreshSnapshotList()
+    if m.liveFavoritesMode <> true then return
+    playingKey = ""
+    if m.player <> invalid and m.player.visible = true and m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
+        playingKey = LiveFavoriteKey(m.items[m.liveReconnectIdx])
+    end if
+    m.liveFavoritesRecords = LiveFavoritesLoad()
+    m.liveFavoritesPageStart = 0
+    m.liveFavoritesPageEnd = 0
+    m.liveFavoritesActiveItems = []
+    m.liveFavoritesInactiveItems = []
+    LiveFavoritesPreparePage()
+    m.liveFavoritesCurrentPageActive = m.liveFavoritesCurrentPageMatches
+    LiveFavoritesFinalizePage()
+    if playingKey <> ""
+        foundPlaying = false
+        for i = 0 to m.items.Count() - 1
+            if LiveFavoriteKey(m.items[i]) = playingKey
+                m.liveReconnectIdx = i
+                m.gridIdx = i
+                foundPlaying = true
+                exit for
+            end if
+        end for
+        if not foundPlaying
+            m.liveReconnectIdx = -1
+            m.gridIdx = 0
+        end if
+    end if
 end sub
 
 sub LiveFavoritesFinalizePage()
@@ -402,6 +466,33 @@ sub LiveFavoritesRebuildContent()
     PraxiProviderLog("TV", "[Cache TV] etapa=construir_nodos | ms=" + nodeMs.ToStr() + " | categoria_inicial=favoritos | nodos=" + m.items.Count().ToStr() + " | overlay=" + LiveChannelStateCount().ToStr())
 end sub
 
+function LiveFavoritesSnapshotCounts(records as Object) as Object
+    activeCount = 0
+    inactiveCount = 0
+    if records <> invalid
+        for each record in records
+            channel = LiveFavoritesFindCurrentChannel(record)
+            if channel = invalid or IsLocked(channel) or PraxiLiveChannelExcluded(SafeStr(channel.name), "", "")
+                inactiveCount = inactiveCount + 1
+            else
+                activeCount = activeCount + 1
+            end if
+        end for
+    end if
+    return { active: activeCount, inactive: inactiveCount }
+end function
+
+sub LiveFavoritesLogChange(action as String, record as Object)
+    records = LiveFavoritesLoad()
+    channel = LiveFavoritesFindCurrentChannel(record)
+    snapshotIndex = -1
+    if channel <> invalid and channel._snapshotIndex <> invalid then snapshotIndex = Int(channel._snapshotIndex)
+    counts = LiveFavoritesSnapshotCounts(records)
+    channelName = ""
+    if record <> invalid then channelName = SafeStr(record.name)
+    PraxiProviderLog("TV", "[Cache TV] favorito | accion=" + action + " | canal=" + channelName + " | indice_snapshot=" + snapshotIndex.ToStr() + " | activos=" + counts.active.ToStr() + " | inactivos=" + counts.inactive.ToStr() + " | tarea_local=no")
+end sub
+
 sub ToggleLiveFavoriteForCurrentChannel()
     if m.player = invalid
         ShowLiveFavoriteNotice("Selecciona y reproduce un canal antes de usar Favoritos.")
@@ -481,9 +572,11 @@ sub OnLiveFavoriteConfirmButton(event as Object)
         records = LiveFavoritesLoad()
         key = SafeStr(record.favoriteKey)
         existing = LiveFavoriteFindIndex(records, key)
+        changed = false
         if action = "add" and existing < 0
             records.Push(record)
             LiveFavoritesSave(records)
+            changed = true
         else if action = "remove" and existing >= 0
             updated = []
             for i = 0 to records.Count() - 1
@@ -491,36 +584,11 @@ sub OnLiveFavoriteConfirmButton(event as Object)
             end for
             records = updated
             LiveFavoritesSave(records)
-            if m.liveFavoritesMode = true
-                playingKey = ""
-                if m.player <> invalid
-                    if m.player.visible = true and m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
-                        playingKey = LiveFavoriteKey(m.items[m.liveReconnectIdx])
-                    end if
-                end if
-                if existing < m.liveFavoritesPageEnd then m.liveFavoritesPageEnd = m.liveFavoritesPageEnd - 1
-                m.liveFavoritesActiveItems = LiveFavoritesFilterKey(m.liveFavoritesActiveItems, key)
-                m.liveFavoritesInactiveItems = LiveFavoritesFilterKey(m.liveFavoritesInactiveItems, key)
-                m.liveFavoritesRecords = records
-                if m.liveFavoritesPageEnd > records.Count() then m.liveFavoritesPageEnd = records.Count()
-                LiveFavoritesRebuildContent()
-                if playingKey <> ""
-                    foundPlaying = false
-                    for i = 0 to m.items.Count() - 1
-                        if LiveFavoriteKey(m.items[i]) = playingKey
-                            m.liveReconnectIdx = i
-                            m.gridIdx = i
-                            foundPlaying = true
-                            exit for
-                        end if
-                    end for
-                    if not foundPlaying
-                        m.liveReconnectIdx = -1
-                        m.gridIdx = 0
-                    end if
-                end if
-                UpdateLiveLoadMoreControl()
-            end if
+            changed = true
+        end if
+        if changed
+            if m.liveFavoritesMode = true then LiveFavoritesRefreshSnapshotList()
+            LiveFavoritesLogChange(Tern(action = "add", "agregar", "quitar"), record)
         end if
         if m.liveFavoritesEditorOverlay <> invalid and m.liveFavoritesEditorOverlay.visible = true
             m.liveFavoritesRecords = LiveFavoritesLoad()
