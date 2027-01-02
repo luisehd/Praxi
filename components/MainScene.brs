@@ -13,6 +13,8 @@ sub init()
     if m.global.GetField("publishedCatalogState") = invalid then m.global.AddField("publishedCatalogState", "string", true)
     if m.global.GetField("publishedCatalogSnapshot") = invalid then m.global.AddField("publishedCatalogSnapshot", "assocarray", true)
     if m.global.GetField("publishedCatalogEmergencySnapshot") = invalid then m.global.AddField("publishedCatalogEmergencySnapshot", "assocarray", true)
+    if m.global.GetField("publishedCatalogRefreshRequest") = invalid then m.global.AddField("publishedCatalogRefreshRequest", "assocarray", true)
+    m.global.ObserveField("publishedCatalogRefreshRequest", "OnPublishedCatalogRefreshRequest")
     m.global.publishedCatalogRefreshActive = false
     m.global.publishedCatalogCacheValid = false
     m.global.publishedCatalogState = "cargando"
@@ -194,6 +196,15 @@ sub CompletePublishedCatalogStartup()
     m.publishedCatalogStartupReady = true
     if m.publishedCatalogLoading <> invalid then m.publishedCatalogLoading.visible = false
     ShowIntro()
+end sub
+
+sub OnPublishedCatalogRefreshRequest(event as Object)
+    request = event.GetData()
+    if request = invalid then return
+    reason = SafeStr(request.reason)
+    if reason = "" then reason = "solicitud_consumidor"
+    m.global.publishedCatalogRefreshRequest = invalid
+    StartPublishedCatalogRefresh(reason)
 end sub
 
 sub StartPublishedCatalogRefresh(reason as String)
