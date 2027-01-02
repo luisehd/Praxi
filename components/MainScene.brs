@@ -113,6 +113,32 @@ sub StartPublishedCatalogCacheRead()
     task.control = "RUN"
 end sub
 
+function PublishPublishedCatalogSnapshot(result as Object, origin as String, publish as Boolean) as Object
+    if result = invalid or result.channels = invalid or result.categories = invalid or result.channelIndexes = invalid then return invalid
+    snapshot = {
+        channels: result.channels,
+        categories: result.categories,
+        channelIndexes: result.channelIndexes,
+        generatedAtEpoch: Int(result.generatedAtEpoch),
+        expiresAtEpoch: Int(result.expiresAtEpoch),
+        lastCheckEpoch: Int(result.lastCheckEpoch),
+        sha256: SafeStr(result.sha256),
+        bytes: Int(result.bytes),
+        origin: origin
+    }
+    m.global.publishedCatalogEmergencySnapshot = snapshot
+    if publish
+        m.global.publishedCatalogSnapshot = snapshot
+        m.publishedCatalogCacheValid = true
+        m.global.publishedCatalogCacheValid = true
+        m.publishedCatalogPreviousCount = snapshot.channels.Count()
+        m.publishedCatalogPreviousHash = snapshot.sha256
+        m.publishedCatalogPreviousGeneratedAt = snapshot.generatedAtEpoch
+        m.publishedCatalogLastCheckEpoch = snapshot.lastCheckEpoch
+    end if
+    return snapshot
+end function
+
 sub OnPublishedCatalogCacheReadResult(event as Object)
     task = event.GetRoSGNode()
     if task = invalid or m.publishedCatalogCacheReadTask = invalid then return
@@ -123,27 +149,9 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
         nowEpoch = MainSceneNowEpoch()
         generated = Int(result.generatedAtEpoch)
         expires = Int(result.expiresAtEpoch)
-        snapshot = {
-            channels: result.channels,
-            categories: result.categories,
-            channelIndexes: result.channelIndexes,
-            generatedAtEpoch: generated,
-            expiresAtEpoch: expires,
-            lastCheckEpoch: Int(result.lastCheckEpoch),
-            sha256: SafeStr(result.catalogSha256),
-            bytes: Int(result.bytes),
-            origin: SafeStr(result.origin)
-        }
-        m.global.publishedCatalogEmergencySnapshot = snapshot
         cacheFresh = (generated > 0 and expires > generated and nowEpoch > 0 and nowEpoch < expires and nowEpoch - generated >= -300)
+        snapshot = PublishPublishedCatalogSnapshot(result, SafeStr(result.origin), cacheFresh)
         if cacheFresh
-            m.global.publishedCatalogSnapshot = snapshot
-            m.publishedCatalogCacheValid = true
-            m.global.publishedCatalogCacheValid = true
-            m.publishedCatalogPreviousCount = result.channels.Count()
-            m.publishedCatalogPreviousHash = snapshot.sha256
-            m.publishedCatalogPreviousGeneratedAt = generated
-            m.publishedCatalogLastCheckEpoch = snapshot.lastCheckEpoch
             registry = CreateObject("roRegistrySection", "PraxiTvCatalog")
             if registry <> invalid and m.publishedCatalogPreviousHash <> ""
                 storedCheck = Int(Val(registry.Read("lastCheckEpoch")))
@@ -271,7 +279,9 @@ sub OnPublishedCatalogRefreshResult(event as Object)
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
     end if
-    newHash = SafeStr(result.catalogSha256)
+    newHash = SafeStr(result.sha256)
+    result.lastCheckEpoch = nowEpoch
+    PublishPublishedCatalogSnapshot(result, "descarga_publicada", true)
     if m.publishedCatalogCacheValid and newHash <> "" and newHash = m.publishedCatalogPreviousHash and generated <= m.publishedCatalogPreviousGeneratedAt
         m.global.publishedCatalogRefreshActive = false
         if nowEpoch > 0 then MainScenePersistCatalogMeta(m.publishedCatalogPreviousGeneratedAt, newHash, Int(result.catalogBytes), newCount, nowEpoch)
@@ -301,8 +311,8 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     cacheTask.generatedAtCdmx = PraxiTimeCdmxIso(generated)
     cacheTask.lastCheckEpoch = nowEpoch
     cacheTask.catalogSha256 = newHash
-    cacheTask.catalogBytes = Int(result.catalogBytes)
-    cacheTask.catalog = result.catalog
+    cacheTask.catalogBytes = Int(result.bytes)
+    cacheTask.catalog = { channels: result.channels, categories: result.categories }
     result.catalog = invalid
     m.publishedCatalogPendingMeta = { generatedAtEpoch: generated, sha256: newHash, bytes: Int(result.catalogBytes), count: newCount, categoryCount: Int(result.categoryCount), sourceCount: Int(result.sourceCount), lastCheckEpoch: nowEpoch }
     cacheTask.ObserveField("result", "OnPublishedCatalogWriteResult")
