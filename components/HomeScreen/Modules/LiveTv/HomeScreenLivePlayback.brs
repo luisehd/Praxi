@@ -523,18 +523,6 @@ sub ExitLiveFullscreen()
         m.liveTvScreen.visible = true
         m.liveTvScreen.isFullscreen = false
         m.liveTvScreen.channelName = SafeStr(m.player.channelName)
-        videoNode = m.player.FindNode("video")
-        bgNode = m.player.FindNode("playerBg")
-        if videoNode <> invalid
-            videoNode.translation = [0, 216]
-            videoNode.width = 1152
-            videoNode.height = 480
-        end if
-        if bgNode <> invalid
-            bgNode.translation = [0, 216]
-            bgNode.width = 1152
-            bgNode.height = 480
-        end if
         if m.liveReconnectIdx >= 0 and m.liveReconnectIdx < m.items.Count()
             UpdateLiveTvEpgForItem(m.items[m.liveReconnectIdx], false, false)
         end if

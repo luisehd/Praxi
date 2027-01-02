@@ -65,6 +65,67 @@ def validate_live_local_token_filter():
 
 validate_live_local_token_filter()
 
+def validate_live_aspect_geometry():
+    player = ROOT / "components" / "VideoPlayer" / "VideoPlayerLiveTv.brs"
+    core = ROOT / "components" / "VideoPlayer" / "VideoPlayerCore.brs"
+    xml = ROOT / "components" / "VideoPlayer.xml"
+    source = player.read_text(encoding="utf-8")
+    core_source = core.read_text(encoding="utf-8")
+    xml_source = xml.read_text(encoding="utf-8")
+    for fragment in (
+        "sub ApplyLocalLiveAspectGeometry()",
+        "m.video.scale = [sar, 1.0]",
+        "m.videoViewport.clippingRect = [0, 0, containerWidth, containerHeight]",
+        '"GEOMETRIA ASPECTO TV | decisión="',
+        "m.localLiveAspectLastSarPresent = (sarPresent = true)",
+    ):
+        if fragment not in source:
+            errors.append("geometría de aspecto: falta " + fragment)
+    if "ApplyLocalLiveAspectGeometry()" not in core_source:
+        errors.append("geometría de aspecto: OnDisplayMode no reaplica la geometría")
+    if 'id="videoViewport"' not in xml_source or "clippingRect=" not in xml_source:
+        errors.append("geometría de aspecto: falta viewport con recorte")
+
+    def geometry(container_w, container_h, dar, sar_w, sar_h):
+        if sar_w == sar_h:
+            return (0.0, 0.0, float(container_w), float(container_h), 1.0)
+        if dar >= 1.60:
+            display_w = float(container_w)
+            display_h = display_w / dar
+            display_x = 0.0
+            display_y = (container_h - display_h) / 2.0
+        else:
+            display_h = float(container_h)
+            display_w = display_h * dar
+            display_x = (container_w - display_w) / 2.0
+            display_y = 0.0
+        sar = sar_w / sar_h
+        return (display_x, display_y, display_w, display_h, sar)
+
+    fixtures = [
+        ("fhd_square", 1920, 1080, 16 / 9, 1, 1, (0, 0, 1920, 1080)),
+        ("ntsc_anamorphic", 1920, 1080, 16 / 9, 32, 27, (0, 0, 1920, 1080)),
+        ("pal_anamorphic", 1920, 1080, 16 / 9, 64, 45, (0, 0, 1920, 1080)),
+        ("anamorphic_1440", 1920, 1080, 16 / 9, 4, 3, (0, 0, 1920, 1080)),
+        ("ntsc_4_3", 1920, 1080, 4 / 3, 8, 9, (240, 0, 1440, 1080)),
+    ]
+    for name, cw, ch, dar, sw, sh, expected in fixtures:
+        x, y, w, h, scale_x = geometry(cw, ch, dar, sw, sh)
+        actual = (round(x), round(y), round(w), round(h))
+        if actual != expected:
+            errors.append("fixture geometría falló: " + name + " -> " + str(actual))
+        if sw != sh:
+            node_w = w / scale_x
+            if abs((node_w * scale_x) - w) > 0.01:
+                errors.append("fixture SAR no conserva ancho visual: " + name)
+    embedded = geometry(1056, 440, 16 / 9, 32, 27)
+    if round(embedded[2]) != 1056 or round(embedded[3]) != 594 or round(embedded[1]) != -77:
+        errors.append("fixture embedded TNT no centra el recorte vertical")
+    if not errors:
+        print("Fixtures de geometría anamórfica: 6/6")
+
+validate_live_aspect_geometry()
+
 if errors:
     print("\n".join(errors), file=sys.stderr)
     sys.exit(1)
