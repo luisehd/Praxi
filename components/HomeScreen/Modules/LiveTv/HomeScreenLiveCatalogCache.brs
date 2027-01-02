@@ -214,6 +214,7 @@ sub StartLiveCatalogCacheDecision()
         return
     end if
     task.action = "read"
+    task.globalProcess = true
     task.schemaVersion = 2
     task.nowEpoch = PraxiTimeNowEpoch()
     task.sourcesFingerprint = LiveCatalogSourcesFingerprint()
@@ -599,7 +600,7 @@ sub OnLiveCatalogCacheWriteResult(event as Object)
     if wasLate
         lateOutcome = "fallida"
         if result <> invalid and result.ok = true then lateOutcome = "ok"
-        PraxiProviderLog("TV", "CACHE catálogo | escritura=tardia | resultado=" + lateOutcome + " | msTotal=" + elapsedMs.ToStr())
+        PraxiCacheTvLog("persistencia tardía confirmada | resultado=" + lateOutcome + " | msTotal=" + elapsedMs.ToStr())
     end if
     m.liveCatalogWriteClock = invalid
     m.liveCatalogWriteTimedOut = false
