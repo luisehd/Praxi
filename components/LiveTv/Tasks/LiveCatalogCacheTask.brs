@@ -1594,31 +1594,59 @@ end function
 
 function LiveCatalogCacheRestoreBackup(fs as Object, path as String, newPath as String, backupPath as String, hadOld as Boolean, oldBytes as Integer, oldSha as String, writeClock as Object, stageClock as Object) as Object
     LiveCatalogCacheWriteStage("restaurar_respaldo", writeClock, stageClock)
-    if fs = invalid then return { ok: false, reason: "filesystem_no_disponible" }
-    nuevoLimpio = true
-    if fs.Exists(newPath) then nuevoLimpio = fs.Delete(newPath)
-    if hadOld
-        if fs.Exists(backupPath)
-            backupVerification = LiveCatalogCacheVerifyFile(backupPath, fs, oldBytes, oldSha)
-            if backupVerification.ok
-                if fs.Exists(path) and not fs.Delete(path) then return { ok: false, reason: "cache_nuevo_no_eliminable" }
-                if not MoveFile(backupPath, path) then return { ok: false, reason: "mover_respaldo_fallo" }
-                restoredVerification = LiveCatalogCacheVerifyFile(path, fs, oldBytes, oldSha)
-                if not restoredVerification.ok then return { ok: false, reason: "cache_restaurado_no_verificado" }
+    result = { ok: false, reason: "filesystem_no_disponible" }
+    if fs <> invalid
+        nuevoLimpio = true
+        if fs.Exists(newPath) then nuevoLimpio = fs.Delete(newPath)
+        if hadOld
+            if fs.Exists(backupPath)
+                backupVerification = LiveCatalogCacheVerifyFile(backupPath, fs, oldBytes, oldSha)
+                if backupVerification.ok
+                    cacheRemoved = true
+                    if fs.Exists(path) then cacheRemoved = fs.Delete(path)
+                    if cacheRemoved
+                        moved = MoveFile(backupPath, path)
+                        if moved
+                            restoredVerification = LiveCatalogCacheVerifyFile(path, fs, oldBytes, oldSha)
+                            if restoredVerification.ok
+                                backupRemoved = true
+                                if fs.Exists(backupPath) then backupRemoved = fs.Delete(backupPath)
+                                result = { ok: (nuevoLimpio and backupRemoved), reason: "respaldo_restaurado" }
+                            else
+                                result.reason = "cache_restaurado_no_verificado"
+                            end if
+                        else
+                            result.reason = "mover_respaldo_fallo"
+                        end if
+                    else
+                        result.reason = "cache_nuevo_no_eliminable"
+                    end if
+                else
+                    currentVerification = LiveCatalogCacheVerifyFile(path, fs, oldBytes, oldSha)
+                    if currentVerification.ok
+                        backupRemoved = fs.Delete(backupPath)
+                        result = { ok: (nuevoLimpio and backupRemoved), reason: "cache_anterior_conservada" }
+                    else
+                        result.reason = "respaldo_sha256_invalido_y_cache_anterior_ausente"
+                    end if
+                end if
             else
                 currentVerification = LiveCatalogCacheVerifyFile(path, fs, oldBytes, oldSha)
-                if not currentVerification.ok then return { ok: false, reason: "respaldo_sha256_invalido_y_cache_anterior_ausente" }
-                fs.Delete(backupPath)
+                if currentVerification.ok
+                    result = { ok: nuevoLimpio, reason: "cache_anterior_conservada" }
+                else
+                    result.reason = "respaldo_ausente_y_cache_anterior_no_verificado"
+                end if
             end if
         else
-            currentVerification = LiveCatalogCacheVerifyFile(path, fs, oldBytes, oldSha)
-            if not currentVerification.ok then return { ok: false, reason: "respaldo_ausente_y_cache_anterior_no_verificado" }
+            cacheRemoved = true
+            if fs.Exists(path) then cacheRemoved = fs.Delete(path)
+            result = { ok: (nuevoLimpio and cacheRemoved), reason: "sin_cache_anterior" }
         end if
-    else
-        if fs.Exists(path) and not fs.Delete(path) then return { ok: false, reason: "cache_sin_respaldo_no_eliminable" }
+        if not nuevoLimpio then result.ok = false : result.reason = "nuevo_no_eliminable"
     end if
-    if not nuevoLimpio then return { ok: false, reason: "nuevo_no_eliminable" }
-    return { ok: true, reason: "restaurado" }
+    LiveCatalogCacheWriteStage("restauracion_finalizada", writeClock, stageClock)
+    return result
 end function
 
 sub LiveCatalogCacheWrite()
@@ -1841,6 +1869,7 @@ sub LiveCatalogCacheWrite()
     newVerification = LiveCatalogCacheVerifyFile(newPath, fs, bytesJson, expectedJsonSha)
     if not newVerification.ok
         if fs.Exists(newPath) then fs.Delete(newPath)
+        LiveCatalogCacheWriteStage("verificar_nuevo_fallido", writeClock, stageClock)
         m.top.result = { ok: false, stage: "verificar_nuevo", reason: newVerification.reason, bytesEsperados: bytesJson, bytesArchivo: newVerification.bytes, sha256Esperado: expectedJsonSha, sha256Leido: newVerification.sha256, cacheAnterior: cacheAnterior }
         return
     end if
@@ -1894,6 +1923,7 @@ sub LiveCatalogCacheWrite()
         m.top.result = { ok: false, stage: "limpiar_respaldo", reason: "archivos_residuales_no_eliminados", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
         return
     end if
+    LiveCatalogCacheWriteStage("resultado_final", writeClock, stageClock)
 
     writeMs = Int(writeClock.TotalMilliseconds())
     m.top.result = {
