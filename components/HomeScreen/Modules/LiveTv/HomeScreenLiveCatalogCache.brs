@@ -542,7 +542,7 @@ sub LiveCatalogTryWrite()
     task.generatedAtCdmx = PraxiTimeCdmxIso(generated)
     task.catalogSha256 = ""
     task.catalogBytes = 0
-    task.lastCheckEpoch = nowEpoch
+    task.lastCheckEpoch = 0
     task.catalog = m.liveCatalogPendingWrite
     task.globalProcess = true
     task.ObserveField("stage", "OnLiveCatalogCacheWriteStage")
