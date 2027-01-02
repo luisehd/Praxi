@@ -1428,6 +1428,11 @@ end sub
 ' Descarga y combina las fuentes registradas para "spa" o para el código de un país.
 sub StartLiveLocalTask(sourceKey as String)
     if m.liveLocalTask <> invalid then return
+    if sourceKey = "all"
+        PraxiProviderLog("TV", "[Cache TV] tarea_local=bloqueada | fuente=all | motivo=el_snapshot_publicado_es_el_catalogo_de_consumo | tarea_local=no")
+        if not LiveGuideOpenSnapshotSelection(m.livePendingKind, m.livePendingIdx) then ShowLiveSourceFailed("snapshot_no_disponible")
+        return
+    end if
     if sourceKey = "popular"
         if m.global.GetField("publishedCatalogRefreshRequest") <> invalid
             m.global.publishedCatalogRefreshRequest = { reason: "TV_respaldo_local_solicitado" }

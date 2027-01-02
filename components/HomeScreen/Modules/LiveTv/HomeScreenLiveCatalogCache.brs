@@ -183,6 +183,10 @@ sub LiveCatalogApplyCachedResult(result as Object, validity as String)
     m.liveChannelsByCategory = byCategory
     m.liveChannelsById = byId
     m.liveGuideCategoryData = categories
+    if m.liveFavoritesMode = true
+        m.liveFavoritesSourceChannels = channels
+        LiveFavoritesRefreshSnapshotList()
+    end if
     m.livePopularChannelPositions = {}
     m.livePopularCategoryPositions = {}
     m.livePopularEditorialPositions = {}
