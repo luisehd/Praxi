@@ -83,6 +83,14 @@
 - Publicar es llevar el commit final a `main`. Por API, agrupa varios archivos en un único commit atómico.
 - Si ninguna vía permite completar la acción, detente e informa qué quedó hecho y qué falta.
 
+## Contrato de TV en vivo: snapshot y overlay
+
+- MainScene es el único propietario del catálogo publicado: coordina lectura de cachefs, descarga, validación, publicación, refresco y persistencia. HomeScreen/TV son consumidores.
+- El snapshot publicado es inmutable durante su vida y conserva canales, categorías e índices como una unidad. El overlay mutable por sesión es el único mecanismo normal para favoritos, estado, métricas y demás cambios runtime; los consumidores no escriben en el snapshot.
+- La clonación profunda de canales/categorías/índices queda fuera del flujo normal. TV puede construir arreglos, mapas e índices propios (incluidas copias superficiales de listas por categoría) que referencian los canales del snapshot; las mutaciones de estado de esos canales pasan por el overlay.
+- Favoritos se resuelve directamente desde el snapshot publicado y el registro de favoritos: no consulta una caché "all" ni inicia tareas de fuentes. StartLiveLocalTask("all") permanece bloqueada.
+- La generación local del catálogo combinado es exclusivamente respaldo coordinado por MainScene cuando no existe snapshot utilizable ni respaldo de emergencia utilizable. Las listas nacionales por país son una ruta independiente de fuentes, no una generación local sustitutiva del catálogo publicado.
+
 ## Arquitectura y estabilidad Roku
 
 - Identifica punto de entrada, arquitectura y dependencias entre BrightScript, XML, SceneGraph, `manifest`, recursos y datos. Respeta la estructura existente y limita el cambio al alcance autorizado.
