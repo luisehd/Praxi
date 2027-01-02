@@ -121,6 +121,13 @@ sub AddLiveLoadingTile()
     label.horizAlign = "center" : label.vertAlign = "center"
 end sub
 
+function LiveChannelEffectiveImageUrl(channel as Object) as String
+    if channel = invalid then return ""
+    effectiveImage = SafeStr(LiveChannelRuntimeGet(channel, "effectiveImageUrl", "")).Trim()
+    if effectiveImage <> "" then return effectiveImage
+    return FirstImageUrl(channel)
+end function
+
 sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y as Integer)
     if m.liveGuideActive = true
         AppendLiveGuideChannelCard(list, channel, index, y)
@@ -145,11 +152,11 @@ sub AppendLiveChannelRow(list as Object, channel as Object, index as Integer, y 
     logoPanel.width = 168 : logoPanel.height = 200
     logoPanel.color = "0x0D242AFF"
     logo = card.CreateChild("Poster")
-    logo.uri = FirstImageUrl(channel)
+    logo.uri = LiveChannelEffectiveImageUrl(channel)
     logo.width = 144 : logo.height = 150
     logo.translation = [12, 25]
     logo.loadDisplayMode = "scaleToFit"
-    if SafeStr(FirstImageUrl(channel)) = ""
+    if SafeStr(LiveChannelEffectiveImageUrl(channel)) = ""
         monogram = card.CreateChild("Label")
         monogram.text = UCase(Left(SafeStr(channel.name), 1))
         monogram.font = ThemeFont(44, true)
@@ -401,7 +408,7 @@ sub AppendLiveGuideChannelCard(list as Object, channel as Object, index as Integ
     panel.translation = [12, 10]
     panel.width = 540 : panel.height = 142
     panel.color = "0x0A1424FF"
-    logoUrl = FirstImageUrl(channel)
+    logoUrl = LiveChannelEffectiveImageUrl(channel)
     if logoUrl <> ""
         logo = card.CreateChild("Poster")
         logo.uri = logoUrl
@@ -627,7 +634,7 @@ sub MakeLivePreview()
     if m.gridIdx > m.items.Count() - 1 then m.gridIdx = m.items.Count() - 1
     it = m.items[m.gridIdx]
     playingCode = SafeStr(m.player.channelCode)
-    isSelectedPlaying = (m.player.visible and playingCode <> "" and SafeStr(it.channelCode) = playingCode)
+    isSelectedPlaying = (m.player.visible and playingCode <> "" and LiveProbeEffectiveChannelCode(it) = playingCode)
     preview = m.gridArea.CreateChild("Group")
     preview.translation = [40, 80]
     panel = preview.CreateChild("Rectangle")
@@ -637,7 +644,7 @@ sub MakeLivePreview()
     edge.width = 1044 : edge.height = 4
     edge.color = "0x7FD1C7FF"
     art = preview.CreateChild("Poster")
-    art.uri = FirstImageUrl(it)
+    art.uri = LiveChannelEffectiveImageUrl(it)
     art.width = 430 : art.height = 290
     art.translation = [307, 110]
     art.loadDisplayMode = "scaleToFit"
