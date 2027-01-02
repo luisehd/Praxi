@@ -139,12 +139,75 @@ sub StartPublishedCatalogCacheRead()
     task.control = "RUN"
 end sub
 
+function PublishedCatalogIsRuntimeField(fieldName as String) as Boolean
+    return (fieldName = "_snapshotIndex" or fieldName = "_favoriteKey" or fieldName = "_favoriteInactive" or fieldName = "probeBand" or fieldName = "probeElapsed" or fieldName = "probeSpanish" or fieldName = "probeHeight" or fieldName = "probeQuality" or fieldName = "probeAspectRank" or fieldName = "candidateSourceIndexes" or fieldName = "playbackSourceOrder" or fieldName = "effectiveChannelCode" or fieldName = "effectiveImageUrl" or fieldName = "_effectiveChannel")
+end function
+
+function PublishedCatalogCanonicalValue(value as Dynamic) as Dynamic
+    valueType = Type(value)
+    if valueType = "roArray"
+        copiedArray = []
+        for each item in value
+            copiedArray.Push(PublishedCatalogCanonicalValue(item))
+        end for
+        return copiedArray
+    else if valueType = "roAssociativeArray"
+        keys = []
+        for each key in value
+            keys.Push(key)
+        end for
+        for i = 0 to keys.Count() - 2
+            for j = i + 1 to keys.Count() - 1
+                if LCase(SafeStr(keys[j])) < LCase(SafeStr(keys[i]))
+                    swapKey = keys[i]
+                    keys[i] = keys[j]
+                    keys[j] = swapKey
+                end if
+            end for
+        end for
+        copiedObject = {}
+        for each key in keys
+            copiedObject[key] = PublishedCatalogCanonicalValue(value[key])
+        end for
+        return copiedObject
+    end if
+    return value
+end function
+
+function PublishedCatalogRuntimeContentSha(result as Object) as String
+    if result = invalid or result.channels = invalid or result.categories = invalid then return ""
+    cleanChannels = []
+    for each sourceChannel in result.channels
+        if sourceChannel <> invalid
+            cleanChannel = {}
+            for each fieldName in sourceChannel
+                if not PublishedCatalogIsRuntimeField(fieldName) then cleanChannel[fieldName] = sourceChannel[fieldName]
+            end for
+            cleanChannels.Push(cleanChannel)
+        end if
+    end for
+    payload = FormatJson(PublishedCatalogCanonicalValue({ channels: cleanChannels, categories: result.categories }))
+    if payload = invalid or payload = "" then return ""
+    bytes = CreateObject("roByteArray")
+    digest = CreateObject("roEVPDigest")
+    if bytes = invalid or digest = invalid or digest.Setup("sha256") <> 0 then return ""
+    bytes.FromAsciiString(payload)
+    return LCase(SafeStr(digest.Process(bytes)))
+end function
+
 function PublishPublishedCatalogSnapshot(result as Object, origin as String, publish as Boolean) as Object
     if result = invalid or result.channels = invalid or result.categories = invalid or result.channelIndexes = invalid then return invalid
     snapshotHash = SafeStr(result.sha256)
     if snapshotHash = "" then snapshotHash = SafeStr(result.catalogSha256)
     snapshotBytes = result.bytes
     if snapshotBytes = invalid then snapshotBytes = result.catalogBytes
+    runtimeSnapshotHash = snapshotHash
+    if runtimeSnapshotHash = "" then runtimeSnapshotHash = PublishedCatalogRuntimeContentSha(result)
+    ' Índice runtime asignado tras validar y obtener/verificar SHA; nunca se serializa.
+    for snapshotIndex = 0 to result.channels.Count() - 1
+        channel = result.channels[snapshotIndex]
+        if channel <> invalid then channel["_snapshotIndex"] = snapshotIndex
+    end for
     snapshot = {
         channels: result.channels,
         categories: result.categories,
@@ -153,6 +216,7 @@ function PublishPublishedCatalogSnapshot(result as Object, origin as String, pub
         expiresAtEpoch: Int(result.expiresAtEpoch),
         lastCheckEpoch: Int(result.lastCheckEpoch),
         sha256: snapshotHash,
+        runtimeSha256: runtimeSnapshotHash,
         bytes: Int(snapshotBytes),
         origin: origin
     }

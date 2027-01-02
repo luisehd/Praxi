@@ -72,32 +72,56 @@ end function
 
 ' Fija banda, español, altura y calidad de un canal según su mejor alternativa válida.
 sub LiveProbeSetChannelRank(channel as Object, cache as Object)
-    channel.probeBand = 3
-    channel.probeElapsed = -1.0
-    channel.probeSpanish = false
-    channel.probeHeight = 0
-    channel.probeQuality = 2
+    LiveChannelRuntimeSet(channel, "probeBand", 3)
+    LiveChannelRuntimeSet(channel, "probeElapsed", -1.0)
+    LiveChannelRuntimeSet(channel, "probeSpanish", false)
+    LiveChannelRuntimeSet(channel, "probeHeight", 0)
+    LiveChannelRuntimeSet(channel, "probeQuality", 2)
+    LiveChannelRuntimeSet(channel, "probeAspectRank", 1)
     if cache = invalid or cache.show <> true then return
     if cache.orderedIndexes = invalid or cache.orderedIndexes.Count() = 0 then return
     best = LiveProbeItemFromCache(cache, cache.orderedIndexes[0])
-    channel.probeBand = best.band
-    channel.probeElapsed = best.elapsed
-    channel.probeSpanish = best.spanish
-    channel.probeHeight = best.height
-    channel.probeQuality = best.quality
+    LiveChannelRuntimeSet(channel, "probeBand", best.band)
+    LiveChannelRuntimeSet(channel, "probeElapsed", best.elapsed)
+    LiveChannelRuntimeSet(channel, "probeSpanish", best.spanish)
+    LiveChannelRuntimeSet(channel, "probeHeight", best.height)
+    LiveChannelRuntimeSet(channel, "probeQuality", best.quality)
+    LiveChannelRuntimeSet(channel, "probeAspectRank", best.aspectRank)
 end sub
 
-' Elemento de lote para ordenar. Los canales sin medición quedan al final, en orden de cola.
+' Elemento de lote: métricas por overlay y defaults equivalentes a campo ausente.
 function LiveBatchItem(channel as Object, seq as Integer) as Object
-    band = 3
-    if channel.probeBand <> invalid then band = channel.probeBand
-    height = 0
-    if channel.probeHeight <> invalid then height = channel.probeHeight
-    quality = 2
-    if channel.probeQuality <> invalid then quality = channel.probeQuality
-    elapsed = -1.0
-    if channel.probeElapsed <> invalid then elapsed = channel.probeElapsed
-    return { channel: channel, seq: seq, band: band, elapsed: elapsed, spanish: (channel.probeSpanish = true), height: height, quality: quality }
+    band = LiveChannelRuntimeGet(channel, "probeBand", 3)
+    height = LiveChannelRuntimeGet(channel, "probeHeight", 0)
+    quality = LiveChannelRuntimeGet(channel, "probeQuality", 2)
+    elapsed = LiveChannelRuntimeGet(channel, "probeElapsed", -1.0)
+    spanish = (LiveChannelRuntimeGet(channel, "probeSpanish", false) = true)
+    return { channel: channel, seq: seq, band: band, elapsed: elapsed, spanish: spanish, height: height, quality: quality }
+end function
+
+function LiveBatchBetter(a as Object, b as Object) as Boolean
+    if a.band <> b.band then return a.band < b.band
+    if a.spanish <> b.spanish then return a.spanish = true
+    if a.elapsed >= 0 and b.elapsed < 0 then return true
+    if a.elapsed < 0 and b.elapsed >= 0 then return false
+    if a.elapsed >= 0 and b.elapsed >= 0 and a.elapsed <> b.elapsed then return a.elapsed < b.elapsed
+    if a.height <> b.height then return a.height > b.height
+    if a.quality <> b.quality then return a.quality < b.quality
+    return a.seq < b.seq
+end function
+
+function LiveBatchSort(items as Object) as Object
+    if items = invalid then return []
+    for i = 0 to items.Count() - 2
+        for j = i + 1 to items.Count() - 1
+            if LiveBatchBetter(items[j], items[i])
+                swap = items[i]
+                items[i] = items[j]
+                items[j] = swap
+            end if
+        end for
+    end for
+    return items
 end function
 
 ' Orden tras reintento: jerarquía explícita, métricas exactas, calidad y orden de cola.

@@ -66,7 +66,7 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.visible = true
     if fullscreen then m.top.SetFocus(true)
     m.player.channelName = SafeStr(it.name)
-    m.player.channelLogo = FirstImageUrl(it)
+    m.player.channelLogo = LiveChannelEffectiveImageUrl(it)
     catName = "TV en vivo"
     columnId = 76182
     if m.catIdx >= 0 and m.catIdx < m.categories.Count()
@@ -84,23 +84,26 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.localLiveUrls = []
     m.player.localLiveHeaders = []
     m.player.localLiveSourceCodes = []
-    if it._isLocalLive = true and it.candidateUrls <> invalid and it.candidateUrls.Count() > 0
-        LiveApplyPlaybackScoreOrder(it)
+    effectiveCandidateUrls = LiveProbeChannelField(it, "candidateUrls")
+    if it._isLocalLive = true and effectiveCandidateUrls <> invalid and effectiveCandidateUrls.Count() > 0
+        playbackOptions = LiveApplyPlaybackScoreOrder(it)
         m.player.localLiveChannelKey = LiveProbeKeyOf(it)
-        m.player.localLiveUrls = it.candidateUrls
-        if it.candidateHeaders <> invalid then m.player.localLiveHeaders = it.candidateHeaders
-        if it.candidateSources <> invalid then m.player.localLiveSourceCodes = it.candidateSources
+        if playbackOptions <> invalid
+            m.player.localLiveUrls = playbackOptions.urls
+            m.player.localLiveHeaders = playbackOptions.headers
+            m.player.localLiveSourceCodes = playbackOptions.sources
+        end if
     end if
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.player.requestGeneration = m.recoveryGeneration
     m.recoveryState = "LOADING"
     m.switchingLive = true
-    m.player.channelCode = it.channelCode
+    m.player.channelCode = LiveProbeEffectiveChannelCode(it)
     m.tvBufferLogged = false
     m.liveLoadClock = CreateObject("roTimespan")
     m.liveLoadClock.Mark()
     PraxiProviderLog("TV", "SELECCIÓN: " + SafeStr(it.name) + " · categoría " + catName)
-    PraxiProviderLog("TV", "OPCIONES: orden de fuentes" + LiveSourceCodesText(it.candidateSources))
+    PraxiProviderLog("TV", "OPCIONES: orden de fuentes" + LiveSourceCodesText(m.player.localLiveSourceCodes))
     PraxiProviderLog("TV", "CARGA: iniciada")
     if fullscreen then m.player.poke = true
     if isPreview
@@ -252,8 +255,9 @@ function StartLiveLocalRefresh(idx as Integer) as Boolean
     refreshSource = SafeStr(m.items[idx].countryCode)
     if refreshSource = "" then refreshSource = "spa"
     task.sourceKey = refreshSource
-    task.refreshChannelId = SafeStr(m.items[idx].id)
-    if task.refreshChannelId = "" then task.refreshChannelId = SafeStr(m.items[idx].tvgId)
+    task.refreshChannelId = LiveReconnectIdentityKey(m.items[idx])
+    ' El índice solo identifica el objeto publicado; la tarea no recibe ni conserva su referencia.
+    task.refreshChannelIndex = LiveProbeSnapshotIndexOf(m.items[idx])
     task.cancelRequested = false
     task.ObserveField("result", "OnLiveLocalRefreshResult")
     m.liveLocalRefreshTask = task
@@ -271,6 +275,44 @@ sub CancelLiveLocalRefresh()
     end if
 end sub
 
+function LiveReconnectIdentityKey(channel as Object) as String
+    if channel = invalid then return ""
+    normalizedName = LiveFavoriteNormalizeName(SafeStr(channel.name))
+    region = LiveFavoriteRegion(channel)
+    if normalizedName <> "" then return "name:" + normalizedName + ":" + region
+    tvgId = LCase(SafeStr(channel.tvgId).Trim())
+    if tvgId <> "" then return "tvg:" + tvgId
+    channelId = LCase(SafeStr(channel.id).Trim())
+    if channelId <> "" then return "id:" + channelId
+    return ""
+end function
+
+sub LiveReconnectApplyDelta(existingChannel as Object, refreshedChannel as Object)
+    if existingChannel = invalid or refreshedChannel = invalid then return
+    arrayFields = ["candidateUrls", "candidateQualities", "candidateSources", "candidateDeclaredSpanish", "candidateDeclaredDual", "candidateSourceNames"]
+    for each fieldName in arrayFields
+        if refreshedChannel.DoesExist(fieldName)
+            LiveChannelRuntimeSet(existingChannel, fieldName, LiveProbeCopyArray(refreshedChannel[fieldName]))
+        end if
+    end for
+    if refreshedChannel.DoesExist("candidateHeaders")
+        LiveChannelRuntimeSet(existingChannel, "candidateHeaders", LiveProbeCopyHeaders(refreshedChannel.candidateHeaders))
+    end if
+    if refreshedChannel.candidateUrls <> invalid and refreshedChannel.candidateUrls.Count() > 0
+        sourceIndexes = []
+        for sourceIndex = 0 to refreshedChannel.candidateUrls.Count() - 1
+            sourceIndexes.Push(sourceIndex)
+        end for
+        LiveChannelRuntimeSet(existingChannel, "candidateSourceIndexes", sourceIndexes)
+        LiveChannelRuntimeSet(existingChannel, "playbackSourceOrder", LiveProbeCopyArray(sourceIndexes))
+        LiveChannelRuntimeSet(existingChannel, "effectiveChannelCode", "DIRECT_MULTI:" + SafeStr(refreshedChannel.candidateUrls[0]))
+    end if
+    if LiveChannelEffectiveImageUrl(existingChannel) = ""
+        refreshedImage = FirstImageUrl(refreshedChannel)
+        if refreshedImage <> "" then LiveChannelRuntimeSet(existingChannel, "effectiveImageUrl", refreshedImage)
+    end if
+end sub
+
 sub OnLiveLocalRefreshResult(event as Object)
     task = event.GetRoSGNode()
     if task = invalid or m.liveLocalRefreshTask = invalid then return
@@ -280,18 +322,45 @@ sub OnLiveLocalRefreshResult(event as Object)
         return
     end if
     m.liveLocalRefreshTask = invalid
-    idx = m.liveReconnectIdx
-    if idx < 0 or idx >= m.items.Count()
+    wantedId = SafeStr(task.refreshChannelId)
+    wantedSnapshotIndex = -1
+    if task.refreshChannelIndex <> invalid then wantedSnapshotIndex = Int(task.refreshChannelIndex)
+    idx = -1
+    if wantedId <> "" and wantedSnapshotIndex >= 0
+        ' Un canal publicado se resuelve por índice y se valida además su identidad estable.
+        for itemIndex = 0 to m.items.Count() - 1
+            currentChannel = m.items[itemIndex]
+            if currentChannel <> invalid and currentChannel._snapshotIndex <> invalid
+                if Int(currentChannel._snapshotIndex) = wantedSnapshotIndex
+                    currentId = LiveReconnectIdentityKey(currentChannel)
+                    if LCase(currentId) = LCase(wantedId)
+                        idx = itemIndex
+                        exit for
+                    end if
+                end if
+            end if
+        end for
+    else if wantedId <> ""
+        ' Los favoritos sintéticos no tienen índice de snapshot: se resuelven por identidad.
+        for itemIndex = 0 to m.items.Count() - 1
+            currentId = LiveReconnectIdentityKey(m.items[itemIndex])
+            if LCase(currentId) = LCase(wantedId)
+                idx = itemIndex
+                exit for
+            end if
+        end for
+    end if
+    if idx < 0
+        PraxiProviderLog("TV", "RECONEXIÓN: resultado descartado; la identidad del canal ya no está en la lista")
         LiveReconnectGiveUp()
         return
     end if
+    m.liveReconnectIdx = idx
     result = event.GetData()
     refreshed = invalid
-    wantedId = SafeStr(task.refreshChannelId)
     if result <> invalid and result.ok = true and result.channels <> invalid
         for each candidate in result.channels
-            candidateId = SafeStr(candidate.id)
-            if candidateId = "" then candidateId = SafeStr(candidate.tvgId)
+            candidateId = LiveReconnectIdentityKey(candidate)
             if wantedId <> "" and LCase(candidateId) = LCase(wantedId)
                 refreshed = candidate
                 exit for
@@ -301,21 +370,18 @@ sub OnLiveLocalRefreshResult(event as Object)
     if refreshed <> invalid and refreshed.candidateUrls <> invalid and refreshed.candidateUrls.Count() > 0
         previous = m.items[idx]
         urlsChanged = false
-        if previous.candidateUrls = invalid or previous.candidateUrls.Count() <> refreshed.candidateUrls.Count()
+        previousUrls = LiveProbeChannelField(previous, "candidateUrls")
+        if previousUrls = invalid or previousUrls.Count() <> refreshed.candidateUrls.Count()
             urlsChanged = true
         else
             for urlIndex = 0 to refreshed.candidateUrls.Count() - 1
-                if SafeStr(previous.candidateUrls[urlIndex]) <> SafeStr(refreshed.candidateUrls[urlIndex])
+                if SafeStr(previousUrls[urlIndex]) <> SafeStr(refreshed.candidateUrls[urlIndex])
                     urlsChanged = true
                     exit for
                 end if
             end for
         end if
-        if FirstImageUrl(refreshed) = "" and FirstImageUrl(previous) <> ""
-            refreshed.showIconUrl = FirstImageUrl(previous)
-            refreshed.posterUrl = FirstImageUrl(previous)
-        end if
-        m.items[idx] = refreshed
+        LiveReconnectApplyDelta(previous, refreshed)
         if urlsChanged
             PraxiProviderLog("TV", "RECONEXIÓN: M3U renovada; alternativas URL actualizadas=" + refreshed.candidateUrls.Count().ToStr())
         else

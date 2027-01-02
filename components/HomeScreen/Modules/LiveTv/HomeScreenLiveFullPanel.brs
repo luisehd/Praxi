@@ -163,7 +163,7 @@ sub RenderFullLivePanel()
         xText = 22
         if m.fullPanelMode = "channels"
             logo = row.CreateChild("Poster")
-            logo.uri = FirstImageUrl(entry) : logo.translation = [14, 9]
+            logo.uri = LiveChannelEffectiveImageUrl(entry) : logo.translation = [14, 9]
             logo.width = 56 : logo.height = 46 : logo.loadDisplayMode = "scaleToFit"
             xText = 82
         else

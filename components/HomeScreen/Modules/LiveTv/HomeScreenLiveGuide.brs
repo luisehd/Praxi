@@ -1339,7 +1339,7 @@ sub AppendLiveGuideContentNode(channel as Object)
     node = CreateObject("roSGNode", "ContentNode")
     if node = invalid then return
     node.title = SafeStr(channel.name)
-    node.hdPosterUrl = FirstImageUrl(channel)
+    node.hdPosterUrl = LiveChannelEffectiveImageUrl(channel)
     node.shortDescriptionLine1 = "EN VIVO"
     LiveGuideQueueNode(node)
 end sub

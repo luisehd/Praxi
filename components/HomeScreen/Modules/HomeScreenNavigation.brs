@@ -116,7 +116,7 @@ function HandleRemoteKey(key as String) as Boolean
                         itemIndex = idx
                         if headerIndex >= 0 and idx > headerIndex then itemIndex = idx - 1
                         if itemIndex >= 0 and itemIndex < m.items.Count()
-                            if m.items[itemIndex]._favoriteInactive <> true then PlayLiveItem(itemIndex, false)
+                            if not LiveFavoriteIsInactive(m.items[itemIndex]) then PlayLiveItem(itemIndex, false)
                         end if
                     end if
                 else
@@ -287,7 +287,7 @@ sub Select_()
                 ShowLiveChannelSearchDialog()
             else if m.player.visible and SafeStr(m.player.channelCode) <> ""
                 if m.gridIdx >= 0 and m.gridIdx < m.items.Count()
-                    if SafeStr(m.player.channelCode) = SafeStr(m.items[m.gridIdx].channelCode)
+                    if SafeStr(m.player.channelCode) = LiveProbeEffectiveChannelCode(m.items[m.gridIdx])
                         m.liveFullscreen = true
                         LiveProbeInterrupt()
                         m.fullPanelMode = ""

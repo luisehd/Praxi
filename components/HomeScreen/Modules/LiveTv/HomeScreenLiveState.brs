@@ -113,4 +113,9 @@ sub InitializeHomeScreenLiveTvState()
     m.liveCatalogGlobalTask = invalid
     m.liveCatalogGlobalProcess = false
     m.liveCatalogGlobalReason = ""
+    m.liveChannelStateKey = ""
+    m.liveChannelState = {}
+    m.liveSyntheticState = {}
+    m.liveChannelStateCreatedCount = 0
+    m.liveEffectiveChannelCache = {}
 end sub
