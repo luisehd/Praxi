@@ -267,13 +267,13 @@ sub LiveFavoritesPreparePage()
         end if
         if isInactive
             if channel <> invalid
-                LiveChannelStateSet(Int(channel._snapshotIndex), "favoriteKey", SafeStr(record.favoriteKey))
+                LiveChannelRuntimeSet(channel, "favoriteKey", SafeStr(record.favoriteKey))
                 LiveFavoriteSetInactive(channel, true)
             end if
             inactive = LiveFavoriteInactiveSnapshot(record)
             if inactive <> invalid then m.liveFavoritesCurrentPageInactive.Push(inactive)
         else
-            LiveChannelStateSet(Int(channel._snapshotIndex), "favoriteKey", SafeStr(record.favoriteKey))
+            LiveChannelRuntimeSet(channel, "favoriteKey", SafeStr(record.favoriteKey))
             LiveFavoriteSetInactive(channel, false)
             m.liveFavoritesCurrentPageMatches.Push(channel)
         end if
