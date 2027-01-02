@@ -1,9 +1,9 @@
-## Build 575 | 01/01/2027 20:00 UTC-6 | TV en vivo · desacoplar arranque
+## Build 575 | 01/01/2027 21:55 UTC-6 | TV en vivo · desacoplar arranque
 
 Motivo: La validación y persistencia del catálogo publicado bloqueaban intro y perfiles cuando no había caché vigente.
 Cambio: El arranque muestra la intro inmediatamente y actualiza en segundo plano; estado global cargando/listo/fallido y decisión de respaldo local al entrar a TV. Se eliminan prefijos duplicados en las rutas heredadas.
 Archivos: components/MainScene.brs, components/HomeScreen/HomeScreen.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
-Validación e impacto: pendiente de CI BrighterScript/ZIP y prueba física; cambios acotados al arranque global y TV, sin modificar otros módulos.
+Validación e impacto: XML 44/44 y manifest válidos; BrighterScript sin diagnósticos nuevos (9, igual a línea base); prueba Roku no comprobada. Impacto limitado a coordinación de arranque y TV.
 
 ## Build 574 | 01/01/2027 | TV en vivo · descargas asíncronas y diagnóstico de caché heredado
 
