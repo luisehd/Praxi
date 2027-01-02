@@ -275,6 +275,7 @@ sub StartPublishedCatalogRefresh(reason as String)
     lastCheck = m.publishedCatalogLastCheckEpoch
     due = (lastCheck <= 0 or nowEpoch <= 0 or nowEpoch - lastCheck >= 21600 or nowEpoch < lastCheck - 300)
     nextEpoch = lastCheck + 21600
+    if due and nowEpoch > 0 then nextEpoch = nowEpoch + 21600
     if lastCheck <= 0 and nowEpoch > 0 then nextEpoch = nowEpoch + 21600
     m.publishedCatalogNextRefreshEpoch = nextEpoch
     m.global.publishedCatalogNextRefreshEpoch = nextEpoch
