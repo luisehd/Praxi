@@ -63,7 +63,7 @@ sub StartLiveCatalogCacheDecision()
     end if
     catalogState = "sin_iniciar"
     if m.global.GetField("publishedCatalogState") <> invalid then catalogState = SafeStr(m.global.publishedCatalogState)
-    if catalogState = "cargando" or catalogState = "sin_iniciar"
+    if catalogState = "cargando" or catalogState = "leyendo_cache" or catalogState = "descargando" or catalogState = "sin_iniciar"
         PraxiProviderLog("TV", "CACHE catálogo | decisión=esperar_coordinador | estado=" + catalogState)
     else if catalogState = "fallido"
         PraxiProviderLog("TV", "CACHE catálogo | respaldo_local=gestionado_por_MainScene | snapshot=no_disponible")
