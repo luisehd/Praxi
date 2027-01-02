@@ -11,49 +11,22 @@ end function
 
 function LivePopularDeltaEditorialKey(channel as Object) as String
     if channel = invalid then return ""
-    return SafeStr(channel._popularEditorialKey).Trim()
-end function
-
-function LivePopularDeltaCloneArray(source as Dynamic) as Object
-    copied = []
-    if type(source) <> "roArray" then return copied
-    for each value in source
-        copied.Push(value)
-    end for
-    return copied
-end function
-
-function LivePopularDeltaCloneChannel(channel as Object) as Object
-    if channel = invalid then return invalid
-    copied = {}
-    for each fieldName in channel
-        copied[fieldName] = channel[fieldName]
-    end for
-    for each arrayName in ["candidateUrls", "candidateHeaders", "candidateQualities", "candidateSources", "candidateDeclaredSpanish", "candidateDeclaredDual", "candidateSourceNames", "candidateSpanish", "candidateBands", "candidateHeights", "candidateAspectRanks", "candidateElapsed", "sourceNames"]
-        if channel[arrayName] <> invalid then copied[arrayName] = LivePopularDeltaCloneArray(channel[arrayName])
-    end for
-    return copied
+    return SafeStr(LiveChannelRuntimeGet(channel, "_popularEditorialKey", SafeStr(channel._popularEditorialKey))).Trim()
 end function
 
 function LivePopularDeltaBefore(leftChannel as Object, rightChannel as Object) as Boolean
-    leftFill = (leftChannel.isPopularFill = true)
-    rightFill = (rightChannel.isPopularFill = true)
+    leftFill = (LiveChannelRuntimeGet(leftChannel, "isPopularFill", leftChannel.isPopularFill) = true)
+    rightFill = (LiveChannelRuntimeGet(rightChannel, "isPopularFill", rightChannel.isPopularFill) = true)
     if leftFill <> rightFill then return not leftFill
     if not leftFill
-        leftCatalogOrder = 999999
-        rightCatalogOrder = 999999
-        if leftChannel._popularCatalogOrder <> invalid then leftCatalogOrder = leftChannel._popularCatalogOrder
-        if rightChannel._popularCatalogOrder <> invalid then rightCatalogOrder = rightChannel._popularCatalogOrder
+        leftCatalogOrder = LiveChannelRuntimeGet(leftChannel, "_popularCatalogOrder", 999999)
+        rightCatalogOrder = LiveChannelRuntimeGet(rightChannel, "_popularCatalogOrder", 999999)
         if leftCatalogOrder <> rightCatalogOrder then return leftCatalogOrder < rightCatalogOrder
     end if
-    leftSourceOrder = 999
-    rightSourceOrder = 999
-    leftEntryOrder = 999999
-    rightEntryOrder = 999999
-    if leftChannel._popularSourceOrder <> invalid then leftSourceOrder = leftChannel._popularSourceOrder
-    if rightChannel._popularSourceOrder <> invalid then rightSourceOrder = rightChannel._popularSourceOrder
-    if leftChannel._popularEntryOrder <> invalid then leftEntryOrder = leftChannel._popularEntryOrder
-    if rightChannel._popularEntryOrder <> invalid then rightEntryOrder = rightChannel._popularEntryOrder
+    leftSourceOrder = LiveChannelRuntimeGet(leftChannel, "_popularSourceOrder", 999)
+    rightSourceOrder = LiveChannelRuntimeGet(rightChannel, "_popularSourceOrder", 999)
+    leftEntryOrder = LiveChannelRuntimeGet(leftChannel, "_popularEntryOrder", 999999)
+    rightEntryOrder = LiveChannelRuntimeGet(rightChannel, "_popularEntryOrder", 999999)
     if leftSourceOrder <> rightSourceOrder then return leftSourceOrder < rightSourceOrder
     if leftEntryOrder <> rightEntryOrder then return leftEntryOrder < rightEntryOrder
     return false
@@ -82,6 +55,90 @@ function LivePopularInsertCategoryChannel(categoryChannels as Object, channel as
     return insertIndex
 end function
 
+sub LivePopularApplyChannelDelta(existingChannel as Object, incomingChannel as Object)
+    if existingChannel = invalid or incomingChannel = invalid then return
+    arrayFields = ["candidateUrls", "candidateQualities", "candidateSources", "candidateDeclaredSpanish", "candidateDeclaredDual", "candidateSourceNames", "candidateSpanish", "candidateBands", "candidateHeights", "candidateAspectRanks", "candidateElapsed", "sourceNames"]
+    for each fieldName in arrayFields
+        if incomingChannel.DoesExist(fieldName)
+            LiveChannelRuntimeSet(existingChannel, fieldName, LiveProbeCopyArray(incomingChannel[fieldName]))
+        end if
+    end for
+    if incomingChannel.DoesExist("candidateHeaders")
+        LiveChannelRuntimeSet(existingChannel, "candidateHeaders", LiveProbeCopyHeaders(incomingChannel.candidateHeaders))
+    end if
+    for each fieldName in ["_popularCatalogOrder", "_popularSourceOrder", "_popularEntryOrder", "_popularEditorialKey", "isPopularFill", "spanishTag", "sourceName"]
+        if incomingChannel.DoesExist(fieldName) then LiveChannelRuntimeSet(existingChannel, fieldName, incomingChannel[fieldName])
+    end for
+    if incomingChannel.channelCode <> invalid
+        LiveChannelRuntimeSet(existingChannel, "effectiveChannelCode", SafeStr(incomingChannel.channelCode))
+    end if
+    LiveChannelRuntimeSet(existingChannel, "candidateSourceIndexes", [])
+    LiveChannelRuntimeSet(existingChannel, "playbackSourceOrder", [])
+    LiveProbeSetChannelRank(existingChannel, invalid)
+    cacheKey = LiveProbeKeyOf(existingChannel)
+    if cacheKey <> "" and m.liveProbeResultCache <> invalid then m.liveProbeResultCache.Delete(cacheKey)
+end sub
+
+sub LivePopularRebuildPositions()
+    m.livePopularChannelPositions = {}
+    m.livePopularCategoryPositions = {}
+    m.livePopularEditorialPositions = {}
+    m.liveChannelsById = {}
+    if m.allPortalLiveChannels <> invalid
+        for globalIndex = 0 to m.allPortalLiveChannels.Count() - 1
+            channel = m.allPortalLiveChannels[globalIndex]
+            key = LivePopularDeltaKey(channel)
+            if key <> ""
+                m.livePopularChannelPositions[key] = globalIndex
+                m.liveChannelsById[key] = channel
+            end if
+        end for
+    end if
+    if m.liveChannelsByCategory <> invalid
+        for each categoryId in m.liveChannelsByCategory
+            categoryChannels = m.liveChannelsByCategory[categoryId]
+            if categoryChannels <> invalid
+                for categoryIndex = 0 to categoryChannels.Count() - 1
+                    channel = categoryChannels[categoryIndex]
+                    key = LivePopularDeltaKey(channel)
+                    if key <> "" then m.livePopularCategoryPositions[key] = categoryIndex
+                    editorialKey = LivePopularDeltaEditorialKey(channel)
+                    if editorialKey <> "" and key <> "" then m.livePopularEditorialPositions[editorialKey] = key
+                    if key <> "" and not m.liveChannelsById.DoesExist(key) then m.liveChannelsById[key] = channel
+                end for
+            end if
+        end for
+    end if
+end sub
+
+sub LivePopularRemoveChannelFromWorkLists(channelKey as String)
+    key = LCase(SafeStr(channelKey).Trim())
+    if key = "" then return
+    globalIndex = -1
+    if m.livePopularChannelPositions <> invalid and m.livePopularChannelPositions.DoesExist(key) then globalIndex = m.livePopularChannelPositions[key]
+    if globalIndex >= 0 and m.allPortalLiveChannels <> invalid and globalIndex < m.allPortalLiveChannels.Count()
+        m.allPortalLiveChannels.Delete(globalIndex)
+    end if
+    if m.liveChannelsByCategory <> invalid
+        for each categoryId in m.liveChannelsByCategory
+            categoryChannels = m.liveChannelsByCategory[categoryId]
+            if categoryChannels <> invalid
+                index = 0
+                while index < categoryChannels.Count()
+                    if LivePopularDeltaKey(categoryChannels[index]) = key
+                        categoryChannels.Delete(index)
+                    else
+                        index = index + 1
+                    end if
+                end while
+            end if
+        end for
+    end if
+    if m.liveChannelsById <> invalid and m.liveChannelsById.DoesExist(key) then m.liveChannelsById.Delete(key)
+    LivePopularRebuildPositions()
+end sub
+
+
 sub LivePopularUpdateCategoryCounts(counts as Object)
     m.liveGuideCategoryCounts = {}
     if counts <> invalid
@@ -108,31 +165,7 @@ sub LivePopularApplyPartialResult(result as Object)
     if m.livePopularChannelPositions = invalid then m.livePopularChannelPositions = {}
     if m.livePopularCategoryPositions = invalid then m.livePopularCategoryPositions = {}
     if m.livePopularEditorialPositions = invalid then m.livePopularEditorialPositions = {}
-    if m.livePopularChannelPositions.Count() = 0 and m.allPortalLiveChannels.Count() > 0
-        for globalIndex = 0 to m.allPortalLiveChannels.Count() - 1
-            existingChannel = m.allPortalLiveChannels[globalIndex]
-            existingKey = LivePopularDeltaKey(existingChannel)
-            if existingKey <> "" then m.livePopularChannelPositions[existingKey] = globalIndex
-            if existingKey <> "" and not m.liveChannelsById.DoesExist(existingKey) then m.liveChannelsById[existingKey] = existingChannel
-        end for
-    end if
-    if m.livePopularCategoryPositions.Count() = 0 and m.liveChannelsByCategory.Count() > 0
-        for each existingCategoryId in m.liveChannelsByCategory
-            existingCategoryChannels = m.liveChannelsByCategory[existingCategoryId]
-            if existingCategoryChannels <> invalid
-                for existingCategoryIndex = 0 to existingCategoryChannels.Count() - 1
-                    existingCategoryChannel = existingCategoryChannels[existingCategoryIndex]
-                    existingCategoryKey = LivePopularDeltaKey(existingCategoryChannel)
-                    if existingCategoryKey <> "" then m.livePopularCategoryPositions[existingCategoryKey] = existingCategoryIndex
-                    if existingCategoryKey <> "" and not m.liveChannelsById.DoesExist(existingCategoryKey) then m.liveChannelsById[existingCategoryKey] = existingCategoryChannel
-                    existingEditorialKey = LivePopularDeltaEditorialKey(existingCategoryChannel)
-                    if existingEditorialKey <> "" and not m.livePopularEditorialPositions.DoesExist(existingEditorialKey)
-                        m.livePopularEditorialPositions[existingEditorialKey] = existingCategoryKey
-                    end if
-                end for
-            end if
-        end for
-    end if
+    if m.livePopularChannelPositions.Count() = 0 then LivePopularRebuildPositions()
     deltaChannels = result.deltaChannels
     if deltaChannels <> invalid
         for each incomingChannel in deltaChannels
@@ -158,7 +191,11 @@ sub LivePopularApplyPartialResult(result as Object)
                     categoryIndex = -1
                     if m.livePopularCategoryPositions.DoesExist(stableKey)
                         categoryIndex = m.livePopularCategoryPositions[stableKey]
-                        if categoryIndex >= categoryChannels.Count() then categoryIndex = -1
+                        if categoryIndex < 0 or categoryIndex >= categoryChannels.Count()
+                            categoryIndex = -1
+                        else if LivePopularDeltaKey(categoryChannels[categoryIndex]) <> stableKey
+                            categoryIndex = -1
+                        end if
                     end if
                     if categoryIndex < 0
                         for scanCategoryIndex = 0 to categoryChannels.Count() - 1
@@ -173,55 +210,35 @@ sub LivePopularApplyPartialResult(result as Object)
                     if editorialKey <> "" and m.livePopularEditorialPositions.DoesExist(editorialKey)
                         existingEditorialKey = SafeStr(m.livePopularEditorialPositions[editorialKey])
                     end if
-                    existingEditorialChannel = invalid
                     skipIncomingChannel = false
                     if existingEditorialKey <> "" and existingEditorialKey <> stableKey
                         existingEditorialChannel = m.liveChannelsById[existingEditorialKey]
                         if existingEditorialChannel <> invalid and not LivePopularDeltaBefore(incomingChannel, existingEditorialChannel)
                             skipIncomingChannel = true
+                        else
+                            LivePopularRemoveChannelFromWorkLists(existingEditorialKey)
+                            globalIndex = -1
+                            if m.livePopularChannelPositions.DoesExist(stableKey) then globalIndex = m.livePopularChannelPositions[stableKey]
+                            categoryIndex = -1
+                            categoryChannels = m.liveChannelsByCategory[categoryId]
+                            if categoryChannels = invalid then categoryChannels = []
                         end if
                     end if
                     if not skipIncomingChannel
-                        if existingEditorialKey <> "" and existingEditorialKey <> stableKey
-                            oldGlobalIndex = -1
-                            oldCategoryIndex = -1
-                            if m.livePopularChannelPositions.DoesExist(existingEditorialKey) then oldGlobalIndex = m.livePopularChannelPositions[existingEditorialKey]
-                            if m.livePopularCategoryPositions.DoesExist(existingEditorialKey) then oldCategoryIndex = m.livePopularCategoryPositions[existingEditorialKey]
-                            if oldGlobalIndex < 0
-                                for oldScanIndex = 0 to m.allPortalLiveChannels.Count() - 1
-                                    if LivePopularDeltaKey(m.allPortalLiveChannels[oldScanIndex]) = existingEditorialKey
-                                        oldGlobalIndex = oldScanIndex
-                                        exit for
-                                    end if
-                                end for
-                            end if
-                            if oldCategoryIndex < 0
-                                for oldScanCategoryIndex = 0 to categoryChannels.Count() - 1
-                                    if LivePopularDeltaKey(categoryChannels[oldScanCategoryIndex]) = existingEditorialKey
-                                        oldCategoryIndex = oldScanCategoryIndex
-                                        exit for
-                                    end if
-                                end for
-                            end if
-                            globalIndex = oldGlobalIndex
-                            categoryIndex = oldCategoryIndex
-                            if m.liveChannelsById.DoesExist(existingEditorialKey) then m.liveChannelsById.Delete(existingEditorialKey)
-                            if m.livePopularChannelPositions.DoesExist(existingEditorialKey) then m.livePopularChannelPositions.Delete(existingEditorialKey)
-                            if m.livePopularCategoryPositions.DoesExist(existingEditorialKey) then m.livePopularCategoryPositions.Delete(existingEditorialKey)
-                        end if
-                        channelCopy = incomingChannel
+                        channelRef = invalid
                         if globalIndex >= 0 and globalIndex < m.allPortalLiveChannels.Count()
-                            channelCopy = LivePopularDeltaCloneChannel(incomingChannel)
-                            m.allPortalLiveChannels[globalIndex] = channelCopy
+                            channelRef = m.allPortalLiveChannels[globalIndex]
+                            LivePopularApplyChannelDelta(channelRef, incomingChannel)
                         else
+                            channelRef = incomingChannel
                             globalIndex = m.allPortalLiveChannels.Count()
-                            m.allPortalLiveChannels.Push(channelCopy)
+                            m.allPortalLiveChannels.Push(channelRef)
                         end if
                         m.livePopularChannelPositions[stableKey] = globalIndex
-                        insertedIndex = LivePopularInsertCategoryChannel(categoryChannels, channelCopy, categoryIndex)
+                        insertedIndex = LivePopularInsertCategoryChannel(categoryChannels, channelRef, categoryIndex)
                         m.livePopularCategoryPositions[stableKey] = insertedIndex
                         m.liveChannelsByCategory[categoryId] = categoryChannels
-                        m.liveChannelsById[stableKey] = channelCopy
+                        m.liveChannelsById[stableKey] = channelRef
                         if editorialKey <> "" then m.livePopularEditorialPositions[editorialKey] = stableKey
                     end if
                 end if
@@ -237,6 +254,7 @@ sub LivePopularApplyPartialResult(result as Object)
     m.livePopularTotalChannels = m.allPortalLiveChannels.Count()
     m.liveLocalLoaded = true
 end sub
+
 
 sub LivePopularUpdateFinalCategoryCounts(result as Object)
     counts = {}
@@ -334,6 +352,26 @@ function LiveProbeNeedsCheck(url as String) as Boolean
     return Left(low, 7) = "http://" or Left(low, 8) = "https://"
 end function
 
+sub LiveProbeRestoreSourceChannelState(channel as Object)
+    if channel = invalid then return
+    for each fieldName in ["candidateUrls", "candidateQualities", "candidateSources", "candidateDeclaredSpanish", "candidateDeclaredDual"]
+        if channel.DoesExist(fieldName)
+            LiveChannelRuntimeSet(channel, fieldName, LiveProbeCopyArray(channel[fieldName]))
+        end if
+    end for
+    if channel.DoesExist("candidateHeaders")
+        LiveChannelRuntimeSet(channel, "candidateHeaders", LiveProbeCopyHeaders(channel.candidateHeaders))
+    end if
+    LiveChannelRuntimeSet(channel, "candidateSpanish", [])
+    LiveChannelRuntimeSet(channel, "candidateBands", [])
+    LiveChannelRuntimeSet(channel, "candidateHeights", [])
+    LiveChannelRuntimeSet(channel, "candidateAspectRanks", [])
+    LiveChannelRuntimeSet(channel, "candidateElapsed", [])
+    LiveChannelRuntimeSet(channel, "candidateSourceIndexes", [])
+    LiveChannelRuntimeSet(channel, "effectiveChannelCode", SafeStr(channel.channelCode))
+    LiveProbeSetChannelRank(channel, invalid)
+end sub
+
 function BuildLiveProbeCandidates() as Object
     filterClock = CreateObject("roTimespan")
     if filterClock <> invalid then filterClock.Mark()
@@ -372,7 +410,10 @@ function BuildLiveProbeCandidates() as Object
                             m.liveProbeLoadedKeys[key] = true
                         end if
                     else
-                        if cached <> invalid then m.liveProbeResultCache.Delete(key)
+                        if cached <> invalid
+                            m.liveProbeResultCache.Delete(key)
+                            LiveProbeRestoreSourceChannelState(channel)
+                        end if
                         out.Push(channel)
                     end if
                 end if
@@ -553,6 +594,52 @@ function LiveProbeTargetBatchSize() as Integer
     return 20
 end function
 
+function LiveProbeResolveChannel(snapshotIndex as Integer, channelKey as String) as Object
+    if snapshotIndex >= 0 and m.allPortalLiveChannels <> invalid
+        for each candidate in m.allPortalLiveChannels
+            if candidate <> invalid and candidate._snapshotIndex <> invalid
+                if Int(candidate._snapshotIndex) = snapshotIndex then return candidate
+            end if
+        end for
+    end if
+    normalizedKey = LCase(SafeStr(channelKey).Trim())
+    if normalizedKey = "" then return invalid
+    if m.liveChannelsById <> invalid and m.liveChannelsById.DoesExist(normalizedKey)
+        return m.liveChannelsById[normalizedKey]
+    end if
+    if m.allPortalLiveChannels <> invalid
+        for each candidate in m.allPortalLiveChannels
+            if candidate <> invalid and LCase(LiveProbeKeyOf(candidate)) = normalizedKey then return candidate
+        end for
+    end if
+    if m.items <> invalid
+        for each candidate in m.items
+            if candidate <> invalid and LCase(LiveProbeKeyOf(candidate)) = normalizedKey then return candidate
+        end for
+    end if
+    if m.liveFavoritesCurrentPageMatches <> invalid
+        for each candidate in m.liveFavoritesCurrentPageMatches
+            if candidate <> invalid and LCase(LiveProbeKeyOf(candidate)) = normalizedKey then return candidate
+        end for
+    end if
+    if m.liveFavoritesCurrentPageInactive <> invalid
+        for each candidate in m.liveFavoritesCurrentPageInactive
+            if candidate <> invalid and LCase(LiveProbeKeyOf(candidate)) = normalizedKey then return candidate
+        end for
+    end if
+    if m.liveFavoritesCurrentPageActive <> invalid
+        for each candidate in m.liveFavoritesCurrentPageActive
+            if candidate <> invalid and LCase(LiveProbeKeyOf(candidate)) = normalizedKey then return candidate
+        end for
+    end if
+    return invalid
+end function
+
+function LiveProbeSnapshotIndexOf(channel as Object) as Integer
+    if channel = invalid or channel._snapshotIndex = invalid then return -1
+    return Int(channel._snapshotIndex)
+end function
+
 sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
     task = CreateObject("roSGNode", "LiveChannelProbeTask")
     if task = invalid
@@ -563,93 +650,141 @@ sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
         LiveProbeCountReason("red")
         return
     end if
-    task.url = url
-    if ch.candidateUrls <> invalid then task.candidateUrls = ch.candidateUrls
-    if ch.candidateHeaders <> invalid then task.candidateHeaders = ch.candidateHeaders
-    if ch.candidateQualities <> invalid then task.candidateQualities = ch.candidateQualities
-    if ch.candidateSources <> invalid then task.candidateSources = ch.candidateSources
-    if ch.candidateDeclaredSpanish <> invalid then task.candidateDeclaredSpanish = ch.candidateDeclaredSpanish
-    if ch.candidateDeclaredDual <> invalid then task.candidateDeclaredDual = ch.candidateDeclaredDual
+    task.url = SafeStr(url)
+    taskUrls = LiveProbeChannelField(ch, "candidateUrls")
+    taskHeaders = LiveProbeChannelField(ch, "candidateHeaders")
+    taskQualities = LiveProbeChannelField(ch, "candidateQualities")
+    taskSources = LiveProbeChannelField(ch, "candidateSources")
+    taskDeclaredSpanish = LiveProbeChannelField(ch, "candidateDeclaredSpanish")
+    taskDeclaredDual = LiveProbeChannelField(ch, "candidateDeclaredDual")
+    if taskUrls <> invalid then task.candidateUrls = LiveProbeCopyArray(taskUrls)
+    if taskHeaders <> invalid then task.candidateHeaders = LiveProbeCopyHeaders(taskHeaders)
+    if taskQualities <> invalid then task.candidateQualities = LiveProbeCopyArray(taskQualities)
+    if taskSources <> invalid then task.candidateSources = LiveProbeCopyArray(taskSources)
+    if taskDeclaredSpanish <> invalid then task.candidateDeclaredSpanish = LiveProbeCopyArray(taskDeclaredSpanish)
+    if taskDeclaredDual <> invalid then task.candidateDeclaredDual = LiveProbeCopyArray(taskDeclaredDual)
     task.spanishTag = (ch.spanishTag = true)
     task.seq = seq.ToStr()
     task.generation = m.liveProbeGen
     task.ObserveField("result", "OnLiveProbeTaskResult")
-    m.liveProbeInFlight[seq.ToStr()] = { channel: ch, task: task, fixedList: LiveFixedListActive() }
+    m.liveProbeInFlight[seq.ToStr()] = {
+        channelIndex: LiveProbeSnapshotIndexOf(ch),
+        channelKey: LiveProbeKeyOf(ch),
+        generation: m.liveProbeGen,
+        task: task,
+        fixedList: LiveFixedListActive()
+    }
     task.control = "RUN"
 end sub
 
 sub OnLiveProbeTaskResult(event as Object)
-    res=event.GetData()
-    if res=invalid or m.liveProbeInFlight=invalid then return
-    if res.generation<>m.liveProbeGen then return
-    key=SafeStr(res.seq)
+    res = event.GetData()
+    if res = invalid or m.liveProbeInFlight = invalid then return
+    key = SafeStr(res.seq)
     if not m.liveProbeInFlight.DoesExist(key) then return
-    entry=m.liveProbeInFlight[key]
+    entry = m.liveProbeInFlight[key]
     m.liveProbeInFlight.Delete(key)
-    LiveProbeLogLanguages(entry.channel,res)
-    if entry.channel.candidateUrls<>invalid and entry.channel.candidateUrls.Count()>0
-        urls=entry.channel.candidateUrls
-        headers=[]
-        qualities=[]
-        sources=[]
-        declaredSpanish=[]
-        declaredDual=[]
-        allIndexes=[]
-        originalSpanish=[]
-        for i=0 to urls.Count()-1
+    if res.generation <> m.liveProbeGen or entry.generation <> m.liveProbeGen then return
+    channel = LiveProbeResolveChannel(entry.channelIndex, entry.channelKey)
+    if channel = invalid then return
+    LiveProbeLogLanguages(channel, res)
+    urls = LiveProbeChannelField(channel, "candidateUrls")
+    if urls <> invalid and urls.Count() > 0
+        urls = LiveProbeCopyArray(urls)
+        headers = []
+        qualities = []
+        sources = []
+        declaredSpanish = []
+        declaredDual = []
+        allIndexes = []
+        originalSpanish = []
+        for i = 0 to urls.Count() - 1
             allIndexes.Push(i)
             originalSpanish.Push(false)
             isDeclaredSpanish = false
-            if entry.channel.candidateDeclaredSpanish <> invalid
-                if i < entry.channel.candidateDeclaredSpanish.Count() then isDeclaredSpanish = (entry.channel.candidateDeclaredSpanish[i] = true)
+            declaredSpanishSource = LiveProbeChannelField(channel, "candidateDeclaredSpanish")
+            if declaredSpanishSource <> invalid and i < declaredSpanishSource.Count()
+                isDeclaredSpanish = (declaredSpanishSource[i] = true)
             end if
             declaredSpanish.Push(isDeclaredSpanish)
             isDeclaredDual = false
-            if entry.channel.candidateDeclaredDual <> invalid
-                if i < entry.channel.candidateDeclaredDual.Count() then isDeclaredDual = (entry.channel.candidateDeclaredDual[i] = true)
+            declaredDualSource = LiveProbeChannelField(channel, "candidateDeclaredDual")
+            if declaredDualSource <> invalid and i < declaredDualSource.Count()
+                isDeclaredDual = (declaredDualSource[i] = true)
             end if
             declaredDual.Push(isDeclaredDual)
-            if entry.channel.candidateHeaders<>invalid and i<entry.channel.candidateHeaders.Count() then headers.Push(entry.channel.candidateHeaders[i]) else headers.Push({})
-            if entry.channel.candidateQualities<>invalid and i<entry.channel.candidateQualities.Count() then qualities.Push(entry.channel.candidateQualities[i]) else qualities.Push("other")
-            if entry.channel.candidateSources<>invalid and i<entry.channel.candidateSources.Count() then sources.Push(entry.channel.candidateSources[i]) else sources.Push("--")
+            headerSource = LiveProbeChannelField(channel, "candidateHeaders")
+            if headerSource <> invalid and i < headerSource.Count()
+                headerCopy = LiveProbeCopyHeaders([headerSource[i]])
+                headers.Push(headerCopy[0])
+            else
+                headers.Push({})
+            end if
+            qualitySource = LiveProbeChannelField(channel, "candidateQualities")
+            sourceSource = LiveProbeChannelField(channel, "candidateSources")
+            if qualitySource <> invalid and i < qualitySource.Count() then qualities.Push(qualitySource[i]) else qualities.Push("other")
+            if sourceSource <> invalid and i < sourceSource.Count() then sources.Push(sourceSource[i]) else sources.Push("--")
         end for
-        order=allIndexes
-        successes=[]
-        spanish=[]
-        elapsed={}
-        heights={}
-        if res.show=true
-            if res.orderedIndexes<>invalid then order=res.orderedIndexes
-            if res.successfulIndexes<>invalid then successes=res.successfulIndexes
-            if res.spanishIndexes<>invalid then spanish=res.spanishIndexes
-            if res.elapsedByIndex<>invalid then elapsed=res.elapsedByIndex
-            if res.heightByIndex<>invalid then heights=res.heightByIndex
+        order = allIndexes
+        successes = []
+        spanish = []
+        elapsed = {}
+        heights = {}
+        if res.show = true
+            if res.orderedIndexes <> invalid then order = LiveProbeCopyArray(res.orderedIndexes)
+            if res.successfulIndexes <> invalid then successes = LiveProbeCopyArray(res.successfulIndexes)
+            if res.spanishIndexes <> invalid then spanish = LiveProbeCopyArray(res.spanishIndexes)
+            if res.elapsedByIndex <> invalid then elapsed = res.elapsedByIndex
+            if res.heightByIndex <> invalid then heights = res.heightByIndex
         end if
-        aspectRanks={}
-        if res.show=true and res.aspectRankByIndex<>invalid then aspectRanks=res.aspectRankByIndex
+        aspectRanks = {}
+        if res.show = true and res.aspectRankByIndex <> invalid then aspectRanks = res.aspectRankByIndex
         for each spanishIndex in spanish
             if spanishIndex >= 0 and spanishIndex < originalSpanish.Count() then originalSpanish[spanishIndex] = true
         end for
-        cache={show:(res.show=true),channelKey:LiveProbeKeyOf(entry.channel),originalUrls:urls,originalHeaders:headers,originalQualities:qualities,originalSources:sources,originalDeclaredSpanish:declaredSpanish,originalDeclaredDual:declaredDual,originalSpanish:originalSpanish,allIndexes:allIndexes,successfulIndexes:successes,spanishIndexes:spanish,elapsedByIndex:elapsed,heightByIndex:heights,aspectRankByIndex:aspectRanks,retryDone:false}
-        LiveProbeCacheSetOrder(cache,order)
-        LiveProbeApplySessionCache(entry.channel,cache)
-        if entry.fixedList=true then m.liveProbeResultCache[LiveProbeKeyOf(entry.channel)]=cache
+        cache = {
+            show: (res.show = true),
+            channelKey: entry.channelKey,
+            originalUrls: urls,
+            originalHeaders: headers,
+            originalQualities: qualities,
+            originalSources: sources,
+            originalDeclaredSpanish: declaredSpanish,
+            originalDeclaredDual: declaredDual,
+            originalSpanish: originalSpanish,
+            allIndexes: allIndexes,
+            successfulIndexes: successes,
+            spanishIndexes: spanish,
+            elapsedByIndex: elapsed,
+            heightByIndex: heights,
+            aspectRankByIndex: aspectRanks,
+            retryDone: false
+        }
+        LiveProbeCacheSetOrder(cache, order)
+        LiveProbeApplySessionCache(channel, cache)
+        if entry.fixedList = true then m.liveProbeResultCache[entry.channelKey] = cache
     end if
-    if res.show=true
-        m.liveProbeOk[key]=entry.channel
-        m.liveProbeOkCount=m.liveProbeOkCount+1
-        if entry.fixedList=true then LiveNoResponseClear(entry.channel)
+    if res.show = true
+        m.liveProbeOk[key] = channel
+        m.liveProbeOkCount = m.liveProbeOkCount + 1
+        if entry.fixedList = true then LiveNoResponseClear(channel)
     else
-        if m.liveFavoritesMode=true and entry.channel<>invalid
-            LiveFavoriteSetInactive(entry.channel, true)
-            m.liveFavoritesCurrentPageInactive.Push(entry.channel)
+        if m.liveFavoritesMode = true
+            LiveFavoriteSetInactive(channel, true)
+            m.liveFavoritesCurrentPageInactive.Push(channel)
         end if
         LiveProbeCountReason(SafeStr(res.reason))
-        if entry.fixedList=true and (SafeStr(res.reason)="tiempo" or SafeStr(res.reason)="red") then LiveNoResponseStrike(entry.channel,SafeStr(m.liveProbeLoadTag))
+        if entry.fixedList = true and (SafeStr(res.reason) = "tiempo" or SafeStr(res.reason) = "red")
+            LiveNoResponseStrike(channel, SafeStr(m.liveProbeLoadTag))
+        end if
     end if
-    if entry.fixedList=true and res.show=true and res.timedOutIndexes<>invalid and res.timedOutIndexes.Count()>0 then LiveProbeScheduleTimeoutRetry(entry.channel,res.timedOutIndexes)
+    if entry.fixedList = true and res.show = true and res.timedOutIndexes <> invalid and res.timedOutIndexes.Count() > 0
+        LiveProbeScheduleTimeoutRetry(channel, res.timedOutIndexes)
+    end if
     LiveProbePump()
 end sub
+
+
 
 
 
@@ -971,65 +1106,94 @@ function LiveProbeRetryMergedOrder(cache as Object,res as Object) as Object
     return order
 end function
 sub LiveProbeScheduleTimeoutRetry(channel as Object,indexes as Object)
-    if channel=invalid or indexes=invalid or indexes.Count()=0 then return
-    key=LiveProbeKeyOf(channel):cache=m.liveProbeResultCache[key]
-    if cache=invalid or cache.retryDone=true then return
-    cache.retryDone=true:m.liveProbeResultCache[key]=cache
-    m.liveProbeRetryQueue.Push({channel:channel,key:key,indexes:indexes})
+    if channel = invalid or indexes = invalid or indexes.Count() = 0 then return
+    key = LiveProbeKeyOf(channel)
+    cache = m.liveProbeResultCache[key]
+    if cache = invalid or cache.retryDone = true then return
+    cache.retryDone = true
+    m.liveProbeResultCache[key] = cache
+    m.liveProbeRetryQueue.Push({
+        channelIndex: LiveProbeSnapshotIndexOf(channel),
+        channelKey: key,
+        indexes: LiveProbeCopyArray(indexes),
+        key: key
+    })
     LiveProbeRetryPump()
 end sub
+
 sub LiveProbeRetryPump()
-    while m.liveProbeRetryInFlight.Count()<2 and m.liveProbeRetryQueueNext<m.liveProbeRetryQueue.Count()
-        item=m.liveProbeRetryQueue[m.liveProbeRetryQueueNext]:m.liveProbeRetryQueueNext=m.liveProbeRetryQueueNext+1
-        cache=m.liveProbeResultCache[item.key]
-        if cache<>invalid
-            task=CreateObject("roSGNode","LiveChannelProbeTask")
-            if task<>invalid
-                task.url=SafeStr(cache.originalUrls[0]):task.candidateUrls=cache.originalUrls:task.candidateHeaders=cache.originalHeaders:task.candidateQualities=cache.originalQualities:task.candidateSources=cache.originalSources
-                task.candidateDeclaredSpanish=cache.originalDeclaredSpanish:task.candidateDeclaredDual=cache.originalDeclaredDual
-                task.spanishTag = (item.channel.spanishTag = true)
-                task.candidateRetryIndexes=item.indexes
-                m.liveProbeRetrySeq=m.liveProbeRetrySeq+1:seq="retry-"+m.liveProbeRetrySeq.ToStr()
-                task.seq=seq:task.generation=m.liveProbeRetryGeneration
-                task.ObserveField("result","OnLiveProbeRetryTaskResult")
-                m.liveProbeRetryInFlight[seq]={channel:item.channel,key:item.key,task:task}
-                task.control="RUN"
+    while m.liveProbeRetryInFlight.Count() < 2 and m.liveProbeRetryQueueNext < m.liveProbeRetryQueue.Count()
+        item = m.liveProbeRetryQueue[m.liveProbeRetryQueueNext]
+        m.liveProbeRetryQueueNext = m.liveProbeRetryQueueNext + 1
+        cache = m.liveProbeResultCache[item.key]
+        channel = LiveProbeResolveChannel(item.channelIndex, item.channelKey)
+        if cache <> invalid and channel <> invalid
+            task = CreateObject("roSGNode", "LiveChannelProbeTask")
+            if task <> invalid
+                task.url = SafeStr(cache.originalUrls[0])
+                task.candidateUrls = LiveProbeCopyArray(cache.originalUrls)
+                task.candidateHeaders = LiveProbeCopyHeaders(cache.originalHeaders)
+                task.candidateQualities = LiveProbeCopyArray(cache.originalQualities)
+                task.candidateSources = LiveProbeCopyArray(cache.originalSources)
+                task.candidateDeclaredSpanish = LiveProbeCopyArray(cache.originalDeclaredSpanish)
+                task.candidateDeclaredDual = LiveProbeCopyArray(cache.originalDeclaredDual)
+                task.spanishTag = (channel.spanishTag = true)
+                task.candidateRetryIndexes = LiveProbeCopyArray(item.indexes)
+                m.liveProbeRetrySeq = m.liveProbeRetrySeq + 1
+                seq = "retry-" + m.liveProbeRetrySeq.ToStr()
+                task.seq = seq
+                task.generation = m.liveProbeRetryGeneration
+                task.ObserveField("result", "OnLiveProbeRetryTaskResult")
+                m.liveProbeRetryInFlight[seq] = {
+                    channelIndex: item.channelIndex,
+                    channelKey: item.channelKey,
+                    cacheKey: item.key,
+                    generation: m.liveProbeRetryGeneration,
+                    task: task
+                }
+                task.control = "RUN"
             end if
         end if
     end while
-    if m.liveProbeRetryQueueNext>=m.liveProbeRetryQueue.Count() then m.liveProbeRetryQueue=[]:m.liveProbeRetryQueueNext=0
+    if m.liveProbeRetryQueueNext >= m.liveProbeRetryQueue.Count()
+        m.liveProbeRetryQueue = []
+        m.liveProbeRetryQueueNext = 0
+    end if
 end sub
+
 sub OnLiveProbeRetryTaskResult(event as Object)
-    res=event.GetData()
-    if res=invalid or m.liveProbeRetryInFlight=invalid then return
-    if res.generation<>m.liveProbeRetryGeneration then return
-    key=SafeStr(res.seq)
-    if not m.liveProbeRetryInFlight.DoesExist(key) then return
-    entry=m.liveProbeRetryInFlight[key]
-    m.liveProbeRetryInFlight.Delete(key)
-    LiveProbeLogLanguages(entry.channel,res,"SONDEO IDIOMAS REINTENTO:")
-    cache=m.liveProbeResultCache[entry.key]
-    if cache<>invalid and res.show=true
-        if cache.elapsedByIndex=invalid then cache.elapsedByIndex={}
-        if res.elapsedByIndex<>invalid
+    res = event.GetData()
+    if res = invalid or m.liveProbeRetryInFlight = invalid then return
+    seq = SafeStr(res.seq)
+    if not m.liveProbeRetryInFlight.DoesExist(seq) then return
+    entry = m.liveProbeRetryInFlight[seq]
+    m.liveProbeRetryInFlight.Delete(seq)
+    if res.generation <> m.liveProbeRetryGeneration or entry.generation <> m.liveProbeRetryGeneration then return
+    channel = LiveProbeResolveChannel(entry.channelIndex, entry.channelKey)
+    if channel = invalid then return
+    LiveProbeLogLanguages(channel, res, "SONDEO IDIOMAS REINTENTO:")
+    cache = m.liveProbeResultCache[entry.cacheKey]
+    if cache <> invalid and res.show = true
+        if cache.elapsedByIndex = invalid then cache.elapsedByIndex = {}
+        if res.elapsedByIndex <> invalid
             for each elapsedKey in res.elapsedByIndex
-                cache.elapsedByIndex[elapsedKey]=res.elapsedByIndex[elapsedKey]
+                cache.elapsedByIndex[elapsedKey] = res.elapsedByIndex[elapsedKey]
             end for
         end if
-        if cache.heightByIndex=invalid then cache.heightByIndex={}
-        if res.heightByIndex<>invalid
+        if cache.heightByIndex = invalid then cache.heightByIndex = {}
+        if res.heightByIndex <> invalid
             for each heightKey in res.heightByIndex
-                cache.heightByIndex[heightKey]=res.heightByIndex[heightKey]
+                cache.heightByIndex[heightKey] = res.heightByIndex[heightKey]
             end for
         end if
-        if cache.aspectRankByIndex=invalid then cache.aspectRankByIndex={}
-        if res.aspectRankByIndex<>invalid
+        if cache.aspectRankByIndex = invalid then cache.aspectRankByIndex = {}
+        if res.aspectRankByIndex <> invalid
             for each aspectKey in res.aspectRankByIndex
-                cache.aspectRankByIndex[aspectKey]=res.aspectRankByIndex[aspectKey]
+                cache.aspectRankByIndex[aspectKey] = res.aspectRankByIndex[aspectKey]
             end for
         end if
-        cache.successfulIndexes=LiveProbeMergeIndexes(cache.successfulIndexes,res.successfulIndexes)
-        cache.spanishIndexes=LiveProbeMergeIndexes(cache.spanishIndexes,res.spanishIndexes)
+        cache.successfulIndexes = LiveProbeMergeIndexes(cache.successfulIndexes, res.successfulIndexes)
+        cache.spanishIndexes = LiveProbeMergeIndexes(cache.spanishIndexes, res.spanishIndexes)
         if cache.originalSpanish = invalid then cache.originalSpanish = []
         for spanishPos = 0 to cache.originalUrls.Count() - 1
             if spanishPos >= cache.originalSpanish.Count() then cache.originalSpanish.Push(false)
@@ -1037,35 +1201,36 @@ sub OnLiveProbeRetryTaskResult(event as Object)
         for each spanishIndex in cache.spanishIndexes
             if spanishIndex >= 0 and spanishIndex < cache.originalSpanish.Count() then cache.originalSpanish[spanishIndex] = true
         end for
-        order=LiveProbeRetryMergedOrder(cache,res)
-        cache.show=true
-        LiveProbeCacheSetOrder(cache,order)
-        m.liveProbeResultCache[entry.key]=cache
-        LiveProbeApplySessionCache(entry.channel,cache)
-        if m.items<>invalid
+        order = LiveProbeRetryMergedOrder(cache, res)
+        cache.show = true
+        LiveProbeCacheSetOrder(cache, order)
+        m.liveProbeResultCache[entry.cacheKey] = cache
+        LiveProbeApplySessionCache(channel, cache)
+        if m.items <> invalid
             for each currentChannel in m.items
-                if LiveProbeKeyOf(currentChannel)=entry.key
-                    LiveProbeApplySessionCache(currentChannel,cache)
-                    if m.liveProbeOk<>invalid and m.liveProbeOk.DoesExist(entry.key) then m.liveProbeOk[entry.key]=currentChannel
+                if LiveProbeKeyOf(currentChannel) = entry.channelKey
+                    LiveProbeApplySessionCache(currentChannel, cache)
                 end if
             end for
         end if
     end if
     LiveProbeRetryPump()
 end sub
+
 sub StopLiveProbeRetries()
-    m.liveProbeRetryGeneration=m.liveProbeRetryGeneration+1
-    if m.liveProbeRetryInFlight<>invalid
+    m.liveProbeRetryGeneration = m.liveProbeRetryGeneration + 1
+    if m.liveProbeRetryInFlight <> invalid
         for each key in m.liveProbeRetryInFlight
-            entry=m.liveProbeRetryInFlight[key]
-            if entry.task<>invalid then entry.task.control="STOP"
+            entry = m.liveProbeRetryInFlight[key]
+            if entry.task <> invalid then entry.task.control = "STOP"
         end for
     end if
-    m.liveProbeRetryInFlight={}
-    m.liveProbeRetryQueue=[]
-    m.liveProbeRetryQueueNext=0
-    m.liveProbeResultCache={}
+    m.liveProbeRetryInFlight = {}
+    m.liveProbeRetryQueue = []
+    m.liveProbeRetryQueueNext = 0
+    m.liveProbeResultCache = {}
 end sub
+
 
 ' Diagnóstico de idiomas por opción sondeada: solo códigos de fuente e idioma, sin URLs ni nombres de pistas.
 sub LiveProbeLogLanguages(channel as Object, res as Object, label = "SONDEO IDIOMAS:" as String)
@@ -1204,7 +1369,8 @@ sub LiveProbeInterrupt()
         key = i.ToStr()
         if m.liveProbeInFlight.DoesExist(key)
             entry = m.liveProbeInFlight[key]
-            back.Push(entry.channel)
+            channel = LiveProbeResolveChannel(entry.channelIndex, entry.channelKey)
+            if channel <> invalid then back.Push(channel)
             m.liveProbeOrphans.Push(entry.task)
         end if
     end for
