@@ -9,7 +9,9 @@ sub init()
 
     if m.global.GetField("publishedCatalogRefreshActive") = invalid then m.global.AddField("publishedCatalogRefreshActive", "boolean", true)
     if m.global.GetField("liveLocalFallbackActive") = invalid then m.global.AddField("liveLocalFallbackActive", "boolean", true)
+    if m.global.GetField("publishedCatalogCacheValid") = invalid then m.global.AddField("publishedCatalogCacheValid", "boolean", true)
     m.global.publishedCatalogRefreshActive = false
+    m.global.publishedCatalogCacheValid = false
     m.global.liveLocalFallbackActive = false
     m.global.ObserveField("liveLocalFallbackActive", "OnLiveLocalFallbackActiveChanged")
     m.publishedCatalogRefreshDeferred = false
@@ -81,6 +83,7 @@ end function
 sub StartPublishedCatalogCacheRead()
     task = CreateObject("roSGNode", "LiveCatalogCacheTask")
     if task = invalid
+        m.global.publishedCatalogCacheValid = false
         PraxiCacheTvLog("lectura inicial fallida | motivo=tarea_no_disponible")
         if m.publishedCatalogLoading <> invalid then m.publishedCatalogLoading.visible = true
         StartPublishedCatalogRefresh("inicio_sin_cache")
@@ -105,6 +108,7 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
     result = event.GetData()
     if result <> invalid and result.ok = true
         m.publishedCatalogCacheValid = true
+        m.global.publishedCatalogCacheValid = true
         m.publishedCatalogPreviousCount = Int(result.channelCount)
         m.publishedCatalogPreviousHash = SafeStr(result.catalogSha256)
         m.publishedCatalogPreviousGeneratedAt = Int(result.generatedAtEpoch)
@@ -129,6 +133,7 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
         reason = "resultado_invalido"
         if result <> invalid then reason = SafeStr(result.reason)
         m.publishedCatalogCacheValid = false
+        m.global.publishedCatalogCacheValid = false
         m.publishedCatalogPreviousCount = 0
         m.publishedCatalogPreviousHash = ""
         PraxiCacheTvLog("sin caché vigente | motivo=" + reason + " | decisión=descargar_antes_de_perfiles")
@@ -169,6 +174,12 @@ sub StartPublishedCatalogRefresh(reason as String)
 end sub
 
 sub OnPublishedCatalogRefreshTimer(event as Object)
+    nowEpoch = MainSceneNowEpoch()
+    if m.publishedCatalogCacheValid = true and m.publishedCatalogPreviousGeneratedAt > 0 and nowEpoch > 0 and nowEpoch - m.publishedCatalogPreviousGeneratedAt >= 691200
+        m.publishedCatalogCacheValid = false
+        m.global.publishedCatalogCacheValid = false
+        PraxiCacheTvLog("caché vencido | edadMayorA=8d | decisión=refrescar")
+    end if
     StartPublishedCatalogRefresh("programada_6h")
 end sub
 
@@ -266,6 +277,7 @@ sub OnPublishedCatalogWriteResult(event as Object)
     m.publishedCatalogPendingMeta = invalid
     if result <> invalid and result.ok = true and pending <> invalid
         m.publishedCatalogCacheValid = true
+        m.global.publishedCatalogCacheValid = true
         m.publishedCatalogPreviousCount = pending.count
         m.publishedCatalogPreviousHash = pending.sha256
         m.publishedCatalogPreviousGeneratedAt = pending.generatedAtEpoch

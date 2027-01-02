@@ -286,6 +286,11 @@ sub LiveCatalogEvaluatePendingCache(forceProvisional as Boolean)
     if m.liveCatalogCacheDecisionTimer <> invalid then m.liveCatalogCacheDecisionTimer.control = "stop"
     m.liveCatalogPendingCache = invalid
     if nowEpoch <= 0
+        if m.global.publishedCatalogCacheValid = false
+            m.liveCatalogExpiredFallback = invalid
+            if m.liveGuideActive = true then StartLiveCatalogLocalFallbackIfNeeded()
+            return
+        end if
         m.liveCatalogExpiredFallback = invalid
         m.liveCatalogCacheProvisional = true
         m.liveCatalogCacheGeneratedAt = result.generatedAtEpoch
