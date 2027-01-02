@@ -92,3 +92,14 @@ B. REGLAS POR MÓDULO (un archivo por módulo)
 8. FOCO
 - El foco se indica con acento principal o acento claro, con halo cuando el diseño lo pida.
 - Enfocar no cambia el tamaño ni la posición del elemento, solo su color o halo, salvo indicación contraria expresa.
+## Autonomía de ejecución
+
+- Una tarea autorizada se ejecuta completa en el mismo turno, de principio a fin. La inspección previa es un paso interno, nunca un entregable ni motivo para cerrar el turno.
+- Cada turno termina en uno de tres estados: completado con evidencia, bloqueado con la decisión concreta que necesito tomar, o fallido con el error exacto. Reportar estado sin avance material cuenta como no entregar.
+- Las fases autorizadas juntas se ejecutan en secuencia sin pedir permiso entre una y otra. Solo hay punto de control entre fases si yo lo pido expresamente.
+- Las decisiones ya confirmadas en la conversación o en el registro están cerradas. No se vuelven a preguntar.
+- Las dudas técnicas menores y reversibles se resuelven con la opción razonable, se documentan en el reporte y se sigue. No se pregunta por preferencias de implementación dentro del alcance autorizado.
+- Dentro del alcance de la tarea hay autorización permanente para editar archivos, ejecutar pruebas y commitear. Fuera del alcance no se toca nada.
+- Bloqueos válidos para detenerse: base o rama divergente de la autorizada, instrucción contradictoria con una regla vigente, acción destructiva o irreversible no autorizada, credencial o acceso faltante, y prueba que falla por una causa que exige decisión mía.
+- No son bloqueos: inspección incompleta, duda técnica menor, prueba física pendiente en mi Roku, ni que la tarea sea grande. Si es grande, se divide internamente y se ejecutan todas las partes.
+- El reporte final incluye cambios, commits, pruebas ejecutadas con resultado, decisiones menores tomadas y qué queda para mi prueba física.
