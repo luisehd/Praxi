@@ -274,6 +274,32 @@ sub CancelLiveLocalRefresh()
     end if
 end sub
 
+sub LiveReconnectApplyDelta(existingChannel as Object, refreshedChannel as Object)
+    if existingChannel = invalid or refreshedChannel = invalid then return
+    arrayFields = ["candidateUrls", "candidateQualities", "candidateSources", "candidateDeclaredSpanish", "candidateDeclaredDual", "candidateSourceNames"]
+    for each fieldName in arrayFields
+        if refreshedChannel.DoesExist(fieldName)
+            LiveChannelRuntimeSet(existingChannel, fieldName, LiveProbeCopyArray(refreshedChannel[fieldName]))
+        end if
+    end for
+    if refreshedChannel.DoesExist("candidateHeaders")
+        LiveChannelRuntimeSet(existingChannel, "candidateHeaders", LiveProbeCopyHeaders(refreshedChannel.candidateHeaders))
+    end if
+    if refreshedChannel.candidateUrls <> invalid and refreshedChannel.candidateUrls.Count() > 0
+        sourceIndexes = []
+        for sourceIndex = 0 to refreshedChannel.candidateUrls.Count() - 1
+            sourceIndexes.Push(sourceIndex)
+        end for
+        LiveChannelRuntimeSet(existingChannel, "candidateSourceIndexes", sourceIndexes)
+        LiveChannelRuntimeSet(existingChannel, "playbackSourceOrder", LiveProbeCopyArray(sourceIndexes))
+        LiveChannelRuntimeSet(existingChannel, "effectiveChannelCode", "DIRECT_MULTI:" + SafeStr(refreshedChannel.candidateUrls[0]))
+    end if
+    if FirstImageUrl(existingChannel) = ""
+        refreshedImage = FirstImageUrl(refreshedChannel)
+        if refreshedImage <> "" then LiveChannelRuntimeSet(existingChannel, "effectiveImageUrl", refreshedImage)
+    end if
+end sub
+
 sub OnLiveLocalRefreshResult(event as Object)
     task = event.GetRoSGNode()
     if task = invalid or m.liveLocalRefreshTask = invalid then return
@@ -283,14 +309,26 @@ sub OnLiveLocalRefreshResult(event as Object)
         return
     end if
     m.liveLocalRefreshTask = invalid
-    idx = m.liveReconnectIdx
-    if idx < 0 or idx >= m.items.Count()
+    wantedId = SafeStr(task.refreshChannelId)
+    idx = -1
+    if wantedId <> ""
+        for itemIndex = 0 to m.items.Count() - 1
+            currentId = SafeStr(m.items[itemIndex].id)
+            if currentId = "" then currentId = SafeStr(m.items[itemIndex].tvgId)
+            if LCase(currentId) = LCase(wantedId)
+                idx = itemIndex
+                exit for
+            end if
+        end for
+    end if
+    if idx < 0
+        PraxiProviderLog("TV", "RECONEXIÓN: resultado descartado; la identidad del canal ya no está en la lista")
         LiveReconnectGiveUp()
         return
     end if
+    m.liveReconnectIdx = idx
     result = event.GetData()
     refreshed = invalid
-    wantedId = SafeStr(task.refreshChannelId)
     if result <> invalid and result.ok = true and result.channels <> invalid
         for each candidate in result.channels
             candidateId = SafeStr(candidate.id)
@@ -304,21 +342,18 @@ sub OnLiveLocalRefreshResult(event as Object)
     if refreshed <> invalid and refreshed.candidateUrls <> invalid and refreshed.candidateUrls.Count() > 0
         previous = m.items[idx]
         urlsChanged = false
-        if previous.candidateUrls = invalid or previous.candidateUrls.Count() <> refreshed.candidateUrls.Count()
+        previousUrls = LiveProbeChannelField(previous, "candidateUrls")
+        if previousUrls = invalid or previousUrls.Count() <> refreshed.candidateUrls.Count()
             urlsChanged = true
         else
             for urlIndex = 0 to refreshed.candidateUrls.Count() - 1
-                if SafeStr(previous.candidateUrls[urlIndex]) <> SafeStr(refreshed.candidateUrls[urlIndex])
+                if SafeStr(previousUrls[urlIndex]) <> SafeStr(refreshed.candidateUrls[urlIndex])
                     urlsChanged = true
                     exit for
                 end if
             end for
         end if
-        if FirstImageUrl(refreshed) = "" and FirstImageUrl(previous) <> ""
-            refreshed.showIconUrl = FirstImageUrl(previous)
-            refreshed.posterUrl = FirstImageUrl(previous)
-        end if
-        m.items[idx] = refreshed
+        LiveReconnectApplyDelta(previous, refreshed)
         if urlsChanged
             PraxiProviderLog("TV", "RECONEXIÓN: M3U renovada; alternativas URL actualizadas=" + refreshed.candidateUrls.Count().ToStr())
         else
