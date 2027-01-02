@@ -5,6 +5,10 @@
         <field id="globalProcess" type="boolean" value="false" />
         <field id="schemaVersion" type="integer" value="1" />
         <field id="sourcesFingerprint" type="string" value="" />
+        <field id="legacySourcesFingerprint" type="string" value="" />
+        <field id="catalogSha256" type="string" value="" />
+        <field id="catalogBytes" type="integer" value="0" />
+        <field id="lastCheckEpoch" type="integer" value="0" />
         <field id="catalog" type="assocarray" />
         <field id="generatedAtEpoch" type="integer" value="0" />
         <field id="nowEpoch" type="integer" value="0" />
