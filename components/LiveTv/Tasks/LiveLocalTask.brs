@@ -23,6 +23,11 @@ function LiveLocalIsHttp(url as String) as Boolean
     return Left(low, 7) = "http://" or Left(low, 8) = "https://"
 end function
 
+function LiveLocalUrlHasCredentialToken(url as String) as Boolean
+    lowerUrl = LCase(url)
+    return Instr(1, lowerUrl, "token=") > 0 or Instr(1, lowerUrl, "access_token=") > 0
+end function
+
 function LiveLocalIsM3uContent(content as String) as Boolean
     if content.Trim() = "" then return false
     waitingForUrl = false
@@ -329,8 +334,9 @@ function ParseM3uContent(content as String, popularIndex as Dynamic) as Object
             LiveLocalApplyExtHttp(currentHeaders, Mid(line, 10))
             currentChannel.headers = currentHeaders
         else if line <> "" and Left(line, 1) <> "#" and currentChannel <> invalid
-            keepChannel = true
-            if popularIndex <> invalid
+            keepChannel = not LiveLocalUrlHasCredentialToken(line)
+            if not keepChannel then m.liveTokenExcludedCount = m.liveTokenExcludedCount + 1
+            if keepChannel and popularIndex <> invalid
                 popularMatches = LivePopularMatches(currentChannel, popularIndex)
                 fillCandidate = ""
                 if popularMatches.Count() = 0
@@ -594,9 +600,12 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
     end if
     parseIndex = invalid
     if isPopular then parseIndex = popularIndex
+    m.liveTokenExcludedCount = 0
     parsedChannels = ParseM3uContent(m3uContent, parseIndex)
+    excludedTokenCount = m.liveTokenExcludedCount
+    PraxiLogWriteParts(["[Praxi][TV] FILTRO URL | fuente=", sourceCode, " | alternativasExcluidasToken=", excludedTokenCount])
     if isPopular
-        PraxiLogWriteParts(["[Praxi][TV Popular] PARSEO+FILTRO terminado | fuente=", sourceCode, " | ms=", parseTimer.TotalMilliseconds(), " | candidatos=", parsedChannels.Count()])
+        PraxiLogWriteParts(["[Praxi][TV Popular] PARSEO+FILTRO terminado | fuente=", sourceCode, " | ms=", parseTimer.TotalMilliseconds(), " | candidatos=", parsedChannels.Count() + excludedTokenCount])
     end if
     aggregationTimer = invalid
     if isPopular
@@ -830,7 +839,7 @@ function BuildLiveLocalM3uChannels(m3uContent as String, logos as Object, countr
             changedChannels.Push(changedById[changedKey])
         end for
     end if
-    return { channels: channels, changedChannels: changedChannels, addedCount: addedCount, stats: { candidates: parsedChannels.Count(), excludedPortuguese: excludedPortugueseCount, excludedOther: excludedOtherCount, accepted: acceptedEntryCount, newChannels: addedCount, alternateUrls: alternateUrlCount } }
+    return { channels: channels, changedChannels: changedChannels, addedCount: addedCount, stats: { candidates: parsedChannels.Count() + excludedTokenCount, excludedToken: excludedTokenCount, excludedPortuguese: excludedPortugueseCount, excludedOther: excludedOtherCount, accepted: acceptedEntryCount, newChannels: addedCount, alternateUrls: alternateUrlCount } }
 end function
 
 
@@ -904,8 +913,8 @@ function DownloadLiveLocalM3uSourcesConcurrent(sources as Object, popularIndex a
                     elapsedMs = timer.TotalMilliseconds()
                     sourceElapsedMs = transferInfo.timer.TotalMilliseconds()
                     PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(sources[sourceIndex].code), " | descarga=OK | http=200 | m3u=valida | segundos=", LiveLocalElapsedText(sourceElapsedMs), " | msFuente=", sourceElapsedMs, " | msDesdeInicio=", elapsedMs])
-                    sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "OK", httpCode: 200, m3uValid: true, elapsedMs: sourceElapsedMs, candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls })
-                    PraxiLogWriteParts(["[Praxi][TV] APORTE | fuente=", LiveLocalText(sources[sourceIndex].code), " | candidatos=", stats.candidates, " | aceptados=", stats.accepted, " | canalesNuevos=", stats.newChannels, " | urlsAlternativas=", stats.alternateUrls])
+                    sourceDiagnostics.Push({ code: LiveLocalText(sources[sourceIndex].code), name: LiveLocalText(sources[sourceIndex].name), downloadStatus: "OK", httpCode: 200, m3uValid: true, elapsedMs: sourceElapsedMs, candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls, excludedToken: stats.excludedToken })
+                    PraxiLogWriteParts(["[Praxi][TV] APORTE | fuente=", LiveLocalText(sources[sourceIndex].code), " | candidatos=", stats.candidates, " | aceptados=", stats.accepted, " | canalesNuevos=", stats.newChannels, " | urlsAlternativas=", stats.alternateUrls, " | alternativasExcluidasToken=", stats.excludedToken])
                     deltaSequence = deltaSequence + 1
                     LiveLocalPublishPopularPartial(buildResult.changedChannels, channels.Count(), categoryCounts, successfulCount, failedCount, sourceDiagnostics, deltaSequence)
                 else
@@ -1028,9 +1037,9 @@ sub runLiveLocalRequest()
                 buildResult = BuildLiveLocalM3uChannels(m3uContent, {}, countryCode, channels, seenIds, source.filterCountry = true, LiveLocalText(source.name), {}, LiveLocalText(source.code), sourceIndex, categoryCounts)
                 stats = buildResult.stats
                 sourceElapsedMs = sourceTimer.TotalMilliseconds()
-                sourceDiagnostics.Push({ code: LiveLocalText(source.code), name: LiveLocalText(source.name), downloadStatus: "OK", httpCode: 200, m3uValid: true, elapsedMs: sourceElapsedMs, candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls })
+                sourceDiagnostics.Push({ code: LiveLocalText(source.code), name: LiveLocalText(source.name), downloadStatus: "OK", httpCode: 200, m3uValid: true, elapsedMs: sourceElapsedMs, candidates: stats.candidates, excludedPortuguese: stats.excludedPortuguese, excludedOther: stats.excludedOther, accepted: stats.accepted, newChannels: stats.newChannels, alternateUrls: stats.alternateUrls, excludedToken: stats.excludedToken })
                 PraxiLogWriteParts(["[Praxi][TV] FUENTE | fuente=", LiveLocalText(source.code), " | descarga=OK | http=200 | m3u=valida | segundos=", LiveLocalElapsedText(sourceElapsedMs), " | ms=", sourceElapsedMs])
-                PraxiLogWriteParts(["[Praxi][TV] APORTE | fuente=", LiveLocalText(source.code), " | candidatos=", stats.candidates, " | aceptados=", stats.accepted, " | canalesNuevos=", stats.newChannels, " | urlsAlternativas=", stats.alternateUrls, " | segundosTotalFuente=", LiveLocalElapsedText(sourceElapsedMs)])
+                PraxiLogWriteParts(["[Praxi][TV] APORTE | fuente=", LiveLocalText(source.code), " | candidatos=", stats.candidates, " | aceptados=", stats.accepted, " | canalesNuevos=", stats.newChannels, " | urlsAlternativas=", stats.alternateUrls, " | alternativasExcluidasToken=", stats.excludedToken, " | segundosTotalFuente=", LiveLocalElapsedText(sourceElapsedMs)])
             else
                 failedSources = failedSources + 1
                 sourceDiagnostics.Push({ code: LiveLocalText(source.code), name: LiveLocalText(source.name), downloadStatus: downloadResult.status, httpCode: downloadResult.code, m3uValid: false, candidates: 0, accepted: 0, newChannels: 0, alternateUrls: 0 })
