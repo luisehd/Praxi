@@ -332,22 +332,18 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     m.global.publishedCatalogRefreshing = false
     result = event.GetData()
     nowEpoch = MainSceneNowEpoch()
+    if nowEpoch > 0
+        m.publishedCatalogLastCheckEpoch = nowEpoch
+        m.global.publishedCatalogLastCheckEpoch = nowEpoch
+        m.publishedCatalogNextRefreshEpoch = nowEpoch + 21600
+        m.global.publishedCatalogNextRefreshEpoch = m.publishedCatalogNextRefreshEpoch
+        MainScenePersistLastCheckEpoch(nowEpoch)
+    end if
     if result = invalid or result.ok <> true
         reason = "resultado_invalido"
         if result <> invalid
             reason = SafeStr(result.motivo)
             if reason = "" then reason = SafeStr(result.reason)
-        end if
-        if nowEpoch > 0
-            m.publishedCatalogLastCheckEpoch = nowEpoch
-            m.global.publishedCatalogLastCheckEpoch = nowEpoch
-            m.publishedCatalogNextRefreshEpoch = nowEpoch + 21600
-            m.global.publishedCatalogNextRefreshEpoch = m.publishedCatalogNextRefreshEpoch
-            if m.publishedCatalogPreviousHash <> ""
-                previousBytes = 0
-                if m.publishedCatalogMeta <> invalid then previousBytes = Int(m.publishedCatalogMeta.bytes)
-                MainScenePersistLastCheckEpoch(nowEpoch)
-            end if
         end if
         PraxiCacheTvLog("descarga fallida | motivo=" + reason + " | cacheAnterior=" + MainSceneTern(m.publishedCatalogCacheValid, "conservada", "ausente"))
         if not PublishEmergencyPublishedCatalogSnapshot(reason)
