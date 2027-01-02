@@ -1,3 +1,9 @@
+## Build 580 | 02/01/2027 01:41 UTC-6 | TV en vivo · filtro de URLs locales con tokens
+Motivo: El parser local aceptaba alternativas con token= y access_token= que el catálogo publicado rechaza.
+Cambio: Las listas locales excluyen esas alternativas antes de agregar canales; conservan respaldos limpios y registran el conteo excluido sin imprimir URLs. Se limita el empaquetado automático a pushes a main que cambian manifest y se documenta la identidad del squash merge.
+Archivos: components/LiveTv/Tasks/LiveLocalTask.brs, tools/validation/validate_structure.py, .github/workflows/roku-package.yml, AGENTS.md, manifest, registro_de_cambios.txt.
+Validación e impacto: fixtures 4/4 y CI por ejecutar; análisis nacional parcial por disponibilidad de fuentes externas, compilación y Roku no comprobados. Impacto en otros módulos: ninguno; solo parser y empaquetado TV.
+
 ## Build 579 | 02/01/2027 01:40 UTC-6 | YouTube · zoom de filas con tecla anticipada
 Motivo: El zoom de las filas de Inicio y Biblioteca empezaba después del movimiento de la lista; debe crecer al mismo tiempo.
 Cambio: Componente de RowList que anticipa la fila de destino al presionar arriba o abajo y arranca el zoom antes del movimiento; logs de diagnóstico del tiempo hasta el foco confirmado. Regla de YouTube: respaldos en orden, instancia guardada primero.
