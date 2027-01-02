@@ -342,23 +342,20 @@ sub OnPublishedCatalogRefreshResult(event as Object)
             m.global.publishedCatalogLastCheckEpoch = nowEpoch
             m.publishedCatalogNextRefreshEpoch = nowEpoch + 21600
             m.global.publishedCatalogNextRefreshEpoch = m.publishedCatalogNextRefreshEpoch
-            if m.publishedCatalogPreviousHash <> "" then MainScenePersistCatalogMeta(m.publishedCatalogPreviousGeneratedAt, m.publishedCatalogPreviousHash, 0, m.publishedCatalogPreviousCount, nowEpoch)
+            if m.publishedCatalogPreviousHash <> ""
+                previousBytes = 0
+                if m.publishedCatalogMeta <> invalid then previousBytes = Int(m.publishedCatalogMeta.bytes)
+                MainScenePersistCatalogMeta(m.publishedCatalogPreviousGeneratedAt, m.publishedCatalogPreviousHash, previousBytes, m.publishedCatalogPreviousCount, nowEpoch)
+            end if
         end if
         PraxiCacheTvLog("descarga fallida | motivo=" + reason + " | cacheAnterior=" + MainSceneTern(m.publishedCatalogCacheValid, "conservada", "ausente"))
-        if m.global.publishedCatalogSnapshot = invalid and m.global.publishedCatalogEmergencySnapshot <> invalid
-            emergency = m.global.publishedCatalogEmergencySnapshot
-            emergency.lastCheckEpoch = nowEpoch
-            PublishPublishedCatalogSnapshot(emergency, "cache_vencido_emergencia", true)
-            m.publishedCatalogCacheValid = false
-            m.global.publishedCatalogCacheValid = false
-            m.global.publishedCatalogCacheValidity = "no"
-            SetPublishedCatalogState("listo")
-            PraxiCacheTvLog("emergencia publicada | origen=cache_vencido | decisión=evitar_respaldo_local")
-        else if m.global.publishedCatalogSnapshot = invalid
-            SetPublishedCatalogState("fallido")
-            StartPublishedCatalogLocalFallback()
-        else
-            SetPublishedCatalogState("listo")
+        if not PublishEmergencyPublishedCatalogSnapshot(reason)
+            if m.global.publishedCatalogSnapshot = invalid
+                SetPublishedCatalogState("fallido")
+                StartPublishedCatalogLocalFallback()
+            else
+                SetPublishedCatalogState("listo")
+            end if
         end if
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
@@ -407,7 +404,6 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     m.global.publishedCatalogLastCheckEpoch = nowEpoch
     m.publishedCatalogNextRefreshEpoch = nowEpoch + 21600
     m.global.publishedCatalogNextRefreshEpoch = m.publishedCatalogNextRefreshEpoch
-    m.global.publishedCatalogCacheValidity = "si"
     m.global.publishedCatalogCacheValid = true
     m.publishedCatalogCacheValid = true
     m.global.publishedCatalogRefreshActive = false
