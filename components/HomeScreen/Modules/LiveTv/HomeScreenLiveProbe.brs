@@ -1429,8 +1429,16 @@ end sub
 sub StartLiveLocalTask(sourceKey as String)
     if m.liveLocalTask <> invalid then return
     if sourceKey = "all"
-        PraxiProviderLog("TV", "[Cache TV] tarea_local=bloqueada | fuente=all | motivo=el_snapshot_publicado_es_el_catalogo_de_consumo | tarea_local=no")
-        if not LiveGuideOpenSnapshotSelection(m.livePendingKind, m.livePendingIdx) then ShowLiveSourceFailed("snapshot_no_disponible")
+        snapshot = invalid
+        if m.global.GetField("publishedCatalogSnapshot") <> invalid then snapshot = m.global.publishedCatalogSnapshot
+        blockReason = "generacion_all_reservada_a_MainScene"
+        if snapshot <> invalid and snapshot.channels <> invalid and snapshot.categories <> invalid and snapshot.channelIndexes <> invalid
+            blockReason = "snapshot_publicado_disponible"
+        end if
+        PraxiProviderLog("TV", "[Cache TV] tarea_local=bloqueada | fuente=all | motivo=" + blockReason + " | tarea_local=no")
+        if not LiveGuideOpenSnapshotSelection(m.livePendingKind, m.livePendingIdx)
+            ShowLiveSourceFailed("snapshot_no_disponible")
+        end if
         return
     end if
     if sourceKey = "popular"

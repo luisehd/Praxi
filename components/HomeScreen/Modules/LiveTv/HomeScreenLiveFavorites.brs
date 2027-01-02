@@ -189,12 +189,14 @@ end function
 function LiveFavoritesFindCurrentChannel(record as Object) as Object
     if record = invalid then return invalid
     sourceChannels = m.liveFavoritesSourceChannels
-    if sourceChannels = invalid and m.livePublishedCatalogSnapshotRef <> invalid then sourceChannels = m.livePublishedCatalogSnapshotRef.channels
-    if sourceChannels = invalid and m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular")
+    if sourceChannels = invalid or sourceChannels.Count() = 0
+        if m.livePublishedCatalogSnapshotRef <> invalid then sourceChannels = m.livePublishedCatalogSnapshotRef.channels
+    end if
+    if (sourceChannels = invalid or sourceChannels.Count() = 0) and m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular")
         publishedCache = m.liveSourceCache["popular"]
         if publishedCache <> invalid then sourceChannels = publishedCache.channels
     end if
-    if sourceChannels = invalid then sourceChannels = m.allPortalLiveChannels
+    if sourceChannels = invalid or sourceChannels.Count() = 0 then sourceChannels = m.allPortalLiveChannels
     if sourceChannels = invalid then return invalid
     fallback = invalid
     savedKey = SafeStr(record.favoriteKey)
