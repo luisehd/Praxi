@@ -271,7 +271,7 @@ function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Obj
     return result
 end function
 
-sub runPublishedCatalog()
+sub PublishedCatalogRunCore()
     manifestUrl = "https://raw.githubusercontent.com/luisehd/Praxi-Datos/publicados/manifiesto.json"
     catalogUrl = "https://raw.githubusercontent.com/luisehd/Praxi-Datos/publicados/catalogo.json"
     tempPath = "cachefs:/praxi_tv_published_download.tmp"
@@ -411,5 +411,41 @@ sub runPublishedCatalog()
         categoryCount: catalogCheck.categoryCount,
         sourceCount: catalogCheck.sourceCount,
         praxiMainSha: SafeStr(manifest.praxiMainSha)
+    }
+end sub
+
+sub runPublishedCatalog()
+    PublishedCatalogRunCore()
+    rawResult = m.top.result
+    ok = (rawResult <> invalid and rawResult.ok = true)
+    reason = "resultado_invalido"
+    if rawResult <> invalid
+        reason = SafeStr(rawResult.motivo)
+        if reason = "" then reason = SafeStr(rawResult.reason)
+    end if
+    channels = [] : categories = [] : indexes = {}
+    generated = 0 : expires = 0 : lastCheck = 0 : bytes = 0 : sha = ""
+    if ok
+        if rawResult.channels <> invalid then channels = rawResult.channels
+        if rawResult.categories <> invalid then categories = rawResult.categories
+        if rawResult.channelIndexes <> invalid then indexes = rawResult.channelIndexes
+        generated = Int(rawResult.generatedAtEpoch)
+        expires = Int(rawResult.expiresAtEpoch)
+        lastCheck = Int(rawResult.lastCheckEpoch)
+        bytes = Int(rawResult.bytes)
+        sha = SafeStr(rawResult.sha256)
+        reason = ""
+    end if
+    m.top.result = {
+        ok: ok,
+        motivo: reason,
+        channels: channels,
+        categories: categories,
+        channelIndexes: indexes,
+        generatedAtEpoch: generated,
+        expiresAtEpoch: expires,
+        lastCheckEpoch: lastCheck,
+        sha256: sha,
+        bytes: bytes
     }
 end sub
