@@ -1301,12 +1301,23 @@ sub LiveProbeFinishBatch()
             batchItems.Push(LiveBatchItem(m.liveProbeOk[key], i))
         end if
     end for
+    nodeClock = CreateObject("roTimespan")
+    if nodeClock <> invalid then nodeClock.Mark()
     ' Los resultados de las listas fijas se presentan en el mismo orden editorial de la cola, sin ordenarlos por tiempo de respuesta.
     for each item in batchItems
         ch = item.channel
         AppendLiveProbeChannelToList(ch, LiveProbeKeyOf(ch))
     end for
     shown = m.items.Count() - before
+    nodeMs = 0
+    if nodeClock <> invalid then nodeMs = Int(nodeClock.TotalMilliseconds())
+    nodeCategory = SafeStr(m.liveActivePopularCategory)
+    if m.liveGuideCategories <> invalid and m.liveGuideLastCategoryIndex >= 0 and m.liveGuideLastCategoryIndex < m.liveGuideCategories.Count()
+        visibleTile = m.liveGuideCategories[m.liveGuideLastCategoryIndex]
+        if visibleTile <> invalid and SafeStr(visibleTile.popularCategory) <> "" then nodeCategory = SafeStr(visibleTile.popularCategory)
+    end if
+    if nodeCategory = "" then nodeCategory = "actual"
+    PraxiProviderLog("TV", "[Cache TV] etapa=construir_nodos | ms=" + nodeMs.ToStr() + " | categoria_inicial=" + nodeCategory + " | nodos=" + shown.ToStr() + " | canales=" + m.items.Count().ToStr() + " | overlay=" + LiveChannelStateCount().ToStr())
     LiveProbeLogBatch(shown)
     m.liveProbeOk = {}
     m.liveProbeOkCount = 0
