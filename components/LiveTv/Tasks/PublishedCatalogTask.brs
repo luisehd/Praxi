@@ -79,17 +79,27 @@ function PublishedCatalogValidateSources(manifest as Object) as Object
     sourceIds = manifest.sourceIds
     sourceMap = manifest.sources
     if sourceIds = invalid or Type(sourceIds) <> "roArray" or sourceMap = invalid or Type(sourceMap) <> "roAssociativeArray" then return result
+    if sourceIds.Count() < 3 or sourceIds.Count() > 4 then return result
     hasS1 = false : hasS2 = false
+    s1Available = false : s2Available = false
     availableCount = 0
+    seenSources = {}
     for each sourceId in sourceIds
         sourceCode = SafeStr(sourceId)
+        if not PublishedCatalogSourceAllowed(sourceCode) then return result
+        if seenSources.DoesExist(sourceCode) then return result
+        seenSources[sourceCode] = true
         if sourceCode = "S1" then hasS1 = true
         if sourceCode = "S2" then hasS2 = true
         source = sourceMap[sourceCode]
-        if source <> invalid and source.available = true then availableCount = availableCount + 1
+        if source <> invalid and source.metrics <> invalid and source.metrics.available = true
+            availableCount = availableCount + 1
+            if sourceCode = "S1" then s1Available = true
+            if sourceCode = "S2" then s2Available = true
+        end if
     end for
     result.available = availableCount
-    if not hasS1 or not hasS2 then return result
+    if not hasS1 or not hasS2 or not s1Available or not s2Available then return result
     if availableCount < 3 then return result
     result.ok = true
     result.reason = ""
@@ -108,7 +118,8 @@ function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Obj
     if manifest = invalid or catalog = invalid then return result
     if not PublishedCatalogInteger(manifest.schemaVersion) or manifest.schemaVersion <> 2 then result.reason = "manifiesto_schema_invalido" : return result
     if not PublishedCatalogInteger(manifest.generatedAtEpoch) or manifest.generatedAtEpoch <= 0 then result.reason = "manifiesto_fecha_invalida" : return result
-    if manifest.generatedAt = invalid or SafeStr(manifest.generatedAt).Trim() = "" then result.reason = "manifiesto_fecha_textual_ausente" : return result
+    generatedText = SafeStr(manifest.generatedAt)
+    if Len(generatedText) < 20 or Mid(generatedText, 5, 1) <> "-" or Mid(generatedText, 8, 1) <> "-" or Instr(1, generatedText, "T") = 0 then result.reason = "manifiesto_fecha_textual_invalida" : return result
     if not PublishedCatalogInteger(manifest.catalogBytes) or manifest.catalogBytes <= 0 then result.reason = "manifiesto_bytes_invalidos" : return result
     digestText = LCase(SafeStr(manifest.catalogSha256))
     if Len(digestText) <> 64 then result.reason = "manifiesto_sha_invalido" : return result
@@ -126,18 +137,30 @@ function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Obj
     if categories = invalid or Type(categories) <> "roArray" or categories.Count() = 0 then result.reason = "categorias_invalidas" : return result
     if channels.Count() <> manifest.counts.publicChannels then result.reason = "conteo_canales_distinto" : return result
     categoryTotal = 0
+    categoryIds = {}
+    expectedCategoryCounts = {}
+    actualCategoryCounts = {}
     for each category in categories
         if category = invalid or Type(category) <> "roAssociativeArray" then result.reason = "categoria_estructura_invalida" : return result
         if SafeStr(category.id).Trim() = "" or SafeStr(category.label).Trim() = "" then result.reason = "categoria_identidad_invalida" : return result
         if not PublishedCatalogInteger(category.count) or category.count <= 0 then result.reason = "categoria_conteo_invalido" : return result
+        categoryId = SafeStr(category.id)
+        if categoryIds.DoesExist(categoryId) then result.reason = "categoria_duplicada" : return result
+        categoryIds[categoryId] = true
+        expectedCategoryCounts[categoryId] = category.count
+        actualCategoryCounts[categoryId] = 0
         categoryTotal = categoryTotal + category.count
     end for
     if categoryTotal <> channels.Count() then result.reason = "conteo_categorias_distinto" : return result
-    allowedSources = ["S1", "S2", "S3", "S5"]
     for channelIndex = 0 to channels.Count() - 1
         channel = channels[channelIndex]
         if channel = invalid or Type(channel) <> "roAssociativeArray" then result.reason = "canal_estructura_invalida" : return result
-        if SafeStr(channel.id).Trim() = "" or SafeStr(channel.name).Trim() = "" then result.reason = "canal_identidad_invalida" : return result
+        channelId = SafeStr(channel.id).Trim()
+        if channelId = "" or SafeStr(channel.name).Trim() = "" then result.reason = "canal_identidad_invalida" : return result
+        if SafeStr(channel.channelCode) <> "DIRECT_MULTI:" + channelId then result.reason = "channel_code_invalido" : return result
+        categoryId = SafeStr(channel.categoryName)
+        if not categoryIds.DoesExist(categoryId) then result.reason = "categoria_canal_desconocida" : return result
+        actualCategoryCounts[categoryId] = actualCategoryCounts[categoryId] + 1
         urls = channel.candidateUrls
         sources = channel.candidateSources
         headersList = channel.candidateHeaders
@@ -160,6 +183,9 @@ function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Obj
         channel._popularSourceOrder = channel.popularSourceOrder
         channel._popularEntryOrder = channel.popularEntryOrder
         channel._isLocalLive = (channel.isLocalLive = true)
+    end for
+    for each categoryId in expectedCategoryCounts
+        if actualCategoryCounts[categoryId] <> expectedCategoryCounts[categoryId] then result.reason = "conteo_categoria_distinto" : return result
     end for
     result.ok = true
     result.reason = ""
