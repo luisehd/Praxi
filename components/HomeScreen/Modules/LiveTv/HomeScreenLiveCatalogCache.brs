@@ -164,64 +164,47 @@ sub OnPraxiTimeSynchronized()
 end sub
 
 sub StartLiveCatalogCacheDecision()
-    if m.liveCatalogGlobalProcess = true
-        if m.liveLocalLoaded = true then HideLiveEntryOverlay("cache_en_memoria")
+    snapshot = invalid
+    if m.global.GetField("publishedCatalogSnapshot") <> invalid then snapshot = m.global.publishedCatalogSnapshot
+    if snapshot <> invalid and snapshot.channels <> invalid and snapshot.categories <> invalid and snapshot.channelIndexes <> invalid
+        result = {
+            ok: true,
+            channels: snapshot.channels,
+            categories: snapshot.categories,
+            channelIndexes: snapshot.channelIndexes,
+            generatedAtEpoch: snapshot.generatedAtEpoch,
+            expiresAtEpoch: snapshot.expiresAtEpoch,
+            lastCheckEpoch: snapshot.lastCheckEpoch,
+            catalogSha256: snapshot.sha256,
+            catalogBytes: snapshot.bytes,
+            channelCount: snapshot.channels.Count(),
+            categoryCount: snapshot.categories.Count(),
+            origin: "memoria_global",
+            readMs: 0,
+            parseMs: 0
+        }
+        started = CreateObject("roTimespan")
+        started.Mark()
+        LiveCatalogApplyCachedResult(result, "valido")
+        PraxiProviderLog("TV", "CACHE catálogo | origen=memoria_global | decisión=usar | canales=" + snapshot.channels.Count().ToStr() + " | ms=" + Int(started.TotalMilliseconds()).ToStr())
+        m.liveCatalogCacheGeneratedAt = Int(snapshot.generatedAtEpoch)
+        m.liveCatalogCacheExpiresAt = Int(snapshot.expiresAtEpoch)
+        m.liveCatalogCacheProvisional = false
+        StartLiveCatalogRefreshIfAllowed()
         return
     end if
-    if m.liveCatalogRefreshTask <> invalid and m.liveLocalLoaded = true
-        HideLiveEntryOverlay("cache_en_memoria")
-        PraxiProviderLog("TV", "CACHE catálogo | origen=memoria | decisión=usar | refresco=ya_en_curso | canales=" + m.allPortalLiveChannels.Count().ToStr())
+    catalogState = "sin_iniciar"
+    if m.global.GetField("publishedCatalogState") <> invalid then catalogState = SafeStr(m.global.publishedCatalogState)
+    if catalogState = "cargando" or catalogState = "sin_iniciar"
+        PraxiProviderLog("TV", "CACHE catálogo | decisión=esperar_coordinador | estado=" + catalogState)
         return
     end if
-    if m.liveLocalLoaded = true and m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular")
-        HideLiveEntryOverlay("cache_en_memoria")
-        memoryEntry = m.liveSourceCache["popular"]
-        memoryAge = PraxiTimeNowEpoch() - Int(memoryEntry.fetchedAt)
-        m.liveCatalogCacheGeneratedAt = Int(memoryEntry.fetchedAt)
-        m.liveCatalogCacheExpiresAt = Int(memoryEntry.fetchedAt) + 691200
-        if memoryAge < 0 then memoryAge = 0
-        PraxiProviderLog("TV", "CACHE catálogo | origen=memoria | decisión=usar_y_actualizar | validez=valido | edadSeg=" + memoryAge.ToStr() + " | canales=" + m.allPortalLiveChannels.Count().ToStr())
-        m.liveCatalogCacheApplied = true
-        m.liveCatalogCacheMode = true
+    if catalogState = "fallido"
+        m.liveCatalogLocalFallbackPending = true
+        PraxiProviderLog("TV", "CACHE catálogo | respaldo_local=solicitado_al_coordinador")
         return
     end if
-    if PraxiTimeNowEpoch() <= 0 and m.liveSourceCache <> invalid and m.liveSourceCache.DoesExist("popular")
-        entry = m.liveSourceCache["popular"]
-        if entry <> invalid and entry.channels <> invalid and entry.byCategory <> invalid
-            m.liveCatalogPendingCache = {
-                ok: true, channels: entry.channels, categories: entry.categories,
-                channelIndexes: { byCategory: entry.byCategory, byId: entry.byId },
-                generatedAtEpoch: entry.fetchedAt, expiresAtEpoch: Int(entry.fetchedAt) + 691200, channelCount: entry.channels.Count(),
-                categoryCount: 0, bytes: 0, readMs: 0, parseMs: 0
-            }
-            if entry.categories <> invalid then m.liveCatalogPendingCache.categoryCount = entry.categories.Count()
-            if m.liveCatalogCacheDecisionTimer = invalid
-                m.liveCatalogCacheDecisionTimer = m.top.CreateChild("Timer")
-                m.liveCatalogCacheDecisionTimer.duration = 3.0
-                m.liveCatalogCacheDecisionTimer.repeat = false
-                m.liveCatalogCacheDecisionTimer.ObserveField("fire", "OnLiveCatalogCacheDecisionTimeout")
-            end if
-            m.liveCatalogCacheDecisionTimer.control = "stop"
-            m.liveCatalogCacheDecisionTimer.control = "start"
-            return
-        end if
-    end if
-    if m.liveCatalogCacheTask <> invalid then return
-    task = CreateObject("roSGNode", "LiveCatalogCacheTask")
-    if task = invalid
-        PraxiProviderLog("TV", "CACHE catálogo | lectura=no_disponible | decisión=procesar_desde_cero")
-        if m.liveGuideActive = true then StartLiveCatalogLocalFallbackIfNeeded()
-        return
-    end if
-    task.action = "read"
-    task.globalProcess = true
-    task.schemaVersion = 2
-    task.nowEpoch = PraxiTimeNowEpoch()
-    task.sourcesFingerprint = LiveCatalogSourcesFingerprint()
-    task.legacySourcesFingerprint = LiveCatalogLegacySourcesFingerprint()
-    task.ObserveField("result", "OnLiveCatalogCacheReadResult")
-    m.liveCatalogCacheTask = task
-    task.control = "RUN"
+    PraxiProviderLog("TV", "CACHE catálogo | decisión=sin_snapshot | estado=" + catalogState)
 end sub
 
 sub OnLiveCatalogCacheReadResult(event as Object)
