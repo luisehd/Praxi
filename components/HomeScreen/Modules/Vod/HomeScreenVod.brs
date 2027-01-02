@@ -670,7 +670,8 @@ sub StartVodPlayback(it as Object, seriesMode as Boolean, seriesId as String)
     m.player.channelCategory = m.sectionTitle.text
     m.player.channelNumber = ""
     m.vodWaterfallAttempt = 0
-    if it._isLiveHit = true or Left(SafeStr(it.channelCode), 7) = "DIRECT:" or Left(SafeStr(it.channelCode), 13) = "DIRECT_MULTI:" or IsValidStr(SafeStr(it.channelCode))
+    effectiveChannelCode = LiveProbeEffectiveChannelCode(it)
+    if it._isLiveHit = true or Left(effectiveChannelCode, 7) = "DIRECT:" or Left(effectiveChannelCode, 13) = "DIRECT_MULTI:" or IsValidStr(effectiveChannelCode)
         PlayLiveItem(m.gridIdx, true)
         return
     end if
