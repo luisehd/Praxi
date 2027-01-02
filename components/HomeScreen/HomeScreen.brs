@@ -509,6 +509,7 @@ sub OnSearchScreenItemSelected(event as Object)
             origin: "memoria_global"
         }
         LiveCatalogApplyCachedResult(catalogResult, "global")
+        LiveGuideStoreSource("all", catalogResult)
         resolvedChannel = LiveSearchResolveSnapshotChannel(raw)
         if resolvedChannel = invalid
             PraxiProviderLog("SEARCH", "Canal no abierto | motivo=identidad_ausente_en_snapshot")
