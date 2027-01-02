@@ -1328,6 +1328,9 @@ sub ExitLiveGuideToMenu()
     m.liveLocalLoaded = false
     m.liveCatalogCacheApplied = false
     m.liveCatalogCacheMode = false
+    m.liveCatalogCacheProvisional = false
+    m.liveCatalogCacheGeneratedAt = 0
+    m.liveCatalogCacheExpiresAt = 0
     SyncMenuVisibility()
     if m.menuHintLabel <> invalid then m.menuHintLabel.visible = true
 end sub
