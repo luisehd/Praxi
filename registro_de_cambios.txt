@@ -1,3 +1,10 @@
+## Build 575 | 01/01/2027 20:00 UTC-6 | TV en vivo · desacoplar arranque
+
+Motivo: La validación y persistencia del catálogo publicado bloqueaban intro y perfiles cuando no había caché vigente.
+Cambio: El arranque muestra la intro inmediatamente y actualiza en segundo plano; estado global cargando/listo/fallido y decisión de respaldo local al entrar a TV. Se eliminan prefijos duplicados en las rutas heredadas.
+Archivos: components/MainScene.brs, components/HomeScreen/HomeScreen.brs, components/HomeScreen/Modules/LiveTv/HomeScreenLiveCatalogCache.brs, components/LiveTv/Tasks/LiveCatalogCacheTask.brs, manifest, registro_de_cambios.txt.
+Validación e impacto: pendiente de CI BrighterScript/ZIP y prueba física; cambios acotados al arranque global y TV, sin modificar otros módulos.
+
 ## Build 574 | 01/01/2027 | TV en vivo · descargas asíncronas y diagnóstico de caché heredado
 
 Base: main build 573, commit 8885a6f665dab5fb7887675ff26d4ad009d4f26a. Conserva íntegro el cambio de PraxiYouTube de build 573. Build 574 corrige el runtime error &hf4 de build 572; no se reutiliza el número 573.

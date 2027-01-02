@@ -361,9 +361,11 @@ end sub
 sub StartLiveCatalogLocalFallbackIfNeeded()
     if m.liveCatalogLocalFallbackPending = true then return
     if m.liveLocalTask <> invalid then return
-    if m.global.publishedCatalogRefreshActive = true
+    catalogState = "fallido"
+    if m.global.GetField("publishedCatalogState") <> invalid then catalogState = SafeStr(m.global.publishedCatalogState)
+    if catalogState = "cargando" and m.global.publishedCatalogCacheValid <> true
         m.liveCatalogLocalFallbackPending = true
-        PraxiProviderLog("TV", "CACHE catálogo | respaldo_local=esperando_descarga_publicada")
+        PraxiProviderLog("TV", "CACHE catálogo | respaldo_local=esperando_descarga_publicada | estado=" + catalogState)
         return
     end if
     m.liveCatalogLocalFallbackPending = false
@@ -372,9 +374,16 @@ end sub
 
 sub OnPublishedCatalogRefreshActiveChanged(event as Object)
     if event.GetData() = true then return
+    OnPublishedCatalogStateChanged(event)
+end sub
+
+sub OnPublishedCatalogStateChanged(event as Object)
+    catalogState = "fallido"
+    if m.global.GetField("publishedCatalogState") <> invalid then catalogState = SafeStr(m.global.publishedCatalogState)
+    if catalogState = "cargando" then return
     if m.liveCatalogLocalFallbackPending <> true or m.liveGuideActive <> true then return
     m.liveCatalogLocalFallbackPending = false
-    PraxiProviderLog("TV", "CACHE catálogo | respaldo_local=revalidar_cache_tras_refresco")
+    PraxiProviderLog("TV", "CACHE catálogo | respaldo_local=revalidar_cache_tras_refresco | estado=" + catalogState)
     StartLiveCatalogCacheDecision()
 end sub
 

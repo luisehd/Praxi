@@ -10,8 +10,10 @@ sub init()
     if m.global.GetField("publishedCatalogRefreshActive") = invalid then m.global.AddField("publishedCatalogRefreshActive", "boolean", true)
     if m.global.GetField("liveLocalFallbackActive") = invalid then m.global.AddField("liveLocalFallbackActive", "boolean", true)
     if m.global.GetField("publishedCatalogCacheValid") = invalid then m.global.AddField("publishedCatalogCacheValid", "boolean", true)
+    if m.global.GetField("publishedCatalogState") = invalid then m.global.AddField("publishedCatalogState", "string", true)
     m.global.publishedCatalogRefreshActive = false
     m.global.publishedCatalogCacheValid = false
+    m.global.publishedCatalogState = "cargando"
     m.global.liveLocalFallbackActive = false
     m.global.ObserveField("liveLocalFallbackActive", "OnLiveLocalFallbackActiveChanged")
     m.publishedCatalogRefreshDeferred = false
@@ -27,6 +29,7 @@ sub init()
     m.publishedCatalogPreviousGeneratedAt = 0
     m.publishedCatalogLastCheckEpoch = 0
     m.publishedCatalogStartupReady = false
+    m.publishedCatalogState = "cargando"
     m.publishedCatalogRefreshTimer = m.top.FindNode("publishedCatalogRefreshTimer")
     m.publishedCatalogLoading = m.top.FindNode("publishedCatalogLoading")
     if m.publishedCatalogRefreshTimer <> invalid then m.publishedCatalogRefreshTimer.ObserveField("fire", "OnPublishedCatalogRefreshTimer")
@@ -66,7 +69,15 @@ sub StartPublishedCatalogStartup()
     service = m.top.FindNode("praxiTimeService")
     if service <> invalid then service.CallFunc("SyncIfStale")
     if m.publishedCatalogRefreshTimer <> invalid then m.publishedCatalogRefreshTimer.control = "start"
+    SetPublishedCatalogState("cargando")
     StartPublishedCatalogCacheRead()
+    CompletePublishedCatalogStartup()
+end sub
+
+sub SetPublishedCatalogState(state as String)
+    m.publishedCatalogState = state
+    m.global.publishedCatalogState = state
+    PraxiCacheTvLog("estado catálogo=" + state + " | cacheValido=" + MainSceneTern(m.publishedCatalogCacheValid, "si", "no"))
 end sub
 
 function MainSceneNowEpoch() as Integer
@@ -85,7 +96,7 @@ sub StartPublishedCatalogCacheRead()
     if task = invalid
         m.global.publishedCatalogCacheValid = false
         PraxiCacheTvLog("lectura inicial fallida | motivo=tarea_no_disponible")
-        if m.publishedCatalogLoading <> invalid then m.publishedCatalogLoading.visible = true
+        SetPublishedCatalogState("cargando")
         StartPublishedCatalogRefresh("inicio_sin_cache")
         return
     end if
@@ -109,6 +120,7 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
     if result <> invalid and result.ok = true
         m.publishedCatalogCacheValid = true
         m.global.publishedCatalogCacheValid = true
+        SetPublishedCatalogState("listo")
         m.publishedCatalogPreviousCount = Int(result.channelCount)
         m.publishedCatalogPreviousHash = SafeStr(result.catalogSha256)
         m.publishedCatalogPreviousGeneratedAt = Int(result.generatedAtEpoch)
@@ -136,8 +148,8 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
         m.global.publishedCatalogCacheValid = false
         m.publishedCatalogPreviousCount = 0
         m.publishedCatalogPreviousHash = ""
-        PraxiCacheTvLog("sin caché vigente | motivo=" + reason + " | decisión=descargar_antes_de_perfiles")
-        if m.publishedCatalogLoading <> invalid then m.publishedCatalogLoading.visible = true
+        PraxiCacheTvLog("sin caché vigente | motivo=" + reason + " | decisión=descargar_en_segundo_plano")
+        SetPublishedCatalogState("cargando")
         StartPublishedCatalogRefresh("inicio_sin_cache")
     end if
 end sub
@@ -165,6 +177,7 @@ sub StartPublishedCatalogRefresh(reason as String)
         m.global.publishedCatalogRefreshActive = false
         PraxiCacheTvLog("refresco fallido | etapa=crear_tarea | motivo=tarea_no_disponible")
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
+        SetPublishedCatalogState(MainSceneTern(m.publishedCatalogCacheValid, "listo", "fallido"))
         return
     end if
     task.ObserveField("result", "OnPublishedCatalogRefreshResult")
@@ -178,6 +191,7 @@ sub OnPublishedCatalogRefreshTimer(event as Object)
     if m.publishedCatalogCacheValid = true and m.publishedCatalogPreviousGeneratedAt > 0 and nowEpoch > 0 and nowEpoch - m.publishedCatalogPreviousGeneratedAt >= 691200
         m.publishedCatalogCacheValid = false
         m.global.publishedCatalogCacheValid = false
+        SetPublishedCatalogState("cargando")
         PraxiCacheTvLog("caché vencido | edadMayorA=8d | decisión=refrescar")
     end if
     StartPublishedCatalogRefresh("programada_6h")
@@ -201,6 +215,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
         reason = "resultado_invalido"
         if result <> invalid then reason = SafeStr(result.reason)
         PraxiCacheTvLog("descarga fallida | motivo=" + reason + " | cacheAnterior=" + MainSceneTern(m.publishedCatalogCacheValid, "conservada", "ausente") + " | respaldoLocal=al_entrar_a_TV")
+        SetPublishedCatalogState(MainSceneTern(m.publishedCatalogCacheValid, "listo", "fallido"))
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
     end if
@@ -209,6 +224,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     if generated <= 0 or (nowEpoch > 0 and generated > nowEpoch + 300)
         m.global.publishedCatalogRefreshActive = false
         PraxiCacheTvLog("publicación rechazada | motivo=fecha_generacion_futura_o_invalida")
+        SetPublishedCatalogState(MainSceneTern(m.publishedCatalogCacheValid, "listo", "fallido"))
         result.catalog = invalid
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
@@ -217,6 +233,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     if nowEpoch > 0 and nowEpoch - generated > 691200
         m.global.publishedCatalogRefreshActive = false
         PraxiCacheTvLog("publicación rechazada | motivo=manifiesto_mayor_a_8_días")
+        SetPublishedCatalogState(MainSceneTern(m.publishedCatalogCacheValid, "listo", "fallido"))
         result.catalog = invalid
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
@@ -224,6 +241,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     if m.publishedCatalogCacheValid = true and m.publishedCatalogPreviousCount > 0 and newCount * 100 < m.publishedCatalogPreviousCount * 90
         m.global.publishedCatalogRefreshActive = false
         PraxiCacheTvLog("publicación rechazada | motivo=caida_mayor_al_10_por_ciento | canalesAnteriores=" + m.publishedCatalogPreviousCount.ToStr() + " | canalesNuevos=" + newCount.ToStr())
+        SetPublishedCatalogState(MainSceneTern(m.publishedCatalogCacheValid, "listo", "fallido"))
         result.catalog = invalid
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
@@ -234,6 +252,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
         if nowEpoch > 0 then MainScenePersistCatalogMeta(m.publishedCatalogPreviousGeneratedAt, newHash, Int(result.catalogBytes), newCount, nowEpoch)
         m.publishedCatalogLastCheckEpoch = nowEpoch
         PraxiCacheTvLog("sin cambios | canales=" + newCount.ToStr() + " | sha256=coincidente | caché=conservada")
+        SetPublishedCatalogState("listo")
         result.catalog = invalid
         return
     end if
@@ -242,6 +261,7 @@ sub OnPublishedCatalogRefreshResult(event as Object)
     if cacheTask = invalid
         m.global.publishedCatalogRefreshActive = false
         PraxiCacheTvLog("escritura fallida | etapa=crear_tarea | motivo=tarea_no_disponible")
+        SetPublishedCatalogState(MainSceneTern(m.publishedCatalogCacheValid, "listo", "fallido"))
         result.catalog = invalid
         if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
         return
@@ -285,10 +305,12 @@ sub OnPublishedCatalogWriteResult(event as Object)
         m.publishedCatalogMeta = { lastUpdateEpoch: pending.generatedAtEpoch, hash: pending.sha256, count: pending.count, bytes: pending.bytes }
         MainScenePersistCatalogMeta(pending.generatedAtEpoch, pending.sha256, pending.bytes, pending.count, pending.lastCheckEpoch)
         PraxiCacheTvLog("catálogo publicado persistido | canales=" + pending.count.ToStr() + " | categorías=" + pending.categoryCount.ToStr() + " | sha256=" + Left(pending.sha256, 12) + " | vigencia=8d")
+        SetPublishedCatalogState("listo")
     else
         reason = "resultado_invalido"
         if result <> invalid then reason = SafeStr(result.reason)
         PraxiCacheTvLog("persistencia publicada no confirmada | motivo=" + reason + " | cacheAnterior=" + MainSceneTern(m.publishedCatalogCacheValid, "conservada", "ausente"))
+        SetPublishedCatalogState(MainSceneTern(m.publishedCatalogCacheValid, "listo", "fallido"))
     end if
     if not m.publishedCatalogStartupReady then CompletePublishedCatalogStartup()
 end sub

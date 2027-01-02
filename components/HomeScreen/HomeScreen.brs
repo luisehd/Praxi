@@ -100,6 +100,9 @@ sub init()
     if m.global.GetField("publishedCatalogRefreshActive") <> invalid
         m.global.ObserveField("publishedCatalogRefreshActive", "OnPublishedCatalogRefreshActiveChanged")
     end if
+    if m.global.GetField("publishedCatalogState") <> invalid
+        m.global.ObserveField("publishedCatalogState", "OnPublishedCatalogStateChanged")
+    end if
     catalogRegistry = CreateObject("roRegistrySection", "PraxiTvCatalog")
     if catalogRegistry <> invalid
         savedCount = Int(Val(catalogRegistry.Read("channelCount")))
