@@ -377,7 +377,7 @@ function LiveCatalogCacheCopyWithoutRuntimeFields(channel as Object) as Object
     if channel = invalid then return invalid
     copied = {}
     for each fieldName in channel
-        isRuntimeField = (fieldName = "_snapshotIndex" or fieldName = "_favoriteKey" or fieldName = "_favoriteInactive" or fieldName = "probeBand" or fieldName = "probeElapsed" or fieldName = "probeSpanish" or fieldName = "probeHeight" or fieldName = "probeQuality" or fieldName = "_effectiveChannel")
+        isRuntimeField = (fieldName = "_snapshotIndex" or fieldName = "_favoriteKey" or fieldName = "_favoriteInactive" or fieldName = "probeBand" or fieldName = "probeElapsed" or fieldName = "probeSpanish" or fieldName = "probeHeight" or fieldName = "probeQuality" or fieldName = "probeAspectRank" or fieldName = "candidateSourceIndexes" or fieldName = "playbackSourceOrder" or fieldName = "effectiveChannelCode" or fieldName = "_effectiveChannel")
         if not isRuntimeField then copied[fieldName] = channel[fieldName]
     end for
     return copied
@@ -1429,11 +1429,13 @@ sub LiveCatalogCacheRead()
         m.top.result = { ok: false, exists: true, reason: "json_corrupto", bytes: bytes, readMs: readMs, parseMs: parseMs }
         return
     end if
-    ' Elimina residuos runtime de cachés de prueba antes de validar el DTO.
+    ' Elimina residuos runtime heredados de builds de prueba antes de validar el DTO.
     if LiveCatalogCacheIsArrayType(Type(parsed.channels))
         for each parsedChannel in parsed.channels
-            if LiveCatalogCacheIsAssociativeArrayType(Type(parsedChannel)) and parsedChannel.DoesExist("_snapshotIndex")
-                parsedChannel.Delete("_snapshotIndex")
+            if LiveCatalogCacheIsAssociativeArrayType(Type(parsedChannel))
+                for each runtimeField in ["_snapshotIndex", "_favoriteKey", "_favoriteInactive", "probeBand", "probeElapsed", "probeSpanish", "probeHeight", "probeQuality", "probeAspectRank", "candidateSourceIndexes", "playbackSourceOrder", "effectiveChannelCode", "_effectiveChannel"]
+                    if parsedChannel.DoesExist(runtimeField) then parsedChannel.Delete(runtimeField)
+                end for
             end if
         end for
     end if

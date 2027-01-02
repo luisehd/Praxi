@@ -760,7 +760,7 @@ sub DoOpenItem(idx as Integer)
             PlayLiveItem(idx, true)
             return
         end if
-        samePlaying = (m.player.visible and not m.liveFullscreen and SafeStr(m.player.channelCode) <> "" and SafeStr(m.player.channelCode) = SafeStr(it.channelCode))
+        samePlaying = (m.player.visible and not m.liveFullscreen and SafeStr(m.player.channelCode) <> "" and SafeStr(m.player.channelCode) = LiveProbeEffectiveChannelCode(it))
         if samePlaying
             m.liveFullscreen = true
             m.fullPanelMode = ""

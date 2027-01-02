@@ -452,6 +452,8 @@ sub AppendLiveProbeChannelToList(channel as Object, key as String)
     m.liveProbeLoadedKeys[key] = true
     m.items.Push(channel)
     newIndex = m.items.Count() - 1
+    nodeClock = CreateObject("roTimespan")
+    if nodeClock <> invalid then nodeClock.Mark()
     if m.liveGuideActive = true
         if m.liveGuideChannelKeys = invalid then m.liveGuideChannelKeys = {}
         m.liveGuideChannelKeys[key] = true
@@ -470,6 +472,12 @@ sub AppendLiveProbeChannelToList(channel as Object, key as String)
             AppendLiveChannelRow(m.liveListGroup, channel, newIndex, Int((newIndex - m.rowOffset) / 3) * 228)
         end if
     end if
+    nodeMs = 0
+    if nodeClock <> invalid then nodeMs = Int(nodeClock.TotalMilliseconds())
+    if m.liveCacheNodeBuildMs = invalid then m.liveCacheNodeBuildMs = 0
+    if m.liveCacheNodeBuildCount = invalid then m.liveCacheNodeBuildCount = 0
+    m.liveCacheNodeBuildMs = m.liveCacheNodeBuildMs + nodeMs
+    m.liveCacheNodeBuildCount = m.liveCacheNodeBuildCount + 1
 end sub
 sub UpdateLiveLoadMoreControl()
     if m.liveProbeBatchActive = true then return

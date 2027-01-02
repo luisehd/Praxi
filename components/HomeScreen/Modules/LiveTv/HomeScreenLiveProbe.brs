@@ -312,8 +312,19 @@ function LiveProbeKeyOf(channel as Object) as String
     return key
 end function
 
+function LiveProbeChannelField(channel as Object, fieldName as String) as Dynamic
+    if channel = invalid then return invalid
+    return LiveChannelRuntimeGet(channel, fieldName, channel[fieldName])
+end function
+
+function LiveProbeEffectiveChannelCode(channel as Object) as String
+    if channel = invalid then return ""
+    return SafeStr(LiveChannelRuntimeGet(channel, "effectiveChannelCode", SafeStr(channel.channelCode)))
+end function
+
 function LiveProbeUrlOf(channel as Object) as String
-    if channel.candidateUrls <> invalid and channel.candidateUrls.Count() > 0 then return SafeStr(channel.candidateUrls[0])
+    urls = LiveProbeChannelField(channel, "candidateUrls")
+    if urls <> invalid and urls.Count() > 0 then return SafeStr(urls[0])
     return SafeStr(channel.url)
 end function
 
@@ -324,43 +335,61 @@ function LiveProbeNeedsCheck(url as String) as Boolean
 end function
 
 function BuildLiveProbeCandidates() as Object
-    out=[]
+    filterClock = CreateObject("roTimespan")
+    if filterClock <> invalid then filterClock.Mark()
+    out = []
+    sourceCount = 0
+    filteredCount = 0
     m.liveProbePrevalidated = {}
-    if m.liveFavoritesMode=true
-        if m.liveFavoritesCurrentPageMatches<>invalid then return m.liveFavoritesCurrentPageMatches
+    if m.liveFavoritesMode = true
+        if m.liveFavoritesCurrentPageMatches <> invalid then out = m.liveFavoritesCurrentPageMatches
+        filterMs = 0
+        if filterClock <> invalid then filterMs = Int(filterClock.TotalMilliseconds())
+        PraxiProviderLog("TV", "[Cache TV] etapa=filtrar | ms=" + filterMs.ToStr() + " | categoria_inicial=favoritos | entrada=" + out.Count().ToStr() + " | salida=" + out.Count().ToStr() + " | overlay=" + LiveChannelStateCount().ToStr())
         return out
     end if
-    sourceChannels=LiveChannelsForCurrentCategory()
-    if sourceChannels=invalid then return out
-    useCache=LiveFixedListActive()
-    if m.liveProbeSkippedRegistry = invalid then m.liveProbeSkippedRegistry=0
+    sourceChannels = LiveChannelsForCurrentCategory()
+    if sourceChannels = invalid then sourceChannels = []
+    sourceCount = sourceChannels.Count()
+    useCache = LiveFixedListActive()
+    if m.liveProbeSkippedRegistry = invalid then m.liveProbeSkippedRegistry = 0
     for each channel in sourceChannels
-        if channel<>invalid and not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name),"","")
-            key=LiveProbeKeyOf(channel)
-            if key<>"" and m.liveProbeLoadedKeys[key]<>true
+        if channel <> invalid and not IsLocked(channel) and not PraxiLiveChannelExcluded(SafeStr(channel.name), "", "")
+            key = LiveProbeKeyOf(channel)
+            if key <> "" and m.liveProbeLoadedKeys[key] <> true
                 if useCache and LiveNoResponseIsRegistered(channel)
-                    m.liveProbeSkippedRegistry=m.liveProbeSkippedRegistry+1
-                    m.liveProbeLoadedKeys[key]=true
+                    m.liveProbeSkippedRegistry = m.liveProbeSkippedRegistry + 1
+                    m.liveProbeLoadedKeys[key] = true
                 else
-                    cached=invalid
-                    if useCache and m.liveProbeResultCache<>invalid then cached=m.liveProbeResultCache[key]
-                    if cached<>invalid and LiveProbeCacheMatches(channel,cached)
-                        LiveProbeApplySessionCache(channel,cached)
-                        if cached.show=true
+                    cached = invalid
+                    if useCache and m.liveProbeResultCache <> invalid then cached = m.liveProbeResultCache[key]
+                    if cached <> invalid and LiveProbeCacheMatches(channel, cached)
+                        LiveProbeApplySessionCache(channel, cached)
+                        if cached.show = true
                             m.liveProbePrevalidated[key] = true
                             out.Push(channel)
                         else
-                            m.liveProbeLoadedKeys[key]=true
+                            m.liveProbeLoadedKeys[key] = true
                         end if
                     else
-                        if cached<>invalid then m.liveProbeResultCache.Delete(key)
+                        if cached <> invalid then m.liveProbeResultCache.Delete(key)
                         out.Push(channel)
                     end if
                 end if
             end if
+        else
+            filteredCount = filteredCount + 1
         end if
     end for
-    ' Los candidatos con caché válida permanecen en la misma cola que los nuevos; el resultado se presenta por orden editorial.
+    filterMs = 0
+    if filterClock <> invalid then filterMs = Int(filterClock.TotalMilliseconds())
+    categoryLabel = SafeStr(m.liveActivePopularCategory)
+    if categoryLabel = "" and m.liveGuideCategories <> invalid and m.liveGuideLastCategoryIndex >= 0 and m.liveGuideLastCategoryIndex < m.liveGuideCategories.Count()
+        categoryLabel = SafeStr(m.liveGuideCategories[m.liveGuideLastCategoryIndex].name)
+    end if
+    if categoryLabel = "" then categoryLabel = "actual"
+    PraxiProviderLog("TV", "[Cache TV] etapa=filtrar | ms=" + filterMs.ToStr() + " | categoria_inicial=" + categoryLabel + " | entrada=" + sourceCount.ToStr() + " | salida=" + out.Count().ToStr() + " | descartados=" + filteredCount.ToStr() + " | overlay=" + LiveChannelStateCount().ToStr())
+    ' Los candidatos con caché válida permanecen en la misma cola que los nuevos; se conserva el orden editorial.
     return out
 end function
 
@@ -745,79 +774,106 @@ end function
 
 ' Campos de orden de una alternativa: nivel jerárquico, disponibilidad, métricas, calidad y aprendizaje final.
 function LiveAltItem(channel as Object, channelKey as String, index as Integer) as Object
+    urls = LiveProbeChannelField(channel, "candidateUrls")
+    qualities = LiveProbeChannelField(channel, "candidateQualities")
+    sources = LiveProbeChannelField(channel, "candidateSources")
+    spanishValues = LiveProbeChannelField(channel, "candidateSpanish")
+    bandValues = LiveProbeChannelField(channel, "candidateBands")
+    heightValues = LiveProbeChannelField(channel, "candidateHeights")
+    elapsedValues = LiveProbeChannelField(channel, "candidateElapsed")
+    aspectValues = LiveProbeChannelField(channel, "candidateAspectRanks")
     band = 3
-    if channel.candidateBands <> invalid and index < channel.candidateBands.Count() then band = channel.candidateBands[index]
+    if bandValues <> invalid and index < bandValues.Count() then band = bandValues[index]
     available = (band < 3)
     spanish = false
-    if channel.candidateSpanish <> invalid and index < channel.candidateSpanish.Count() then spanish = (channel.candidateSpanish[index] = true)
+    if spanishValues <> invalid and index < spanishValues.Count() then spanish = (spanishValues[index] = true)
     height = 0
-    if channel.candidateHeights <> invalid and index < channel.candidateHeights.Count() then height = channel.candidateHeights[index]
+    if heightValues <> invalid and index < heightValues.Count() then height = heightValues[index]
     elapsed = -1.0
-    if channel.candidateElapsed <> invalid and index < channel.candidateElapsed.Count() then elapsed = channel.candidateElapsed[index]
+    if elapsedValues <> invalid and index < elapsedValues.Count() then elapsed = elapsedValues[index]
     quality = 2
-    if channel.candidateQualities <> invalid and index < channel.candidateQualities.Count() then quality = LiveQualityRankOf(SafeStr(channel.candidateQualities[index]))
-    learned = LivePlaybackLearnedScore(channelKey, SafeStr(channel.candidateUrls[index]))
+    if qualities <> invalid and index < qualities.Count() then quality = LiveQualityRankOf(SafeStr(qualities[index]))
+    learned = LivePlaybackLearnedScore(channelKey, SafeStr(urls[index]))
     bestElapsed = -1.0
     bestHeight = 0
-    for candidateIndex = 0 to channel.candidateUrls.Count() - 1
+    for candidateIndex = 0 to urls.Count() - 1
         candidateBand = 3
-        if channel.candidateBands <> invalid and candidateIndex < channel.candidateBands.Count() then candidateBand = channel.candidateBands[candidateIndex]
+        if bandValues <> invalid and candidateIndex < bandValues.Count() then candidateBand = bandValues[candidateIndex]
         candidateElapsed = -1.0
-        if channel.candidateElapsed <> invalid and candidateIndex < channel.candidateElapsed.Count() then candidateElapsed = channel.candidateElapsed[candidateIndex]
+        if elapsedValues <> invalid and candidateIndex < elapsedValues.Count() then candidateElapsed = elapsedValues[candidateIndex]
         candidateHeight = 0
-        if channel.candidateHeights <> invalid and candidateIndex < channel.candidateHeights.Count() then candidateHeight = channel.candidateHeights[candidateIndex]
+        if heightValues <> invalid and candidateIndex < heightValues.Count() then candidateHeight = heightValues[candidateIndex]
         if candidateBand < 3 and candidateElapsed >= 0 and (bestElapsed < 0 or candidateElapsed < bestElapsed) then bestElapsed = candidateElapsed
         if candidateBand < 3 and candidateHeight > bestHeight then bestHeight = candidateHeight
     end for
     source = "--"
-    if channel.candidateSources <> invalid and index < channel.candidateSources.Count() then source = SafeStr(channel.candidateSources[index])
+    if sources <> invalid and index < sources.Count() then source = SafeStr(sources[index])
     aspectRank = 1
-    if channel.candidateAspectRanks <> invalid and index < channel.candidateAspectRanks.Count() then aspectRank = channel.candidateAspectRanks[index]
+    if aspectValues <> invalid and index < aspectValues.Count() then aspectRank = aspectValues[index]
     priority = LiveAlternativePriorityTier(spanish, source, elapsed, height, bestElapsed, bestHeight)
     return { index: index, seq: index, band: band, elapsed: elapsed, available: available, spanish: spanish, learned: learned, height: height, aspectRank: aspectRank, quality: quality, priority: priority }
 end function
 
 ' Reordena las alternativas de un canal para reproducir: la primera es la que se abre.
-sub LiveApplyPlaybackScoreOrder(channel as Object)
-    if channel = invalid or channel.candidateUrls = invalid or channel.candidateUrls.Count() < 2 then return
+function LiveProbeCopyArray(source as Dynamic) as Object
+    copied = []
+    if source = invalid then return copied
+    for each value in source
+        copied.Push(value)
+    end for
+    return copied
+end function
+
+function LiveProbeCopyHeaders(source as Dynamic) as Object
+    copied = []
+    if source = invalid then return copied
+    for each sourceHeaders in source
+        headerCopy = {}
+        if sourceHeaders <> invalid and Type(sourceHeaders) = "roAssociativeArray"
+            for each headerName in sourceHeaders
+                headerCopy[headerName] = sourceHeaders[headerName]
+            end for
+        end if
+        copied.Push(headerCopy)
+    end for
+    return copied
+end function
+
+function LiveApplyPlaybackScoreOrder(channel as Object) as Object
+    urlsSource = LiveProbeChannelField(channel, "candidateUrls")
+    if channel = invalid then return { urls: [], headers: [], sources: [], channelCode: "" }
+    if urlsSource = invalid or urlsSource.Count() = 0
+        LiveChannelRuntimeSet(channel, "playbackSourceOrder", [])
+        LiveChannelRuntimeSet(channel, "effectiveChannelCode", SafeStr(channel.channelCode))
+        return { urls: [], headers: [], sources: [], channelCode: SafeStr(channel.channelCode) }
+    end if
     channelKey = LiveProbeKeyOf(channel)
     items = []
-    for i = 0 to channel.candidateUrls.Count() - 1
+    for i = 0 to urlsSource.Count() - 1
         items.Push(LiveAltItem(channel, channelKey, i))
     end for
     LiveAltSort(items)
-    urls=[]:headers=[]:qualities=[]:sources=[]:declaredSpanish=[]:declaredDual=[]:spanish=[]:bands=[]:heights=[]:aspectRanks=[]:elapsed=[]
+    headersSource = LiveProbeChannelField(channel, "candidateHeaders")
+    sourcesSource = LiveProbeChannelField(channel, "candidateSources")
+    sourceIndexes = LiveProbeChannelField(channel, "candidateSourceIndexes")
+    urls = []
+    headers = []
+    sources = []
+    playbackOrder = []
     for each item in items
         index = item.index
-        urls.Push(channel.candidateUrls[index])
-        if channel.candidateHeaders <> invalid and index < channel.candidateHeaders.Count() then headers.Push(channel.candidateHeaders[index]) else headers.Push({})
-        if channel.candidateQualities <> invalid and index < channel.candidateQualities.Count() then qualities.Push(channel.candidateQualities[index]) else qualities.Push("other")
-        if channel.candidateSources <> invalid and index < channel.candidateSources.Count() then sources.Push(channel.candidateSources[index]) else sources.Push("--")
-        isDeclaredSpanish = false
-        if channel.candidateDeclaredSpanish <> invalid and index < channel.candidateDeclaredSpanish.Count() then isDeclaredSpanish = channel.candidateDeclaredSpanish[index]
-        declaredSpanish.Push(isDeclaredSpanish)
-        isDeclaredDual = false
-        if channel.candidateDeclaredDual <> invalid and index < channel.candidateDeclaredDual.Count() then isDeclaredDual = channel.candidateDeclaredDual[index]
-        declaredDual.Push(isDeclaredDual)
-        isSpanish = false
-        if channel.candidateSpanish <> invalid and index < channel.candidateSpanish.Count() then isSpanish = channel.candidateSpanish[index]
-        spanish.Push(isSpanish)
-        band = 3
-        if channel.candidateBands <> invalid and index < channel.candidateBands.Count() then band = channel.candidateBands[index]
-        bands.Push(band)
-        height = 0
-        if channel.candidateHeights <> invalid and index < channel.candidateHeights.Count() then height = channel.candidateHeights[index]
-        heights.Push(height)
-        aspectRank = 1
-        if channel.candidateAspectRanks <> invalid and index < channel.candidateAspectRanks.Count() then aspectRank = channel.candidateAspectRanks[index]
-        aspectRanks.Push(aspectRank)
-        elapsedMs = -1.0
-        if channel.candidateElapsed <> invalid and index < channel.candidateElapsed.Count() then elapsedMs = channel.candidateElapsed[index]
-        elapsed.Push(elapsedMs)
+        urls.Push(urlsSource[index])
+        if headersSource <> invalid and index < headersSource.Count() then headers.Push(headersSource[index]) else headers.Push({})
+        if sourcesSource <> invalid and index < sourcesSource.Count() then sources.Push(sourcesSource[index]) else sources.Push("--")
+        sourceIndex = index
+        if sourceIndexes <> invalid and index < sourceIndexes.Count() then sourceIndex = sourceIndexes[index]
+        playbackOrder.Push(sourceIndex)
     end for
-    channel.candidateUrls=urls:channel.candidateHeaders=headers:channel.candidateQualities=qualities:channel.candidateSources=sources:channel.candidateDeclaredSpanish=declaredSpanish:channel.candidateDeclaredDual=declaredDual:channel.candidateSpanish=spanish:channel.candidateBands=bands:channel.candidateHeights=heights:channel.candidateAspectRanks=aspectRanks:channel.candidateElapsed=elapsed
-    channel.channelCode="DIRECT_MULTI:"+SafeStr(urls[0])
-end sub
+    effectiveCode = "DIRECT_MULTI:" + SafeStr(urls[0])
+    LiveChannelRuntimeSet(channel, "playbackSourceOrder", playbackOrder)
+    LiveChannelRuntimeSet(channel, "effectiveChannelCode", effectiveCode)
+    return { urls: urls, headers: headers, sources: sources, channelCode: effectiveCode, sourceOrder: playbackOrder }
+end function
 
 function LiveProbeArrayHasIndex(items as Object,target as Integer) as Boolean
     if items=invalid then return false
@@ -827,9 +883,10 @@ function LiveProbeArrayHasIndex(items as Object,target as Integer) as Boolean
     return false
 end function
 function LiveProbeCacheMatches(channel as Object,cache as Object) as Boolean
-    if channel=invalid or cache=invalid or channel.candidateUrls=invalid or cache.originalUrls=invalid then return false
-    if channel.candidateUrls.Count()<>cache.originalUrls.Count() then return false
-    for each url in channel.candidateUrls
+    channelUrls = LiveProbeChannelField(channel, "candidateUrls")
+    if channel=invalid or cache=invalid or channelUrls=invalid or cache.originalUrls=invalid then return false
+    if channelUrls.Count()<>cache.originalUrls.Count() then return false
+    for each url in channelUrls
         found=false
         for each originalUrl in cache.originalUrls
             if SafeStr(url)=SafeStr(originalUrl) then found=true
@@ -862,8 +919,19 @@ sub LiveProbeCacheSetOrder(cache as Object,order as Object)
 end sub
 sub LiveProbeApplySessionCache(channel as Object,cache as Object)
     if channel=invalid or cache=invalid or cache.urls=invalid or cache.urls.Count()=0 then return
-    channel.candidateUrls=cache.urls:channel.candidateHeaders=cache.headers:channel.candidateQualities=cache.qualities:channel.candidateSources=cache.sources:channel.candidateDeclaredSpanish=cache.declaredSpanish:channel.candidateDeclaredDual=cache.declaredDual:channel.candidateSpanish=cache.spanish:channel.candidateBands=cache.bands:channel.candidateHeights=cache.heights:channel.candidateAspectRanks=cache.aspectRanks:channel.candidateElapsed=cache.elapsed
-    channel.channelCode="DIRECT_MULTI:"+SafeStr(cache.urls[0])
+    LiveChannelRuntimeSet(channel, "candidateUrls", LiveProbeCopyArray(cache.urls))
+    LiveChannelRuntimeSet(channel, "candidateHeaders", LiveProbeCopyHeaders(cache.headers))
+    LiveChannelRuntimeSet(channel, "candidateQualities", LiveProbeCopyArray(cache.qualities))
+    LiveChannelRuntimeSet(channel, "candidateSources", LiveProbeCopyArray(cache.sources))
+    LiveChannelRuntimeSet(channel, "candidateDeclaredSpanish", LiveProbeCopyArray(cache.declaredSpanish))
+    LiveChannelRuntimeSet(channel, "candidateDeclaredDual", LiveProbeCopyArray(cache.declaredDual))
+    LiveChannelRuntimeSet(channel, "candidateSpanish", LiveProbeCopyArray(cache.spanish))
+    LiveChannelRuntimeSet(channel, "candidateBands", LiveProbeCopyArray(cache.bands))
+    LiveChannelRuntimeSet(channel, "candidateHeights", LiveProbeCopyArray(cache.heights))
+    LiveChannelRuntimeSet(channel, "candidateAspectRanks", LiveProbeCopyArray(cache.aspectRanks))
+    LiveChannelRuntimeSet(channel, "candidateElapsed", LiveProbeCopyArray(cache.elapsed))
+    LiveChannelRuntimeSet(channel, "candidateSourceIndexes", LiveProbeCopyArray(cache.orderedIndexes))
+    LiveChannelRuntimeSet(channel, "effectiveChannelCode", "DIRECT_MULTI:" + SafeStr(cache.urls[0]))
     LiveProbeSetChannelRank(channel,cache)
 end sub
 function LiveProbeMergeIndexes(a as Object,b as Object) as Object

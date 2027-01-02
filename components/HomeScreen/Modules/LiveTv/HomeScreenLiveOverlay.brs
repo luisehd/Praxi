@@ -50,6 +50,34 @@ sub LiveChannelStateClear()
     m.liveEffectiveChannelCache = {}
 end sub
 
+function LiveChannelRuntimeKey(channel as Object) as String
+    if channel = invalid then return ""
+    key = LiveProbeKeyOf(channel)
+    if key = "" then key = LiveFavoriteKey(channel)
+    if key = "" then return ""
+    return "probe|" + key
+end function
+
+function LiveChannelRuntimeGet(channel as Object, fieldName as String, defaultValue = invalid as Dynamic) as Dynamic
+    if channel = invalid or fieldName = "" then return defaultValue
+    if channel._snapshotIndex <> invalid
+        return LiveChannelStateGet(Int(channel._snapshotIndex), fieldName, defaultValue)
+    end if
+    syntheticKey = LiveChannelRuntimeKey(channel)
+    if syntheticKey = "" then return defaultValue
+    return LiveSyntheticStateGet(syntheticKey, fieldName, defaultValue)
+end function
+
+sub LiveChannelRuntimeSet(channel as Object, fieldName as String, value as Dynamic)
+    if channel = invalid or fieldName = "" then return
+    if channel._snapshotIndex <> invalid
+        LiveChannelStateSet(Int(channel._snapshotIndex), fieldName, value)
+    else
+        syntheticKey = LiveChannelRuntimeKey(channel)
+        if syntheticKey <> "" then LiveSyntheticStateSet(syntheticKey, fieldName, value)
+    end if
+end sub
+
 function LiveChannelStateCount() as Integer
     if m.liveChannelState = invalid then return 0
     return m.liveChannelStateCreatedCount

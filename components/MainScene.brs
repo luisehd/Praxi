@@ -139,6 +139,31 @@ sub StartPublishedCatalogCacheRead()
     task.control = "RUN"
 end sub
 
+function PublishedCatalogIsRuntimeField(fieldName as String) as Boolean
+    return (fieldName = "_snapshotIndex" or fieldName = "_favoriteKey" or fieldName = "_favoriteInactive" or fieldName = "probeBand" or fieldName = "probeElapsed" or fieldName = "probeSpanish" or fieldName = "probeHeight" or fieldName = "probeQuality" or fieldName = "probeAspectRank" or fieldName = "candidateSourceIndexes" or fieldName = "playbackSourceOrder" or fieldName = "effectiveChannelCode" or fieldName = "_effectiveChannel")
+end function
+
+function PublishedCatalogRuntimeContentSha(result as Object) as String
+    if result = invalid or result.channels = invalid or result.categories = invalid then return ""
+    cleanChannels = []
+    for each sourceChannel in result.channels
+        if sourceChannel <> invalid
+            cleanChannel = {}
+            for each fieldName in sourceChannel
+                if not PublishedCatalogIsRuntimeField(fieldName) then cleanChannel[fieldName] = sourceChannel[fieldName]
+            end for
+            cleanChannels.Push(cleanChannel)
+        end if
+    end for
+    payload = FormatJson({ channels: cleanChannels, categories: result.categories })
+    if payload = invalid or payload = "" then return ""
+    bytes = CreateObject("roByteArray")
+    digest = CreateObject("roEVPDigest")
+    if bytes = invalid or digest = invalid or digest.Setup("sha256") <> 0 then return ""
+    bytes.FromAsciiString(payload)
+    return LCase(SafeStr(digest.Process(bytes)))
+end function
+
 function PublishPublishedCatalogSnapshot(result as Object, origin as String, publish as Boolean) as Object
     if result = invalid or result.channels = invalid or result.categories = invalid or result.channelIndexes = invalid then return invalid
     snapshotHash = SafeStr(result.sha256)
@@ -146,15 +171,7 @@ function PublishPublishedCatalogSnapshot(result as Object, origin as String, pub
     snapshotBytes = result.bytes
     if snapshotBytes = invalid then snapshotBytes = result.catalogBytes
     runtimeSnapshotHash = snapshotHash
-    if runtimeSnapshotHash = ""
-        runtimePayload = FormatJson({ channels: result.channels, categories: result.categories })
-        runtimeBytes = CreateObject("roByteArray")
-        runtimeDigest = CreateObject("roEVPDigest")
-        if runtimePayload <> invalid and runtimePayload <> "" and runtimeBytes <> invalid and runtimeDigest <> invalid and runtimeDigest.Setup("sha256") = 0
-            runtimeBytes.FromAsciiString(runtimePayload)
-            runtimeSnapshotHash = LCase(SafeStr(runtimeDigest.Process(runtimeBytes)))
-        end if
-    end if
+    if runtimeSnapshotHash = "" then runtimeSnapshotHash = PublishedCatalogRuntimeContentSha(result)
     ' Índice runtime asignado tras validar y obtener/verificar SHA; nunca se serializa.
     for snapshotIndex = 0 to result.channels.Count() - 1
         channel = result.channels[snapshotIndex]

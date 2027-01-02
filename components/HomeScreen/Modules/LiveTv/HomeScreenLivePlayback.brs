@@ -85,22 +85,24 @@ sub PlayLiveItem(idx as Integer, fullscreen as Boolean)
     m.player.localLiveHeaders = []
     m.player.localLiveSourceCodes = []
     if it._isLocalLive = true and it.candidateUrls <> invalid and it.candidateUrls.Count() > 0
-        LiveApplyPlaybackScoreOrder(it)
+        playbackOptions = LiveApplyPlaybackScoreOrder(it)
         m.player.localLiveChannelKey = LiveProbeKeyOf(it)
-        m.player.localLiveUrls = it.candidateUrls
-        if it.candidateHeaders <> invalid then m.player.localLiveHeaders = it.candidateHeaders
-        if it.candidateSources <> invalid then m.player.localLiveSourceCodes = it.candidateSources
+        if playbackOptions <> invalid
+            m.player.localLiveUrls = playbackOptions.urls
+            m.player.localLiveHeaders = playbackOptions.headers
+            m.player.localLiveSourceCodes = playbackOptions.sources
+        end if
     end if
     m.recoveryGeneration = m.recoveryGeneration + 1
     m.player.requestGeneration = m.recoveryGeneration
     m.recoveryState = "LOADING"
     m.switchingLive = true
-    m.player.channelCode = it.channelCode
+    m.player.channelCode = LiveProbeEffectiveChannelCode(it)
     m.tvBufferLogged = false
     m.liveLoadClock = CreateObject("roTimespan")
     m.liveLoadClock.Mark()
     PraxiProviderLog("TV", "SELECCIÓN: " + SafeStr(it.name) + " · categoría " + catName)
-    PraxiProviderLog("TV", "OPCIONES: orden de fuentes" + LiveSourceCodesText(it.candidateSources))
+    PraxiProviderLog("TV", "OPCIONES: orden de fuentes" + LiveSourceCodesText(m.player.localLiveSourceCodes))
     PraxiProviderLog("TV", "CARGA: iniciada")
     if fullscreen then m.player.poke = true
     if isPreview

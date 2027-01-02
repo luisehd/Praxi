@@ -287,7 +287,7 @@ sub Select_()
                 ShowLiveChannelSearchDialog()
             else if m.player.visible and SafeStr(m.player.channelCode) <> ""
                 if m.gridIdx >= 0 and m.gridIdx < m.items.Count()
-                    if SafeStr(m.player.channelCode) = SafeStr(m.items[m.gridIdx].channelCode)
+                    if SafeStr(m.player.channelCode) = LiveProbeEffectiveChannelCode(m.items[m.gridIdx])
                         m.liveFullscreen = true
                         LiveProbeInterrupt()
                         m.fullPanelMode = ""
