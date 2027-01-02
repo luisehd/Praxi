@@ -1725,6 +1725,25 @@ sub LiveCatalogCacheWrite()
         json = invalid : document = invalid : catalog = invalid
         return
     end if
+    jsonBytes = CreateObject("roByteArray")
+    if jsonBytes = invalid
+        m.top.result = { ok: false, stage: "serializar", reason: "bytearray_no_disponible", cacheAnterior: cacheAnterior }
+        return
+    end if
+    jsonBytes.FromAsciiString(json)
+    bytesJson = jsonBytes.Count()
+    digest = CreateObject("roEVPDigest")
+    if digest = invalid or digest.Setup("sha256") <> 0
+        m.top.result = { ok: false, stage: "hash_json", reason: "sha256_no_disponible", cacheAnterior: cacheAnterior }
+        return
+    end if
+    expectedJsonSha = LCase(SafeStr(digest.Process(jsonBytes)))
+    jsonBytes = invalid
+    if expectedJsonSha = ""
+        m.top.result = { ok: false, stage: "hash_json", reason: "sha256_vacio", cacheAnterior: cacheAnterior }
+        return
+    end if
+    LiveCatalogCacheWriteStage("serializar", writeClock, stageClock, " | bytesJson=" + bytesJson.ToStr() + " | sha256=" + Left(expectedJsonSha, 12))
     expectedGeneratedEpoch = LiveCatalogCacheEpoch(document.generatedAtEpoch)
     expectedExpiresEpoch = expectedGeneratedEpoch + 691200&
     LiveCatalogCacheWriteStage("escribir_nuevo", writeClock, stageClock)
