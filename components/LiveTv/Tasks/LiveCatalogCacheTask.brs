@@ -1508,6 +1508,77 @@ sub LiveCatalogCacheRead()
     }
 end sub
 
+function LiveCatalogCacheVerifyFile(path as String, fs as Object, expectedBytes as Integer, expectedSha as String) as Object
+    status = { ok: false, reason: "archivo_ausente", bytes: 0, sha256: "" }
+    if fs = invalid or fs.Exists(path) <> true then return status
+    stat = fs.Stat(path)
+    if stat = invalid or stat.type <> "file"
+        status.reason = "stat_invalido"
+        return status
+    end if
+    actualBytes = Int(stat.size)
+    status.bytes = actualBytes
+    if actualBytes <> expectedBytes
+        status.reason = "tamano_distinto"
+        return status
+    end if
+    content = ReadAsciiFile(path)
+    if content = ""
+        status.reason = "lectura_vacia"
+        return status
+    end if
+    bytes = CreateObject("roByteArray")
+    if bytes = invalid
+        status.reason = "bytearray_no_disponible"
+        return status
+    end if
+    bytes.FromAsciiString(content)
+    if bytes.Count() <> expectedBytes
+        status.reason = "bytes_leidos_distintos"
+        return status
+    end if
+    digest = CreateObject("roEVPDigest")
+    if digest = invalid or digest.Setup("sha256") <> 0
+        status.reason = "sha256_no_disponible"
+        return status
+    end if
+    actualSha = LCase(SafeStr(digest.Process(bytes)))
+    status.sha256 = actualSha
+    if actualSha = "" or actualSha <> LCase(expectedSha)
+        status.reason = "sha256_distinto"
+        return status
+    end if
+    status.ok = true
+    status.reason = "verificado"
+    return status
+end function
+
+function LiveCatalogCacheRestoreBackup(fs as Object, path as String, newPath as String, backupPath as String, hadOld as Boolean, expectedBytes as Integer, expectedSha as String, writeClock as Object, stageClock as Object) as Object
+    LiveCatalogCacheWriteStage("restaurar_respaldo", writeClock, stageClock)
+    if fs = invalid then return { ok: false, reason: "filesystem_no_disponible" }
+    if hadOld
+        if fs.Exists(path) and fs.Exists(backupPath)
+            currentNew = LiveCatalogCacheVerifyFile(path, fs, expectedBytes, expectedSha)
+            if currentNew.ok
+                fs.Delete(path)
+            else
+                fs.Delete(backupPath)
+            end if
+        end if
+        if fs.Exists(path) <> true and fs.Exists(backupPath)
+            if not MoveFile(backupPath, path) then return { ok: false, reason: "mover_respaldo_fallo" }
+        end if
+        if fs.Exists(path) <> true then return { ok: false, reason: "cache_anterior_no_restaurada" }
+    else
+        if fs.Exists(path)
+            currentNew = LiveCatalogCacheVerifyFile(path, fs, expectedBytes, expectedSha)
+            if currentNew.ok then fs.Delete(path)
+        end if
+    end if
+    if fs.Exists(newPath) and not fs.Delete(newPath) then return { ok: false, reason: "nuevo_no_eliminable" }
+    return { ok: true, reason: "restaurado" }
+end function
+
 sub LiveCatalogCacheWrite()
     writeClock = CreateObject("roTimespan")
     writeClock.Mark()
