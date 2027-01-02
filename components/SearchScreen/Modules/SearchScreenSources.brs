@@ -126,7 +126,7 @@ sub SearchStartLive(generation as Integer)
         m.sources.live.status = "loading"
         return
     end if
-    task = CreateObject("roSGNode", "LiveLocalTask")
+    task = CreateObject("roSGNode", "LiveSourceTask")
     if task = invalid
         m.sources.live.status = "error"
         m.sources.live.reason = "No se pudo crear la tarea."
