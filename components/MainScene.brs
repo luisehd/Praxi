@@ -32,8 +32,6 @@ sub init()
     m.global.publishedCatalogLastCheckEpoch = 0
     m.global.publishedCatalogNextRefreshEpoch = 0
     m.global.liveLocalFallbackActive = false
-    m.global.ObserveField("liveLocalFallbackActive", "OnLiveLocalFallbackActiveChanged")
-    m.publishedCatalogRefreshDeferred = false
     m.startupReady = true
     m.startupStarted = false
     m.publishedCatalogCacheReadTask = invalid
@@ -270,7 +268,6 @@ sub StartPublishedCatalogRefresh(reason as String)
         return
     end if
     if m.publishedCatalogLocalTask <> invalid
-        m.publishedCatalogRefreshDeferred = true
         PraxiCacheTvLog("solicitud_coalescida | operación=respaldo_local | motivo=" + reason)
         return
     end if
@@ -317,12 +314,7 @@ sub OnPublishedCatalogRefreshTimer(event as Object)
     StartPublishedCatalogRefresh("programada_6h")
 end sub
 
-sub OnLiveLocalFallbackActiveChanged(event as Object)
-    if event.GetData() = true then return
-    if m.publishedCatalogRefreshDeferred <> true then return
-    m.publishedCatalogRefreshDeferred = false
-    StartPublishedCatalogRefresh("reprogramada_tras_respaldo_local")
-end sub
+
 
 sub OnPublishedCatalogRefreshResult(event as Object)
     task = event.GetRoSGNode()
