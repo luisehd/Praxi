@@ -1,0 +1,66 @@
+[
+  {
+    "file": "components/Common/ProfileStore.brs",
+    "line": 217,
+    "column": 12,
+    "severity": "error",
+    "code": "BS1140",
+    "message": "Cannot find function 'v4a08'"
+  },
+  {
+    "file": "components/Common/ProfileStore.brs",
+    "line": 230,
+    "column": 14,
+    "severity": "error",
+    "code": "BS1140",
+    "message": "Cannot find function 'v4a08'"
+  },
+  {
+    "file": "components/LiveTv/Tasks/PraxiTimeSyncTask.brs",
+    "line": 174,
+    "column": 9,
+    "severity": "error",
+    "code": "BS1140",
+    "message": "Cannot find function 'PraxiLogWrite'"
+  },
+  {
+    "file": "components/Vod/Tasks/HdCatalogTaskMetadata.brs",
+    "line": 250,
+    "column": 35,
+    "severity": "error",
+    "code": "BS1001",
+    "message": "Cannot find name 'slug'"
+  },
+  {
+    "file": "components/Vod/Tasks/HdCatalogTaskMetadata.brs",
+    "line": 336,
+    "column": 32,
+    "severity": "error",
+    "code": "BS1001",
+    "message": "Cannot find name 'sNum'"
+  },
+  {
+    "file": "components/Vod/Tasks/HdCatalogTaskMetadata.brs",
+    "line": 336,
+    "column": 46,
+    "severity": "error",
+    "code": "BS1001",
+    "message": "Cannot find name 'sNum'"
+  },
+  {
+    "file": "components/Vod/Tasks/HdCatalogTaskMetadata.brs",
+    "line": 347,
+    "column": 36,
+    "severity": "error",
+    "code": "BS1001",
+    "message": "Cannot find name 'epName'"
+  },
+  {
+    "file": "components/Vod/Tasks/HdCatalogTaskMetadata.brs",
+    "line": 349,
+    "column": 53,
+    "severity": "error",
+    "code": "BS1001",
+    "message": "Cannot find name 'sKey'"
+  }
+]

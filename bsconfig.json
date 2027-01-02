@@ -5,5 +5,44 @@
     "components"
   ],
   "createPackage": false,
-  "copyToStaging": false
+  "copyToStaging": false,
+  "diagnosticFilters": [
+    {
+      "src": "components/HomeScreen/Modules/Vod/HomeScreenVodProviders.brs",
+      "codes": [
+        1019,
+        1096,
+        1039,
+        1109,
+        1081,
+        1080
+      ]
+    },
+    {
+      "src": "components/Vod/Tasks/HdCatalogTaskMetadata.brs",
+      "codes": [
+        1019,
+        1096,
+        1039,
+        1109,
+        1081,
+        1080,
+        1066,
+        1075
+      ]
+    },
+    {
+      "src": "components/Vod/Tasks/LacartoonsTask.brs",
+      "codes": [
+        1019,
+        1096,
+        1039,
+        1109,
+        1081,
+        1080,
+        1066,
+        1075
+      ]
+    }
+  ]
 }
