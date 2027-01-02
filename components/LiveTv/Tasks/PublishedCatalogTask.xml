@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PublishedCatalogTask" extends="Task">
+    <interface>
+        <field id="result" type="assocarray" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Common/PraxiStringUtils.brs" />
+    <script type="text/brightscript" uri="pkg:/components/LiveTv/Tasks/PublishedCatalogTask.brs" />
+</component>

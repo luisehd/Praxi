@@ -1,0 +1,263 @@
+sub init()
+    m.top.functionName = "runPublishedCatalog"
+end sub
+
+function PublishedCatalogInteger(value as Dynamic) as Boolean
+    if value = invalid then return false
+    valueType = Type(value)
+    if valueType <> "Integer" and valueType <> "roInteger" and valueType <> "LongInteger" and valueType <> "roLongInteger" and valueType <> "Float" and valueType <> "roFloat" and valueType <> "Double" and valueType <> "roDouble" then return false
+    return (value MOD 1) = 0
+end function
+
+function PublishedCatalogFetchText(url as String) as Object
+    transfer = CreateObject("roUrlTransfer")
+    if transfer = invalid then return { ok: false, reason: "transfer_no_disponible", httpCode: 0, body: "" }
+    transfer.SetUrl(url)
+    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.InitClientCertificates()
+    body = transfer.GetToString()
+    code = transfer.GetResponseCode()
+    transfer = invalid
+    if code <> 200 or body = invalid or body = ""
+        return { ok: false, reason: "descarga_http", httpCode: code, body: "" }
+    end if
+    return { ok: true, reason: "", httpCode: code, body: body }
+end function
+
+function PublishedCatalogSafeUrl(value as Dynamic) as Boolean
+    if value = invalid then return false
+    if Type(value) <> "String" and Type(value) <> "roString" then return false
+    url = value.Trim()
+    if url = "" or url <> value then return false
+    lowerUrl = LCase(url)
+    return Left(lowerUrl, 7) = "http://" or Left(lowerUrl, 8) = "https://"
+end function
+
+function PublishedCatalogSafeHeaderValue(value as Dynamic) as Boolean
+    if value = invalid then return false
+    if Type(value) <> "String" and Type(value) <> "roString" then return false
+    textValue = value
+    if textValue.Trim() = "" then return false
+    if Instr(1, textValue, Chr(10)) > 0 or Instr(1, textValue, Chr(13)) > 0 then return false
+    return true
+end function
+
+function PublishedCatalogHeaderMap(source as Dynamic) as Object
+    result = { ok: false, headers: {}, reason: "headers_tipo_invalido" }
+    if source = invalid or Type(source) <> "roAssociativeArray" then return result
+    for each rawName in source
+        name = LCase(SafeStr(rawName).Trim())
+        value = source[rawName]
+        if name <> "http-referrer" and name <> "http-user-agent"
+            result.reason = "header_no_permitido"
+            return result
+        end if
+        if not PublishedCatalogSafeHeaderValue(value)
+            result.reason = "header_valor_invalido"
+            return result
+        end if
+        if name = "http-referrer"
+            result.headers["Referer"] = value
+        else
+            result.headers["User-Agent"] = value
+        end if
+    end for
+    result.ok = true
+    result.reason = ""
+    return result
+end function
+
+function PublishedCatalogArrayAligned(channel as Object, fieldName as String, expectedCount as Integer) as Boolean
+    value = channel[fieldName]
+    if value = invalid then return true
+    if Type(value) <> "roArray" then return false
+    return value.Count() = expectedCount
+end function
+
+function PublishedCatalogValidateSources(manifest as Object) as Object
+    result = { ok: false, reason: "fuentes_invalidas", available: 0 }
+    sourceIds = manifest.sourceIds
+    sourceMap = manifest.sources
+    if sourceIds = invalid or Type(sourceIds) <> "roArray" or sourceMap = invalid or Type(sourceMap) <> "roAssociativeArray" then return result
+    hasS1 = false : hasS2 = false
+    availableCount = 0
+    for each sourceId in sourceIds
+        sourceCode = SafeStr(sourceId)
+        if sourceCode = "S1" then hasS1 = true
+        if sourceCode = "S2" then hasS2 = true
+        source = sourceMap[sourceCode]
+        if source <> invalid and source.available = true then availableCount = availableCount + 1
+    end for
+    result.available = availableCount
+    if not hasS1 or not hasS2 then return result
+    if availableCount < 3 then return result
+    result.ok = true
+    result.reason = ""
+    return result
+end function
+
+function PublishedCatalogValidateAndNormalize(manifest as Object, catalog as Object) as Object
+    result = { ok: false, reason: "catalogo_invalido", channelCount: 0, categoryCount: 0, sourceCount: 0 }
+    if manifest = invalid or catalog = invalid then return result
+    if not PublishedCatalogInteger(manifest.schemaVersion) or manifest.schemaVersion <> 2 then result.reason = "manifiesto_schema_invalido" : return result
+    if not PublishedCatalogInteger(manifest.generatedAtEpoch) or manifest.generatedAtEpoch <= 0 then result.reason = "manifiesto_fecha_invalida" : return result
+    if manifest.generatedAt = invalid or SafeStr(manifest.generatedAt).Trim() = "" then result.reason = "manifiesto_fecha_textual_ausente" : return result
+    if not PublishedCatalogInteger(manifest.catalogBytes) or manifest.catalogBytes <= 0 then result.reason = "manifiesto_bytes_invalidos" : return result
+    digestText = LCase(SafeStr(manifest.catalogSha256))
+    if Len(digestText) <> 64 then result.reason = "manifiesto_sha_invalido" : return result
+    for digestIndex = 1 to Len(digestText)
+        if Instr(1, "0123456789abcdef", Mid(digestText, digestIndex, 1)) = 0 then result.reason = "manifiesto_sha_invalido" : return result
+    end for
+    sourceStatus = PublishedCatalogValidateSources(manifest)
+    if not sourceStatus.ok then result.reason = sourceStatus.reason : return result
+    if not PublishedCatalogInteger(manifest.counts.publicChannels) or manifest.counts.publicChannels <= 0 then result.reason = "manifiesto_conteo_invalido" : return result
+    if not PublishedCatalogInteger(catalog.schemaVersion) or catalog.schemaVersion <> 2 then result.reason = "catalogo_schema_invalido" : return result
+    channels = catalog.channels
+    categories = catalog.categories
+    if channels = invalid or Type(channels) <> "roArray" or channels.Count() = 0 then result.reason = "canales_invalidos" : return result
+    if categories = invalid or Type(categories) <> "roArray" or categories.Count() = 0 then result.reason = "categorias_invalidas" : return result
+    if channels.Count() <> manifest.counts.publicChannels then result.reason = "conteo_canales_distinto" : return result
+    categoryTotal = 0
+    for each category in categories
+        if category = invalid or Type(category) <> "roAssociativeArray" then result.reason = "categoria_estructura_invalida" : return result
+        if SafeStr(category.id).Trim() = "" or SafeStr(category.label).Trim() = "" then result.reason = "categoria_identidad_invalida" : return result
+        if not PublishedCatalogInteger(category.count) or category.count <= 0 then result.reason = "categoria_conteo_invalido" : return result
+        categoryTotal = categoryTotal + category.count
+    end for
+    if categoryTotal <> channels.Count() then result.reason = "conteo_categorias_distinto" : return result
+    allowedSources = ["S1", "S2", "S3", "S5"]
+    for channelIndex = 0 to channels.Count() - 1
+        channel = channels[channelIndex]
+        if channel = invalid or Type(channel) <> "roAssociativeArray" then result.reason = "canal_estructura_invalida" : return result
+        if SafeStr(channel.id).Trim() = "" or SafeStr(channel.name).Trim() = "" then result.reason = "canal_identidad_invalida" : return result
+        urls = channel.candidateUrls
+        sources = channel.candidateSources
+        headersList = channel.candidateHeaders
+        if urls = invalid or Type(urls) <> "roArray" or urls.Count() = 0 then result.reason = "alternativas_ausentes" : return result
+        if sources = invalid or Type(sources) <> "roArray" or sources.Count() <> urls.Count() then result.reason = "fuentes_desalineadas" : return result
+        if headersList = invalid or Type(headersList) <> "roArray" or headersList.Count() <> urls.Count() then result.reason = "cabeceras_desalineadas" : return result
+        for each optionalField in ["candidateQualities", "candidateDeclaredSpanish", "candidateDeclaredDual", "candidateSourceNames", "candidateSpanish", "candidateBands", "candidateHeights", "candidateAspectRanks", "candidateElapsed"]
+            if not PublishedCatalogArrayAligned(channel, optionalField, urls.Count()) then result.reason = "alternativas_desalineadas" : return result
+        end for
+        for optionIndex = 0 to urls.Count() - 1
+            if not PublishedCatalogSafeUrl(urls[optionIndex]) then result.reason = "url_alternativa_invalida" : return result
+            sourceCode = SafeStr(sources[optionIndex])
+            if allowedSources.Index(sourceCode) < 0 then result.reason = "fuente_alternativa_invalida" : return result
+            headerStatus = PublishedCatalogHeaderMap(headersList[optionIndex])
+            if not headerStatus.ok then result.reason = headerStatus.reason : return result
+            headersList[optionIndex] = headerStatus.headers
+        end for
+        channel._popularEditorialKey = SafeStr(channel.popularEditorialKey)
+        channel._popularCatalogOrder = channel.popularCatalogOrder
+        channel._popularSourceOrder = channel.popularSourceOrder
+        channel._popularEntryOrder = channel.popularEntryOrder
+        channel._isLocalLive = (channel.isLocalLive = true)
+    end for
+    result.ok = true
+    result.reason = ""
+    result.channelCount = channels.Count()
+    result.categoryCount = categories.Count()
+    result.sourceCount = sourceStatus.available
+    return result
+end function
+
+sub runPublishedCatalog()
+    manifestUrl = "https://raw.githubusercontent.com/luisehd/Praxi-Datos/publicados/manifiesto.json"
+    catalogUrl = "https://raw.githubusercontent.com/luisehd/Praxi-Datos/publicados/catalogo.json"
+    tempPath = "cachefs:/praxi_tv_published_download.tmp"
+    fs = CreateObject("roFileSystem")
+    if fs = invalid
+        m.top.result = { ok: false, reason: "filesystem_no_disponible" }
+        return
+    end if
+    if fs.Exists(tempPath) then fs.Delete(tempPath)
+    manifestResponse = PublishedCatalogFetchText(manifestUrl)
+    if not manifestResponse.ok
+        m.top.result = { ok: false, reason: "manifiesto_descarga_fallida", httpCode: manifestResponse.httpCode }
+        return
+    end if
+    manifest = ParseJson(manifestResponse.body)
+    manifestResponse = invalid
+    if manifest = invalid or Type(manifest) <> "roAssociativeArray"
+        m.top.result = { ok: false, reason: "manifiesto_json_invalido" }
+        return
+    end if
+    manifestCheck = PublishedCatalogValidateSources(manifest)
+    if not manifestCheck.ok
+        m.top.result = { ok: false, reason: manifestCheck.reason }
+        return
+    end if
+    transfer = CreateObject("roUrlTransfer")
+    if transfer = invalid
+        m.top.result = { ok: false, reason: "transfer_no_disponible" }
+        return
+    end if
+    transfer.SetUrl(catalogUrl)
+    transfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    transfer.InitClientCertificates()
+    downloaded = transfer.GetToFile(tempPath)
+    httpCode = transfer.GetResponseCode()
+    transfer = invalid
+    if not downloaded or httpCode <> 200 or fs.Exists(tempPath) <> true
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        m.top.result = { ok: false, reason: "catalogo_descarga_fallida", httpCode: httpCode }
+        return
+    end if
+    bytes = CreateObject("roByteArray")
+    if bytes = invalid or not bytes.ReadFile(tempPath)
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        m.top.result = { ok: false, reason: "catalogo_lectura_binaria_fallida" }
+        return
+    end if
+    actualBytes = bytes.Count()
+    if actualBytes <> manifest.catalogBytes
+        bytes = invalid
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        m.top.result = { ok: false, reason: "catalogo_tamano_distinto", expectedBytes: manifest.catalogBytes, actualBytes: actualBytes }
+        return
+    end if
+    digest = CreateObject("roEVPDigest")
+    if digest = invalid or digest.Setup("sha256") <> 0
+        bytes = invalid
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        m.top.result = { ok: false, reason: "sha256_no_disponible" }
+        return
+    end if
+    actualSha = LCase(SafeStr(digest.Process(bytes)))
+    bytes = invalid
+    expectedSha = LCase(SafeStr(manifest.catalogSha256))
+    if actualSha <> expectedSha
+        if fs.Exists(tempPath) then fs.Delete(tempPath)
+        m.top.result = { ok: false, reason: "catalogo_sha256_distinto" }
+        return
+    end if
+    catalogText = ReadAsciiFile(tempPath)
+    if fs.Exists(tempPath) then fs.Delete(tempPath)
+    if catalogText = ""
+        m.top.result = { ok: false, reason: "catalogo_texto_vacio" }
+        return
+    end if
+    catalog = ParseJson(catalogText)
+    catalogText = invalid
+    if catalog = invalid or Type(catalog) <> "roAssociativeArray"
+        m.top.result = { ok: false, reason: "catalogo_json_invalido" }
+        return
+    end if
+    catalogCheck = PublishedCatalogValidateAndNormalize(manifest, catalog)
+    if not catalogCheck.ok
+        catalog = invalid
+        m.top.result = { ok: false, reason: catalogCheck.reason }
+        return
+    end if
+    m.top.result = {
+        ok: true, reason: "", catalog: catalog,
+        generatedAtEpoch: manifest.generatedAtEpoch,
+        generatedAt: SafeStr(manifest.generatedAt),
+        catalogSha256: expectedSha,
+        catalogBytes: actualBytes,
+        channelCount: catalogCheck.channelCount,
+        categoryCount: catalogCheck.categoryCount,
+        sourceCount: catalogCheck.sourceCount,
+        praxiMainSha: SafeStr(manifest.praxiMainSha)
+    }
+end sub
