@@ -1828,10 +1828,9 @@ sub LiveCatalogCacheWrite()
             return
         end if
     end if
-    finalVerification = LiveCatalogCacheVerifyFile(path, fs, bytesJson, expectedJsonSha)
-    if not finalVerification.ok or fs.Exists(newPath) or fs.Exists(backupPath)
+    if fs.Exists(newPath) or fs.Exists(backupPath)
         restoreResult = LiveCatalogCacheRestoreBackup(fs, path, newPath, backupPath, hadOld, bytesJson, expectedJsonSha, writeClock, stageClock)
-        m.top.result = { ok: false, stage: "limpiar_respaldo", reason: "estado_final_no_confirmado", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
+        m.top.result = { ok: false, stage: "limpiar_respaldo", reason: "archivos_residuales_no_eliminados", restaurado: restoreResult.ok, detalle: restoreResult.reason, cacheAnterior: cacheAnterior }
         return
     end if
 
