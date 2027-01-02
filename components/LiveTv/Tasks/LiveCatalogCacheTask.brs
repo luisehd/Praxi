@@ -1482,6 +1482,9 @@ sub LiveCatalogCacheRead()
     indexes = LiveCatalogCacheBuildIndexes(channels)
     generatedAt = parsedGenerated
     generatedCdmx = SafeStr(parsed.generatedAtCdmx)
+    catalogSha256 = SafeStr(parsed.catalogSha256)
+    catalogBytes = LiveCatalogCacheInt(parsed.catalogBytes)
+    lastCheckEpoch = LiveCatalogCacheEpoch(parsed.lastCheckEpoch)
     parsed = invalid
     m.top.result = {
         ok: true, exists: true, reason: "",
@@ -1490,7 +1493,7 @@ sub LiveCatalogCacheRead()
         channels: channels, categories: categories, channelIndexes: indexes,
         bytes: bytes, readMs: readMs, parseMs: parseMs,
         channelCount: channels.Count(), categoryCount: categories.Count(), origin: origin,
-        catalogSha256: SafeStr(parsed.catalogSha256), catalogBytes: LiveCatalogCacheInt(parsed.catalogBytes), lastCheckEpoch: LiveCatalogCacheEpoch(parsed.lastCheckEpoch)
+        catalogSha256: catalogSha256, catalogBytes: catalogBytes, lastCheckEpoch: lastCheckEpoch
     }
 end sub
 
