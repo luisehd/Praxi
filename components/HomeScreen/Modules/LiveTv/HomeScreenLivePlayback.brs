@@ -256,6 +256,8 @@ function StartLiveLocalRefresh(idx as Integer) as Boolean
     if refreshSource = "" then refreshSource = "spa"
     task.sourceKey = refreshSource
     task.refreshChannelId = LiveReconnectIdentityKey(m.items[idx])
+    ' El índice solo identifica el objeto publicado; la tarea no recibe ni conserva su referencia.
+    task.refreshChannelIndex = LiveProbeSnapshotIndexOf(m.items[idx])
     task.cancelRequested = false
     task.ObserveField("result", "OnLiveLocalRefreshResult")
     m.liveLocalRefreshTask = task
@@ -321,8 +323,25 @@ sub OnLiveLocalRefreshResult(event as Object)
     end if
     m.liveLocalRefreshTask = invalid
     wantedId = SafeStr(task.refreshChannelId)
+    wantedSnapshotIndex = -1
+    if task.refreshChannelIndex <> invalid then wantedSnapshotIndex = Int(task.refreshChannelIndex)
     idx = -1
-    if wantedId <> ""
+    if wantedId <> "" and wantedSnapshotIndex >= 0
+        ' Un canal publicado se resuelve por índice y se valida además su identidad estable.
+        for itemIndex = 0 to m.items.Count() - 1
+            currentChannel = m.items[itemIndex]
+            if currentChannel <> invalid and currentChannel._snapshotIndex <> invalid
+                if Int(currentChannel._snapshotIndex) = wantedSnapshotIndex
+                    currentId = LiveReconnectIdentityKey(currentChannel)
+                    if LCase(currentId) = LCase(wantedId)
+                        idx = itemIndex
+                        exit for
+                    end if
+                end if
+            end if
+        end for
+    else if wantedId <> ""
+        ' Los favoritos sintéticos no tienen índice de snapshot: se resuelven por identidad.
         for itemIndex = 0 to m.items.Count() - 1
             currentId = LiveReconnectIdentityKey(m.items[itemIndex])
             if LCase(currentId) = LCase(wantedId)

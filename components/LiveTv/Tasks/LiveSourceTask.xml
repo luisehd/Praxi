@@ -6,6 +6,7 @@
         <field id="refreshGeneration" type="integer" value="-1" />
         <field id="playbackGeneration" type="integer" value="-1" />
         <field id="refreshChannelId" type="string" value="" />
+        <field id="refreshChannelIndex" type="integer" value="-1" />
         <field id="sourceKey" type="string" value="spa" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Common/PraxiLog.brs" />
