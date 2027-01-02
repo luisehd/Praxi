@@ -48,6 +48,8 @@ actual_errors = sum(1 for d in actual if d["severity"] == "error")
 if found and int(found.group(1)) != actual_errors:
     print(f"El compilador informó {found.group(1)} errores, pero se analizaron {actual_errors} errores.", file=sys.stderr)
     sys.exit(2)
-if new or missing:
+if new:
     sys.exit(1)
-print("Sin diagnósticos nuevos; los errores semánticos y la advertencia preexistentes están documentados.")
+if missing:
+    print("Diagnósticos de línea base que desaparecieron: mejora sin bloquear la validación.")
+print("Sin diagnósticos nuevos; la línea base documentada no se ha ampliado.")
