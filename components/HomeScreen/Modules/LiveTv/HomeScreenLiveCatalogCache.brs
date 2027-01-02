@@ -3,33 +3,13 @@
 
 ' Refresco global: se ejecuta desde HomeScreen, sin depender de abrir la guía TV.
 sub StartLiveCatalogGlobalRefresh(reason as String)
-    if m.liveCatalogGlobalProcess = true or m.liveCatalogGlobalCacheTask <> invalid or m.liveCatalogGlobalTask <> invalid or m.liveCatalogCacheWriteTask <> invalid or m.liveCatalogRefreshTask <> invalid or m.liveLocalTask <> invalid
-        PraxiCacheTvLog("actualización omitida | motivo=en_curso | solicitud=" + reason)
-        return
-    end if
-    m.liveCatalogGlobalProcess = true
-    m.liveCatalogGlobalReason = reason
-    PraxiCacheTvLog("actualización iniciada | motivo=" + reason)
-    readTask = CreateObject("roSGNode", "LiveCatalogCacheTask")
-    if readTask = invalid
-        PraxiCacheTvLog("actualización fallida | etapa=leer_cache | motivo=tarea_no_disponible")
-        m.liveCatalogGlobalProcess = false
-        return
-    end if
-    readTask.action = "read"
-    readTask.globalProcess = true
-    readTask.schemaVersion = 2
-    readTask.nowEpoch = PraxiTimeNowEpoch()
-    readTask.sourcesFingerprint = LiveCatalogSourcesFingerprint()
-    readTask.legacySourcesFingerprint = LiveCatalogLegacySourcesFingerprint()
-    readTask.ObserveField("result", "OnLiveCatalogGlobalCacheReadResult")
-    m.liveCatalogGlobalCacheTask = readTask
-    readTask.control = "RUN"
+    if m.global.GetField("publishedCatalogRefreshRequest") = invalid then return
+    m.global.publishedCatalogRefreshRequest = { reason: reason }
+    PraxiCacheTvLog("solicitud de refresco enviada al coordinador | motivo=" + reason)
 end sub
 
 sub OnLiveCatalogGlobalTimer(event as Object)
     StartLiveCatalogGlobalRefresh("programada_6h")
-    PraxiCacheTvLog("próxima actualización programada | intervalo=21600s")
 end sub
 
 sub OnLiveCatalogGlobalCacheReadResult(event as Object)
@@ -372,26 +352,15 @@ end sub
 
 sub StartLiveCatalogRefreshIfAllowed()
     if m.liveCatalogCacheApplied <> true then return
-    if m.liveCatalogRefreshTask <> invalid then return
     if m.liveCatalogRetryClock <> invalid
         if m.liveCatalogRetryClock.TotalMilliseconds() < 600000
             PraxiProviderLog("TV", "CACHE catálogo | refresco=omitido | motivo=espera_minima_10m")
             return
         end if
     end if
-    task = CreateObject("roSGNode", "LiveLocalTask")
-    if task = invalid
-        PraxiProviderLog("TV", "CACHE catálogo | refresco=no_iniciado | motivo=LiveLocalTask_no_disponible")
-        return
-    end if
-    task.sourceKey = "popular"
-    task.cancelRequested = false
-    task.ObserveField("result", "OnLiveCatalogRefreshResult")
-    m.liveCatalogRefreshClock = CreateObject("roTimespan")
-    m.liveCatalogRefreshClock.Mark()
-    m.liveCatalogRefreshTask = task
-    PraxiProviderLog("TV", "CACHE catálogo | refresco=iniciado | canalesCache=" + m.allPortalLiveChannels.Count().ToStr() + " | parciales=descartados")
-    task.control = "RUN"
+    if m.global.GetField("publishedCatalogRefreshRequest") = invalid then return
+    m.global.publishedCatalogRefreshRequest = { reason: "TV_solicitud_refresco" }
+    PraxiProviderLog("TV", "CACHE catálogo | refresco=solicitado_al_coordinador | canalesCache=" + m.allPortalLiveChannels.Count().ToStr())
 end sub
 
 sub OnLiveCatalogRefreshResult(event as Object)
