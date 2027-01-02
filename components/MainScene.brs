@@ -106,7 +106,7 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
         m.publishedCatalogPreviousHash = SafeStr(result.catalogSha256)
         m.publishedCatalogLastCheckEpoch = Int(result.lastCheckEpoch)
         registry = CreateObject("roRegistrySection", "PraxiTvCatalog")
-        if registry <> invalid
+        if registry <> invalid and m.publishedCatalogPreviousHash <> ""
             storedCheck = Int(Val(registry.Read("lastCheckEpoch")))
             if storedCheck > m.publishedCatalogLastCheckEpoch then m.publishedCatalogLastCheckEpoch = storedCheck
         end if
