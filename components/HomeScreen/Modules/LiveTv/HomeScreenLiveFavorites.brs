@@ -102,7 +102,7 @@ function LiveFavoriteRecordFromChannel(channel as Object) as Object
         groupTitle: SafeStr(channel.groupTitle),
         categoryName: SafeStr(channel.categoryName),
         countryCode: SafeStr(channel.countryCode),
-        logo: FirstImageUrl(channel)
+        logo: LiveChannelEffectiveImageUrl(channel)
     }
 end function
 
@@ -354,7 +354,7 @@ sub LiveFavoritesRebuildContent()
         m.items.Push(channel)
         node = CreateObject("roSGNode", "ContentNode")
         node.title = SafeStr(channel.name)
-        node.hdPosterUrl = FirstImageUrl(channel)
+        node.hdPosterUrl = LiveChannelEffectiveImageUrl(channel)
         node.shortDescriptionLine1 = "EN VIVO"
         m.liveGuideContentNode.AppendChild(node)
     end for
@@ -369,7 +369,7 @@ sub LiveFavoritesRebuildContent()
             m.items.Push(channel)
             node = CreateObject("roSGNode", "ContentNode")
             node.title = SafeStr(channel.name)
-            node.hdPosterUrl = FirstImageUrl(channel)
+            node.hdPosterUrl = LiveChannelEffectiveImageUrl(channel)
             node.shortDescriptionLine1 = "__PRAXI_INACTIVE__"
             m.liveGuideContentNode.AppendChild(node)
         end for
