@@ -195,6 +195,7 @@ sub OnPublishedCatalogCacheReadResult(event as Object)
                 storedCheck = Int(Val(registry.Read("lastCheckEpoch")))
                 if storedCheck > m.publishedCatalogLastCheckEpoch then m.publishedCatalogLastCheckEpoch = storedCheck
             end if
+            m.global.publishedCatalogLastCheckEpoch = m.publishedCatalogLastCheckEpoch
             m.global.publishedCatalogCacheValidity = "si"
             m.global.publishedCatalogCacheValid = true
             m.publishedCatalogCacheValid = true
