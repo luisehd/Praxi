@@ -1500,12 +1500,25 @@ sub ApplyLocalLiveAspectGeometry()
     sarWidth = m.localLiveAspectLastSarWidth
     sarHeight = m.localLiveAspectLastSarHeight
     sarPresent = (m.localLiveAspectLastSarPresent = true)
-    if not m.localLiveAspectDecision or not sarPresent or sarWidth <= 0 or sarHeight <= 0 or m.localLiveAspectLastRatio <= 0 or sarWidth = sarHeight
+    if not m.localLiveAspectDecision or not sarPresent or sarWidth <= 0 or sarHeight <= 0 or m.localLiveAspectLastRatio <= 0
         m.video.translation = [0, 0]
         m.video.width = containerWidth
         m.video.height = containerHeight
         m.video.scaleRotateCenter = [0, 0]
         m.video.scale = [1.0, 1.0]
+        return
+    end if
+    if sarWidth = sarHeight
+        m.video.translation = [0, 0]
+        m.video.width = containerWidth
+        m.video.height = containerHeight
+        m.video.scaleRotateCenter = [0, 0]
+        m.video.scale = [1.0, 1.0]
+        decision = m.localLiveAspectLastKind
+        if decision = "valid" then decision = "panoramica"
+        if decision = "narrow" then decision = "estrecha"
+        line = "GEOMETRIA ASPECTO TV | decisión=" + decision + " | guardado=" + Int(m.localLiveAspectLastWidth).ToStr() + "x" + Int(m.localLiveAspectLastHeight).ToStr() + " | SAR=1:1 | DAR=" + m.localLiveAspectLastRatio.ToStr() + " | contenedor=" + containerWidth.ToStr() + "x" + containerHeight.ToStr() + " | rectFinal=0,0," + containerWidth.ToStr() + "," + containerHeight.ToStr() + " | nodoVideo=0,0," + containerWidth.ToStr() + "," + containerHeight.ToStr() + " | scaleX=1"
+        PraxiLogWrite("[Praxi][TV Local] " + line)
         return
     end if
     sar = sarWidth / sarHeight

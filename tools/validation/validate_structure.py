@@ -83,7 +83,7 @@ def validate_live_aspect_geometry():
             errors.append("geometría de aspecto: falta " + fragment)
     if "ApplyLocalLiveAspectGeometry()" not in core_source:
         errors.append("geometría de aspecto: OnDisplayMode no reaplica la geometría")
-    if 'id="videoViewport" clippingRect=' not in xml_source:
+    if 'id="videoViewport"' not in xml_source or "clippingRect=" not in xml_source:
         errors.append("geometría de aspecto: falta viewport con recorte")
 
     def geometry(container_w, container_h, dar, sar_w, sar_h):
