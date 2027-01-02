@@ -1433,7 +1433,7 @@ sub LiveCatalogCacheRead()
     if LiveCatalogCacheIsArrayType(Type(parsed.channels))
         for each parsedChannel in parsed.channels
             if LiveCatalogCacheIsAssociativeArrayType(Type(parsedChannel))
-                for each runtimeField in ["_snapshotIndex", "_favoriteKey", "_favoriteInactive", "probeBand", "probeElapsed", "probeSpanish", "probeHeight", "probeQuality", "probeAspectRank", "candidateSourceIndexes", "playbackSourceOrder", "effectiveChannelCode", "_effectiveChannel"]
+                for each runtimeField in ["_snapshotIndex", "_favoriteKey", "_favoriteInactive", "probeBand", "probeElapsed", "probeSpanish", "probeHeight", "probeQuality", "probeAspectRank", "candidateSourceIndexes", "playbackSourceOrder", "effectiveChannelCode", "effectiveImageUrl", "_effectiveChannel"]
                     if parsedChannel.DoesExist(runtimeField) then parsedChannel.Delete(runtimeField)
                 end for
             end if
