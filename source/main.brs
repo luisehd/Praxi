@@ -50,7 +50,7 @@ sub Main(args as Dynamic)
     screen.setMessagePort(parityPort)
     parityScene = screen.CreateScene("LiveParityReferenceScene")
     if parityScene = invalid
-        PraxiLogWrite("[Praxi][Parity569] No se pudo crear LiveParityReferenceScene")
+        PraxiLogWrite("[Praxi][Parity570] No se pudo crear LiveParityReferenceScene")
         return
     end if
     screen.show()

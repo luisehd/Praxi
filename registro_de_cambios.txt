@@ -1,3 +1,9 @@
+## Build 570 | 01/01/2027 18:10 UTC-6 | TV en vivo · diagnóstico de serialización
+Motivo: Build 569 no permitió determinar si las barras inválidas procedían de FormatJson o de la emisión/captura del log.
+Cambio: Se instrumentan el nombre UTF-8 y el JSON de SERIALIZER y del canal 179 con longitud, SHA-256 y Base64; cada JSON diagnóstico se emite también en crudo en la línea siguiente. Se elimina ParseJson como criterio de validación del serializador.
+Archivos: components/LiveParityReferenceScene.brs, source/main.brs, manifest, .github/workflows/parity-reference.yml, registro_de_cambios.txt.
+Validación e impacto: ruta de emisión auditada; UTF-8/Base64 respaldados por ifByteArray; parser JSON estricto externo sobre el log capturado y compilación/Roku pendientes. Impacto en otros módulos: ninguno; referencia aislada, main, filtros, fixtures e identidad intactos.
+
 ## Build 567 | 01/01/2027 17:37 UTC-6 | TV en vivo · retirada de TecnoTV Master
 Motivo: La fuente TecnoTV Master dejó de estar disponible y se elimina del conjunto preset de TV.
 Cambio: Se retira S4 sin renumerar S1, S2, S3 ni S5; la huella del catálogo cambia y el umbral de actualización pasa a 3 de 4 fuentes para evitar conservar una caché del conjunto anterior.
