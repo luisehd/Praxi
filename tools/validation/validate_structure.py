@@ -31,15 +31,6 @@ try:
 except (OSError, UnicodeError) as exc:
     errors.append(f"manifest: {exc}")
 
-validate_live_local_token_filter()
-
-if errors:
-    print("\n".join(errors), file=sys.stderr)
-    sys.exit(1)
-
-print(f"XML bien formado: {sum(1 for _ in (ROOT / 'components').rglob('*.xml'))}")
-print(f"manifest válido: build_version={values.get('build_version', 'ausente')}")
-
 
 def validate_live_local_token_filter():
     live_local = ROOT / "components" / "LiveTv" / "Tasks" / "LiveLocalTask.brs"
@@ -71,3 +62,12 @@ def validate_live_local_token_filter():
             errors.append("fixture de filtro local falló: " + fixture["name"])
     if not errors:
         print("Fixtures de filtro local de tokens: 4/4")
+
+validate_live_local_token_filter()
+
+if errors:
+    print("\n".join(errors), file=sys.stderr)
+    sys.exit(1)
+
+print(f"XML bien formado: {sum(1 for _ in (ROOT / 'components').rglob('*.xml'))}")
+print(f"manifest válido: build_version={values.get('build_version', 'ausente')}")
