@@ -107,7 +107,9 @@ sub StartLiveCatalogCacheDecision()
     if snapshot <> invalid and snapshot.channels <> invalid and snapshot.categories <> invalid and snapshot.channelIndexes <> invalid
         profileId = ""
         if m.global.GetField("praxiProfileId") <> invalid then profileId = SafeStr(m.global.praxiProfileId)
-        LiveChannelStateEnsure(SafeStr(snapshot.sha256), profileId)
+        overlaySha = SafeStr(snapshot.sha256)
+        if overlaySha = "" then overlaySha = SafeStr(snapshot.runtimeSha256)
+        LiveChannelStateEnsure(overlaySha, profileId)
         started = CreateObject("roTimespan")
         if started <> invalid then started.Mark()
         consumerSnapshot = LiveCatalogBuildConsumerSnapshot(snapshot)

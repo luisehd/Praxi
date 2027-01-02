@@ -145,8 +145,17 @@ function PublishPublishedCatalogSnapshot(result as Object, origin as String, pub
     if snapshotHash = "" then snapshotHash = SafeStr(result.catalogSha256)
     snapshotBytes = result.bytes
     if snapshotBytes = invalid then snapshotBytes = result.catalogBytes
-    ' Índice runtime asignado tras validar/obtener SHA y antes de exponer el snapshot.
-    ' No forma parte del DTO serializado por LiveCatalogCacheTask.
+    runtimeSnapshotHash = snapshotHash
+    if runtimeSnapshotHash = ""
+        runtimePayload = FormatJson({ channels: result.channels, categories: result.categories })
+        runtimeBytes = CreateObject("roByteArray")
+        runtimeDigest = CreateObject("roEVPDigest")
+        if runtimePayload <> invalid and runtimePayload <> "" and runtimeBytes <> invalid and runtimeDigest <> invalid and runtimeDigest.Setup("sha256") = 0
+            runtimeBytes.FromAsciiString(runtimePayload)
+            runtimeSnapshotHash = LCase(SafeStr(runtimeDigest.Process(runtimeBytes)))
+        end if
+    end if
+    ' Índice runtime asignado tras validar y obtener/verificar SHA; nunca se serializa.
     for snapshotIndex = 0 to result.channels.Count() - 1
         channel = result.channels[snapshotIndex]
         if channel <> invalid then channel["_snapshotIndex"] = snapshotIndex
@@ -159,6 +168,7 @@ function PublishPublishedCatalogSnapshot(result as Object, origin as String, pub
         expiresAtEpoch: Int(result.expiresAtEpoch),
         lastCheckEpoch: Int(result.lastCheckEpoch),
         sha256: snapshotHash,
+        runtimeSha256: runtimeSnapshotHash,
         bytes: Int(snapshotBytes),
         origin: origin
     }
