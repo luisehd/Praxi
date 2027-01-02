@@ -21,6 +21,7 @@ sub StartLiveCatalogGlobalRefresh(reason as String)
     readTask.schemaVersion = 2
     readTask.nowEpoch = PraxiTimeNowEpoch()
     readTask.sourcesFingerprint = LiveCatalogSourcesFingerprint()
+    readTask.legacySourcesFingerprint = LiveCatalogLegacySourcesFingerprint()
     readTask.ObserveField("result", "OnLiveCatalogGlobalCacheReadResult")
     m.liveCatalogGlobalCacheTask = readTask
     readTask.control = "RUN"
@@ -104,27 +105,11 @@ sub OnLiveCatalogGlobalRefreshResult(event as Object)
 end sub
 
 function LiveCatalogSourcesFingerprint() as String
-    sources = LiveSourceList("spa")
-    sourceText = "schema=1"
-    if sources <> invalid
-        for each source in sources
-            sourceText = sourceText + "|" + SafeStr(source.code) + ":" + SafeStr(source.url) + ":" + SafeStr(source.filterCountry)
-        end for
-    end if
-    bytes = CreateObject("roByteArray")
-    bytes.FromAsciiString(sourceText)
-    digest = CreateObject("roEVPDigest")
-    if digest = invalid or digest.Setup("sha256") <> 0 then return "schema1:S1-S3-S5"
-    hashed = digest.Process(bytes)
-    if hashed = invalid then return "schema1:S1-S3-S5"
-    hashedType = Type(hashed)
-    if hashedType <> "String" and hashedType <> "roString" then return "schema1:S1-S3-S5"
-    if Len(hashed) <> 64 then return "schema1:S1-S3-S5"
-    hexChars = "0123456789abcdefABCDEF"
-    for i = 1 to Len(hashed)
-        if Instr(1, hexChars, Mid(hashed, i, 1)) = 0 then return "schema1:S1-S3-S5"
-    end for
-    return "schema1:" + LCase(hashed)
+    return "published:schema2"
+end function
+
+function LiveCatalogLegacySourcesFingerprint() as String
+    return "schema1:b1a3a820dafb20fffde7df46908b068dc5cf521f42fdfdb6020ce78fe0ea9efd"
 end function
 
 function PraxiTimeServiceNode() as Object
@@ -233,6 +218,7 @@ sub StartLiveCatalogCacheDecision()
     task.schemaVersion = 2
     task.nowEpoch = PraxiTimeNowEpoch()
     task.sourcesFingerprint = LiveCatalogSourcesFingerprint()
+    task.legacySourcesFingerprint = LiveCatalogLegacySourcesFingerprint()
     task.ObserveField("result", "OnLiveCatalogCacheReadResult")
     m.liveCatalogCacheTask = task
     task.control = "RUN"
@@ -513,6 +499,9 @@ sub LiveCatalogTryWrite()
     task.sourcesFingerprint = LiveCatalogSourcesFingerprint()
     task.generatedAtEpoch = generated
     task.generatedAtCdmx = PraxiTimeCdmxIso(generated)
+    task.catalogSha256 = ""
+    task.catalogBytes = 0
+    task.lastCheckEpoch = nowEpoch
     task.catalog = m.liveCatalogPendingWrite
     task.globalProcess = (m.liveCatalogGlobalProcess = true)
     task.ObserveField("stage", "OnLiveCatalogCacheWriteStage")
