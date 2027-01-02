@@ -56,6 +56,10 @@ end function
 
 function LiveFavoriteKey(channel as Object) as String
     if channel = invalid then return ""
+    if channel._snapshotIndex <> invalid
+        overlayKey = SafeStr(LiveChannelStateGet(Int(channel._snapshotIndex), "favoriteKey", ""))
+        if overlayKey <> "" then return overlayKey
+    end if
     savedKey = SafeStr(channel._favoriteKey)
     if savedKey <> "" then return savedKey
     region = LiveFavoriteRegion(channel)
@@ -66,6 +70,25 @@ function LiveFavoriteKey(channel as Object) as String
     if tvgId = "" then return ""
     return "id:" + tvgId + ":" + region
 end function
+
+function LiveFavoriteIsInactive(channel as Object) as Boolean
+    if channel = invalid then return false
+    if channel._snapshotIndex <> invalid
+        return LiveChannelStateGet(Int(channel._snapshotIndex), "favoriteInactive", false) = true
+    end if
+    syntheticKey = "favorite|" + LiveFavoriteKey(channel)
+    return LiveSyntheticStateGet(syntheticKey, "favoriteInactive", false) = true
+end function
+
+sub LiveFavoriteSetInactive(channel as Object, inactive as Boolean)
+    if channel = invalid then return
+    if channel._snapshotIndex <> invalid
+        LiveChannelStateSet(Int(channel._snapshotIndex), "favoriteInactive", inactive)
+    else
+        syntheticKey = "favorite|" + LiveFavoriteKey(channel)
+        LiveSyntheticStateSet(syntheticKey, "favoriteInactive", inactive)
+    end if
+end sub
 
 function LiveFavoriteRecordFromChannel(channel as Object) as Object
     if channel = invalid then return invalid
@@ -192,8 +215,7 @@ function LiveFavoriteInactiveSnapshot(record as Object) as Object
         candidateUrls: [],
         candidateHeaders: [],
         channelCode: "",
-        _favoriteKey: SafeStr(record.favoriteKey),
-        _favoriteInactive: true
+        _favoriteKey: SafeStr(record.favoriteKey)
     }
 end function
 
@@ -244,11 +266,15 @@ sub LiveFavoritesPreparePage()
             isInactive = true
         end if
         if isInactive
+            if channel <> invalid
+                LiveChannelStateSet(Int(channel._snapshotIndex), "favoriteKey", SafeStr(record.favoriteKey))
+                LiveFavoriteSetInactive(channel, true)
+            end if
             inactive = LiveFavoriteInactiveSnapshot(record)
             if inactive <> invalid then m.liveFavoritesCurrentPageInactive.Push(inactive)
         else
-            channel["_favoriteKey"] = SafeStr(record.favoriteKey)
-            channel["_favoriteInactive"] = false
+            LiveChannelStateSet(Int(channel._snapshotIndex), "favoriteKey", SafeStr(record.favoriteKey))
+            LiveFavoriteSetInactive(channel, false)
             m.liveFavoritesCurrentPageMatches.Push(channel)
         end if
     end for
@@ -283,7 +309,7 @@ sub LiveFavoritesFinalizePage()
         end for
         for each channel in m.liveFavoritesCurrentPageInactive
             if LiveFavoriteFindIndex(m.liveFavoritesRecords, LiveFavoriteKey(channel)) >= 0
-                channel["_favoriteInactive"] = true
+                LiveFavoriteSetInactive(channel, true)
                 m.liveFavoritesInactiveItems.Push(channel)
             end if
         end for
@@ -339,7 +365,7 @@ sub LiveFavoritesRebuildContent()
         header.shortDescriptionLine1 = "__PRAXI_INACTIVE_HEADER__"
         m.liveGuideContentNode.AppendChild(header)
         for each channel in m.liveFavoritesInactiveItems
-            channel["_favoriteInactive"] = true
+            LiveFavoriteSetInactive(channel, true)
             m.items.Push(channel)
             node = CreateObject("roSGNode", "ContentNode")
             node.title = SafeStr(channel.name)

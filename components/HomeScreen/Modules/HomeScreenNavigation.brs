@@ -116,7 +116,7 @@ function HandleRemoteKey(key as String) as Boolean
                         itemIndex = idx
                         if headerIndex >= 0 and idx > headerIndex then itemIndex = idx - 1
                         if itemIndex >= 0 and itemIndex < m.items.Count()
-                            if m.items[itemIndex]._favoriteInactive <> true then PlayLiveItem(itemIndex, false)
+                            if not LiveFavoriteIsInactive(m.items[itemIndex]) then PlayLiveItem(itemIndex, false)
                         end if
                     end if
                 else

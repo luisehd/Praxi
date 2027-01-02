@@ -470,7 +470,7 @@ sub LiveProbePump()
         else if LiveProbeNeedsCheck(url)
             LiveProbeLaunch(seq, ch, url)
         else if m.liveFavoritesMode = true and url.Trim() = ""
-            ch["_favoriteInactive"] = true
+            LiveFavoriteSetInactive(ch, true)
             m.liveFavoritesCurrentPageInactive.Push(ch)
         else
             m.liveProbeOk[seq.ToStr()] = ch
@@ -527,7 +527,7 @@ sub LiveProbeLaunch(seq as Integer, ch as Object, url as String)
     task = CreateObject("roSGNode", "LiveChannelProbeTask")
     if task = invalid
         if m.liveFavoritesMode = true and ch <> invalid
-            ch["_favoriteInactive"] = true
+            LiveFavoriteSetInactive(ch, true)
             m.liveFavoritesCurrentPageInactive.Push(ch)
         end if
         LiveProbeCountReason("red")
@@ -611,7 +611,7 @@ sub OnLiveProbeTaskResult(event as Object)
         if entry.fixedList=true then LiveNoResponseClear(entry.channel)
     else
         if m.liveFavoritesMode=true and entry.channel<>invalid
-            entry.channel["_favoriteInactive"]=true
+            LiveFavoriteSetInactive(entry.channel, true)
             m.liveFavoritesCurrentPageInactive.Push(entry.channel)
         end if
         LiveProbeCountReason(SafeStr(res.reason))
